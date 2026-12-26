@@ -1,6 +1,7 @@
 //! Local tags written by `docker/build-push-action` steps.
 
 use crate::yaml_document::Document;
+use crate::yaml_parallel::{scan_steps as scan_parallel_steps, ParallelStep};
 use crate::yaml_traversal::AliasTraversal as Traversal;
 
 mod tags;
@@ -23,13 +24,6 @@ struct Scan<'a> {
     root: usize,
     job: &'a str,
     job_node: Option<usize>,
-}
-
-#[derive(Clone, Copy)]
-struct ParallelState {
-    order: Option<usize>,
-    group: Option<usize>,
-    definitely_runs: bool,
 }
 
 pub(super) struct ActionBuilds {
@@ -94,80 +88,47 @@ fn scan_steps(
         job: &job,
         job_node,
     };
-    scan_sequence(
-        &scan,
-        steps,
-        ParallelState {
-            order: None,
-            group: None,
-            definitely_runs: true,
-        },
-        &mut Vec::new(),
-        builds,
-        traversal,
-    );
+    scan_sequence(&scan, steps, builds, traversal);
 }
 
 fn scan_sequence(
     scan: &Scan<'_>,
     steps: &[usize],
-    parallel: ParallelState,
-    active: &mut Vec<usize>,
     builds: &mut Vec<ActionBuild>,
     traversal: &mut Traversal,
 ) {
-    for (index, &step) in steps.iter().enumerate() {
-        if !traversal.charge() {
-            return;
-        }
-        let order = parallel.order.unwrap_or(index);
-        if let Some(group) = scan.document.field(step, "parallel") {
-            let resolved = scan.document.resolved_id(group);
-            if !active.contains(&resolved) {
-                if active.len() == 256 {
-                    traversal.limit();
-                    return;
-                }
-                if let Some(nested) = scan.document.sequence(group) {
-                    active.push(resolved);
-                    scan_sequence(
-                        scan,
-                        nested,
-                        ParallelState {
-                            order: Some(order),
-                            group: parallel.group.or(Some(step)),
-                            definitely_runs: parallel.definitely_runs
-                                && scan.document.field(step, "if").is_none(),
-                        },
-                        active,
-                        builds,
-                        traversal,
-                    );
-                    active.pop();
-                }
-            }
-        }
-        if !is_build_push(scan.document, step) || !loads(scan.document, step) {
-            continue;
-        }
-        let tags = scan
-            .document
-            .field(step, "with")
-            .and_then(|with| scan.document.field(with, "tags"))
-            .and_then(|tags| scan.document.scalar(tags))
-            .map(split_tags)
-            .unwrap_or_default();
-        builds.push(ActionBuild {
-            root: scan.root,
-            job: scan.job.to_owned(),
-            job_node: scan.job_node,
-            step_node: step,
-            step: order,
-            parallel_group: parallel.group,
-            parallel_definitely_runs: parallel.definitely_runs,
-            tags,
-        });
+    let mut visit = |step: usize, parallel: ParallelStep| {
+        collect_step(scan, step, parallel, builds);
+    };
+    scan_parallel_steps(scan.document, steps, traversal, &mut visit);
+}
+
+fn collect_step(
+    scan: &Scan<'_>,
+    step: usize,
+    parallel: ParallelStep,
+    builds: &mut Vec<ActionBuild>,
+) {
+    if !is_build_push(scan.document, step) || !loads(scan.document, step) {
+        return;
     }
+    let tags = scan
+        .document
+        .field(step, "with")
+        .and_then(|with| scan.document.field(with, "tags"))
+        .and_then(|tags| scan.document.scalar(tags))
+        .map(split_tags)
+        .unwrap_or_default();
+    builds.push(ActionBuild {
+        root: scan.root,
+        job: scan.job.to_owned(),
+        job_node: scan.job_node,
+        step_node: step,
+        step: parallel.order,
+        parallel_group: parallel.group,
+        parallel_definitely_runs: parallel.definitely_runs,
+        tags,
+    });
 }
 
 fn is_build_push(document: &Document, step: usize) -> bool {

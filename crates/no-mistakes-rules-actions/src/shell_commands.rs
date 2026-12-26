@@ -5,10 +5,13 @@
 //! here-documents, here-strings or `echo` output fed to a shell.
 
 use crate::gh_api_shell::redirect_words::command_words;
+use rustc_hash::FxHashMap;
 use std::ops::Range;
 
 mod assignments;
 mod consumer;
+pub(crate) mod docker_run;
+mod env_writes;
 mod execution;
 mod nested;
 mod parse;
@@ -20,7 +23,8 @@ mod walk;
 mod word;
 
 pub(crate) use assignments::Assignment;
-pub(crate) use nested::container_exec_boundary;
+pub(crate) use env_writes::EnvWrite;
+pub(crate) use nested::{container_command_boundary, container_environment_position};
 pub(crate) use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
@@ -56,6 +60,12 @@ impl Word {
     }
 }
 
+/// The pipeline one command belongs to, with the absolute end of that pipeline.
+#[derive(Clone, Copy)]
+pub(crate) struct PipelinePosition {
+    pub(crate) end: usize,
+}
+
 pub struct Command {
     /// The command name and its arguments, without assignments or redirects.
     pub words: Vec<Word>,
@@ -72,6 +82,7 @@ pub struct Command {
     pub range: Option<Range<usize>>,
     /// The command whose argument or input holds this one.
     pub parent: Option<usize>,
+    pub(crate) pipeline: Option<PipelinePosition>,
 }
 
 impl Command {
@@ -90,6 +101,8 @@ pub struct Unread {
 }
 
 pub struct Script {
+    pub(crate) env_writes: Vec<env_writes::EnvWrite>,
+    pipeline_positions: FxHashMap<usize, PipelinePosition>,
     pub(crate) assignments: Vec<assignments::Assignment>,
     pub commands: Vec<Command>,
     pub comments: Vec<Range<usize>>,
@@ -109,12 +122,15 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         comments: Vec::new(),
         unread: Vec::new(),
         stdin_inputs: Vec::new(),
+        env_writes: Vec::new(),
+        pipeline_positions: FxHashMap::default(),
     };
     let tree = parse::tree(source)?;
     let place = Place {
         parent: None,
         depth: 0,
         arrays,
+        pipeline: None,
     };
     walk::walk(&Text::whole(source), tree.root_node(), place, &mut script);
     stdin::drain(&mut script);
@@ -130,6 +146,7 @@ struct Place {
     parent: Option<usize>,
     depth: usize,
     arrays: bool,
+    pipeline: Option<PipelinePosition>,
 }
 
 /// Read text that a command runs, keeping it for text matching when that fails.

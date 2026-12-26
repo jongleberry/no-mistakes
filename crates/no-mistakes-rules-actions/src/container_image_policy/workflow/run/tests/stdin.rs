@@ -163,3 +163,27 @@ fn sudo_login_shell_still_reads_standard_input() {
         Some("redis:sudo-input")
     );
 }
+
+#[test]
+fn transformed_pipeline_input_is_uncertain_but_cat_is_transparent() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          echo 'docker pull redis:pipeline-blocked' | head -n 0 | sh\n",
+        "          echo 'docker pull redis:pipeline-cat' | cat | sh\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:pipeline-cat")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("unanalyzable")));
+    assert!(!diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:pipeline-blocked")));
+}

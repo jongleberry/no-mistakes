@@ -18,6 +18,8 @@ pub struct RunStep {
     /// The bytes of the YAML scalar that holds the script.
     pub span: Range<usize>,
     pub(crate) line: usize,
+    /// The line of a whole-step alias use, when this occurrence comes from one.
+    pub(crate) alias_line: Option<usize>,
     /// The job key, or empty for a composite action.
     pub job: String,
     /// The index of the foreground step in its job.

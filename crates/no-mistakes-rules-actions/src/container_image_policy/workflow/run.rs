@@ -3,11 +3,16 @@
 mod action_builds;
 mod binding_updates;
 mod built;
+mod container_env;
 mod docker;
 mod env;
+mod event;
 mod execution_scope;
+mod exports;
+mod identity;
 mod judge;
 mod parallel;
+mod printfs;
 mod reads;
 mod shell_env;
 mod target_env;
@@ -17,36 +22,23 @@ mod wrapper_env;
 use super::super::options::CompiledOptions;
 use super::super::policy::finding;
 use crate::script_expressions::step_run_lines;
-use crate::shell_commands::{run_step_occurrences, RunStep};
+use crate::shell_commands::run_step_occurrences;
 use crate::yaml_document::Document;
-use action_builds::ActionBuild;
+use event::{scan_event, Event};
+pub(super) use exports::ExportedEnv;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeMap;
 
-enum Event {
-    Run(RunStep),
-    Build(ActionBuild),
-}
-
-impl Event {
-    fn step(&self) -> usize {
-        match self {
-            Self::Run(step) => step.step,
-            Self::Build(build) => build.step,
-        }
-    }
-
-    fn parallel_group(&self) -> Option<usize> {
-        match self {
-            Self::Run(step) => step.parallel_group,
-            Self::Build(build) => build.parallel_group,
-        }
-    }
-}
-
 pub(super) fn step_definitely_runs(document: &Document, step_node: usize) -> bool {
-    document.field(step_node, "if").is_none()
+    document.field(step_node, "if").is_none() && !tolerates_failure(document, step_node)
+}
+
+fn tolerates_failure(document: &Document, step_node: usize) -> bool {
+    document
+        .field(step_node, "continue-on-error")
+        .and_then(|value| document.scalar_or_primitive(value))
+        .is_some_and(|value| !value.trim().eq_ignore_ascii_case("false"))
 }
 
 pub(super) fn nested_step_definitely_runs(
@@ -116,6 +108,7 @@ pub(super) fn scan_document_runs(
     for (_, mut events) in groups {
         events.sort_by_key(Event::step);
         let mut built = built::BuiltImages::default();
+        let mut exported = ExportedEnv::default();
         let mut index = 0;
         while index < events.len() {
             if let Some(group) = events[index].parallel_group() {
@@ -127,61 +120,24 @@ pub(super) fn scan_document_runs(
                     &judge_context,
                     &events[start..index],
                     &built,
+                    &mut exported,
                     diagnostics,
                 );
                 complete &= scan_complete;
                 built = after;
             } else {
-                complete &= scan_event(&judge_context, &events[index], diagnostics, &mut built);
+                complete &= scan_event(
+                    &judge_context,
+                    &events[index],
+                    diagnostics,
+                    &mut built,
+                    &mut exported,
+                );
                 index += 1;
             }
         }
     }
     complete
-}
-
-fn scan_event(
-    context: &judge::ScanContext<'_>,
-    event: &Event,
-    diagnostics: &mut AnalysisDiagnostics,
-    built: &mut built::BuiltImages,
-) -> bool {
-    match event {
-        Event::Build(action_build) => {
-            let certainty = if nested_step_definitely_runs(
-                context.document,
-                action_build.step_node,
-                action_build.parallel_definitely_runs,
-            ) {
-                built::BuildCertainty::Certain
-            } else {
-                built::BuildCertainty::Uncertain
-            };
-            insert_action_build(context.document, action_build, built, certainty);
-            true
-        }
-        Event::Run(step) => judge::scan_step(context, step, diagnostics, built),
-    }
-}
-
-fn insert_action_build(
-    document: &Document,
-    action_build: &ActionBuild,
-    built: &mut built::BuiltImages,
-    certainty: built::BuildCertainty,
-) {
-    let target_env = env::literal_env_parts(
-        document,
-        action_build.root,
-        action_build.job_node,
-        action_build.step_node,
-    );
-    let target = docker::target_from_environment(&target_env);
-    for tag in &action_build.tags {
-        if let Some(key) = docker::built_image_key(&target, tag) {
-            built.insert(key, certainty);
-        }
-    }
 }
 
 #[cfg(test)]

@@ -44,7 +44,7 @@ fn apply_unknown(env: &mut FxHashMap<String, String>) {
     }
 }
 
-fn apply_set(
+pub(super) fn apply_set(
     env: &mut FxHashMap<String, String>,
     expansion_env: &FxHashMap<String, String>,
     name: &str,

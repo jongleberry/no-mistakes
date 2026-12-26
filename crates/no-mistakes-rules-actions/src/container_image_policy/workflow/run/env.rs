@@ -154,7 +154,7 @@ fn shell_variable(text: &str, dollar: usize) -> Option<(&str, usize)> {
     valid_name(name).then_some((name, dollar + 1 + len))
 }
 
-fn valid_name(name: &str) -> bool {
+pub(super) fn valid_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(is_ident_start) && chars.all(is_ident_part)
 }

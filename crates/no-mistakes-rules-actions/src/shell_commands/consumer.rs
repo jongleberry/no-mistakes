@@ -54,7 +54,7 @@ fn executable_feeds_shell(words: &[Word], index: usize, depth: usize) -> bool {
         "vagrant" if rest.first().is_some_and(|word| word.base_name() == "ssh") => {
             ssh_reads_input(&rest[1..], depth)
         }
-        "stdin" => word.text() == "/dev/stdin",
+        "." | "source" => rest.first().is_some_and(|word| word.text() == "/dev/stdin"),
         "docker" | "podman" => container_exec_with_stdin(words, index)
             .is_some_and(|command| executable_feeds_shell(words, command, depth)),
         "timeout" | "gtimeout" => launcher_command(words, index, word.base_name())

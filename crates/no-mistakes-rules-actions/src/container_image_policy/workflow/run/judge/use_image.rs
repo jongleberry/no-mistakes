@@ -29,13 +29,8 @@ pub(super) fn apply(
     );
     let context_name = format!("`run` step {}", image.kind);
     let target = &image.target;
-    let local = local_presence(
-        target,
-        &written,
-        resolved.as_ref().ok(),
-        built,
-        step.step_node,
-    );
+    let identity = super::super::identity::shell_identity(&written, env).ok();
+    let local = local_presence(target, identity.as_deref(), built, step.step_node);
     if !image.pull_always && local == Some(BuildCertainty::Certain) {
         return true;
     }
@@ -82,26 +77,12 @@ pub(super) fn apply(
 
 fn local_presence(
     target: &docker::DockerTarget,
-    written: &str,
-    resolved: Option<&String>,
+    identity: Option<&str>,
     built: &BuiltImages,
     current_step: usize,
 ) -> Option<BuildCertainty> {
-    let mut uncertain = false;
-    for reference in [Some(written), resolved.map(String::as_str)]
-        .into_iter()
-        .flatten()
-    {
-        let Some(key) = docker::built_image_key(target, reference) else {
-            continue;
-        };
-        match built.presence(&key, current_step) {
-            Some(BuildCertainty::Certain) => return Some(BuildCertainty::Certain),
-            Some(_) => uncertain = true,
-            None => {}
-        }
-    }
-    uncertain.then_some(BuildCertainty::Uncertain)
+    let key = identity.and_then(|reference| docker::built_image_key(target, reference))?;
+    built.presence(&key, current_step)
 }
 
 fn compliant(image: &str, opts: &CompiledOptions) -> bool {

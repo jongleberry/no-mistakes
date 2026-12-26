@@ -1,6 +1,6 @@
 //! Verified positions where a command or one of its launchers starts a program.
 
-use super::super::Word;
+use super::super::{docker_run, Word};
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::launchers::{launcher, timeout, Step};
 
@@ -21,6 +21,27 @@ pub(crate) fn executable(words: &[Word], start: usize) -> Option<usize> {
     }
 }
 
+/// The command inside `docker run`, if its options and image are known.
+pub(crate) fn container_run(words: &[Word], docker: usize) -> Option<usize> {
+    let image = container_run_image(words, docker)?;
+    executable(words, image + 1)
+}
+
+/// The image operand of `docker run`, if its options are known.
+pub(crate) fn container_run_image(words: &[Word], docker: usize) -> Option<usize> {
+    let index = subcommand(words, docker, "run")?;
+    let literal = |word: &Word| {
+        if word.literal {
+            Ok(Some(word.text().to_owned()))
+        } else {
+            Err(())
+        }
+    };
+    docker_run::scan_options(words, index + 1, literal)
+        .ok()
+        .map(|(image, _)| image)
+}
+
 /// The command inside `docker exec` or `podman exec`, if its options are known.
 pub(crate) fn container_exec(words: &[Word], docker: usize) -> Option<usize> {
     container_exec_details(words, docker).map(|(command, _)| command)
@@ -32,6 +53,21 @@ pub(crate) fn container_exec_with_stdin(words: &[Word], docker: usize) -> Option
 }
 
 fn container_exec_details(words: &[Word], docker: usize) -> Option<(usize, bool)> {
+    let mut index = subcommand(words, docker, "exec")? + 1;
+    let mut stdin = false;
+    while let Some(word) = words.get(index) {
+        let text = word.text();
+        if !text.starts_with('-') || text == "-" {
+            break;
+        }
+        stdin |= exec_opens_stdin(text);
+        index += exec_option_width(text)?;
+    }
+    let command = index + 1;
+    executable(words, command).map(|command| (command, stdin))
+}
+
+fn subcommand(words: &[Word], docker: usize, name: &str) -> Option<usize> {
     let mut index = docker + 1;
     while words
         .get(index)
@@ -45,21 +81,10 @@ fn container_exec_details(words: &[Word], docker: usize) -> Option<(usize, bool)
     {
         index += 1;
     }
-    if words.get(index).is_none_or(|word| word.text() != "exec") {
+    if words.get(index).is_none_or(|word| word.text() != name) {
         return None;
     }
-    index += 1;
-    let mut stdin = false;
-    while let Some(word) = words.get(index) {
-        let text = word.text();
-        if !text.starts_with('-') || text == "-" {
-            break;
-        }
-        stdin |= exec_opens_stdin(text);
-        index += exec_option_width(text)?;
-    }
-    let command = index + 1;
-    executable(words, command).map(|command| (command, stdin))
+    Some(index)
 }
 
 fn docker_global_width(text: &str) -> Option<usize> {

@@ -380,3 +380,108 @@ fn parallel_run_step_alias_traversal_is_bounded() {
 }
 
 mod edge;
+
+#[test]
+fn action_tag_env_expressions_resolve_in_their_own_step_context() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        env:\n          IMAGE: local.test/action-env:1\n",
+        "        with:\n          load: true\n          tags: ${{ env.IMAGE }}\n",
+        "      - env:\n          IMAGE: redis:action-env-conflict\n",
+        "        run: docker run \"${{ env.IMAGE }}\"\n",
+        "      - env:\n          IMAGE: local.test/action-env:1\n",
+        "        run: docker run \"${{ env.IMAGE }}\"\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n          load: true\n          tags: ${{ matrix.image }}\n",
+        "      - run: docker run \"${{ matrix.image }}\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0].message.contains("${{ env.IMAGE }}"));
+}
+
+#[test]
+fn tolerated_build_failures_make_later_uses_uncertain() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: docker build -t redis:tolerated-build .\n",
+        "        continue-on-error: true\n",
+        "      - run: docker run redis:tolerated-build\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        continue-on-error: true\n",
+        "        with:\n          load: true\n          tags: redis:tolerated-action\n",
+        "      - run: docker run redis:tolerated-action\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.message.contains("may be local only")));
+}
+
+#[test]
+fn parallel_removals_keep_the_final_image_presence_uncertain() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - parallel:\n",
+        "          - run: docker build -t redis:parallel-removal .\n",
+        "          - run: docker image rm redis:parallel-removal\n",
+        "      - run: docker run redis:parallel-removal\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn printf_v_writes_do_not_leave_stale_inherited_images() {
+    let source = concat!(
+        "env:\n  IMAGE: ghcr.io/acme/inherited:1\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          printf -v IMAGE '%s' redis:printf-separate\n",
+        "          docker run \"$IMAGE\"\n",
+        "          printf -vIMAGE '%s' redis:printf-attached\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}
+
+#[test]
+fn container_exec_scripts_use_only_readable_container_env_overrides() {
+    let source = concat!(
+        "env:\n  IMAGE: ghcr.io/acme/inherited:1\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker exec -e IMAGE=redis:container-env builder sh -c 'docker run \"$IMAGE\"'\n",
+        "          docker exec builder sh -c 'docker run \"$IMAGE\"'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:container-env")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}

@@ -23,16 +23,22 @@ pub(super) fn scripts(command: &Command) -> Vec<Text> {
     out
 }
 
+/// The range boundary before which container environment options end.
+pub(crate) fn container_environment_position(command: &Command) -> Option<(usize, usize)> {
+    let docker = positions::executable(&command.words, 0)?;
+    let word = command.words.get(docker)?;
+    if !matches!(word.base_name(), "docker" | "podman") {
+        return None;
+    }
+    if let Some(inner) = positions::container_exec(&command.words, docker) {
+        return Some((docker, inner.saturating_sub(1)));
+    }
+    positions::container_run_image(&command.words, docker).map(|image| (docker, image))
+}
+
 /// Whether this command executes another command inside a container.
-pub(crate) fn container_exec_boundary(command: &Command) -> bool {
-    let Some(index) = positions::executable(&command.words, 0) else {
-        return false;
-    };
-    let Some(word) = command.words.get(index) else {
-        return false;
-    };
-    matches!(word.base_name(), "docker" | "podman")
-        && positions::container_exec(&command.words, index).is_some()
+pub(crate) fn container_command_boundary(command: &Command) -> bool {
+    container_environment_position(command).is_some()
 }
 
 fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {
@@ -56,7 +62,9 @@ fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {
         "ssh" => out.extend(joined(ssh_command(rest))),
         "git" => git_foreach(rest, out),
         "docker" | "podman" => {
-            if let Some(command) = positions::container_exec(words, index) {
+            if let Some(command) = positions::container_exec(words, index)
+                .or_else(|| positions::container_run(words, index))
+            {
                 scan_executable(words, command, out);
             }
         }

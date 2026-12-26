@@ -7,6 +7,9 @@ use crate::gh_api_shell::redirect_words::command_words;
 use rustc_hash::FxHashMap;
 use tree_sitter::Node;
 
+mod pipeline;
+use pipeline::transparent;
+
 pub(super) struct Input {
     source: Text,
     place: Place,
@@ -109,12 +112,6 @@ pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, scr
 pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, script: &mut Script) {
     let stages: Vec<_> = pipeline.named_children(&mut pipeline.walk()).collect();
     for (index, stage) in stages.iter().enumerate() {
-        let Some(consumer) = stages[index + 1..]
-            .iter()
-            .find_map(|later| consumer_key(source, *later, 0))
-        else {
-            continue;
-        };
         if stage.kind() != "command" {
             continue;
         }
@@ -122,8 +119,34 @@ pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, scr
         let prints = words
             .first()
             .is_some_and(|word| matches!(word.base_name(), "echo" | "printf"));
-        for word in words.iter().skip(1).filter(|_| prints) {
-            queue(line_breaks(&word.value), place, consumer, script);
+        if !prints {
+            continue;
+        }
+        let mut consumer_at = index + 1;
+        while stages
+            .get(consumer_at)
+            .is_some_and(|stage| transparent(source, *stage))
+        {
+            consumer_at += 1;
+        }
+        let direct = stages
+            .get(consumer_at)
+            .and_then(|stage| consumer_key(source, *stage, 0));
+        let later = || {
+            stages[index + 1..]
+                .iter()
+                .find_map(|later| consumer_key(source, *later, 0))
+        };
+        for word in words.iter().skip(1) {
+            let value = line_breaks(&word.value);
+            if let Some(consumer) = direct {
+                queue(value, place, consumer, script);
+            } else if later().is_some() {
+                script.unread.push(Unread {
+                    value,
+                    parent: place.parent,
+                });
+            }
         }
     }
 }

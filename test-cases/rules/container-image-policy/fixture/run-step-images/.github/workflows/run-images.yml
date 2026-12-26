@@ -126,3 +126,38 @@ jobs:
           docker run registry.example.test/action-local:1
           docker run registry.example.test/umläut-action:1
           docker pull registry.example.test/action-local:1
+      - name: Tolerated build failure
+        continue-on-error: true
+        run: docker build -t registry.example.test/tolerated-build:1 .
+      - name: Use tolerated build
+        run: docker run registry.example.test/tolerated-build:1
+      - name: Build expression image
+        uses: docker/build-push-action@v6
+        env:
+          EXPRESSION_IMAGE: registry.example.test/expression-built:1
+        with:
+          load: true
+          tags: ${{ env.EXPRESSION_IMAGE }}
+      - name: Use different expression image
+        env:
+          EXPRESSION_IMAGE: registry.example.test/expression-run:1
+        run: docker run "${{ env.EXPRESSION_IMAGE }}"
+      - name: Pipeline build ordering
+        run: |
+          docker build -t registry.example.test/pipeline-built:1 . | docker run registry.example.test/pipeline-built:1
+          docker run registry.example.test/pipeline-built:1
+      - name: Container exec environment
+        run: docker exec -e DIRECT_IMAGE=registry.example.test/exec-override:1 builder sh -c 'docker run "$DIRECT_IMAGE"'
+      - name: Container run environment
+        run: docker run --rm -e DIRECT_IMAGE=registry.example.test/run-override:1 ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef bash -c 'docker run "$DIRECT_IMAGE"'
+      - name: Printf variable write
+        run: |
+          printf -v DIRECT_IMAGE '%s' registry.example.test/printf-override:1
+          docker run "$DIRECT_IMAGE"
+  exports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export image override
+        run: echo 'DIRECT_IMAGE=registry.example.test/github-env:1' >> "$GITHUB_ENV"
+      - name: Use exported image
+        run: docker run "$DIRECT_IMAGE"

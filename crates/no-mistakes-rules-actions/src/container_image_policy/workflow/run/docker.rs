@@ -162,14 +162,6 @@ fn inline_value(text: &str) -> (&str, Option<&str>) {
         .map_or((text, None), |(name, value)| (name, Some(value)))
 }
 
-fn option_width(takes_value: bool, inline: bool) -> Option<usize> {
-    match (takes_value, inline) {
-        (false, _) => Some(1),
-        (true, true) => Some(1),
-        (true, false) => Some(2),
-    }
-}
-
 fn unknown(words: &[Word], index: usize, script: &str) -> Fact {
     let word = words.get(index);
     Fact::Unknown {

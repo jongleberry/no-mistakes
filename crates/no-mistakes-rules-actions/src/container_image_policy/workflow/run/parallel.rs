@@ -1,7 +1,8 @@
 //! Ordering of Docker facts among steps in one `parallel` group.
 
 use super::built::{BuildCertainty, BuiltImages};
-use super::{insert_action_build, judge, scan_event, Event};
+use super::event::{insert_action_build, scan_event, Event};
+use super::{judge, ExportedEnv};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 
 /// Scan each branch without giving it the certain output of a sibling. A
@@ -11,6 +12,7 @@ pub(super) fn scan_group(
     context: &judge::ScanContext<'_>,
     events: &[Event],
     base: &BuiltImages,
+    exported: &mut ExportedEnv,
     diagnostics: &mut AnalysisDiagnostics,
 ) -> (bool, BuiltImages) {
     let possible: Vec<_> = events
@@ -23,6 +25,7 @@ pub(super) fn scan_group(
         after.invalidate_all();
     }
     let mut complete = true;
+    let mut after_exports = exported.clone();
     for (index, event) in events.iter().enumerate() {
         let mut branch = base.clone();
         if removals
@@ -37,9 +40,21 @@ pub(super) fn scan_group(
                 branch.merge(builds);
             }
         }
-        complete &= scan_event(context, event, diagnostics, &mut branch);
+        let mut branch_exports = exported.clone();
+        complete &= scan_event(
+            context,
+            event,
+            diagnostics,
+            &mut branch,
+            &mut branch_exports,
+        );
+        after_exports.merge(&branch_exports);
         after.merge(&branch);
     }
+    if removals.iter().any(|removal| *removal) {
+        after.invalidate_all();
+    }
+    *exported = after_exports;
     (complete, after)
 }
 
@@ -52,6 +67,7 @@ fn potential_builds(context: &judge::ScanContext<'_>, event: &Event) -> (BuiltIm
                 action_build,
                 &mut built,
                 BuildCertainty::Uncertain,
+                None,
             );
             false
         }

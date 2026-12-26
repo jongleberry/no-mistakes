@@ -1,6 +1,6 @@
 //! Conservative updates to shell variable bindings.
 
-use super::shell_env::remember;
+use super::shell_env::AssignedNames;
 use super::target_env::invalidate;
 use rustc_hash::FxHashMap;
 
@@ -16,7 +16,7 @@ pub(super) fn apply(
     updates: Vec<BindingUpdate>,
     shell: &mut FxHashMap<String, String>,
     child: &mut FxHashMap<String, String>,
-    assigned: &mut Vec<String>,
+    assigned: &mut AssignedNames,
 ) {
     for update in updates {
         match update {
@@ -42,11 +42,11 @@ fn remove(
     name: &str,
     shell: &mut FxHashMap<String, String>,
     child: &mut FxHashMap<String, String>,
-    assigned: &mut Vec<String>,
+    assigned: &mut AssignedNames,
 ) {
     invalidate(shell, name);
     invalidate(child, name);
-    remember(assigned, name);
+    assigned.remember(name);
 }
 
 pub(super) fn shell_identifier(text: &str) -> bool {

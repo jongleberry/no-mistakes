@@ -1,5 +1,6 @@
 use super::{
-    assignments, execution, nested, read, stdin, word, Command, Place, Script, Text, Word,
+    assignments, env_writes, execution, nested, read, stdin, word, Command, PipelinePosition,
+    Place, Script, Text, Word,
 };
 use crate::gh_api_shell::redirect_words::command_words;
 use tree_sitter::Node;
@@ -44,15 +45,35 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                 );
                 push(source, node, words, place, script);
             }
+            "redirected_statement" => env_writes::read_redirected(source, node, script),
             "heredoc_redirect" | "herestring_redirect" => {
                 stdin::read_redirect(source, node, place, script);
             }
-            "pipeline" => stdin::read_pipeline(source, node, place, script),
+            "pipeline" => {
+                register_pipeline(source, node, script);
+                stdin::read_pipeline(source, node, place, script);
+            }
             _ => {}
         }
         let start = pending.len();
         pending.extend(node.named_children(&mut node.walk()));
         pending[start..].reverse();
+    }
+}
+
+fn register_pipeline(source: &Text, pipeline: Node<'_>, script: &mut Script) {
+    let end = source.offset(pipeline.end_byte().saturating_sub(1)) + 1;
+    let position = PipelinePosition { end };
+    let mut pending = vec![pipeline];
+    while let Some(node) = pending.pop() {
+        if node.kind() == "command" {
+            if let Some(first) = command_words(node).first() {
+                script
+                    .pipeline_positions
+                    .insert(source.offset(first.start_byte()), position);
+            }
+        }
+        pending.extend(node.named_children(&mut node.walk()));
     }
 }
 
@@ -62,6 +83,10 @@ fn push(source: &Text, node: Node<'_>, words: Vec<Word>, place: Place, script: &
         .filter(|child| child.kind() == "variable_assignment")
         .filter_map(|child| assignments::read_prefix(source, child, place.parent))
         .collect();
+    let pipeline = words
+        .first()
+        .and_then(|word| script.pipeline_positions.get(&word.offset).copied())
+        .or(place.pipeline);
     let command = Command {
         words,
         array_literal: node.kind() == "array",
@@ -70,6 +95,7 @@ fn push(source: &Text, node: Node<'_>, words: Vec<Word>, place: Place, script: &
         backgrounded: execution::backgrounded(node),
         range: (place.depth == 0).then(|| node.byte_range()),
         parent: place.parent,
+        pipeline,
     };
     let inner = nested::scripts(&command);
     let index = script.commands.len();
@@ -78,6 +104,7 @@ fn push(source: &Text, node: Node<'_>, words: Vec<Word>, place: Place, script: &
         let inner_place = Place {
             parent: Some(index),
             depth: place.depth + 1,
+            pipeline,
             ..place
         };
         read(source, inner_place, script);

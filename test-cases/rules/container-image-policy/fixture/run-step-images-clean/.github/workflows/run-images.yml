@@ -55,3 +55,11 @@ jobs:
           tags: registry.example.test/action-clean:1
       - name: Use action image
         run: docker create registry.example.test/action-clean:1
+      - name: Pipeline build ordering clean
+        run: |
+          docker build -t registry.example.test/pipeline-clean:1 . | cat
+          docker run registry.example.test/pipeline-clean:1
+      - name: Container exec environment clean
+        run: docker exec -e CLEAN_IMAGE=ghcr.io/acme/exec-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder sh -c 'docker run "$CLEAN_IMAGE"'
+      - name: Container run environment clean
+        run: docker run --rm -e CLEAN_IMAGE=ghcr.io/acme/run-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef bash -c 'docker run "$CLEAN_IMAGE"'

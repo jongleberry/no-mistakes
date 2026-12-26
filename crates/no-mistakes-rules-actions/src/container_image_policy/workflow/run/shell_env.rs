@@ -3,7 +3,7 @@
 use super::env::{apply_assignment, command_environment_expanding};
 use super::target_env::{insert_value, invalidate};
 use crate::shell_commands::{Assignment, Command};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 /// Visit each command in source order with the environment its shell uses for
 /// expansion. `shell` tracks values as the current shell expands them. `child`
@@ -64,7 +64,7 @@ impl<'a> Analyzer<'a> {
     ) -> Vec<(String, Option<String>)> {
         let mut shell = entry.clone();
         let mut child = entry;
-        let mut assigned = Vec::new();
+        let mut assigned = AssignedNames::default();
         let assignments = self.assignments.get(&scope).cloned().unwrap_or_default();
         let command_indexes = self
             .commands_by_scope
@@ -81,7 +81,7 @@ impl<'a> Analyzer<'a> {
                 }
                 apply_assignment(&mut shell, assignment, self.original);
                 invalidate(&mut child, &assignment.name);
-                remember(&mut assigned, &assignment.name);
+                assigned.remember(&assignment.name);
                 assignment_index += 1;
             }
             visit(command_index, &shell);
@@ -95,6 +95,10 @@ impl<'a> Analyzer<'a> {
                         apply_assignment(&mut entry, assignment, self.original);
                     }
                     entry
+                } else if let Some(container) =
+                    super::container_env::environment(command, &shell, self.original)
+                {
+                    container
                 } else {
                     command_environment_expanding(&child, &shell, command, self.original)
                 };
@@ -111,7 +115,7 @@ impl<'a> Analyzer<'a> {
                             invalidate(&mut shell, &name);
                         }
                         invalidate(&mut child, &name);
-                        remember(&mut assigned, &name);
+                        assigned.remember(&name);
                     }
                 }
             }
@@ -127,14 +131,21 @@ impl<'a> Analyzer<'a> {
                 &mut child,
                 &mut assigned,
             );
+            super::binding_updates::apply(
+                super::printfs::read(command),
+                &mut shell,
+                &mut child,
+                &mut assigned,
+            );
         }
         while let Some(assignment) = assignments.get(assignment_index) {
             apply_assignment(&mut shell, assignment, self.original);
             invalidate(&mut child, &assignment.name);
-            remember(&mut assigned, &assignment.name);
+            assigned.remember(&assignment.name);
             assignment_index += 1;
         }
         assigned
+            .into_names()
             .into_iter()
             .map(|name| {
                 let value = shell.get(&name).cloned();
@@ -155,9 +166,23 @@ fn evaluates_as_first_word(command: &Command) -> bool {
         .is_some_and(|word| word.base_name() == "eval")
 }
 
-pub(super) fn remember(names: &mut Vec<String>, name: &str) {
-    if !names.iter().any(|existing| existing == name) {
-        names.push(name.to_owned());
+#[derive(Default)]
+pub(super) struct AssignedNames {
+    names: Vec<String>,
+    seen: FxHashSet<String>,
+}
+
+impl AssignedNames {
+    pub(super) fn remember(&mut self, name: &str) {
+        if !self.seen.contains(name) {
+            let name = name.to_owned();
+            self.seen.insert(name.clone());
+            self.names.push(name);
+        }
+    }
+
+    fn into_names(self) -> Vec<String> {
+        self.names
     }
 }
 

@@ -18,6 +18,9 @@ pub(super) fn source_line(
     script_line: usize,
     token: &str,
 ) -> usize {
+    if let Some(line) = step.alias_line {
+        return line;
+    }
     let Some(located) = located
         .iter()
         .find(|item| item.job == step.job && item.step == step.step + 1 && !item.lines.is_empty())

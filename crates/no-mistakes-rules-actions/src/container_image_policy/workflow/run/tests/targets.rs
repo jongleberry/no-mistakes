@@ -1,6 +1,8 @@
 // no-mistakes-disable-file test-correspondence: child module of workflow/run/tests.rs
 use super::scan;
 
+mod ordering;
+
 #[test]
 fn action_build_local_images_follow_their_docker_context() {
     let source = concat!(

@@ -1,3 +1,5 @@
+<!-- cspell:ignore strconv -->
+
 # `container-image-policy`
 
 ## Why and when
@@ -62,7 +64,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   to a shell on standard input, and shell commands nested in another shell.
   Standard input is treated as a script only when the verified executable
   consumes it; text merely printed by a command such as `printf` is not. Input
-  reaches a command inside `docker` or `podman exec` only in interactive mode.
+  reaches a command inside `docker` or `podman exec` only in interactive
+  mode. Text that passes through an unverified intermediate pipeline
+  transformation is uncertain; transparent `cat` and `tee` stages do not break
+  the connection.
   Option values such as `--name cache` and `-v input:/data` are not images, an
   unknown option form follows `options.unanalyzable`, `docker compose`
   is not Docker Engine image use, and words after the image are its command.
@@ -86,7 +91,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   keep exactly one shell word follows `options.unanalyzable`.
   A dynamic override, append assignment, or other possible shell assignment
   invalidates the inherited value. A `for` loop variable does so both in the
-  loop and after it. A literal assignment inside `eval` updates the caller's
+  loop and after it. A statically named `printf -v` destination invalidates the
+  inherited binding. A readable write to `GITHUB_ENV` invalidates that name in
+  later steps, and an unreadable write invalidates the inherited environment.
+  A literal assignment inside `eval` updates the caller's
   binding after the evaluated script, while a conditional or unreadable one
   invalidates it. An unresolved or otherwise dynamic reference follows
   `options.unanalyzable`. A tag written earlier in the same job by
@@ -104,16 +112,20 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   except that a write in the same conditional step as the use also counts
   because either both commands run or neither does. A write inside any other
   conditional branch, loop, or uncalled function, or a write in an earlier
-  step with a workflow `if`, makes the use `unanalyzable` when the image would
-  otherwise violate the policy. `docker image rm` and `docker rmi` remove a
+  step with a workflow `if` or tolerated failure (`continue-on-error` other
+  than literal false), makes the use `unanalyzable` when the image would
+  otherwise violate the policy. Pipeline stages run concurrently, so a build
+  is uncertain for uses in its own pipeline and becomes available only after
+  that pipeline completes. `docker image rm` and `docker rmi` remove a
   matching local-image exemption when they definitely run; a conditional or
   unreadable removal makes the presence uncertain. A command nested under
-  `ssh` runs on the remote host, and a command inside `docker` or `podman
-  exec` does not necessarily use the calling shell's daemon, so their builds
-  never exempt a local use.
-  Inside a `parallel` group, a build in a
-  sibling branch may finish first but cannot be assumed to do so, so it makes
-  the use `unanalyzable`; the group's implicit wait makes a completed build
+  `ssh` runs on the remote host, and a command inside a `docker` or `podman`
+  container command does not necessarily use the calling shell's daemon, so
+  their builds never exempt a local use. A container process starts from the
+  container's unread environment; readable `-e`/`--env` overrides apply inside
+  it. Inside a `parallel` group, a build in a sibling branch may finish first
+  but cannot be assumed to do so, so it makes the use `unanalyzable`; the
+  group's implicit wait makes a completed build
   available to later steps. The exemption applies only when the build and
   use select the same Docker daemon, whether the default or one chosen with
   `--context`, `--host`, `DOCKER_CONTEXT`, or `DOCKER_HOST`.

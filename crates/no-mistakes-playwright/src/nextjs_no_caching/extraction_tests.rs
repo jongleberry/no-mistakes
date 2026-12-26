@@ -390,4 +390,15 @@ export async function load() {\n\
     let escape_findings = extract(Path::new("app/escapes.tsx"), escapes).unwrap();
     assert_eq!(escape_findings.len(), 2, "{escape_findings:?}");
     assert!(escape_findings.iter().all(|f| f.unanalyzable));
+
+    // 10. A shadowed `fetch` callee treats its options argument as an escape.
+    let shadowed_fetch = "const opts = { cache: 'force-cache' };\n\
+function reset(fetch: (url: string, init: RequestInit) => void) { fetch('/x', opts); }\n\
+reset((_url, o) => { o.cache = 'no-store'; });\n\
+export async function load() {\n\
+  await fetch('/x', { cache: 'force-cache', ...opts });\n\
+}\n";
+    let sf_findings = extract(Path::new("app/shadowed_fetch.tsx"), shadowed_fetch).unwrap();
+    assert_eq!(sf_findings.len(), 1, "{sf_findings:?}");
+    assert!(sf_findings[0].unanalyzable);
 }

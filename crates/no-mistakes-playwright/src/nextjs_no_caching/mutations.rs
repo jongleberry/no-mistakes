@@ -1,6 +1,6 @@
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, Program};
 use oxc_ast::AstKind;
-use oxc_semantic::{AstNodes, NodeId, SemanticBuilder, SymbolId};
+use oxc_semantic::{AstNodes, NodeId, Scoping, SemanticBuilder, SymbolId};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
 use rustc_hash::FxHashSet;
@@ -38,7 +38,7 @@ pub(super) fn collect_mutated_objects(program: &Program<'_>) -> FxHashSet<u32> {
             deep.insert(sym);
         }
         for reference in scoping.get_resolved_references(sym) {
-            match classify_use(nodes, reference.node_id(), sym, &mut edges) {
+            match classify_use(nodes, scoping, reference.node_id(), sym, &mut edges) {
                 UseKind::Safe => {}
                 UseKind::Shallow => {
                     shallow.insert(sym);
@@ -85,6 +85,7 @@ fn unwrap_wrapper_parents(nodes: &AstNodes<'_>, mut cur: NodeId) -> NodeId {
 
 fn classify_use(
     nodes: &AstNodes<'_>,
+    scoping: &Scoping,
     start: NodeId,
     sym: SymbolId,
     edges: &mut RefEdges,
@@ -96,7 +97,7 @@ fn classify_use(
         let parent_id = nodes.parent_id(cur);
         let cur_span = nodes.kind(cur).span();
         match nodes.kind(parent_id) {
-            AstKind::CallExpression(call) if is_fetch_options_arg(call, cur_span) => {
+            AstKind::CallExpression(call) if is_fetch_options_arg(scoping, call, cur_span) => {
                 return UseKind::Safe;
             }
             AstKind::SpreadElement(_)
@@ -154,9 +155,16 @@ fn classify_use(
     }
 }
 
-fn is_fetch_options_arg(call: &CallExpression<'_>, span: Span) -> bool {
-    matches!(&call.callee, Expression::Identifier(id) if id.name == "fetch")
-        && call.arguments.get(1).is_some_and(|arg| arg.span() == span)
+fn is_fetch_options_arg(scoping: &Scoping, call: &CallExpression<'_>, span: Span) -> bool {
+    let Expression::Identifier(id) = &call.callee else {
+        return false;
+    };
+    let is_global = id.name == "fetch"
+        && id
+            .reference_id
+            .get()
+            .is_some_and(|ref_id| scoping.get_reference(ref_id).symbol_id().is_none());
+    is_global && call.arguments.get(1).is_some_and(|arg| arg.span() == span)
 }
 
 fn is_shallow_member_write(nodes: &AstNodes<'_>, member_id: NodeId) -> bool {

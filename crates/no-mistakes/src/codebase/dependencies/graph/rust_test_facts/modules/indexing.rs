@@ -1,3 +1,4 @@
+use super::super::syntax::unexpanded::Target;
 use super::files::DeclaredFile;
 use super::{declared_files, Attachment, Module, Modules, ParsedFile};
 use crate::codebase::ts_resolver::normalize_path;
@@ -35,7 +36,22 @@ impl<'a> Modules<'a> {
             let Some((owner, source)) = self.inventory.get(file).copied() else {
                 continue;
             };
-            for declaration in &source.modules {
+            let local = source
+                .unexpanded
+                .written
+                .iter()
+                .filter_map(|item| match &item.target {
+                    Target::Module(module)
+                        if plan_mode
+                            && item.spot.in_block
+                            && item.within.is_none()
+                            && !item.quoted =>
+                    {
+                        Some((module, true))
+                    }
+                    _ => None,
+                });
+            for (declaration, in_block) in source.modules.iter().map(|m| (m, false)).chain(local) {
                 let parent = Module {
                     file,
                     inline: declaration.scope.clone(),
@@ -46,7 +62,11 @@ impl<'a> Modules<'a> {
                     self.unresolved_modules.insert(file.to_path_buf());
                 }
                 for child in children {
-                    self.record_child_link(parent.clone(), &declaration.name, &child);
+                    if in_block {
+                        self.local_modules.entry(file).or_default().push(child.file);
+                    } else {
+                        self.record_child_link(parent.clone(), &declaration.name, &child);
+                    }
                     let owns_directory = self.roots.contains(child.file) || child.by_path;
                     pending.push((child.file, owns_directory));
                 }

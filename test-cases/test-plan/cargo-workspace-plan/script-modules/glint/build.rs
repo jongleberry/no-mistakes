@@ -1,3 +1,8 @@
 #[path = "src/build.rs"]
 mod build;
-fn main() { build::emit(); }
+fn main() {
+    #[path = "local/build.rs"]
+    mod local;
+    local::emit();
+    build::emit();
+}

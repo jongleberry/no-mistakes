@@ -42,6 +42,8 @@ pub(super) struct Modules<'a> {
     pub(super) globs: Vec<included::PlacedGlob<'a>>,
     included_imports: included::IncludedImports<'a>,
     included_globs: included::IncludedGlobs<'a>,
+    /// Block-local modules compile without exporting names into the enclosing module.
+    pub(super) local_modules: FxHashMap<&'a Path, Vec<&'a Path>>,
     pub(super) unresolved_modules: PathSet,
     pub(super) unresolved_includes: PathSet,
     include_links: Vec<(Module<'a>, &'a Path)>,
@@ -77,6 +79,7 @@ impl<'a> Modules<'a> {
             globs: Vec::new(),
             included_imports: fx_map(),
             included_globs: fx_map(),
+            local_modules: fx_map(),
             unresolved_modules: PathSet::default(),
             unresolved_includes: PathSet::default(),
             include_links: Vec::new(),

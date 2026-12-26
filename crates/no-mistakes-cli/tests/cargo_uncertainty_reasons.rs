@@ -171,6 +171,7 @@ fn cargo_script_modules_rebuild_dependents() {
     let mut missed = Vec::new();
     for changed in [
         "glint/src/build.rs",
+        "glint/local/build.rs",
         "loom/build/build.rs",
         "loom/build/emit.rs",
     ] {

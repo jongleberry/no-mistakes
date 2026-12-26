@@ -39,7 +39,7 @@ impl Compiled {
         else {
             return;
         };
-        let mut files = built(script, modules, false);
+        let mut files = built(script, modules, Target::Build);
         let mut resources = fx_set();
         for file in &files {
             let Some((owner, parsed)) = modules.inventory.get(file.as_path()) else {
@@ -77,9 +77,9 @@ impl Compiled {
         let disabled = disabled.map(|t| (t.entry.as_path(), t.flag));
         for (entry, flag) in disabled.chain(seeds.iter().map(|(entry, flag, _)| (*entry, *flag))) {
             match flag {
-                "--lib" | "--bin" => self.product.extend(built(entry, modules, false)),
+                "--lib" | "--bin" => self.product.extend(built(entry, modules, Target::Product)),
                 "--test" => {
-                    for file in built(entry, modules, true) {
+                    for file in built(entry, modules, Target::Test) {
                         let entries = self.tests.entry(file).or_default();
                         entries.insert(entry.to_path_buf());
                     }
@@ -90,8 +90,15 @@ impl Compiled {
     }
 }
 
+enum Target {
+    Build,
+    Product,
+    Test,
+}
+
 /// The files `entry` compiles, with or without what only `cfg(test)` adds.
-fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
+fn built(entry: &Path, modules: &Modules<'_>, target: Target) -> PathSet {
+    let with_tests = matches!(target, Target::Test);
     let mut files = fx_set();
     let mut queue = vec![entry];
     while let Some(file) = queue.pop() {
@@ -99,6 +106,16 @@ fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
         if (!with_tests && parsed.is_some_and(|p| p.test_only)) || !files.insert(file.to_path_buf())
         {
             continue;
+        }
+        if matches!(target, Target::Build) {
+            queue.extend(
+                modules
+                    .local_modules
+                    .get(file)
+                    .into_iter()
+                    .flatten()
+                    .copied(),
+            );
         }
         let children = modules.child_file_links(file).iter();
         queue.extend(

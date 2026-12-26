@@ -20,20 +20,7 @@ pub(super) fn candidates<'a>(
     if graph.playwright_setup_projects().next().is_none() {
         return Vec::new();
     }
-    let mut fallback = BTreeMap::new();
-    for (owner, setup) in graph.playwright_setup_projects() {
-        // Scope limits emitted tests, not the prerequisites that lead to them.
-        for test in &owner.tests {
-            if owner.any_folder_tests.contains(test)
-                || !discovered.targets_by_path.contains_key(test)
-            {
-                fallback
-                    .entry(test.as_path())
-                    .or_insert_with(Vec::new)
-                    .push((owner.config.as_deref(), setup.name.as_deref(), true));
-            }
-        }
-    }
+    let fallback = super::project_candidates::hidden_owners(root, graph, discovered);
     let mut tests = std::borrow::Cow::Borrowed(tests);
     if !fallback.is_empty() {
         tests.to_mut().extend(fallback.keys().map(PathBuf::from));

@@ -28,42 +28,8 @@ pub(super) fn extend(
     for (file, mut starts) in seeds {
         starts.sort();
         starts.dedup();
-        let (tests, parents) = plan::bfs_path_find_from(graph, &starts, filter, root);
-        for (test, edges) in tests {
-            let Some(path) = test.as_file() else { continue };
-            let mut chain = vec![plan::slash_node_name(&test, root)];
-            let mut current = &test;
-            while let Some((parent, _)) = parents.get(current) {
-                chain.push(plan::slash_node_name(parent, root));
-                current = parent;
-            }
-            chain.push(file.clone());
-            chain.reverse();
-            let mut via = vec!["playwright-storage-state".to_string()];
-            via.extend(
-                edges
-                    .iter()
-                    .map(|kind| plan::impact_reason_label(*kind).to_string()),
-            );
-            let reason = ImpactReason {
-                changed_file: file.clone(),
-                path: chain,
-                via_details: vec![None; via.len()],
-                via,
-            };
-            plan::merge_selected_by_test_file(
-                root,
-                selected,
-                &SelectedTest {
-                    kind: None,
-                    native_scope: Default::default(),
-                    test_file: plan::relative_path(root, path),
-                    confidence: Confidence::Low,
-                    reasons: vec![reason],
-                    targets: vec![],
-                },
-            );
-        }
+        let mut bridges = BTreeMap::new();
+        trace(root, graph, filter, selected, &file, &starts, &bridges);
         let state = no_mistakes_invocation::RepoPath::resolve_os_path(root, &file);
         for (test, reader) in super::configured_plan::storage_consumers(graph, &state, &starts) {
             if !filter.is_match(root, test)
@@ -77,6 +43,7 @@ pub(super) fn extend(
                 continue;
             }
             let test_file = plan::relative_path(root, test);
+            bridges.insert(test.clone(), plan::relative_path(root, reader));
             let reason = ImpactReason {
                 changed_file: file.clone(),
                 path: vec![
@@ -103,5 +70,61 @@ pub(super) fn extend(
                 },
             );
         }
+        // A possible consumer may be a confirmed prerequisite in another config.
+        if !bridges.is_empty() {
+            let next = bridges.keys().map(NodeId::file).collect::<Vec<_>>();
+            trace(root, graph, filter, selected, &file, &next, &bridges);
+        }
+    }
+}
+
+fn trace(
+    root: &Path,
+    graph: &DepGraph,
+    filter: &TestFileFilter,
+    selected: &mut HashMap<PathBuf, SelectedTest>,
+    file: &str,
+    starts: &[NodeId],
+    bridges: &BTreeMap<PathBuf, String>,
+) {
+    let (tests, parents) = plan::bfs_path_find_from(graph, starts, filter, root);
+    for (test, edges) in tests {
+        let Some(path) = test.as_file() else { continue };
+        let mut chain = vec![plan::slash_node_name(&test, root)];
+        let mut current = &test;
+        while let Some((parent, _)) = parents.get(current) {
+            chain.push(plan::slash_node_name(parent, root));
+            current = parent;
+        }
+        let mut via = vec!["playwright-storage-state".to_string()];
+        if let Some(reader) = current.as_file().and_then(|path| bridges.get(path)) {
+            chain.push(reader.clone());
+            via.push("possible-playwright-project-dependency".into());
+        }
+        chain.push(file.to_owned());
+        chain.reverse();
+        via.extend(
+            edges
+                .iter()
+                .map(|kind| plan::impact_reason_label(*kind).to_string()),
+        );
+        let reason = ImpactReason {
+            changed_file: file.to_owned(),
+            path: chain,
+            via_details: vec![None; via.len()],
+            via,
+        };
+        plan::merge_selected_by_test_file(
+            root,
+            selected,
+            &SelectedTest {
+                kind: None,
+                native_scope: Default::default(),
+                test_file: plan::relative_path(root, path),
+                confidence: Confidence::Low,
+                reasons: vec![reason],
+                targets: vec![],
+            },
+        );
     }
 }

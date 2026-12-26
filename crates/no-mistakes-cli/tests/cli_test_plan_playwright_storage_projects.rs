@@ -3,6 +3,76 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_parent_remains_a_configured_prerequisite() {
+    let root = fixture("grebe-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        "parent.yml",
+        "--changed-file",
+        "start/seed.spec.ts",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 2, "{plan}");
+    assert_eq!(tests[0]["test_file"], "coast/bay.spec.ts");
+    assert_eq!(tests[0]["targets"][0]["project"], "bay");
+    assert_eq!(tests[0]["confidence"], "high");
+    assert_eq!(tests[1]["test_file"], "start/seed.spec.ts");
+}
+
+#[test]
+fn changed_playwright_setup_inferred_bridge_reaches_another_configs_leaf() {
+    let root = fixture("grebe-projects");
+    for mut args in [
+        vec!["tests", "plan", "--changed-file", "state.json"],
+        vec!["tests", "plan", "--entrypoint", "state.json"],
+        vec!["tests", "impact", "state.json"],
+    ] {
+        args.extend([
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "bridge.yml",
+            "--format",
+            "json",
+        ]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 3, "{plan}");
+        let leaf = &selected[1];
+        assert_eq!(leaf["test_file"], "delta/leaf.spec.ts");
+        assert_eq!(leaf["confidence"], "low");
+        assert_eq!(
+            leaf["reasons"][0]["path"],
+            json!([
+                "state.json",
+                "start/seed.spec.ts",
+                "coast/bay.spec.ts",
+                "delta/leaf.spec.ts"
+            ])
+        );
+        assert_eq!(
+            leaf["reasons"][0]["via"],
+            json!([
+                "playwright-storage-state",
+                "possible-playwright-project-dependency",
+                "playwright-project-dependency"
+            ])
+        );
+    }
+}
+
+#[test]
 fn changed_playwright_setup_overlapping_configs_keep_confirmed_edges() {
     check_consumers("parent.yml", "start/seed.spec.ts", "high");
 }

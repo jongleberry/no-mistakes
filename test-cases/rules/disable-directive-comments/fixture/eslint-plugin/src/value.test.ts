@@ -31,3 +31,6 @@ test("checks every name of a list", () => {
   // no-mistakes-disable-next-line test-no-unfailable-assertion, gh-api-argument-safety -- both tools have the second
   expect(value).toBe(value);
 });
+
+// no-mistakes-disable-next-line no-mistakes/future-plugin-rule -- plugin newer than the CLI registry
+export const value = 1;

@@ -73,15 +73,16 @@ test("root publication requires all four platform install and load jobs", () => 
   }
 });
 
-test("ESLint publication and release completion require root verification", () => {
+test("Rust completion requires root verification independently of ESLint", () => {
   for (const target of ["linux-x64", "linux-arm", "windows"]) {
     const verify = `verify-npm-root-${target}`;
     assert.ok(jobs[verify].needs.includes("publish-js"));
-    assert.ok(jobs["publish-eslint"].needs.includes(verify));
+    assert.ok(jobs["release-complete"].needs.includes(verify));
   }
   assert.ok(jobs["verify-npm-root-darwin"].needs.includes("publish-js"));
   assert.ok(!jobs["publish-eslint"].needs.includes("verify-npm-root-darwin"));
-  assert.ok(jobs["release-complete"].needs.includes("publish-eslint"));
+  assert.ok(!jobs["release-complete"].needs.includes("publish-eslint"));
+  assert.equal(jobs["publish-eslint"].needs, "prepare-eslint");
   assert.ok(jobs["release-complete"].needs.includes("verify-npm-root-darwin"));
   assert.equal(jobs["publish-eslint"].if, undefined);
 });

@@ -117,12 +117,14 @@ impl<'a> ScopedImportResolver<'a> {
     }
     fn resolver_for(&self, importing_file: &ScopedPath) -> ImportResolver<'_> {
         let selection = self.importer_selection(importing_file);
-        let (config, module_resolution, identity) = self.catalog.resolver_scope_at(selection);
+        let (config, _, identity) = self.catalog.resolver_scope_at(selection);
+        let module_resolution = selection.and_then(|i| self.catalog.configs[i].resolution_mode());
         let observer = match self.session {
             Some(session) => session.resolver_observer(),
             None => crate::hooks::current_observer(),
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
+        resolver.bundler = module_resolution.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
         if let Some(visible) = self.visible.as_ref() {
             resolver.visible = Some(visible.clone());
         }

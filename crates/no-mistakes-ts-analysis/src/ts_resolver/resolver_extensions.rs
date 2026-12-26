@@ -48,3 +48,27 @@ fn is_queue_source(path: &Path) -> bool {
         Some("mts" | "ts" | "tsx" | "mjs" | "js" | "jsx" | "cjs" | "cts")
     )
 }
+
+impl ImportResolver<'_> {
+    // Bundler mode may append a suffix to the whole basename after the
+    // literal file and emitted-source substitutions have both missed.
+    fn bundler_suffix(
+        &self,
+        target: &Path,
+        accepts: &mut impl FnMut(&Path, CandidateKind) -> bool,
+    ) -> Option<PathBuf> {
+        if !self.bundler || !matches!(self.policy, ImportResolutionPolicy::Standard) {
+            return None;
+        }
+        explicit_extension(target)?;
+        let base = normalize_path(target);
+        [".ts", ".tsx", ".d.ts", ".js", ".jsx"]
+            .into_iter()
+            .find_map(|suffix| {
+                let mut name = base.as_os_str().to_owned();
+                name.push(suffix);
+                let candidate = PathBuf::from(name);
+                accepts(&candidate, CandidateKind::File).then_some(candidate)
+            })
+    }
+}

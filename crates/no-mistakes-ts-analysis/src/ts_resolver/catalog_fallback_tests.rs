@@ -170,3 +170,23 @@ fn skipped_nested_config_is_reported_only_for_the_files_it_would_own() {
         assert_eq!(diagnostic.config.as_ref(), Some(&broken), "{fixture}");
     }
 }
+
+#[test]
+fn bundler_suffix_is_shared_by_reexports_and_deleted_candidates() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/codebase-analysis/bundler-suffix"),
+    );
+    let importer = root.join("barrel.ts");
+    let target = root.join("dew.css.js");
+    let visible = vec![root.join("tsconfig.json"), importer.clone(), target.clone()];
+    let catalog = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible);
+    let resolver = ScopedImportResolver::unbounded(&catalog);
+    assert_eq!(
+        resolver.resolve("./dew.css", &importer),
+        Some(target.clone())
+    );
+    assert!(resolver
+        .resolution_candidates("./dew.css", &importer)
+        .contains(&target));
+}

@@ -1,0 +1,9 @@
+queues:
+  unboundedJobRetention: true
+  factories:
+    queue:
+      - { callee: createBoundedQueue, name: 0 }
+      - { callee: createMergedQueue, name: 0 }
+      - { callee: createFixedQueue, name: 0 }
+      - { callee: createPartialQueue, name: 0 }
+      - { callee: createKeepingQueue, name: 0 }

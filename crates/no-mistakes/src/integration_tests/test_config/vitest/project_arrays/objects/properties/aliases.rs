@@ -1,8 +1,15 @@
+use super::super::pattern_arrays::sources::of_include;
 use super::{shared, Ctx, Expression, ObjectPropertyKind};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::vitest::ListSource;
 
 /// A spread or computed key can replace an earlier mapping.
-pub(super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Result<Vec<(String, String)>, ()> {
+pub(super) fn read(
+    value: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+    sources: &mut Vec<ListSource>,
+) -> Result<Vec<(String, String)>, ()> {
+    let value = tracked(value, ctx, sources);
     let Expression::ObjectExpression(resolve) = unwrap_ts_wrappers(value) else {
         return Err(());
     };
@@ -14,8 +21,7 @@ pub(super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Result<Vec<(Str
         if field.key.static_name().ok_or(())? != "alias" {
             continue;
         }
-        let value = shared::expression_value(&field.value, &ctx.bindings);
-        aliases = read_map(value, ctx)?;
+        aliases = read_map(&field.value, ctx, sources)?;
     }
     Ok(aliases)
 }
@@ -23,8 +29,10 @@ pub(super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Result<Vec<(Str
 pub(super) fn read_map(
     value: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
+    sources: &mut Vec<ListSource>,
 ) -> Result<Vec<(String, String)>, ()> {
     let mut aliases = Vec::new();
+    let value = tracked(value, ctx, sources);
     let Expression::ObjectExpression(map) = unwrap_ts_wrappers(value) else {
         return Err(());
     };
@@ -34,7 +42,7 @@ pub(super) fn read_map(
             return Err(());
         };
         let key = property.key.static_name().ok_or(())?;
-        let value = shared::expression_value(&property.value, &ctx.bindings);
+        let value = tracked(&property.value, ctx, sources);
         aliases.push((
             key.as_str().ok_or(())?.to_owned(),
             no_mistakes_invocation::RepoPath::slash_os_display(
@@ -43,4 +51,16 @@ pub(super) fn read_map(
         ));
     }
     Ok(aliases)
+}
+
+fn tracked<'a>(
+    value: &'a Expression<'a>,
+    ctx: &Ctx<'a, '_>,
+    sources: &mut Vec<ListSource>,
+) -> &'a Expression<'a> {
+    let source = of_include(value, ctx);
+    if !source.names.is_empty() {
+        sources.push(source);
+    }
+    shared::expression_value(value, &ctx.bindings)
 }

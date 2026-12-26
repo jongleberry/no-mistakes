@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 pub(super) const REWRITE: &str = "use a top-level static import, a vi.mock or jest.mock call, or a literal require() in the setup file";
 
 pub(super) struct Outcome {
+    pub(super) reached: Vec<PathBuf>,
     pub(super) mocks: HashSet<PathBuf>,
     pub(super) diagnostics: AnalysisDiagnostics,
 }
@@ -95,7 +96,11 @@ pub(super) fn from_group(group: Group<'_>) -> Result<Outcome> {
             diagnostics.unanalyzable(group.unanalyzable, finding(group.root, file, &shape));
         }
     }
-    Ok(Outcome { mocks, diagnostics })
+    Ok(Outcome {
+        reached,
+        mocks,
+        diagnostics,
+    })
 }
 
 fn finding(root: &Path, file: &Path, shape: &classify::Rejected) -> RuleFinding {

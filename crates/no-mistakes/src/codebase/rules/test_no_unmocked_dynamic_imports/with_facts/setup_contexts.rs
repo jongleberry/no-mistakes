@@ -43,7 +43,7 @@ pub(super) struct Request<'a> {
 }
 
 pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
-    let tests = request
+    let mut tests = request
         .test_files
         .into_iter()
         .map(|file| {
@@ -73,14 +73,15 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
                 execution.project,
                 request.resolver,
             );
+            let runtime = projection
+                .edges
+                .as_deref()
+                .unwrap_or_else(|| request.graph.test_runtime_overlay());
             let outcome = setup_mocks::with_facts(setup_mocks::Request {
                 audit: request.audit,
                 root: request.root,
                 setup_files: &execution.files,
-                runtime: projection
-                    .edges
-                    .as_deref()
-                    .unwrap_or_else(|| request.graph.test_runtime_overlay()),
+                runtime,
                 resolver: request.resolver,
                 graph: request.graph,
                 graph_files: request.graph_files,
@@ -89,14 +90,25 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
                 low: request.low,
                 unanalyzable: request.unanalyzable,
             })?;
-            Ok((execution, outcome))
+            let mut known = true;
+            for path in &outcome.reached {
+                if runtime.uncertain.contains(path) {
+                    request.projections.gaps.insert(path.clone());
+                    known = false;
+                }
+            }
+            Ok((execution, outcome, known))
         })
         .collect::<Result<Vec<_>>>()?;
     pairs.sort_by(|left, right| left.0.cmp(&right.0));
     let mut diagnostics = AnalysisDiagnostics::default();
+    let mut uncertain = HashSet::new();
     let mocks = pairs
         .into_iter()
-        .map(|(files, outcome)| {
+        .map(|(files, outcome, known)| {
+            if !known {
+                uncertain.insert(files.clone());
+            }
             diagnostics.findings.extend(outcome.diagnostics.findings);
             diagnostics
                 .advisories
@@ -104,6 +116,12 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
             (files, outcome.mocks)
         })
         .collect();
+    // An unread setup helper may register mocks for any import in this execution.
+    for test in &mut tests {
+        if test.setup_needed {
+            test.contexts.retain(|context| !uncertain.contains(context));
+        }
+    }
     Ok(Prepared {
         tests,
         mocks,

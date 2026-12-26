@@ -29,6 +29,7 @@ impl Config {
         base.unread_include |= next.unread_include;
         base.exclude = joined(base.exclude.take(), next.exclude);
         base.unread_exclude |= next.unread_exclude;
+        base.alias_sources.extend(next.alias_sources);
         base.include_sources.extend(next.include_sources);
         base.exclude_sources.extend(next.exclude_sources);
         base.setup_files = joined(base.setup_files.take(), next.setup_files);

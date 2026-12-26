@@ -345,6 +345,8 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
                 "independent",
                 "require",
                 "getter",
+                "mutated",
+                "uncertain",
                 "test-unknown",
             ][..],
         ),
@@ -365,6 +367,8 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
                 "independent",
                 "require",
                 "getter",
+                "mutated",
+                "uncertain",
                 "test-unknown",
             ][..],
         ),
@@ -384,6 +388,15 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         );
         assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
         assert_eq!(result["test-alias"]["exitCode"], 0, "{result}");
+        for case in ["mutated", "uncertain"] {
+            let rows = result[case]["report"]["rules"].as_array().unwrap();
+            assert_eq!(rows.len(), 1, "{result}");
+            assert_eq!(rows[0]["target"], "unanalyzable", "{result}");
+        }
+        assert_eq!(
+            result["uncertain"]["report"]["rules"][0]["file"],
+            "helper.ts"
+        );
         assert_eq!(result["inherited"]["exitCode"], 0, "{result}");
         for case in ["independent", "require"] {
             assert_eq!(

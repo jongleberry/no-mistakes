@@ -54,6 +54,7 @@ pub(in crate::integration_tests::test_config) struct Options {
     /// be left in, and none to be left out by that list.
     pub(in crate::integration_tests::test_config) unread_exclude: bool,
     /// What each list took from names, until the names that change are known.
+    pub(in crate::integration_tests::test_config) alias_sources: Vec<ListSource>,
     pub(in crate::integration_tests::test_config) include_sources: Vec<ListSource>,
     pub(in crate::integration_tests::test_config) exclude_sources: Vec<ListSource>,
     /// `root` is not proven, so the patterns can belong to another folder. A `root`
@@ -100,6 +101,9 @@ impl Options {
         is_outdated: impl Fn(&ListSource) -> bool,
     ) {
         let is_stale = |source: &ListSource| source.module == module && is_outdated(source);
+        if self.alias_sources.iter().any(is_stale) {
+            self.aliases = RuntimeAliases::Unknown;
+        }
         for source in self
             .include_sources
             .iter()
@@ -126,7 +130,11 @@ impl Options {
         &self,
         module: &Path,
     ) -> BTreeSet<PathBuf> {
-        let sources = self.include_sources.iter().chain(&self.exclude_sources);
+        let sources = self
+            .include_sources
+            .iter()
+            .chain(&self.exclude_sources)
+            .chain(&self.alias_sources);
         let modules = sources.map(|source| source.module.clone());
         modules.filter(|imported| imported != module).collect()
     }

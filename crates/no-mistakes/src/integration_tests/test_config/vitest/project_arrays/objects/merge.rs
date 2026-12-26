@@ -2,6 +2,7 @@ use crate::integration_tests::test_config::vitest::Options;
 use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 
 pub(super) fn merge_options(base: &mut Options, next: Options) {
+    base.alias_sources.extend(next.alias_sources);
     if !matches!(next.test_aliases, RuntimeAliases::Absent) {
         base.test_aliases = next.test_aliases;
     }

@@ -52,6 +52,7 @@ pub(in super::super) fn collect(
 pub(in super::super) fn collect_strict(
     request: Request<'_>,
     runtime: &crate::codebase::dependencies::graph::TestRuntimeEdges,
+    reached: &mut Vec<PathBuf>,
 ) -> anyhow::Result<HashSet<PathBuf>> {
     super::super::super::setup_helper_graph::collect(
         (request.graph, Some(runtime)),
@@ -85,7 +86,10 @@ pub(in super::super) fn collect_strict(
             ))
         },
         |file| eager_requires(&request, file),
-        |file| request.audit.record(request.shared, file),
+        |file| {
+            reached.push(file.to_path_buf());
+            request.audit.record(request.shared, file);
+        },
     )
 }
 

@@ -36,13 +36,19 @@ pub(super) fn with_facts(request: Request<'_>) -> Result<setup_low::Outcome> {
             unanalyzable: request.unanalyzable,
         });
     }
+    let mut reached = request.setup_files.to_vec();
     Ok(setup_low::Outcome {
-        mocks: from_group(request.setup_files, &request)?,
+        mocks: from_group(request.setup_files, &request, &mut reached)?,
+        reached,
         diagnostics: Default::default(),
     })
 }
 
-fn from_group(files: &[PathBuf], request: &Request<'_>) -> Result<HashSet<PathBuf>> {
+fn from_group(
+    files: &[PathBuf],
+    request: &Request<'_>,
+    reached: &mut Vec<PathBuf>,
+) -> Result<HashSet<PathBuf>> {
     let mut mocks = HashSet::new();
     for setup in files {
         request.audit.record(request.shared, setup);
@@ -76,6 +82,7 @@ fn from_group(files: &[PathBuf], request: &Request<'_>) -> Result<HashSet<PathBu
                 excluded: &mocks,
             },
             request.runtime,
+            reached,
         )?);
     }
     Ok(mocks)

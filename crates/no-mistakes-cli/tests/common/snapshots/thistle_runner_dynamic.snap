@@ -154,6 +154,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "mutated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "meadow.test.ts",
+          "line": 1,
+          "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias, test.alias or moduleNameMapper.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "import { expect, test } from \"vitest\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "overlap": {
     "exitCode": 0,
     "report": {
@@ -263,6 +299,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias, test.alias or moduleNameMapper.",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "import { expect, test } from \"vitest\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "uncertain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper.ts",
+          "line": 1,
+          "message": "Cannot determine whether the runner loads a workspace entry from helper.ts. Use a static resolve.alias, test.alias or moduleNameMapper.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "import \"@thistle/mocks\";",
           "target": "unanalyzable"
         }
       ],

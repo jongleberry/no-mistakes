@@ -8,6 +8,10 @@ export default {
   },
   async rewrites() {
     return {
+      beforeFiles: [
+        { source: '/preview', destination: '/draft', has: [{ type: 'cookie', key: 'draft' }] },
+        { source: '/remote', destination: 'https://example.org/remote', basePath: false },
+      ],
       afterFiles: [{ source: '/stall', destination: '/fruit/42' }],
       fallback: [
         { source: '/lot/:number', destination: '/old/:number' },

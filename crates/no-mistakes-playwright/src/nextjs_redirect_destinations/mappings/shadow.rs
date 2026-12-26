@@ -10,7 +10,7 @@ impl Mappings {
         if self.rules.iter().enumerate().any(|(index, rule)| {
             rule.phase != Phase::Redirect
                 && rule
-                    .destination
+                    .declared_destination
                     .as_deref()
                     .is_none_or(|target| overlaps(target, page))
                 && !rule.source.as_deref().is_some_and(|source| {
@@ -46,7 +46,7 @@ impl Mappings {
         // A prior rewrite can enter this source after the redirect phase.
         if earlier.iter().any(|rule| {
             rule.phase != Phase::Redirect
-                && rule.destination.as_deref().is_none_or(|target| {
+                && rule.declared_destination.as_deref().is_none_or(|target| {
                     self.local(source)
                         .is_none_or(|local| overlaps(target, local))
                 })
@@ -99,25 +99,8 @@ fn covers(source: &str, page: &str) -> bool {
     segments.next().is_none()
 }
 
-// Literal mismatches before a capture prove disjointness.
 fn overlaps(target: &str, page: &str) -> bool {
-    if !target.starts_with('/') {
-        return false;
-    }
-    let mut route = crate::matcher::pattern_segments(page).into_iter();
-    for part in crate::matcher::pattern_segments(target) {
-        if part.starts_with(':') {
-            return true;
-        }
-        let Some(segment) = route.next() else {
-            return false;
-        };
-        if matches!(segment, "*" | "**") {
-            return true;
-        }
-        if !segment.starts_with(':') && part != segment {
-            return false;
-        }
-    }
-    matches!(route.next(), None | Some("**"))
+    target.starts_with('/')
+        && !target.starts_with("//")
+        && super::candidates::compatible(crate::matcher::reference_path(target), page)
 }

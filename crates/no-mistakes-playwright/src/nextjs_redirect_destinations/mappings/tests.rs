@@ -155,6 +155,25 @@ fn incoming_rewrites_can_serve_a_redirected_page() {
         |program, _| super::collect(std::path::Path::new("next.config.ts"), Some(program)),
     )
     .unwrap();
+    for path in [
+        "/users/jane.doe",
+        "/users/${id}",
+        "/en/other/about",
+        "/photo/42",
+        "/de/about",
+    ] {
+        assert_eq!(mappings.resolve(path), None, "{path}");
+    }
+    assert_eq!(
+        mappings.resolve("/en/about"),
+        Some((super::Phase::Redirect, None))
+    );
+    assert_eq!(
+        mappings.resolve("/open").unwrap().1.as_deref(),
+        Some("/fruit/12")
+    );
+    assert!(!mappings.shadows_page("/draft"));
+    assert_eq!(mappings.resolve("/preview"), None);
     assert!(!mappings.shadows_page("/old/:id"));
     assert!(mappings.shadows_page("/archive/:id"));
     assert!(!mappings.shadows_page("/hidden/:id"));

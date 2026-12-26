@@ -85,6 +85,8 @@ struct Rule {
     capture: Option<capture::Capture>,
     conditional: bool,
     source: Option<String>,
+    // A conditional destination can keep a page reachable without proving a visit.
+    declared_destination: Option<String>,
     destination: Option<String>,
     phase: Phase,
 }
@@ -96,6 +98,7 @@ impl Rule {
             source: None,
             opt_out: false,
             capture: None,
+            declared_destination: None,
             destination: None,
             phase,
         };
@@ -105,13 +108,14 @@ impl Rule {
                 result.source = Some(source.clone());
             }
             result.opt_out = matches!(fields.get("basePath"), Some((Value::False, _)));
+            if let Some((Value::String(destination), _)) = fields.get("destination") {
+                result.declared_destination = Some(destination.clone());
+            }
             if fields.keys().all(|key| {
                 matches!(key.as_str(), "source" | "destination" | "permanent")
                     || (key == "basePath" && result.opt_out)
             }) {
-                if let Some((Value::String(destination), _)) = fields.get("destination") {
-                    result.destination = Some(destination.clone());
-                }
+                result.destination.clone_from(&result.declared_destination);
             }
         }
         result
@@ -125,21 +129,7 @@ impl Rule {
         if literal_path(pattern) {
             return crate::matcher::reference_path(pattern).eq_ignore_ascii_case(path);
         }
-        // Only complete literal segments before the pattern can prove
-        // disjointness. An optional capture can consume zero segments.
-        let mut segments = path.split('/');
-        for part in pattern.split('/') {
-            if !part.bytes().all(literal_byte) {
-                return true;
-            }
-            if !segments
-                .next()
-                .is_some_and(|segment| part.eq_ignore_ascii_case(segment))
-            {
-                return false;
-            }
-        }
-        true
+        candidates::compatible(pattern, path)
     }
 }
 

@@ -78,12 +78,17 @@ impl Capture {
     }
 
     pub(super) fn target(&self, path: &str) -> Result<Option<String>, ()> {
-        if !literal_path(path) {
+        // The source shape already matched. A placeholder could satisfy a
+        // numeric constraint even though its spelling does not.
+        if path.contains("${") {
             return Err(());
         }
         let Some(groups) = self.pattern.captures(path.trim_end_matches('/')) else {
             return Ok(None);
         };
+        if !literal_path(path) {
+            return Err(());
+        }
         let mut result = String::new();
         for part in &self.parts {
             let value = match part {

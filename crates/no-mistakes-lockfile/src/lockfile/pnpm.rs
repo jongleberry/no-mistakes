@@ -2,6 +2,7 @@ use super::ResolvedPackage;
 mod documents;
 mod impact;
 mod importers;
+mod patches;
 mod resolution;
 #[doc(hidden)]
 pub use documents::{
@@ -35,11 +36,13 @@ pub(crate) fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, PnpmV
 
 fn parse_documents(docs: &PnpmDocuments) -> Vec<ResolvedPackage> {
     let mut packages = Vec::new();
-    for packages_map in documents::package_maps(docs) {
+    for (document, packages_map) in documents::package_documents(docs) {
+        let patches = patches::snapshot_hashes(document);
         for (key, value) in packages_map {
             let key_str = yaml_key_to_string(key);
             let (name, version) = split_name_version(&key_str);
-            let (fingerprint, kind) = resolution::resolution_info(value);
+            let (mut fingerprint, kind) = resolution::resolution_info(value);
+            patches::include_hashes(&mut fingerprint, &key_str, &patches);
             packages.push(ResolvedPackage {
                 name: name.to_string(),
                 version: version.to_string(),

@@ -2,7 +2,106 @@ use super::*;
 use std::sync::Arc;
 use tempfile::TempDir;
 
-include!("resolver_tests.rs");
+#[test]
+fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
+    let root = workspace_tsconfig_fixture();
+    let importer = root.join("apps/web/src/entry.ts");
+    let target = root.join("apps/web/src/runtime/value.ts");
+    let cache = ImportResolutionCache::default();
+    let key = ResolveKey {
+        paths_require_base_url_match: false,
+        importing_file: Arc::from(importer),
+        specifier: Arc::from("@runtime/value"),
+    };
+    cache.raw_entries.insert(key.clone(), Some(target.clone()));
+    let classification_key = ClassificationKey {
+        paths_require_base_url_match: false,
+        importing_file: Arc::clone(&key.importing_file),
+        specifier: Arc::clone(&key.specifier),
+        policy: ClassificationPolicy::Standard,
+        load: crate::workspace_resolution::WorkspaceLoadKind::Import,
+        workspace: crate::workspace_resolution::IndexedWorkspaceMap::default().projection_key(),
+    };
+    cache.final_entries.insert(
+        classification_key.clone(),
+        ImportClassification {
+            resolver_target: Some(target),
+            workspace_target: None,
+            workspace_recognized: false,
+        },
+    );
+
+    let mut projected = key.clone();
+    projected.paths_require_base_url_match = true;
+    let mut projected_classification = classification_key.clone();
+    projected_classification.paths_require_base_url_match = true;
+    assert!(!cache.raw_entries.contains_key(&projected));
+    assert!(!cache.final_entries.contains_key(&projected_classification));
+    cache.clear();
+
+    assert!(cache.raw_entries.get(&key).is_none());
+    assert!(cache.final_entries.get(&classification_key).is_none());
+}
+
+#[test]
+fn classification_keys_include_workspace_projection() {
+    let workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
+    let other_workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
+    let key = ClassificationKey {
+        paths_require_base_url_match: false,
+        importing_file: Arc::from(Path::new("src/a.ts")),
+        specifier: Arc::from("./b"),
+        policy: ClassificationPolicy::Standard,
+        load: crate::workspace_resolution::WorkspaceLoadKind::Import,
+        workspace: workspace.projection_key(),
+    };
+    let mut other = key.clone();
+    other.workspace = other_workspace.projection_key();
+
+    assert_ne!(key, other);
+}
+
+#[test]
+fn interned_resolve_keys_hit_shared_cache() {
+    let interner = crate::path_interner::PathInterner::new();
+    let key = |path: &str| ResolveKey {
+        paths_require_base_url_match: false,
+        importing_file: interner.intern_path(path),
+        specifier: interner.intern_str("./b"),
+    };
+    let first = key("src/a.ts");
+    let second = key("src/./a.ts");
+    assert!(Arc::ptr_eq(&first.importing_file, &second.importing_file));
+    assert_eq!(first, second);
+
+    let cache = ImportResolutionCache::default();
+    cache.raw_entries.insert(first.clone(), None);
+    assert!(cache.raw_entries.get(&second).is_some());
+}
+
+#[test]
+fn local_arc_resolve_keys_match_interned_keys_by_path_bytes() {
+    let interner = crate::path_interner::PathInterner::new();
+    let lookup = ResolveKey {
+        paths_require_base_url_match: false,
+        importing_file: interner.intern_path("src/./a.ts"),
+        specifier: interner.intern_str("./b"),
+    };
+    let local = ResolveKey {
+        paths_require_base_url_match: false,
+        importing_file: Arc::from(normalize_path(Path::new("src/a.ts"))),
+        specifier: Arc::from("./b"),
+    };
+    assert!(!Arc::ptr_eq(
+        &lookup.importing_file,
+        &local.importing_file
+    ));
+    assert_eq!(lookup, local);
+
+    let cache = ImportResolutionCache::default();
+    cache.raw_entries.insert(lookup, None);
+    assert!(cache.raw_entries.get(&local).is_some());
+}
 
 pub(super) fn saved_resolver_fixture(name: &str) -> TempDir {
     let source = crate::test_support::fixture_root("ts-resolver").join(name);
@@ -15,52 +114,37 @@ pub(super) fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
+fn tsconfig_fixture(name: &str) -> PathBuf {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig");
+    normalize_path(&root.join(name))
+}
+
 pub(super) fn workspace_tsconfig_fixture() -> PathBuf {
-    normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/tsconfig/workspace-resolution"),
-    )
+    tsconfig_fixture("workspace-resolution")
 }
 
 pub(super) fn absolute_glob_rules_fixture() -> PathBuf {
-    normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/tsconfig/absolute-glob-rules"),
-    )
+    tsconfig_fixture("absolute-glob-rules")
 }
 
 pub(super) fn exact_include_files_fixture() -> PathBuf {
-    normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/tsconfig/exact-include-files"),
-    )
+    tsconfig_fixture("exact-include-files")
 }
 
 pub(super) fn include_config_directory_fixture() -> PathBuf {
-    normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/tsconfig/include-config-directory"),
-    )
+    tsconfig_fixture("include-config-directory")
 }
 
 pub(super) fn bracket_config_directory_fixture() -> PathBuf {
-    normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/tsconfig/bracket-config-directory"),
-    )
+    tsconfig_fixture("bracket-config-directory")
 }
 
 pub(super) fn trailing_directory_include_tsconfig_fixture() -> PathBuf {
-    normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/tsconfig/trailing-directory-include"),
-    )
+    tsconfig_fixture("trailing-directory-include")
 }
 
 pub(super) fn paths_precedence_tsconfig_fixture() -> PathBuf {
-    normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/paths-precedence"),
-    )
+    tsconfig_fixture("paths-precedence")
 }
 
 #[test]
@@ -109,8 +193,5 @@ fn node_builtins_cover_supported_stream_internals_and_exact_subpaths() {
     assert_eq!(alternate_node_builtin_specifier("process/browser"), None);
     assert!(!is_bare_node_builtin("punycode/"));
     assert_eq!(alternate_node_builtin_specifier("punycode/"), None);
-    assert_eq!(
-        alternate_node_builtin_specifier("node:test/reporters"),
-        None
-    );
+    assert_eq!(alternate_node_builtin_specifier("node:test/reporters"), None);
 }

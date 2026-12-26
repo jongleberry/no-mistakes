@@ -49,18 +49,26 @@ fn collect_symbol_edges_for_core(
     selectors
 }
 
-fn collect_test_edges_for_core(edge_inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Edge> {
+fn collect_test_edges_for_core(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    facts: Option<&dyn TsFactLookup>,
+    resolver: &dyn ImportResolution,
+) -> Vec<Edge> {
     if !edge_inputs.plan.tests {
         return Vec::new();
     }
-    collect_test_edges(
+    let mut edges = collect_test_edges(
         edge_inputs.root,
         edge_inputs.graph_files.indexable(),
         edge_inputs
             .config_options
             .and_then(|options| options.test_filter.as_ref()),
         &edge_inputs.interner,
-    )
+    );
+    if let Some(facts) = facts.filter(|_| edge_inputs.plan.resources) {
+        edges.extend(manual_mock_edges(edge_inputs, facts, resolver));
+    }
+    edges
 }
 
 fn collect_asset_edges_for_core(

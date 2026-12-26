@@ -169,6 +169,8 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
+    targets
+        .extend(lookup.manual_mock_targets(facts, |specifier| resolver.resolve(specifier, path)));
     targets.extend(paths::module_url_scripts(
         path, facts, resolver, workspace, lookup,
     ));

@@ -117,7 +117,13 @@ fn collect_independent_core_edges(
                                                     traced_parallel_edges(
                                                         observer.clone(),
                                                         "graph.tests",
-                                                        || collect_test_edges_for_core(edge_inputs),
+                                                        || {
+                                                            collect_test_edges_for_core(
+                                                                edge_inputs,
+                                                                facts,
+                                                                resolver,
+                                                            )
+                                                        },
                                                     )
                                                 },
                                             )

@@ -37,8 +37,7 @@ impl<'a> Visit<'a> for Assigned {
 
     fn enter_node(&mut self, kind: AstKind<'a>) {
         // Record completion, so a projection's own map call cannot invalidate
-        // its receiver. Static blocks and namespaces run at module evaluation;
-        // function bodies and instance field initializers are deferred.
+        // its receiver. Static blocks and namespaces run at module evaluation.
         if matches!(
             kind,
             AstKind::CallExpression(_)
@@ -53,6 +52,7 @@ impl<'a> Visit<'a> for Assigned {
         }
         let position = match kind {
             AstKind::CallExpression(call) => call.span.start,
+            AstKind::NewExpression(expression) => expression.span.start,
             AstKind::IfStatement(branch) => branch.span.start,
             AstKind::SwitchStatement(switch) => switch.span.start,
             AstKind::FormalParameter(param) => return self.bind(self.current, &param.pattern),

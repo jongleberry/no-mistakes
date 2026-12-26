@@ -13,3 +13,8 @@ export function anyOf(parts: SQLStatement[]) {
   }
   return result;
 }
+export class ImportedBox {
+  constructor(value: { filter: unknown }) {
+    void value;
+  }
+}

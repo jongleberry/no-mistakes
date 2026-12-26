@@ -86,6 +86,20 @@ pub(in crate::embedded::walk) fn contains_mutation(
             }
             walk::walk_call_expression(self, call);
         }
+
+        fn visit_new_expression(&mut self, expression: &oxc_ast::ast::NewExpression<'a>) {
+            // A constructor is the same kind of bare callee: its body may
+            // mutate what it is given exactly as a function's may.
+            if let Expression::Identifier(callee) = unwrap_ts_wrappers(&expression.callee) {
+                if self
+                    .visitor
+                    .declares_locally(callee.name.as_str(), expression.span.start)
+                {
+                    self.found = true;
+                }
+            }
+            walk::walk_new_expression(self, expression);
+        }
     }
     let mut calls = Calls {
         found: false,

@@ -160,20 +160,15 @@ pub(in crate::embedded::walk) fn note_destructured(
             // held unproven — but only a replacement has anything to
             // invalidate: a first-time destructuring of an unjudgeable source
             // holds an opaque value, exactly as any opaque input does.
-            Destructured::Unproven => {
-                if visitor
-                    .literal_objects
-                    .holder(&visitor.scopes, local.name.as_str())
-                    .is_some()
-                {
-                    visitor.literal_objects.note_holder(
-                        target,
-                        local.name.as_str(),
-                        crate::embedded::walk::const_literals::Holder::Unreadable,
-                    );
-                }
-            }
+            Destructured::Unproven => invalidate_rebound(visitor, local.name.as_str(), hoisted),
         }
+    }
+    // A rest binding lives outside the properties, but rebinds its names
+    // exactly as they do: what one held is unproven after the replacement.
+    if let Some(rest) = &pattern.rest {
+        crate::embedded::walk::resolve::for_each_bound_name(&rest.argument, &mut |name| {
+            invalidate_rebound(visitor, name, hoisted);
+        });
     }
 }
 

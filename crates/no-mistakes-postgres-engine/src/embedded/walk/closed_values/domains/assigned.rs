@@ -5,6 +5,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 
+mod escapes;
 mod shares;
 mod targets;
 mod visit;

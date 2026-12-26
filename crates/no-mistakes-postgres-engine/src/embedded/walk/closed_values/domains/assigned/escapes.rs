@@ -1,0 +1,73 @@
+//! The call-escape scan: what a callee may do to the objects it reaches.
+
+use super::{unwrap_ts_wrappers, Assigned};
+use oxc_ast::ast::Expression;
+
+impl Assigned {
+    /// Every local object an argument hands the callee: the root behind a
+    /// member chain exactly as a bare argument, and every shared source an
+    /// inline container stores — the object behind `{ options }` escapes
+    /// through the call exactly as `options` itself does.
+    fn argument_roots(expression: &Expression<'_>) -> Vec<String> {
+        let mut roots = Vec::new();
+        if let Some(root) = super::targets::write_root_name(expression) {
+            roots.push(root);
+        }
+        super::shares::collect_shared(expression, &mut roots);
+        roots.sort();
+        roots.dedup();
+        roots
+    }
+
+    /// A call may mutate the objects it reaches exactly as an explicit member
+    /// write does: a method call on the object itself, and the objects passed
+    /// into it. For a member callee like `Object.assign` no local proof either
+    /// way exists, so the escape is unconditional. A bare callee the file
+    /// itself declares is unproven exactly as far — its body may mutate what
+    /// it receives and no sharing edge connects its parameter to the argument
+    /// — so the escape records against the callee, resolved once every
+    /// declaration is known; an undeclared callee is an import, the helpers
+    /// the analysis proves pure, and stays out of it. A constructor is the
+    /// same kind of unproven bare callee: its body may mutate what it is
+    /// given exactly as a function's may.
+    pub(super) fn note_call_escapes(
+        &mut self,
+        callee: &Expression<'_>,
+        arguments: &[oxc_ast::ast::Argument<'_>],
+    ) {
+        if let Expression::Identifier(callee) = unwrap_ts_wrappers(callee) {
+            for argument in arguments {
+                if let Some(expression) = argument_expression(argument) {
+                    for root in Self::argument_roots(expression) {
+                        self.pending_escapes
+                            .push((self.current, root, callee.name.to_string()));
+                    }
+                }
+            }
+            return;
+        }
+        let object = match unwrap_ts_wrappers(callee) {
+            Expression::StaticMemberExpression(member) => Some(&member.object),
+            Expression::ComputedMemberExpression(member) => Some(&member.object),
+            _ => None,
+        };
+        let Some(object) = object else { return };
+        self.note_member_write_root(object);
+        for argument in arguments {
+            if let Some(expression) = argument_expression(argument) {
+                for root in Self::argument_roots(expression) {
+                    self.pending_mutations.push((self.current, root));
+                }
+            }
+        }
+    }
+}
+
+/// What an argument passes: itself, or what a spread spreads — the operand's
+/// elements reach the callee exactly as direct arguments do.
+fn argument_expression<'a>(argument: &'a oxc_ast::ast::Argument<'a>) -> Option<&'a Expression<'a>> {
+    match argument {
+        oxc_ast::ast::Argument::SpreadElement(spread) => Some(&spread.argument),
+        other => other.as_expression(),
+    }
+}

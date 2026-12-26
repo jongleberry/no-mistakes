@@ -4,28 +4,27 @@ use super::{SqlEnumDeclaration, SqlQualifiedName};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn collect(sql: &str, line: usize, out: &mut Vec<SqlEnumDeclaration>) {
-    let tokens = significant(sql);
-    for (index, token) in tokens.iter().enumerate() {
-        let rest = &tokens[index + 1..];
-        if keyword(token, "DO") {
-            let body = match rest {
-                [language, _, body, ..] if keyword(language, "LANGUAGE") => body,
-                [body, ..] => body,
-                _ => continue,
-            };
-            let Some(text) = literal(body) else { continue };
-            declarations(
-                &significant(text),
-                line + body.span.start.line as usize - 1,
-                out,
-            );
+    let mut pending = vec![(significant(sql), line)];
+    while let Some((tokens, line)) = pending.pop() {
+        declarations(&tokens, line, out);
+        for (index, token) in tokens.iter().enumerate() {
+            let rest = &tokens[index + 1..];
+            if keyword(token, "DO") {
+                let body = match rest {
+                    [language, _, body, ..] if keyword(language, "LANGUAGE") => body,
+                    [body, ..] => body,
+                    _ => continue,
+                };
+                let Some(text) = literal(body) else { continue };
+                pending.push((significant(text), line + body.span.start.line as usize - 1));
+            }
         }
     }
-    declarations(&tokens, line, out);
 }
 
 fn significant(sql: &str) -> Vec<TokenWithSpan> {
     let (mut tokens, _) = crate::parse::lex_postgres_tokens(sql);
+    crate::source::adjacent_strings::prepare(&mut tokens);
     tokens.retain(|token| !matches!(token.token, Token::Whitespace(_)));
     tokens
 }
@@ -81,7 +80,7 @@ fn header(tokens: &[TokenWithSpan]) -> Option<(SqlQualifiedName, &[TokenWithSpan
 
 fn literal(token: &TokenWithSpan) -> Option<&str> {
     match &token.token {
-        Token::SingleQuotedString(value) => Some(value),
+        Token::SingleQuotedString(value) | Token::EscapedStringLiteral(value) => Some(value),
         Token::DollarQuotedString(value) => Some(&value.value),
         _ => None,
     }

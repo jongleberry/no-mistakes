@@ -426,4 +426,10 @@ fn sql_enum_guarded_labels_preserve_quotes_and_reject_partial_lists() {
     assert_eq!(empty.line, 6);
     assert!(!empty.incomplete && empty.values.is_empty());
     assert!(file.find("broken_sky").incomplete);
+    let dusk = file.find("dusk");
+    assert_eq!(dusk.line, 9);
+    assert_eq!(
+        dusk.values,
+        BTreeSet::from(["blue".into(), "it's".into(), "grey".into()])
+    );
 }

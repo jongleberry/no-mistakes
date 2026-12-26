@@ -36,3 +36,34 @@ pub fn read_reexported_child_glob() -> u8 {
     use reexport_hub::leaf_alias::sub::*;
     chime()
 }
+
+mod cyc_a {
+    pub use super::cyc_b::*;
+    pub use super::cyc_c::*;
+}
+mod cyc_b {
+    pub use super::cyc_a::*;
+    pub use super::cyc_d::*;
+}
+mod cyc_c {
+    pub use super::cyc_a::*;
+    pub use super::cyc_d::*;
+}
+mod cyc_d {
+    pub use super::cyc_b::*;
+    pub use super::cyc_c::*;
+    pub fn cyc_ok() -> u8 {
+        1
+    }
+    pub mod sub_cyc {
+        pub fn sub_ok() -> u8 {
+            2
+        }
+    }
+}
+
+pub fn calls_cyclic_glob_reexport() -> u8 {
+    use cyc_a::*;
+    use cyc_a::sub_cyc::*;
+    cyc_ok() + sub_ok()
+}

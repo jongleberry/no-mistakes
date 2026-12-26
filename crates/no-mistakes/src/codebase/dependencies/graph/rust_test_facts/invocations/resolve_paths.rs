@@ -96,34 +96,41 @@ impl RustCallIndex<'_> {
                 }
             }
         }
-        if let Some(dep) = self.lookup_crate_dep(scope.file, head) {
-            return match dep {
-                CrateDepTarget::Local(crate_root) => {
-                    self.resolve_in_module(scope, (&crate_root, &[]), rest, depth - 1, state)
-                }
-                CrateDepTarget::External(specifier) if !rest.is_empty() => (
-                    ResolvedCallTarget::ModuleExport {
-                        specifier,
-                        export_path: rest.join("::"),
-                        repository_target: None,
-                        callable_id: None,
-                    },
-                    None,
-                ),
-                CrateDepTarget::External(_) => (ResolvedCallTarget::Unknown, None),
-                CrateDepTarget::Ambiguous(roots) => {
-                    let candidates = roots
-                        .iter()
-                        .flat_map(|root| {
-                            let pair = state.glob_query(|state| {
-                                self.resolve_in_module(scope, (root, &[]), rest, depth - 1, state)
-                            });
-                            named_functions(&pair)
-                        })
-                        .collect();
-                    self.undecided_target(scope.file, candidates)
-                }
-            };
+        if !rest.is_empty() {
+            if let Some(dep) = self.lookup_crate_dep(scope.file, head) {
+                return match dep {
+                    CrateDepTarget::Local(crate_root) => {
+                        self.resolve_in_module(scope, (&crate_root, &[]), rest, depth - 1, state)
+                    }
+                    CrateDepTarget::External(specifier) => (
+                        ResolvedCallTarget::ModuleExport {
+                            specifier,
+                            export_path: rest.join("::"),
+                            repository_target: None,
+                            callable_id: None,
+                        },
+                        None,
+                    ),
+                    CrateDepTarget::Ambiguous(roots) => {
+                        let candidates = roots
+                            .iter()
+                            .flat_map(|root| {
+                                let pair = state.glob_query(|state| {
+                                    self.resolve_in_module(
+                                        scope,
+                                        (root, &[]),
+                                        rest,
+                                        depth - 1,
+                                        state,
+                                    )
+                                });
+                                named_functions(&pair)
+                            })
+                            .collect();
+                        self.undecided_target(scope.file, candidates)
+                    }
+                };
+            }
         }
         if !rest.is_empty()
             && (absolute

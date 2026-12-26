@@ -160,6 +160,14 @@ impl RustCallIndex<'_> {
         depth: usize,
         state: &mut ResolveState,
     ) -> TypeLookup {
+        if let [(file, mod_path)] = anchors {
+            let from_anchor = ModuleLookupInput {
+                file,
+                mod_path,
+                ..input
+            };
+            return self.type_in_module(from_anchor, segments, depth - 1, state);
+        }
         if anchors.is_empty() {
             return TypeLookup::Undecided;
         }
@@ -171,7 +179,7 @@ impl RustCallIndex<'_> {
                     mod_path,
                     ..input
                 };
-                state.glob_query(|state| {
+                state.glob_branch(|state| {
                     self.type_in_module(from_anchor, segments, depth - 1, state)
                 })
             })

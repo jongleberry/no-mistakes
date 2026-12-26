@@ -42,7 +42,7 @@ impl RustCallIndex<'_> {
                                     mod_path,
                                     ..input
                                 };
-                                state.glob_query(|state| {
+                                state.glob_branch(|state| {
                                     self.lookup_in_module(child_input, rest, depth, state)
                                 })
                             })
@@ -78,7 +78,7 @@ impl RustCallIndex<'_> {
             let lookups = blocks
                 .into_iter()
                 .map(|block| {
-                    state.glob_query(|state| {
+                    state.glob_branch(|state| {
                         self.lookup_item_in_block(
                             input,
                             parsed,

@@ -47,3 +47,14 @@ pub fn calls_pkg_name_not_exposed() -> u8 {
 pub fn calls_patched_registry_dep() -> u8 {
     patched_svc::run()
 }
+
+mod shadow_http {
+    pub fn wire_http() -> u8 {
+        77
+    }
+}
+
+pub fn calls_glob_fn_named_like_external_dep() -> u8 {
+    use shadow_http::*;
+    wire_http()
+}

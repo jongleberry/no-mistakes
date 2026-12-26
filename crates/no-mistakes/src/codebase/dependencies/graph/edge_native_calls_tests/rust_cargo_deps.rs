@@ -128,6 +128,13 @@ fn cargo_deps_scope_workspace_crate_heads_to_declared_dependencies() {
     );
     assert!(has_call_edge(
         &g,
+        &file,
+        "calls_glob_fn_named_like_external_dep",
+        &file,
+        "shadow_http::wire_http"
+    ));
+    assert!(has_call_edge(
+        &g,
         &main_rs,
         "main",
         &consumer_lib,

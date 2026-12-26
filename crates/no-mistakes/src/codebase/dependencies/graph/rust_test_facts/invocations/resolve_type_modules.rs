@@ -43,7 +43,7 @@ impl RustCallIndex<'_> {
                 let lookups = blocks
                     .into_iter()
                     .map(|block| {
-                        state.glob_query(|state| {
+                        state.glob_branch(|state| {
                             self.type_item_in_block(here, Some(block), name, rest, depth, state)
                         })
                     })

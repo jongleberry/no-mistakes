@@ -157,4 +157,19 @@ fn cfg_alternatives_do_not_share_glob_read_set() {
         "sub::chime"
     ));
     assert!(!call_site(&graph, &file, "read_reexported_child_glob", "chime").has_unknown_target());
+
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "calls_cyclic_glob_reexport",
+        &file,
+        "cyc_d::cyc_ok"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "calls_cyclic_glob_reexport",
+        &file,
+        "cyc_d::sub_cyc::sub_ok"
+    ));
 }

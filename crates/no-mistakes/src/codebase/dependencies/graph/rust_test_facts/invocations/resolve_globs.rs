@@ -119,7 +119,7 @@ impl<'a> RustCallIndex<'a> {
                                     gated: true,
                                     ..input
                                 };
-                                state.glob_query(|state| {
+                                state.glob_branch(|state| {
                                     self.lookup_in_module(target, segments, depth - 1, state)
                                 })
                             })

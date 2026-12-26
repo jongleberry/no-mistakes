@@ -109,12 +109,21 @@ fn record_type(ty: &TSType<'_>, names: &mut Names) {
 fn serialized_reference<'a, 'b>(
     ty: &'a TSType<'b>,
 ) -> Option<(&'a oxc_ast::ast::TSTypeReference<'b>, bool)> {
-    let (types, union) = match ty.without_parenthesized() {
-        TSType::TSTypeReference(reference) => return Some((reference, false)),
-        TSType::TSUnionType(group) => (&group.types, true),
-        TSType::TSIntersectionType(group) => (&group.types, false),
-        _ => return None,
-    };
+    match ty.without_parenthesized() {
+        TSType::TSTypeReference(reference) => Some((reference, false)),
+        TSType::TSUnionType(group) => combined(&group.types, true),
+        TSType::TSIntersectionType(group) => combined(&group.types, false),
+        TSType::TSConditionalType(branch) => {
+            combined([&branch.true_type, &branch.false_type], true)
+        }
+        _ => None,
+    }
+}
+
+fn combined<'a, 'b: 'a>(
+    types: impl IntoIterator<Item = &'a TSType<'b>>,
+    union: bool,
+) -> Option<(&'a oxc_ast::ast::TSTypeReference<'b>, bool)> {
     let mut reference: Option<&oxc_ast::ast::TSTypeReference<'_>> = None;
     let mut nullable = false;
     for member in types {

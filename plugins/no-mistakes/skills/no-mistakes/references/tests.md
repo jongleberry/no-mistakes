@@ -145,6 +145,17 @@ Key flags:
   and use `--environment ci`. Replace `dotnet` with the requested framework.
   Filters still apply, limits do not. Inspect `fallback_reason` and the
   `unaccounted` group for the cause and extra picks.
+  - `runner-environment-unaccounted` appears on Vitest and Bun plans when a
+    root `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is
+    unaccounted (omitted when `unaccountedChangedFilesFallback` is enabled,
+    `--direct-test-owner` is set, or a test accounts for the file). Run the
+    affected suite or enable `unaccountedChangedFilesFallback`.
+  - `typescript-config-unaccounted` appears on JavaScript/TypeScript and
+    all-framework plans when a catalog `tsconfig.json`/`jsconfig.json`, an
+    inherited `extends` target, or a deleted compiler config is unaccounted
+    (omitted when `unaccountedChangedFilesFallback` is enabled,
+    `--direct-test-owner` is set, or a test accounts for the file). Run the
+    affected suite or enable `unaccountedChangedFilesFallback`.
 - Check `groups[].truncated` before trusting a limited plan. Compare
   `selected_count` with `candidate_count` (Node `selectedCount` and
   `candidateCount`). For `test-plan-group-truncated`, raise or remove the

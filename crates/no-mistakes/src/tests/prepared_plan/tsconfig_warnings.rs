@@ -17,14 +17,20 @@ impl PreparedTestPlanRequest {
         let catalog = &self.tsconfig_catalog;
         let paths = catalog.config_paths();
         for file in &plan.unaccounted_changed_files {
-            let absolute = crate::config::resolve(&self.root, Path::new(file));
-            if paths.iter().any(|(index, path)| {
+            if !file.ends_with(".json") {
+                continue;
+            }
+            let absolute = no_mistakes::codebase::ts_resolver::normalize_path(
+                &crate::config::resolve(&self.root, Path::new(file)),
+            );
+            let in_catalog = paths.iter().any(|(index, path)| {
                 *path == absolute
                     || catalog
                         .resolver_scope_at(Some(*index))
                         .2
                         .contains(&absolute)
-            }) {
+            });
+            if in_catalog || self.is_deleted_compiler_config(&absolute) {
                 plan.warnings.push(Warning {
                     r#type: "typescript-config-unaccounted".into(),
                     file: file.clone(),
@@ -33,6 +39,36 @@ impl PreparedTestPlanRequest {
                 });
             }
         }
+    }
+
+    fn is_deleted_compiler_config(&self, absolute: &Path) -> bool {
+        if absolute.exists() && !self.collected.deleted.iter().any(|path| path == absolute) {
+            return false;
+        }
+        match self.revisions.read_base_state(absolute) {
+            super::revisions::RevisionRead::Present(source) => {
+                is_compiler_config_name(absolute) || is_compiler_config_source(&source)
+            }
+            super::revisions::RevisionRead::Absent => false,
+            super::revisions::RevisionRead::MissingRef | super::revisions::RevisionRead::Failed => {
+                is_compiler_config_name(absolute)
+                    || self
+                        .deleted_diff_source(absolute)
+                        .is_some_and(|source| is_compiler_config_source(&source))
+            }
+        }
+    }
+
+    fn deleted_diff_source(&self, absolute: &Path) -> Option<String> {
+        self.collected
+            .diff_files
+            .iter()
+            .find(|diff| {
+                diff.path == absolute
+                    && diff.status == crate::tests::diff_parser::DiffFileStatus::Deleted
+                    && !diff.removed_lines.is_empty()
+            })
+            .map(|diff| diff.removed_lines.join("\n"))
     }
 
     /// The tsconfig problems that can change which tests a `framework` plan
@@ -129,4 +165,33 @@ impl PreparedTestPlanRequest {
             line: None,
         }
     }
+}
+
+fn is_compiler_config_name(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    matches!(name, "tsconfig.json" | "jsconfig.json")
+        || ((name.starts_with("tsconfig.") || name.starts_with("jsconfig."))
+            && name.ends_with(".json"))
+}
+
+fn is_compiler_config_source(source: &str) -> bool {
+    let Ok(Some(serde_json::Value::Object(map))) =
+        jsonc_parser::parse_to_serde_value(source, &crate::config::jsonc_parse_options())
+    else {
+        return false;
+    };
+    ["compilerOptions", "typeAcquisition", "watchOptions"]
+        .iter()
+        .any(|key| map.get(*key).is_some_and(serde_json::Value::is_object))
+        || map
+            .get("references")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|refs| {
+                !refs.is_empty()
+                    && refs
+                        .iter()
+                        .all(|item| item.get("path").is_some_and(serde_json::Value::is_string))
+            })
 }

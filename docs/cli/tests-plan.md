@@ -250,4 +250,20 @@ includes examples and benchmarks that opt into testing. An opaque source
 include can hide a test, so an exact reference from another test does not
 rule out running the including target.
 
+When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
+`.env.test.local` file in `unaccounted_changed_files`, it emits a
+`runner-environment-unaccounted` warning because the runner can load that file
+before tests start. The warning is omitted when fallback for unaccounted
+changes is enabled, `--direct-test-owner` is set, or a test accounts for the
+file.
+
+When a JavaScript, TypeScript, or all-framework plan leaves a compiler
+configuration file in `unaccounted_changed_files` — including a catalog
+`tsconfig.json` or `jsconfig.json`, an inherited base config referenced via
+`extends`, or a deleted compiler config — it emits a
+`typescript-config-unaccounted` warning because compiler options can change
+emitted code and module resolution. The warning is omitted when fallback for
+unaccounted changes is enabled, `--direct-test-owner` is set, or a test
+accounts for the file.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

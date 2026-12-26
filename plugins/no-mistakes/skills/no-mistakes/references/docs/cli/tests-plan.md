@@ -90,6 +90,17 @@ By default the gap leaves selection unchanged. An environment can opt into
 gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
+Two targeted warnings highlight high-impact unaccounted changes when fallback
+for unaccounted changes is disabled and `--direct-test-owner` is not set:
+
+- `runner-environment-unaccounted` — Vitest and Bun plans warn when a root
+  `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is unaccounted.
+  Run the affected suite or enable `unaccountedChangedFilesFallback`.
+- `typescript-config-unaccounted` — JavaScript, TypeScript, and all-framework
+  plans warn when a catalog `tsconfig.json`/`jsconfig.json`, an inherited
+  `extends` target, or a deleted compiler config is unaccounted. Run the
+  affected suite or enable `unaccountedChangedFilesFallback`.
+
 ## Group limits
 
 Across all frameworks, a group that loses eligible tests to a group or plan

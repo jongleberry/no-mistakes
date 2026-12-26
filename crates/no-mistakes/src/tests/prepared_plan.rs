@@ -86,6 +86,7 @@ pub(in crate::tests::prepared_plan) struct GraphInputs {
 pub(super) struct PreparedDependencies {
     pub(super) tsconfig: TsConfig,
     pub(super) sources: Arc<SourceStore>,
+    pub(super) revisions: revisions::RevisionSources,
     pub(super) changed_files: Vec<PathBuf>,
     pub(super) json_assets: JsonAssetChanges,
     pub(super) workspace_map: WorkspaceMap,
@@ -123,6 +124,7 @@ pub(crate) struct PreparedTestPlanRequest {
     pub(crate) root: PathBuf,
     pub(crate) visible_paths: Arc<VisiblePathSnapshot>,
     sources: Arc<SourceStore>,
+    revisions: revisions::RevisionSources,
     root_visible_paths: Arc<Vec<PathBuf>>,
     pub(crate) config: NoMistakesConfig,
     config_path: Option<PathBuf>,

@@ -27,7 +27,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) config: &'a NoMistakesConfig,
     pub(super) all_tests: &'a [PathBuf],
     pub(super) discovered: &'a DiscoveredTests,
-    pub(super) visible_paths: &'a [PathBuf],
+    pub(super) dotnet_facts: Option<&'a no_mistakes::codebase::dotnet::DotnetFactMap>,
     pub(super) allow_full_suite_fallback: bool,
     pub(super) unknown_users: Option<UnknownUsers<'a>>,
     pub(super) graph: Option<&'a DepGraph>,

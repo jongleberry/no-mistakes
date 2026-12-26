@@ -60,19 +60,16 @@ pub(super) fn project_fallback_tests(
     trigger_file: &Path,
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
-    visible_paths: &[PathBuf],
+    dotnet_facts: Option<&no_mistakes::codebase::dotnet::DotnetFactMap>,
 ) -> ScopedTests {
     let rel = relative_path(root, trigger_file);
     let trigger = no_mistakes::codebase::ts_resolver::normalize_path(&crate::config::resolve(
         root,
         Path::new(&rel),
     ));
-    let configured = no_mistakes::codebase::dotnet::configured_projects(root, &config.tests.dotnet);
-    let facts =
-        no_mistakes::codebase::dotnet::collect_dotnet_facts(root, visible_paths, &configured);
-    if facts.projects.is_empty() {
+    let Some(facts) = dotnet_facts else {
         return ScopedTests::default();
-    }
+    };
     let explicit_test_projects = explicit_test_projects(root, config);
 
     let mut reverse_refs: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
@@ -162,11 +159,11 @@ pub(super) fn add_deleted_owners(
     {
         return false;
     }
-    let Some(graph) = scope.graph else {
+    let Some(facts) = scope.dotnet_facts else {
         return false;
     };
     let mut by_dir = BTreeMap::<_, Vec<_>>::new();
-    for (project, _) in &graph.dotnet_configured_projects {
+    for project in facts.projects.keys() {
         if let Some(dir) = project.parent() {
             by_dir.entry(dir).or_default().push(project);
         }

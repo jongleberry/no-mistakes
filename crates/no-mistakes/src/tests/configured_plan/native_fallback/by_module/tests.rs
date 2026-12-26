@@ -11,7 +11,7 @@ fn computed(framework: TestFramework, files: &[&str]) -> Vec<Module> {
         config: &config,
         all_tests: &[],
         discovered: &DiscoveredTests::default(),
-        visible_paths: &[],
+        dotnet_facts: None,
         allow_full_suite_fallback: false,
         unknown_users: None,
         graph: None,

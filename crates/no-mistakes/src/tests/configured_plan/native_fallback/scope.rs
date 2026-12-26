@@ -14,7 +14,7 @@ pub(super) fn native_fallback_tests(
         config,
         all_tests,
         discovered,
-        visible_paths,
+        dotnet_facts,
         allow_full_suite_fallback,
         ..
     } = scope;
@@ -29,7 +29,7 @@ pub(super) fn native_fallback_tests(
                 trigger_file,
                 all_tests,
                 discovered,
-                visible_paths,
+                dotnet_facts,
             );
             if !fallback.files.is_empty() {
                 owners.projects.extend(fallback.projects);

@@ -179,7 +179,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         cargo_view: cargo_view.as_ref(),
         native_dependency_candidates,
         native_semantic_seeds,
-        root_visible_paths: prepared.root_visible_paths(),
+        dotnet_facts: prepared.dotnet_facts(),
         global_config_fallback, global_limit, has_global_limit,
         lockfile_seed_result,
         vitest_setup_fallback,

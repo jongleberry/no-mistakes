@@ -16,7 +16,6 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
         ..Default::default()
     };
     let changed = vec![root.join("src/App.cs")];
-    let visible = no_mistakes::codebase::ts_source::discover_visible_paths(&root);
 
     let select = |allow_full_suite_fallback| {
         native_fallback_selection(NativeFallbackSelectionInputs {
@@ -26,7 +25,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
                 config: &NoMistakesConfig::default(),
                 all_tests: &all_tests,
                 discovered: &discovered,
-                visible_paths: &visible,
+                dotnet_facts: None,
                 allow_full_suite_fallback,
                 unknown_users: None,
                 graph: None,
@@ -47,18 +46,10 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
 }
 
 #[test]
-fn dotnet_project_fallback_reuses_prepared_visible_paths() {
-    let source = include_str!("dotnet.rs");
-    let body = source
-        .split("pub(super) fn project_fallback_tests(")
-        .nth(1)
-        .and_then(|body| {
-            body.split("\npub(super) fn solution_fallback_tests(")
-                .next()
-        })
-        .expect("dotnet project fallback body");
-
-    assert!(body.contains("visible_paths"));
+fn dotnet_project_fallback_reuses_prepared_facts() {
+    let body = include_str!("dotnet.rs");
+    assert!(body.contains("dotnet_facts"));
+    assert!(!body.contains("collect_dotnet_facts("));
     assert!(!body.contains("discover_files("));
     assert!(!body.contains("discover_visible_paths("));
 }
@@ -142,7 +133,7 @@ fn native_changes_include_deleted_paths() {
             config: &config,
             all_tests: &[],
             discovered: &DiscoveredTests::default(),
-            visible_paths: &[],
+            dotnet_facts: None,
             allow_full_suite_fallback: false,
             unknown_users: None,
             graph: None,
@@ -200,7 +191,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
             config: &NoMistakesConfig::default(),
             all_tests: &all_tests,
             discovered: &discovered,
-            visible_paths: &[],
+            dotnet_facts: None,
             allow_full_suite_fallback: false,
             unknown_users: None,
             graph: None,
@@ -471,10 +462,19 @@ fn project_fallback_tests_selects_referencing_test_project() {
         ..Default::default()
     };
 
+    let projects = no_mistakes::codebase::dotnet::configured_projects(&base, &config.tests.dotnet);
+    let facts = no_mistakes::codebase::dotnet::collect_dotnet_facts(&base, &visible, &projects);
     let all_tests = std::slice::from_ref(&test_file);
     assert_eq!(
-        dotnet::project_fallback_tests(&base, &config, &app_proj, all_tests, &discovered, &visible)
-            .files,
+        dotnet::project_fallback_tests(
+            &base,
+            &config,
+            &app_proj,
+            all_tests,
+            &discovered,
+            Some(&facts)
+        )
+        .files,
         all_tests
     );
     assert!(dotnet::project_fallback_tests(
@@ -483,7 +483,7 @@ fn project_fallback_tests_selects_referencing_test_project() {
         &app_proj,
         all_tests,
         &discovered,
-        &[],
+        None,
     )
     .files
     .is_empty());
@@ -493,7 +493,7 @@ fn project_fallback_tests_selects_referencing_test_project() {
         &base.join("unrelated.csproj"),
         all_tests,
         &discovered,
-        &visible,
+        Some(&facts),
     )
     .files
     .is_empty());

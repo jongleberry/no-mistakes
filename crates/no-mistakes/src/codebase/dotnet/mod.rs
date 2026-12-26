@@ -49,6 +49,7 @@ pub(crate) use types::{
     DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic,
 };
 
+#[cfg(test)]
 pub(crate) fn collect_dotnet_facts(
     root: &Path,
     all_files: &[PathBuf],

@@ -16,7 +16,7 @@ impl Page {
         let mut line = "#".repeat(usize::from(level));
         line.push(' ');
         for inline in content {
-            write_inline(&mut line, &inline, false);
+            write_inline(&mut line, &inline, false, false);
         }
         self.blocks.push(line);
     }
@@ -24,7 +24,8 @@ impl Page {
     pub(super) fn paragraph(&mut self, content: impl IntoIterator<Item = Inline>) {
         let mut line = String::new();
         for inline in content {
-            write_inline(&mut line, &inline, false);
+            let at_block_start = line.is_empty();
+            write_inline(&mut line, &inline, false, at_block_start);
         }
         self.blocks.push(line);
     }
@@ -77,28 +78,50 @@ fn write_row(output: &mut String, cells: impl IntoIterator<Item = Inline>) {
             Inline::Code(code) if code.contains("\\|") => Inline::Text(code),
             value => value,
         };
-        write_inline(output, &value, true);
+        write_inline(output, &value, true, false);
         output.push_str(" |");
     }
 }
 
-fn write_inline(output: &mut String, inline: &Inline, in_table: bool) {
+fn write_inline(output: &mut String, inline: &Inline, in_table: bool, at_block_start: bool) {
     match inline {
-        Inline::Text(value) => escape_text(output, value, in_table),
+        Inline::Text(value) => escape_text(output, value, in_table, at_block_start),
         Inline::Code(value) => write_code_span(output, value, in_table),
     }
 }
 
-fn escape_text(output: &mut String, value: &str, in_table: bool) {
-    for ch in value.chars() {
+fn escape_text(output: &mut String, value: &str, in_table: bool, at_block_start: bool) {
+    let mut chars = value.chars().peekable();
+    let mut at_start = at_block_start;
+    let mut leading_digits = false;
+    while let Some(ch) = chars.next() {
+        if at_start && ch == ' ' {
+            output.push_str("&#x20;");
+            continue;
+        }
+        if at_start && ch == '\t' {
+            output.push_str("&#x09;");
+            continue;
+        }
+        let block_marker = at_start && matches!(ch, '-' | '+' | '=');
+        let ordered_list = leading_digits && matches!(ch, '.' | ')');
+        let html_entity = ch == '&'
+            && chars
+                .peek()
+                .is_some_and(|next| next.is_ascii_alphabetic() || *next == '#');
         let escape = matches!(
             ch,
             '\\' | '`' | '*' | '_' | '[' | ']' | '<' | '>' | '#' | '~' | '!'
-        ) || (in_table && ch == '|');
+        ) || (in_table && ch == '|')
+            || block_marker
+            || ordered_list
+            || html_entity;
         if escape {
             output.push('\\');
         }
         output.push(ch);
+        leading_digits = (at_start || leading_digits) && ch.is_ascii_digit();
+        at_start = false;
     }
 }
 

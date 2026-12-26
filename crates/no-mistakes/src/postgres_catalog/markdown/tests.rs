@@ -76,3 +76,62 @@ fn renders_gfm_tables_code_spans_and_fenced_sql_without_html() {
         .iter()
         .any(|event| matches!(event, Event::Html(_) | Event::InlineHtml(_))));
 }
+
+#[test]
+fn round_trips_block_markers_indentation_and_entities_as_literal_text() {
+    let comments = [
+        "- list item",
+        "+ plus item",
+        "1. ordered item",
+        "2) paren item",
+        "---",
+        "===",
+        "    indented code",
+        "\ttabbed code",
+        "entities &amp; &lt; &#35; stay literal",
+    ];
+    let mut tables = serde_json::Map::new();
+    for (index, comment) in comments.iter().enumerate() {
+        tables.insert(
+            format!("t_{index}"),
+            json!({
+                "relationKind": "table",
+                "comment": comment,
+                "columns": {
+                    "c": {
+                        "ordinalPosition": 1,
+                        "dataType": "text",
+                        "nullable": true,
+                        "comment": "cell &amp; &lt; &#35;"
+                    }
+                }
+            }),
+        );
+    }
+    let catalog = json!({
+        "schema": "public",
+        "currentDatabase": "demo",
+        "coverage": "complete",
+        "tables": tables
+    });
+
+    let rendered = render(&catalog).unwrap();
+    let events: Vec<_> =
+        TextMergeStream::new(Parser::new_ext(&rendered, Options::ENABLE_TABLES)).collect();
+    assert!(!events.iter().any(|event| matches!(event, Event::Rule)));
+    assert!(!events.iter().any(|event| matches!(
+        event,
+        Event::Start(pulldown_cmark::Tag::List(_) | pulldown_cmark::Tag::CodeBlock(_))
+    )));
+    for comment in comments {
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, Event::Text(text) if text.as_ref() == comment)),
+            "expected literal comment {comment:?} in rendered markdown:\n{rendered}"
+        );
+    }
+    assert!(events.iter().any(
+        |event| matches!(event, Event::Text(text) if text.as_ref() == "cell &amp; &lt; &#35;")
+    ));
+}

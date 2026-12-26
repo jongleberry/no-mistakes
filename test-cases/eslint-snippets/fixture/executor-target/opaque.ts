@@ -23,3 +23,5 @@ aliased(read);
 indirect(read);
 imported(read);
 substituted(read);
+function override(client: QueryExecutor & { query: any }) { client.query("SELECT 1"); }
+override(read);

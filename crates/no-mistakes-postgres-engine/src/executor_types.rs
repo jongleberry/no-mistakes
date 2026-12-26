@@ -30,3 +30,15 @@ pub(crate) fn parts<'t, 'a>(ty: &'t TSType<'a>) -> Option<&'t [TSType<'a>]> {
         _ => None,
     }
 }
+
+/// A literal may add data fields, but it cannot replace the executor's query
+/// method or introduce an unexamined call signature or computed key.
+pub(crate) fn data_fields(literal: &oxc_ast::ast::TSTypeLiteral<'_>) -> bool {
+    literal.members.iter().all(|member| {
+        let oxc_ast::ast::TSSignature::TSPropertySignature(property) = member else {
+            return false;
+        };
+        no_mistakes_ts_facts::ast::property_key_name(&property.key)
+            .is_some_and(|key| key != "query")
+    })
+}

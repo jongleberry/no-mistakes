@@ -57,3 +57,7 @@ import type { ImportedOpaque } from './opaque-types'
 export function imported(run: Run & ImportedOpaque) {
   return run('SELECT id FROM imported FOR UPDATE')
 }
+
+export function override(client: Run & { query: any }) {
+  return client.query('SELECT id FROM overridden FOR UPDATE')
+}

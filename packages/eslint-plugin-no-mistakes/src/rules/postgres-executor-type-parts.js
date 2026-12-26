@@ -56,14 +56,33 @@ function known(node, context, children, literal, matches) {
     : literal(node) || Boolean(matches?.(node));
 }
 
-function knownSyntax(node, context, matches) {
-  return known(
-    node,
-    context,
-    syntaxChildren,
-    (part) => part?.type === "TSTypeLiteral",
-    (part) => part?.type !== "TSUnionType" && matches?.(part),
+// Only static data fields are neutral on a named executor. A query
+// override, index signature or overload can change the call contract.
+function syntaxFields(node) {
+  return (
+    node?.type === "TSTypeLiteral" &&
+    node.members.every(
+      (field) =>
+        field.type === "TSPropertySignature" &&
+        !field.computed &&
+        (field.key.name ?? field.key.value) !== "query",
+    )
   );
+}
+
+function declaredFields(node) {
+  const ts = require("typescript");
+  return (
+    ts.isTypeLiteralNode(node) &&
+    node.members.every(
+      (field) =>
+        ts.isPropertySignature(field) && field.name.text != null && field.name.text !== "query",
+    )
+  );
+}
+
+function knownSyntax(node, context, matches) {
+  return known(node, context, syntaxChildren, syntaxFields, matches);
 }
 
 // [] distinguishes an opaque intersection from a leaf (null). Wrappers
@@ -71,7 +90,10 @@ function knownSyntax(node, context, matches) {
 function syntaxParts(node, context, matches) {
   const parts = syntaxChildren(node, context);
   if (!parts) return null;
-  if (node.type === "TSIntersectionType") return knownSyntax(node, context, matches) ? parts : [];
+  if (node.type === "TSIntersectionType") {
+    if (known(node, context, syntaxChildren, (part) => part.type === "TSTypeLiteral")) return parts;
+    return knownSyntax(node, context, matches) ? parts : [];
+  }
   return syntaxParts(parts[0], context, matches)?.length === 0 ? [] : parts;
 }
 
@@ -81,16 +103,16 @@ function declaredParts(node, checker, matches) {
   if (!parts) return null;
   const ts = require("typescript");
   if (ts.isIntersectionTypeNode(node)) {
-    return known(node, checker, declaredChildren, ts.isTypeLiteralNode, matches) ? parts : [];
+    if (known(node, checker, declaredChildren, ts.isTypeLiteralNode)) return parts;
+    return known(node, checker, declaredChildren, declaredFields, matches) ? parts : [];
   }
   return declaredParts(parts[0], checker, matches)?.length === 0 ? [] : parts;
 }
 
 function someDeclaredType(node, checker, matches) {
   if (!node) return false;
-  const ts = require("typescript");
   let found = false;
-  const complete = known(node, checker, declaredChildren, ts.isTypeLiteralNode, (part) => {
+  const complete = known(node, checker, declaredChildren, declaredFields, (part) => {
     if (!matches(part)) return false;
     found = true;
     return true;

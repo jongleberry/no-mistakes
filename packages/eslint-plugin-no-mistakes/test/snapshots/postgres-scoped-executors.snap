@@ -415,6 +415,17 @@
           "messageId": "manualTransaction",
           "ruleId": "no-mistakes/postgres-no-manual-transaction",
           "severity": 2
+        },
+        {
+          "column": 58,
+          "endColumn": 70,
+          "endLine": 58,
+          "file": "app.ts",
+          "line": 58,
+          "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use withTransaction / withTransactionOptions so the owner helper owns transaction lifecycle.",
+          "messageId": "manualTransaction",
+          "ruleId": "no-mistakes/postgres-no-manual-transaction",
+          "severity": 2
         }
       ],
       "kind": "invalid",

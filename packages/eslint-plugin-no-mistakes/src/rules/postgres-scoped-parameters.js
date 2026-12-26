@@ -29,7 +29,13 @@ function typeMatches(annotation, types, context, options) {
     return isExecutorTypeQuery(node.exprName, context, options);
   }
   if (node?.type === "TSUnionType") {
-    return node.types.some((member) => typeMatches(member, types, context, options));
+    const callable = node.types.filter(
+      (member) => !["TSNullKeyword", "TSUndefinedKeyword"].includes(member.type),
+    );
+    return (
+      callable.length > 0 &&
+      callable.every((member) => typeMatches(member, types, context, options))
+    );
   }
   return false;
 }

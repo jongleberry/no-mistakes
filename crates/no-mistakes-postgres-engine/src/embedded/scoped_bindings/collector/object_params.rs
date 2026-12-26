@@ -82,7 +82,6 @@ impl ScopeCollector {
                     self.bind_object_properties(
                         object,
                         annotated,
-                        opaque,
                         Span::new(param.pattern.span().start, scope.end),
                     );
                 }
@@ -116,7 +115,6 @@ impl ScopeCollector {
         &mut self,
         object: &ObjectPattern<'_>,
         annotated: &TSType<'_>,
-        opaque: bool,
         scope: Span,
     ) {
         let mut members = Vec::new();
@@ -129,7 +127,7 @@ impl ScopeCollector {
             ) else {
                 continue;
             };
-            let mut uncertain = opaque || !complete;
+            let mut uncertain = !complete;
             let mut types = Vec::new();
             for member in &members {
                 let TSSignature::TSPropertySignature(signature) = member else {

@@ -52,3 +52,13 @@ function indexed(run: Run & Extra["run"]) { run("BEGIN"); }
 import type { ImportedOpaque } from "./opaque-types";
 function imported(run: Run & ImportedOpaque) { run("BEGIN"); }
 imported(console.log);
+function override(client: Run & { query: any }) { client.query("BEGIN"); }
+function overridden(run: Run & { query: any }) { run("BEGIN"); }
+import type { TxExecutor as OtherRun } from "@example/db";
+function provenUnion({ run }: { run: Run | OtherRun }) { run("BEGIN"); }
+function opaqueUnion({ run }: { run: Run | any }) { run("BEGIN"); }
+function aliasOverride(client: Run & { query: any }) {
+  const copy = client;
+  copy.query("BEGIN");
+}
+function queryOpaque(client: Run & unknown) { client.query("BEGIN"); }

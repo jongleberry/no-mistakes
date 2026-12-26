@@ -118,7 +118,7 @@ impl Lower<'_> {
             }
         }
         match ty {
-            TSType::TSTypeLiteral(_) => Shape::Object,
+            TSType::TSTypeLiteral(literal) if super::data_fields(literal) => Shape::Object,
             TSType::TSTypeReference(reference) => {
                 let TSTypeName::IdentifierReference(name) = &reference.type_name else {
                     return Shape::Unknown;

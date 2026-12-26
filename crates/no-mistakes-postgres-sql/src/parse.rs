@@ -24,8 +24,8 @@ pub use function_sources::partition as partition_function_sources;
 mod lenient;
 pub(crate) use lenient::{
     extension_has_version, foreign_server_schema_change, foreign_table_schema_move,
-    last_statement_terminator, next_policy_chunk, policy_chunks, procedural_values,
-    ProceduralBodyState,
+    last_statement_terminator, next_policy_chunk, pg_ident::col_id, policy_chunks,
+    procedural_values, ProceduralBodyState,
 };
 mod lock_of_list;
 mod lock_strength;

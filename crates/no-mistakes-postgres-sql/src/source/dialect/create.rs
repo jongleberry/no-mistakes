@@ -29,7 +29,10 @@ pub(super) fn parse(p: &mut Parser<'_>) -> Option<Result<Statement, ParserError>
             p.next_token();
             Some(view(p))
         }
-        K::FUNCTION => Some(super::routine::parse(p)),
+        K::FUNCTION => Some(super::routine::parse(
+            p,
+            word.value.eq_ignore_ascii_case("PROCEDURE"),
+        )),
         _ => None,
     }
 }

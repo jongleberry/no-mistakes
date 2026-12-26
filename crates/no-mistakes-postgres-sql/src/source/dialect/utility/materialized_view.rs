@@ -18,7 +18,14 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     }
     let _ = parser.parse_keywords(&[Keyword::IF, Keyword::EXISTS]);
     super::name(parser)?;
-    parser.parse_comma_separated(parse_action)?;
+    let single = standalone(parser);
+    parse_action(parser)?;
+    while !single && parser.consume_token(&Token::Comma) {
+        if standalone(parser) {
+            return parser.expected("repeatable materialized view action", parser.peek_token());
+        }
+        parse_action(parser)?;
+    }
     Ok(())
 }
 
@@ -82,7 +89,7 @@ fn alter_column(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     let _ = parser.parse_keyword(Keyword::COLUMN);
     parser.parse_identifier()?;
     if parser.parse_keywords(&[Keyword::SET, Keyword::STATISTICS]) {
-        parser.parse_number()?;
+        super::number(parser)?;
     } else if parser.parse_keywords(&[Keyword::SET, Keyword::STORAGE]) {
         if !parser.parse_keyword(Keyword::DEFAULT) {
             parser.parse_identifier()?;
@@ -99,4 +106,9 @@ fn alter_column(parser: &mut Parser<'_>) -> Result<(), ParserError> {
         ));
     }
     Ok(())
+}
+fn standalone(p: &Parser<'_>) -> bool {
+    matches!(&p.peek_token_ref().token, Token::Word(w) if matches!(w.keyword, Keyword::NO | Keyword::DEPENDS | Keyword::RENAME))
+        || (p.peek_keyword(Keyword::SET)
+            && matches!(&p.peek_nth_token_ref(1).token, Token::Word(w) if w.keyword == Keyword::SCHEMA))
 }

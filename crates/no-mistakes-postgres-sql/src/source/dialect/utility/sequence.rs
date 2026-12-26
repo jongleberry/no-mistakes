@@ -23,10 +23,10 @@ pub(super) fn parse(p: &mut Parser<'_>) -> Result<(), ParserError> {
             p.parse_data_type()?;
         } else if p.parse_keyword(K::INCREMENT) {
             let _ = p.parse_keyword(K::BY);
-            p.parse_number()?;
+            super::number(p)?;
         } else if p.parse_keyword(K::START) {
             let _ = p.parse_keyword(K::WITH);
-            p.parse_number()?;
+            super::number(p)?;
         } else if p.parse_keyword(K::RESTART) {
             if p.parse_keyword(K::WITH)
                 || matches!(
@@ -34,13 +34,13 @@ pub(super) fn parse(p: &mut Parser<'_>) -> Result<(), ParserError> {
                     Token::Number(..) | Token::Minus | Token::Plus
                 )
             {
-                p.parse_number()?;
+                super::number(p)?;
             }
         } else if p
             .parse_one_of_keywords(&[K::CACHE, K::MINVALUE, K::MAXVALUE])
             .is_some()
         {
-            p.parse_number()?;
+            super::number(p)?;
         } else if p.parse_keyword(K::NO) {
             p.expect_one_of_keywords(&[K::MINVALUE, K::MAXVALUE, K::CYCLE])?;
         } else if p.parse_keywords(&[K::OWNED, K::BY]) {

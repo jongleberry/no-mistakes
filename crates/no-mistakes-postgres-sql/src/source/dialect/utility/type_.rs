@@ -7,7 +7,14 @@ use sqlparser::{
 
 pub(super) fn parse(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     super::name(parser)?;
-    parser.parse_comma_separated(parse_action)?;
+    let composite = attribute_action(parser);
+    parse_action(parser)?;
+    while composite && parser.consume_token(&Token::Comma) {
+        if !attribute_action(parser) {
+            return parser.expected("composite attribute action", parser.peek_token());
+        }
+        parse_action(parser)?;
+    }
     Ok(())
 }
 
@@ -111,4 +118,8 @@ fn alter_attribute(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     }
     cascade_or_restrict(parser);
     Ok(())
+}
+fn attribute_action(p: &Parser<'_>) -> bool {
+    matches!(&p.peek_token_ref().token, Token::Word(w) if matches!(w.keyword, Keyword::ADD | Keyword::DROP | Keyword::ALTER))
+        && matches!(&p.peek_nth_token_ref(1).token, Token::Word(w) if w.quote_style.is_none() && w.value.eq_ignore_ascii_case("ATTRIBUTE"))
 }

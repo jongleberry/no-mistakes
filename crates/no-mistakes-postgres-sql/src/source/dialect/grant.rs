@@ -95,15 +95,10 @@ fn usage_targets(parser: &mut Parser<'_>) -> Result<(), ParserError> {
 }
 
 fn identifier(parser: &mut Parser<'_>) -> Result<(), ParserError> {
-    match &parser.peek_token_ref().token {
-        Token::Word(word)
-            if !word.value.is_empty() && !matches!(word.keyword, TO | ON | WITH | GROUP) =>
-        {
-            parser.parse_identifier()?;
-            Ok(())
-        }
-        _ => parser.expected_ref("PostgreSQL identifier", parser.peek_token_ref()),
+    if !crate::parse::col_id(&parser.peek_token_ref().token) {
+        return parser.expected_ref("PostgreSQL identifier", parser.peek_token_ref());
     }
+    parser.parse_identifier().map(|_| ())
 }
 
 fn qualified_names(parser: &mut Parser<'_>) -> Result<(), ParserError> {
@@ -119,6 +114,17 @@ fn qualified_names(parser: &mut Parser<'_>) -> Result<(), ParserError> {
 
 fn role(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     let _ = parser.parse_keyword(GROUP);
+    role_spec(parser)
+}
+
+fn role_spec(parser: &mut Parser<'_>) -> Result<(), ParserError> {
+    use sqlparser::keywords::Keyword::{CURRENT_ROLE, CURRENT_USER, SESSION_USER};
+    if parser
+        .parse_one_of_keywords(&[CURRENT_ROLE, CURRENT_USER, SESSION_USER])
+        .is_some()
+    {
+        return Ok(());
+    }
     identifier(parser)
 }
 
@@ -130,7 +136,7 @@ fn recipients(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
     }
     if parser.parse_keyword(GRANTED) {
         parser.expect_keyword_is(BY)?;
-        role(parser)?;
+        role_spec(parser)?;
     }
     // Match ddl_compat's neutral metadata marker. The source retains the GRANT text.
     Ok(Statement::Discard {

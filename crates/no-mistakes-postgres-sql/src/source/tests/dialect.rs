@@ -388,3 +388,16 @@ fn malformed_grants_keep_diagnostics() {
         assert!(clean.diagnostics.is_empty(), "{:?}", clean.diagnostics);
     }
 }
+#[test]
+fn utility_options_reject_invalid_combinations_and_recover() {
+    let invalid = facts("utility-review.sql");
+    assert_eq!(invalid.diagnostics.len(), 8, "{:?}", invalid.diagnostics);
+    assert_eq!(invalid.statements.len(), 2);
+    assert!(invalid
+        .statements
+        .iter()
+        .all(|s| matches!(s.facts, Kind::Select { .. })));
+    let valid = facts("utility-review-clean.sql");
+    assert!(valid.diagnostics.is_empty(), "{:?}", valid.diagnostics);
+    assert_eq!(valid.statements.len(), 8);
+}

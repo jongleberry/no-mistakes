@@ -241,12 +241,12 @@ the expected typed fields.
 | `DROP TYPE t;` | — |
 | `DROP TYPE IF EXISTS t, u CASCADE;` | — |
 | `DROP TYPE t RESTRICT;` | — |
-| `ALTER TYPE t OWNER TO r;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: OWNER at Line: 1, Column: 14 |
-| `ALTER TYPE t OWNER TO CURRENT_ROLE;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: OWNER at Line: 1, Column: 14 |
-| `ALTER TYPE t OWNER TO CURRENT_USER;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: OWNER at Line: 1, Column: 14 |
-| `ALTER TYPE t OWNER TO SESSION_USER;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: OWNER at Line: 1, Column: 14 |
+| `ALTER TYPE t OWNER TO r;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: OWNER at Line: 1, Column: 14 |
+| `ALTER TYPE t OWNER TO CURRENT_ROLE;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: OWNER at Line: 1, Column: 14 |
+| `ALTER TYPE t OWNER TO CURRENT_USER;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: OWNER at Line: 1, Column: 14 |
+| `ALTER TYPE t OWNER TO SESSION_USER;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: OWNER at Line: 1, Column: 14 |
 | `ALTER TYPE t RENAME TO u;` | — |
-| `ALTER TYPE t SET SCHEMA s;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: SET at Line: 1, Column: 14 |
+| `ALTER TYPE t SET SCHEMA s;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: SET at Line: 1, Column: 14 |
 | `DROP DOMAIN t;` | Missing drop fact |
 | `DROP DOMAIN IF EXISTS t, u CASCADE;` | Expected statement delimiter, found , |
 | `DROP DOMAIN t RESTRICT;` | Missing drop fact |
@@ -285,18 +285,18 @@ the expected typed fields.
 | `CREATE TYPE t (INPUT=f, OUTPUT=g);` | — |
 | `CREATE TYPE t (INPUT=f, OUTPUT=g, RECEIVE=r, SEND=s, TYPMOD_IN=i, TYPMOD_OUT=o, ANALYZE=a, SUBSCRIPT=b, INTERNALLENGTH=4, PASSEDBYVALUE, ALIGNMENT=int4, STORAGE=plain, LIKE=int4, CATEGORY='U', PREFERRED=true, DEFAULT='x', ELEMENT=int4, DELIMITER=',', COLLATABLE=false);` | — |
 | `CREATE TYPE t (INPUT=f, OUTPUT=g, INTERNALLENGTH=VARIABLE);` | — |
-| `ALTER TYPE t RENAME ATTRIBUTE a TO b CASCADE;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: RENAME at Line: 1, Column: 14 |
-| `ALTER TYPE t ADD ATTRIBUTE a text COLLATE "C" RESTRICT;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: ADD at Line: 1, Column: 14 |
-| `ALTER TYPE t DROP ATTRIBUTE IF EXISTS b CASCADE;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: DROP at Line: 1, Column: 14 |
-| `ALTER TYPE t ALTER ATTRIBUTE a SET DATA TYPE text COLLATE "C" CASCADE;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: ALTER at Line: 1, Column: 14 |
-| `ALTER TYPE t ALTER ATTRIBUTE b TYPE int;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: ALTER at Line: 1, Column: 14 |
-| `ALTER TYPE t ADD ATTRIBUTE a int, DROP ATTRIBUTE b;` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: ADD at Line: 1, Column: 14 |
+| `ALTER TYPE t RENAME ATTRIBUTE a TO b CASCADE;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: RENAME at Line: 1, Column: 14 |
+| `ALTER TYPE t ADD ATTRIBUTE a text COLLATE "C" RESTRICT;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: ADD at Line: 1, Column: 14 |
+| `ALTER TYPE t DROP ATTRIBUTE IF EXISTS b CASCADE;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: DROP at Line: 1, Column: 14 |
+| `ALTER TYPE t ALTER ATTRIBUTE a SET DATA TYPE text COLLATE "C" CASCADE;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: ALTER at Line: 1, Column: 14 |
+| `ALTER TYPE t ALTER ATTRIBUTE b TYPE int;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: ALTER at Line: 1, Column: 14 |
+| `ALTER TYPE t ADD ATTRIBUTE a int, DROP ATTRIBUTE b;` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: ADD at Line: 1, Column: 14 |
 | `ALTER TYPE t ADD VALUE 'a';` | — |
 | `ALTER TYPE t ADD VALUE IF NOT EXISTS 'a' BEFORE 'b';` | — |
 | `ALTER TYPE t ADD VALUE 'a' AFTER 'b';` | — |
 | `ALTER TYPE t RENAME VALUE 'a' TO 'b';` | — |
-| `ALTER TYPE t SET (RECEIVE=r,SEND=s,TYPMOD_IN=i,TYPMOD_OUT=o,ANALYZE=a,SUBSCRIPT=b,STORAGE=extended);` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: SET at Line: 1, Column: 14 |
-| `ALTER TYPE t SET (RECEIVE=NONE);` | sql parser error: Expected: {RENAME TO | { RENAME | ADD } VALUE}, found: SET at Line: 1, Column: 14 |
+| `ALTER TYPE t SET (RECEIVE=r,SEND=s,TYPMOD_IN=i,TYPMOD_OUT=o,ANALYZE=a,SUBSCRIPT=b,STORAGE=extended);` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: SET at Line: 1, Column: 14 |
+| `ALTER TYPE t SET (RECEIVE=NONE);` | sql parser error: Expected: {RENAME TO \| { RENAME \| ADD } VALUE}, found: SET at Line: 1, Column: 14 |
 | `CREATE DOMAIN t int;` | sql parser error: Expected: AS, found: int at Line: 1, Column: 17 |
 | `CREATE DOMAIN t AS text COLLATE "C" DEFAULT 'x' CONSTRAINT c NOT NULL CHECK (VALUE <> '');` | sql parser error: Expected: PRIMARY, UNIQUE, FOREIGN, CHECK, or EXCLUDE, found: NOT at Line: 1, Column: 62 |
 | `CREATE DOMAIN t AS int NULL;` | Expected statement delimiter, found NULL |

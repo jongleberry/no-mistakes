@@ -58,3 +58,13 @@ pub(super) fn cascade_or_restrict(parser: &mut Parser<'_>) {
     }
     let _ = parser.parse_keyword(Keyword::RESTRICT);
 }
+pub(super) fn number(p: &mut Parser<'_>) -> Result<(), ParserError> {
+    if !p.consume_token(&Token::Minus) {
+        let _ = p.consume_token(&Token::Plus);
+    }
+    if !matches!(p.peek_token_ref().token, Token::Number(..)) {
+        return p.expected("numeric literal", p.peek_token());
+    }
+    p.next_token();
+    Ok(())
+}

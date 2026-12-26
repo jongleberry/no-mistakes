@@ -3,22 +3,22 @@
 use super::{Keyword as K, Parser, ParserError, Token};
 use sqlparser::ast::{CreateFunctionBody, Expr, FunctionSecurity, Statement, Value};
 
-pub(super) fn parse(p: &mut Parser<'_>) -> Result<Statement, ParserError> {
+pub(super) fn parse(p: &mut Parser<'_>, procedure: bool) -> Result<Statement, ParserError> {
     p.next_token();
     let mut statement = p.parse_create()?;
     let Statement::CreateFunction(function) = &mut statement else {
         return Ok(statement);
     };
+    let mut seen = std::collections::BTreeSet::new();
+    let mut invalid = false;
     loop {
-        if p.parse_keyword(K::COST) || p.parse_keyword(K::ROWS) {
-            p.parse_number()?;
-        } else if p.parse_keyword(K::SUPPORT) {
-            p.parse_object_name(false)?;
-        } else if p.parse_keyword(K::WINDOW)
-            || p.parse_keyword(K::LEAKPROOF)
-            || p.parse_keywords(&[K::NOT, K::LEAKPROOF])
-        {
-            continue;
+        if let Some(option) = attribute(p) {
+            invalid |= procedure || !seen.insert(option);
+            match option {
+                K::COST | K::ROWS => super::utility::number(p)?,
+                K::SUPPORT => super::utility::name(p)?,
+                _ => {}
+            }
         } else if matches!(&p.peek_token_ref().token, Token::Word(w) if w.quote_style.is_none() && w.value.eq_ignore_ascii_case("TRANSFORM"))
         {
             p.next_token();
@@ -51,6 +51,14 @@ pub(super) fn parse(p: &mut Parser<'_>) -> Result<Statement, ParserError> {
             break;
         }
     }
+    if invalid {
+        if p.peek_keyword(K::BEGIN) {
+            crate::source::wrappers::atomic::discard(p);
+        }
+        return Err(ParserError::ParserError(
+            "Repeated or disallowed function attribute".into(),
+        ));
+    }
     Ok(statement)
 }
 
@@ -67,4 +75,10 @@ fn literal(p: &mut Parser<'_>) -> Result<Expr, ParserError> {
         ));
     }
     Ok(Expr::Value(value))
+}
+fn attribute(p: &mut Parser<'_>) -> Option<K> {
+    if p.parse_keywords(&[K::NOT, K::LEAKPROOF]) {
+        return Some(K::LEAKPROOF);
+    }
+    p.parse_one_of_keywords(&[K::COST, K::ROWS, K::SUPPORT, K::WINDOW, K::LEAKPROOF])
 }

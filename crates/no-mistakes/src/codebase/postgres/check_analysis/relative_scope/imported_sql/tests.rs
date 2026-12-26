@@ -58,7 +58,7 @@ pub(super) fn prepared_in(
                 postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
                     embedded_sql: vec![(
                         options.clone(),
-                        extract_embedded_sql_from_program(&path, program, &source, &options),
+                        extract_embedded_sql_from_program(&path, program, &source, &options).into(),
                     )],
                     ..Default::default()
                 }

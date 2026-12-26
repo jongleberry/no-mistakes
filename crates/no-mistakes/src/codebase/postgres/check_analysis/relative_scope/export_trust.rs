@@ -45,9 +45,13 @@ pub(super) fn project(
             continue;
         };
         for (_, embedded) in &mut postgres.embedded_sql {
-            if let Some(trust) = embedded.pending_relative.export_trust.take() {
+            if let Some(trust) = std::sync::Arc::make_mut(embedded)
+                .pending_relative
+                .export_trust
+                .take()
+            {
                 if !written.contains(path) {
-                    *embedded = trust.facts;
+                    *embedded = trust.facts.into();
                 }
             }
         }

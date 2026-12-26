@@ -3,6 +3,54 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_helper_deletion_reaches_opaque_dependents() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("tern-projects"));
+    let root = copy.path();
+    std::fs::remove_file(root.join("beach/e2e/label.ts")).unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--diff",
+        root.join("delete-label.diff").to_str().unwrap(),
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|test| test["test_file"] == "beach/e2e/ibis.spec.ts"),
+        "{plan}"
+    );
+}
+
+#[test]
+fn changed_playwright_storage_and_helper_seeds_are_combined() {
+    let root = fixture("siskin-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "state.json",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 3, "{plan}");
+}
+
+#[test]
 fn changed_playwright_setup_helper_reaches_consumers_with_uncertain_matchers() {
     let root = fixture("siskin-projects");
     let output = run(&[

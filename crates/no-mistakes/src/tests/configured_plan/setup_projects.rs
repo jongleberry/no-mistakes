@@ -14,6 +14,7 @@ pub(super) fn candidates<'a>(
     discovered: &DiscoveredTests,
     changed: impl Iterator<Item = &'a PathBuf>,
     tests: &HashSet<PathBuf>,
+    deleted: &[SelectedTest],
 ) -> Vec<SelectedTest> {
     if graph.playwright_setup_projects().next().is_none() {
         return Vec::new();
@@ -21,6 +22,23 @@ pub(super) fn candidates<'a>(
     let opaque = graph
         .playwright_setup_projects()
         .any(|(_, setup)| !setup.certain || setup.dependencies.contains(&None));
+    // Deleted helpers have no live edge. Reuse the request's importer
+    // recovery, keyed by the original changed path for selection reasons.
+    let mut recovered = BTreeMap::new();
+    if opaque {
+        for test in deleted {
+            if let Some(targets) = discovered.targets_by_path.get(&root.join(&test.test_file)) {
+                for reason in &test.reasons {
+                    recovered
+                        .entry(root.join(&reason.changed_file))
+                        .or_insert_with(Vec::new)
+                        .extend(targets.iter().filter_map(|target| {
+                            Some((target.config.as_deref(), target.project.as_deref()?, true))
+                        }));
+                }
+            }
+        }
+    }
     let mut storage = BTreeMap::new();
     for (config, state) in graph.storage_state_projects() {
         if let Some(project) = state.project.as_deref() {
@@ -43,10 +61,15 @@ pub(super) fn candidates<'a>(
                 Some((target.config.as_deref(), target.project.as_deref()?, false))
             })
             .collect::<Vec<_>>();
+        let origins = pending
+            .iter()
+            .map(|&(config, name, _)| (config, name))
+            .collect::<BTreeSet<_>>();
         pending.extend(storage.get(file).into_iter().flatten().copied());
         // A changed helper may reach a prerequisite via imports. Uncertain
         // matchers and opaque dependencies cannot supply proven graph edges.
-        if opaque && pending.is_empty() {
+        if opaque {
+            pending.extend(recovered.get(file).into_iter().flatten().copied());
             let (hits, _) = bfs_path_find_set(graph, &NodeId::file(file), tests);
             for (hit, _) in hits {
                 if let Some(targets) = hit
@@ -59,10 +82,6 @@ pub(super) fn candidates<'a>(
                 }
             }
         }
-        let origins = pending
-            .iter()
-            .map(|&(config, name, _)| (config, name))
-            .collect::<BTreeSet<_>>();
         let mut seen = BTreeSet::new();
         while let Some((config, name, uncertain)) = pending.pop() {
             if !seen.insert((config, name, uncertain)) {

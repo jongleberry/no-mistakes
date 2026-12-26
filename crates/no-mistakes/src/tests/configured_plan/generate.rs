@@ -124,9 +124,10 @@ pub(super) fn generate_configured_plan_with_prepared(
         let native_semantic_seeds =
             native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
+        let deleted = super::plan::configured_deleted_imports(prepared, framework, &all_test_set)?;
         if framework == TestFramework::Playwright {
             targeted_candidates.extend(setup_projects::candidates(
-                root, graph, discovered_tests, changed_files.iter().chain(deleted_files), &all_test_set,
+                root, graph, discovered_tests, changed_files.iter().chain(deleted_files), &all_test_set, &deleted,
             ));
             targeted_candidates.extend(storage_state::candidates(
                 root, graph, discovered_tests,
@@ -134,7 +135,6 @@ pub(super) fn generate_configured_plan_with_prepared(
             ));
         }
         let mut groups = configured_groups(&env, framework);
-        let deleted = super::plan::configured_deleted_imports(prepared, framework, &all_test_set)?;
         let has_semantic_dependency_candidates = !targeted_candidates.is_empty()
             || lockfile_seed_result
                 .as_ref()

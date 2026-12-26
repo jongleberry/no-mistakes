@@ -5,81 +5,53 @@
 //! unrecognized use is a gap in both places.
 
 use super::super::ScopeVisitor;
-use super::body::{BodyWalker, ModuleContext, ScopeBinding, TrackedBinding};
+use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
+use super::opened_callbacks::OpenedWalk;
 use super::opened_calls::option_call;
-use super::{ExecutorOrigin, InventoryEffect, InventoryHelper, InventoryHelpers};
-use crate::fx::{FxHashMap, FxHashSet};
+use super::{ExecutorOrigin, InventoryEffect};
+use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, Program, StaticMemberExpression};
+use oxc_ast::ast::{BindingPattern, Expression, StaticMemberExpression};
 use oxc_span::Span;
 
 /// Transaction controls, which run no statement of the caller's.
 const CONTROLS: [&str; 3] = ["commit", "rollback", "release"];
 
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn record_opened_transaction_gaps<'a>(
+    pub(in crate::embedded::walk) fn finish_opened_transaction_gaps(
         &mut self,
-        program: &'a Program<'a>,
+        walk: Option<OpenedWalk>,
     ) {
-        if !self.executor_options.track_transaction_helpers || self.scoped.transactions.is_empty() {
+        let Some(OpenedWalk {
+            effects,
+            left_slots,
+            opened_sql,
+        }) = walk
+        else {
             return;
-        }
-        // A transaction-typed parameter belongs to a helper, which its callers summarize.
-        let opened: FxHashSet<u32> = self
-            .scoped
-            .transactions
-            .values()
-            .flatten()
-            .map(|span| span.start)
-            .filter(|start| {
-                self.scoped.transaction_callbacks.contains(start)
-                    || !self.scoped.transaction_parameters.contains(start)
-            })
-            .collect();
-        // Only `UnreadUse` effects depend on dropped results, and none is a gap.
-        let unused_results = FxHashSet::default();
-        let derived = super::opened_derived::derived_names(program, &opened);
-        // The same tables as a helper summary, so what is quiet there is quiet here.
-        let openers = super::library_statements::openers(program, self.executor_options);
-        let ctx = ModuleContext {
-            openers: &openers,
-            library_statements: &self.inventory_helpers.library_statements,
-            value_uses: &self.inventory_helpers.value_uses,
-            executor_bindings: self.bindings,
-            imported_namespaces: &self.constant_namespaces,
-            library: &self.inventory_helpers.library,
-            opened: &opened,
-            module_objects: &self.inventory_helpers.module_objects,
-            object_changes: &self.inventory_helpers.object_changes,
-            derived: &derived,
-            unused_results: &unused_results,
-            sql_names: &self.inventory_helpers.sql_names,
         };
-        let mut scratch = InventoryHelpers::default();
-        let mut walker = BodyWalker {
-            ctx: &ctx,
-            out: &mut scratch,
-            helper: InventoryHelper::default(),
-            scopes: vec![FxHashMap::default()],
-            own_scope_index: 0,
-            rest_name: None,
-            nested_fn_depth: 0,
-        };
-        walker.walk_statements(&program.body);
-        let effects = walker.helper.effects;
-        self.leave_slots(&scratch.left_slots);
+        self.leave_slots(&left_slots);
         let listed: FxHashSet<(u32, u32)> = self
             .call_spans
             .iter()
             .chain(self.pending_spans.values())
             .copied()
             .collect();
-        // Spans that already have a call or a helper invocation to report from.
+        // Spans that already have a call or a non-library helper invocation to report from.
         let mut recorded = listed.clone();
-        recorded.extend(self.inventory_helper_invocations.iter().map(|i| i.span));
+        recorded.extend(
+            self.inventory_helper_invocations
+                .iter()
+                .filter(|inv| {
+                    !inv.callee
+                        .as_ref()
+                        .is_some_and(|c| c.library(&self.inventory_helpers.library))
+                })
+                .map(|i| i.span),
+        );
         let mut followed = FxHashSet::default();
         for effect in effects {
-            let sql = super::opened_sql::followed(&effect, &scratch.opened_sql);
+            let sql = super::opened_sql::followed(&effect, &opened_sql);
             if let Some((span, gap, callee, slot)) = sql {
                 let statement = matches!(callee, super::HelperCallee::Statement(_));
                 let known = if statement { &listed } else { &recorded };
@@ -97,6 +69,7 @@ impl ScopeVisitor<'_> {
                 }
             }
         }
+        self.inventory_helpers.opened_destructured_sql.clear();
     }
 }
 

@@ -128,7 +128,7 @@ fn is_builtin_boolean_test(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_
         && call.arguments.len() == 1
 }
 
-fn resolve_helper_callee(
+pub(super) fn resolve_helper_callee(
     walker: &BodyWalker<'_, '_>,
     callee: &Expression<'_>,
 ) -> Option<HelperCallee> {

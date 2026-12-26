@@ -1,0 +1,50 @@
+import Post
+import Extras
+
+struct Desk {
+    let mailer: Mailer
+}
+
+func run(mailer: Mailer, queue: Queue) {
+    mailer.send(to: "a")
+    mailer.send(id: 1)
+    queue.send(to: "a")
+    mailer.deliver {}
+    let local = Mailer(id: 2)
+    local.send(to: "b")
+    Mailer.ready()
+}
+
+protocol Sending { func send(to address: String) }
+extension Sending { func send(to address: String) {} }
+class Base { func send(to address: String) {} }
+class Child: Base { override func send(to address: String) {} }
+
+func dynamic(sender: Sending, base: Base, callback: () -> Void) {
+    sender.send(to: "a")
+    base.send(to: "a")
+    callback()
+}
+
+#if canImport(Other)
+import Other
+import func Other.hidden
+func unavailable() { Other.hidden(); hidden() }
+#endif
+
+struct Audit {
+    static func record(_ value: Int) {}
+    static func record(_ value: String) {}
+}
+
+final class Outbox {
+    func send(to address: String) {}
+    func check() { self.send(to: "a") }
+}
+
+func overloads() {
+    let outgoing = Post.Mailer(to: "a")
+    outgoing.deliver(retries: 2) {}
+    outgoing.deliver(id: 7)
+    Audit.record(4)
+}

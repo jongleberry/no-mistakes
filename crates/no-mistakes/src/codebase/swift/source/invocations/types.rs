@@ -18,16 +18,14 @@ pub(super) enum SwiftLookup {
     NotFound,
 }
 
-pub(super) type SwiftDeclIndex =
-    crate::fx::FxHashMap<(Option<String>, String), Vec<(PathBuf, String)>>;
-pub(super) type SwiftTypeIndex = crate::fx::FxHashMap<(Option<String>, String), Vec<PathBuf>>;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftCallableDecl {
     pub owner_type: Option<String>,
-    pub name: String,
+    pub base: String,
+    pub(super) params: Vec<super::signature::Parameter>,
+    pub fixed: bool,
     pub canonical_scope: String,
-    pub is_init: bool,
+    pub is_static: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,13 +65,15 @@ pub(crate) struct SwiftInvocation {
     pub block_id: usize,
     pub source_callee: String,
     pub kind: SwiftCallKind,
+    pub(super) args: Vec<super::signature::Argument>,
     pub in_error_node: bool,
 }
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SwiftFileInvocations {
     pub decls: Vec<SwiftCallableDecl>,
-    pub type_decls: Vec<String>,
+    pub type_decls: Vec<(String, bool)>,
+    pub type_blocks: crate::fx::FxHashMap<usize, String>,
     pub whole_module_imports: Vec<String>,
     pub exported_imports: Vec<String>,
     pub scoped_imports: Vec<SwiftScopedImport>,

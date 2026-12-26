@@ -121,6 +121,7 @@ pub(super) fn record_parameters(
         if child.kind() == "parameter" {
             let ty = child
                 .child_by_field_name("type")
+                .filter(|n| matches!(n.kind(), "user_type" | "optional_type"))
                 .and_then(|t| extract_type_name(t, source));
             let name_node = child
                 .child_by_field_name("name")

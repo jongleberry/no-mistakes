@@ -104,6 +104,14 @@ fn collect_native_call_edges(
                     .entry(unread.clone())
                     .or_insert_with(|| "failed to read Swift source file".to_string());
             }
+            for root in &facts.missing_package_roots {
+                outputs
+                    .parse_errors
+                    .entry(root.join("Package.swift"))
+                    .or_insert_with(|| {
+                        "configured Swift package has no usable Package.swift".to_string()
+                    });
+            }
             let swift_out = crate::codebase::swift::resolve_swift_invocations(
                 facts,
                 traversal,
@@ -113,6 +121,20 @@ fn collect_native_call_edges(
             outputs.callable_nodes.extend(swift_out.callable_nodes);
             outputs.resolved_call_sites.extend(swift_out.call_sites);
         }
+    }
+}
+
+impl ResolvedCallSite {
+    /// Why a Swift occurrence has no safe traversal target.
+    pub fn swift_unknown_reason(&self) -> Option<&'static str> {
+        if self.file.extension()? != "swift" || self.target != ResolvedCallTarget::Unknown {
+            return None;
+        }
+        Some(if self.source_callee.contains('.') {
+            "Swift receiver or member dispatch does not prove a single declaration"
+        } else {
+            "Swift function, initializer or closure binding does not prove a single declaration"
+        })
     }
 }
 

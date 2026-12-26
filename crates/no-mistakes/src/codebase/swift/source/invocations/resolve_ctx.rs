@@ -1,6 +1,6 @@
 use super::resolve::FileResolveCtx;
 use super::resolve_helpers::{
-    expand_typealias, lookup_local, lookup_member_local, repo_target, SwiftLookup, TargetPair,
+    expand_typealias, lookup_local, repo_target, SwiftLookup, TargetPair,
 };
 use super::types::{SwiftCallKind, SwiftInvocation, SwiftLocalKind};
 use crate::codebase::dependencies::extract::InvocationKind;
@@ -125,13 +125,10 @@ impl FileResolveCtx<'_> {
             inv.owner_type.clone()
         } else if is_self {
             match chain {
-                [prop] => lookup_member_local(invs, self.locals_index, inv.block_id, prop)
-                    .and_then(|b| match &b.kind {
-                        SwiftLocalKind::Value { type_name } => type_name.as_deref().map(|t| {
-                            expand_typealias(invs, self.typealiases_index, inv.block_id, t)
-                        }),
-                        SwiftLocalKind::LocalFn { .. } => None,
-                    }),
+                [prop] => self
+                    .property(prop)
+                    .flatten()
+                    .map(|t| expand_typealias(invs, self.typealiases_index, inv.block_id, t)),
                 _ => None,
             }
         } else if let Some(ty) = constructed {
@@ -151,13 +148,12 @@ impl FileResolveCtx<'_> {
                         .map(|t| expand_typealias(invs, self.typealiases_index, inv.block_id, t)),
                     SwiftLocalKind::LocalFn { .. } => None,
                 }
+            } else if ident == "Self" {
+                inv.owner_type.clone()
             } else {
-                Some(expand_typealias(
-                    invs,
-                    self.typealiases_index,
-                    inv.block_id,
-                    ident,
-                ))
+                self.property(ident)
+                    .unwrap_or(Some(ident))
+                    .map(|t| expand_typealias(invs, self.typealiases_index, inv.block_id, t))
             }
         } else if let Some(head) = chain.first() {
             if lookup_local(invs, self.locals_index, inv.block_id, head, inv.start_byte).is_some() {

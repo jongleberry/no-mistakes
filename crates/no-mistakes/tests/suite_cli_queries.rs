@@ -82,6 +82,8 @@ mod cli_lockfile2;
 mod cli_markdown_reachability_depth_three;
 #[path = "cli_missing_paths.rs"]
 mod cli_missing_paths;
+#[path = "cli_missing_paths_queues_server.rs"]
+mod cli_missing_paths_queues_server;
 #[path = "cli_native_graph_gaps.rs"]
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]

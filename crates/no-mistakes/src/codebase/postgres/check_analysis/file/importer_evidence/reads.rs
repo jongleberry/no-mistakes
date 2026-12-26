@@ -8,7 +8,7 @@ use oxc_semantic::{NodeId, Semantic, SymbolId};
 use oxc_span::GetSpan;
 
 #[path = "find_read.rs"]
-mod find_read;
+pub(super) mod find_read;
 #[path = "records.rs"]
 mod records;
 

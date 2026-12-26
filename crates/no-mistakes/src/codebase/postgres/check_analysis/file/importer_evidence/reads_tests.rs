@@ -176,3 +176,25 @@ fn only_indexed_strings_can_be_passed_as_values() {
         assert!(!is_only_read(&text, "names", true), "{unsafe_use}");
     }
 }
+
+#[test]
+fn sibling_calls_cannot_expose_the_string_tuple() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/sql-closed-values/issue-8565/imported-names.mts"
+    ));
+    for extra in [
+        "",
+        "publish(names)",
+        "names[0] = 'other'",
+        "names.push('other')",
+    ] {
+        let text = format!("{source}\n{extra}");
+        let hazards = crate::ast::with_program(Path::new("case.mts"), &text, |program, _| {
+            super::super::collect(program, &text, true).unwrap().hazards
+        })
+        .unwrap();
+        assert_eq!(hazards.len(), 1);
+        assert_eq!(hazards[0].strings_too, !extra.is_empty(), "{extra}");
+    }
+}

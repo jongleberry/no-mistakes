@@ -77,8 +77,15 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                             let proven = |strings| {
                                 named.import_kind.is_type()
                                     || scanned.as_ref().is_some_and(|(mutated, semantic)| {
-                                        !mutated.contains(named.local.name.as_str())
-                                            && reads::only_reads(semantic, &named.local, strings)
+                                        if mutated.contains(named.local.name.as_str()) {
+                                            strings
+                                                && reads::find_read::only_string_elements(
+                                                    semantic,
+                                                    &named.local,
+                                                )
+                                        } else {
+                                            reads::only_reads(semantic, &named.local, strings)
+                                        }
                                     })
                             };
                             if proven(false) {

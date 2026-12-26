@@ -175,3 +175,22 @@ fn safe_destructure(
             .is_some_and(|symbol| references(semantic, symbol).all(|n| only_evaluated(semantic, n)))
     })
 }
+
+// The general mutation scan follows aliases from arguments back to the
+// collection. For a string tuple, require every value reference to end in
+// a numeric read into a checked local constant before discounting that hit.
+pub(in super::super) fn only_string_elements(
+    semantic: &Semantic<'_>,
+    binding: &oxc_ast::ast::BindingIdentifier<'_>,
+) -> bool {
+    let Some(symbol) = binding.symbol_id.get() else {
+        return false;
+    };
+    references(semantic, symbol).all(|node| {
+        let (id, kind) = parent(semantic, node);
+        matches!(kind, AstKind::ComputedMemberExpression(member)
+            if member.object.span() == semantic.nodes().kind(node).span()
+                && number_parameter(semantic, id)
+                && safe_string_binding(semantic, id))
+    })
+}

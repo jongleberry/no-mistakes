@@ -174,3 +174,112 @@ fn relative_directory_main_agrees_across_dependencies_dependents_resolve_check_a
         assert_eq!(planned_tests(&plan), ["main.test.ts"], "{target}: {plan}");
     }
 }
+
+#[test]
+fn directory_manifest_changes_select_only_relative_directory_consumers() {
+    use crate::git_tracked_rule::{git, materialize_tracked};
+
+    let source = fixture_root().with_file_name("mallow-directory");
+    let fixture = materialize_tracked(&source);
+    let root = fixture.path();
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Tester",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "baseline",
+        ],
+    );
+    let root_s = root.to_str().unwrap();
+    let check = |manifest: &str, expected: &[&str]| {
+        for runner in ["vitest", "jest", "bun", "node", "playwright"] {
+            let (code, plan) = run_json(&[
+                "tests",
+                "plan",
+                runner,
+                "--root",
+                root_s,
+                "--base",
+                "HEAD",
+                "--changed-file",
+                manifest,
+                "--json",
+            ]);
+            assert_eq!(code, 0, "{runner}: {plan}");
+            for test in plan["selected_tests"].as_array().unwrap() {
+                let confidence = if test["test_file"] == "vine.test.ts" {
+                    "medium"
+                } else {
+                    "high"
+                };
+                assert_eq!(test["confidence"], confidence, "{test}");
+                assert_eq!(test["reasons"][0]["path"][0], manifest, "{test}");
+            }
+            assert_eq!(
+                planned_tests(&plan),
+                expected,
+                "{runner}: {manifest}: {plan}"
+            );
+        }
+    };
+    let iris = "iris/package.json";
+    std::fs::copy(root.join("switch.json"), root.join(iris)).unwrap();
+    check(iris, &["iris/bud/dusk.test.ts", "iris/dawn.test.ts"]);
+    git(root, &["restore", iris]);
+
+    let manifest = "petal/package.json";
+    let consumers = ["vine.test.ts"];
+    std::fs::copy(root.join("switch.json"), root.join(manifest)).unwrap();
+    check(manifest, &consumers);
+    let (code, deps) = run_json(&[
+        "dependencies",
+        "--root",
+        root_s,
+        "--depth",
+        "1",
+        "--json",
+        "bloom.test.ts",
+    ]);
+    assert_eq!(code, 0, "{deps}");
+    assert_eq!(file_paths(&deps), ["petal#view.js/index.js"]);
+
+    // A literal hash directory wins before stripping the fragment.
+    let view = "petal#view.js/package.json";
+    std::fs::copy(root.join("switch.json"), root.join(view)).unwrap();
+    check(view, &["bloom.test.ts"]);
+    std::fs::remove_file(root.join(view)).unwrap();
+
+    std::fs::copy(root.join("explicit.json"), root.join(manifest)).unwrap();
+    check(manifest, &consumers);
+    std::fs::copy(root.join("metadata.json"), root.join(manifest)).unwrap();
+    check(manifest, &[]);
+    let literal = "petal#mist/package.json";
+    std::fs::copy(root.join("mist-switch.json"), root.join(literal)).unwrap();
+    check(literal, &["other.test.ts"]);
+    git(root, &["restore", literal]);
+    for unused in ["quiet/package.json", "shade/package.json"] {
+        std::fs::copy(root.join("switch.json"), root.join(unused)).unwrap();
+        check(unused, &[]);
+        git(root, &["restore", unused]);
+    }
+    git(root, &["rm", "-qf", manifest]);
+    check(manifest, &consumers);
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Tester",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "remove manifest",
+        ],
+    );
+    std::fs::copy(source.join(manifest), root.join(manifest)).unwrap();
+    check(manifest, &consumers);
+}

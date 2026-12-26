@@ -163,6 +163,8 @@ function walkPattern(pattern, segments, status, source, tools) {
   }
   for (const prop of pattern.properties) {
     if (prop.type === "RestElement") {
+      // An unknown object alone gives no evidence of SDK use. Check any later chain on the copy.
+      if (status === UNKNOWN && segments.length === 0) continue;
       if (status !== OTHER && isProperPrefix(segments, tools.chain))
         tools.emit(prop, "hole", status);
       continue;

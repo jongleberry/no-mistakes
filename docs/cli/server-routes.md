@@ -25,6 +25,10 @@ a warning and leaves affected routes out of the inventory.
 
 A verb with only handlers reuses the current path. The last path in `on`
 becomes current, as does the middleware path in `use` (default `*`).
+For example, `app.use(cors()).post(auth, save)` registers middleware and
+POST at the wildcard path. A lone unresolved path identifier clears the
+current path, so later handlers cannot be attributed to a stale endpoint.
+
 Hono v4 registers `use` for all methods and `mount` for all methods under
 a wildcard. Neither `route` nor `mount` changes the current path. Ending
 a chain with `onError` or `notFound` preserves earlier registrations.

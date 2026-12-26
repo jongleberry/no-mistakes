@@ -1,0 +1,5 @@
+{
+  "name": "require-condition-fixture",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

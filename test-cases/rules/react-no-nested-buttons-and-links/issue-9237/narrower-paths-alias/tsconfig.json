@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@ds/forms/*": ["packages/design/forms/*"],
+      "@acme/forms/*": ["packages/acme-forms/*"]
+    }
+  }
+}

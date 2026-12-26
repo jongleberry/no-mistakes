@@ -1,0 +1,10 @@
+{
+  "name": "@acme/ui",
+  "private": true,
+  "exports": {
+    "./*": {
+      "require": "./src/cjs/*.tsx",
+      "import": "./src/esm/*.tsx"
+    }
+  }
+}

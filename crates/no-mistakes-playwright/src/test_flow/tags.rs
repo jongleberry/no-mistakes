@@ -27,7 +27,7 @@ fn suite_registrar(syntax: &Syntax<'_, '_>, call: &CallExpression<'_>) -> Option
     if call.optional {
         return None;
     }
-    let mut callee = syntax.value(&call.callee)?;
+    let mut callee = syntax.value(&call.callee).ok()?;
     while let Value::Member(owner, method) = callee {
         match method.as_str() {
             "describe" => return syntax.registrar_import(*owner),

@@ -8,7 +8,7 @@ use rustc_hash::FxBuildHasher;
 use std::{path::Path, sync::OnceLock};
 
 type Proof = Result<bool, &'static str>;
-type ProofMap<'a> = DashMap<(&'a Path, &'a str), Proof, FxBuildHasher>;
+type ProofMap<'a> = DashMap<(&'a Path, std::sync::Arc<str>), Proof, FxBuildHasher>;
 pub(super) type RegistrarProofs<'a> = OnceLock<ProofMap<'a>>;
 
 impl<'a> Modules<'a> {
@@ -34,7 +34,7 @@ impl<'a> Modules<'a> {
             .is_some_and(|packages| packages.contains(specifier))
     }
 
-    pub fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Proof {
+    pub fn registrar(&self, importer: &Path, import: &ImportRef) -> Proof {
         if import.name.as_ref() == "test" && self.configured(importer, &import.specifier) {
             return Ok(true);
         }
@@ -46,7 +46,7 @@ impl<'a> Modules<'a> {
         // Share only completed proofs for the original export. Each cache miss
         // gets its own cycle tracking and full search budget.
         let proofs = self.registrars.get_or_init(ProofMap::default);
-        let key = (file, import.name.as_ref());
+        let key = (file, std::sync::Arc::clone(&import.name));
         if let Some(proof) = proofs.get(&key) {
             return *proof;
         }

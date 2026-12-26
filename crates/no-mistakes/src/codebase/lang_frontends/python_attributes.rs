@@ -17,13 +17,14 @@ impl Reader<'_> {
         }
         for exits in &mut self.exits {
             if !exits.written.contains(local) {
-                exits.reads.push((
-                    local.to_owned(),
-                    suffix.clone(),
-                    name.clone(),
+                exits.reads.push(TrackedRead {
+                    local: local.to_owned(),
+                    suffix: suffix.clone(),
+                    name: name.clone(),
                     offset,
                     is_global,
-                ));
+                    callees: self.call_names[exits.call_depth..].to_vec(),
+                });
             }
         }
         if start < self.file.stars.len()
@@ -147,19 +148,38 @@ impl Names {
     }
 }
 
+struct TrackedRead {
+    local: String,
+    suffix: String,
+    name: String,
+    offset: usize,
+    is_global: bool,
+    callees: Vec<String>,
+}
+
 impl Exits {
+    fn at(call_depth: usize) -> Self {
+        Self {
+            call_depth,
+            ..Self::default()
+        }
+    }
+
     fn repeat_reads(
         &self,
         file: &mut Names,
         bindings: &BTreeMap<String, Option<String>>,
         global_only: bool,
+        retired: impl Fn(&str) -> bool,
     ) {
-        for (local, suffix, name, offset, is_global) in &self.reads {
-            if global_only && !*is_global {
+        for read in &self.reads {
+            if (global_only && !read.is_global)
+                || read.callees.iter().any(|callee| retired(callee))
+            {
                 continue;
             }
-            if let Some(Some(module)) = bindings.get(local) {
-                file.record((module.clone() + suffix, name.clone()), *offset);
+            if let Some(Some(module)) = bindings.get(&read.local) {
+                file.record((module.clone() + &read.suffix, read.name.clone()), read.offset);
             }
         }
     }

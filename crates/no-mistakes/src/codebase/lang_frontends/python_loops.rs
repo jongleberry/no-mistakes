@@ -53,7 +53,7 @@ impl<'a> Reader<'a> {
             }
             self.visit_expr(target);
         }
-        self.exits.push(Exits::default());
+        self.exits.push(Exits::at(self.call_names.len()));
         self.visit_body(body);
         let exits = self.exits.pop().expect("loop scope");
         let mut normal = Branch::save(self);
@@ -66,7 +66,7 @@ impl<'a> Reader<'a> {
                 .iter()
                 .chain(falls_through.then_some(&normal))
             {
-                exits.repeat_reads(&mut self.file, &state.modules, false);
+                exits.repeat_reads(&mut self.file, &state.modules, false, |_| false);
             }
         }
         for state in exits.continues.into_iter().chain(initial) {
@@ -109,9 +109,10 @@ impl<'a> Reader<'a> {
 
 #[derive(Default)]
 struct Exits {
+    call_depth: usize,
     // Only reads before the first write can see a previous iteration.
     written: std::collections::BTreeSet<String>,
-    reads: Vec<(String, String, String, usize, bool)>,
+    reads: Vec<TrackedRead>,
     breaks: Vec<Branch>,
     continues: Vec<Branch>,
 }

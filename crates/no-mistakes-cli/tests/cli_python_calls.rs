@@ -163,6 +163,7 @@ fn python_rebinding_tracks_import_and_later_providers() {
                 "repeating_outer.py",
                 "replaced.py",
                 "retired.py",
+                "retired_callee.py",
                 "single_outer.py",
                 "starred.py",
             ],

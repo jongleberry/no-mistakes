@@ -87,6 +87,7 @@ impl<'a> Reader<'a> {
         self.visit_arguments(&call.arguments);
         let pending = self.deferred.len();
         self.active_calls.insert(position);
+        self.call_names.push(name.id.to_string());
         let exports = self.file.exports.clone();
         self.scopes.push(Scope {
             executing: true,
@@ -107,6 +108,7 @@ impl<'a> Reader<'a> {
         }
         self.finish_nested(pending);
         self.active_calls.remove(&position);
+        self.call_names.pop();
         let decorated = shadowed || !function.decorator_list.is_empty();
         if decorated && self.file.exports != exports {
             self.file.exports = super::exports::Exports::Unknown;

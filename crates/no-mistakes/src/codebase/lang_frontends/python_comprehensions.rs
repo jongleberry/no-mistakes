@@ -30,7 +30,10 @@ impl<'a> Reader<'a> {
         if repeating {
             let scope = self.scopes.last().expect("comprehension scope");
             let exits = self.exits.pop().expect("comprehension");
-            exits.repeat_reads(&mut self.file, &scope.global_writes, true);
+            exits.repeat_reads(&mut self.file, &scope.global_writes, true, |callee| {
+                scope.global_writes.contains_key(callee)
+                    && !scope.uncertain_globals.contains(callee)
+            });
         }
         self.join_skipped(skipped);
     }
@@ -54,7 +57,7 @@ impl<'a> Reader<'a> {
             }
             // Reads in filters, values, and later iterables can see a previous iteration's writes.
             if !*repeating && self.executing() && may_repeat(&generator.iter) {
-                self.exits.push(Exits::default());
+                self.exits.push(Exits::at(self.call_names.len()));
                 *repeating = true;
             }
             self.visit_expr(&generator.target);

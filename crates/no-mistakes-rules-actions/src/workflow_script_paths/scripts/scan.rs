@@ -14,13 +14,17 @@ pub(super) fn scan_nested(
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
-    let mut bash_scope = if state.bash {
-        syntax::BashScope::inspect(script, state.line_offset, state.bash)
+    let mut bash_scope = if !state.literal_backslash {
+        syntax::BashScope::inspect(script, state.line_offset, state.bash, state.inherited)
     } else {
         syntax::BashScope::default()
     };
-    let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells);
-    let parsed = words::parse_variadics_step(&source, state.literal_backslash);
+    // Non-Bourne shells and rejected trees keep the permissive reader and
+    // its established diagnostics for unterminated quotes and substitutions.
+    let parsed = bash_scope.parsed.take().unwrap_or_else(|| {
+        let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells);
+        words::parse_variadics_step(&source, state.literal_backslash)
+    });
     if let Some(reason) = syntax_abstention(&parsed) {
         hits.push(unanalyzable(
             1 + state.line_offset,
@@ -53,6 +57,11 @@ pub(super) fn scan_nested(
         );
         let (opens, closes) = control_depth(&command.words);
         ctx.depth += opens as i32;
+        if closes > 0 && ctx.conditional_cd {
+            ctx.dir = WorkingDir::Dynamic("conditional cd".to_string());
+            ctx.timeline
+                .push((command.anchor, ctx.dir.clone(), ctx.pipeline));
+        }
         let Some((name, at)) = words::command_at(&command.words) else {
             ctx.depth = (ctx.depth - closes as i32).max(0);
             continue;
@@ -69,6 +78,17 @@ pub(super) fn scan_nested(
                 ctx.timeline
                     .push((next_anchor, ctx.dir.clone(), ctx.pipeline));
             }
+        }
+        if can_change_parent
+            && bash_scope
+                .directory_functions
+                .get(name.as_str())
+                .is_some_and(|end| *end <= command.anchor)
+        {
+            ctx.dir = WorkingDir::Dynamic(format!("directory change in function {name}"));
+            ctx.history = Default::default();
+            ctx.timeline
+                .push((next_anchor, ctx.dir.clone(), ctx.pipeline));
         }
         if is_directory_command(&name, &command.words[at + 1..], command.dynamic) {
             if !can_change_parent {
@@ -91,18 +111,19 @@ pub(super) fn scan_nested(
             ctx.depth = (ctx.depth - closes as i32).max(0);
             continue;
         }
-        if closes > 0 && ctx.conditional_cd {
-            ctx.dir = WorkingDir::Dynamic("conditional cd".to_string());
-            ctx.timeline
-                .push((command.anchor, ctx.dir.clone(), ctx.pipeline));
-        }
         ctx.depth = (ctx.depth - closes as i32).max(0);
         moved::inspect(&name, command, at, &ctx.dir, state, hits);
     }
     while let Some((change, _)) = bash_scope.take_uncertainty_before(usize::MAX) {
         hits.push(change.hit);
     }
-    visit::scan_substitutions(&parsed.substitutions, &ctx.timeline, state, hits);
+    visit::scan_substitutions(
+        &parsed.substitutions,
+        &ctx.timeline,
+        &bash_scope.directory_functions,
+        state,
+        hits,
+    );
 }
 
 fn apply_pipeline_setting(

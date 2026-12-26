@@ -1,6 +1,8 @@
 use super::{children, parsed, text, walk, SubjectSymbols};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use tree_sitter::Node;
+
+mod phpunit;
 
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
     parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {
@@ -45,7 +47,7 @@ fn collect_namespace(
     source: &str,
     symbols: &mut SubjectSymbols,
 ) {
-    let mut imported = BTreeSet::new();
+    let mut imported = BTreeMap::new();
     for declaration in nodes
         .iter()
         .filter(|node| node.kind() == "namespace_use_declaration")
@@ -57,14 +59,18 @@ fn collect_namespace(
             if node.kind() != "namespace_use_clause" || node.child_by_field_name("type").is_some() {
                 return;
             }
-            let name = node
-                .child_by_field_name("alias")
-                .or_else(|| children(node).next());
-            if let Some(name) = name {
-                let name = text(name, source);
-                let name = name.rsplit_once('\\').map_or(name, |(_, last)| last);
-                imported.insert(name.to_ascii_lowercase());
-            }
+            let Some(target) = children(node).next() else {
+                return;
+            };
+            let path = text(target, source).trim_start_matches('\\');
+            let alias = node.child_by_field_name("alias").map_or_else(
+                || path.rsplit('\\').next().unwrap_or(path),
+                |alias| text(alias, source),
+            );
+            let prefix = children(*declaration)
+                .find(|part| part.kind() == "namespace_name")
+                .map_or("", |part| text(part, source).trim_start_matches('\\'));
+            imported.insert(alias.to_ascii_lowercase(), qualified(prefix, path));
         });
     }
     for &node in nodes {
@@ -93,7 +99,7 @@ fn collect_namespace(
             for name in names {
                 let value = text(name, source);
                 let reference = match name.kind() {
-                    "name" if !imported.contains(&value.to_ascii_lowercase()) => {
+                    "name" if !imported.contains_key(&value.to_ascii_lowercase()) => {
                         Some(qualified(namespace, value))
                     }
                     "qualified_name" | "relative_name" => {
@@ -105,16 +111,24 @@ fn collect_namespace(
             }
         });
     }
+    phpunit::collect(nodes, namespace, source, symbols);
 }
 
-fn resolve_qualified(namespace: &str, value: &str, imported: &BTreeSet<String>) -> Option<String> {
+fn resolve_qualified(
+    namespace: &str,
+    value: &str,
+    imported: &BTreeMap<String, String>,
+) -> Option<String> {
     if let Some(full) = value.strip_prefix('\\') {
         return Some(full.replace('\\', ".").to_ascii_lowercase());
     }
     let relative = value.strip_prefix("namespace\\").unwrap_or(value);
-    let first = relative.split('\\').next().unwrap_or(relative);
-    if relative.len() == value.len() && imported.contains(&first.to_ascii_lowercase()) {
-        return None;
+    if relative.len() == value.len() {
+        if let Some((first, rest)) = relative.split_once('\\') {
+            if let Some(prefix) = imported.get(&first.to_ascii_lowercase()) {
+                return Some(qualified(prefix, rest));
+            }
+        }
     }
     Some(qualified(namespace, relative))
 }

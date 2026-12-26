@@ -1,4 +1,36 @@
 impl GraphFiles {
+    /// Keep the project closure narrow, but preserve ordinary-first resolution
+    /// when its imports admitted files from the discovery fallback tier.
+    pub(crate) fn project_skipped_imports(&mut self, discovery: &GraphFiles) {
+        if discovery.initialized_tiers().is_none() {
+            return;
+        }
+        let mut ordinary = self.unadmitted_copy();
+        let mut admitted = Vec::new();
+        for (path, visible) in ordinary.all.iter().zip(&mut ordinary.visible) {
+            if *visible == 1
+                && !discovery.contains_visible(path)
+                && discovery.reachable_visible_path(path).is_some()
+            {
+                *visible = 0;
+                admitted.push(path.clone());
+            }
+        }
+        if admitted.is_empty() {
+            return;
+        }
+        ordinary.canonical_visible.bump_universe();
+        self.skipped.root = discovery.skipped.root.clone();
+        self.skipped.candidate_dir_mask = discovery.candidate_dir_mask();
+        let tiers = std::sync::Arc::new(SkippedTiers {
+            ordinary,
+            candidates: GraphFiles::from_visible_candidates(admitted),
+            reachable_visible: std::sync::OnceLock::new(),
+            cache: Default::default(),
+        });
+        self.mark_tiered(discovery.skipped.source.clone(), tiers);
+    }
+
     /// The same files under the same universe identity, with no admitted state.
     fn unadmitted_copy(&self) -> GraphFiles {
         let mut canonical_visible = CanonicalVisible::empty();

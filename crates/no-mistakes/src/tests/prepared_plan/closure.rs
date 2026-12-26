@@ -7,16 +7,18 @@ use super::closure_repo::{
 use super::closure_server::collect_server_route_closures;
 use super::{JsonAssetSelection, PreparedTestPlanRequest};
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::graph::GraphImportResolver;
 use crate::codebase::dependencies::graph::{
     ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles,
 };
-use crate::codebase::ts_resolver::{ImportResolutionCache, ScopedImportResolver};
+use crate::codebase::ts_resolver::ImportResolutionCache;
 use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
 use crate::fx::{FxHashMap, PathSet};
 use crate::tests::PlanInventory;
 
 pub(crate) struct PreparedGraph {
     pub(super) graph: DepGraph,
+    pub(super) skipped_warning: Option<crate::tests::Warning>,
     pub(super) json_assets: JsonAssetSelection,
     pub(super) graph_files: GraphFiles,
     /// Files that no tsconfig problem can change.
@@ -50,30 +52,29 @@ pub(super) fn build_prepared_graph(
     );
     fact_context.injected_require = true;
     fact_context.json_key_uses = request.json_assets.uses.clone();
-    if !request.seed_inventory.needs_import_closure {
-        return build_repository_graph(request, fact_plan, fact_context);
+    let discovery_lookup = super::skipped::discovery_lookup(request);
+    if !request.seed_inventory.needs_import_closure && !discovery_lookup.has_skipped_candidates() {
+        return build_repository_graph(request, fact_plan, fact_context, discovery_lookup);
     }
-    build_scoped_graph(request, fact_plan, fact_context)
+    build_scoped_graph(request, fact_plan, fact_context, discovery_lookup)
 }
 
 fn build_scoped_graph(
     request: &PreparedTestPlanRequest,
     fact_plan: TsFactPlan,
     fact_context: TsFactContext,
+    discovery_lookup: GraphFiles,
 ) -> Result<PreparedGraph, String> {
-    let discovery_lookup = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
-        request.discovery_files.clone(),
-        Vec::new(),
-        &request.excluded_configs,
-    );
     let session = AnalysisSession::disabled();
     let import_cache = ImportResolutionCache::sharing_exact_scopes();
-    let resolver = ScopedImportResolver::new_in_session(
-        &request.tsconfig_catalog,
+    let resolver = GraphImportResolver::new_lazy(
+        &request.tsconfig,
+        Some(&request.tsconfig_catalog),
         &discovery_lookup,
+        None,
+        Some(&import_cache),
         session.as_ref(),
-    )
-    .with_shared_cache(&import_cache);
+    );
     let discovery_playwright =
         if request.graph_plan.playwright_routes || request.graph_plan.playwright_selectors {
             let discovery_visible = request
@@ -92,15 +93,10 @@ fn build_scoped_graph(
             None
         };
 
-    let explicit_set: PathSet = request
-        .seed_inventory
-        .explicit_inputs
-        .iter()
-        .cloned()
-        .collect();
+    let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
     let scope = ClosureScope {
-        // Admit mapped candidates to the shared fact pass. Only the owning
-        // project emits edges in the lazy setup traversal.
+        session: &session,
+        // Only the owning project emits mapped edges in setup traversal.
         jest: request
             .setup_projects(crate::tests::TestFramework::Jest)
             .unwrap_or_default()
@@ -127,7 +123,7 @@ fn build_scoped_graph(
     let frontier = initial_frontier(&files.paths, scope.explicit_set, scope.excluded_configs);
 
     let ScopedFacts {
-        graph_files: final_graph_files,
+        graph_files: mut final_graph_files,
         visible_paths: final_visible,
         facts,
     } = crate::perf_trace::trace("tests_plan.facts", || -> Result<ScopedFacts, String> {
@@ -163,6 +159,7 @@ fn build_scoped_graph(
         }
     })?;
 
+    final_graph_files.project_skipped_imports(&discovery_lookup);
     let server_route_closures = collect_server_route_closures(request, facts.as_ref(), &scope);
     let final_visible = final_visible.unwrap_or_else(|| {
         request
@@ -190,6 +187,12 @@ fn build_scoped_graph(
             .select(&request.root, &graph, &final_graph_files),
         graph,
         config_independent: config_independent_files(&final_graph_files, facts.as_ref(), fact_plan),
+        skipped_warning: super::skipped::warning(
+            request,
+            &discovery_lookup,
+            &final_graph_files,
+            facts.as_ref(),
+        ),
         graph_files: final_graph_files,
         inventory,
         server_route_closures,

@@ -8,6 +8,18 @@ pub use no_mistakes_lockfile::lockfile::{
     LOCKFILE_BASENAMES,
 };
 
+/// A missing file can represent an addition or deletion only in a valid tree.
+pub fn validate_diff_revision(
+    git_root: &std::path::Path,
+    side: &str,
+    revision: &str,
+) -> anyhow::Result<()> {
+    if !git_ref_exists(git_root, &format!("{revision}^{{tree}}"))? {
+        anyhow::bail!("{side} ref `{revision}` does not exist or does not resolve to a tree");
+    }
+    Ok(())
+}
+
 /// Validate before auto-discovery, which can legitimately return no files.
 /// An explicit path may exist on only one side of the comparison.
 pub fn validate_diff_inputs(
@@ -20,8 +32,9 @@ pub fn validate_diff_inputs(
     use super::missing_paths::{
         classify_missing_paths, not_a_file, unknown_paths, DELETED_EARLIER_FILE,
     };
-    if !git_ref_exists(git_root, &format!("{base}^{{tree}}"))? {
-        anyhow::bail!("base ref `{base}` does not exist or does not resolve to a tree");
+    validate_diff_revision(git_root, "base", base)?;
+    if let Some(head) = head {
+        validate_diff_revision(git_root, "head", head)?;
     }
     let Some(raw) = lockfile else { return Ok(()) };
     let path = super::ts_resolver::normalize_path(&crate::config::resolve(root, raw));

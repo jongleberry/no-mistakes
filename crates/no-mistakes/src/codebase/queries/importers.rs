@@ -81,7 +81,7 @@ fn test_impact(
         })?;
     // The impact planner consumes its graph. Build the ordinary projection
     // afterwards so the large graph and SymbolIndex are not live together.
-    // After the planner: test impact must not see admitted skipped files.
+    // Reuse parsed facts, but admit paths independently with the ordinary catalog.
     let plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
     let admission = ordinary_reverse.admit_skipped_imports(target, &facts, plan)?;
     if let Some(admitted) = admission.admitted {

@@ -26,12 +26,18 @@ fn graph() -> DepGraph {
 
 #[cfg(feature = "test-instrumentation")]
 #[test]
-fn initial_originals_clone_only_admitted_complete_occurrences() {
+fn initial_resolutions_capture_only_admitted_occurrences() {
     let sites = graph().resolved_call_sites().to_vec();
     INITIAL_SITE_CLONES.set(0);
     let (indexes, originals) = initial_sites(&sites, [1, 5, 9].into_iter());
     assert_eq!(indexes, [1, 5, 9]);
-    assert_eq!(originals, [sites[1].clone(), sites[5].clone(), sites[9].clone()]);
+    for (&index, snapshot) in indexes.iter().zip(&originals) {
+        let mut restored = sites[index].clone();
+        restored.target = ResolvedCallTarget::Unknown;
+        restored.target_node = None;
+        reset_resolution(&mut restored, snapshot);
+        assert_eq!(restored, sites[index]);
+    }
     assert_eq!(INITIAL_SITE_CLONES.get(), 3);
     assert_eq!(originals.capacity(), 3);
     assert!(originals.len() < sites.len());
@@ -82,4 +88,53 @@ fn parameter_dependencies_require_invocations_with_canonical_callable_ids() {
     assert_eq!(function_keys(&site).count(), 0);
     site.target_node = Some(NodeId::file(&site.file));
     assert_eq!(function_keys(&site).count(), 0);
+}
+
+#[test]
+fn initial_resolution_resets_each_optional_field_and_preserves_source() {
+    let graph = graph();
+    let known = graph.resolved_call_sites().iter()
+        .find(|site| site.source_callee == "importedSink").unwrap();
+    let mut plain = known.clone();
+    plain.target = ResolvedCallTarget::Unknown;
+    plain.target_node = None;
+    assert!(InitialResolution::capture(&plain).details.is_none());
+    let mut cases = vec![plain.clone(); 4];
+    cases[0].alternatives.push(known.clone());
+    cases[1].typed_from.push(("db".into(), "Query".into()));
+    cases[2].returned_from.push(("db".into(), "make".into()));
+    cases[3].returned_member_from.push(("db".into(), "make".into(), "read".into()));
+
+    for mut expected in cases {
+        let snapshot = InitialResolution::capture(&expected);
+        assert!(snapshot.details.is_some());
+        let mut current = known.clone();
+        current.source_callee.push_str(".changed");
+        expected.source_callee.clone_from(&current.source_callee);
+        let previous = reset_resolution(&mut current, &snapshot);
+        assert_eq!(previous, (known.target.clone(), known.target_node.clone()));
+        assert_eq!(current, expected);
+        reset_resolution(&mut current, &InitialResolution::capture(&plain));
+        current.source_callee.clone_from(&plain.source_callee);
+        assert_eq!(current, plain);
+    }
+}
+
+#[test]
+fn initial_resolution_retains_canonical_nodes_for_edge_removal() {
+    let graph = graph();
+    let known = graph.resolved_call_sites().iter()
+        .find(|site| site.source_callee == "importedSink").unwrap();
+    let mut choice = known.clone();
+    choice.target_node = None;
+    choice.alternatives = vec![known.clone(), known.clone()];
+    choice.target = super::super::super::choice_targets::target(&choice.alternatives);
+    for original in [known, &choice] {
+        let snapshot = InitialResolution::capture(original);
+        assert_eq!(snapshot.target_nodes().len(), 1);
+        assert!(snapshot.target_nodes().eq(original.target_nodes()));
+        let mut refined = known.clone();
+        reset_resolution(&mut refined, &snapshot);
+        assert_eq!(&refined, original);
+    }
 }

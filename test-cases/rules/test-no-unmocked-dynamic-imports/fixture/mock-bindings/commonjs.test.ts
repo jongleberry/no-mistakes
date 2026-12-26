@@ -1,6 +1,7 @@
 import { test } from 'vitest'
 
-const { jest } = require('@jest/globals')
+const { jest: runner } = require('@jest/globals')
+const jest = runner
 const vi = require('vitest')['vi']
 jest.mock('one', () => ({}))
 vi.mock(import('two'), () => ({}))

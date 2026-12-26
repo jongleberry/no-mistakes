@@ -75,7 +75,7 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                 break;
             }
             AstKind::VariableDeclarator(decl) if !scopes.symbol_is_mutated(id) => {
-                if commonjs_binding(semantic, decl, id) {
+                if commonjs_binding(semantic, decl, id, receiver) {
                     return Origin::Framework;
                 }
                 let Some(Expression::Identifier(alias)) =
@@ -109,11 +109,11 @@ fn commonjs_binding(
     semantic: &Semantic<'_>,
     declaration: &VariableDeclarator<'_>,
     id: SymbolId,
+    receiver: &str,
 ) -> bool {
     let Some(value) = declaration.init.as_ref().map(unwrap_ts_wrappers) else {
         return false;
     };
-    let local = semantic.scoping().symbol_name(id);
     match &declaration.id {
         BindingPattern::ObjectPattern(object) => {
             let Some(source) = required_module(semantic, value) else {
@@ -126,7 +126,7 @@ fn commonjs_binding(
                 binding.symbol_id.get() == Some(id)
                     && property.key.static_name().is_some_and(|name| {
                         name.as_str()
-                            .is_some_and(|key| framework_export(&source, key, local))
+                            .is_some_and(|key| framework_export(&source, key, receiver))
                     })
             })
         }
@@ -138,7 +138,7 @@ fn commonjs_binding(
                 return false;
             };
             required_module(semantic, unwrap_ts_wrappers(member.object()))
-                .is_some_and(|source| framework_export(&source, name, local))
+                .is_some_and(|source| framework_export(&source, name, receiver))
         }
         _ => false,
     }

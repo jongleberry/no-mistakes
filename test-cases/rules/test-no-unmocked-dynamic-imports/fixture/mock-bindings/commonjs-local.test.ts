@@ -1,6 +1,6 @@
 import { test } from 'vitest'
-
-const { jest } = require('another-runner')
+const { jest: runner } = require('another-runner')
+const jest = runner
 jest.mock('other', () => ({}))
 function helper(require: (name: string) => any) {
   const vi = require('vitest').vi

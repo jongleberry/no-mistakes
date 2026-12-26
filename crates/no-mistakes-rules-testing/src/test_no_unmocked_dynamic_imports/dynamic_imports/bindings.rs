@@ -1,3 +1,5 @@
+mod stand_in;
+
 use super::syntax;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression};
@@ -112,8 +114,8 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                     return module_origin(module, key.unwrap_or_default(), receiver);
                 }
                 let Expression::Identifier(alias) = value else {
-                    // A literal object or a shadowed require is a local stand-in.
-                    if matches!(value, Expression::ObjectExpression(_) if key.is_none())
+                    if matches!(value, Expression::ObjectExpression(object)
+                        if key.is_none() && stand_in::is_stub(object))
                         || matches!(value, Expression::CallExpression(call)
                             if matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(loader)
                                 if loader.name == "require" && !semantic.is_reference_to_global_variable(loader)))

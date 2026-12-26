@@ -6,6 +6,10 @@ const SYNC_BUILTIN_GLOBALS: &[&str] = &[
     "Number",
     "Boolean",
     "BigInt",
+    "Symbol",
+    "structuredClone",
+    "atob",
+    "btoa",
     "encodeURIComponent",
     "decodeURIComponent",
     "encodeURI",
@@ -15,6 +19,40 @@ const SYNC_BUILTIN_GLOBALS: &[&str] = &[
     "isNaN",
     "isFinite",
 ];
+
+const SYNC_NUMBER_METHODS: &[&str] = &[
+    "isNaN",
+    "isFinite",
+    "isInteger",
+    "isSafeInteger",
+    "parseInt",
+    "parseFloat",
+];
+
+const SYNC_OBJECT_METHODS: &[&str] = &[
+    "keys",
+    "values",
+    "entries",
+    "fromEntries",
+    "assign",
+    "hasOwn",
+    "is",
+    "freeze",
+    "seal",
+    "preventExtensions",
+    "isFrozen",
+    "isSealed",
+    "isExtensible",
+    "getOwnPropertyNames",
+    "getOwnPropertySymbols",
+    "getOwnPropertyDescriptor",
+    "getOwnPropertyDescriptors",
+    "getPrototypeOf",
+];
+
+const SYNC_DATE_METHODS: &[&str] = &["parse", "UTC", "now"];
+const SYNC_STRING_METHODS: &[&str] = &["fromCharCode", "fromCodePoint", "raw"];
+const SYNC_URL_METHODS: &[&str] = &["canParse", "parse"];
 
 fn is_unshadowed_global(id: &IdentifierReference<'_>, semantic: &Semantic<'_>) -> bool {
     id.reference_id.get().is_some_and(|ref_id| {
@@ -26,7 +64,14 @@ fn is_unshadowed_global(id: &IdentifierReference<'_>, semantic: &Semantic<'_>) -
     })
 }
 
+fn has_single_non_spread_arg(args: &[Argument<'_>]) -> bool {
+    matches!(args, [arg] if !matches!(arg, Argument::SpreadElement(_)))
+}
+
 fn is_safe_json_call(property: &str, args: &[Argument<'_>]) -> bool {
+    if matches!(args.first(), Some(Argument::SpreadElement(_))) {
+        return false;
+    }
     (property == "stringify"
         && (args.len() == 1
             || matches!(
@@ -38,15 +83,20 @@ fn is_safe_json_call(property: &str, args: &[Argument<'_>]) -> bool {
         || (property == "parse" && args.len() == 1)
 }
 
+fn is_safe_array_call(property: &str, args: &[Argument<'_>]) -> bool {
+    matches!(property, "isArray" | "of") || (property == "from" && has_single_non_spread_arg(args))
+}
+
 fn is_sync_builtin_member(object: &str, property: &str, args: &[Argument<'_>]) -> bool {
     match object {
         "JSON" => is_safe_json_call(property, args),
         "Math" => true,
-        "Number" => matches!(
-            property,
-            "isNaN" | "isFinite" | "isInteger" | "isSafeInteger" | "parseInt" | "parseFloat"
-        ),
-        "Array" => property == "isArray",
+        "Number" => SYNC_NUMBER_METHODS.contains(&property),
+        "Array" => is_safe_array_call(property, args),
+        "Object" => SYNC_OBJECT_METHODS.contains(&property),
+        "Date" => SYNC_DATE_METHODS.contains(&property),
+        "String" => SYNC_STRING_METHODS.contains(&property),
+        "URL" => SYNC_URL_METHODS.contains(&property),
         _ => false,
     }
 }

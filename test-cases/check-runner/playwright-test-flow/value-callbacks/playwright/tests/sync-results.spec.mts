@@ -226,3 +226,155 @@ test('deferred waitForEvent promise chain awaited later stays incomplete', async
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+class CookieBanner {
+  constructor(readonly page: Page) {}
+
+  async accept() {
+    await this.page.getByRole('button', { name: 'Accept' }).click();
+  }
+
+  async dismiss() {
+    await this.page.getByRole('button', { name: 'Dismiss' }).click();
+  }
+
+  async status() {
+    await this.page.goto('/consent');
+    return 'closed';
+  }
+}
+
+declare function runWithPage(fn: (p: Page) => unknown): Promise<void>;
+declare const rows: Array<{ id: string; at: string; tags: Set<string> }>;
+declare const rawJson: string[];
+
+test('inline new CookieBanner accept passed to awaited helper stays incomplete', async ({ page }) => {
+  await runWithPage((p) => new CookieBanner(p).accept());
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('stored CookieBanner binding calling dismiss passed to awaited helper stays incomplete', async ({ page }) => {
+  const dismiss = (p: Page) => {
+    const banner = new CookieBanner(p);
+    return banner.dismiss();
+  };
+  await runWithPage(dismiss);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assigned CookieBanner binding calling status deferred and awaited later stays incomplete', async ({ page }) => {
+  const checkStatus = (p: Page) => {
+    let banner: CookieBanner;
+    banner = new CookieBanner(p);
+    return banner.status();
+  };
+  const pending = checkStatus(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('async listener awaiting new CookieBanner accept stays incomplete', async ({ page }) => {
+  page.on('dialog', async (p) => {
+    await new CookieBanner(p as unknown as Page).accept();
+  });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Object inspection and cloning built-ins mapped before awaited calls stay clean', async ({ page }) => {
+  await seed(rows.map((r) => Object.keys(r)));
+  await seed(rows.map((r) => Object.values(r)));
+  await seed(rows.map((r) => Object.entries(r)));
+  await api.send(rows.map((r) => Object.fromEntries(Object.entries(r))));
+  await api.send(rows.map((r) => Object.assign({}, r)));
+  await api.send(rows.map((r) => Object.hasOwn(r, 'id')));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Array.from, Array.of, Date.parse, Date.UTC, structuredClone, String.fromCharCode, URL.canParse, and btoa stay clean', async ({ page }) => {
+  await seed(rows.map((r) => Array.from(r.tags)));
+  await seed(rows.map((r) => Array.of(r.id)));
+  await seed(rows.map((r) => Date.parse(r.at)));
+  await seed(counts.map((n) => Date.UTC(2026, 0, n)));
+  await seed(rows.map((r) => structuredClone(r)));
+  await api.send(counts.map((n) => String.fromCharCode(n)));
+  await api.send(labels.map((l) => URL.canParse(l)));
+  await api.send(labels.map((l) => btoa(l)));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('two-argument Array.from with callback awaited later stays incomplete', async ({ page }) => {
+  const runFrom = (p: Page) => Array.from([p], visitRestricted);
+  const pending = runFrom(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread-argument Array.from awaited later stays incomplete', async ({ page }) => {
+  const runFromSpread = (p: Page) => Array.from(...([p] as unknown as [Page[]]));
+  const pending = runFromSpread(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread-argument JSON.stringify awaited later stays incomplete', async ({ page }) => {
+  const runJsonSpread = (p: Page) => JSON.stringify(...([p] as unknown as [unknown]));
+  const pending = runJsonSpread(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('two-argument JSON.parse with reviver awaited later stays incomplete', async ({ page }) => {
+  const parseWithReviver = (p: Page) => JSON.parse(rawJson[0], (_k, _v) => visitRestricted(p));
+  const pending = parseWithReviver(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Object.groupBy with callback awaited later stays incomplete', async ({ page }) => {
+  const groupPages = (p: Page) => Object.groupBy([p], visitRestricted);
+  const pending = groupPages(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('shadowed Object.keys built-in awaited later stays incomplete', async ({ page }) => {
+  const Object = { keys: visitRestricted };
+  const open = (p: Page) => Object.keys(p);
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('shadowed structuredClone built-in awaited later stays incomplete', async ({ page }) => {
+  const structuredClone = visitRestricted;
+  const open = (p: Page) => structuredClone(p);
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

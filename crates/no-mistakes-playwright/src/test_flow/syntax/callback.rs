@@ -17,6 +17,34 @@ const ROUTE_METHODS: &[&str] = &[
     "continue", "fulfill", "abort", "fallback", "fetch", "request",
 ];
 const EVENT_VALUE_METHODS: &[&str] = &["status", "ok", "method", "accept", "dismiss"];
+const PLAYWRIGHT_OP_METHODS: &[&str] = &[
+    "then",
+    "catch",
+    "finally",
+    "down",
+    "up",
+    "insertText",
+    "wheel",
+    "waitForURL",
+    "waitForResponse",
+    "waitForRequest",
+    "waitForLoadState",
+    "waitForFunction",
+    "waitForNavigation",
+    "waitFor",
+    "evaluate",
+    "evaluateHandle",
+    "goBack",
+    "goForward",
+    "setContent",
+    "dispatchEvent",
+    "focus",
+    "close",
+    "route",
+    "routeFromHAR",
+    "unroute",
+    "unrouteAll",
+];
 
 pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> CallbackParamUse {
     let (is_async, params, arrow_body, fn_body) = match expr.get_inner_expression() {
@@ -44,16 +72,12 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
         found_unawaited: false,
         kind: CallbackKind::Safe,
     };
-    match (arrow_body, fn_body) {
-        (Some(ArrowFunctionBody::FunctionBody(body)), _) | (_, Some(body)) => {
-            finder.visit_function_body(body);
-        }
-        (Some(other), _) => {
-            if let Some(expr) = other.as_expression() {
-                finder.visit_expression(expr);
-            }
-        }
-        _ => {}
+    if let (Some(ArrowFunctionBody::FunctionBody(body)), _) | (_, Some(body)) =
+        (arrow_body, fn_body)
+    {
+        finder.visit_function_body(body);
+    } else if let Some(expr) = arrow_body.and_then(ArrowFunctionBody::as_expression) {
+        finder.visit_expression(expr);
     }
     CallbackParamUse {
         unawaited: finder.found_unawaited,
@@ -62,9 +86,9 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
     }
 }
 
-fn is_safe_callback_method(name: &str) -> bool {
+fn is_safe_callback_method(name: &str, constructed: bool) -> bool {
     ROUTE_METHODS.contains(&name)
-        || EVENT_VALUE_METHODS.contains(&name)
+        || (!constructed && EVENT_VALUE_METHODS.contains(&name))
         || crate::test_flow::LOCATORS.contains(&name)
         || crate::test_flow::containers::is_state_read(name)
         || crate::test_flow::evaluate::handles::is_handle_producer(name)
@@ -73,35 +97,7 @@ fn is_safe_callback_method(name: &str) -> bool {
 fn is_playwright_op_method(name: &str) -> bool {
     crate::test_flow::ACTIONS.contains(&name)
         || crate::test_flow::evaluate::handles::is_listener(name)
-        || matches!(
-            name,
-            "then"
-                | "catch"
-                | "finally"
-                | "down"
-                | "up"
-                | "insertText"
-                | "wheel"
-                | "waitForURL"
-                | "waitForResponse"
-                | "waitForRequest"
-                | "waitForLoadState"
-                | "waitForFunction"
-                | "waitForNavigation"
-                | "waitFor"
-                | "evaluate"
-                | "evaluateHandle"
-                | "goBack"
-                | "goForward"
-                | "setContent"
-                | "dispatchEvent"
-                | "focus"
-                | "close"
-                | "route"
-                | "routeFromHAR"
-                | "unroute"
-                | "unrouteAll"
-        )
+        || PLAYWRIGHT_OP_METHODS.contains(&name)
 }
 
 struct CallbackParamFinder<'a, 'ast> {
@@ -121,9 +117,10 @@ impl CallbackParamFinder<'_, '_> {
             return may_be_async && self.expr_tracks_handle(callee);
         };
         let name = member.property.name.as_str();
+        let constructed = self.expr_is_constructed(&member.object);
         self.expr_tracks_handle(&member.object)
             && (matches!(name, "goto" | "reload")
-                || (may_be_async && !is_safe_callback_method(name)))
+                || (may_be_async && !is_safe_callback_method(name, constructed)))
     }
 
     fn callee_is_playwright_op(&self, call: &CallExpression<'_>) -> bool {
@@ -132,9 +129,10 @@ impl CallbackParamFinder<'_, '_> {
             return self.expr_tracks_handle(callee);
         };
         let name = member.property.name.as_str();
+        let constructed = self.expr_is_constructed(&member.object);
         self.expr_tracks_handle(&member.object)
-            && !is_safe_callback_method(name)
-            && (is_playwright_op_method(name) || self.expr_is_constructed(&member.object))
+            && !is_safe_callback_method(name, constructed)
+            && (is_playwright_op_method(name) || constructed)
     }
 }
 

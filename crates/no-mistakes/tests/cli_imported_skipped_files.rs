@@ -288,3 +288,112 @@ fn missing_and_gitignored_build_output_targets_are_not_counted() {
     let detail = json["diagnostics"][0]["detail"].as_str().unwrap();
     assert!(detail.starts_with("4 imports "), "{detail}");
 }
+
+fn dep_paths(json: &serde_json::Value) -> Vec<&str> {
+    json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["path"].as_str())
+        .collect()
+}
+
+#[test]
+fn value_import_does_not_hide_skipped_type_import_of_same_specifier() {
+    let (_copy, root) = fixture_repo("imported-skipped-files-value-before-type");
+
+    for entry in ["src/value-then-type.ts", "src/duplicate-type.ts"] {
+        let output = run(
+            env!("CARGO_BIN_EXE_no-mistakes"),
+            &root,
+            &["dependencies", entry, "--format", "json"],
+        );
+        assert!(output.status.success(), "{entry}");
+        let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(dep_paths(&json), vec!["packages/pkg/src/api.ts"], "{entry}");
+        assert_eq!(
+            json["diagnostics"][0]["kind"], "build-output-imports-skipped",
+            "{entry}: {json}"
+        );
+        let detail = json["diagnostics"][0]["detail"].as_str().unwrap();
+        assert!(detail.starts_with("1 import "), "{entry}: {detail}");
+    }
+
+    let clean = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &root,
+        &["dependencies", "src/value-only.ts", "--format", "json"],
+    );
+    assert!(clean.status.success());
+    let clean_json: serde_json::Value = serde_json::from_slice(&clean.stdout).unwrap();
+    assert_eq!(dep_paths(&clean_json), vec!["packages/pkg/src/api.ts"]);
+    assert_eq!(clean_json["diagnostics"], serde_json::json!([]));
+}
+
+#[test]
+fn fixtures_path_before_dist_is_not_counted_as_skipped_build_output() {
+    let (_first_copy, first_root) = fixture_repo("imported-skipped-files-fixtures-before-dist");
+    let first_deps = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &first_root,
+        &["dependencies", "src/entry.ts", "--format", "json"],
+    );
+    assert!(first_deps.status.success());
+    let first_deps_json: serde_json::Value = serde_json::from_slice(&first_deps.stdout).unwrap();
+    assert_eq!(
+        dep_paths(&first_deps_json),
+        vec!["fixtures/item.ts", "src/shared.ts"]
+    );
+    assert_eq!(first_deps_json["diagnostics"], serde_json::json!([]));
+
+    let first_imp = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &first_root,
+        &["importers", "src/shared.ts", "--format", "json"],
+    );
+    assert!(first_imp.status.success());
+    let first_imp_json: serde_json::Value = serde_json::from_slice(&first_imp.stdout).unwrap();
+    assert_eq!(
+        first_imp_json["directImporters"],
+        serde_json::json!(["fixtures/item.ts"])
+    );
+    assert_eq!(first_imp_json["partial"], false);
+    assert_eq!(first_imp_json["incompleteFiles"], serde_json::json!([]));
+
+    let (_second_copy, second_root) = fixture_repo("imported-skipped-files-dist-before-fixtures");
+    let second_deps = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &second_root,
+        &["dependencies", "src/entry.ts", "--format", "json"],
+    );
+    assert!(second_deps.status.success());
+    let second_deps_json: serde_json::Value = serde_json::from_slice(&second_deps.stdout).unwrap();
+    assert_eq!(
+        dep_paths(&second_deps_json),
+        vec!["fixtures/item.ts", "src/shared.ts"]
+    );
+    assert_eq!(
+        second_deps_json["diagnostics"][0]["kind"],
+        "build-output-imports-skipped"
+    );
+    let detail = second_deps_json["diagnostics"][0]["detail"]
+        .as_str()
+        .unwrap();
+    assert!(detail.starts_with("1 import "), "{detail}");
+
+    let second_imp = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &second_root,
+        &["importers", "src/shared.ts", "--format", "json"],
+    );
+    assert!(second_imp.status.success());
+    let second_imp_json: serde_json::Value = serde_json::from_slice(&second_imp.stdout).unwrap();
+    assert_eq!(second_imp_json["partial"], true);
+    assert!(
+        !second_imp_json["incompleteFiles"]
+            .as_array()
+            .unwrap()
+            .is_empty(),
+        "{second_imp_json}"
+    );
+}

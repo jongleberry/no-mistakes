@@ -45,8 +45,10 @@ impl GraphFiles {
         let prefilter = SkippedPreFilter::new(root, mask, probe.tsconfig, probe.tsconfig_catalog);
         let ordinary_visible = self.ordinary();
         let ordinary_resolver = std::sync::OnceLock::new();
-        let withheld_files = std::sync::OnceLock::new();
-        let get_withheld = || withheld_files.get_or_init(|| self.materialize_withheld_build_output_files());
+        let probe_sets = std::sync::OnceLock::new();
+        let probe_lookup = std::sync::OnceLock::new();
+        let probe_cache = crate::codebase::ts_resolver::ImportResolutionCache::default();
+        let probe_resolver = std::sync::OnceLock::new();
         let mut count = 0usize;
         let mut seen_importers = BTreeSet::new();
         for importer in importers {
@@ -60,15 +62,14 @@ impl GraphFiles {
             let mut seen_specifiers = BTreeSet::new();
             with_facts(importer, &mut |facts| {
                 let mut check = |specifier: &str, kind: ImportKind| {
-                    if !prefilter.specifier_may_target_skipped(
-                        specifier,
-                        importer,
-                        in_skipped_dir,
-                        Some(probe.workspace),
-                    ) {
-                        return;
-                    }
-                    if !seen_specifiers.insert(specifier.to_owned()) {
+                    if seen_specifiers.contains(specifier)
+                        || !prefilter.specifier_may_target_skipped(
+                            specifier,
+                            importer,
+                            in_skipped_dir,
+                            Some(probe.workspace),
+                        )
+                    {
                         return;
                     }
                     let ordinary = ordinary_resolver.get_or_init(|| {
@@ -93,14 +94,30 @@ impl GraphFiles {
                     {
                         return;
                     }
-                    if specifier_targets_withheld_build_output(
-                        ordinary,
-                        probe.workspace,
-                        specifier,
-                        importer,
-                        kind,
-                        &get_withheld,
-                    ) {
+                    let (withheld, all) = probe_sets.get_or_init(|| {
+                        let withheld = self.materialize_withheld_build_output_files();
+                        let mut all = withheld.clone();
+                        if self.has_skipped_candidates() {
+                            all.extend(self.materialize_skipped_candidates());
+                        }
+                        (withheld, all)
+                    });
+                    let lookup = probe_lookup.get_or_init(|| WithheldPathLookup(all));
+                    let resolver = probe_resolver.get_or_init(|| {
+                        crate::codebase::ts_resolver::ProjectImportResolver::new(
+                            probe.tsconfig,
+                            probe.tsconfig_catalog,
+                            lookup,
+                            Some(&probe_cache),
+                            probe.session,
+                        )
+                    });
+                    if resolver
+                        .classify_import(specifier, importer, probe.workspace, lookup, kind)
+                        .preferred_path()
+                        .is_some_and(|path| withheld.contains(path))
+                    {
+                        seen_specifiers.insert(specifier.to_owned());
                         count += 1;
                     }
                 };
@@ -147,38 +164,6 @@ impl crate::codebase::ts_resolver::VisiblePathLookup for WithheldPathLookup<'_> 
     fn visible_alias(&self, path: &Path) -> Option<PathBuf> {
         self.0.contains(path).then(|| path.to_path_buf())
     }
-}
-
-fn specifier_targets_withheld_build_output<'a>(
-    ordinary: &crate::codebase::ts_resolver::ProjectImportResolver<'_>,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    specifier: &str,
-    importer: &Path,
-    kind: ImportKind,
-    get_withheld: &impl Fn() -> &'a crate::fx::PathSet,
-) -> bool {
-    let withheld = get_withheld();
-    let local = ordinary.resolution_candidates(specifier, importer);
-    if !local.is_empty() && local.iter().any(|candidate| withheld.contains(candidate)) {
-        return true;
-    }
-    if !specifier.starts_with('.')
-        && !Path::new(specifier).is_absolute()
-        && (specifier.starts_with('#')
-            || (workspace.has_resolvable_packages()
-                && workspace.recognizes_specifier_from(specifier, importer)))
-    {
-        return ordinary
-            .workspace_target(
-                workspace,
-                specifier,
-                importer,
-                &WithheldPathLookup(withheld),
-                kind.into(),
-            )
-            .is_some();
-    }
-    false
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

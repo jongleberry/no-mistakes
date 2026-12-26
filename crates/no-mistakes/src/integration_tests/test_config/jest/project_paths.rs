@@ -1,4 +1,5 @@
 use super::json::package_json_is_project;
+use super::mapper::expand_root_dir_in_value;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::PathSet;
@@ -122,4 +123,30 @@ fn has_project_config(path: &Path) -> bool {
     !path.ends_with("package.json")
         || crate::integration_tests::runner_config::read_request_source(path)
             .is_ok_and(|source| package_json_is_project(&source))
+}
+
+/// The folders that Jest searches. One above `root` is `root`, since only its files are known.
+pub(super) fn resolve_roots(
+    root: &Path,
+    effective_root_dir: &Path,
+    roots: Option<&[String]>,
+) -> Vec<PathBuf> {
+    let within = |dir: PathBuf| {
+        if root.starts_with(&dir) {
+            root.to_path_buf()
+        } else {
+            dir
+        }
+    };
+    let Some(roots) = roots.filter(|roots| !roots.is_empty()) else {
+        return vec![within(effective_root_dir.to_path_buf())];
+    };
+    roots
+        .iter()
+        .map(|entry| {
+            let expanded = expand_root_dir_in_value(entry, effective_root_dir);
+            let path = Path::new(&expanded);
+            within(normalize_path(&effective_root_dir.join(path)))
+        })
+        .collect()
 }

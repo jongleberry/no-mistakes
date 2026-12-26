@@ -2,8 +2,8 @@ use crate::extract::FileFacts;
 use crate::factory_resolve::{definition_files, resolve_imported_queue_names};
 use crate::graph_model::{InternalProducer, InternalWorker};
 use crate::graph_resolution::{
-    drop_unresolved_field_imports, queue_definitions, resolve_job_option_sites, resolve_producers,
-    resolve_workers,
+    drop_unresolved_field_imports, queue_definitions, resolve_factory_defaults,
+    resolve_job_option_sites, resolve_producers, resolve_workers,
 };
 use crate::{PathRemapper, TestScopeMatcher};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
@@ -65,6 +65,7 @@ pub fn resolve_queue_relationships_with_resolver<T, R: ImportResolverFacade>(
         resolver,
         &known_remapper,
     );
+    resolve_factory_defaults(&mut facts, resolver, &known_remapper);
     crate::job_options::judge_into_facts(root, &mut facts, test_scope);
     crate::worker_rate_limit::resolve(&mut facts, resolver, &known_remapper);
     crate::rate_limit::resolve(&mut facts, resolver, &known_remapper);

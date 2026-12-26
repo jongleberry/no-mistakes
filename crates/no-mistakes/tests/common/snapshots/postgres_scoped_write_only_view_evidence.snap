@@ -88,7 +88,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "views.sql",
           "import": "view:event_magnitudes",
           "line": 1,
-          "message": "views.sql: view:event_magnitudes: write-only columns cannot be checked because replay could not prove this view definition",
+          "message": "Review write-only columns: views.sql: view:event_magnitudes: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.event_magnitudes AS SELECT abs(id) AS magnitude FROM public.events;"
         }

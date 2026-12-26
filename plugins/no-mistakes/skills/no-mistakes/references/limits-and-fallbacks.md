@@ -20,13 +20,15 @@ shared across workspace packages.
 
 ## Source encodings
 
-A Markdown, C# or MSBuild file does not have to be UTF-8 to be in the graph:
+A source that is not UTF-8 is read the way its compiler or renderer reads it:
 
-| File                                       | A byte that is not UTF-8                                     |
-| ------------------------------------------ | ------------------------------------------------------------ |
-| Markdown, C#, MSBuild                      | Replaced with U+FFFD, and the rest of the file is analyzed   |
-| The same, in UTF-16 with a byte order mark | Decoded                                                      |
-| Swift, `Cargo.toml`                        | Unread, because the Swift compiler and Cargo reject the file |
+| Source | A byte that is not UTF-8 |
+| --- | --- |
+| Markdown, C#, MSBuild, PHP, Ruby, Java, Kotlin, Dart, `go.mod` | Replaced with U+FFFD; the file keeps its edges |
+| Python | The same when a comment on line 1 or 2 names another encoding (`# -*- coding: latin-1 -*-`); otherwise unread |
+| Go (`.go`), Rust, Swift, Elixir, `Cargo.toml`, `composer.json`, YAML | Unread |
+| UTF-16 with a byte order mark: Markdown, C#, MSBuild | Decoded |
+| UTF-16 in any other of these files | Unread |
 
 A Markdown page that still cannot be read (locked, gone, or broken UTF-16) loses its
 links. `dependents` and `dependencies` name it in `diagnostics` as
@@ -34,6 +36,30 @@ links. `dependents` and `dependencies` name it in `diagnostics` as
 
 A rule that reads C# source itself does not decode UTF-16. Save such a file as
 UTF-8 when a rule has to check it.
+
+An import or a declaration whose own name contains such a byte does not resolve.
+
+An unread file has no edges, so its dependents and tests can be missing from a
+result. `dependencies` and `dependents` name it in `diagnostics` with kind
+`unreadable-source` (`unanalyzable-go-source` for a Go file, unless the query
+follows only HTTP, route or queue edges), and `tests plan`,
+`tests impact` and `impacted-checks` name it in `warnings` with type
+`unreadable-source` (`python-fixture-unanalyzable` for a Python plan). Save the
+file as UTF-8, declare its encoding, or fix its permissions, then run the
+command again.
+
+An unread file is not named in these cases:
+
+- An unread Swift file is not reported as `unreadable-source` by `dependencies`,
+  `dependents`, or plans, and Swift and .NET plans name no unread sources
+  (including queue sources). An unread `Package.swift` is still named, as
+  `swift-manifest-incomplete`.
+- A plan names only files of its own language and queue sources. A Vitest or
+  Playwright plan names none, although a test can reach a page through a backend
+  file. Check with `dependents` on the changed file.
+- `check` rules that follow the graph, such as `forbidden-dependencies`, do not
+  name it. They can miss a finding behind it.
+- A `Cargo.toml` that can be read but not parsed is not an `unreadable-source`.
 
 ## Dynamic import()
 
@@ -132,15 +158,19 @@ Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
 
-A Rust method call (`store.read()`) adds no edge to the file that holds the
-`impl` block, and neither does a name inside most macro arguments. Before you
-treat an empty Rust `dependents` answer as complete, search for the method name
-with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
+A Rust method call (`store.read()`) does not always lead to the file that holds
+the `impl` block, and neither does a name inside most macro arguments. Before
+you treat an empty Rust `dependents` answer as complete, read its `diagnostics`
+for `unplaced-rust-name`, which names a file in another crate that may use one
+of these names, and search for the method name with `rg`. A name that leaves no
+such entry can still be missed. The full list is in
+[Rust names](docs/graph-edges.md#rust-names).
 
 A shared name does not link a Rust or Go file to a package it cannot use: Rust
 needs the package in its Cargo dependency closure, unless that closure cannot
-be proven, and Go needs an import. Two connected Rust crates can still be linked
-by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+be proven, and Go needs an import. Between two connected Rust crates a name
+links only along what the file writes: see
+[Names that repeat](docs/graph-edges.md#names-that-repeat). A Go folder with no `go.mod` at or
 above it, or whose nearest one names no module, is matched by the end of the
 import path, so it can be linked by an import that only shares that end.
 

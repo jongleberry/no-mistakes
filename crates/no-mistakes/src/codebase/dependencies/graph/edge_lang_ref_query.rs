@@ -6,7 +6,11 @@ pub(crate) enum ReferenceFacts<'a> {
 }
 
 impl ReferenceFacts<'_> {
-    pub(crate) fn linked_sources(&self, declaration: &Path) -> BTreeSet<PathBuf> {
+    pub(crate) fn linked_sources(
+        &self,
+        declaration: &Path,
+        undecided: &UndecidedSources,
+    ) -> BTreeSet<PathBuf> {
         let mut edges = Vec::new();
         let interner = PathInterner::new();
         let kind = match self {
@@ -23,11 +27,12 @@ impl ReferenceFacts<'_> {
                 EdgeKind::DotnetReference
             }
         };
-        edges
+        let linked = edges
             .iter()
             .filter(|edge| edge.2 == kind && edge.1.as_file() == Some(declaration))
-            .filter_map(|edge| edge.0.as_file().map(Path::to_path_buf))
-            .collect()
+            .filter_map(|edge| edge.0.as_file().map(Path::to_path_buf));
+        let open = undecided.get(declaration).into_iter().flatten();
+        linked.chain(open.cloned()).collect()
     }
 
     pub(crate) fn reference_files(
@@ -99,7 +104,9 @@ fn lang_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        if reference_target_allowed(kind, facts, file, target, name, (&[], &[])) {
+        if reference_target_allowed(kind, facts, file, target, name, (&[], &[]))
+            || rust_name_is_open(kind, facts, file, target, name)
+        {
             sources.insert(file.path.clone());
         }
     }

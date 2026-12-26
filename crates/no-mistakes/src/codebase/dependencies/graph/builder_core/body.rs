@@ -128,6 +128,7 @@
             .unwrap_or(&empty_workspace);
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
         record_go_diagnostics(&edge_inputs, &session, &mut fact_diagnostics);
+        record_rust_name_gaps(&edge_inputs, &session, &mut fact_diagnostics);
         let owned_playwright_snapshot = (plan.playwright_routes || plan.playwright_selectors)
             .then(|| edge_inputs.visible_paths.is_none().then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all())))
             .flatten();

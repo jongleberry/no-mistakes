@@ -70,20 +70,11 @@ pub(super) fn apply_chain_setters(
         StaticValue::Known(existing) => existing.clone(),
         StaticValue::Unknown => BTreeSet::new(),
     };
-    let mut dynamic_item = false;
 
     for step in chain {
         let name = step.0.to_string();
         if !apply_scalar_setter(&name, &step.1, fact) {
-            apply_structured_setter(
-                &name,
-                step,
-                fact,
-                &mut attrs,
-                &mut dynamic_item,
-                accum,
-                local_vecs,
-            );
+            apply_structured_setter(&name, step, fact, &mut attrs, accum, local_vecs);
         }
         if !accum.indexes.is_empty()
             && matches!(
@@ -109,7 +100,7 @@ pub(super) fn apply_chain_setters(
     }
 
     finalize_batch_size(fact, accum);
-    if dynamic_item {
+    if accum.dynamic_item {
         fact.written_attributes = StaticValue::Unknown;
     } else if !attrs.is_empty() {
         fact.written_attributes = StaticValue::Known(attrs);

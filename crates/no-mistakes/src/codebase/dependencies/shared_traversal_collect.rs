@@ -151,7 +151,7 @@ pub fn collect_and_filter_entries_prepared(
         &entries,
     );
     crate::invocation::check_timeout()?;
-    let reached = reached_before_filters(direction, &entries);
+    let before = reached_before_filters(&entries);
     let entries = apply_filters(
         entries,
         args,
@@ -176,10 +176,15 @@ pub fn collect_and_filter_entries_prepared(
     runtime_diagnostics.extend(native_gaps);
     runtime_diagnostics.extend(unread_pages);
     runtime_diagnostics.extend(swift_gaps(args, shared, allowed.as_ref())?);
-    if allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::ProcessSpawn)) {
-        let graph = report_graph(args, shared, allowed.as_ref())?;
-        runtime_diagnostics.extend(launch_folder_diagnostics(&graph, direction, [&roots, &reached], &entries));
-    }
+    runtime_diagnostics.extend(graph_gap_diagnostics(
+        args,
+        shared,
+        allowed.as_ref(),
+        direction,
+        [&roots, &before],
+        &entries,
+    )?);
+    runtime_diagnostics.extend(frontend_diagnostics(shared, allowed.as_ref()));
     let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref());
     runtime_diagnostics.extend(configuration_diagnostics(shared, build_plan));
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());

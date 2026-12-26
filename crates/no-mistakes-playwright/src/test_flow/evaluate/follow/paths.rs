@@ -1,6 +1,11 @@
 use super::{Effects, Frame, Modules, Runtime};
-use crate::test_flow::evaluate::calls::container_fixture;
-use crate::test_flow::{evaluate::policy, ContainerReferences, Statement};
+use crate::test_flow::evaluate::calls::{
+    check_thrown, has_opaque, is_opaque, tracked_container_fixture,
+};
+use crate::test_flow::evaluate::helpers;
+use crate::test_flow::{
+    evaluate::policy, BindingTarget, ContainerReferences, Statement, SwitchCase, Value,
+};
 
 impl<'a> Frame<'a> {
     /// Runs a helper body. Statements from the first branch, loop or `try` on
@@ -23,27 +28,28 @@ impl<'a> Frame<'a> {
         self.run(&body[..split], modules, effects)
             .map_err(|(_, reason)| reason)?;
         let mut paths = effects.clone();
-        self.run_paths(&body[split..], modules, &mut paths)
-            .inspect_err(|_| effects.note_call(paths.call.as_ref()))?;
-        if paths.navigations != effects.navigations {
-            return Err("could not follow a navigation inside a branch, loop or try");
-        }
-        if paths.pending != effects.pending {
-            return Err("could not establish whether an assertion inside the helper runs");
-        }
+        let mut returned_opaque = false;
+        let outcome = self.run_paths(&body[split..], modules, &mut paths, &mut returned_opaque);
         let conditional = self.call_line.filter(|_| paths.acts && !effects.acts);
         let conditional = conditional.map(|line| {
             let reason = "could not establish whether a user action inside the helper runs";
             (line, reason, self.helper.clone())
         });
-        effects.uncertain_action = effects
-            .uncertain_action
-            .take()
-            .or(conditional)
-            .or(paths.uncertain_action);
-        effects.next_page = paths.next_page;
-        effects.object_expansions = paths.object_expansions;
-        Ok(Runtime::Other)
+        effects.uncertain_action = effects.uncertain_action.take().or(conditional);
+        let pending_changed = paths.pending != effects.pending;
+        effects.merge_nested(&paths);
+        outcome?;
+        if paths.navigations != effects.navigations {
+            return Err("could not follow a navigation inside a branch, loop or try");
+        }
+        if pending_changed {
+            return Err("could not establish whether an assertion inside the helper runs");
+        }
+        Ok(if returned_opaque {
+            Runtime::OpaqueFixture
+        } else {
+            Runtime::Other
+        })
     }
 
     fn run_paths(
@@ -51,26 +57,24 @@ impl<'a> Frame<'a> {
         body: &[Statement],
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
+        returned_opaque: &mut bool,
     ) -> Result<(), &'static str> {
         for statement in body {
             match statement {
-                Statement::Bind(id, _, value) => {
-                    let value = self.value(value, self.call_line, modules, effects)?;
-                    self.bindings.insert(*id, value);
+                Statement::Bind(target, _, value) => {
+                    let line = self.call_line.unwrap_or(0);
+                    let value = self.eval_binding(target, value, line, modules, effects)?;
+                    helpers::bind_target(&mut self.bindings, target, value)?;
                 }
-                Statement::Call(_, value) | Statement::Throw(_, value) => {
+                Statement::Call(_, value) => {
                     self.value(value, self.call_line, modules, effects)?;
                 }
+                Statement::Throw(_, value) => {
+                    let val = self.value(value, self.call_line, modules, effects)?;
+                    check_thrown(&val)?;
+                }
                 Statement::Return(_, value) => {
-                    let value = self.value(value, self.call_line, modules, effects)?;
-                    if container_fixture(&value) {
-                        return Err("could not establish which value the helper returns");
-                    }
-                    // The branches' values are dropped, so an unresolved event
-                    // would no longer be reported where the caller uses it.
-                    if matches!(value, Runtime::UnknownEvent) {
-                        return Err("could not resolve the Playwright event name");
-                    }
+                    self.run_path_return(value, modules, effects, returned_opaque)?;
                 }
                 Statement::ReturnVoid => {}
                 Statement::If {
@@ -80,44 +84,101 @@ impl<'a> Frame<'a> {
                     ..
                 } => {
                     self.check_condition(condition)?;
-                    self.run_paths(consequent, modules, effects)?;
-                    self.run_paths(alternate.as_deref().unwrap_or_default(), modules, effects)?;
+                    self.run_paths(consequent, modules, effects, returned_opaque)?;
+                    let alt = alternate.as_deref().unwrap_or_default();
+                    self.run_paths(alt, modules, effects, returned_opaque)?;
                 }
                 Statement::Loop {
                     header,
                     source,
+                    binding,
                     body,
                     ..
                 } => {
-                    // The loop variables are not bound, so calls on them would be lost.
-                    if self.references_fixture(source) {
-                        return Err("could not analyze Playwright operations inside a loop header");
-                    }
-                    self.check_condition(header)?;
-                    self.run_paths(body, modules, effects)?;
+                    let head = (header, source, binding.as_ref());
+                    self.run_path_loop(head, body, modules, effects, returned_opaque)?;
                 }
                 Statement::Switch {
                     discriminant,
                     cases,
                     ..
                 } => {
-                    self.check_condition(discriminant)?;
-                    for case in cases {
-                        self.check_condition(&case.test)?;
-                        self.run_paths(&case.body, modules, effects)?;
-                    }
+                    self.run_path_switch(discriminant, cases, modules, effects, returned_opaque)?;
                 }
                 Statement::Try {
                     block,
                     handler,
                     finalizer,
+                    ..
                 } => {
-                    self.run_paths(block, modules, effects)?;
+                    self.run_paths(block, modules, effects, returned_opaque)?;
                     for body in [handler, finalizer].into_iter().flatten() {
-                        self.run_paths(body, modules, effects)?;
+                        self.run_paths(body, modules, effects, returned_opaque)?;
                     }
                 }
             }
+        }
+        Ok(())
+    }
+
+    fn run_path_return(
+        &self,
+        value: &Value,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+        returned_opaque: &mut bool,
+    ) -> Result<(), &'static str> {
+        let value = self.value(value, self.call_line, modules, effects)?;
+        if tracked_container_fixture(&value) {
+            return Err("could not establish which value the helper returns");
+        }
+        // The branches' values are dropped, so an unresolved event
+        // would no longer be reported where the caller uses it.
+        if matches!(value, Runtime::UnknownEvent) {
+            return Err("could not resolve the Playwright event name");
+        }
+        if is_opaque(&value) || has_opaque(&value) {
+            *returned_opaque = true;
+        }
+        Ok(())
+    }
+
+    fn run_path_loop(
+        &self,
+        (header, source, binding): (
+            &ContainerReferences,
+            &ContainerReferences,
+            Option<&BindingTarget>,
+        ),
+        body: &[Statement],
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+        returned_opaque: &mut bool,
+    ) -> Result<(), &'static str> {
+        if self.references_fixture_op(source) {
+            return Err("could not analyze Playwright operations inside a loop header");
+        }
+        self.check_condition(header)?;
+        // Non-literal `for...of` bindings are treated as untracked fixtures so calls on them stay incomplete.
+        let mut child = self.clone();
+        if let Some(binding) = binding {
+            helpers::bind_target(&mut child.bindings, binding, Runtime::OpaqueFixture)?;
+        }
+        child.run_paths(body, modules, effects, returned_opaque)
+    }
+
+    fn run_path_switch(
+        &mut self,
+        discriminant: &ContainerReferences,
+        cases: &[SwitchCase],
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+        returned_opaque: &mut bool,
+    ) -> Result<(), &'static str> {
+        self.check_condition(discriminant)?;
+        for case in cases {
+            self.check_condition(&case.test)?;
+            self.run_paths(&case.body, modules, effects, returned_opaque)?;
         }
         Ok(())
     }
@@ -130,7 +191,7 @@ impl<'a> Frame<'a> {
                     Some(Runtime::Page(_) | Runtime::Locator(_) | Runtime::FrameLocator(_))
                 )
             });
-        if opaque && self.references_fixture(condition) {
+        if opaque && self.references_fixture_op(condition) {
             return Err("could not analyze Playwright operations inside a branch condition");
         }
         Ok(())

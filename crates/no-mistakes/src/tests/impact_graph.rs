@@ -429,6 +429,12 @@ fn build_test_impact_graph_for_request(
                     &sources,
                     &visible_paths,
                 ))
+                .chain(super::plan::unread_sources::warnings(
+                    root,
+                    None,
+                    &sources,
+                    &[],
+                ))
                 .collect(),
             unread_markdown: super::unread_markdown::unread_pages_with_dependents(
                 graph_files.all(),

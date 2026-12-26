@@ -105,22 +105,19 @@ impl ScopeVisitor<'_> {
                 {
                     continue;
                 }
-                if self.executor_options.track_transaction_helpers
-                    && !deferred_transactions.contains(&index)
-                {
-                    self.mutate_transaction_receiver(expression);
-                }
-                if !skip_escape {
-                    let kind = self.namespace_argument_escape(callee, index);
-                    let recorded = !matches!(argument, Argument::SpreadElement(_))
-                        && self.inventory_helper_invocations[invocations.clone()]
-                            .iter()
-                            .any(|inv| inv.slot.as_ref().is_some_and(|s| s.arg_index() == index));
-                    let span = (kind != EscapeKind::MemberWrite && recorded)
-                        .then_some(call_span)
-                        .flatten();
-                    self.revoke_receiver_at(expression, kind, span);
-                }
+                let recorded = !skip_escape
+                    && !matches!(argument, Argument::SpreadElement(_))
+                    && self.inventory_helper_invocations[invocations.clone()]
+                        .iter()
+                        .any(|inv| inv.slot.as_ref().is_some_and(|s| s.arg_index() == index));
+                self.revoke_expression(
+                    callee,
+                    index,
+                    expression,
+                    deferred_transactions.contains(&index),
+                    skip_escape,
+                    recorded.then_some(call_span).flatten(),
+                );
             }
         }
     }
@@ -132,14 +129,28 @@ impl ScopeVisitor<'_> {
         expression: &Expression<'_>,
         defer_transaction: bool,
     ) {
+        self.revoke_expression(callee, index, expression, defer_transaction, false, None);
+    }
+
+    fn revoke_expression(
+        &mut self,
+        callee: &Expression<'_>,
+        index: usize,
+        expression: &Expression<'_>,
+        defer_transaction: bool,
+        skip_escape: bool,
+        call_span: Option<(u32, u32)>,
+    ) {
         if self.executor_options.track_transaction_helpers && !defer_transaction {
             self.mutate_transaction_receiver(expression);
         }
-        self.revoke_receiver_at(
-            expression,
-            self.namespace_argument_escape(callee, index),
-            None,
-        );
+        if !skip_escape {
+            let kind = self.namespace_argument_escape(callee, index);
+            let span = (kind != EscapeKind::MemberWrite)
+                .then_some(call_span)
+                .flatten();
+            self.revoke_receiver_at(expression, kind, span);
+        }
     }
 }
 

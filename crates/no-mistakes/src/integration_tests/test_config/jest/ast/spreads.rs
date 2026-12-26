@@ -1,5 +1,5 @@
 use super::super::super::shared_project_arrays as imports;
-use super::{apply_object_properties, shared, JestRawOptions};
+use super::{apply_object_properties, assignments, shared, JestRawOptions};
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
@@ -80,6 +80,12 @@ impl<'a> Scope<'a> {
                 &mut BTreeSet::new(),
                 options,
             )?;
+            let names = if import.imported == "default" {
+                assignments::exported_names(program, &bindings)
+            } else {
+                BTreeSet::from([import.imported.clone()])
+            };
+            assignments::apply(program, &names, &bindings, source, &scope, options)?;
             Ok(true)
         })
     }

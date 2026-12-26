@@ -1,4 +1,5 @@
-use super::{state, ScopeVisitor};
+use super::super::super::ScopeVisitor;
+use super::state;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 
@@ -11,7 +12,7 @@ pub(in crate::embedded::walk) fn receiver<'a>(
         .map(|entry| entry.map(|(_, value)| value))
 }
 
-pub(in crate::embedded::walk::transaction) fn receiver_with_property<'a>(
+pub(super) fn receiver_with_property<'a>(
     visitor: &ScopeVisitor<'_>,
     expression: &'a Expression<'a>,
     properties: &[String],
@@ -50,7 +51,7 @@ pub(in crate::embedded::walk::transaction) fn receiver_with_property<'a>(
     selected
 }
 
-pub(in crate::embedded::walk::transaction) fn value_receiver<'a>(
+pub(super) fn value_receiver<'a>(
     visitor: &ScopeVisitor<'_>,
     expression: &'a Expression<'a>,
 ) -> Option<&'a Expression<'a>> {

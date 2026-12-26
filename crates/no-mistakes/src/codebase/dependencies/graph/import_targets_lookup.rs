@@ -1,4 +1,4 @@
-use super::{DepGraph, ImportKind, ImportTarget};
+use super::{DepGraph, GlobImportTarget, ImportKind, ImportTarget, TemplatePrefixTarget};
 use std::path::{Path, PathBuf};
 
 #[path = "import_targets_supplemental.rs"]
@@ -34,6 +34,32 @@ impl DepGraph {
         self.import_targets
             .get(importer)
             .map_or(&[], |targets| targets.unresolved_glob_aliases.as_slice())
+    }
+
+    pub(crate) fn glob_targets(&self, importer: &Path) -> &[GlobImportTarget] {
+        self.import_targets
+            .get(importer)
+            .map_or(&[], |targets| targets.glob_targets.as_slice())
+    }
+
+    pub(crate) fn unresolved_globs(
+        &self,
+        importer: &Path,
+    ) -> &[no_mistakes_ts_facts::extract::ComputedGlob] {
+        self.import_targets
+            .get(importer)
+            .map_or(&[], |targets| targets.unresolved_globs.as_slice())
+    }
+
+    pub(crate) fn template_prefix_target(
+        &self,
+        importer: &Path,
+        prefix: &str,
+    ) -> Option<&TemplatePrefixTarget> {
+        self.import_targets
+            .get(importer)?
+            .template_prefixes
+            .get(prefix)
     }
 
     /// Only a proven external builtin has no file. Keep unknown paths

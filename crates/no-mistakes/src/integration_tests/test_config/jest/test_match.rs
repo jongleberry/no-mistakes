@@ -68,13 +68,16 @@ pub(super) fn build_test_match_include_globs(
     let mut include = Vec::new();
     let mut has_positive = false;
     let mut widen_to_roots = has_dynamic;
+    // A glob relative to `root` cannot name a folder above it, but a full path can.
+    let is_above_root =
+        scope.root != scope.effective_root_dir && scope.root.starts_with(scope.effective_root_dir);
     for raw in patterns {
         if raw.starts_with('!') && !raw.starts_with("!(") {
             continue;
         }
         has_positive = true;
         match classify_positive_syntax(raw) {
-            GlobSyntax::PlainGlob => {
+            GlobSyntax::PlainGlob if !(is_above_root && raw.starts_with("<rootDir>/")) => {
                 let expanded = expand_test_match_pattern(
                     scope.root,
                     scope.effective_root_dir,
@@ -88,7 +91,7 @@ pub(super) fn build_test_match_include_globs(
                     widen_to_roots = true;
                 }
             }
-            GlobSyntax::Extglob => {
+            GlobSyntax::PlainGlob | GlobSyntax::Extglob => {
                 match (
                     visible_files,
                     compile_full_path_glob(scope.effective_root_dir, false, raw),
@@ -126,6 +129,15 @@ pub(super) fn build_test_match_include_globs(
         include.extend(widen_roots_globs(scope.root, scope.effective_roots));
     }
     include
+}
+
+/// Whether [`build_test_match_include_globs`] reads this pattern without widening.
+pub(super) fn is_supported_positive(root_dir: &Path, raw: &str) -> bool {
+    match classify_positive_syntax(raw) {
+        GlobSyntax::PlainGlob => build_globset(&[raw.replace("<rootDir>", ".")]).is_ok(),
+        GlobSyntax::Extglob => compile_full_path_glob(root_dir, false, raw).is_some(),
+        GlobSyntax::Unsupported => false,
+    }
 }
 
 pub(super) fn classify_positive_syntax(raw: &str) -> GlobSyntax {

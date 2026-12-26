@@ -7,7 +7,7 @@ mod receiver;
 mod spread;
 mod state;
 pub(in crate::embedded::walk) use receiver::receiver;
-pub(super) use receiver::{receiver_with_property, value_receiver};
+use receiver::{receiver_with_property, value_receiver};
 pub(super) use state::end_alias;
 pub(in crate::embedded::walk) use state::{callable, transaction_alias, State};
 

@@ -7,6 +7,7 @@ use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
 use no_mistakes_postgres_rules::held_client::options::CompiledOptions;
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
@@ -30,7 +31,7 @@ fn finding(
 }
 
 fn format_message(prefix: Option<&str>, body: &str) -> String {
-    prefix.map_or_else(|| body.into(), |m| format!("{m}: {body}"))
+    with_message(prefix, body.to_owned())
 }
 
 /// False when a selected file could not be read, so an unused entry proves nothing.
@@ -59,7 +60,7 @@ pub(super) fn collect(
                 complete = false;
                 diagnostics.unanalyzable(
                     policy,
-                    finding(file, 1, error.clone(), None, "unanalyzable"),
+                    finding(file, 1, format_message(prefix, error), None, "unanalyzable"),
                 );
                 continue;
             }

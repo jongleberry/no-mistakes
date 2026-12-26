@@ -24,24 +24,34 @@ pub(super) fn recovered(
         options,
         ..
     } = context;
-    let mut invalid = false;
+    let mut parse_failed = false;
     let key = (Some((*application).clone()), call.span);
-    if let Some(ProjectedLiteral::Recovered { alternatives }) = literals.get(&key) {
-        project_alternatives(
-            context,
-            alternatives,
-            outcome,
-            findings,
-            &mut invalid,
-            groups,
-        );
-    } else {
-        invalid = true;
-    }
+    let missing_projection =
+        if let Some(ProjectedLiteral::Recovered { alternatives }) = literals.get(&key) {
+            project_alternatives(
+                context,
+                alternatives,
+                outcome,
+                findings,
+                &mut parse_failed,
+                groups,
+            );
+            false
+        } else {
+            true
+        };
+    let invalid = parse_failed || missing_projection;
     if !proof.complete() || invalid {
         outcome.uncertain = true;
         outcome.mark_uncertain(invalid);
+    }
+    if !proof.complete() || missing_projection {
         add_unknown(relative, call.line as usize, options, findings);
+    } else if parse_failed && options.fail_unanalyzable {
+        findings.push(super::super::super::scan::unparsed(
+            relative,
+            call.line as usize,
+        ));
     }
 }
 

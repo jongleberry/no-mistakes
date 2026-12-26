@@ -75,7 +75,7 @@ fn configured_each_calls_message_and_suppression() {
     );
     assert_eq!(
         sorted_messages(&check_saved("message", "message.yml").unwrap()),
-        ["widget fixtures Array.from length 1001 exceeds threshold 1000"]
+        ["widget fixtures: Array.from length 1001 exceeds threshold 1000"]
     );
     let root = saved("fixture", "suppressed");
     let config = load_v2_config(&root, Some(&saved("configs", "policy.yml"))).unwrap();

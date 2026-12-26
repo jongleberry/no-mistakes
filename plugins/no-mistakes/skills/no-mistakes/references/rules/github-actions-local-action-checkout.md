@@ -37,7 +37,7 @@ Use the shared `options.unanalyzable` setting to control uncertainty. The
 shared `scope`, `projects`, `include`,
 and `exclude` fields select applications. By default, direct workflow YAML
 files under `.github/workflows/` are selected. The shared `message` field
-customizes finding text. This rule does not automatically fix workflows.
+is shown before the finding text. This rule does not automatically fix workflows.
 
 ```yaml
 rules:

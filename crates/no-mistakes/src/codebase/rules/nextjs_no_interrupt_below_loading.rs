@@ -134,8 +134,8 @@ pub(crate) fn check(
                     &mut suppressed,
                 )?;
             }
-            let message = rule.message.as_deref().unwrap_or(
-                "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it.",
+            let message = rule.with_message(
+                "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it.".to_owned(),
             );
             let mut report = |line, name: &str| {
                 findings.push(RuleFinding {

@@ -1,3 +1,5 @@
+#[path = "cli_test_plan_lang/encodings.rs"]
+mod encodings;
 #[path = "cli_test_plan_lang/pytest.rs"]
 mod pytest;
 

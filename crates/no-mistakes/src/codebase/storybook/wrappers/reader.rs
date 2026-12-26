@@ -1,15 +1,16 @@
 //! Reads the shape of a value by following the code of one module.
 use super::body::Body;
-use super::calls::{is_react_wrapper, react_name};
 use super::shape::{Scope, Shape, Value};
 use crate::codebase::storybook::dynamic::syntax::{callee_text, react_callees};
-use crate::react_traits::analyze::components::{is_class_component, is_component_name};
+use crate::fx::FxHashSet;
+use crate::react_traits::analyze::components::{
+    is_class_component, is_component_name, is_react_wrapper_callee, react_callee_name,
+};
 use oxc_ast::ast::{
     CallExpression, Class, ClassElement, Expression, FormalParameters, Function, LogicalOperator,
     Program,
 };
 use std::cell::Cell;
-use std::collections::HashSet;
 
 /// Limits the work for code that calls itself or branches a lot.
 const STEPS: u32 = 400;
@@ -17,7 +18,7 @@ const STEPS: u32 = 400;
 pub(super) struct Reader {
     steps: Cell<u32>,
     /// The names of React's `createContext` in this module.
-    contexts: HashSet<String>,
+    contexts: FxHashSet<String>,
 }
 
 impl Reader {
@@ -118,10 +119,10 @@ impl Reader {
 
     fn call<'b, 'a>(&self, call: &'b CallExpression<'a>, scope: &Scope<'_, 'b, 'a>) -> Shape {
         let callee = call.callee.get_inner_expression();
-        if is_react_wrapper(callee) {
+        if is_react_wrapper_callee(callee) {
             return Shape::Component(0);
         }
-        if react_name(callee) == Some("createElement") {
+        if react_callee_name(callee) == Some("createElement") {
             return Shape::Element;
         }
         if callee_text(callee).is_some_and(|name| self.contexts.contains(&name)) {

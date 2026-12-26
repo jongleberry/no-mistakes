@@ -81,9 +81,15 @@ fn configured_enqueue_wrappers_check_json_snapshot() {
         .map(|f| f["job"].as_str().unwrap())
         .collect();
     assert_eq!(missing, BTreeSet::from(["returnedTask", "noDefaultsTask"]));
-    for field in ["rules", "codebase", "integration", "react", "advisories"] {
+    for field in ["rules", "codebase", "integration", "react"] {
         assert_eq!(report[field], serde_json::json!([]), "{field}: {report}");
     }
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1, "{advisories:?}");
+    assert_eq!(advisories[0]["file"], "enqueues/deep-write.ts");
+    assert_eq!(advisories[0]["line"], 71);
+    assert_eq!(advisories[0]["rule"], "queues-check");
+    assert_eq!(advisories[0]["target"], "unanalyzable");
 }
 
 #[test]

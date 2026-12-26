@@ -31,6 +31,8 @@ pub(crate) struct LangFileFacts {
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
 }
+pub(crate) use super::rust_members::RustMembers;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
     pub namespace: String,
@@ -80,6 +82,7 @@ pub(crate) struct LangFactMap {
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
+    pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
 
 impl LangFactMap {
@@ -133,31 +136,6 @@ pub(crate) fn index_parsed_files(mut files: Vec<LangFileFacts>) -> LangFactMap {
     for file in files {
         facts.index_file(file);
     }
-    facts
-}
-
-pub(crate) fn collect_files_parallel<F>(files: Vec<PathBuf>, parse: F) -> LangFactMap
-where
-    F: Fn(&Path) -> Option<LangFileFacts> + Sync,
-{
-    let scanned_files = files.len();
-    use rayon::prelude::*;
-    let parsed: Vec<(PathBuf, Option<LangFileFacts>)> = files
-        .par_iter()
-        .map(|path| (path.clone(), parse(path)))
-        .collect();
-    let mut unread_files = BTreeSet::new();
-    let mut parsed_files = Vec::new();
-    for (path, file) in parsed {
-        if let Some(file) = file {
-            parsed_files.push(file);
-        } else {
-            unread_files.insert(path);
-        }
-    }
-    let mut facts = index_parsed_files(parsed_files);
-    facts.scanned_files = scanned_files;
-    facts.unread_files = unread_files;
     facts
 }
 

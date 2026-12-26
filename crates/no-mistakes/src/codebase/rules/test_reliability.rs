@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::{allow_audit::is_literal_file, path_filter::GlobMatcher};
@@ -17,6 +18,7 @@ use std::path::{Path, PathBuf};
 
 mod collectors;
 mod findings;
+mod imported_projects;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
@@ -170,9 +172,11 @@ pub(crate) fn check_prepared(
             })
             .collect();
         let mut findings: Vec<_> = findings?.into_iter().flatten().flatten().collect();
+        findings.sort();
+        findings.dedup();
         if let Some(message) = &rule.message {
             for finding in &mut findings {
-                finding.message.clone_from(message);
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
             }
         }
         findings.extend(audit.finish_scoped(

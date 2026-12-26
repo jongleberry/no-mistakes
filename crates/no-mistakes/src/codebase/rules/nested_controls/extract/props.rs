@@ -24,6 +24,16 @@ pub(crate) enum UnanalyzableReason {
     ChildExpression,
     ChildSpread,
     DynamicLoad,
+    UnreadGlob,
+    UnfollowedDynamicLoad {
+        file: String,
+        line: usize,
+        has_prefix: bool,
+    },
+    UnfollowedUnreadGlob {
+        file: String,
+        line: usize,
+    },
     WrapperTag(Option<String>),
 }
 
@@ -35,6 +45,10 @@ impl UnanalyzableReason {
             Self::ChildExpression => "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.".into(),
             Self::ChildSpread => "JSX spread inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.".into(),
             Self::DynamicLoad => "Dynamic import() or require() with a non-literal specifier cannot be followed to check shared button or link components. Use a static string literal specifier or suppress with a reason.".into(),
+            Self::UnreadGlob => "import.meta.glob() with unreadable patterns, options, or an unknown alias cannot be followed to check shared button or link components. Use static literal patterns and configured aliases, or suppress with a reason.".into(),
+            Self::UnfollowedDynamicLoad { file, line, has_prefix: false } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at {file}:{line} cannot be followed. Give the load a literal path prefix, use static imports, or suppress here with a reason."),
+            Self::UnfollowedDynamicLoad { file, line, has_prefix: true } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at {file}:{line} cannot be followed. Use static imports or literal specifiers, or suppress here with a reason."),
+            Self::UnfollowedUnreadGlob { file, line } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because an import.meta.glob() call at {file}:{line} cannot be read. Use static literal patterns and configured aliases, or suppress here with a reason."),
             Self::WrapperTag(Some(name)) => format!("<{name}> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason."),
             Self::WrapperTag(None) => "Unresolved JSX element inside a button or link cannot be proven free of nested controls. Use a supported native wrapper, move controls to siblings, or suppress with a reason.".into(),
         }

@@ -37,7 +37,7 @@
     {
       "file": "tests/direct-wrappers.test.ts",
       "line": 2,
-      "message": "tests/direct-wrappers.test.ts:2: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/direct-wrappers.test.ts:2: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "(db.query)('DROP TABLE member_call');"
@@ -45,7 +45,7 @@
     {
       "file": "tests/direct-wrappers.test.ts",
       "line": 4,
-      "message": "tests/direct-wrappers.test.ts:4: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/direct-wrappers.test.ts:4: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "(query as typeof query)('DROP TABLE alias_call');"
@@ -53,7 +53,7 @@
     {
       "file": "tests/forward-export.test.ts",
       "line": 2,
-      "message": "tests/forward-export.test.ts:2: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/forward-export.test.ts:2: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "export { run };"
@@ -61,7 +61,7 @@
     {
       "file": "tests/names.test.ts",
       "line": 3,
-      "message": "tests/names.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/names.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "pool.read.call(pool, sql);"
@@ -69,7 +69,7 @@
     {
       "file": "tests/names.test.ts",
       "line": 5,
-      "message": "tests/names.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/names.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "put.apply(pool, [sql]);"
@@ -77,7 +77,7 @@
     {
       "file": "tests/names.test.ts",
       "line": 8,
-      "message": "tests/names.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/names.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "run(sql);"
@@ -85,7 +85,7 @@
     {
       "file": "tests/names.test.ts",
       "line": 10,
-      "message": "tests/names.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/names.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "execute(sql);"
@@ -93,7 +93,7 @@
     {
       "file": "tests/parameter-alias.test.ts",
       "line": 3,
-      "message": "tests/parameter-alias.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/parameter-alias.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "run('DROP TABLE parameter_receiver');"
@@ -101,7 +101,7 @@
     {
       "file": "tests/parameter-alias.test.ts",
       "line": 7,
-      "message": "tests/parameter-alias.test.ts:7: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/parameter-alias.test.ts:7: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "run('DROP TABLE parameter_executor');"
@@ -109,7 +109,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 3,
-      "message": "tests/references.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "pool.query.bind(pool)(sql);"
@@ -117,7 +117,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 5,
-      "message": "tests/references.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "q.call(pool, sql);"
@@ -125,7 +125,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 6,
-      "message": "tests/references.test.ts:6: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:6: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "q.apply(pool, [sql]);"
@@ -133,7 +133,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 7,
-      "message": "tests/references.test.ts:7: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:7: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "Reflect.apply(pool.query, pool, [sql]);"
@@ -141,7 +141,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 9,
-      "message": "tests/references.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "consume(q);"
@@ -149,7 +149,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 10,
-      "message": "tests/references.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "export { q };"
@@ -157,7 +157,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 12,
-      "message": "tests/references.test.ts:12: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:12: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "query(sql);"
@@ -165,7 +165,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 15,
-      "message": "tests/references.test.ts:15: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:15: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "run(text);"
@@ -173,7 +173,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 19,
-      "message": "tests/references.test.ts:19: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:19: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "const alias = q;"
@@ -181,7 +181,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 20,
-      "message": "tests/references.test.ts:20: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:20: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "consume(alias);"
@@ -189,7 +189,7 @@
     {
       "file": "tests/references.test.ts",
       "line": 23,
-      "message": "tests/references.test.ts:23: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+      "message": "tests/references.test.ts:23: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
       "rule": "postgres-no-test-state-mutation",
       "target": "test-state-mutation",
       "sourceLine": "exact(sql);"

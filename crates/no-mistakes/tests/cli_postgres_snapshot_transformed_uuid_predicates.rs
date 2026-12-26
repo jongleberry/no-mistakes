@@ -133,5 +133,181 @@ fn postgres_unparsed_and_partly_read_sql_check_json_snapshot() {
         .join("../../fixtures/postgres/unparsed-and-partly-read-sql");
     let cases =
         ["max", "low"].map(|effort| (effort, root.clone(), root.join(format!("{effort}.yml"))));
-    assert_saved_fixture("postgres_unparsed_and_partly_read_sql", &cases);
+    let reports =
+        assert_saved_fixture_report("postgres_unparsed_and_partly_read_sql", &cases, &[], &[]);
+    let partial_line = std::fs::read_to_string(root.join("queries.test.ts"))
+        .unwrap()
+        .lines()
+        .position(|line| line.contains("SELECT id FROM accounts WHERE` : filter"))
+        .unwrap()
+        + 1;
+    let low_uuid_partial: Vec<_> = reports["low"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| {
+            row["rule"] == "postgres-no-transformed-uuid-predicates"
+                && row["file"] == "queries.test.ts"
+                && row["line"] == partial_line
+        })
+        .collect();
+    assert_eq!(low_uuid_partial.len(), 1, "{low_uuid_partial:#?}");
+}
+
+#[test]
+fn postgres_unparsed_and_partly_read_sql_all_rules_snapshot() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/unparsed-and-partly-read-sql");
+    let cases = [
+        (
+            "all_rules",
+            root.clone(),
+            root.join("all-postgres-rules.yml"),
+        ),
+        (
+            "lock_ordering_baseline",
+            root.clone(),
+            root.join("lock-ordering-baseline.yml"),
+        ),
+    ];
+    let reports = assert_saved_fixture_report(
+        "postgres_unparsed_and_partly_read_sql_all_rules",
+        &cases,
+        &[],
+        &[],
+    );
+    let all_report = &reports["all_rules"]["report"];
+    assert!(
+        all_report["warnings"].as_array().unwrap().is_empty(),
+        "{all_report:#?}"
+    );
+    let rules = all_report["rules"].as_array().unwrap();
+    let lock_ordering: Vec<_> = rules
+        .iter()
+        .filter(|row| {
+            row["rule"] == "postgres-lock-ordering"
+                && row["file"] == "for-update-ternary.test.ts"
+                && row["line"] == 9
+        })
+        .collect();
+    assert_eq!(lock_ordering.len(), 1, "{lock_ordering:#?}");
+    assert_eq!(lock_ordering[0]["target"], "unparseable");
+
+    let advisories = all_report["advisories"].as_array().unwrap();
+    assert!(
+        advisories.iter().any(|row| row["rule"] == "postgres-lock-reason"
+            && row["file"] == "for-update-ternary.test.ts"
+            && row["line"] == 9
+            && row["target"] == "unanalyzable"),
+        "expected postgres-lock-reason advisory on for-update-ternary.test.ts:9, got {advisories:#?}"
+    );
+    for rule in [
+        "postgres-lock-ordering",
+        "postgres-lock-inventory",
+        "postgres-lock-written-rows-only",
+        "postgres-catalog-counts",
+        "postgres-no-duplicate-keyed-lookups",
+        "postgres-no-test-state-mutation",
+        "postgres-no-transformed-uuid-predicates",
+        "postgres-sql-statement-policy",
+        "postgres-bounded-statements",
+        "postgres-required-predicates",
+        "postgres-explicit-columns",
+        "postgres-sql-shape-policy",
+        "postgres-generated-column-predicates",
+        "postgres-no-generated-column-writes",
+        "postgres-idempotent-insert",
+        "postgres-no-offset",
+        "postgres-require-query-annotation",
+    ] {
+        assert!(
+            rules.iter().any(|row| row["rule"] == rule
+                && row["file"] == "for-update-ternary.test.ts"
+                && row["line"] == 9),
+            "expected {rule} to report for-update-ternary.test.ts:9, got {rules:#?}"
+        );
+    }
+    let baseline_report = &reports["lock_ordering_baseline"]["report"];
+    assert!(
+        baseline_report["warnings"].as_array().unwrap().is_empty(),
+        "{baseline_report:#?}"
+    );
+    assert!(
+        baseline_report["baselineRatchet"]["new"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["file"] == "for-update-ternary.test.ts"
+                && row["line"] == 9
+                && row["kind"] == "unanalyzable"),
+        "expected baseline SQL gap on for-update-ternary.test.ts:9, got {baseline_report:#?}"
+    );
+    let baseline_new = baseline_report["baselineRatchet"]["new"].as_array().unwrap();
+    let case_source = std::fs::read_to_string(root.join("lock-ordering-cases.test.ts")).unwrap();
+    let case_line = |needle: &str| {
+        case_source
+            .lines()
+            .position(|line| line.contains(needle))
+            .unwrap()
+            + 1
+    };
+    let quiet_lock_line = case_line("WHERE id = 'x' FOR UPDATE");
+    let unordered_lock_line = case_line("WHERE id IN ('a', 'b') FOR UPDATE");
+    let string_line = case_line("waiting for update'");
+    let comment_line = case_line("/* waiting for update */");
+    assert!(
+        rules.iter().any(|row| row["rule"] == "postgres-lock-ordering"
+            && row["file"] == "lock-ordering-cases.test.ts"
+            && row["line"] == quiet_lock_line
+            && row["target"] == "unparseable"),
+        "expected unparseable on twoStatementsQuietLockAndUnread ({quiet_lock_line}), got {rules:#?}"
+    );
+    assert!(
+        baseline_new.iter().any(|row| row["file"] == "lock-ordering-cases.test.ts"
+            && row["line"] == quiet_lock_line - 3
+            && row["kind"] == "unanalyzable"),
+        "expected baseline SQL gap on twoStatementsQuietLockAndUnread ({}), got {baseline_new:#?}",
+        quiet_lock_line - 3
+    );
+    for target in ["unparseable", "lock-ordering"] {
+        assert!(
+            rules.iter().any(|row| row["rule"] == "postgres-lock-ordering"
+                && row["file"] == "lock-ordering-cases.test.ts"
+                && row["line"] == unordered_lock_line
+                && row["target"] == target),
+            "expected {target} on twoStatementsUnorderedLockAndUnread ({unordered_lock_line}), got {rules:#?}"
+        );
+    }
+    assert!(
+        baseline_new.iter().any(|row| row["file"] == "lock-ordering-cases.test.ts"
+            && row["line"] == unordered_lock_line - 3
+            && row["kind"] == "unanalyzable"),
+        "expected baseline SQL gap on twoStatementsUnorderedLockAndUnread ({}), got {baseline_new:#?}",
+        unordered_lock_line - 3
+    );
+    assert!(
+        baseline_report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["rule"] == "postgres-lock-ordering"
+                && row["file"] == "lock-ordering-cases.test.ts"
+                && row["line"] == unordered_lock_line
+                && row["target"] == "lock-ordering"),
+        "expected lock-ordering to remain in baseline report rules ({unordered_lock_line})"
+    );
+    for line in [string_line, comment_line] {
+        assert!(
+            !rules.iter().any(|row| row["file"] == "lock-ordering-cases.test.ts" && row["line"] == line),
+            "expected no finding on lockFreeForUpdateText ({line}), got {rules:#?}"
+        );
+        assert!(
+            !baseline_report["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["file"] == "lock-ordering-cases.test.ts" && row["line"] == line),
+            "expected no finding in baseline report on lockFreeForUpdateText ({line})"
+        );
+    }
 }

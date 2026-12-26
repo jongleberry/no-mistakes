@@ -86,5 +86,5 @@ fn custom_messages_apply_only_to_their_rule_application() {
     assert_eq!(found[0].line, 5);
     assert!(found[0].message.contains("converted_to_draft"));
     assert_eq!(found[1].line, 7);
-    assert_eq!(found[1].message, "Remove this unwanted activity type.");
+    assert!(found[1].message.starts_with("Remove this unwanted activity type. forbidden workflow activity type: "));
 }

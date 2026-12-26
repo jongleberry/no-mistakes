@@ -16,9 +16,11 @@ string literals, no-substitution template literals, same-file constants, or
 imported string constants. A queue object may be aliased
 (`export const adminImports = background`), re-exported
 (`export { queue as alias } from "./queues"` or `export * from "./queues"`),
-or used as a member of a namespace import: passed to a wrapper
-(`queues.email`), or called directly (`queues.email.add("send", {})`, also
-`queues["email"]`). A producer whose job does
+or used as a member of a namespace import. A wrapper's queue argument is read
+like the receiver of a direct call: `queues.email` or `queues["email"]` passed
+to an enqueue wrapper, and `queues.email.add("send", {})` or
+`queues["email"].add("send", {})` called directly. A parameter or local variable
+named `queues` hides the import. A producer whose job does
 not resolve abstains: [`queues check`](../cli/queues-check.md) does not report
 that queue's handlers as dead.
 
@@ -120,7 +122,10 @@ An empty list switches its side off, except for the
 non-empty glob that matches no file is reported by `check` and
 [`queues check`](../cli/queues-check.md). Files
 of any language count, `--filter` has no effect on this finding, and a glob that
-matches only built-in skipped directories counts as non-empty.
+matches only built-in skipped directories counts as non-empty. A glob in
+`enqueues`, `workers`, or `waitScopes` that does not compile, such as
+`tasks/[*.py`, is a configuration error: the command exits 2 and names the file,
+line, and option. Every `queues` command exits 2 on an invalid configuration.
 A producer whose queue and job both failed to resolve is listed on every
 unmatched worker, so that finding can be broader than the handler's own queue.
 Language test/graph frontends likewise
@@ -325,6 +330,21 @@ reports every finding that [File scope](#file-scope) keeps.
 
 Fix the named file so that it parses to clear the warning or the `incomplete`
 entry.
+
+## Unanalyzable queue calls
+
+`queues.unanalyzable` controls how aggregate `no-mistakes check` reports calls
+that `requiredJobOptions`, `requiredJobOptionsByQueue`, or `jobStateAsRecord`
+could not judge:
+
+- `advise` (default when neither `queues.unanalyzable` nor top-level
+  `unanalyzable` is set): non-failing entries in `advisories`
+  (`rule: "queues-check"`, `target: "unanalyzable"`).
+- `report` or `error`: failing entries in `queues` with `kind: "unanalyzable"`
+  (exit 1).
+- `ignore`: omit them from aggregate `check`.
+
+When `queues.unanalyzable` is omitted, it inherits top-level `unanalyzable`.
 
 ## Required job options
 

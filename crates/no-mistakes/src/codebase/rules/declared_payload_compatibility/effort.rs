@@ -82,10 +82,7 @@ fn finding(
         rule: RULE_ID.to_string(),
         line: references::finding_line(root, file, allowed, sources),
         file: file.to_owned(),
-        message: match &rule.message {
-            Some(message) => format!("{message}: contract `{}`: {reason}", contract.name),
-            None => format!("contract `{}`: {reason}", contract.name),
-        },
+        message: rule.with_message(format!("contract `{}`: {reason}", contract.name)),
         import: None,
         target: Some(contract.name.clone()),
     }

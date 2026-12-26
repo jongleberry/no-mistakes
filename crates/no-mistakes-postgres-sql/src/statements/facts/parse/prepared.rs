@@ -55,14 +55,17 @@ pub(super) fn extract(
                 .opaque_sql_prefix
                 .then(|| opaque_prefix::last_terminator(sql, &prepared, placeholder_positions))
                 .flatten();
+            let mut dropped_opaque_failure = false;
             let parse_failures: Vec<_> = crate::migration::recovery_failures(&parsed)
                 .into_iter()
                 .filter(|failure| failure.statement_unanalyzable)
                 .filter(|failure| {
-                    !policy.opaque_sql_prefix
+                    let keep = !policy.opaque_sql_prefix
                         || terminator.is_some_and(|end| {
                             (failure.line as u64, failure.column as u64) < (end.line, end.column)
-                        })
+                        });
+                    dropped_opaque_failure |= !keep;
+                    keep
                 })
                 .collect();
             let opaque_sql_prefix = policy.opaque_sql_prefix;
@@ -112,6 +115,8 @@ pub(super) fn extract(
             );
             facts.lock_writes.ddl_recovery_complete = partition_complete;
             if opaque_sql_prefix {
+                facts.opaque_prefix_parse_failed =
+                    dropped_opaque_failure || (parse_failed && facts.parse_failures.is_empty());
                 facts.parse_failed = !facts.parse_failures.is_empty();
             }
             facts

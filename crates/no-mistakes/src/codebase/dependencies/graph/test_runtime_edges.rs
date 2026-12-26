@@ -175,3 +175,4 @@ impl TestRuntimeEdges {
 }
 
 include!("test_runtime_calls.rs");
+include!("test_runtime_members.rs");

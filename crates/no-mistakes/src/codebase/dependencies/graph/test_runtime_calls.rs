@@ -14,17 +14,12 @@ pub(crate) fn site_source_node(site: &ResolvedCallSite) -> NodeId {
 /// the same typed edges for forward and reverse traversal.
 #[derive(Default)]
 pub(crate) struct TestRuntimeCalls {
-    sites: FxHashMap<usize, Vec<NodeId>>,
+    sites: FxHashMap<usize, Vec<ResolvedCallSite>>,
     overlay: crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>,
 }
 
 impl TestRuntimeEdges {
-    pub(crate) fn calls(
-        &self,
-        graph: &DepGraph,
-        facts: &dyn TsFactLookup,
-        loaded: &FxHashSet<PathBuf>,
-    ) -> TestRuntimeCalls {
+    pub(crate) fn calls(&self, graph: &DepGraph, loaded: &FxHashSet<PathBuf>) -> TestRuntimeCalls {
         let mut sites = fx_map();
         let mut removed = fx_set();
         let mut retained = fx_set();
@@ -42,17 +37,32 @@ impl TestRuntimeEdges {
                             specifier,
                             export_path,
                             ..
-                        } => imports.get(specifier).map(|entry| (entry, export_path)),
+                        } => imports
+                            .get(specifier)
+                            .map(|entry| (entry, specifier, export_path)),
                         _ => None,
                     };
-                    let Some((entry, export)) = redirect else {
+                    let Some((entry, specifier, export)) = redirect else {
                         targets.extend(candidate.node.cloned());
                         continue;
                     };
                     redirected = true;
                     // A full mock cuts the entry from this root's load closure.
                     if loaded.contains(entry.as_ref()) {
-                        targets.extend(graph.runtime_callable(entry, export, facts));
+                        let member = graph
+                            .import_targets
+                            .get(file)
+                            .and_then(|targets| targets.runtime_members.get(specifier))
+                            .and_then(|members| members.get(export));
+                        if let Some(node) = member {
+                            targets.push(node.clone());
+                        } else {
+                            targets.extend(
+                                graph
+                                    .resolve_exported_callable_root(entry, export)
+                                    .unwrap_or_default(),
+                            );
+                        }
                     }
                 }
                 let caller = site_source_node(site);
@@ -64,7 +74,17 @@ impl TestRuntimeEdges {
                     targets.sort();
                     targets.dedup();
                     retained.extend(targets.iter().map(edge));
-                    sites.insert(index, targets);
+                    // Ownership checks compare parameter IDs with the exact callee.
+                    sites.insert(
+                        index,
+                        targets
+                            .into_iter()
+                            .map(|target| ResolvedCallSite {
+                                target_node: Some(target),
+                                ..site.clone()
+                            })
+                            .collect(),
+                    );
                 } else {
                     retained.extend(site.target_nodes().map(edge));
                 }
@@ -82,44 +102,22 @@ impl TestRuntimeEdges {
     }
 }
 
-impl DepGraph {
-    fn runtime_callable(
-        &self,
-        entry: &Path,
-        export: &str,
-        facts: &dyn TsFactLookup,
-    ) -> Option<NodeId> {
-        if let Some(nodes) = self.resolve_exported_callable_root(entry, export) {
-            return nodes.into_iter().next();
-        }
-        // Class members are indexed by class identity, not as module exports.
-        let (class, member) = export.split_once('.')?;
-        let ExportedCallableResolution::Callable(file, scope, Some(id)) = self
-            .callable_export_resolutions
-            .get(&(entry.to_owned(), class.to_owned()))?
-        else {
-            return None;
-        };
-        let (_, _, method) = facts
-            .get_ts_facts(file)?
-            .class_member_callable_ids
-            .iter()
-            .find(|(owner, name, _)| owner == id && name == member)?;
-        self.unique_callable_node(file, &format!("{scope}/{member}"), Some(*method))
-    }
-}
-
 impl TestRuntimeCalls {
-    pub(crate) fn targets<'a>(
+    pub(crate) fn callers<'a>(
         &'a self,
         index: usize,
         site: &'a ResolvedCallSite,
-    ) -> impl Iterator<Item = &'a NodeId> {
+    ) -> impl Iterator<Item = (&'a NodeId, &'a ResolvedCallSite)> {
         let replacement = self.sites.get(&index);
         replacement
             .into_iter()
             .flatten()
-            .chain(site.target_nodes().filter(move |_| replacement.is_none()))
+            .filter_map(|call| call.target_node.as_ref().map(|target| (target, call)))
+            .chain(
+                site.target_nodes()
+                    .filter(move |_| replacement.is_none())
+                    .map(move |target| (target, site)),
+            )
     }
 
     pub(crate) fn sources(&self, graph: &DepGraph, roots: &[NodeId]) -> FxHashSet<NodeId> {

@@ -9,6 +9,7 @@ fn collect_call_edges_for_core(
         ExportedCallableResolution,
     >,
     module_files: &mut FxHashMap<String, FxHashSet<std::path::PathBuf>>,
+    imports: &mut ImportTargetMap,
 ) -> CallPass {
     use rayon::prelude::*;
     let plan = edge_inputs.plan;
@@ -191,9 +192,9 @@ fn collect_call_edges_for_core(
         mark_escaped_namespaces(&mut pass.classes, &escapes);
     }
     project_import_execution(edge_inputs, facts, &mut pass);
+    index_runtime_members(imports, &pass.sites, callable_export_resolutions, &indexes, facts);
     pass
 }
-
 include!("cross_file_receivers.rs");
 include!("module_catalog.rs");
 include!("value_import_selectors.rs");

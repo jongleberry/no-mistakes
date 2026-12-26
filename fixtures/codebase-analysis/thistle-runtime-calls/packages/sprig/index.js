@@ -2,3 +2,6 @@ import { readdirSync } from "node:fs";
 export function read() { return readdirSync(process.cwd()); }
 export function quiet() { return []; }
 export class Scanner { static read() { return readdirSync(process.cwd()); } }
+class Base { static list() { return readdirSync(process.cwd()); } }
+export class Child extends Base {}
+export function scan(root, paths) { return readdirSync(paths.dir ?? root); }

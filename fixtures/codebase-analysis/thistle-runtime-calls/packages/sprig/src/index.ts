@@ -2,3 +2,7 @@ import { readdirSync } from "node:fs";
 export function read() { return []; }
 export function quiet() { return readdirSync(process.cwd()); }
 export class Scanner { static read() { return readdirSync(process.cwd()); } }
+class Base { static list() { return readdirSync(process.cwd()); } }
+export class Child extends Base {}
+// The source and runtime function must have distinct callable IDs.
+export function scan(root, paths) { return readdirSync(paths.dir ?? root); }

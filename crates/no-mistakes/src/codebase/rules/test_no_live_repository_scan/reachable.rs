@@ -1,6 +1,6 @@
 //! Call sources a Vitest root executes: its calls plus module scope of everything it imports.
 use crate::codebase::dependencies::graph::{
-    CallRoot, DepGraph, EdgeKind, NodeId, TestRuntimeCalls, TsFactLookup,
+    CallRoot, DepGraph, EdgeKind, NodeId, TestRuntimeCalls,
 };
 use crate::fx::FxHashSet;
 use std::collections::HashSet;
@@ -8,7 +8,6 @@ use std::path::PathBuf;
 
 pub(super) fn sources(
     graph: &DepGraph,
-    facts: &dyn TsFactLookup,
     roots: &[NodeId],
     root_files: &[PathBuf],
     graph_files: &[PathBuf],
@@ -65,7 +64,7 @@ pub(super) fn sources(
     let test_closure = module_files(graph, runtime, &gate_roots);
     let calls = runtime
         .unwrap_or_else(|| graph.test_runtime_overlay())
-        .calls(graph, facts, &test_closure);
+        .calls(graph, &test_closure);
     // Keep called functions available for the vi.mock parameter-provenance advisory.
     let sources = calls.sources(graph, &all);
     let mut files: FxHashSet<PathBuf> = root_files.iter().cloned().collect();

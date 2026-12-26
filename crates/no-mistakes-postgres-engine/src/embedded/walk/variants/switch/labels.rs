@@ -41,6 +41,15 @@ impl<'a> Visit<'a> for Writes {
         self.found = true;
     }
 
+    fn visit_unary_expression(&mut self, unary: &oxc_ast::ast::UnaryExpression<'a>) {
+        // A delete removes a property from its object exactly as writing one
+        // replaces it; what the object held before is not what it holds after.
+        if unary.operator.is_delete() {
+            self.found = true;
+        }
+        oxc_ast_visit::walk::walk_unary_expression(self, unary);
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         // A member invocation or unknown argument consumer may advance an
         // iterator. Keep that conservative context through returned closures.

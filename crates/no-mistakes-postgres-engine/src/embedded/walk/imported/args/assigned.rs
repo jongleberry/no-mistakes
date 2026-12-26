@@ -60,7 +60,19 @@ pub(in crate::embedded::walk) fn merge_assigned(
                     .literal_objects
                     .holder(&visitor.scopes, ident.name.as_str())
                 {
-                    Some(Some(arg)) => Some(Some(arg)),
+                    // An assignment copy inside a nested function reads its
+                    // source across the boundary exactly as a declaration copy
+                    // does: the guard belongs here, since the later use of the
+                    // assigned local cannot know.
+                    Some(Some(arg)) => Some(Some(
+                        super::capture_guard::captured_read(
+                            visitor,
+                            ident.name.as_str(),
+                            ident.span.start,
+                            Some(arg),
+                        )
+                        .unwrap_or(SiteArg::Hidden),
+                    )),
                     // An unreadable record is not a plain value: it cannot
                     // be judged at all.
                     Some(None) => None,

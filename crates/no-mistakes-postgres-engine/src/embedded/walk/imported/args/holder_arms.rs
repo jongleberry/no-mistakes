@@ -16,9 +16,17 @@ pub(super) fn arm_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Op
             Holder::Arg(arg) => Some(arg),
             Holder::Unreadable => None,
         },
-        Expression::Identifier(ident) => visitor
-            .literal_objects
-            .holder(&visitor.scopes, ident.name.as_str())?,
+        // A conditional selecting a holder inside a nested function reads it
+        // across the boundary exactly as a copy does: the arm is unproven when
+        // the capture is uncertain, whichever arm the condition picks.
+        Expression::Identifier(ident) => super::capture_guard::captured_read(
+            visitor,
+            ident.name.as_str(),
+            ident.span.start,
+            visitor
+                .literal_objects
+                .holder(&visitor.scopes, ident.name.as_str())?,
+        ),
         Expression::ConditionalExpression(conditional) => {
             let then = arm_value(visitor, &conditional.consequent)?;
             let otherwise = arm_value(visitor, &conditional.alternate)?;

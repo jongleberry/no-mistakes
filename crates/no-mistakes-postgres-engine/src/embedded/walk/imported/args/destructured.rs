@@ -56,13 +56,15 @@ pub(in crate::embedded::walk) fn note_destructured(
             continue;
         }
         if let Some(holder) = destructured_holder(visitor, init, key) {
-            // A destructured object is the one object behind the source's
-            // property, not a copy of it: a mutation reaching the source
-            // reaches what the local shares. Scalars copy by value and need
-            // no edge.
+            // A destructured object or array is the one object behind the
+            // source's property, not a copy of it: a mutation reaching the
+            // source reaches what the local shares. Scalars copy by value and
+            // need no edge.
             if matches!(
                 holder,
-                Holder::Arg(SiteArg::Object(_)) | Holder::Arg(SiteArg::OpenObject(_))
+                Holder::Arg(SiteArg::Object(_))
+                    | Holder::Arg(SiteArg::OpenObject(_))
+                    | Holder::Arg(SiteArg::Array(_))
             ) {
                 if let Expression::Identifier(source) = unwrap_ts_wrappers(init) {
                     visitor

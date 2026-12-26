@@ -54,6 +54,11 @@ export function draftReply(client: {
 
 ## Allowed
 
+An object rest binding such as `function card({ title, ...props }) {}` on an
+unknown value stays quiet by itself. A later `props.chat.completions` access
+still reports `unanalyzable`. A rest copy of a known SDK client or of its
+`chat` member still reports at the binding.
+
 ```ts
 import OpenAI from "openai";
 

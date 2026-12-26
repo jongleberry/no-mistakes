@@ -13,6 +13,7 @@ fn route_edge_push_skips_missing_pattern_map_entries() {
         "/prefix/*",
         &all_patterns,
         &pattern_to_files,
+        None,
         &crate::codebase::analysis_session::PathInterner::new(),
     );
 

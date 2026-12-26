@@ -76,6 +76,21 @@ fn import_usages_json_impl_reports_direct_imports() {
 }
 
 #[test]
+fn import_usages_napi_rejects_missing_scan_root() {
+    let scan = |dir: &str| {
+        import_usages_json_impl(crate::options::test_json_arg(serde_json::json!({
+            "root": import_usages_fixture_root(),
+            "scanRoots": ["src", dir]
+        })))
+    };
+    assert!(scan("src").unwrap().contains("src/main.mts"));
+    let error = scan("src/missing").unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("invalid --scan-root src/missing"));
+}
+
+#[test]
 fn dependencies_napi_ignores_automatic_tsconfig_but_honors_explicit_ignored_config() {
     let fixture = gitignore_tsconfig_fixture();
 

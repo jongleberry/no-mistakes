@@ -1,4 +1,22 @@
 #[test]
+fn explicit_playwright_files_must_exist_even_in_a_mixed_query() {
+    let root = parser_count_fixture();
+    for (kind, file) in [
+        (PlaywrightReportKind::Related, "app/Widget.tsx"),
+        (PlaywrightReportKind::Tests, "tests/home.spec.ts"),
+    ] {
+        let mut options = report_options(root.clone());
+        options.files.push(file.into());
+        report_json(kind, options).unwrap();
+        let mut options = report_options(root.clone());
+        options.files.push(file.into());
+        options.files.push("missing.tsx".into());
+        let error = report_json(kind, options).unwrap_err();
+        assert_eq!(error.to_string(), "not a file: missing.tsx");
+    }
+}
+
+#[test]
 fn report_json_surfaces_project_selection_errors() {
     let root = fixture_path(&["nextjs-coverage", "covered"]);
     let error = report_json(

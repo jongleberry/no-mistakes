@@ -450,11 +450,13 @@ fn nested_conditional_configure_options_carry_branch_choices_and_route_uncompara
         (choice.to_string(), 9, PLAYWRIGHT_NO_SERIAL.to_string(), Some("Playwright describe serial mode".to_string())),
         (choice.to_string(), 10, PLAYWRIGHT_NO_SERIAL.to_string(), Some("Playwright describe serial mode".to_string())),
         (choice.to_string(), 11, TEST_NO_RETRIES.to_string(), Some("Playwright retries".to_string())),
+        (choice.to_string(), 15, PLAYWRIGHT_NO_SERIAL.to_string(), Some("Playwright describe serial mode".to_string())),
     ];
     let unanalyzable = vec![
         (uncomp.to_string(), 12, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
         (uncomp.to_string(), 13, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
         (uncomp.to_string(), 15, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
+        (uncomp.to_string(), 19, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
     ];
     let (rep_f, rep_a) = run("configs/configure-and-exports.yml");
     let mut rep_exp = ordinary.clone();

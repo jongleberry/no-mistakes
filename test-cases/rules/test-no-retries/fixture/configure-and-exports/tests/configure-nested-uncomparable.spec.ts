@@ -13,3 +13,7 @@ test.describe.configure({ mode: callMode });
 test.describe.configure({ mode: mutableMode });
 test.describe.configure({ mode: callCleanMode });
 test.describe.configure({ retries: callRetries });
+
+const envName = process.env.MODE;
+const symEqMode = envName === mutableCi ? "parallel" : (envName === mutableCi ? "serial" : "parallel");
+test.describe.configure({ mode: symEqMode });

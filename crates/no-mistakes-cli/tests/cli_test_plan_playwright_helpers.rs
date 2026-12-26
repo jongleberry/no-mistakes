@@ -254,3 +254,12 @@ fn visit_leftovers_diagnostics() {
     let rules = visits("visit-leftovers")(&["check"])["rules"].clone();
     insta::assert_snapshot!(serde_json::to_string_pretty(&rules).unwrap());
 }
+
+#[test]
+fn labeled_and_factory_visits_report_only_possible_navigation() {
+    let query = visits("visit-bindings");
+    let edges = query(&["playwright", "edges"]);
+    assert_eq!(edges["edges"], serde_json::json!([]));
+    let rules = query(&["check"])["rules"].clone();
+    insta::assert_snapshot!(serde_json::to_string_pretty(&rules).unwrap());
+}

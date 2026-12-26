@@ -1,14 +1,16 @@
-use super::*;
+use super::helper_filter;
 use clap::Parser;
+use no_mistakes::cli_entry::invocation::{
+    escape_error_log, report_error, run_with_output, wants_json,
+};
+use no_mistakes::cli_entry::{run_command, Cli};
+use no_mistakes::diagnostics::{InvocationGuard, TimingKind};
+use no_mistakes::invocation::{CliErrorOutput, InvocationGuard as ExecutionGuard};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitCode, Stdio};
+use std::sync::Arc;
 use std::time::Duration;
 use wait_timeout::ChildExt;
-
-pub(super) fn helper_filter(module: &str, name: &str) -> String {
-    let path = module.split_once("::").map_or(module, |(_, rest)| rest);
-    format!("{path}::{name}")
-}
 
 #[cfg(unix)]
 #[path = "tests/blocked_check.rs"]
@@ -47,7 +49,8 @@ fn command_error_subprocess_helper() {
         root.to_str().unwrap(),
         "--json",
     ]);
-    let error = run(cli).expect_err("progress must preserve the authoritative command error");
+    let error = run_with_output(cli, CliErrorOutput::new(false))
+        .expect_err("progress must preserve the authoritative command error");
     let message = format!("{error:#}");
     assert!(message.contains("failed to parse"), "{message}");
     assert!(message.contains("did not find expected key"), "{message}");

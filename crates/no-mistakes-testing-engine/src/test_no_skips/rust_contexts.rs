@@ -1,9 +1,7 @@
 use super::rust::scan_in_modules;
 use super::rust_aliases::{IncompleteResolution, ModuleUseIndex};
 use super::rust_children::ModuleStep;
-use super::{
-    filter_findings, Options, RuleFinding, RustFileFacts, RustModuleFactsLoader, RustModuleRootKind,
-};
+use super::{RustFileFacts, RustModuleFactsLoader, RustModuleRootKind, RustSkipDetail};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -54,21 +52,20 @@ impl RustModuleContexts {
         self.targets.push(index);
     }
 
-    pub fn scan(
+    pub fn visit_skips(
         &self,
-        display: &str,
         path: &Path,
         facts: &RustFileFacts,
-        options: &Options,
         gap: &mut Option<String>,
-    ) -> Option<Vec<RuleFinding>> {
+        visit: impl FnMut(&str, usize, RustSkipDetail),
+    ) -> Option<()> {
         let contexts: Vec<_> = self
             .files
             .get(path)?
             .iter()
             .map(|(target, prefix)| (&self.targets[*target], prefix.as_slice()))
             .collect();
-        let raw = scan_in_modules(display, facts, &contexts, gap);
-        Some(filter_findings(raw, options))
+        scan_in_modules(facts, &contexts, gap, visit);
+        Some(())
     }
 }

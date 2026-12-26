@@ -235,7 +235,7 @@ Use `registrationPackages` to select the Playwright test providers for portable 
 
 ### `test-no-async-to-throw`
 
-Identify async operations by module `source` and export `name` in `asyncImports`, or by pattern in `asyncImportPatterns`. See [the opt-in rule](eslint-rules/test-no-async-to-throw.md).
+Identify async operations by module `source` and export `name` in `asyncImports`, or by pattern in `asyncImportPatterns`. `asyncCallNamePatterns` covers reserved call names on injected helpers. See [the opt-in rule](eslint-rules/test-no-async-to-throw.md).
 
 ### `playwright-no-voided-locator`
 

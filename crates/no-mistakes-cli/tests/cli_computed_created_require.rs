@@ -132,3 +132,57 @@ fn created_loader_reports_source_specifiers_for_different_base() {
         "./package.json"
     );
 }
+
+#[test]
+fn computed_loads_warn_under_workspace_route_import_and_create_require() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/importers/cedar-filters");
+    let query = |args: &[&str]| {
+        let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .args(["--json", "--lock-timeout", "0", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let ws = query(&[
+        "dependencies",
+        "packages/harbor/dynamic.ts",
+        "--relationship",
+        "workspace",
+    ]);
+    assert_eq!(ws["diagnostics"][0]["kind"], "computed-import");
+    assert_eq!(ws["diagnostics"][0]["file"], "packages/harbor/dynamic.ts");
+    let route = query(&[
+        "dependents",
+        "packages/lantern/index.ts",
+        "--relationship",
+        "route-import",
+    ]);
+    assert_eq!(route["diagnostics"][0]["kind"], "computed-import");
+    assert_eq!(
+        route["diagnostics"][0]["file"],
+        "packages/harbor/dynamic.ts"
+    );
+    let created = query(&[
+        "dependencies",
+        "packages/harbor/created.mts",
+        "--relationship",
+        "import-require",
+    ]);
+    assert_eq!(created["diagnostics"][0]["kind"], "computed-import");
+    assert_eq!(
+        created["diagnostics"][0]["file"],
+        "packages/harbor/created.mts"
+    );
+    assert!(created["diagnostics"][0].get("line").is_none());
+    let silent = query(&[
+        "dependencies",
+        "packages/harbor/require.cjs",
+        "--relationship",
+        "route-import",
+    ]);
+    assert_eq!(silent["diagnostics"], json!([]));
+}

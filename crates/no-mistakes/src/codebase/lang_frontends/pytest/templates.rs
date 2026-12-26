@@ -103,7 +103,7 @@ impl<'a> Visitor<'a> for Loader<'a> {
                     self.visit_decorator(decorator);
                 }
                 self.visit_parameters(&function.parameters);
-                self.deferred.push(deferred::Body::Function(function));
+                self.defer_function(function);
                 return;
             }
             _ => {}

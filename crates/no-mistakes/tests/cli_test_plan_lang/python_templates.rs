@@ -157,3 +157,25 @@ fn jinja_loaders_are_scoped_to_their_own_class_setup() {
         &["tests/test_other.py"],
     );
 }
+
+#[test]
+fn jinja_loaders_are_scoped_in_ordinary_imported_helpers() {
+    let root = fixture("python-template-loader");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "support/rendered/card.html",
+        &["tests/test_helper.py"],
+    );
+}
+
+#[test]
+fn jinja_loaders_are_scoped_to_definition_time_parameter_defaults() {
+    let root = fixture("python-template-loader");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/parameter/card.html",
+        &["tests/test_parameter.py"],
+    );
+}

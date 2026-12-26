@@ -47,7 +47,10 @@ fn covering_imports_keep_inherited_root_paths_alongside_the_nested_base_url() {
     for target in ["shared/amber.ts", "reef/coral.ts"] {
         let mut query = args(target, false);
         query.root = Some(importers_fixture_root("amber-inheritance"));
-        assert_eq!(compute(&query).unwrap().direct_importers, ["reef/reader.ts"]);
+        assert_eq!(
+            compute(&query).unwrap().direct_importers,
+            ["reef/reader.ts"]
+        );
     }
 }
 

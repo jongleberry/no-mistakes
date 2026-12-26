@@ -47,6 +47,9 @@ pub(super) fn read(
             && is_complete(sql, &call.recovered_placeholder_positions);
         read_sql(sql, call.line, &call.sql_source_positions, complete, facts);
     }
+    for &line in &embedded.unread_executor_lines {
+        facts.unresolved.insert((line, Unresolved::UnreadArgument));
+    }
 }
 
 fn is_complete(sql: &str, positions: &[(u32, u32)]) -> bool {

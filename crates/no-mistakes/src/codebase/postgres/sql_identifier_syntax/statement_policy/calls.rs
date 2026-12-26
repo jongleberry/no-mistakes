@@ -35,6 +35,7 @@ pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
         call_fragments: Default::default(),
         runtime_loop_appends: Vec::new(),
         composed_builders: Vec::new(),
+        unread_executor_lines: Vec::new(),
         param_append_fragments: Vec::new(),
         matched_factory_names: Vec::new(),
         matched_type_names: Vec::new(),

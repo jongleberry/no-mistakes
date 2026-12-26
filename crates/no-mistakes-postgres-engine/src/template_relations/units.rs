@@ -71,6 +71,7 @@ pub(super) fn collect<'a>(
     program: &'a ast::Program<'a>,
     source: &str,
     tags: &[TrustedSqlTag],
+    executor_call_starts: &HashSet<u32>,
     unresolved: &mut BTreeSet<(u32, Unresolved)>,
 ) -> Units {
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
@@ -92,16 +93,17 @@ pub(super) fn collect<'a>(
             },
             AstKind::CallExpression(call) => {
                 bindings.appended(call, source, &mut units, unresolved);
-                let trusted_first_arg = call
-                    .arguments
-                    .first()
-                    .and_then(|arg| arg.as_expression())
-                    .is_some_and(|expr| {
-                        !matches!(
-                            no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr),
-                            ast::Expression::StringLiteral(lit) if lit.value.is_empty()
-                        ) && bindings.is_fragment(expr, 0)
-                    });
+                let trusted_first_arg = executor_call_starts.contains(&call.span.start)
+                    && call
+                        .arguments
+                        .first()
+                        .and_then(|arg| arg.as_expression())
+                        .is_some_and(|expr| {
+                            !matches!(
+                                no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr),
+                                ast::Expression::StringLiteral(lit) if lit.value.is_empty()
+                            ) && bindings.is_contained_fragment(expr, executor_call_starts, 0)
+                        });
                 if trusted_first_arg {
                     units.trusted_arg_calls.insert(call.span.start);
                 }

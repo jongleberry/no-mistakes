@@ -57,19 +57,32 @@ and non-SQL tags do not report `unknown-tag`.
 
 Direct named imports match the exact configured `importSpecifier` module; calls
 to another package's export, a local function, or a shadowed parameter with the
-same name are ignored. Namespace imports (`import * as db from "<MODULE>"`),
-renamed imports, configured factory results, and configured typed parameters are
-also read.
+same name are ignored. Renamed imports and namespace imports (`import * as db
+from "<MODULE>"`) — including `const` aliases of a namespace — read every
+selected executor name (`db.<name>(...)` and static `db["<name>"](...)`),
+honoring `--executor-name`, `--extra-executor-name`, and
+`--exclude-executor-name`. Dynamic computed calls on a configured namespace
+(`db[key](...)`) are reported as `unread-argument`. Configured factory results
+(`--executor-factory-name`) and typed parameters (`--executor-type-name`) read
+direct calls (`client(...)`, `tx(...)`) and `.query(...)` calls
+(`client.query(...)`, `tx.query(...)`); other members such as `.read(...)` or
+custom `--executor-name` methods on a factory result or typed parameter are not
+read as executors.
 
 When a configured executor receives an argument whose SQL cannot be completely
 recovered (such as a variable, a call result, string concatenation, an object
 argument such as `{ text: "..." }`, a mutated `let` binding, an untagged
 template with `${...}` interpolation, zero arguments, or a truncated variant
-list), the call line is reported as `unread-argument`. Any relations already
-visible in the recovered partial SQL are still returned. When `--sql-tag` is
-also set and an executor receives a trusted SQL tag or builder, that template or
-builder is read once through the tag path and does not add a duplicate
-`unread-argument`.
+list), or when a call goes through a conditional or fallback choice where an arm
+is not a proven configured executor (such as
+`const exec = flag ? query : fallback; exec(...)`), the call line is reported as
+`unread-argument`. Any relations already visible in the recovered partial SQL
+are still returned. When `--sql-tag` is also set and an executor receives a
+trusted SQL tag or builder that stays within this file's templates, `.append()`
+calls, and executor calls, that template or builder is read once through the
+tag path and does not add a duplicate `unread-argument`. A tagged builder handed
+to a helper before it is executed (such as `addConditions(s); await query(s)`)
+reports `unread-argument` on the executor call line.
 
 ## What is returned
 
@@ -210,6 +223,9 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   or untagged template, such as ``query(`SELECT * FROM items WHERE id = $1`, [id])``,
   is not read. Pass `--import-specifier` to read named executors, tag the SQL,
   or use the `postgres-*` rules.
+- Factory results (`--executor-factory-name`) and typed parameters
+  (`--executor-type-name`) only read direct calls and `.query(...)`; `.read(...)`
+  and custom `--executor-name` methods on those handles are not read.
 - Fragments are not followed into callers in other files.
 - A fragment is read on its own, so a common table expression defined by the
   query that includes it is reported as a relation.

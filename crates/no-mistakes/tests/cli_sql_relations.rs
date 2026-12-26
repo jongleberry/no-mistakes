@@ -348,3 +348,126 @@ fn executors_combine_with_sql_tags_without_duplicate_unread_rows() {
         "{executors_only:#?}"
     );
 }
+
+#[test]
+fn namespace_choices_scoped_members_and_handed_builders_cli() {
+    let ns = run_executors(&[
+        "src/matrix-namespace.ts",
+        "--import-specifier",
+        "@example/db",
+        "--extra-executor-name",
+        "runCustom",
+    ]);
+    assert_eq!(
+        rows(&ns, "relations", &["line", "relation", "access"]),
+        [
+            "5 ns_query_items read",
+            "6 ns_read_orders read",
+            "7 ns_write_accounts write",
+            "9 ns_custom_events read",
+            "10 ns_bracket_read_shipments read",
+            "15 ns_alias_read_invoices read",
+        ],
+        "{ns:#?}"
+    );
+    assert_eq!(
+        rows(&ns, "unresolved", &["line", "reason"]),
+        [
+            "8 unread-argument",
+            "11 unread-argument",
+            "12 unread-argument",
+            "16 unread-argument",
+        ],
+        "{ns:#?}"
+    );
+
+    let ns_replaced = run_executors(&[
+        "src/matrix-namespace.ts",
+        "--import-specifier",
+        "@example/db",
+        "--executor-name",
+        "runCustom",
+    ]);
+    assert_eq!(
+        rows(&ns_replaced, "relations", &["line", "relation", "access"]),
+        ["9 ns_custom_events read"]
+    );
+
+    let ns_excluded = run_executors(&[
+        "src/matrix-namespace.ts",
+        "--import-specifier",
+        "@example/db",
+        "--exclude-executor-name",
+        "read",
+    ]);
+    assert_eq!(
+        rows(&ns_excluded, "relations", &["line", "relation", "access"]),
+        ["5 ns_query_items read", "7 ns_write_accounts write"]
+    );
+
+    let choices = run_executors(&["src/choices.ts", "--import-specifier", "@example/db"]);
+    assert_eq!(
+        rows(&choices, "relations", &["line", "relation", "access"]),
+        ["24 choice_both read"]
+    );
+    assert_eq!(
+        rows(&choices, "unresolved", &["line", "reason"]),
+        [
+            "14 unread-argument",
+            "15 unread-argument",
+            "17 unread-argument",
+            "18 unread-argument",
+            "19 unread-argument",
+            "21 unread-argument",
+        ],
+        "{choices:#?}"
+    );
+
+    let scoped = run_executors(&[
+        "src/scoped-members.ts",
+        "--import-specifier",
+        "@example/db",
+        "--extra-executor-name",
+        "runCustom",
+        "--executor-factory-name",
+        "getClient",
+        "--executor-type-name",
+        "DbClient",
+    ]);
+    assert_eq!(
+        rows(&scoped, "relations", &["line", "relation", "access"]),
+        [
+            "6 factory_query_items read",
+            "7 factory_direct_orders read",
+            "17 typed_query_accounts read",
+            "18 typed_direct_events read",
+        ]
+    );
+    assert!(rows(&scoped, "unresolved", &["line", "reason"]).is_empty());
+
+    let handed = run_executors(&[
+        "src/handed-builder.ts",
+        "--sql-tag",
+        "@example/db#sql",
+        "--import-specifier",
+        "@example/db",
+    ]);
+    assert_eq!(
+        rows(&handed, "relations", &["line", "relation", "access"]),
+        [
+            "5 handed_items read",
+            "7 handed_items read",
+            "9 aliased_orders read",
+            "12 aliased_orders read",
+            "14 local_accounts read",
+            "18 reused_events read",
+            "22 after_shipments read",
+            "23 after_shipments read",
+        ]
+    );
+    assert_eq!(
+        rows(&handed, "unresolved", &["line", "reason"]),
+        ["7 unread-argument", "12 unread-argument"],
+        "{handed:#?}"
+    );
+}

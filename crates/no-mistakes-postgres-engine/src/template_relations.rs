@@ -102,21 +102,33 @@ pub fn template_relations_with_options(
             .map_or(1, |offset| units::line(source, offset));
         facts.unresolved.insert((line, Unresolved::ParseError));
     }
-    let mut units = if options.tags.is_empty() {
-        units::Units::default()
-    } else {
-        units::collect(program, source, &options.tags, &mut facts.unresolved)
-    };
     if let Some(executors) = &options.executors {
         let mut embedded_opts = executors.clone().with_trusted_sql_tags(&options.tags);
         let track_builders = !options.tags.is_empty() && source.contains("append");
         embedded_opts.track_composed_builders = track_builders;
+        embedded_opts.read_namespace_executors = true;
         let embedded = crate::embedded::extract_embedded_sql_from_program(
             path,
             program,
             source,
             &embedded_opts,
         );
+        let mut units = if options.tags.is_empty() {
+            units::Units::default()
+        } else {
+            let executor_call_starts = embedded
+                .call_spans
+                .iter()
+                .map(|&(start, _)| start)
+                .collect();
+            units::collect(
+                program,
+                source,
+                &options.tags,
+                &executor_call_starts,
+                &mut facts.unresolved,
+            )
+        };
         let chains = if track_builders {
             chains::from_builders(&embedded.composed_builders)
         } else {
@@ -126,11 +138,24 @@ pub fn template_relations_with_options(
         units::read(units, chains, &mut facts);
         executors::read(&embedded, &trusted_arg_calls, &mut facts);
     } else {
+        let units = if options.tags.is_empty() {
+            units::Units::default()
+        } else {
+            units::collect(
+                program,
+                source,
+                &options.tags,
+                &std::collections::HashSet::new(),
+                &mut facts.unresolved,
+            )
+        };
         let chains = chains::collect(path, program, source, &options.tags);
         units::read(units, chains, &mut facts);
     }
     facts
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod executors_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

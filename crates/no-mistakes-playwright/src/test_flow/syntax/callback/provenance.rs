@@ -1,5 +1,5 @@
 use super::{builtins, CallbackParamFinder};
-use oxc_ast::ast::{Argument, CallExpression, Expression};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
 
 impl CallbackParamFinder<'_, '_> {
     // Knowing a receiver is an array says nothing about the methods of its
@@ -17,23 +17,38 @@ impl CallbackParamFinder<'_, '_> {
         loop {
             expr = match expr {
                 Expression::Identifier(id) => return self.ident_in(id, &self.value_params),
+                Expression::ObjectExpression(object) => {
+                    return object.properties.iter().all(|item| match item {
+                        ObjectPropertyKind::ObjectProperty(field) => {
+                            !field.key.is_computed()
+                                && !field.key.is_specific_static_name("__proto__")
+                                && self.plain_value(&field.value)
+                        }
+                        // Spreads can read getters. A method can be toJSON or valueOf.
+                        _ => false,
+                    });
+                }
                 Expression::ArrayExpression(array) => {
                     return array.elements.iter().all(|item| {
                         item.as_expression()
-                            .is_some_and(|value| value.is_literal() || self.plain_value(value))
+                            .is_some_and(|value| self.plain_value(value))
                     });
                 }
-                Expression::CallExpression(call) if array_result(call, self.semantic) => {
+                // A forwarding built-in preserves any user code on the input.
+                // Being synchronous does not make its output plain data.
+                Expression::CallExpression(call)
+                    if builtins::forwards_handle_call(call, self.semantic) =>
+                {
                     return call.arguments.iter().all(|item| {
                         item.as_expression()
-                            .is_some_and(|value| value.is_literal() || self.plain_value(value))
+                            .is_some_and(|value| self.plain_value(value))
                     });
                 }
                 Expression::StaticMemberExpression(member) => &member.object,
                 Expression::ComputedMemberExpression(member) => &member.object,
                 Expression::CallExpression(call) if maps_state_read(call) => return true,
                 Expression::CallExpression(call) => &call.callee,
-                _ => return false,
+                _ => return expr.is_literal(),
             }
             .get_inner_expression();
         }
@@ -64,10 +79,7 @@ impl CallbackParamFinder<'_, '_> {
                     value
                 }
             };
-            self.expr_tracks_handle(value)
-                && !self.plain_value(value)
-                && !matches!(value.get_inner_expression(), Expression::CallExpression(inner)
-                    if builtins::is_sync_builtin_call(inner, self.semantic))
+            self.expr_tracks_handle(value) && !self.plain_value(value)
         })
     }
 }

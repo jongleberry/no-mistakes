@@ -159,6 +159,10 @@ impl CallbackParamFinder<'_, '_> {
         match expr {
             Expression::ArrayExpression(array) => self.array_matches(&array.elements, mode),
             Expression::ObjectExpression(object) => self.object_matches(&object.properties, mode),
+            Expression::SequenceExpression(sequence) => sequence
+                .expressions
+                .last()
+                .is_some_and(|last| self.expr_matches(last, mode)),
             Expression::ConditionalExpression(choice) => [&choice.consequent, &choice.alternate]
                 .into_iter()
                 .any(|branch| self.expr_matches(branch, mode)),

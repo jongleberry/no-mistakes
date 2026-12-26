@@ -208,3 +208,93 @@ test('computed bind stored', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('forwarded json', async ({ page }) => {
+  const serialize = (p: Page) => JSON.stringify(Object.freeze({ page: p, toJSON() { this.page.reload(); return {}; } }));
+  await serialize(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forwarded string', async ({ page }) => {
+  const serialize = (p: Page) => String(Object.freeze({ page: p, toString() { this.page.reload(); return 'report'; } }));
+  await serialize(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forwarded number', async ({ page }) => {
+  const serialize = (p: Page) => Number(Object.freeze({ page: p, valueOf() { this.page.reload(); return 1; } }));
+  await serialize(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forwarded nested', async ({ page }) => {
+  const serialize = (p: Page) => JSON.stringify(Object.freeze([Object.freeze({ page: p, toJSON() { this.page.reload(); return {}; } })]));
+  await serialize(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forwarded sequence', async ({ page }) => {
+  const serialize = (p: Page) => JSON.stringify((0, Object.freeze({ page: p, toJSON() { this.page.reload(); return {}; } })));
+  await serialize(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forwarded conditional', async ({ page }) => {
+  const serialize = (p: Page) => JSON.stringify(p ? Object.freeze({ page: p, toJSON() { this.page.reload(); return {}; } }) : {});
+  await serialize(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forwarded alias', async ({ page }) => {
+  const serialize = (p: Page) => { const report = Object.freeze({ page: p, toJSON() { this.page.reload(); return {}; } }); return JSON.stringify(report); };
+  await serialize(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forwarded copy', async ({ page }) => {
+  const serialize = (p: Page) => JSON.stringify(Object.assign({}, Object.freeze({ page: p, toJSON() { this.page.reload(); return {}; } })));
+  await serialize(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('frozen data record', async ({ page }) => {
+  const serialize = (title: string) => JSON.stringify(Object.freeze({ title }));
+  const text = serialize('Garden');
+  await text;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested frozen data', async ({ page }) => {
+  const serialize = (title: string) => JSON.stringify(Object.freeze([Object.freeze({ title })]));
+  const text = serialize('Garden');
+  await text;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('freeze only', async ({ page }) => {
+  const store = (p: Page) => Object.freeze({ page: p, toJSON() { this.page.reload(); return {}; } });
+  const stored = store(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

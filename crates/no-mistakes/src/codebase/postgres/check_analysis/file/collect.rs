@@ -93,7 +93,7 @@ pub(crate) fn collect_program(
             caller_alias: super::super::caller_alias::collect(program, !embedded_sql.is_empty()),
             ratchet_profiles,
             ratchet_calls,
-            embedded_sql,
+            embedded_sql: share_profiles(embedded_sql),
             query_annotation,
             query_annotation_heads,
             lock_reason_syntax,
@@ -135,11 +135,29 @@ pub(crate) fn recover_program(input: FileInput<'_, '_>, recovery: RecoveryPath) 
         lock_reason_syntax: super::lock_syntax(&embedded_sql, source, program),
         ratchet_profiles,
         ratchet_calls,
-        embedded_sql,
+        embedded_sql: share_profiles(embedded_sql),
         sql_identifier_syntax,
         ..Default::default()
     }
     .into_payload()
+}
+
+/// Suppression, lock syntax and ratchet selection have consumed the rule IDs.
+/// Keep the span policy in the comparison: relative projection can still use it.
+/// Compare the complete result, since equal calls alone do not imply equal helpers.
+fn share_profiles(
+    profiles: Vec<(super::EmbeddedSqlOptions, super::EmbeddedSqlFileFacts)>,
+) -> Vec<(super::EmbeddedSqlOptions, Arc<super::EmbeddedSqlFileFacts>)> {
+    let mut shared: Vec<(_, Arc<_>)> = Vec::with_capacity(profiles.len());
+    for (options, mut facts) in profiles {
+        facts.postgres_rule_ids = Vec::new();
+        let record = shared
+            .iter()
+            .find(|(_, prior)| **prior == facts)
+            .map_or_else(|| Arc::new(facts), |(_, prior)| Arc::clone(prior));
+        shared.push((options, record));
+    }
+    shared
 }
 
 fn ratchet_facts(

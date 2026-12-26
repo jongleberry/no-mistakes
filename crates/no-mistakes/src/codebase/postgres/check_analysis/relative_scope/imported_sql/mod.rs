@@ -81,19 +81,31 @@ pub(super) fn project(
     let (completed, limited_spans, prerequisites, locks, definitions, invalidations) =
         complete(files, &mut resolve);
     for (path, profile, span) in limited_spans {
-        let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
+        let embedded = files
+            .get_mut(&path)
+            .unwrap()
+            .postgres_mut()
+            .embedded_mut(profile);
         for (call, call_span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
             call.forms_limit_exceeded |= *call_span == span;
         }
     }
     for ((path, profile), spans) in definitions {
-        let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
+        let embedded = files
+            .get_mut(&path)
+            .unwrap()
+            .postgres_mut()
+            .embedded_mut(profile);
         for (call, span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
             call.helper_definition |= spans.contains(span);
         }
     }
     for (path, profile, span, calls) in locks {
-        let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
+        let embedded = files
+            .get_mut(&path)
+            .unwrap()
+            .postgres_mut()
+            .embedded_mut(profile);
         for call in calls {
             embedded.calls.push(call);
             embedded.call_spans.push(span);
@@ -107,7 +119,7 @@ pub(super) fn project(
     }
     for (path, profile, span, arm, call, lines) in completed {
         if let Some(file) = files.get_mut(&path) {
-            let embedded = &mut file.postgres_mut().embedded_sql[profile].1;
+            let embedded = file.postgres_mut().embedded_mut(profile);
             match arm {
                 Some(arm) => embedded.complete_object_query(span, arm, call, lines),
                 None => embedded.apply_imported_sql(span, call, lines),
@@ -115,7 +127,11 @@ pub(super) fn project(
         }
     }
     for ((path, profile), invalidated) in invalidations {
-        let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
+        let embedded = files
+            .get_mut(&path)
+            .unwrap()
+            .postgres_mut()
+            .embedded_mut(profile);
         for call in &mut embedded.calls {
             if call
                 .transaction_id

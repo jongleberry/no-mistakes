@@ -27,7 +27,7 @@ pub(crate) struct PostgresFileFacts {
     pub(crate) caller_alias: super::caller_alias::Evidence,
     pub(crate) ratchet_profiles: std::collections::BTreeMap<EmbeddedSqlOptions, (bool, bool)>,
     pub(crate) ratchet_calls: super::super::ratchet::CallFingerprints,
-    pub(crate) embedded_sql: Vec<(EmbeddedSqlOptions, EmbeddedSqlFileFacts)>,
+    pub(crate) embedded_sql: Vec<(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)>,
     pub(crate) query_annotation: Vec<(
         EmbeddedSqlOptions,
         query_annotation::QueryAnnotationFileFacts,
@@ -44,6 +44,10 @@ pub(crate) struct PostgresFileFacts {
 }
 
 impl PostgresFileFacts {
+    pub(crate) fn embedded_mut(&mut self, index: usize) -> &mut EmbeddedSqlFileFacts {
+        Arc::make_mut(&mut self.embedded_sql[index].1)
+    }
+
     pub(crate) fn into_payload(self) -> FilePayload {
         std::sync::OnceLock::from(Box::new(self) as Box<dyn std::any::Any + Send + Sync>)
     }

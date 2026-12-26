@@ -45,6 +45,7 @@ impl DepGraph {
             browser_setting_warnings: Vec::new(),
             include_mapped_imports: true,
             import_targets: fx_map(),
+            backend_route_files: crate::fx::fx_set(),
             root_mock_boundaries: fx_map(),
         };
         record_graph_observability(&graph, session);

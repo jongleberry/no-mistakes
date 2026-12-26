@@ -49,6 +49,7 @@ pub struct DepGraph {
         Vec<no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning>,
     include_mapped_imports: bool,
     pub(crate) import_targets: ImportTargetMap,
+    backend_route_files: crate::fx::PathSet,
 }
 
 include!("builder_request_type.rs");

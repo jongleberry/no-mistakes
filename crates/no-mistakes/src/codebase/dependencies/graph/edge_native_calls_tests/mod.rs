@@ -27,6 +27,7 @@ mod rust_visibility;
 mod shadowing;
 mod signature_syntax_gaps;
 mod swift;
+mod swift_dispatch;
 mod swift_local_fns;
 
 pub(super) fn rel(root: &Path, path: &str) -> PathBuf {

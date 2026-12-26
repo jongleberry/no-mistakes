@@ -2,7 +2,7 @@ use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::{
     module_references, vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
 };
-use crate::codebase::ts_resolver::{ImportClassification, ScopedImportResolver};
+use crate::codebase::ts_resolver::{ImportClassification, ImportResolution};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::PathSet;
@@ -26,8 +26,9 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
 use crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping;
 
 pub(super) struct ClosureScope<'a> {
+    pub(super) session: &'a crate::codebase::analysis_session::AnalysisSession,
     pub(super) jest: Vec<Vec<CompiledModuleNameMapping>>,
-    pub(super) resolver: &'a ScopedImportResolver<'a>,
+    pub(super) resolver: &'a dyn ImportResolution,
     pub(super) workspace: &'a IndexedWorkspaceMap,
     pub(super) lookup: &'a GraphFiles,
     pub(super) explicit_set: &'a PathSet,
@@ -52,14 +53,7 @@ pub(super) fn advance_frontier<'a>(
         .par_iter()
         .map(|path| {
             facts_for(path).map_or_else(Vec::new, |file_facts| {
-                extract_resolved_targets(
-                    path,
-                    file_facts,
-                    scope.resolver,
-                    scope.workspace,
-                    scope.lookup,
-                    &scope.jest,
-                )
+                extract_resolved_targets(path, file_facts, scope)
             })
         })
         .collect();
@@ -113,34 +107,34 @@ pub(super) fn initial_frontier(
 pub(super) fn extract_resolved_targets(
     path: &Path,
     facts: &TsFileFacts,
-    resolver: &ScopedImportResolver<'_>,
-    workspace: &IndexedWorkspaceMap,
-    lookup: &GraphFiles,
-    jest: &[Vec<CompiledModuleNameMapping>],
+    scope: &ClosureScope<'_>,
 ) -> Vec<PathBuf> {
+    let (resolver, workspace, lookup) = (scope.resolver, scope.workspace, scope.lookup);
     let mut targets = Vec::new();
-    let mapped_targets = |specifier: &str| paths::jest_targets(specifier, jest, lookup);
-    let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
-        if imp.computed {
-            return;
-        }
-        targets.extend(mapped_targets(&imp.specifier));
-        let classification =
-            resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
-        push_classification_targets(&classification, lookup, &mut targets);
-        if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
-            if let Some(resolved) = resolver
-                .resolve(&imp.specifier, path)
-                .and_then(|target| lookup.visible_path(&target))
-            {
-                targets.push(resolved.to_path_buf());
-            } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
-                .and_then(|target| lookup.visible_path(&target))
-            {
-                targets.push(asset.to_path_buf());
+    let mut resolve_import =
+        |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
+            if imp.computed {
+                return;
             }
-        }
-    };
+            targets.extend(scope.jest.iter().filter_map(|mapper| {
+                lookup.jest_mapped_target(mapper, &imp.specifier, scope.session)
+            }));
+            let classification =
+                resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
+            push_classification_targets(&classification, lookup, &mut targets);
+            if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
+                if let Some(resolved) = resolver
+                    .resolve(&imp.specifier, path)
+                    .and_then(|target| lookup.visible_path(&target))
+                {
+                    targets.push(resolved.to_path_buf());
+                } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
+                    .and_then(|target| lookup.visible_path(&target))
+                {
+                    targets.push(asset.to_path_buf());
+                }
+            }
+        };
     for extracted in module_references(facts) {
         resolve_import(extracted);
         if let Some(type_import) = extracted.mixed_type_operation() {
@@ -160,12 +154,15 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
-    use crate::codebase::ts_resolver::{ImportResolution, WorkspaceFallbackResolver};
+    use crate::codebase::ts_resolver::WorkspaceFallbackResolver;
     let mock_resolver = WorkspaceFallbackResolver::new(resolver, workspace, lookup);
     targets.extend(lookup.manual_mock_targets(facts, |specifier| {
-        let mut paths = mapped_targets(specifier);
-        paths.extend(mock_resolver.resolve(specifier, path));
-        paths
+        scope
+            .jest
+            .iter()
+            .filter_map(|mapper| lookup.jest_mapped_target(mapper, specifier, scope.session))
+            .chain(mock_resolver.resolve(specifier, path))
+            .collect::<Vec<_>>()
     }));
     targets.extend(paths::module_url_scripts(
         path, facts, resolver, workspace, lookup,
@@ -186,8 +183,10 @@ fn push_classification_targets(
     .into_iter()
     .flatten()
     {
-        if let Some(visible) = lookup.visible_path(candidate) {
-            targets.push(visible.to_path_buf());
+        if let Some(visible) =
+            crate::codebase::dependencies::graph::visible_or_escaped_path(lookup, None, candidate)
+        {
+            targets.push(visible);
         }
     }
 }

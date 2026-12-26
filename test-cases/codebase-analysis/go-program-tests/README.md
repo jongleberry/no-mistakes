@@ -21,3 +21,4 @@ noted.
   with this folder as the root.
 - `words` and `runner`: the program in `runner` uses the package of another
   module.
+- `shared` and `bare`: the same, but the module of the program has no test.

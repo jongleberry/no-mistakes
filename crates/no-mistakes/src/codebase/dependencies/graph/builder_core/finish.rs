@@ -65,22 +65,7 @@
             }
         }
         // Offset-based occurrence lookups require callbacks and direct calls in source order.
-        resolved_call_sites.sort_by(|left: &ResolvedCallSite, right| {
-            (
-                &left.file,
-                left.offset,
-                left.line,
-                &left.caller,
-                &left.source_callee,
-            )
-                .cmp(&(
-                &right.file,
-                right.offset,
-                right.line,
-                &right.caller,
-                &right.source_callee,
-            ))
-        });
+        sort_resolved_call_sites(&mut resolved_call_sites);
         let call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
         let rust_names = rust_test_facts::rust_names(&edge_inputs, &session);
         let rust_test_facts = if plan.rust_test_facts {
@@ -157,6 +142,7 @@
             playwright_navigations,
             include_mapped_imports: plan.imports,
             import_targets,
+            backend_route_files: collect_backend_route_files(&edge_inputs, &session),
             root_mock_boundaries: fx_map(),
         };
         if plan.mock_boundaries {

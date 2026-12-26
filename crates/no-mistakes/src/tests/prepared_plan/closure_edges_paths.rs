@@ -3,35 +3,11 @@
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::GraphFiles;
 use crate::codebase::ts_resolver::{
-    emitted_module_paths, module_url_candidates, normalize_path, ScopedImportResolver,
+    emitted_module_paths, module_url_candidates, normalize_path, ImportResolution,
 };
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::{Path, PathBuf};
-
-pub(super) fn jest_targets(
-    specifier: &str,
-    projects: &[Vec<
-        crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping,
-    >],
-    lookup: &GraphFiles,
-) -> Vec<PathBuf> {
-    use crate::integration_tests::test_config::jest::mapper::{
-        apply_compiled_mapper, resolve_path_with_extensions,
-    };
-    projects
-        .iter()
-        .filter_map(|mapper| {
-            apply_compiled_mapper(mapper, specifier)
-                .into_iter()
-                .find_map(|mapped| {
-                    resolve_path_with_extensions(Path::new(&mapped), |candidate| {
-                        lookup.visible_path(candidate).is_some()
-                    })
-                })
-        })
-        .collect()
-}
 
 pub(super) fn existing_relative_asset(importer: &Path, specifier: &str) -> Option<PathBuf> {
     let path_part = specifier.split(['?', '#']).next().unwrap_or(specifier);
@@ -49,7 +25,7 @@ pub(super) fn existing_relative_asset(importer: &Path, specifier: &str) -> Optio
 pub(super) fn module_url_scripts<'a>(
     importer: &'a Path,
     facts: &'a TsFileFacts,
-    resolver: &'a ScopedImportResolver<'_>,
+    resolver: &'a dyn ImportResolution,
     workspace: &'a IndexedWorkspaceMap,
     lookup: &'a GraphFiles,
 ) -> impl Iterator<Item = PathBuf> + 'a {

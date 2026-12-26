@@ -53,11 +53,13 @@ fn unreadable_warnings(plan: &Value) -> Vec<&str> {
 fn vitest_and_playwright_warn_on_unread_go_route_reached_from_go_change() {
     let root = fixture("plan-unread-backend");
 
+    // `go/routes/clean.go` serves a backend HTTP route, so unreadable Python
+    // (`python/workers/latin1_worker.py`) can act as a cross-language HTTP intermediary.
     let vitest = plan("vitest", &root, &["--changed-file", "go/money/money.go"]);
     assert_eq!(selected_files(&vitest), ["web/clean.test.ts"], "{vitest}");
     assert_eq!(
         unreadable_warnings(&vitest),
-        ["go/routes/latin1.go"],
+        ["go/routes/latin1.go", "python/workers/latin1_worker.py"],
         "{vitest}"
     );
 
@@ -73,7 +75,7 @@ fn vitest_and_playwright_warn_on_unread_go_route_reached_from_go_change() {
     );
     assert_eq!(
         unreadable_warnings(&playwright),
-        ["go/routes/latin1.go"],
+        ["go/routes/latin1.go", "python/workers/latin1_worker.py"],
         "{playwright}"
     );
 }
@@ -98,6 +100,8 @@ fn vitest_warns_on_unread_python_queue_worker_reached_from_python_change() {
 fn swift_and_dotnet_warn_on_unread_go_route_reached_from_go_change() {
     let root = fixture("plan-unread-backend");
 
+    // `go/routes/clean.go` serves a backend HTTP route, so unreadable Python
+    // (`python/workers/latin1_worker.py`) can act as a cross-language HTTP intermediary.
     let swift = plan("swift", &root, &["--changed-file", "go/money/money.go"]);
     assert_eq!(
         selected_files(&swift),
@@ -109,7 +113,7 @@ fn swift_and_dotnet_warn_on_unread_go_route_reached_from_go_change() {
     );
     assert_eq!(
         unreadable_warnings(&swift),
-        ["go/routes/latin1.go"],
+        ["go/routes/latin1.go", "python/workers/latin1_worker.py"],
         "{swift}"
     );
 
@@ -124,7 +128,7 @@ fn swift_and_dotnet_warn_on_unread_go_route_reached_from_go_change() {
     );
     assert_eq!(
         unreadable_warnings(&dotnet),
-        ["go/routes/latin1.go"],
+        ["go/routes/latin1.go", "python/workers/latin1_worker.py"],
         "{dotnet}"
     );
 }
@@ -186,7 +190,7 @@ fn plan_does_not_fail_with_unresolved_config_error() {
     );
     assert_eq!(
         unreadable_warnings(&vitest),
-        ["go/routes/latin1.go"],
+        ["go/routes/latin1.go", "python/workers/latin1_worker.py"],
         "{vitest}"
     );
 }
@@ -302,4 +306,30 @@ fn vitest_warns_for_unread_worker_reached_through_spawned_queue_producer() {
         ["go/workers/latin1_worker.go"],
         "{direct}"
     );
+}
+
+#[test]
+fn vitest_warns_for_unread_http_relay_in_third_language() {
+    let root = fixture("plan-unread-backend-relay");
+    let relay = plan("vitest", &root, &["--changed-file", "go/ledger/ledger.go"]);
+    assert!(selected_files(&relay).is_empty(), "{relay}");
+    assert_eq!(
+        unreadable_warnings(&relay),
+        ["rust/src/gateway.rs"],
+        "{relay}"
+    );
+
+    for unrelated in ["go/util/local.go", "web/other.ts"] {
+        let plan = plan("vitest", &root, &["--changed-file", unrelated]);
+        assert!(unreadable_warnings(&plan).is_empty(), "{unrelated}: {plan}");
+    }
+
+    let clean_root = fixture("plan-unread-backend-relay-clean");
+    let clean = plan(
+        "vitest",
+        &clean_root,
+        &["--changed-file", "go/ledger/ledger.go"],
+    );
+    assert_eq!(selected_files(&clean), ["web/gateway.test.ts"], "{clean}");
+    assert!(unreadable_warnings(&clean).is_empty(), "{clean}");
 }

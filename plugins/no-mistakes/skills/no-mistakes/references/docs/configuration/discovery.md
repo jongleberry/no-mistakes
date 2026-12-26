@@ -107,12 +107,14 @@ when it has one. They never add a file that nothing analyzed imports, that
 that is under `node_modules`, `.git` or `.next`. To keep such a folder out, list
 it in `skipDirectories`.
 
-`tests plan`, `impacted-checks`, `effects`, `rsc-callers` and other languages
-follow no import into these folders, imported non-TS/JS assets there stay out,
-and an `import.meta.glob` alone adds no file from them. The same holds for the
-`testImpact` of `importers --tests`: it can miss a test that reaches the file
-only through such a folder, although `directImporters` lists the importer there.
-Run `dependents` on the file to find that test. Standalone
+`tests plan`, `tests impact`, `impacted-checks` and `importers --tests` follow
+these imports transitively, including in configured projects. The runner catalog determines `testImpact`.
+The ordinary query catalog still determines `directImporters` with either flag
+setting. `tests plan` warns about omitted tracked build-output imports.
+`tests impact` omits them silently. The CLI commands `effects` and `rsc-callers`
+do not follow these imports, so check these folders for missing callers.
+An `import.meta.glob` alone adds no file from these folders. Imported non-TS/JS
+assets and other languages remain outside this behavior. Standalone
 `symbols --mode signature-impact` already lists callers in skipped folders,
 imported or not; the `analyzeProject()` `symbols` report with
 `mode: "signature-impact"` uses the ordinary graph and omits them.

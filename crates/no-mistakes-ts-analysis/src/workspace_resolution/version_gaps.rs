@@ -92,6 +92,26 @@ impl IndexedWorkspaceMap {
     }
 }
 
+fn versioned_replacement(
+    dir: &Path,
+    paths: Vec<String>,
+    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    let mut runtime = None;
+    for path in paths {
+        if let Some(file) = resolve(&normalize_path(&dir.join(path))) {
+            if matches!(
+                file.extension().and_then(|s| s.to_str()),
+                Some("ts" | "tsx" | "cts" | "mts")
+            ) {
+                return Some(file);
+            }
+            runtime.get_or_insert(file);
+        }
+    }
+    runtime
+}
+
 // Use the caller's projection for every probe. A JavaScript entry can name
 // a declaration even when the emitted implementation is absent.
 fn probe_versioned_target(

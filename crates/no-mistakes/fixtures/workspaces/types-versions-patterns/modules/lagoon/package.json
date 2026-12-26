@@ -1,1 +1,1 @@
-{"name":"lagoon","types":"index.d.ts","typesVersions":{">=5":{"*":["modern/*"]},"*":{"*":["*"]}}}
+{"name":"lagoon","types":"index.d.ts","typesVersions":{"*":{"*":["*"]},"6":{"*":["modern/*"]}}}

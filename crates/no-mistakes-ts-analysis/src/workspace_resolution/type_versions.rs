@@ -28,8 +28,16 @@ impl TypeVersions {
         else {
             return;
         };
-        let ranges: Vec<_> = map
-            .iter()
+        // Object.keys enumerates canonical array indices before other keys.
+        let mut ordered: Vec<_> = map.iter().collect();
+        ordered.sort_by_key(|(key, _)| {
+            key.parse::<u32>()
+                .ok()
+                .filter(|n| n.to_string() == **key)
+                .unwrap_or(u32::MAX)
+        });
+        let ranges: Vec<_> = ordered
+            .into_iter()
             .filter_map(|(key, value)| {
                 Some((Range::parse(key).ok()?, key.trim() == "*", value.clone()))
             })
@@ -42,7 +50,7 @@ impl TypeVersions {
             .or_else(|| manifest.get("types"))
             .or_else(|| manifest.get("main"))
             .and_then(|value| value.as_str())
-            .unwrap_or("index.d.ts");
+            .unwrap_or("index");
         let entry = entry.strip_prefix("./").unwrap_or(entry).to_owned();
         self.packages
             .insert(dir.to_path_buf(), VersionedPackage { entry, ranges });
@@ -92,10 +100,7 @@ impl TypeVersions {
             }
             let mapped = mapped_paths(paths, key);
             let target = match mapped {
-                Some(paths) => paths.into_iter().find_map(|path| {
-                    let file = normalize_path(&package.dir.join(path));
-                    resolve(&file)
-                }),
+                Some(paths) => versioned_replacement(&package.dir, paths, &mut resolve),
                 None => resolve(&fallback()),
             };
             if version.is_some() || *universal {

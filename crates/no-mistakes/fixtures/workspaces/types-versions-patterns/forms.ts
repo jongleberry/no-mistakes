@@ -5,4 +5,6 @@ import type { Tag as D } from 'spray';
 import type { Tag as E } from 'bay/foo.bar';
 import type { Tag as F } from 'bay';
 import type { Tag as G } from 'dune';
-export type Tags = A | B | C | D | E | F | G;
+import type { Tag as H } from 'atoll';
+import type { Tag as I } from 'atoll/sub';
+export type Tags = A | B | C | D | E | F | G | H | I;

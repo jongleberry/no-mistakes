@@ -29,6 +29,8 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/shared/foo.bar.d.ts",
         "modules/shared/index.d.ts",
         "modules/dune/index.d.ts",
+        "modules/atoll/index.ts",
+        "modules/atoll/types/sub.d.ts",
     ]
     .iter()
     .enumerate()
@@ -101,6 +103,18 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
         assert_eq!(report["partial"], true);
         assert_eq!(report["anyDead"], false);
         assert_eq!(report["results"][0]["uncertain"], true);
+        let reverse_impact = run_json(
+            cli_command()
+                .args(["importers", file, "--tests", "--root"])
+                .arg(&root)
+                .args(["--format", "json"]),
+        );
+        assert_eq!(reverse_impact["directImporters"], serde_json::json!([]));
+        assert_eq!(
+            reverse_impact["testImpact"]["tests"],
+            serde_json::json!([reader])
+        );
+        assert_eq!(reverse_impact["partial"], true);
         assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
         assert_eq!(report["incompleteFiles"][0]["file"], reader);
         assert_eq!(

@@ -37,6 +37,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
         playwright_storage_state: None,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
+        additional_suites: Vec::new(),
         vitest_concurrent: false,
         declared_deadlines: Default::default(),
     }

@@ -12,6 +12,8 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) const TEST
     "name",
     "root",
     "extends",
+    "typecheck",
+    "benchmark",
     "include",
     "exclude",
     "projects",

@@ -16,7 +16,8 @@ pub(crate) fn runner_test_filter(root: &Path, config: &NoMistakesConfig) -> Resu
     test_filter_with_targets(root, &files, None, &PreparedTargets::default(), true)
 }
 
-/// [`runner_test_filter`] over the inventory of the request.
+/// Match visible runner configs, omitting Vitest when prepared projects
+/// already supply its test patterns and suite-specific exclusions.
 pub(crate) fn runner_test_filter_from_visible(
     root: &Path,
     config: &NoMistakesConfig,

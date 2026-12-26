@@ -11,7 +11,10 @@ mod tests;
 
 /// The tests that rules judge as part of this project.
 pub(crate) fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
-    let filter = ProjectTestFilter::from_patterns(&project.include, &project.exclude)?;
+    let mut filter = ProjectTestFilter::from_patterns(&project.include, &project.exclude)?;
+    for suite in &project.additional_suites {
+        filter.add_suite(&suite.include, &suite.exclude)?;
+    }
     if !project.matcher_warnings.is_empty()
         && project
             .matcher_warnings

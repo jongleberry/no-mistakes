@@ -52,6 +52,11 @@ globs here, so tests of a producer outside `enqueues` are selected too.
 `--format commands` and `--format paths` print this warning on `stderr`. The exit
 code is unchanged.
 
+When a JavaScript or TypeScript helper matches a test pattern such as
+`__tests__`, impact keeps the helper and follows imports to dependent tests.
+With prepared Vitest projects, `coverage.include` alone does not select a
+source as a test. Type tests and benchmarks use their own includes and excludes.
+
 A Swift or .NET test project can include helper sources. An entrypoint
 matching such a source also reaches dependent tests, including a runnable
 test defined in another part of the same partial class.

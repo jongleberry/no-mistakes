@@ -147,6 +147,7 @@ pub(super) fn materialize_project(
         unproven_include,
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
+        additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
         vitest_setup: setups,

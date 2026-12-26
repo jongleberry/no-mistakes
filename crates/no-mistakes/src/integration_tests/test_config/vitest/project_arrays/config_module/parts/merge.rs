@@ -11,6 +11,7 @@ impl Config {
         self.projects.options.extend(next.projects.options);
         let base = &mut self.options;
         let next = next.options;
+        base.suites = std::mem::take(&mut base.suites).merged(next.suites);
         base.deadlines.overlay(next.deadlines);
         base.concurrent = next.concurrent.or(base.concurrent);
         base.name = next.name.or(base.name.take());

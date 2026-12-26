@@ -42,6 +42,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         include_sources: Vec::new(),
         exclude_sources: Vec::new(),
         unread_root: project.unread_root || (root.unread_root && project.moves_with_config()),
+        suites: root.suites.clone().merged(project.suites),
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),

@@ -249,3 +249,41 @@ fn vitest_helper_under_tests_reaches_importers() {
     );
     assert_live_path(&root, "__tests__/helper.ts", "__tests__/leaf.test.ts");
 }
+
+#[test]
+fn vitest_nested_suites_keep_independent_exclusions() {
+    for (fixture, expected) in [
+        (
+            "vitest-nested",
+            &["src/a.test-d.ts", "src/leaf.speed.ts", "src/leaf.unit.ts"][..],
+        ),
+        (
+            "vitest-nested-json",
+            &["src/a.test-d.ts", "src/leaf.unit.ts"][..],
+        ),
+        (
+            "vitest-type-default",
+            &["src/a.test-d.ts", "src/b.spec-d.mts"][..],
+        ),
+    ] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan")
+            .join(fixture);
+        let plan = impact(&root, "src/fern.ts");
+        let files: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, expected, "{plan:#}");
+        for test in expected {
+            let direct = impact(&root, test);
+            assert_eq!(
+                direct["selected_tests"][0]["test_file"], *test,
+                "{direct:#}"
+            );
+            assert_live_path(&root, "src/fern.ts", test);
+        }
+    }
+}

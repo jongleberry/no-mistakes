@@ -7,6 +7,7 @@ mod any_folder;
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {
+    pub(super) suites: super::suites::Suites,
     pub(in crate::integration_tests::test_config) concurrent: Option<bool>,
     pub(in crate::integration_tests::test_config) deadlines:
         crate::integration_tests::types::DeclaredDeadlines,

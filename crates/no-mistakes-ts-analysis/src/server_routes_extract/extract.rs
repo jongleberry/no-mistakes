@@ -23,7 +23,8 @@ use helpers::{const_string, module_export_name};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, CatchClause,
     ExportDefaultDeclaration, ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement,
-    Function, ImportOrExportKind, SwitchStatement, TSImportEqualsDeclaration, VariableDeclaration,
+    Function, ImportOrExportKind, Statement, SwitchStatement, TSImportEqualsDeclaration,
+    VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 pub use shape::has_server_route_shape_from_program;
@@ -64,6 +65,11 @@ pub(super) struct ServerRouteVisitor<'a> {
 }
 
 impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
+    fn visit_statements(&mut self, statements: &oxc_allocator::ArenaVec<'a, Statement<'a>>) {
+        self.const_strings.hoist_functions(statements);
+        walk::walk_statements(self, statements);
+    }
+
     fn visit_import_declaration(&mut self, import: &oxc_ast::ast::ImportDeclaration<'a>) {
         let source = js_literal(&import.source).into_owned();
         if let Some(specifiers) = &import.specifiers {
@@ -132,13 +138,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_export_declaration(&mut self, export: &oxc_ast::ast::ExportDeclaration<'a>) {
-        if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
-            for decl in &var_decl.declarations {
-                if let Some(name) = helpers::binding_name(&decl.id) {
-                    self.facts.exports.insert(name.clone(), name);
-                }
-            }
-        }
+        self.record_export_variables(export);
         walk::walk_export_declaration(self, export);
     }
 

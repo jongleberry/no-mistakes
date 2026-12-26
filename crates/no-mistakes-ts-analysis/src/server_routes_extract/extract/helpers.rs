@@ -5,6 +5,16 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 impl<'a> ServerRouteVisitor<'a> {
+    pub(super) fn record_export_variables(&mut self, export: &oxc_ast::ast::ExportDeclaration<'_>) {
+        if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
+            for decl in &var_decl.declarations {
+                if let Some(name) = binding_name(&decl.id) {
+                    self.facts.exports.insert(name.clone(), name);
+                }
+            }
+        }
+    }
+
     pub(super) fn record_default_export(
         &mut self,
         export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,

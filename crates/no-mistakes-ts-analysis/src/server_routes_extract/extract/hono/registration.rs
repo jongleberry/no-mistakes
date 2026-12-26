@@ -95,7 +95,7 @@ impl ServerRouteVisitor<'_> {
         let Some(prefix) = &app.prefix else { return };
         if let Some(Argument::Identifier(id)) = call.arguments.first() {
             if self.hono.value_imports.contains(id.name.as_str())
-                && self.const_strings.get(id.name.as_str()).is_none()
+                && self.const_strings.is_unbound(id.name.as_str())
             {
                 let previous = app.pending.replace(self.facts.hono_imports.len());
                 self.facts.hono_imports.push(HonoImport {
@@ -137,11 +137,11 @@ impl ServerRouteVisitor<'_> {
                 !matches!(call.callee.get_inner_expression(), oxc_ast::ast::Expression::Identifier(id) if id.name == "String")
             }
             Some(Argument::Identifier(id)) => {
-                // A single unresolved string may select a path without registering a route.
-                self.hono.value_imports.contains(id.name.as_str())
-                    || self
-                        .named_handler_query_params
-                        .contains_key(id.name.as_str())
+                let name = id.name.as_str();
+                self.const_strings.is_handler(name)
+                    || (self.const_strings.is_unbound(name)
+                        && (self.hono.value_imports.contains(name)
+                            || self.named_handler_query_params.contains_key(name)))
             }
             Some(Argument::StaticMemberExpression(_)) => args.len() == 1,
             _ => false,

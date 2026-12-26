@@ -7,6 +7,7 @@ enum LocalValue {
     Text(String),
     SearchParams,
     Hono(usize),
+    Handler,
     Unknown,
 }
 
@@ -42,6 +43,30 @@ impl ConstStringScopes {
             LocalValue::Text(value) => Some(value.clone()),
             _ => None,
         }
+    }
+
+    pub(super) fn hoist_functions(&mut self, statements: &[oxc_ast::ast::Statement<'_>]) {
+        for statement in statements {
+            if let oxc_ast::ast::Statement::FunctionDeclaration(function) = statement {
+                if let Some(id) = &function.id {
+                    self.bind_handler(id.name.as_str());
+                }
+            }
+        }
+    }
+
+    pub(super) fn bind_handler(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name.to_owned(), LocalValue::Handler);
+        }
+    }
+
+    pub(super) fn is_handler(&self, name: &str) -> bool {
+        matches!(self.lookup(name), Some(LocalValue::Handler))
+    }
+
+    pub(super) fn is_unbound(&self, name: &str) -> bool {
+        self.lookup(name).is_none()
     }
 
     pub(super) fn bind_hono(&mut self, name: &str, index: usize) {
@@ -100,7 +125,10 @@ impl ConstStringScopes {
         let BindingPattern::BindingIdentifier(id) = pattern else {
             return self.clear_pattern(pattern);
         };
-        let value = match init {
+        let value = match init.map(Expression::get_inner_expression) {
+            Some(Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_)) => {
+                LocalValue::Handler
+            }
             Some(Expression::NewExpression(new)) if matches!(&new.callee, Expression::Identifier(ctor) if ctor.name == "URLSearchParams") => {
                 LocalValue::SearchParams
             }

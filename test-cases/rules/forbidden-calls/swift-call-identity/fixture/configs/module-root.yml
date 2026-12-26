@@ -1,0 +1,14 @@
+version: 2
+tests:
+  swift:
+    packages: [Mail]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      swift: true
+      roots:
+        - module: Mail/Sources/Desk/Entry.swift
+      traversal: direct
+      targets:
+        - function: { file: Mail/Sources/Delivery/Mailer.swift, symbol: "Mailer.send(to:)" }

@@ -120,7 +120,7 @@ fn body_return_object_options<T>(
         bindings.extend(body_bindings);
         reassigned.extend(local_written);
         let mut scoped = Context {
-            is_test_object: ctx.is_test_object,
+            test_scope: ctx.test_scope,
             source: ctx.source,
             bindings,
             module: Some(ctx.module.unwrap_or(ModuleScope {

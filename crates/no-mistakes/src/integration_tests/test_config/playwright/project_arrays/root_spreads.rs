@@ -176,7 +176,7 @@ fn exported_project_options(
     };
     let (mut local_seen, mut object_seen) = Default::default();
     let mut ctx = Ctx {
-        is_test_object: false,
+        test_scope: Default::default(),
         source,
         bindings,
         module: None,

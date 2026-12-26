@@ -79,7 +79,7 @@ fn project_options_inner(
     );
     let reassigned = written_binding_names(program, &shared::top_level_object_bindings(program));
     let mut ctx = Ctx {
-        is_test_object: false,
+        test_scope: Default::default(),
         source,
         bindings,
         module: None,

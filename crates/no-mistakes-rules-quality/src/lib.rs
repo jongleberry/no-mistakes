@@ -10,7 +10,6 @@ pub mod banned_paths;
 pub mod banned_renamed_files;
 pub mod complexity;
 pub mod config_path_references;
-pub mod coverage_patch;
 pub mod crap;
 pub mod csp_allowed_origins;
 pub mod duplication;

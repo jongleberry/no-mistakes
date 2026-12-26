@@ -1,4 +1,4 @@
-use super::only_reads;
+use super::only_reads_symbol;
 use oxc_ast::ast::{ImportDeclarationSpecifier, Statement};
 use oxc_semantic::SemanticBuilder;
 use std::path::Path;
@@ -26,7 +26,9 @@ fn is_only_read(source: &str, name: &str, strings: bool) -> bool {
                     _ => None,
                 })
         });
-        binding.is_some_and(|binding| only_reads(&semantic, binding, strings))
+        binding
+            .and_then(|binding| binding.symbol_id.get())
+            .is_some_and(|id| only_reads_symbol(&semantic, id, strings, false))
     })
     .unwrap()
 }
@@ -155,4 +157,46 @@ export function run(name: string) {
         "expected TARGETS to remain trusted, got {} hazard(s)",
         hazards.len()
     );
+}
+
+#[test]
+fn only_indexed_strings_can_be_passed_as_values() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/sql-closed-values/issue-8565/imported-names.mts"
+    ));
+    assert!(is_only_read(source, "names", true));
+    assert!(!is_only_read(source, "names", false));
+    for unsafe_use in [
+        "function f(i: string) { const key = names[i]; log(key) }",
+        "function f(i: number) { i++; const key = names[i]; log(key) }",
+        "function f(i: number) { const key = names[i]; key() }",
+        "function f(i: number) { const key = names[i]; log(names, key) }",
+        "function f(i: number) { const key = names[i]; return key }",
+    ] {
+        let text = format!("import {{ names }} from './lists.mts';\n{unsafe_use}");
+        assert!(!is_only_read(&text, "names", true), "{unsafe_use}");
+    }
+}
+
+#[test]
+fn sibling_calls_cannot_expose_the_string_tuple() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/sql-closed-values/issue-8565/imported-names.mts"
+    ));
+    for extra in [
+        "",
+        "publish(names)",
+        "names[0] = 'other'",
+        "names.push('other')",
+    ] {
+        let text = format!("{source}\n{extra}");
+        let hazards = crate::ast::with_program(Path::new("case.mts"), &text, |program, _| {
+            super::super::collect(program, &text, true).unwrap().hazards
+        })
+        .unwrap();
+        assert_eq!(hazards.len(), 1);
+        assert_eq!(hazards[0].strings_too, !extra.is_empty(), "{extra}");
+    }
 }

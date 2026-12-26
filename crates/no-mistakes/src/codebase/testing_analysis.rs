@@ -46,7 +46,7 @@ type TestGlobs = fn(
 type FilterFromVisible =
     fn(&Path, &NoMistakesConfig, &[PathBuf], Option<&SourceStore>) -> test_filter::TestFileFilter;
 type LegacyFilterFromVisible =
-    fn(&Path, &NoMistakesConfig, &[PathBuf]) -> anyhow::Result<runner_filter::TestFilter>;
+    fn(&Path, &NoMistakesConfig, &[PathBuf], bool) -> anyhow::Result<runner_filter::TestFilter>;
 type CollectReliability = for<'a> fn(
     reliability::SourceDemand,
     &str,

@@ -15,12 +15,7 @@ impl<'a> Reader<'a> {
     fn for_loop(&mut self, block: &'a ruff_python_ast::StmtFor) {
         self.visit_expr(&block.iter);
         let runs = populated_iterable(&block.iter);
-        let repeats = match &*block.iter {
-            Expr::List(list) => list.elts.len() > 1,
-            Expr::Tuple(tuple) => tuple.elts.len() > 1,
-            Expr::StringLiteral(text) => text.value.to_str().chars().nth(1).is_some(),
-            _ => true,
-        };
+        let repeats = may_repeat(&block.iter);
         self.loop_paths(
             runs,
             repeats,
@@ -53,9 +48,12 @@ impl<'a> Reader<'a> {
         }
         let initial = runs.is_none().then(|| Branch::save(self));
         if let Some(target) = target {
+            if self.writes_exports() {
+                self.file.exports.loop_target(target);
+            }
             self.visit_expr(target);
         }
-        self.exits.push(Exits::default());
+        self.exits.push(Exits::at(self));
         self.visit_body(body);
         let exits = self.exits.pop().expect("loop scope");
         let mut normal = Branch::save(self);
@@ -68,12 +66,12 @@ impl<'a> Reader<'a> {
                 .iter()
                 .chain(falls_through.then_some(&normal))
             {
-                for (local, suffix, name, offset) in &exits.reads {
-                    if let Some(Some(module)) = state.modules.get(local) {
-                        self.file
-                            .record((module.clone() + suffix, name.clone()), *offset);
-                    }
-                }
+                exits.repeat_reads(
+                    &mut self.file,
+                    &state.modules,
+                    &state.global_writes,
+                    &state.uncertain_globals,
+                );
             }
         }
         for state in exits.continues.into_iter().chain(initial) {
@@ -114,15 +112,6 @@ impl<'a> Reader<'a> {
     }
 }
 
-#[derive(Default)]
-struct Exits {
-    // Only reads before the first write can see a previous iteration.
-    written: std::collections::BTreeSet<String>,
-    reads: Vec<(String, String, String, usize)>,
-    breaks: Vec<Branch>,
-    continues: Vec<Branch>,
-}
-
 impl Reader<'_> {
     // PEP 572 binds the target outside every containing comprehension.
     // A filter or lazy iterator can skip the assignment, so retain neither
@@ -131,7 +120,7 @@ impl Reader<'_> {
         let Some(index) = self.scopes.iter().rposition(|s| !s.comprehension) else {
             return;
         };
-        let imported = matches!(self.lookup(name), Some(Some(_)));
+        let imported = self.lookup_binding(name).0.is_some();
         self.scopes[index].modules.insert(name.to_owned(), None);
         if index == 0 {
             self.file.declared.remove(name);
@@ -178,12 +167,32 @@ fn terminates(stmt: &Stmt) -> bool {
     }
 }
 
+fn may_repeat(iter: &Expr) -> bool {
+    let items = match iter {
+        Expr::List(list) => &list.elts,
+        Expr::Tuple(tuple) => &tuple.elts,
+        Expr::Set(set) => &set.elts,
+        Expr::Dict(dict) => {
+            return dict.items.len() > 1
+                || dict.items.first().is_some_and(|item| item.key.is_none());
+        }
+        Expr::StringLiteral(text) => return text.value.to_str().chars().nth(1).is_some(),
+        _ => return true,
+    };
+    items.len() > 1 || matches!(items.first(), Some(Expr::Starred(_)))
+}
+
 fn populated_iterable(iter: &Expr) -> Option<bool> {
     match iter {
         Expr::Tuple(tuple) => populated(&tuple.elts),
         Expr::List(list) => populated(&list.elts),
         Expr::Set(set) => populated(&set.elts),
         Expr::Dict(dict) if dict.items.is_empty() => Some(false),
+        Expr::Dict(dict) => dict
+            .items
+            .iter()
+            .any(|item| item.key.is_some())
+            .then_some(true),
         Expr::StringLiteral(text) => Some(!text.value.to_str().is_empty()),
         _ => None,
     }

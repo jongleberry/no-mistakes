@@ -29,7 +29,7 @@ pub(super) fn apply_property(
             path: ctx.path.to_path_buf(),
             span: Some((property.span.start, property.span.end)),
         });
-        if !ctx.is_test_object {
+        if !ctx.test_scope.is_nested() {
             options.deadline_extends = options.extends.clone();
         }
         return Ok(());
@@ -48,7 +48,7 @@ pub(super) fn apply_property(
         ctx,
     )
     .map_err(|error| {
-        let property_name = if ctx.is_test_object {
+        let property_name = if ctx.test_scope.is_nested() {
             format!("test.{property_name}")
         } else {
             property_name.to_string()
@@ -87,7 +87,7 @@ pub(super) fn apply_method_property(
             path: ctx.path.to_path_buf(),
             span: Some((property.span.start, property.span.end)),
         });
-        if !ctx.is_test_object {
+        if !ctx.test_scope.is_nested() {
             options.deadline_extends = options.extends.clone();
         }
         return;
@@ -137,12 +137,13 @@ fn apply_accessor(
         }
         _ => {}
     }
-    if name == Some("extends") && !ctx.is_test_object {
+    if name == Some("extends") && !ctx.test_scope.is_nested() {
         options.deadline_extends = options.extends.clone();
     }
 }
 
 fn clear_replaced_test_fields(options: &mut Options) {
+    options.suites = Default::default();
     options.name = None;
     options.include = None;
     options.unread_include = false;
@@ -162,10 +163,10 @@ fn replace_test_object(
     property: &ObjectProperty<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
-    let was_test_object = ctx.is_test_object;
-    ctx.is_test_object = true;
+    let was_test_object = ctx.test_scope;
+    ctx.test_scope = crate::integration_tests::test_config::shared_project_arrays::TestScope::Test;
     let parsed = expression_object_options(&property.value, ctx);
-    ctx.is_test_object = was_test_object;
+    ctx.test_scope = was_test_object;
     match parsed? {
         Some(mut test_options) if !test_options.unresolved_entry => {
             clear_replaced_test_fields(options);

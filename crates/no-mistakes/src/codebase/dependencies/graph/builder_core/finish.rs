@@ -135,6 +135,14 @@
             version_gaps: Self::visible_version_gaps(workspace, graph_files),
             native_unknowns,
             csharp_files,
+            swift_package_files: edge_inputs.swift_facts
+                .filter(|_| plan.needs_swift_calls())
+                .into_iter()
+                .flat_map(|facts| &facts.packages)
+                .filter(|package| package.xcode.is_none())
+                .flat_map(|package| package.targets.values())
+                .flat_map(|target| target.members.iter().cloned())
+                .collect(),
             native_syntax_gaps,
             supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,

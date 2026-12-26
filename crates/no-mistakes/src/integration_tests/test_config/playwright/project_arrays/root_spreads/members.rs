@@ -38,26 +38,18 @@ pub(in super::super) fn namespace_member_project_options<T: Profile>(
     let oxc_ast::ast::Expression::Identifier(object) = &member.object else {
         return Ok(None);
     };
+    let property = member.property.name.as_str();
     let Some(import) = ctx.imports.get(object.name.as_str()).cloned() else {
-        return local_member_project_options(
-            object.name.as_str(),
-            member.property.name.as_str(),
-            ctx,
-        );
+        return local_member_project_options(object.name.as_str(), property, ctx);
     };
     if import.imported != "*" {
-        return imported_member_project_options(
-            &import,
-            member.property.name.as_str(),
-            ctx.path,
-            ctx,
-        )
-        .map(Option::flatten);
+        return imported_member_project_options(&import, property, ctx.path, ctx)
+            .map(Option::flatten);
     }
     T::namespace(
         &ImportBinding {
             source: import.source,
-            imported: member.property.name.to_string(),
+            imported: property.to_string(),
         },
         ctx,
     )
@@ -185,7 +177,7 @@ fn exported_member_project_options<T: Profile>(
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut ctx = Ctx {
-        is_test_object: false,
+        test_scope: Default::default(),
         source,
         bindings,
         module: None,

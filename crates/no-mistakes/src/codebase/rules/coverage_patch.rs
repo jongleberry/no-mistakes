@@ -6,12 +6,14 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
+use no_mistakes_rules_testing::coverage_patch::{
+    lcov_files, CoveragePatchRuleOptions, PatchCoverage,
+};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
+pub use no_mistakes_rules_testing::coverage_patch::RULE_ID;
 
 mod allowances;
 mod demands;
@@ -19,7 +21,6 @@ mod measure_files;
 mod reconcile;
 pub(super) use demands::add_demands;
 mod scope;
-use no_mistakes_rules_testing::coverage_patch::lcov_files;
 pub(super) use scope::PatchScope;
 
 pub fn check_with_files(
@@ -160,7 +161,7 @@ fn run_application(
     // File aggregation stays file-local: only entries in unproven files defer.
     let pool_unproven = matches!(
         options.aggregate,
-        no_mistakes_rules_quality::coverage_patch::Aggregate::Diff
+        no_mistakes_rules_testing::coverage_patch::Aggregate::Diff
     ) && !unproven_files.is_empty();
     output.findings.extend(allowances.findings(|file| {
         !coverage_incomplete

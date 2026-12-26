@@ -168,3 +168,70 @@ test("compiled C# forbidden calls use project identities", { skip: !compiled }, 
   assert.match((await check("outside")).incomplete[0].message, /outside configured/);
   await assert.rejects(check("spelling"), /C# requires function targets/);
 });
+
+test("compiled Swift forbidden calls use package identities", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(
+    __dirname,
+    "../../../test-cases/rules/forbidden-calls/swift-call-identity/fixture",
+  );
+  const options = (name) => {
+    const dir = name === "suppressed" ? join(root, "..", name) : root;
+    return { root: dir, config: join(dir, "configs", `${name}.yml`) };
+  };
+  const check = (name) => api.check(options(name));
+  const pending = check("direct");
+  assert.ok(pending instanceof Promise);
+  const direct = await pending;
+  const prepared = await api.analyzeProject({ ...options("direct"), reports: [{ type: "check" }] });
+  assert.deepEqual(prepared.reports[0].result, direct);
+
+  const sites = (result) => result.rules.map(({ file, line, target }) => [file, line, target]);
+  const entry = "Mail/Sources/Desk/Entry.swift";
+  const send = "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`";
+  assert.deepEqual(sites(direct), [[entry, 8, send]]);
+  assert.deepEqual(direct.advisories, []);
+  assert.deepEqual(sites(await check("transitive")), [
+    ["Mail/Sources/Delivery/Forward.swift", 3, send],
+    [entry, 8, send],
+  ]);
+  assert.deepEqual(sites(await check("construct")), [
+    [entry, 20, "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.init`"],
+  ]);
+  for (const name of [
+    "same-name",
+    "suppressed",
+    "calls-only",
+    "ignore",
+    "disabled",
+    "unanalyzable-ignore",
+    "syntax-ignore",
+    // Entry.swift has no top-level calls; module roots exclude function bodies.
+    "module-root",
+  ]) {
+    const result = await check(name);
+    assert.deepEqual(result.rules, []);
+    assert.deepEqual(result.advisories, []);
+  }
+  assert.deepEqual(sites(await check("ts-only")), [["clock.ts", 1, "global `setTimeout`"]]);
+  assert.deepEqual(sites(await check("mixed-glob")), [
+    [entry, 8, send],
+    ["clock.ts", 1, "global `setTimeout`"],
+  ]);
+
+  const unknown = await check("unknown");
+  assert.deepEqual(unknown.rules, []);
+  assert.deepEqual(
+    unknown.advisories.map(({ line }) => line),
+    [10, 11, 12],
+  );
+  for (const finding of unknown.advisories) {
+    assert.match(finding.target, /^unknown call \(Swift /);
+  }
+  assert.match((await check("syntax")).advisories[0].target, /^unknown Swift syntax/);
+  assert.match(
+    (await check("missing")).incomplete[0].message,
+    /cannot resolve Swift function root/,
+  );
+  await assert.rejects(check("spelling"), /Swift requires function targets/);
+});

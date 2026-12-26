@@ -1,0 +1,1 @@
+["../fixtures/fragment.rs"]

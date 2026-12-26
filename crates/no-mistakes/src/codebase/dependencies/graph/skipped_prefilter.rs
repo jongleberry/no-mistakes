@@ -25,16 +25,21 @@ impl<'a> SkippedPreFilter<'a> {
         let mut has_unrestricted_active = false;
         let (fallback_rule, config_rules, any_config_active) = match catalog {
             Some(catalog) => {
-                let rules = catalog.map_config_scopes(|cfg, dir, real_dir, unrestricted| {
+                let rules = catalog.map_config_scopes(|cfg, dir, real_dir| {
                     let rule = skipped_config_rule(root, dir_mask, cfg);
                     if rule.is_active() {
                         active_dir_set.insert(dir.to_path_buf());
                         if real_dir != dir { active_dir_set.insert(real_dir.to_path_buf()); }
-                        has_unrestricted_active |= unrestricted;
                     }
                     rule
                 });
                 let active = rules.iter().any(SkippedConfigRule::is_active);
+                if active {
+                    match catalog.additional_scope_roots(|i| rules[i].is_active()) {
+                        Some(paths) if paths.iter().all(|path| path.starts_with(root)) => active_dir_set.extend(paths),
+                        _ => has_unrestricted_active = true,
+                    }
+                }
                 (SkippedConfigRule::default(), if active { rules } else { Vec::new() }, active)
             }
             None => {
@@ -56,12 +61,11 @@ impl<'a> SkippedPreFilter<'a> {
     fn resolve_rule(&self, importing_file: &Path) -> Option<&SkippedConfigRule> {
         match self.catalog {
             Some(catalog) => {
+                // Only prune within the same project tree as the include bases.
+                let possible = |path: &Path| !path.starts_with(self.root) || has_ancestor_in(path, &self.active_dir_set);
                 if !self.has_unrestricted_active
-                    && !has_ancestor_in(importing_file, &self.active_dir_set)
-                    && !self
-                        .session
-                        .canonical_alias_for(importing_file)
-                        .is_some_and(|alias| has_ancestor_in(&alias, &self.active_dir_set))
+                    && !possible(importing_file)
+                    && !self.session.canonical_alias_for(importing_file).is_some_and(|alias| possible(&alias))
                 {
                     return None;
                 }

@@ -6,9 +6,10 @@ An imported function that awaits `page.goto("/orders")` on its page parameter
 can establish coverage when a test calls it. Importing the function alone
 leaves the route uncovered.
 
-A test inside `test.describe` can await an imported helper or call
+A test inside `test.describe` can await a re-exported helper or call
 `const orders = new Orders(page); await orders.open()`. A constructor assignment
-such as `this.page = page` identifies the browser page. A reassigned receiver,
+such as `this.page = page` identifies the browser page. Extra statements such
+as an assertion after the visit preserve that evidence. A reassigned receiver,
 a conditional visit or a computed destination leaves coverage unproven. The
 rule identifies uncertain navigation at the call site.
 

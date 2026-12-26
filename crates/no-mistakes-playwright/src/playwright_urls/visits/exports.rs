@@ -11,9 +11,60 @@ fn destination(function: &Function<'_>, field: Option<&str>) -> Option<String> {
         return None;
     }
 
-    let [statement] = function.body.as_ref()?.statements.as_slice() else {
-        return None;
+    for statement in &function.body.as_ref()?.statements {
+        if let Some(url) = literal(statement, function, field) {
+            return Some(url);
+        }
+        // No branch, early exit or receiver write before the navigation.
+        match statement {
+            Statement::VariableDeclaration(vars)
+                if vars.declarations.iter().all(|decl| {
+                    matches!(decl.id, BindingPattern::BindingIdentifier(_))
+                        && decl.init.as_ref().is_some_and(Expression::is_literal)
+                }) => {}
+            Statement::ExpressionStatement(expr) => {
+                let call = match &expr.expression {
+                    Expression::CallExpression(call) => call.as_ref(),
+                    _ => awaited(statement)?,
+                };
+                if !simple_call(call, function, field) {
+                    return None;
+                }
+            }
+            _ => break,
+        }
+    }
+    None
+}
+
+// A call on this could swap out the page before the visit. Only cross
+// simple logging or page calls whose arguments cannot write the receiver.
+fn simple_call(
+    call: &oxc_ast::ast::CallExpression<'_>,
+    function: &Function<'_>,
+    field: Option<&str>,
+) -> bool {
+    let Expression::StaticMemberExpression(member) = &call.callee else {
+        return false;
     };
+    let Expression::Identifier(owner) = &member.object else {
+        return false;
+    };
+    let page = field.is_none()
+        && matches!(function.params.items.first().map(|p| &p.pattern),
+        Some(BindingPattern::BindingIdentifier(id)) if id.name == owner.name);
+    (owner.name == "console" || page)
+        && call
+            .arguments
+            .iter()
+            .all(|arg| arg.as_expression().is_some_and(Expression::is_literal))
+}
+
+fn literal(
+    statement: &Statement<'_>,
+    function: &Function<'_>,
+    field: Option<&str>,
+) -> Option<String> {
     let call = awaited(statement)?;
     let Expression::StaticMemberExpression(member) = &call.callee else {
         return None;

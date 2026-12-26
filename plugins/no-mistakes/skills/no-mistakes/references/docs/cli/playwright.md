@@ -1,8 +1,8 @@
 # `no-mistakes playwright`
 
 For cross-file navigation coverage, await a named helper directly in a test
-arrow callback, including inside `test.describe`. Use a single awaited
-literal `goto` on
+arrow callback, including inside `test.describe`. Named re-exports, aliases
+and single-source star barrels work. Use an unconditional literal `goto` on
 the first page argument. A page object can use a constructor parameter property
 or assign `this.page = page`. Call `await new Orders(page).open()` or
 `const orders = new Orders(page); await orders.open()`. Keep the instance

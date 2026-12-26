@@ -12,6 +12,20 @@ pub(crate) struct Visits {
 }
 
 impl Visits {
+    pub(in crate::codebase::check_facts) fn has_reexports(
+        program: &oxc_ast::ast::Program<'_>,
+    ) -> bool {
+        use oxc_ast::ast::Statement::{
+            ExportAllDeclaration, ExportFromDeclaration, ExportNamedDeclaration,
+        };
+        program.body.iter().any(|s| {
+            matches!(
+                s,
+                ExportAllDeclaration(_) | ExportFromDeclaration(_) | ExportNamedDeclaration(_)
+            )
+        })
+    }
+
     pub(in crate::codebase::check_facts) fn collect(
         plan: Option<&PlaywrightFactPlan>,
         path: &Path,
@@ -60,22 +74,10 @@ impl Visits {
             let mut uncertain = Vec::new();
             for call in &file.calls {
                 let visit = &call.value;
-                let Some(path) = resolver.support_path(&visit.module, spec) else {
+                let Some((target, unique)) = resolve(files, resolver, spec, visit) else {
                     continue;
                 };
-                let Some(target) = files
-                    .get(&path)
-                    .filter(|m| m.parse_error.is_none())
-                    .and_then(|m| m.visits.as_ref())
-                    .and_then(|v| {
-                        v.targets
-                            .iter()
-                            .find(|t| t.export == visit.export && t.method == visit.method)
-                    })
-                else {
-                    continue;
-                };
-                if let Some(url) = target.url.as_ref().filter(|_| visit.certain) {
+                if let Some(url) = target.url.as_ref().filter(|_| unique && visit.certain) {
                     urls.push(TestOccurrence {
                         value: url.clone(),
                         line: call.line,
@@ -101,4 +103,58 @@ impl Visits {
             }
         }
     }
+}
+
+// Explicit exports take precedence. Follow competing stars only to identify
+// a possible navigation for diagnostics. A cycle never supplies evidence.
+fn resolve<'a>(
+    files: &'a FileIdMap<CheckFileFacts>,
+    resolver: &super::super::PlaywrightModuleResolution,
+    spec: &Path,
+    visit: &Visit,
+) -> Option<(&'a Target, bool)> {
+    let path = resolver.support_path(&visit.module, spec)?;
+    let mut pending = vec![(path, visit.export.as_str(), true)];
+    let mut seen = std::collections::HashSet::new();
+    while let Some((path, name, unique)) = pending.pop() {
+        if !seen.insert((path.clone(), name)) {
+            continue;
+        }
+        let Some(file) = files.get(&path).filter(|file| file.parse_error.is_none()) else {
+            continue;
+        };
+        if let Some(target) = file.visits.as_ref().and_then(|v| {
+            v.targets
+                .iter()
+                .find(|t| t.export == name && t.method == visit.method)
+        }) {
+            return Some((target, unique));
+        }
+        let ts = &file.ts;
+        let mut follow = |module: &str, local, certain| {
+            if let Some(next) = resolver.support_path(module, &path) {
+                pending.push((next, local, certain));
+            }
+        };
+        if let Some(binding) = ts.exported_bindings.iter().find(|b| b.exported == name) {
+            if let Some(source) = &binding.specifier {
+                follow(source, &binding.local, unique);
+            } else if let Some(import) = ts
+                .imported_bindings
+                .iter()
+                .find(|i| !i.is_type_only && i.local == binding.local)
+            {
+                follow(&import.specifier, &import.imported, unique);
+            }
+        } else if name != "default" {
+            for source in &ts.star_reexport_specifiers {
+                follow(
+                    source,
+                    name,
+                    unique && ts.star_reexport_specifiers.len() == 1,
+                );
+            }
+        }
+    }
+    None
 }

@@ -47,9 +47,11 @@ fn imported_visits_across_barrels_and_suites() {
     let inventory = query(&["playwright", "tests"]);
     let tests = inventory["tests"].as_array().unwrap();
     let edges = edges["edges"].as_array().unwrap();
-    assert_eq!(tests.len(), 5, "{tests:?}");
-    assert_eq!(edges.len(), 5, "{edges:?}");
-    for name in ["stored", "field", "assigned", "nested"] {
+    assert_eq!(tests.len(), 8, "{tests:?}");
+    assert_eq!(edges.len(), 10, "{edges:?}");
+    for name in [
+        "stored", "field", "assigned", "second", "barrel", "renamed", "nested",
+    ] {
         let route = format!("/{name}");
         let test = tests.iter().find(|t| t["name"] == name).unwrap();
         assert_eq!(test["routes"], serde_json::json!([route]));
@@ -61,7 +63,10 @@ fn imported_visits_across_barrels_and_suites() {
     }
     let combined = tests.iter().find(|t| t["name"] == "combined").unwrap();
     assert_eq!(combined["describePath"], serde_json::json!(["suite"]));
-    assert_eq!(combined["routes"], serde_json::json!(["/assigned"]));
+    assert_eq!(
+        combined["routes"],
+        serde_json::json!(["/assigned", "/renamed", "/second"])
+    );
     assert_eq!(
         query(&["playwright", "related", "app/uncertain/page.tsx"])["tests"],
         serde_json::json!([])

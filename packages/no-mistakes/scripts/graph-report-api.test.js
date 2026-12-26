@@ -579,9 +579,9 @@ test("compiled Playwright reports agree on imported visits", { skip: !compiled }
   const { edges } = await api.playwrightEdges({ root });
   const { tests } = await api.playwrightTests({ root });
   const check = await api.check({ root });
-  assert.equal(routes.length, 5);
-  assert.equal(edges.length, 5);
-  assert.equal(tests.length, 5);
+  assert.equal(routes.length, 8);
+  assert.equal(edges.length, 10);
+  assert.equal(tests.length, 8);
   for (const { route, covered } of routes) {
     const expected = route !== "/uncertain";
     assert.equal(covered, expected, route);

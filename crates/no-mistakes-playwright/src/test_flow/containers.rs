@@ -1,19 +1,20 @@
 use super::{syntax::Syntax, LOCATORS};
 use oxc_ast::{
-    ast::{ArrowFunctionExpression, CallExpression, Expression, ObjectPropertyKind},
+    ast::{
+        ArrowFunctionExpression, CallExpression, Expression, Function, ObjectPropertyKind,
+        SimpleAssignmentTarget,
+    },
     AstKind,
 };
 use oxc_ast_visit::Visit;
-use oxc_semantic::SymbolId;
+use oxc_semantic::{ScopeFlags, SymbolId};
 use std::sync::Arc;
-
 mod calls;
 mod conversions;
 mod execution;
 mod members;
 mod stored;
-pub(super) use calls::is_collection_method;
-pub(super) use stored::only_stored;
+pub(super) use self::{calls::is_collection_method, stored::only_stored};
 mod reads;
 use reads::is_operation;
 pub(in crate::test_flow) use reads::is_state_read;
@@ -111,11 +112,7 @@ struct References<'a, 'b, 'ast> {
 }
 
 impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
-    fn visit_function(
-        &mut self,
-        function: &oxc_ast::ast::Function<'ast>,
-        flags: oxc_semantic::ScopeFlags,
-    ) {
+    fn visit_function(&mut self, function: &Function<'ast>, flags: ScopeFlags) {
         if self.visit_body(function.span.start, function.node_id()) {
             oxc_ast_visit::walk::walk_function(self, function, flags);
         }
@@ -130,6 +127,11 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         self.collect_call(call);
     }
+    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'ast>) {
+        self.check_write(target);
+        oxc_ast_visit::walk::walk_simple_assignment_target(self, target);
+    }
+
     fn visit_property_key(&mut self, key: &oxc_ast::ast::PropertyKey<'ast>) {
         self.coerce_key(key);
         oxc_ast_visit::walk::walk_property_key(self, key);

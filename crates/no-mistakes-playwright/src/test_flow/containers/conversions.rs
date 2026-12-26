@@ -21,6 +21,16 @@ impl<'ast> References<'_, '_, 'ast> {
             }
             return;
         }
+        if let Some(first) = call.arguments.first().and_then(Argument::as_expression) {
+            if callee.is_specific_member_access("Object", "fromEntries") {
+                self.iterate(first);
+                self.entry_keys(first);
+            } else if callee.is_specific_member_access("Object", "assign")
+                && call.arguments.len() > 1
+            {
+                self.setter(first, None);
+            }
+        }
         let kind = if callee.is_specific_member_access("JSON", "stringify") {
             Conversion::Json
         } else if callee.is_specific_id("structuredClone")
@@ -42,6 +52,27 @@ impl<'ast> References<'_, '_, 'ast> {
                 self.converted(&spread.argument, kind);
             } else if let Some(value) = arg.as_expression() {
                 self.converted(value, kind);
+            }
+        }
+    }
+
+    // Converting entries reads each pair but only coerces its key.
+    fn entry_keys(&mut self, input: &Expression<'ast>) {
+        if let Expression::ArrayExpression(entries) = input.get_inner_expression() {
+            for entry in entries
+                .elements
+                .iter()
+                .filter_map(ArrayExpressionElement::as_expression)
+            {
+                if let Expression::ArrayExpression(pair) = entry.get_inner_expression() {
+                    if let Some(key) = pair
+                        .elements
+                        .first()
+                        .and_then(ArrayExpressionElement::as_expression)
+                    {
+                        self.coerce(key);
+                    }
+                }
             }
         }
     }

@@ -199,7 +199,9 @@ carry a page object even when the array contains only strings.
 A route handler can read `route.request().method()` before continuing
 the route because the request came from that route.
 
-Updating a property can run a conversion hook on its previous value.
+Writing a property can run a setter, and updating it can also run a
+conversion hook on its previous value. `Object.fromEntries` consumes
+an iterator and converts each entry key to a property name.
 Likewise, `Promise.all(values)` runs a custom iterator even though it
 does not invoke functions stored in an ordinary array. Predicates such
 as `Object.is` and `Number.isNaN` do not coerce their arguments.

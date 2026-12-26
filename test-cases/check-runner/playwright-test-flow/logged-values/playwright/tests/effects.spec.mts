@@ -157,3 +157,116 @@ test('predicate Number.isSafeInteger', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('entries iterator', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.fromEntries({ *[Symbol.iterator]() { act(sessionPage); yield ['x', 1]; } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('entries key', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.fromEntries([[{ toString: () => act(sessionPage) }, 1]]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('entries stored', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.fromEntries([['x', act]]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('setter direct', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ set started(value: number) { act(sessionPage); } }.started = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('setter computed', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ set started(value: number) { act(sessionPage); } }['started'] = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('setter compound', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ set started(value: number) { act(sessionPage); } }.started += 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('setter update', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ set started(value: number) { act(sessionPage); } }.started++) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('setter logical', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ set started(value: number) { act(sessionPage); } }.started ||= 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('setter destructured', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ([{ set started(value: number) { act(sessionPage); } }.started] = [1]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('setter other', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ set started(value: number) { act(sessionPage); } }.other = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('setter stored', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ({ set started(value: number) { act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('static setter', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: ((class { static set started(value: number) { act(sessionPage); } }).started = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('bound setter', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const box = { set started(value: number) { act(sessionPage); } };
+  const result = { data: (box.started = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assign setter', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.assign({ set started(value: number) { act(sessionPage); } }, { started: 1 }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

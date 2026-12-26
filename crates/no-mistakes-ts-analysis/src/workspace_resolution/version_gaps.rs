@@ -21,7 +21,8 @@ impl IndexedWorkspaceMap {
             if shadowed() {
                 return None;
             }
-            if let Some(paths) = self.versioned_type_load(specifier, importer, visible) {
+            if let Some(paths) = self.versioned_type_load(specifier, importer, visible, conditions)
+            {
                 if !paths.possible.is_empty() {
                     self.record_version_gap(specifier, importer, visible, paths.possible);
                 }
@@ -89,4 +90,32 @@ impl IndexedWorkspaceMap {
         }
         gaps
     }
+}
+
+// Use the caller's projection for every probe. A JavaScript entry can name
+// a declaration even when the emitted implementation is absent.
+fn probe_versioned_target(
+    path: &Path,
+    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    let extension = path.extension().and_then(|ext| ext.to_str());
+    let suffixes: &[&str] = match extension {
+        Some("cjs") => &["cts", "d.cts"],
+        Some("mjs") => &["mts", "d.mts"],
+        Some("js" | "jsx") | None => &["ts", "tsx", "d.ts"],
+        _ => return resolve(path),
+    };
+    for suffix in suffixes {
+        if let Some(file) = resolve(&path.with_extension(suffix)) {
+            return Some(file);
+        }
+    }
+    if extension.is_none() {
+        for name in ["index.ts", "index.tsx", "index.d.ts"] {
+            if let Some(file) = resolve(&path.join(name)) {
+                return Some(file);
+            }
+        }
+    }
+    resolve(path)
 }

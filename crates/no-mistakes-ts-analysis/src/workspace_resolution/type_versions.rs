@@ -40,6 +40,7 @@ impl TypeVersions {
         let entry = manifest
             .get("typings")
             .or_else(|| manifest.get("types"))
+            .or_else(|| manifest.get("main"))
             .and_then(|value| value.as_str())
             .unwrap_or("index.d.ts");
         let entry = entry.strip_prefix("./").unwrap_or(entry).to_owned();
@@ -74,6 +75,7 @@ impl TypeVersions {
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
         let data = self.packages.get(&package.dir)?;
+        let mut resolve = |path: &Path| probe_versioned_target(path, &mut resolve);
         let version = importer
             .ancestors()
             .skip(1)
@@ -141,7 +143,7 @@ fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<String>> {
     let (pattern, replacements) = paths
         .iter()
         .filter(|(pattern, _)| crate::ts_resolver::match_alias(pattern, key).is_some())
-        .max_by_key(|(pattern, _)| pattern.find('*').unwrap_or(usize::MAX))?;
+        .min_by_key(|(pattern, _)| std::cmp::Reverse(pattern.find('*').unwrap_or(usize::MAX)))?;
     let matched = crate::ts_resolver::match_alias(pattern, key)?;
     Some(
         replacements
@@ -167,7 +169,19 @@ impl IndexedWorkspaceMap {
         specifier: &str,
         importer: &Path,
         visible: &dyn VisiblePathLookup,
+        conditions: &[String],
     ) -> Option<VersionTargets> {
+        let redirect;
+        let specifier = if specifier.starts_with('#') {
+            redirect = self.nearest_package(importer)?.import_target(
+                specifier,
+                WorkspaceLoadKind::Type,
+                conditions,
+            )?;
+            &redirect
+        } else {
+            specifier
+        };
         let (name, subpath) = package_name_and_subpath(specifier)?;
         let package = self.package_by_name(&name)?;
         let paths = self

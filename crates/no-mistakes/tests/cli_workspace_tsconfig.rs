@@ -12,6 +12,40 @@ fn cli_command() -> Command {
 }
 
 #[test]
+fn workspace_types_versions_patterns_and_redirects() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("fixtures/workspaces/types-versions-patterns");
+    let report = run_json(
+        cli_command()
+            .args(["resolve-check", "forms.ts", "--root"])
+            .arg(&root)
+            .args(["--format", "json"]),
+    );
+    for (index, file) in [
+        "modules/cove/modern/foo.d.ts",
+        "modules/cove/modern/bar/index.d.ts",
+        "modules/cove/modern/index.d.ts",
+        "modules/spray/first.d.ts",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert_eq!(report["imports"][index]["resolved"], *file);
+    }
+    for file in [
+        "modules/lagoon/index.d.ts",
+        "modules/lagoon/modern/index.d.ts",
+    ] {
+        let plan = vitest_plan_for_change(&root, file);
+        assert_eq!(plan["selected_tests"][0]["test_file"], "reader.test.ts");
+        assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["file"] == "reader.test.ts"
+                && warning["message"].as_str().unwrap().contains("#lagoon")
+        }));
+    }
+}
+
+#[test]
 fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler() {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/workspaces");
     let root = fixtures.join("types-versions-unknown");

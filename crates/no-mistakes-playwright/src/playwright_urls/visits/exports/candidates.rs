@@ -1,6 +1,6 @@
 use super::{Candidate, Source};
 use oxc_ast::ast::{
-    BindingPattern, ClassElement, Declaration, Expression, Function, MethodDefinitionKind, Program,
+    BindingPattern, ClassElement, Declaration, Function, MethodDefinitionKind, Program,
     PropertyKey, Statement,
 };
 #[derive(Default)]

@@ -20,9 +20,9 @@ pub(super) fn candidates<'a>(
     if graph.playwright_setup_projects().next().is_none() {
         return Vec::new();
     }
-    let opaque = graph
-        .playwright_setup_projects()
-        .any(|(_, setup)| !setup.certain || setup.dependencies.contains(&None));
+    let opaque = graph.playwright_setup_projects().any(|(_, setup)| {
+        !setup.certain || setup.name.is_none() || setup.dependencies.contains(&None)
+    });
     // Deleted helpers have no live edge. Reuse the request's importer
     // recovery, keyed by the original changed path for selection reasons.
     let mut recovered = BTreeMap::new();
@@ -34,8 +34,8 @@ pub(super) fn candidates<'a>(
                     recovered
                         .entry(RepoPath::resolve_os_path(root, &reason.changed_file))
                         .or_insert_with(Vec::new)
-                        .extend(targets.iter().filter_map(|target| {
-                            Some((target.config.as_deref(), target.project.as_deref()?, true))
+                        .extend(targets.iter().map(|target| {
+                            (target.config.as_deref(), target.project.as_deref(), true)
                         }));
                 }
             }
@@ -43,13 +43,11 @@ pub(super) fn candidates<'a>(
     }
     let mut storage = BTreeMap::new();
     for (config, state) in graph.storage_state_projects() {
-        if let Some(project) = state.project.as_deref() {
-            storage.entry(&state.file).or_insert_with(Vec::new).push((
-                config.as_deref(),
-                project,
-                false,
-            ));
-        }
+        storage.entry(&state.file).or_insert_with(Vec::new).push((
+            config.as_deref(),
+            state.project.as_deref(),
+            false,
+        ));
     }
     let mut affected = AffectedProjects::default();
     let mut possible = AffectedProjects::default();
@@ -59,9 +57,7 @@ pub(super) fn candidates<'a>(
             .get(file)
             .into_iter()
             .flatten()
-            .filter_map(|target| {
-                Some((target.config.as_deref(), target.project.as_deref()?, false))
-            })
+            .map(|target| (target.config.as_deref(), target.project.as_deref(), false))
             .collect::<Vec<_>>();
         if removed {
             let relative = super::relative_path(root, file);
@@ -69,7 +65,7 @@ pub(super) fn candidates<'a>(
                 graph
                     .playwright_setup_projects()
                     .filter_map(|(owner, setup)| {
-                        let name = setup.name.as_deref()?;
+                        let name = setup.name.as_deref();
                         owner.filter.is_match(&relative).then_some((
                             owner.config.as_deref(),
                             name,
@@ -93,9 +89,11 @@ pub(super) fn candidates<'a>(
                     .as_file()
                     .and_then(|path| discovered.targets_by_path.get(path))
                 {
-                    pending.extend(targets.iter().filter_map(|target| {
-                        Some((target.config.as_deref(), target.project.as_deref()?, true))
-                    }));
+                    pending.extend(
+                        targets.iter().map(|target| {
+                            (target.config.as_deref(), target.project.as_deref(), true)
+                        }),
+                    );
                 }
             }
         }
@@ -104,41 +102,37 @@ pub(super) fn candidates<'a>(
             if !seen.insert((config, name, uncertain)) {
                 continue;
             }
-            // An opaque array or spread could include this prerequisite.
-            for key in [Some(name), None] {
-                let inferred = uncertain || key.is_none();
-                for (owner, setup) in graph.playwright_setup_projects() {
-                    if owner.config.as_deref() != config
-                        || !setup
-                            .dependencies
-                            .iter()
-                            .any(|dependency| dependency.as_deref() == key)
-                    {
-                        continue;
-                    }
-                    let project = setup.name.as_deref();
-                    // One file can belong to both endpoints. Only a sole
-                    // origin would necessarily close a cycle on return.
-                    if project.is_some_and(|target| {
-                        target == name
-                            || (origins.len() == 1 && origins.contains(&(config, target)))
-                    }) {
-                        continue;
-                    }
-                    let owners = if inferred {
-                        &mut possible
-                    } else {
-                        &mut affected
-                    };
-                    owners
-                        .files
-                        .entry((config, project))
-                        .or_default()
-                        .insert(file);
-                    if let Some(project) = project {
-                        pending.push((config, project, inferred));
-                    }
+            for (owner, setup) in graph.playwright_setup_projects() {
+                if owner.config.as_deref() != config || setup.dependencies.is_empty() {
+                    continue;
                 }
+                // A computed name may satisfy any dependency in this config.
+                let literal =
+                    name.is_some() && setup.dependencies.iter().any(|d| d.as_deref() == name);
+                if name.is_some() && !literal && !setup.dependencies.contains(&None) {
+                    continue;
+                }
+                let project = setup.name.as_deref();
+                // One file can belong to both endpoints. Only a sole
+                // named origin would necessarily close a cycle on return.
+                if project.is_some()
+                    && (project == name
+                        || (origins.len() == 1 && origins.contains(&(config, project))))
+                {
+                    continue;
+                }
+                let inferred = uncertain || !literal;
+                let owners = if inferred {
+                    &mut possible
+                } else {
+                    &mut affected
+                };
+                owners
+                    .files
+                    .entry((config, project))
+                    .or_default()
+                    .insert(file);
+                pending.push((config, project, inferred));
             }
         }
     }

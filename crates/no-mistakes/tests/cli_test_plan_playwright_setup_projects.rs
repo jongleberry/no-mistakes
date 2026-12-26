@@ -1,0 +1,260 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use crate::common::{fixture, run, stdout};
+use serde_json::{json, Value};
+
+#[test]
+fn changed_playwright_setup_with_an_unresolved_name_stays_local_to_the_plan() {
+    let root = fixture("osprey-projects");
+    let input = "start/seed.spec.ts";
+    for (mut args, include) in [
+        (
+            vec!["tests", "plan", "playwright", "--changed-file", input],
+            true,
+        ),
+        (vec!["tests", "impact", input], false),
+    ] {
+        args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        let contains = |path: &str| selected.iter().any(|test| test["test_file"] == path);
+        assert_eq!(contains("coast/bay.spec.ts"), include, "{plan}");
+        assert!(!contains("shore/island.spec.ts"), "{plan}");
+    }
+}
+
+#[test]
+fn changed_playwright_setup_reaches_overlapping_owners_on_edit_and_deletion() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("tern-projects"));
+    let root = copy.path();
+    let test = "dune/e2e/nest.setup.ts";
+    let diff = root.join("delete-nest.diff");
+    for (flag, arg) in [("--changed-file", test), ("--diff", diff.to_str().unwrap())] {
+        if flag == "--diff" {
+            std::fs::remove_file(root.join(test)).unwrap();
+        }
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            flag,
+            arg,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(
+            selected.len(),
+            if flag == "--diff" { 1 } else { 2 },
+            "{plan}"
+        );
+        assert!(
+            selected
+                .iter()
+                .any(|test| test["test_file"] == "dune/e2e/gull.spec.ts"),
+            "{plan}"
+        );
+    }
+}
+
+#[test]
+fn changed_playwright_setup_helper_deletion_reaches_opaque_dependents() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("tern-projects"));
+    let root = copy.path();
+    std::fs::remove_file(root.join("beach/e2e/label.ts")).unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--diff",
+        root.join("delete-label.diff").to_str().unwrap(),
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|test| test["test_file"] == "beach/e2e/ibis.spec.ts"),
+        "{plan}"
+    );
+}
+
+#[test]
+fn changed_playwright_storage_and_helper_seeds_are_combined() {
+    let root = fixture("siskin-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "state.json",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 3, "{plan}");
+}
+
+#[test]
+fn changed_playwright_setup_helper_reaches_consumers_with_uncertain_matchers() {
+    let root = fixture("siskin-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "label.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert!(
+        selected
+            .iter()
+            .any(|test| test["test_file"] == "grove/pine.spec.ts"),
+        "{plan}"
+    );
+    assert!(
+        !selected
+            .iter()
+            .any(|test| test["test_file"] == "hill/fir.spec.ts"),
+        "{plan}"
+    );
+}
+
+#[test]
+fn changed_playwright_setup_project_impact_has_only_proven_edges() {
+    let root = fixture("tern-projects");
+    for mut args in [
+        vec!["tests", "impact", "beach/e2e/nest.setup.ts"],
+        vec!["tests", "plan", "--changed-file", "beach/e2e/nest.setup.ts"],
+    ] {
+        args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        let tern = selected
+            .iter()
+            .find(|test| test["test_file"] == "beach/e2e/tern.spec.ts")
+            .unwrap();
+        assert_eq!(
+            tern["reasons"][0]["via"],
+            json!([
+                "playwright-project-dependency",
+                "playwright-project-dependency"
+            ])
+        );
+        assert!(selected
+            .iter()
+            .all(|test| !test["test_file"].as_str().unwrap().contains("ibis")));
+    }
+}
+
+#[test]
+fn changed_playwright_setup_helper_reaches_a_project_with_an_opaque_override() {
+    let root = fixture("tern-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "beach/e2e/label.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 4, "{plan}");
+    assert!(selected
+        .iter()
+        .any(|test| test["test_file"] == "beach/e2e/ibis.spec.ts" && test["confidence"] == "low"));
+}
+
+#[test]
+fn changed_playwright_setup_project_follows_chains_in_its_config_only() {
+    let root = fixture("tern-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "beach/e2e/nest.setup.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let mut selected = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    selected.sort_unstable();
+    assert_eq!(
+        selected,
+        [
+            "beach/e2e/gull.spec.ts",
+            "beach/e2e/ibis.spec.ts",
+            "beach/e2e/nest.setup.ts",
+            "beach/e2e/tern.spec.ts",
+        ]
+    );
+}
+
+#[test]
+fn changed_playwright_setup_project_selects_its_dependents_only() {
+    let root = fixture("lark-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "feather/e2e/seed.spec.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 2, "{plan}");
+    assert!(tests
+        .iter()
+        .any(|test| test["test_file"] == "feather/e2e/seed.spec.ts"));
+    let robin = tests
+        .iter()
+        .find(|test| test["test_file"] == "feather/e2e/robin.spec.ts")
+        .unwrap();
+    assert_eq!(robin["targets"][0]["project"], "robin");
+    assert_eq!(
+        robin["reasons"][0]["via"],
+        json!(["playwright-project-dependency"])
+    );
+}

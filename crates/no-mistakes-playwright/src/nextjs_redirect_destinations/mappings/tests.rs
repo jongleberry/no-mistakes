@@ -172,6 +172,8 @@ fn incoming_rewrites_can_serve_a_redirected_page() {
         mappings.resolve("/open").unwrap().1.as_deref(),
         Some("/fruit/12")
     );
+    assert!(mappings.shadows_page("/blocked"));
+    assert!(!mappings.shadows_page("/restored"));
     assert!(!mappings.shadows_page("/draft"));
     assert_eq!(mappings.resolve("/preview"), None);
     assert!(!mappings.shadows_page("/old/:id"));

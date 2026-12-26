@@ -9,6 +9,8 @@ export default {
   async rewrites() {
     return {
       beforeFiles: [
+        { source: '/gate', destination: '/fruit/43' },
+        { source: '/gate', destination: '/old/43' },
         { source: '/entry', destination: '/old/42' },
         { source: '/old/42', destination: '/fruit/42' },
         { source: '/preview', destination: '/draft', has: [{ type: 'cookie', key: 'draft' }] },

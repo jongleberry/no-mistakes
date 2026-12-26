@@ -20,7 +20,7 @@ impl Mappings {
                         || (rule.phase == Phase::Fallback && rule.capture.is_some()))
                         && intercepted(rule.phase, source)
                 })
-                && !self.redirect_intercepts(index, rule)
+                && !self.earlier_rule_intercepts(index, rule)
                 && !self.later_rewrite_intercepts(index, rule, browser)
         }) {
             return false;
@@ -61,23 +61,22 @@ impl Mappings {
             })
     }
 
-    fn redirect_intercepts(&self, index: usize, rewrite: &Rule) -> bool {
+    fn earlier_rule_intercepts(&self, index: usize, rewrite: &Rule) -> bool {
         let Some(source) = rewrite.source.as_deref() else {
             return false;
         };
-        let earlier = &self.rules[..index];
-        // A prior rewrite can enter this source after the redirect phase.
-        if earlier.iter().any(|rule| {
-            rule.phase != Phase::Redirect
+        // Walk backwards: a rewrite can restore a path consumed by a
+        // redirect or an earlier beforeFiles rule. The last change wins.
+        for rule in self.rules[..index].iter().rev() {
+            if rule.phase != Phase::Redirect
                 && rule.declared_destination.as_deref().is_none_or(|target| {
                     self.local(source)
                         .is_none_or(|local| overlaps(target, local))
                 })
-        }) {
-            return false;
-        }
-        earlier.iter().any(|rule| {
-            rule.phase == Phase::Redirect
+            {
+                return false;
+            }
+            if matches!(rule.phase, Phase::Redirect | Phase::Before)
                 && !rule.conditional
                 && rule.source.as_deref().is_some_and(|pattern| {
                     pattern.eq_ignore_ascii_case(source)
@@ -85,7 +84,11 @@ impl Mappings {
                             && !source.contains(['*', '+', '?'])
                             && covers(pattern, source))
                 })
-        })
+            {
+                return true;
+            }
+        }
+        false
     }
 }
 

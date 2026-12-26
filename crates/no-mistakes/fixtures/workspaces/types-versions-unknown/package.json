@@ -1,1 +1,1 @@
-{ "workspaces": ["modules/*"] }
+{ "workspaces": ["modules/*", "alias"] }

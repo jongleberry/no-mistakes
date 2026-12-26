@@ -45,7 +45,12 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
                 .arg(&root)
                 .args(["--format", "json"]),
         );
-        assert_eq!(query["files"], serde_json::json!([]));
+        let expected = if file == legacy {
+            serde_json::json!([{"path":"runtime.ts","depth":1,"via":["workspace"]}])
+        } else {
+            serde_json::json!([])
+        };
+        assert_eq!(query["files"], expected);
         assert_eq!(query["diagnostics"][0]["kind"], "unknown-types-version");
         assert_eq!(query["diagnostics"][0]["file"], reader);
         assert_eq!(query["diagnostics"].as_array().unwrap().len(), 1);
@@ -59,6 +64,8 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
         assert_eq!(report["partial"], true);
         assert_eq!(report["anyDead"], false);
         assert_eq!(report["results"][0]["uncertain"], true);
+        assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
+        assert_eq!(report["incompleteFiles"][0]["file"], reader);
         assert_eq!(
             report["incompleteFiles"][0]["reason"],
             "unknown-types-version"

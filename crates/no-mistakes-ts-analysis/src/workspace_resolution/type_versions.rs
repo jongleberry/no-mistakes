@@ -90,7 +90,7 @@ impl TypeVersions {
             });
         }
         let mut possible = Vec::new();
-        for (range, universal, paths) in &data.ranges {
+        for (index, (range, universal, paths)) in data.ranges.iter().enumerate() {
             if version.is_some_and(|v| !range.satisfies(v)) {
                 continue;
             }
@@ -105,13 +105,17 @@ impl TypeVersions {
                 None => resolve(&fallback()),
             };
             if version.is_some() || *universal {
-                if possible.is_empty() {
+                // A missing file in an earlier range still makes the outcome
+                // compiler-dependent, even if only the wildcard has a file.
+                if version.is_some() || index == 0 {
                     return Some(VersionTargets {
                         certain: target,
                         possible,
                     });
                 }
                 possible.extend(target);
+                possible.sort();
+                possible.dedup();
                 return Some(VersionTargets {
                     certain: None,
                     possible,

@@ -159,3 +159,32 @@ fn standalone_edges_warn_when_a_capture_needs_a_second_hop() {
         .unwrap()
         .contains("next.config.ts"));
 }
+
+#[test]
+fn unresolved_mount_tails_and_constraints_keep_filesystem_candidates() {
+    for (case, changed, spec) in [
+        (
+            "quince-direct",
+            "app/fruit/[id]/page.tsx",
+            "specs/tail.spec.ts",
+        ),
+        (
+            "quince-shadow",
+            "app/lot/[id]/page.tsx",
+            "specs/lot.spec.ts",
+        ),
+    ] {
+        let plan = super::change_plan(case, changed);
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(
+                    |warning| warning["type"] == "playwright-navigation-unresolved"
+                        && warning["file"] == spec
+                ),
+            "{plan}"
+        );
+    }
+}

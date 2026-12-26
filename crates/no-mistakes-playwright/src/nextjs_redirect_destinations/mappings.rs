@@ -3,10 +3,10 @@ use super::static_values::{Environment, Evaluator, Value};
 use oxc_ast::ast::Program;
 use std::collections::BTreeMap;
 mod capture;
-#[cfg(test)]
-mod capture_tests;
 mod config;
 mod resolve;
+#[cfg(test)]
+mod tests;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Phase {

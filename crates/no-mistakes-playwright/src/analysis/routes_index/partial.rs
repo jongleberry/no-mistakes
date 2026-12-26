@@ -44,25 +44,30 @@ impl RouteIndex {
         let Some(browser) = browser else {
             return true;
         };
-        let mount = matcher::pattern_segments(&self.aliases.mount);
-        let visit = matcher::reference_segments(browser);
-        visit
-            .get(..mount.len())
-            .is_some_and(|prefix| matcher::can_match_segments(prefix, &mount))
+        let mount = self.aliases.mount.as_str();
+        if let Some((prefix, _)) = browser.split_once("${") {
+            return mount.starts_with(prefix) || self.aliases.local(prefix).is_some();
+        }
+        self.aliases.local(browser).is_some()
     }
 
     fn possible_mounted_pages(&self, browser: &str) -> Vec<&RouteTarget> {
-        if self.aliases.local(browser).is_some() || !self.possible_mount(Some(browser)) {
+        // An unknown part can span the boundary between a mount and a page.
+        // Until the boundary is known, no page suffix can be ruled out.
+        let local = self.aliases.local(browser);
+        if local.is_none() && !self.possible_mount(Some(browser)) {
             return Vec::new();
         }
-        let mount = matcher::pattern_segments(&self.aliases.mount);
-        let visit = matcher::reference_segments(browser);
-        let local = &visit[mount.len()..];
+        let reference = local.map(matcher::reference_segments);
         self.root
             .iter()
             .chain(&self.dynamic_first)
             .chain(self.literal_first.values().flatten())
-            .filter(|route| matcher::can_match_segments(local, &route.segments))
+            .filter(|route| {
+                reference
+                    .as_ref()
+                    .is_none_or(|parts| matcher::can_match_segments(parts, &route.segments))
+            })
             .collect()
     }
 }

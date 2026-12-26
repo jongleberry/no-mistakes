@@ -131,3 +131,16 @@ fn a_mounted_root_can_continue_a_literal_or_captured_chain() {
         assert_eq!(mappings.resolve(path).unwrap().1, None, "{path}");
     }
 }
+
+#[test]
+fn a_required_id_cannot_shadow_the_mounted_root() {
+    let source = include_str!("../../../../../test-cases/playwright/larch-controls/required-id.ts");
+    let mappings = no_mistakes_ts_facts::ast::with_program(
+        std::path::Path::new("next.config.ts"),
+        source,
+        |program, _| super::collect(std::path::Path::new("next.config.ts"), Some(program)),
+    )
+    .unwrap();
+    assert!(!mappings.shadows_page("/"));
+    assert!(mappings.shadows_page("/:slug"));
+}

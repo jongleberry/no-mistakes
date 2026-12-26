@@ -38,10 +38,11 @@ fn compute_target(
         sources: &target.sources,
     };
     let mut rows = Vec::new();
-    for imp in &facts.imports {
+    for (imp, source) in facts.imports_with_source() {
         rows.extend(classify_resolution_operations(imp, |operation| {
             classify(
                 operation,
+                source,
                 importer,
                 resolver,
                 workspace,

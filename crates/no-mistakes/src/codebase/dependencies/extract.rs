@@ -48,7 +48,13 @@ pub(crate) fn extract_import_facts_with_forwarders(
     );
     for (mut site, base, field) in std::mem::take(&mut facts.namespaces.created_json) {
         if let Some(specifier) = json_specifier(&base, path, &site.specifier) {
-            site.specifier = specifier;
+            if site.specifier != specifier {
+                facts
+                    .namespaces
+                    .created_json_sources
+                    .push((facts.imports.len(), site.specifier));
+                site.specifier = specifier;
+            }
             if field {
                 facts.instance_field_imports.push(facts.imports.len());
             }

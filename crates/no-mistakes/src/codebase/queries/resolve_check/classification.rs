@@ -49,6 +49,7 @@ impl Importer<'_> {
 /// project analysis both use this, with the same resolver selection.
 pub(super) fn classify(
     imp: &ExtractedImport,
+    source: &str,
     importer: Importer<'_>,
     resolver: &ImportResolver,
     workspace: &IndexedWorkspaceMap,
@@ -56,7 +57,7 @@ pub(super) fn classify(
 ) -> ImportRow {
     if imp.computed {
         return ImportRow {
-            specifier: imp.specifier.clone(),
+            specifier: source.to_owned(),
             kind: kind_str(imp.kind),
             status: Status::Unresolved,
             resolved: None,
@@ -105,7 +106,7 @@ pub(super) fn classify(
         Vec::new()
     };
     ImportRow {
-        specifier: imp.specifier.clone(),
+        specifier: source.to_owned(),
         kind: kind_str(imp.kind),
         status,
         resolved: target_path.map(|path| super::super::shared::rel_str(path, importer.root)),

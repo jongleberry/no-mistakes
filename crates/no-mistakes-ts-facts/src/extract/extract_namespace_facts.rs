@@ -98,6 +98,9 @@ pub struct NamespaceFacts {
     /// JSON operations retain their base and instance-field marker until indexing.
     #[doc(hidden)]
     pub created_json: Vec<(ExtractedImport, RequireBase, bool)>,
+    /// Original spelling by import index, only for JSON loads rebased for resolution.
+    #[doc(hidden)]
+    pub created_json_sources: Vec<(usize, String)>,
     /// Package imports retain the loader's resolution context for reverse queries.
     #[doc(hidden)]
     pub created_require_redirects: Vec<(String, RequireBase)>,

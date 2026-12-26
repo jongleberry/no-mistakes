@@ -104,3 +104,31 @@ fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
         assert_eq!(plan["fallback_triggered"], false);
     }
 }
+
+#[test]
+fn created_loader_reports_source_specifiers_for_different_base() {
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/json-created");
+    let run = |args: &[&str], code| {
+        let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .args(["--format", "json", "--lock-timeout", "0", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code), "{output:?}");
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let report = run(&["resolve-check", "missing.js", "url.js"], 1);
+    let missing = &report["results"][0];
+    assert_eq!(missing["unresolved"], json!(["./absent.json"]));
+    assert_eq!(missing["imports"][1]["specifier"], "./absent.json");
+    let existing = &report["results"][1]["imports"][1];
+    assert_eq!(existing["specifier"], "./package.json");
+    assert_eq!(existing["resolved"], "other/package.json");
+    let usages = run(&["import-usages", "--filter", "url.js"], 0);
+    assert_eq!(
+        usages["files"][0]["imports"][1]["specifier"],
+        "./package.json"
+    );
+}

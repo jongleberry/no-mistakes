@@ -1,0 +1,170 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "import": "forbidden::forbidden",
+          "line": 6,
+          "message": "forbidden call: repository function `src/forbidden.rs#forbidden`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "forbidden::forbidden();",
+          "target": "repository function `src/forbidden.rs#forbidden`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/timer.ts",
+          "import": "setTimeout",
+          "line": 6,
+          "message": "forbidden call (timers, application #2): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout();",
+          "target": "unknown call"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "import": "forbidden::forbidden",
+          "line": 6,
+          "message": "forbidden call (ledger, application #1): repository function `src/forbidden.rs#forbidden`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "forbidden::forbidden();",
+          "target": "repository function `src/forbidden.rs#forbidden`"
+        },
+        {
+          "file": "src/timer.ts",
+          "import": "setTimeout",
+          "line": 2,
+          "message": "forbidden call (timers, application #2): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 10);",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "same-name": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "spelling": {
+    "exitCode": 2,
+    "stderr": "error: configs/spelling.yml:9: forbidden-calls: Rust requires function targets without whenArguments\n"
+  },
+  "suppressed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "syntax": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "recovered.rs",
+          "line": 2,
+          "message": "unknown Rust syntax: syntax error recovery range (ledger)",
+          "rule": "forbidden-calls",
+          "sourceLine": "let pending = ;",
+          "target": "unknown Rust syntax: syntax error recovery range"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "transitive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helpers.rs",
+          "import": "dispatch",
+          "line": 4,
+          "message": "forbidden call: repository function `src/forbidden.rs#forbidden`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "dispatch();",
+          "target": "repository function `src/forbidden.rs#forbidden`"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "forbidden::forbidden",
+          "line": 6,
+          "message": "forbidden call: repository function `src/forbidden.rs#forbidden`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "forbidden::forbidden();",
+          "target": "repository function `src/forbidden.rs#forbidden`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/lib.rs",
+          "import": "value.run",
+          "line": 16,
+          "message": "forbidden call: unknown call (Rust callee binding or receiver type could not be proven); use a concrete receiver or a direct path to a configured workspace declaration",
+          "rule": "forbidden-calls",
+          "sourceLine": "value.run();",
+          "target": "unknown call (Rust callee binding or receiver type could not be proven)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -38,6 +38,9 @@ fn collect_native_call_edges(
         outputs.native_syntax_gaps.extend(rust_out.syntax_gaps);
         outputs.parse_errors.extend(rust_out.parse_errors);
     }
+    if !edge_inputs.plan.native_calls {
+        return;
+    }
     if !config.dotnet_projects.is_empty() {
         let owned = edge_inputs
             .dotnet_facts

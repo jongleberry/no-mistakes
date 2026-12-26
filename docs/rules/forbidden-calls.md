@@ -1,7 +1,13 @@
 # `forbidden-calls`
 
-Prevents configured roots from invoking selected JavaScript or TypeScript
-functions.
+Prevents configured roots from invoking selected JavaScript, TypeScript or Rust functions.
+
+Rust applications follow proven declarations across workspace packages. If
+`use crate::ledger::send as dispatch` imports a protected function, calling
+`dispatch()` reaches it. Calling `preview::send()` reaches a different
+declaration and stays clean. A method on an unknown receiver goes through
+the unanalyzable policy. Transitive checks follow resolved helpers and
+stop at calls whose binding cannot be proven.
 
 ## Why and when
 

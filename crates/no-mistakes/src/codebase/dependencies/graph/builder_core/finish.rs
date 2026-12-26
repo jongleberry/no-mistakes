@@ -37,7 +37,7 @@
             Vec::new()
         };
         let mut native_syntax_gaps = fx_map();
-        if plan.native_calls {
+        if plan.native_calls || plan.rust_calls {
             collect_native_call_edges(
                 &edge_inputs,
                 &edge_sources,

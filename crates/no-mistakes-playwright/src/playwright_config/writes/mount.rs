@@ -1,5 +1,6 @@
 use super::{filter_bindings, BTreeMap, Expression, Program, Writes};
 
+mod initializers;
 mod origins;
 
 pub(crate) enum Selection<'a> {
@@ -54,6 +55,7 @@ pub(super) fn split(selection: Option<Selection<'_>>) -> (Option<&str>, Option<&
 #[derive(Clone, Default)]
 pub struct MountWrites {
     origins: origins::Origins,
+    initializers: initializers::Index,
     opaque: std::collections::BTreeSet<String>,
     symbols: BTreeMap<String, super::SymbolId>,
 }
@@ -77,6 +79,11 @@ impl MountWrites {
                 _ => continue,
             };
             for var in &vars.declarations {
+                if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&var.id, &var.init) {
+                    if let Some(symbol) = id.symbol_id.get() {
+                        self.index_initializer(symbol, init);
+                    }
+                }
                 for id in var.id.get_binding_identifiers() {
                     let Some(symbol) = id.symbol_id.get() else {
                         continue;

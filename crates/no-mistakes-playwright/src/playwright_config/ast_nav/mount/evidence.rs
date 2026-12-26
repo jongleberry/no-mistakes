@@ -63,19 +63,6 @@ impl<'b, 'a> Evidence<'b, 'a> {
         }
     }
 
-    fn write(&mut self, name: &str, start: u32) {
-        let mut pending = vec![name];
-        let mut seen = BTreeSet::new();
-        while let Some(current) = pending.pop() {
-            if seen.insert(current) {
-                self.locals.insert(current.to_owned(), Some(start));
-                if let Some(aliases) = self.aliases.get(current) {
-                    pending.extend(aliases.iter().map(String::as_str));
-                }
-            }
-        }
-    }
-
     pub(super) fn result(&self, value: &Expression<'a>) -> Option<u32> {
         let mut seen = BTreeSet::new();
         let mut pending = vec![value];
@@ -87,7 +74,9 @@ impl<'b, 'a> Evidence<'b, 'a> {
             }
             match value.get_inner_expression() {
                 Expression::ObjectExpression(object) => {
-                    if !matches!(lookup(object, self.bindings, "basePath"), Property::Absent) {
+                    if self.written.changed_initializer(object.span.start, &[])
+                        || !matches!(lookup(object, self.bindings, "basePath"), Property::Absent)
+                    {
                         return Some(object.span.start);
                     }
                 }

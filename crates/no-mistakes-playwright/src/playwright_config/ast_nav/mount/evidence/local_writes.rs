@@ -11,6 +11,19 @@ struct Root {
 pub(super) struct Writes(Vec<(Root, Vec<Option<String>>, u32)>);
 
 impl Evidence<'_, '_> {
+    pub(super) fn write(&mut self, name: &str, start: u32) {
+        let mut pending = vec![name];
+        let mut seen = BTreeSet::new();
+        while let Some(current) = pending.pop() {
+            if seen.insert(current) {
+                self.locals.insert(current.to_owned(), Some(start));
+                if let Some(aliases) = self.aliases.get(current) {
+                    pending.extend(aliases.iter().map(String::as_str));
+                }
+            }
+        }
+    }
+
     // Resolve local aliases on both sides. A computed component can overlap
     // any sibling, but two different literal components cannot.
     fn path(&self, value: &Expression<'_>) -> Option<(Root, Vec<Option<String>>)> {

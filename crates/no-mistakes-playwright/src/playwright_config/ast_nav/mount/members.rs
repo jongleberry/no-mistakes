@@ -25,6 +25,10 @@ pub(super) fn with_keys<'a>(
     let mut seen = BTreeSet::new();
     loop {
         let inner = value.get_inner_expression();
+        if written.changed_initializer(inner.span().start, &keys) {
+            *evidence = Some(inner.span().start);
+            return None;
+        }
         if let Some(start) = super::commonjs::module_load(inner) {
             *evidence = Some(start);
             return None;

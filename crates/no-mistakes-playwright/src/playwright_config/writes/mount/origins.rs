@@ -10,6 +10,10 @@ pub(super) struct Origins {
 }
 
 impl Origins {
+    pub(super) fn has_writes(&self) -> bool {
+        !self.paths.is_empty()
+    }
+
     pub(super) fn record(&mut self, target: &Target) {
         self.paths
             .entry(target.symbol)

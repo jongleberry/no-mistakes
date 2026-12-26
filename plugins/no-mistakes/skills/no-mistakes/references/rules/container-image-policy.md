@@ -64,21 +64,28 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   is not Docker Engine image use, and words after the image are its command.
   Simple `$NAME` and `${NAME}` references are resolved from literal step, job,
   and workflow `env` values and earlier unconditional literal shell assignments
-  in the same script. Assignments inside a nested shell script are scoped to
+  in the same script. A prefix assignment does not affect expansion of that
+  command's own words or persist after it, but the command and a nested shell
+  it runs inherit it. Assignments inside a nested shell script are scoped to
   that nested script, and an assignment outside it invalidates the inherited
   value rather than being used as a literal inside it. An assignment value
   that is a workflow expression keeps the original expression, so an exact
   `allowedExpressions` entry still applies. Literal shell values are also
-  resolved in option positions before the image operand is chosen; an
-  unquoted expansion whose resolved value does not keep exactly one shell
-  word follows `options.unanalyzable`.
+  resolved in option positions before the image operand is chosen, including a
+  separate `--pull` value; an unquoted expansion whose resolved value does not
+  keep exactly one shell word follows `options.unanalyzable`.
   A dynamic override, append assignment, or other possible shell assignment
   invalidates the inherited value, and an unresolved or otherwise dynamic
   reference follows `options.unanalyzable`. A tag written earlier in the same
   job by `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
   `docker/build-push-action` with `load: true` is local and stays quiet unless
-  the command is `docker pull` or uses `--pull=always`; a reference without an
-  explicit tag is the same local image as its `:latest` spelling.
+  the command is `docker pull` or its resolved pull policy is `always`. The
+  exemption applies only when the build and use select the same Docker daemon,
+  whether the default or one chosen with `--context`, `--host`,
+  `DOCKER_CONTEXT`, or `DOCKER_HOST`. The Docker configuration location is
+  part of that identity, and an unknown target receives no exemption.
+  A reference without an explicit tag is the same local image as its `:latest`
+  spelling.
 - The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in
   `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,
   the `docker-container` driver (the default) and the `kubernetes` driver run

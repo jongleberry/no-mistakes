@@ -1,17 +1,27 @@
 //! Literal environment values visible to one run step.
 
+use super::target_env::{insert_value, invalidate};
 use crate::docker_build_secrets::secret_expr::expr_close;
-use crate::shell_commands::{Assignment, RunStep};
+use crate::shell_commands::{Assignment, Command, RunStep};
 use crate::yaml_document::Document;
 use rustc_hash::FxHashMap;
 
 pub(super) fn literal_env(document: &Document, step: &RunStep) -> FxHashMap<String, String> {
+    literal_env_parts(document, step.root, step.job_node, step.step_node)
+}
+
+pub(super) fn literal_env_parts(
+    document: &Document,
+    root: usize,
+    job_node: Option<usize>,
+    step_node: usize,
+) -> FxHashMap<String, String> {
     let mut env = FxHashMap::default();
-    add_env(document, step.root, &mut env);
-    if let Some(job) = step.job_node {
+    add_env(document, root, &mut env);
+    if let Some(job) = job_node {
         add_env(document, job, &mut env);
     }
-    add_env(document, step.step_node, &mut env);
+    add_env(document, step_node, &mut env);
     env
 }
 
@@ -28,9 +38,9 @@ fn add_env(document: &Document, owner: usize, env: &mut FxHashMap<String, String
         };
         if let Some(value) = document.scalar_or_primitive(value) {
             if value.contains("${{") {
-                env.remove(name);
+                invalidate(env, name);
             } else {
-                env.insert(name.to_owned(), value.to_owned());
+                insert_value(env, name, value);
             }
         }
     }
@@ -40,43 +50,69 @@ fn add_env(document: &Document, owner: usize, env: &mut FxHashMap<String, String
 /// assignment known to run replaces the inherited value; any other possible
 /// assignment invalidates it. Assignments from outer scripts invalidate the
 /// inherited value because whether they are exported cannot be read safely.
+/// The prefix assignments of each command that invokes a nested shell are part
+/// of that shell's inherited environment before its own assignments run.
 pub(super) fn apply_shell_assignments(
     base: &FxHashMap<String, String>,
     assignments: &[Assignment],
+    commands: &[Command],
     before: usize,
     scopes: &[Option<usize>],
     original: &str,
 ) -> FxHashMap<String, String> {
     let mut env = base.clone();
     for (index, scope) in scopes.iter().enumerate() {
+        if let Some(command) = scope.and_then(|index| commands.get(index)) {
+            for assignment in &command.environment {
+                apply_assignment(&mut env, assignment, original);
+            }
+        }
         let current = index + 1 == scopes.len();
         for assignment in assignments
             .iter()
             .filter(|assignment| assignment.parent == *scope && assignment.offset < before)
         {
             if !current {
-                env.remove(&assignment.name);
+                invalidate(&mut env, &assignment.name);
                 continue;
             }
-            let original_value = original.get(assignment.value_span.clone());
-            if assignment.resolvable {
-                match original_value {
-                    Some(value) if value.contains("${{") => {
-                        env.insert(assignment.name.clone(), value.to_owned());
-                    }
-                    Some(_) => {
-                        env.insert(assignment.name.clone(), assignment.value.clone());
-                    }
-                    None => {
-                        env.remove(&assignment.name);
-                    }
-                }
-            } else {
-                env.remove(&assignment.name);
-            }
+            apply_assignment(&mut env, assignment, original);
         }
     }
     env
+}
+
+/// The process environment of one command. Prefix assignments do not affect
+/// expansion of that command's own words, but the command itself inherits them.
+pub(super) fn command_environment(
+    base: &FxHashMap<String, String>,
+    command: &Command,
+    original: &str,
+) -> FxHashMap<String, String> {
+    let mut env = base.clone();
+    for assignment in &command.environment {
+        apply_assignment(&mut env, assignment, original);
+    }
+    env
+}
+
+fn apply_assignment(env: &mut FxHashMap<String, String>, assignment: &Assignment, original: &str) {
+    let original_value = original.get(assignment.value_span.clone());
+    if assignment.resolvable {
+        match original_value {
+            Some(value) if value.contains("${{") => {
+                insert_value(env, &assignment.name, value);
+            }
+            Some(_) => {
+                insert_value(env, &assignment.name, &assignment.value);
+            }
+            None => {
+                invalidate(env, &assignment.name);
+            }
+        }
+    } else {
+        invalidate(env, &assignment.name);
+    }
 }
 
 /// Replace simple `$NAME` and `${NAME}` shell variables. Every other dynamic

@@ -2,7 +2,7 @@
 
 use super::super::super::options::CompiledOptions;
 use super::super::super::policy::{evaluate_image, finding};
-use super::{docker, env, local_image_key};
+use super::{docker, env};
 use crate::script_expressions::StepRun;
 use crate::shell_commands::{parse_script, Command, RunStep};
 use crate::yaml_document::Document;
@@ -66,11 +66,13 @@ pub(super) fn scan_step(
         let effective = env::apply_shell_assignments(
             &env,
             &script.assignments,
+            &script.commands,
             before,
             &scope_chain(&script.commands, command.parent),
             &step.text,
         );
-        for fact in docker::facts(command, &step.text, &effective) {
+        let process_env = env::command_environment(&effective, command, &step.text);
+        for fact in docker::facts(command, &step.text, &effective, &process_env) {
             complete &= apply_fact(context, fact, step, &effective, diagnostics, built);
         }
     }
@@ -97,11 +99,13 @@ fn apply_fact(
     built: &mut FxHashSet<String>,
 ) -> bool {
     match fact {
-        docker::Fact::Built(tags) => {
+        docker::Fact::Built { tags, target } => {
             for tag in tags {
                 if let Ok(resolved) = env::resolve_shell(&tag.text, env) {
                     if !resolved.contains("${{") {
-                        built.insert(local_image_key(&resolved));
+                        if let Some(key) = docker::built_image_key(&target, &resolved) {
+                            built.insert(key);
+                        }
                     }
                 }
             }
@@ -132,11 +136,12 @@ fn apply_fact(
                 &written,
             );
             let context_name = format!("`run` step {}", image.kind);
+            let target = &image.target;
+            let is_built = |reference: &str| {
+                docker::built_image_key(target, reference).is_some_and(|key| built.contains(&key))
+            };
             let local = !image.pull_always
-                && (built.contains(&local_image_key(&written))
-                    || resolved
-                        .as_ref()
-                        .is_ok_and(|image| built.contains(&local_image_key(image))));
+                && (is_built(&written) || resolved.as_ref().is_ok_and(|image| is_built(image)));
             if local {
                 return true;
             }

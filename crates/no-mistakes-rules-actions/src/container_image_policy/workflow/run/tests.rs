@@ -1,3 +1,5 @@
+mod targets;
+
 use super::{scan_document_runs, ScanInput};
 use crate::container_image_policy::tests::compiled;
 use crate::yaml_document::Document;
@@ -386,6 +388,74 @@ fn outer_assignments_invalidate_inherited_env_inside_nested_shells() {
         Some("unanalyzable")
     );
     assert!(diagnostics.findings[0].message.contains("$IMAGE"));
+}
+
+#[test]
+fn command_prefix_assignments_apply_to_nested_shells_without_persisting() {
+    let source = concat!(
+        "env:\n  IMAGE: redis:7\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          true && IMAGE=ghcr.io/acme/nested:1 sh -c 'docker run \"$IMAGE\"'\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+}
+
+#[test]
+fn separate_pull_policy_values_are_resolved_before_local_exemptions() {
+    let source = concat!(
+        "env:\n  PULL: always\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:7 .\n",
+        "          docker run --pull \"$PULL\" redis:7\n",
+        "      - run: |\n",
+        "          docker build -t redis:7 .\n",
+        "          docker run --pull \"$MISSING_PULL\" redis:7\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:7")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}
+
+#[test]
+fn local_image_exemptions_do_not_cross_docker_contexts() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker --context builder build -t redis:7 .\n",
+        "          docker --context runner run redis:7\n",
+        "          docker --context builder run redis:7\n",
+        "          docker build -t redis:8 .\n",
+        "          DOCKER_CONTEXT=builder docker build -t redis:9 .\n",
+        "          DOCKER_CONTEXT=runner docker run redis:9\n",
+        "          DOCKER_CONTEXT=builder docker run redis:9\n",
+        "      - env:\n          DOCKER_CONTEXT: runner\n",
+        "        run: |\n",
+        "          docker run redis:8\n",
+        "          docker build -t redis:8 .\n",
+        "          docker run redis:8\n",
+        "      - env:\n          DOCKER_CONTEXT: ${{ matrix.context }}\n",
+        "        run: |\n",
+        "          docker build -t redis:10 .\n",
+        "          docker run redis:10\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 4, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+    assert_eq!(diagnostics.findings[1].target.as_deref(), Some("redis:9"));
+    assert_eq!(diagnostics.findings[2].target.as_deref(), Some("redis:8"));
+    assert_eq!(diagnostics.findings[3].target.as_deref(), Some("redis:10"));
 }
 
 #[test]

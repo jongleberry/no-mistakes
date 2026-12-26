@@ -1,6 +1,6 @@
 //! Tags that a shell command builds in the job's local Docker store.
 
-use super::{inline_value, reference, Fact, Reference};
+use super::{inline_value, reference, DockerTarget, Fact, Reference};
 use crate::shell_commands::Word;
 
 pub(super) fn build_fact(
@@ -8,6 +8,7 @@ pub(super) fn build_fact(
     mut index: usize,
     script: &str,
     default_load: bool,
+    target: DockerTarget,
 ) -> Vec<Fact> {
     let mut load = default_load;
     let mut tags = Vec::new();
@@ -31,7 +32,7 @@ pub(super) fn build_fact(
         index += width;
     }
     (load && !tags.is_empty())
-        .then_some(Fact::Built(tags))
+        .then_some(Fact::Built { tags, target })
         .into_iter()
         .collect()
 }
@@ -157,10 +158,18 @@ fn build_value(name: &str) -> bool {
     )
 }
 
-pub(super) fn tag_fact(words: &[Word], start: usize, script: &str) -> Vec<Fact> {
+pub(super) fn tag_fact(
+    words: &[Word],
+    start: usize,
+    script: &str,
+    target: DockerTarget,
+) -> Vec<Fact> {
     let index = start + usize::from(words.get(start).map(Word::text) == Some("--help"));
     let Some(word) = words.get(index + 1) else {
         return Vec::new();
     };
-    vec![Fact::Built(vec![reference(script, word)])]
+    vec![Fact::Built {
+        tags: vec![reference(script, word)],
+        target,
+    }]
 }

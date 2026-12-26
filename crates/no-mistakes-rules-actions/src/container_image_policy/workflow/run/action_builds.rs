@@ -6,6 +6,8 @@ use crate::yaml_document::Document;
 pub(super) struct ActionBuild {
     pub(super) root: usize,
     pub(super) job: String,
+    pub(super) job_node: Option<usize>,
+    pub(super) step_node: usize,
     pub(super) step: usize,
     pub(super) tags: Vec<String>,
 }
@@ -14,14 +16,21 @@ pub(super) fn collect(document: &Document, start_root: usize) -> Vec<ActionBuild
     let mut builds = Vec::new();
     for &root in document.roots().iter().skip(start_root) {
         if let Some(runs) = document.field(root, "runs") {
-            scan_steps(document, runs, root, String::new(), &mut builds);
+            scan_steps(document, runs, root, String::new(), None, &mut builds);
         }
         let jobs = document
             .field(root, "jobs")
             .and_then(|id| document.mapping(id))
             .unwrap_or_default();
         for &[key, job] in jobs.as_chunks::<2>().0 {
-            scan_steps(document, job, root, key_name(document, key), &mut builds);
+            scan_steps(
+                document,
+                job,
+                root,
+                key_name(document, key),
+                Some(job),
+                &mut builds,
+            );
         }
     }
     builds
@@ -32,6 +41,7 @@ fn scan_steps(
     owner: usize,
     root: usize,
     job: String,
+    job_node: Option<usize>,
     builds: &mut Vec<ActionBuild>,
 ) {
     let steps = document
@@ -50,6 +60,8 @@ fn scan_steps(
         builds.push(ActionBuild {
             root,
             job: job.clone(),
+            job_node,
+            step_node: step,
             step: index,
             tags,
         });

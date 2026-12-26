@@ -55,6 +55,10 @@ impl Word {
 pub struct Command {
     /// The command name and its arguments, without assignments or redirects.
     pub words: Vec<Word>,
+    /// The words are an array literal, not a command the shell executes here.
+    pub array_literal: bool,
+    /// Prefix assignments whose environment this command passes to its children.
+    pub environment: Vec<assignments::Assignment>,
     /// Byte range in the script; `None` for a command read from quoted text
     /// or a here-document.
     pub range: Option<Range<usize>>,
@@ -141,12 +145,17 @@ fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
                     script.assignments.push(assignment);
                 }
             }
-            "command" => {
-                let words = command_words(node)
+            "command" | "array" => {
+                let nodes: Vec<_> = if node.kind() == "command" {
+                    command_words(node)
+                } else {
+                    node.named_children(&mut node.walk()).collect()
+                };
+                let words = nodes
                     .into_iter()
                     .map(|child| word::decode(source, child))
                     .collect();
-                push(node, words, place, script);
+                push(source, node, words, place, script);
             }
             "heredoc_redirect" | "herestring_redirect" => {
                 stdin::read_redirect(source, node, place, script);
@@ -160,9 +169,16 @@ fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
     }
 }
 
-fn push(node: Node<'_>, words: Vec<Word>, place: Place, script: &mut Script) {
+fn push(source: &Text, node: Node<'_>, words: Vec<Word>, place: Place, script: &mut Script) {
+    let environment = node
+        .named_children(&mut node.walk())
+        .filter(|child| child.kind() == "variable_assignment")
+        .filter_map(|child| assignments::read_prefix(source, child, place.parent))
+        .collect();
     let command = Command {
         words,
+        array_literal: node.kind() == "array",
+        environment,
         range: (place.depth == 0).then(|| node.byte_range()),
         parent: place.parent,
     };

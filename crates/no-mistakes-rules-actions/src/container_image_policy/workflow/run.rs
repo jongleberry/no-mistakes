@@ -4,6 +4,7 @@ mod action_builds;
 mod docker;
 mod env;
 mod judge;
+mod target_env;
 
 use super::super::options::CompiledOptions;
 use super::super::policy::canonicalize_image;
@@ -88,7 +89,19 @@ pub(super) fn scan_document_runs(
         for event in events {
             match event {
                 Event::Build(action_build) => {
-                    built.extend(action_build.tags.iter().map(|tag| local_image_key(tag)));
+                    let target_env = env::literal_env_parts(
+                        document,
+                        action_build.root,
+                        action_build.job_node,
+                        action_build.step_node,
+                    );
+                    let target = docker::target_from_environment(&target_env);
+                    built.extend(
+                        action_build
+                            .tags
+                            .iter()
+                            .filter_map(|tag| docker::built_image_key(&target, tag)),
+                    );
                 }
                 Event::Run(step) => {
                     complete &= judge::scan_step(&judge_context, &step, diagnostics, &mut built);

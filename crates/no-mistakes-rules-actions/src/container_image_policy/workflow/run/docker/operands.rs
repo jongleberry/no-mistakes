@@ -1,7 +1,7 @@
 //! Image operands of `docker run`, `docker create`, and `docker pull`.
 
 use super::super::env::resolve_shell;
-use super::{inline_value, option_width, reference, unknown, Fact, ImageUse};
+use super::{inline_value, option_width, reference, unknown, DockerTarget, Fact, ImageUse};
 use crate::docker_host_ports::flags::{long_arg, short_kind};
 use crate::shell_commands::Word;
 use rustc_hash::FxHashMap;
@@ -12,6 +12,7 @@ pub(super) fn run_fact(
     start: usize,
     script: &str,
     env: &FxHashMap<String, String>,
+    target: DockerTarget,
 ) -> Vec<Fact> {
     let (index, pull_always) = match scan_run_options(words, start, env) {
         Ok(parsed) => parsed,
@@ -24,6 +25,7 @@ pub(super) fn run_fact(
         kind: "docker run/create",
         reference: reference(script, word),
         pull_always,
+        target,
     })]
 }
 
@@ -52,8 +54,16 @@ fn scan_run_options(
                 return Err(index);
             };
             if name == "pull" {
-                let value = inline.or_else(|| words.get(index + 1).map(Word::text));
-                pull_always = value == Some("always");
+                let value = if let Some(value) = inline {
+                    value.to_owned()
+                } else {
+                    let value_word = words.get(index + 1).ok_or(index)?;
+                    scan_word(value_word, env)
+                        .map_err(|_| index + 1)?
+                        .ok_or(index + 1)?
+                        .into_owned()
+                };
+                pull_always = value == "always";
             }
             let width = option_width(takes_value, inline.is_some()).ok_or(index)?;
             if width == 2 && words.get(index + 1).is_none() {
@@ -111,6 +121,7 @@ pub(super) fn pull_fact(
     start: usize,
     script: &str,
     env: &FxHashMap<String, String>,
+    target: DockerTarget,
 ) -> Vec<Fact> {
     let index = match scan_pull_options(words, start, env) {
         Ok(index) => index,
@@ -123,6 +134,7 @@ pub(super) fn pull_fact(
         kind: "docker pull",
         reference: reference(script, word),
         pull_always: true,
+        target,
     })]
 }
 

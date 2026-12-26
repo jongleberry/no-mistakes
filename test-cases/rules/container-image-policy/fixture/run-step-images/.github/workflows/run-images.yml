@@ -9,6 +9,7 @@ env:
   MULTI_FLAGS: --name cache
   EMPTY_FLAGS: ""
   GLOB_FLAGS: --r*
+  PULL_POLICY: always
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -51,6 +52,8 @@ jobs:
         run: |
           sh -c 'IMAGE=ghcr.io/acme/nested-allowed:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef; docker run "$IMAGE"'
           sh -c 'IMAGE=registry.example.test/nested-blocked:1; docker run "$IMAGE"'
+          PREFIXED_IMAGE=ghcr.io/acme/prefix-allowed:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$PREFIXED_IMAGE"'
+          PREFIXED_IMAGE=registry.example.test/prefix-blocked:1 sh -c 'docker run "$PREFIXED_IMAGE"'
       - name: Array declarations
         run: |
           args=(docker pull registry.example.test/array-only:1)
@@ -74,6 +77,11 @@ jobs:
           docker build -t registry.example.test/built:1 .
           docker run registry.example.test/built:1
           docker run --pull=always registry.example.test/built:1
+          docker build -t registry.example.test/pull-policy:1 .
+          docker run --pull "$PULL_POLICY" registry.example.test/pull-policy:1
+          docker --context builder build -t registry.example.test/context-built:1 .
+          docker --context runner run registry.example.test/context-built:1
+          docker --context builder run registry.example.test/context-built:1
           docker buildx build --load -t registry.example.test/loaded:1 .
           docker create registry.example.test/loaded:1
           docker buildx build --tag registry.example.test/long-loaded:1 --load .

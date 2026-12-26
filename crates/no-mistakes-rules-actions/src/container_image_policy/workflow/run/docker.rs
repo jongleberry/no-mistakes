@@ -5,7 +5,52 @@ use crate::shell_commands::{Command, Word};
 use rustc_hash::FxHashMap;
 
 mod build;
+mod globals;
 mod operands;
+
+pub(super) fn target_from_environment(env: &FxHashMap<String, String>) -> DockerTarget {
+    globals::target_from_environment(env)
+}
+
+#[derive(Clone)]
+pub(super) enum DockerTarget {
+    Default,
+    Named(String),
+    Unknown,
+}
+
+impl DockerTarget {
+    fn select(self, option: &str, value: Option<&str>) -> Self {
+        let Some(value) = value else {
+            return Self::Unknown;
+        };
+        let kind = match option {
+            "--context" => "context",
+            "--config" => "config",
+            _ => "host",
+        };
+        let prefix = match self {
+            Self::Default => String::new(),
+            Self::Named(existing) => format!("{existing}\u{1f}"),
+            Self::Unknown => return Self::Unknown,
+        };
+        Self::Named(format!("{prefix}{kind}={value}"))
+    }
+
+    fn key(&self) -> Option<String> {
+        match self {
+            Self::Default => Some(String::new()),
+            Self::Named(target) => Some(target.clone()),
+            Self::Unknown => None,
+        }
+    }
+}
+
+pub(super) fn built_image_key(target: &DockerTarget, image: &str) -> Option<String> {
+    target
+        .key()
+        .map(|target| format!("{target}\u{0}{}", super::local_image_key(image)))
+}
 
 pub(super) struct Reference {
     pub(super) text: String,
@@ -16,16 +61,28 @@ pub(super) struct ImageUse {
     pub(super) kind: &'static str,
     pub(super) reference: Reference,
     pub(super) pull_always: bool,
+    pub(super) target: DockerTarget,
 }
 
 pub(super) enum Fact {
     Use(ImageUse),
-    Built(Vec<Reference>),
-    Unknown { option: String, offset: usize },
+    Built {
+        tags: Vec<Reference>,
+        target: DockerTarget,
+    },
+    Unknown {
+        option: String,
+        offset: usize,
+    },
 }
 
-pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, String>) -> Vec<Fact> {
-    if command.prints_arguments() {
+pub(super) fn facts(
+    command: &Command,
+    script: &str,
+    env: &FxHashMap<String, String>,
+    process_env: &FxHashMap<String, String>,
+) -> Vec<Fact> {
+    if command.prints_arguments() || command.array_literal {
         return Vec::new();
     }
     let words = &command.words;
@@ -59,10 +116,12 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
         return Vec::new();
     }
     index += 1;
-    let mut index = match skip_globals(words, index) {
-        Ok(index) => index,
+    let globals = match globals::scan(words, index, env, process_env) {
+        Ok(globals) => globals,
         Err(index) => return vec![unknown(words, index)],
     };
+    let mut index = globals.index;
+    let target = globals.target;
     if matches!(
         words.get(index).map(Word::text),
         Some("container" | "image")
@@ -73,50 +132,15 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
         return vec![unknown(words, index)];
     }
     match words.get(index).map(Word::text) {
-        Some("run" | "create") => operands::run_fact(words, index + 1, script, env),
-        Some("pull") => operands::pull_fact(words, index + 1, script, env),
-        Some("build") => build::build_fact(words, index + 1, script, true),
-        Some("tag") => build::tag_fact(words, index + 1, script),
+        Some("run" | "create") => operands::run_fact(words, index + 1, script, env, target),
+        Some("pull") => operands::pull_fact(words, index + 1, script, env, target),
+        Some("build") => build::build_fact(words, index + 1, script, true, target),
+        Some("tag") => build::tag_fact(words, index + 1, script, target),
         Some("buildx") if words.get(index + 1).map(Word::text) == Some("build") => {
-            build::build_fact(words, index + 2, script, false)
+            build::build_fact(words, index + 2, script, false, target)
         }
         _ => Vec::new(),
     }
-}
-
-fn skip_globals(words: &[Word], mut index: usize) -> Result<usize, usize> {
-    while let Some(word) = words.get(index) {
-        let text = word.text();
-        if !text.starts_with('-') || text == "-" {
-            break;
-        }
-        if !word.literal {
-            return Err(index);
-        }
-        let (body, inline) = inline_value(text);
-        let value = matches!(
-            body,
-            "-H" | "--host"
-                | "--config"
-                | "--context"
-                | "--log-level"
-                | "--tlscacert"
-                | "--tlscert"
-                | "--tlskey"
-        );
-        let boolean = matches!(
-            body,
-            "-D" | "--debug" | "--help" | "-v" | "--version" | "--tls" | "--tlsverify"
-        );
-        if boolean {
-            index += 1;
-        } else if value {
-            index += if inline.is_some() { 1 } else { 2 };
-        } else {
-            return Err(index);
-        }
-    }
-    Ok(index.min(words.len()))
 }
 
 fn reference(script: &str, word: &Word) -> Reference {

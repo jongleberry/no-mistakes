@@ -18,9 +18,30 @@ pub struct Assignment {
 /// One assignment that can persist. Prefix assignments do not persist, and
 /// the shell expands the command's words before applying them.
 pub(super) fn read(source: &Text, node: Node<'_>, parent: Option<usize>) -> Option<Assignment> {
-    if node.parent().is_some_and(|parent| {
-        parent.kind() == "command" && !persistent_assignment_builtin(source, parent)
-    }) {
+    read_mode(source, node, parent, false)
+}
+
+/// One assignment prefixed to a command. It does not affect that command's own
+/// words, but the command and its children inherit it.
+pub(super) fn read_prefix(
+    source: &Text,
+    node: Node<'_>,
+    parent: Option<usize>,
+) -> Option<Assignment> {
+    read_mode(source, node, parent, true)
+}
+
+fn read_mode(
+    source: &Text,
+    node: Node<'_>,
+    parent: Option<usize>,
+    prefix: bool,
+) -> Option<Assignment> {
+    if !prefix
+        && node.parent().is_some_and(|parent| {
+            parent.kind() == "command" && !persistent_assignment_builtin(source, parent)
+        })
+    {
         return None;
     }
     let name_node = node.child_by_field_name("name")?;
@@ -33,8 +54,10 @@ pub(super) fn read(source: &Text, node: Node<'_>, parent: Option<usize>) -> Opti
     let mut value = word::decode(source, value_node);
     value.literal &= value_node.kind() != "array" && !raw_name.contains('[');
     let operator = &source.text[name_node.end_byte()..value_node.start_byte()];
-    let resolvable =
-        value.literal && unconditional(node) && raw_name == name && !operator.contains("+=");
+    let resolvable = value.literal
+        && (prefix || unconditional(node))
+        && raw_name == name
+        && !operator.contains("+=");
     let value_span = if value.text().is_empty() {
         let at = source.offset(value_node.start_byte());
         at..at

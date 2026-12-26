@@ -174,6 +174,16 @@ pub(super) fn forwards_handle_call(call: &CallExpression<'_>, semantic: &Semanti
     )
 }
 
+pub(super) fn is_sync_builtin_global_expr(expr: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
+    matches!(
+        expr.get_inner_expression(),
+        Expression::Identifier(id)
+            if (SYNC_PRIMITIVE_GLOBALS.contains(&id.name.as_str())
+                || SYNC_FORWARDING_GLOBALS.contains(&id.name.as_str()))
+                && is_unshadowed_global(id, semantic)
+    )
+}
+
 pub(super) fn is_sync_builtin_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
     forwards_handle_call(call, semantic)
         || matches_unshadowed_call(

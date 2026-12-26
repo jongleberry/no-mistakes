@@ -67,9 +67,10 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::PendingAssertion if name == "not" => {
                 (NavValue::PendingAssertion, NavCount::Exact(0))
             }
-            NavValue::PendingAssertion if matches!(name, "resolves" | "rejects") => {
-                (NavValue::PendingCallback, NavCount::Exact(0))
+            NavValue::PendingAssertion if matches!(name, "toThrow" | "toThrowError") => {
+                return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
             }
+            NavValue::PendingAssertion => (NavValue::PendingCallback, NavCount::Exact(0)),
             _ => (NavValue::Other, NavCount::Exact(0)),
         })
     }

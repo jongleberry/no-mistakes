@@ -63,9 +63,10 @@ impl<'a> Frame<'a> {
             Runtime::OpaqueAssertion if name == "not" => Runtime::OpaqueAssertion,
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
             Runtime::PendingAssertion if name == "not" => Runtime::PendingAssertion,
-            Runtime::PendingAssertion if matches!(name, "resolves" | "rejects") => {
-                Runtime::PendingCallback
+            Runtime::PendingAssertion if matches!(name, "toThrow" | "toThrowError") => {
+                return Err(super::super::handles::INLINE_CALLBACK);
             }
+            Runtime::PendingAssertion => Runtime::PendingCallback,
             _ => Runtime::Other,
         })
     }

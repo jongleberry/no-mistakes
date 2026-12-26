@@ -175,6 +175,7 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         let is_console = builtins::is_console_call(call, self.semantic);
         let unawaited_async = self.await_depth > 0 || (self.is_async && !is_console);
+        let receiver_callback_pending = self.track_receiver_callback_args(call);
         let tracked_non_builtin_arg = self.args_track_handle(&call.arguments)
             && !builtins::is_sync_builtin_call(call, self.semantic);
         if self.callee_may_navigate(call, unawaited_async)
@@ -183,7 +184,10 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
             self.found_unawaited = true;
             self.kind = CallbackKind::PendingOp;
         } else if !is_console {
-            if self.callee_is_playwright_op(call) || tracked_non_builtin_arg {
+            if self.callee_is_playwright_op(call)
+                || tracked_non_builtin_arg
+                || receiver_callback_pending
+            {
                 self.kind = CallbackKind::PendingOp;
             } else if self.callee_may_navigate(call, true) {
                 self.kind = self.kind.max(CallbackKind::Awaited);

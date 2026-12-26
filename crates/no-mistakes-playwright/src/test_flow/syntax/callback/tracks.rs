@@ -9,6 +9,23 @@ enum TrackMode {
     Constructed,
 }
 
+const CALLBACK_COLLECTION_METHODS: &[&str] = &[
+    "map",
+    "flatMap",
+    "forEach",
+    "filter",
+    "find",
+    "findIndex",
+    "findLast",
+    "findLastIndex",
+    "some",
+    "every",
+    "reduce",
+    "reduceRight",
+    "sort",
+    "toSorted",
+];
+
 impl CallbackParamFinder<'_, '_> {
     pub(super) fn track_symbols(
         &mut self,
@@ -19,6 +36,42 @@ impl CallbackParamFinder<'_, '_> {
             self.constructed.extend(symbols.iter().copied());
         }
         self.tracked.extend(symbols);
+    }
+
+    pub(super) fn track_receiver_callback_args(&mut self, call: &CallExpression<'_>) -> bool {
+        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+            return false;
+        };
+        if !self.expr_tracks_handle(&member.object) {
+            return false;
+        }
+        let mut pending = false;
+        for arg in &call.arguments {
+            let Some(expr) = arg.as_expression() else {
+                continue;
+            };
+            let (is_async, params) = match expr.get_inner_expression() {
+                Expression::ArrowFunctionExpression(arrow) => (arrow.r#async, &arrow.params),
+                Expression::FunctionExpression(func) => (func.r#async, &func.params),
+                _ => continue,
+            };
+            let symbols = super::super::patterns::collect_param_symbols(params, self.semantic);
+            self.track_symbols(&member.object, symbols);
+            pending |= is_async;
+        }
+        if CALLBACK_COLLECTION_METHODS.contains(&member.property.name.as_str()) {
+            if let Some(first) = call.arguments.first().and_then(Argument::as_expression) {
+                let inline_fn = matches!(
+                    first.get_inner_expression(),
+                    Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+                );
+                if !inline_fn && !super::builtins::is_sync_builtin_global_expr(first, self.semantic)
+                {
+                    pending = true;
+                }
+            }
+        }
+        pending
     }
 
     pub(super) fn args_track_handle(&self, args: &[Argument<'_>]) -> bool {

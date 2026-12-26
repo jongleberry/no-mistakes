@@ -140,3 +140,69 @@ test('awaited safe matcher on PendingAssertion stays clean', async ({ page }) =>
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+declare function visitRestricted(p: Page): Promise<void>;
+declare function seed(data: unknown): Promise<void>;
+declare const rows: Array<{ tags: string[] }>;
+
+test('extracted toPass matcher from PendingAssertion awaited stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const retry = expect(() => act(sessionPage)).toPass;
+  await retry();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('extracted toThrow matcher from PendingAssertion unawaited stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const check = expect(() => act(sessionPage)).toThrow;
+  check();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('inline arrow map on tracked handle array navigating deferred stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Promise.all([p].map((item) => item.goto('/restricted')));
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('non-inline callback passed to map on tracked handle array deferred stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Promise.all([p].map(visitRestricted));
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('function expression mapping constructed CookieBanner array calling accept stays incomplete', async ({ page }) => {
+  const open = (p: Page) => [new CookieBanner(p)].map(function (b) { return b.accept(); });
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('awaited negated safe matcher on PendingAssertion stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  await expect(normalizeLabel).not.toBeUndefined();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested sync map formatter, map(String), and zero-arg sort before awaited seed stay clean', async ({ page }) => {
+  await seed(rows.map((r) => r.tags.map((t) => t.trim())));
+  await seed(rows.map((r) => r.tags.map(String)));
+  await seed(rows.map((r) => r.tags.sort()));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

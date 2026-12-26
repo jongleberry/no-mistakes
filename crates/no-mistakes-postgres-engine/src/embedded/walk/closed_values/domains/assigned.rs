@@ -9,6 +9,7 @@ mod assignment_shares;
 mod escapes;
 mod pattern_shares;
 mod shares;
+mod target_defaults;
 mod targets;
 mod visit;
 

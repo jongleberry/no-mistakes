@@ -189,13 +189,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             }
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
-        Expression::ArrayExpression(array) if nested => {
-            let mut items = Vec::with_capacity(array.elements.len());
-            for element in &array.elements {
-                items.push(held(visitor, element.as_expression()?)?);
-            }
-            SiteArg::Array(items)
-        }
+        Expression::ArrayExpression(array) if nested => literal::array_literal(visitor, array)?,
         _ => return None,
     })
 }

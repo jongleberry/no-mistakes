@@ -47,6 +47,20 @@ pub(super) fn positional_sources(array: &ArrayExpression<'_>, index: usize) -> V
     shared
 }
 
+/// Everything the positions past the named ones of an inline array may
+/// hold: exactly those elements without a spread, every element with one,
+/// since the expansion count is unknown.
+pub(super) fn rest_sources(array: &ArrayExpression<'_>, named: usize) -> Vec<String> {
+    let mut shared = Vec::new();
+    if has_spread(&array.elements) {
+        collect_elements_shared(&array.elements, &mut shared);
+    } else {
+        let start = named.min(array.elements.len());
+        collect_elements_shared(&array.elements[start..], &mut shared);
+    }
+    shared
+}
+
 pub(super) fn note_array_literal_shares(
     scan: &mut Assigned,
     pattern: &oxc_ast::ast::ArrayPattern<'_>,
@@ -55,7 +69,6 @@ pub(super) fn note_array_literal_shares(
     // A spread expands to an unknown number of elements, so no position at
     // or after one matches exactly: the name may bind what any element
     // holds. Positions before every spread still match exactly.
-    let spreaded = has_spread(&array.elements);
     for (index, element) in pattern.elements.iter().enumerate() {
         let Some(binding) = element.as_binding_pattern() else {
             continue;
@@ -73,13 +86,7 @@ pub(super) fn note_array_literal_shares(
     // array whose elements alias what the source holds there — exactly the
     // sharing an element binding records, one position removed.
     let Some(rest) = &pattern.rest else { return };
-    let mut shared = Vec::new();
-    if spreaded {
-        collect_elements_shared(&array.elements, &mut shared);
-    } else {
-        let start = pattern.elements.len().min(array.elements.len());
-        collect_elements_shared(&array.elements[start..], &mut shared);
-    }
+    let shared = rest_sources(array, pattern.elements.len());
     if shared.is_empty() {
         return;
     }

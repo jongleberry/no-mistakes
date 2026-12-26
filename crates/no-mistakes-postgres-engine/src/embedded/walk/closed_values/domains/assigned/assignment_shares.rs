@@ -46,6 +46,7 @@ impl Assigned {
             );
         }
         note_target_literal_shares(self, &assign.left, unwrap_ts_wrappers(&assign.right));
+        super::target_defaults::note_target_defaulted_shares(self, &assign.left);
     }
 }
 
@@ -119,6 +120,31 @@ fn note_object_target_shares(
             }
         }
     }
+    // A rest target collects the remaining keys exactly as the declaration
+    // form does: which survive is unproven, so every value may be among
+    // them.
+    let Some(rest) = &pattern.rest else { return };
+    let shared = super::pattern_shares::object_sources(object);
+    share_target_names(scan, &rest.target, &shared);
+}
+
+/// Every name a target rebinds shares the sources, when there are any.
+pub(super) fn share_target_names(
+    scan: &mut Assigned,
+    target: &AssignmentTarget<'_>,
+    shared: &[String],
+) {
+    if shared.is_empty() {
+        return;
+    }
+    crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_name(
+        target,
+        &mut |name| {
+            for source in shared {
+                scan.note_share(name, source);
+            }
+        },
+    );
 }
 
 fn note_array_target_shares(
@@ -137,4 +163,7 @@ fn note_array_target_shares(
             scan.note_share(local, &source);
         }
     }
+    let Some(rest) = &pattern.rest else { return };
+    let shared = super::array_shares::rest_sources(array, pattern.elements.len());
+    share_target_names(scan, &rest.target, &shared);
 }

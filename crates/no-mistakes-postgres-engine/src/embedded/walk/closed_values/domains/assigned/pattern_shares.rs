@@ -131,6 +131,21 @@ pub(super) fn share_nested_sources(
     });
 }
 
+/// Everything any value of an inline object may hold: every property's
+/// and spread's sources, since which keys survive an exclusion is
+/// unproven.
+pub(super) fn object_sources(object: &ObjectExpression<'_>) -> Vec<String> {
+    let mut shared = Vec::new();
+    for candidate in &object.properties {
+        match candidate {
+            Property::ObjectProperty(candidate) => collect_shared(&candidate.value, &mut shared),
+            Property::SpreadProperty(spread) => collect_shared(&spread.argument, &mut shared),
+            Property::MethodProperty(_) => {}
+        }
+    }
+    shared
+}
+
 pub(super) fn note_object_literal_shares(
     scan: &mut Assigned,
     pattern: &oxc_ast::ast::ObjectPattern<'_>,
@@ -153,14 +168,7 @@ pub(super) fn note_object_literal_shares(
     // values alias what the source holds: which keys survive is unproven,
     // so every property's and spread's sources may be among them.
     let Some(rest) = &pattern.rest else { return };
-    let mut shared = Vec::new();
-    for candidate in &object.properties {
-        match candidate {
-            Property::ObjectProperty(candidate) => collect_shared(&candidate.value, &mut shared),
-            Property::SpreadProperty(spread) => collect_shared(&spread.argument, &mut shared),
-            Property::MethodProperty(_) => {}
-        }
-    }
+    let shared = object_sources(object);
     if shared.is_empty() {
         return;
     }

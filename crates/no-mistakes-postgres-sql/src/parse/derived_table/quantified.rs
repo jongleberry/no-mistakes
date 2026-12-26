@@ -23,11 +23,14 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
         {
             continue;
         }
+        let Some(close) = closing_paren(tokens, open) else {
+            continue;
+        };
         let mut parser = Parser::new(&PostgreSqlDialect {})
-            .with_tokens_with_locations(tokens[at + 1..].to_vec());
+            .with_tokens_with_locations(tokens[open..=close].to_vec());
         if parser.parse_parenthesized(Parser::parse_query).is_ok() {
             wraps.push((open, true));
-            wraps.push((at + parser.index(), false));
+            wraps.push((close, false));
         }
     }
     if wraps.is_empty() {
@@ -58,6 +61,21 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
         }
     }
     *tokens = output;
+}
+
+// Bound the validation copy to this operand even in a multi-statement file.
+fn closing_paren(tokens: &[TokenWithSpan], open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, token) in tokens.iter().enumerate().skip(open) {
+        match token.token {
+            Token::LParen => depth += 1,
+            Token::RParen if depth == 1 => return Some(i),
+            Token::RParen => depth -= 1,
+            Token::SemiColon => return None,
+            _ => {}
+        }
+    }
+    None
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

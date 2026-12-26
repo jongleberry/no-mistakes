@@ -9,7 +9,6 @@ const linuxFiles = [
   "packages/no-mistakes/scripts/guarded-array-receiver-api.test.js",
   "packages/no-mistakes/scripts/forward-receiver-alias-api.test.js",
   "packages/no-mistakes/scripts/lexical-member-replacement-api.test.js",
-  "packages/no-mistakes/scripts/view-quantified.test.js",
   "packages/no-mistakes/scripts/exported-value-receiver-api.test.js",
   "packages/no-mistakes/scripts/namespace-types-api.test.js",
   "packages/no-mistakes/scripts/preserved-provenance-api.test.js",

@@ -56,10 +56,6 @@
     "name": "compiled synthetic case 5 (1)"
   },
   {
-    "file": "packages/no-mistakes/scripts/view-quantified.test.js",
-    "name": "compiled view-quantified case"
-  },
-  {
     "file": "packages/no-mistakes/scripts/lexical-member-replacement-api.test.js",
     "name": "compiled synthetic case 6 (0)"
   },

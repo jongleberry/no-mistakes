@@ -1,0 +1,73 @@
+use super::{plain_word, Parse, Walker};
+use tree_sitter::Node;
+
+/// Directory tracking needs the compound boundaries that ordinary command
+/// consumers discard. Keep them in source order alongside the decoded calls.
+pub(crate) fn scoped_commands(script: &str, root: Node<'_>) -> Option<Parse> {
+    if root.has_error() {
+        return None;
+    }
+    let mut walker = Walker::new(script, true, false);
+    walker.walk(root, false, false);
+    let mut pending = vec![root];
+    while let Some(node) = pending.pop() {
+        match node.kind() {
+            "command_substitution" | "process_substitution" | "heredoc_body" => continue,
+            // A redirect alone consumes a pipeline stage. Without its marker
+            // the next compound would inherit the pipe across a newline.
+            "redirected_statement" if node.child_by_field_name("body").is_none() => {
+                walker.push_command(node, Vec::new(), false, false, false);
+            }
+            // The grammar can split a single argument at a backtick even
+            // without whitespace. Its argv is unreliable in that case.
+            "command" if split_argument(node) => return None,
+            "if_statement" | "while_statement" | "compound_statement" | "subshell"
+            | "case_statement" | "do_group" => {
+                boundaries(&mut walker, node);
+            }
+            _ => {}
+        }
+        let mut cursor = node.walk();
+        pending.extend(node.named_children(&mut cursor));
+    }
+    walker.finish()
+}
+
+fn boundaries(walker: &mut Walker<'_>, node: Node<'_>) {
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        // for and case already have a header command. A subshell opening
+        // also anchors the group before the first command's leading spaces.
+        if !matches!(
+            child.kind(),
+            "if" | "while" | "until" | "fi" | "done" | "esac" | "{" | "}" | "(" | ")"
+        ) {
+            continue;
+        }
+        let mut word = plain_word(walker.script, child);
+        word.header = true;
+        let closing = matches!(child.kind(), "fi" | "done" | "esac" | "}" | ")");
+        let owner = if node.kind() == "do_group" {
+            node.parent().unwrap_or(node)
+        } else {
+            node
+        };
+        let pipes = closing
+            && owner
+                .next_sibling()
+                .is_some_and(|n| matches!(n.kind(), "|" | "|&"));
+        walker.push_command(child, vec![word], false, false, pipes);
+    }
+}
+
+fn split_argument(node: Node<'_>) -> bool {
+    let mut cursor = node.walk();
+    let mut end = node.child_by_field_name("name").map(|n| n.end_byte());
+    for argument in node.children_by_field_name("argument", &mut cursor) {
+        if end == Some(argument.start_byte()) {
+            return true;
+        }
+        end = Some(argument.end_byte());
+    }
+    false
+}

@@ -14,13 +14,17 @@ pub(super) fn scan_nested(
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
-    let mut bash_scope = if state.bash {
+    let mut bash_scope = if !state.literal_backslash {
         syntax::BashScope::inspect(script, state.line_offset, state.bash)
     } else {
         syntax::BashScope::default()
     };
-    let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells);
-    let parsed = words::parse_variadics_step(&source, state.literal_backslash);
+    // Non-Bourne shells and rejected trees keep the permissive reader and
+    // its established diagnostics for unterminated quotes and substitutions.
+    let parsed = bash_scope.parsed.take().unwrap_or_else(|| {
+        let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells);
+        words::parse_variadics_step(&source, state.literal_backslash)
+    });
     if let Some(reason) = syntax_abstention(&parsed) {
         hits.push(unanalyzable(
             1 + state.line_offset,
@@ -53,6 +57,11 @@ pub(super) fn scan_nested(
         );
         let (opens, closes) = control_depth(&command.words);
         ctx.depth += opens as i32;
+        if closes > 0 && ctx.conditional_cd {
+            ctx.dir = WorkingDir::Dynamic("conditional cd".to_string());
+            ctx.timeline
+                .push((command.anchor, ctx.dir.clone(), ctx.pipeline));
+        }
         let Some((name, at)) = words::command_at(&command.words) else {
             ctx.depth = (ctx.depth - closes as i32).max(0);
             continue;
@@ -90,11 +99,6 @@ pub(super) fn scan_nested(
             }
             ctx.depth = (ctx.depth - closes as i32).max(0);
             continue;
-        }
-        if closes > 0 && ctx.conditional_cd {
-            ctx.dir = WorkingDir::Dynamic("conditional cd".to_string());
-            ctx.timeline
-                .push((command.anchor, ctx.dir.clone(), ctx.pipeline));
         }
         ctx.depth = (ctx.depth - closes as i32).max(0);
         moved::inspect(&name, command, at, &ctx.dir, state, hits);

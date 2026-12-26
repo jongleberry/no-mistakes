@@ -10,6 +10,7 @@ use locations::{guarded_directory, is_option_builtin, wrapper_prefix};
 #[derive(Default)]
 pub(in super::super) struct BashScope {
     pub(in super::super) subshells: Vec<(usize, usize)>,
+    pub(in super::super) parsed: Option<words::Parse>,
     plain_offsets: Vec<usize>,
     guarded_directories: Vec<usize>,
     uncertain: VecDeque<(usize, PipelineUncertainty, bool)>,
@@ -30,6 +31,9 @@ impl BashScope {
         let Some(tree) = parser.parse(parse_input, None) else {
             return scope;
         };
+        if masked.is_some() {
+            scope.parsed = words::scoped_commands(script, tree.root_node());
+        }
         let offsets = (!script.is_ascii()).then(|| {
             script
                 .char_indices()
@@ -43,10 +47,10 @@ impl BashScope {
         };
         let mut pending = vec![tree.root_node()];
         while let Some(node) = pending.pop() {
-            if node.kind() == "command_substitution" {
+            if matches!(node.kind(), "command_substitution" | "process_substitution") {
                 continue;
             }
-            if bash && node.kind() == "subshell" && !node.has_error() {
+            if (bash || scope.parsed.is_some()) && node.kind() == "subshell" && !node.has_error() {
                 scope
                     .subshells
                     .push((char_offset(node.start_byte()), char_offset(node.end_byte())));

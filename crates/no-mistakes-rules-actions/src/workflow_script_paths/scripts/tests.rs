@@ -407,3 +407,24 @@ fn shell_nesting_past_four_levels_is_unanalyzable() {
         "{deep:?}"
     );
 }
+
+#[test]
+fn process_substitutions_and_subshells_keep_their_directory_scope() {
+    let script = include_str!("../../../fixtures/bash-tree-adapter/script-paths.sh");
+    for shell in ["bash", "sh"] {
+        let hits = scan_run(
+            script,
+            Some(shell),
+            WorkingDir::Known(String::new()),
+            &dirs(),
+        );
+        for name in ["input", "output", "inside", "outside"] {
+            assert!(
+                hits.iter().any(invocation(&format!("scripts/{name}.sh"))),
+                "{shell}: {hits:?}"
+            );
+        }
+        assert_eq!(hits.len(), 5, "{shell}: {hits:?}");
+        assert!(matches!(hits[4].kind, ScriptHitKind::Unanalyzable { .. }));
+    }
+}

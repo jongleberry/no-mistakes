@@ -6,6 +6,8 @@ use tree_sitter::{Node, Parser};
 mod heredoc;
 #[cfg(test)]
 mod parity_tests;
+mod scoped;
+pub(crate) use scoped::scoped_commands;
 mod skips;
 mod statements;
 mod test_cmd;

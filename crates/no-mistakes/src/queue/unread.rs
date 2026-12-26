@@ -9,6 +9,7 @@ use super::test_scope::ConfiguredTestScope;
 use super::types::{Diagnostic, DiagnosticKind, Severity};
 use super::{outcomes, relative_string};
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::config::v2::NoMistakesConfig;
 use no_mistakes_ts_facts::unread::Unread;
@@ -41,7 +42,7 @@ impl UnreadOutcome {
         config: &NoMistakesConfig,
         session: &AnalysisSession,
         unread: Vec<UnreadFile>,
-        (extracted, facts): (&HashMap<PathBuf, FileFacts>, &HashMap<PathBuf, FileFacts>),
+        (shared, facts): (&CheckFactMap, &HashMap<PathBuf, FileFacts>),
         (resolver, tests): (&R, &ConfiguredTestScope),
     ) -> Self {
         if unread.is_empty() {
@@ -56,7 +57,7 @@ impl UnreadOutcome {
             };
         }
         let paths = unread.iter().map(|file| file.path.clone()).collect();
-        let relevance = Relevance::new(root, config, (extracted, facts), paths, (resolver, tests));
+        let relevance = Relevance::new(root, config, (shared, facts), paths, (resolver, tests));
         let (mut blocking, mut skipped) = (Vec::new(), Vec::new());
         for mut file in unread {
             let can_change = !file.failure.is_syntax()

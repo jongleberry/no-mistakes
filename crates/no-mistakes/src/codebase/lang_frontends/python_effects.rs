@@ -45,6 +45,7 @@ struct CallEffects {
 struct BodyEffects<'a> {
     postponed: bool,
     class: bool,
+    outer_calls: BTreeSet<String>,
     skip_body: bool,
     eager: Vec<EffectBody<'a>>,
     nested: BTreeMap<String, Vec<EffectBody<'a>>>,
@@ -54,25 +55,7 @@ struct BodyEffects<'a> {
     calls: BTreeSet<String>,
 }
 
-impl<'a> BodyEffects<'a> {
-    fn assignment(&mut self, target: &Expr, value: &'a Expr) {
-        let Expr::Name(target) = target else { return };
-        match value {
-            Expr::Lambda(lambda) => self
-                .nested
-                .entry(target.id.to_string())
-                .or_default()
-                .push(EffectBody::Lambda(lambda)),
-            Expr::Name(source) => {
-                self.aliases
-                    .entry(target.id.to_string())
-                    .or_default()
-                    .insert(source.id.to_string());
-            }
-            _ => {}
-        }
-    }
-}
+include!("python_effect_bindings.rs");
 
 impl<'a> Visitor<'a> for BodyEffects<'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
@@ -99,17 +82,21 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
                 return;
             }
             Stmt::FunctionDef(f) => {
+                self.skip_body = true;
+                walk_stmt(self, stmt);
                 self.writes.insert(f.name.to_string());
                 self.nested
                     .entry(f.name.to_string())
                     .or_default()
                     .push(EffectBody::Function(f));
-                self.skip_body = true;
+                return;
             }
             Stmt::ClassDef(c) => {
+                self.skip_body = true;
+                walk_stmt(self, stmt);
                 self.writes.insert(c.name.to_string());
                 self.eager.push(EffectBody::Class(c));
-                self.skip_body = true;
+                return;
             }
             _ => {}
         }
@@ -133,7 +120,7 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
     fn visit_decorator(&mut self, decorator: &'a ruff_python_ast::Decorator) {
         // Applying @name calls the decorator when the definition is made.
         if let Expr::Name(name) = &decorator.expression {
-            self.calls.insert(name.id.to_string());
+            self.record_call(name.id.as_str());
         }
         self.visit_expr(&decorator.expression);
     }
@@ -174,6 +161,12 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
                 }
                 return;
             }
+            Expr::ListComp(list) => return self.comprehension(&list.generators, [&*list.elt]),
+            Expr::SetComp(set) => return self.comprehension(&set.generators, [&*set.elt]),
+            Expr::DictComp(dict) => {
+                let values = dict.key.as_deref().into_iter().chain([&*dict.value]);
+                return self.comprehension(&dict.generators, values);
+            }
             Expr::Generator(generator) => {
                 self.visit_expr(&generator.generators[0].iter);
                 return;
@@ -183,7 +176,7 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
                     self.eager.push(EffectBody::Lambda(lambda));
                 }
                 if let Expr::Name(name) = &*call.func {
-                    self.calls.insert(name.id.to_string());
+                    self.record_call(name.id.as_str());
                 }
             }
             _ => {}

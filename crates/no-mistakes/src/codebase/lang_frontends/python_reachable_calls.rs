@@ -73,12 +73,16 @@ fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
             .writes
             .extend(body.globals.intersection(&body.writes).cloned());
         let current = scopes.len();
+        let outer_calls = std::mem::take(&mut body.outer_calls);
         let calls = std::mem::take(&mut body.calls);
         let eager = std::mem::take(&mut body.eager);
         scopes.push(EffectScope { body, outer });
         let parent = closure_parent(&scopes, current);
         pending.extend(eager.into_iter().map(|target| (target, parent)));
         resolve_helpers(&scopes, current, calls, &mut pending, &mut summary);
+        if let Some(index) = outer {
+            resolve_helpers(&scopes, index, outer_calls, &mut pending, &mut summary);
+        }
     }
     summary
 }

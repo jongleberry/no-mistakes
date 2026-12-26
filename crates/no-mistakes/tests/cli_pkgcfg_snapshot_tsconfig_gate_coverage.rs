@@ -102,6 +102,7 @@ fn tsconfig_gate_coverage_json_matches_snapshot() {
         ("tolerated_failure_needs", "tolerated-failure-needs"),
         ("unsupported_case", "unsupported-case-expression"),
         ("no_check", "no-check"),
+        ("retried_checkout", "retried-checkout"),
     ] {
         let (root, config) = in_fixture(name);
         cases.push((label, root, config));

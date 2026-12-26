@@ -10,6 +10,26 @@ use std::path::Path;
 mod occurrences;
 pub(in crate::codebase::rules::forbidden_calls) use occurrences::finish;
 
+pub(super) fn application_label(
+    config: &crate::config::v2::NoMistakesConfig,
+    application: &RuleDef,
+    index: usize,
+) -> String {
+    let numbered = config
+        .rules
+        .iter()
+        .filter(|r| r.enabled && r.rule == RULE_ID && config.rule_has_effective_target(r))
+        .count()
+        > 1;
+    let index = numbered.then(|| application.resolved_application_index.unwrap_or(index + 1));
+    match (index, application.name.as_deref()) {
+        (Some(index), Some(name)) => format!("{name}, application #{index}"),
+        (Some(index), None) => format!("application #{index}"),
+        (None, Some(name)) => name.to_string(),
+        (None, None) => String::new(),
+    }
+}
+
 pub(super) fn finding_for_site_with_arguments(
     root: &Path,
     application: &RuleDef,
@@ -39,7 +59,12 @@ pub(super) fn render(
     target: String,
 ) -> RuleFinding {
     let fix = next_step(&target);
-    let detail = format!("forbidden call ({application_label}): {target}{fix}");
+    let qualifier = if application_label.is_empty() {
+        String::new()
+    } else {
+        format!(" ({application_label})")
+    };
+    let detail = format!("forbidden call{qualifier}: {target}{fix}");
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

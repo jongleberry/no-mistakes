@@ -93,9 +93,8 @@ struct ImportCollector {
     replacement_root_unsafe: bool,
     replacement_statement_call: Option<(u32, u32)>,
     callable_scope_ids: FxHashSet<(CallableId, String)>,
-    /// Static class members have a display scope derived from the class name,
-    /// which is not unique across sibling lexical scopes. Preserve their
-    /// parser-owned identity next to their owning class binding.
+    /// Parser-owned identities for static class members, keyed by owning class
+    /// binding (display scopes collide across sibling lexical scopes).
     class_member_callable_ids: FxHashMap<CallableId, FxHashMap<String, CallableId>>,
     /// Exact method identities for reassignment checks, including instance methods.
     aggregate_callable_member_ids: FxHashMap<CallableId, FxHashMap<String, CallableId>>,
@@ -123,17 +122,15 @@ struct ImportCollector {
     /// The object of the member expression whose reference was recorded last.
     reference_object: Option<oxc_span::Span>,
     namespace: NamespaceState,
-    /// Depth of TypeScript module blocks (`namespace`, `declare module`,
-    /// `declare global`) the visitor is inside. Balanced around every block.
+    /// Balanced depth inside TS `namespace` / `declare module` / `declare global`.
     module_block_depth: usize,
     syntactic_caller_stack: Vec<String>,
     local_stack: Vec<FxHashSet<String>>,
     /// Stable identities parallel to `local_stack`. Scope depth alone is not
     /// an identity: sibling/nested blocks can reuse a depth while shadowing.
     lexical_scope_ids: Vec<usize>,
-    /// Lexical parent for each stable scope identity. Alias resolution needs
-    /// this rather than display scope strings: sibling functions can share a
-    /// display name while still binding different outer aliases.
+    /// Lexical parent per stable scope identity (avoids display-name collisions
+    /// when resolving outer aliases across sibling functions).
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,
     next_lexical_scope_id: usize,
     type_local_stack: Vec<FxHashSet<String>>,
@@ -152,6 +149,7 @@ struct ImportCollector {
     closed_registry_reads: FxHashSet<u32>,
     closed_registry_call_callee: Option<u32>,
     has_unknown_top_level_call: bool,
+    has_goto_member: bool,
     anonymous_scope_count: usize,
     known_function_scopes: FxHashSet<String>,
     imported_bindings: FxHashSet<String>,

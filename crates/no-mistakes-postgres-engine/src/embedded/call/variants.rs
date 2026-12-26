@@ -31,6 +31,8 @@ pub struct EmbeddedSqlVariant {
     #[doc(hidden)]
     pub poisoned_member: bool,
     #[doc(hidden)]
+    pub poisoned_member_position: Option<(u32, u32)>,
+    #[doc(hidden)]
     pub closed_domain: bool,
     /// Filled from a parameter type annotation, not a runtime value.
     #[doc(hidden)]
@@ -60,6 +62,12 @@ impl EmbeddedSqlVariant {
             .map(|(left, right)| left.max(right));
         values[index].variants_truncated |= value.variants_truncated;
         values[index].poisoned_member |= value.poisoned_member;
+        values[index].poisoned_member_position = values[index]
+            .poisoned_member_position
+            .zip(value.poisoned_member_position)
+            .map(|(left, right)| left.min(right))
+            .or(values[index].poisoned_member_position)
+            .or(value.poisoned_member_position);
         values[index].closed_domain &= value.closed_domain;
         values[index].type_annotation |= value.type_annotation;
         for site in value.append_sites {
@@ -143,6 +151,7 @@ impl EmbeddedSqlCall {
                                 .clone(),
                             variants: vec![variant.clone()],
                             poisoned_member: variant.poisoned_member,
+                            poisoned_member_position: variant.poisoned_member_position,
                             deferred_template: None,
                             identifier_members: self
                                 .identifier_members

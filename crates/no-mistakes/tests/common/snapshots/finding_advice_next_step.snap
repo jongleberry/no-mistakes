@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/domain/price.ts",
           "import": "fetch",
           "line": 5,
-          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export const load = () => fetch(\"/prices\");",
           "target": "global `fetch`"

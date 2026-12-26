@@ -74,6 +74,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     crate::statements::StatementPolicySources {
                         bind_values: binds,
                         opaque_sql_prefix,
+                        opaque_sql_boundary: call.poisoned_member_position,
                         share_lock_writes: call.track_share_lock_writes,
                         redundant_prelocks: call.track_redundant_prelocks,
                         ..policy.clone()
@@ -93,6 +94,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     projection,
                     crate::statements::StatementPolicySources {
                         opaque_sql_prefix,
+                        opaque_sql_boundary: call.poisoned_member_position,
                         ..policy.clone()
                     },
                 )
@@ -104,6 +106,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     projection,
                     crate::statements::StatementPolicySources {
                         opaque_sql_prefix,
+                        opaque_sql_boundary: call.poisoned_member_position,
                         share_lock_writes: call.track_share_lock_writes,
                         redundant_prelocks: call.track_redundant_prelocks,
                         ..policy.clone()

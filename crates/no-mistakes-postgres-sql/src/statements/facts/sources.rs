@@ -9,6 +9,7 @@ pub struct StatementPolicySources<'a> {
     pub collect_lock_inventory: bool,
     pub sql_batch: bool,
     pub opaque_sql_prefix: bool,
+    pub opaque_sql_boundary: Option<(u32, u32)>,
     pub collect_json_writes: bool,
     pub collect_duplicate_keyed_lookups: bool,
     pub collect_lookup_steps: bool,

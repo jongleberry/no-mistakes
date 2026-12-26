@@ -53,7 +53,14 @@ pub(super) fn extract(
                     .all(|statement| statement.complete || statement.partition_complete);
             let terminator = policy
                 .opaque_sql_prefix
-                .then(|| opaque_prefix::last_terminator(sql, &prepared, placeholder_positions))
+                .then(|| {
+                    opaque_prefix::last_terminator(
+                        sql,
+                        &prepared,
+                        placeholder_positions,
+                        policy.opaque_sql_boundary,
+                    )
+                })
                 .flatten();
             let mut dropped_opaque_failure = false;
             let parse_failures: Vec<_> = crate::migration::recovery_failures(&parsed)
@@ -141,3 +148,6 @@ pub(super) fn extract_with_bind_values(
         policy,
     )
 }
+
+#[cfg(test)]
+mod tests;

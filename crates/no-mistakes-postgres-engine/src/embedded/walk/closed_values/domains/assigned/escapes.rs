@@ -62,28 +62,22 @@ impl Assigned {
             }
             return;
         }
-        // A function literal invoked in place is code the file itself
-        // contains: its body may mutate what it receives exactly as a
-        // declared callee's may, and no name resolution can connect its
-        // parameters to the arguments, so the arguments escape unproven.
-        if matches!(
-            callee,
-            Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_)
-        ) {
-            for expression in expressions {
-                for root in Self::argument_roots(expression) {
-                    self.pending_mutations.push((self.current, root));
-                }
-            }
-            return;
-        }
+        // A member callee may mutate its receiver or the objects passed in,
+        // as `Object.assign` does: the receiver and the arguments both join
+        // the writes.
         let object = match callee {
             Expression::StaticMemberExpression(member) => Some(&member.object),
             Expression::ComputedMemberExpression(member) => Some(&member.object),
             _ => None,
         };
-        let Some(object) = object else { return };
-        self.note_member_write_root(object);
+        if let Some(object) = object {
+            self.note_member_write_root(object);
+        }
+        // Every other callee form — a function literal invoked in place, a
+        // conditional or logical selection, a call result — is code no
+        // resolution can prove pure: what it receives escapes unproven
+        // exactly as a declared callee's arguments do, since nothing
+        // connects what the callee is to what it may mutate.
         for expression in expressions {
             for root in Self::argument_roots(expression) {
                 self.pending_mutations.push((self.current, root));

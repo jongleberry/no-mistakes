@@ -86,12 +86,6 @@ pub(in crate::embedded::walk) fn contains_mutation(
                 Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
                     self.found = true;
                 }
-                // A function literal invoked in place is code the file
-                // itself contains exactly as a declared callee is, and no
-                // parameter connects to the argument it may mutate.
-                Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => {
-                    self.found = true;
-                }
                 Expression::Identifier(callee)
                     if self
                         .visitor
@@ -99,7 +93,15 @@ pub(in crate::embedded::walk) fn contains_mutation(
                 {
                     self.found = true;
                 }
-                _ => {}
+                // An undeclared bare callee alone stays out: it is the
+                // imports and globals the analysis answers. Every other
+                // callee form — a function literal invoked in place, a
+                // conditional selection, a call result — is code no
+                // resolution can prove pure exactly as a declared callee
+                // is, and nothing connects what it is to what it may
+                // mutate.
+                Expression::Identifier(_) => {}
+                _ => self.found = true,
             }
         }
     }

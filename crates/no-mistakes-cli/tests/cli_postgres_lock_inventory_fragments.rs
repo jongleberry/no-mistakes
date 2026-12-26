@@ -179,6 +179,7 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
             "src/forms/round-twenty-six.mts",
             "src/forms/round-twenty-seven.mts",
             "src/forms/round-twenty-eight.mts",
+            "src/forms/round-twenty-nine.mts",
         ],
     );
 }

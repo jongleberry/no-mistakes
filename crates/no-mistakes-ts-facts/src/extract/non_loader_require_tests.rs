@@ -1,4 +1,4 @@
-use super::super::extract_import_facts_from_program_with_source;
+use super::collect;
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
@@ -6,10 +6,7 @@ use oxc_span::SourceType;
 fn non_loader_lines(source: &str) -> Vec<usize> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
-    let facts = extract_import_facts_from_program_with_source(&parsed.program, source);
-    facts
-        .namespaces
-        .non_loader_require_offsets
+    collect(&parsed.program)
         .into_iter()
         .map(|offset| {
             source[..offset as usize]
@@ -84,10 +81,7 @@ fn jsx_text_require_is_recorded_and_jsx_expression_is_not() {
     .join("\n");
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, &source, SourceType::jsx()).parse();
-    let facts = extract_import_facts_from_program_with_source(&parsed.program, &source);
-    let lines: Vec<usize> = facts
-        .namespaces
-        .non_loader_require_offsets
+    let lines: Vec<usize> = collect(&parsed.program)
         .into_iter()
         .map(|offset| {
             source[..offset as usize]

@@ -72,17 +72,7 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                     (AstKind::ImportDefaultSpecifier(_), None) => "default".to_owned(),
                     _ => return uncertain(receiver),
                 };
-                if framework_export(&module, &imported, receiver) {
-                    return Origin::Framework;
-                }
-                if !matches!(module.as_ref(), "vitest" | "@jest/globals") {
-                    return Origin::Imported(ReceiverImport {
-                        module: Some(module.into_owned()),
-                        imported,
-                        receiver: receiver.to_string(),
-                    });
-                }
-                break;
+                return module_origin(module.into_owned(), imported, receiver);
             }
             AstKind::VariableDeclarator(decl) => {
                 if scopes.symbol_is_mutated(id) {
@@ -119,10 +109,7 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                     value = unwrap_ts_wrappers(member.object());
                 }
                 if let Some(module) = required_module(semantic, value) {
-                    if key.is_some_and(|name| framework_export(&module, &name, receiver)) {
-                        return Origin::Framework;
-                    }
-                    break;
+                    return module_origin(module, key.unwrap_or_default(), receiver);
                 }
                 let Expression::Identifier(alias) = value else {
                     // A literal object or a shadowed require is a local stand-in.
@@ -148,6 +135,20 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
         }
     }
     Origin::Local
+}
+
+fn module_origin(module: String, imported: String, receiver: &str) -> Origin {
+    if framework_export(&module, &imported, receiver) {
+        return Origin::Framework;
+    }
+    if matches!(module.as_str(), "vitest" | "@jest/globals") {
+        return Origin::Local;
+    }
+    Origin::Imported(ReceiverImport {
+        module: Some(module),
+        imported,
+        receiver: receiver.to_owned(),
+    })
 }
 
 fn uncertain(receiver: &str) -> Origin {

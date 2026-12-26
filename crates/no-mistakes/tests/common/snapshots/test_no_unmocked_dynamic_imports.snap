@@ -296,6 +296,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "bridge.test.ts",
+          "import": "./bridge.cjs",
+          "line": 3,
+          "message": "bridge.test.ts:3: cannot verify the imported `jest` mock receiver from `./bridge.cjs`; import it directly from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.mock('two', () => ({}))",
+          "target": "unanalyzable"
+        },
+        {
           "file": "default-local.test.ts",
           "import": "./local",
           "line": 3,

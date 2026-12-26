@@ -1,3 +1,3 @@
-const framework = require('another-runner')
-const vi = framework.vi
+const framework = require('vitest')
+const vi = framework.expect
 vi.doMock('two', () => ({}))

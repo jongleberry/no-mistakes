@@ -1,3 +1,3 @@
-const { jest } = await import('another-runner')
+const { expect: jest } = await import('@jest/globals')
 jest.unstable_mockModule('two', () => ({}))
 await import('two')

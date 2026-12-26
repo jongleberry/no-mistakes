@@ -1,5 +1,5 @@
 import { test } from 'vitest'
-const { jest: runner } = require('another-runner')
+const { expect: runner } = require('@jest/globals')
 const jest = runner
 jest.mock('other', () => ({}))
 function helper(require: (name: string) => any) {

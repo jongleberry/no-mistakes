@@ -1,0 +1,10 @@
+[
+  {
+    "test": {
+      "name": "unit",
+      "include": ["src/*.unit.ts"],
+      "typecheck": { "include": 42 },
+      "benchmark": { "exclude": false }
+    }
+  }
+]

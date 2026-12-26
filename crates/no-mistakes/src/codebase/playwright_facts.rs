@@ -17,6 +17,15 @@ pub(crate) use no_mistakes_playwright::facts::{
 };
 mod settings;
 
+/// Page discovery and matching share the same app settings and file universe.
+/// Build the index lazily because some consumers only need the inventory.
+#[derive(Default)]
+pub struct PlaywrightRouteScan {
+    pub(crate) pages: std::sync::OnceLock<std::sync::Arc<Vec<crate::routes::Route>>>,
+    pub(crate) mapped:
+        std::sync::OnceLock<std::sync::Arc<no_mistakes_playwright::analysis::context::RouteIndex>>,
+}
+
 pub use settings::Settings;
 pub(crate) use static_exports::StaticExportValues;
 pub(crate) use test_files::DiscoveredTestFile;

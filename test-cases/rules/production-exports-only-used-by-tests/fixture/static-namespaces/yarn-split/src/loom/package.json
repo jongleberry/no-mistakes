@@ -1,0 +1,9 @@
+{
+  "name": "@linen/loom",
+  "exports": {
+    ".": {
+      "types": "./types.ts",
+      "import": "./run.ts"
+    }
+  }
+}

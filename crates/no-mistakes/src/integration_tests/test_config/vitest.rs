@@ -13,6 +13,7 @@ mod merge;
 mod options;
 mod project_arrays;
 pub(crate) mod setup_resolution;
+mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
 
@@ -172,6 +173,7 @@ fn to_project(
         any_folder,
         matcher_warnings: Vec::new(),
         runtime_aliases: options::combined_aliases(options.test_aliases, options.aliases),
+        additional_suites: options.suites.patterns(root, &project_root),
         vitest_concurrent: options.concurrent.unwrap_or(false),
         module_name_mapper: Vec::new(),
         playwright_storage_state: None,

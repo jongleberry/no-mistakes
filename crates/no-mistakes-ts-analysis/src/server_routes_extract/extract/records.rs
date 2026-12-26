@@ -9,6 +9,9 @@ use oxc_ast::ast::{CallExpression, Expression};
 
 impl ServerRouteVisitor<'_> {
     pub(super) fn record_call(&mut self, call: &CallExpression<'_>) {
+        if self.record_hono_chain(None, call) {
+            return;
+        }
         let Some(member) = call.callee.as_member_expression() else {
             return;
         };
@@ -38,6 +41,9 @@ impl ServerRouteVisitor<'_> {
         let Some(binding) = object_identifier(object) else {
             return;
         };
+        if self.const_strings.is_search_params(&binding) {
+            return;
+        }
         let mut paths = self.route_args(&call.arguments, self.is_koa_router(&binding));
         if paths.is_empty()
             && self
@@ -96,7 +102,7 @@ impl ServerRouteVisitor<'_> {
             self.facts.mounts.push(MountSite {
                 parent: parent.clone(),
                 child,
-                prefix: prefix.clone(),
+                prefix: Some(prefix.clone()),
             });
         }
     }
@@ -150,11 +156,22 @@ impl ServerRouteVisitor<'_> {
         method: &str,
         path: &str,
     ) {
+        let site = self.route_site(call, binding, method, path);
+        self.facts.routes.push(site);
+    }
+
+    pub(super) fn route_site(
+        &self,
+        call: &CallExpression<'_>,
+        binding: &str,
+        method: &str,
+        path: &str,
+    ) -> RouteSite {
         let framework = self.framework_for(binding);
         let query_params = self.query_params_from_call(call, &self.named_handler_query_params);
-        self.facts.routes.push(RouteSite {
+        RouteSite {
             file: self.path.to_path_buf(),
-            line: line_number(self.source, call.span.start),
+            line: line_number(self.source, self.hono.registration_start(call)),
             binding: binding.to_string(),
             method: method_name(method),
             raw_path: path.to_string(),
@@ -162,7 +179,7 @@ impl ServerRouteVisitor<'_> {
             query_params,
             framework,
             implicit_head: false,
-        });
+        }
     }
 
     fn framework_for(&self, binding: &str) -> Framework {

@@ -1,3 +1,5 @@
+import type { Unanalyzable } from "./traversal-types";
+
 /** Bounded source literals; no source code is evaluated. */
 export type ForbiddenCallArgumentLiteral = string | number | boolean | null;
 export type ForbiddenCallUnknownArguments = "finding" | "ignore";
@@ -24,4 +26,30 @@ export interface ForbiddenCallCallbackSelector {
 export interface ForbiddenCallCallbackRoot {
   callbackOf: ForbiddenCallCallbackSelector;
   files: string | string[];
+}
+
+/** A Swift declaration named by its repository-relative file and symbol, e.g. Mailer.send(to:). */
+export interface ForbiddenCallSwiftFunction {
+  function: { file: string; symbol: string };
+}
+
+export type ForbiddenCallSwiftRoot =
+  | ForbiddenCallSwiftFunction
+  | { file: string }
+  | { module: string }
+  | { glob: string | string[] };
+
+/** Options for a forbidden-calls application over packages in tests.swift.packages. */
+export interface ForbiddenCallSwiftOptions {
+  swift: true;
+  roots: ForbiddenCallSwiftRoot[];
+  excludeRoots?: string | string[];
+  traversal?: "direct" | "file" | "transitive";
+  maxDepth?: number;
+  /** Omit only when reporting unknown calls. */
+  targets?: ForbiddenCallSwiftFunction[];
+  /** Defaults to calls. Use "construct" for initializers. */
+  invocations?: ("call" | "construct")[];
+  unknownCalls?: "finding" | "ignore";
+  unanalyzable?: Unanalyzable;
 }

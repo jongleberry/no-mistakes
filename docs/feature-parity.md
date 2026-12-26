@@ -3,8 +3,8 @@
 # Feature Parity
 
 [`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
-Rust and C# function targets in the CLI and async Node checks. JavaScript and
-TypeScript retain their spelling, argument and runner selectors.
+Rust, C# and Swift function targets in the CLI and async Node checks.
+JavaScript and TypeScript retain their spelling, argument and runner selectors.
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
@@ -185,6 +185,10 @@ async Node `check()` or `analyzeProject()` check reports.
 [`no-cross-package-relative-imports`](rules/no-cross-package-relative-imports.md) checks recorded
 TS/JS imports against declared workspace ownership through Rust, CLI `check`,
 and async Node `check()` and `analyzeProject()` check reports.
+
+CLI and Node Playwright plans select specs that use a literal Next.js
+redirect or rewrite when the config changes. Both report the config path
+when they cannot resolve all mappings.
 
 Playwright config `testMatch` / `testIgnore` accept static string globs, RegExp
 literals, and mixed arrays in both CLI and Node analysis. Unsupported matchers

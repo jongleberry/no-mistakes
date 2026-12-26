@@ -1,5 +1,5 @@
 use crate::codebase::analysis_session::PathInterner;
-use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId, TsFactLookup};
 use crate::codebase::playwright_hooks::{PlaywrightGraphScope, PlaywrightRouteEdges};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::playwright::analysis::{pipeline_routes, types::Edge as PlaywrightEdge};
@@ -24,12 +24,7 @@ pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_se
 use playwright_route_layouts::{route_and_layout_edges, with_layouts};
 
 /// Build Playwright route-test edges for every resolved frontend app.
-/// `prepared_settings` empty means no app was prepared (e.g. an unprepared
-/// ad hoc caller) — fall back to loading exactly one `Settings` from disk,
-/// the pre-multi-app behavior. A prepared caller instead supplies one
-/// `Settings` per app (see `PreparedGraphConfig`), so a multi-`type:
-/// nextjs`-app repository's route edges aren't limited to a single
-/// arbitrarily-chosen app.
+/// Ad hoc callers without prepared settings load a single app from disk.
 pub(crate) fn collect_playwright_route_edges_from_snapshot(
     root: &Path,
     config_path: Option<&Path>,
@@ -89,15 +84,17 @@ fn collect_playwright_route_edges_for_settings(
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
     let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
     let routes = pipeline_routes::shared_playwright_routes(root, settings, facts, snapshot);
-    if routes.is_empty() {
-        return PlaywrightRouteEdges::default();
-    }
     let mut test_edges = Vec::new();
     let mut navigations = Default::default();
-    if let Ok(integration) = integration_routes::edges(root, settings, &routes, facts) {
-        test_edges.extend(integration);
-    }
+    let mut config_edges = Vec::new();
     if !scope.integration_routes_only {
+        let route_idx = pipeline_routes::mapped_index(root, settings, facts, &routes, snapshot);
+        if routes.is_empty()
+            && route_idx.proven_aliases.is_empty()
+            && route_idx.config_warning.is_none()
+        {
+            return PlaywrightRouteEdges::default();
+        }
         if let Ok((test_files, _)) =
             crate::playwright::analysis::pipeline_setup::discover_graph_tests(
                 root,
@@ -107,7 +104,6 @@ fn collect_playwright_route_edges_for_settings(
                 Some((tsconfig, catalog, scope.unresolved)),
             )
         {
-            let route_idx = pipeline_routes::mapped_index(root, settings, facts, &routes, snapshot);
             let selector_regexes =
                 crate::playwright::selectors::compile_selector_regexes_with_html_ids(
                     &settings.selector_attributes,
@@ -148,8 +144,13 @@ fn collect_playwright_route_edges_for_settings(
                 navigations = reached.1;
             }
         }
+        let graph = (interner, &all_file_set);
+        config_edges = config::dependencies(root, &route_idx, &test_edges, &mut navigations, graph);
     }
-
+    // Registered integration sources visit canonical pages directly.
+    if let Ok(integration) = integration_routes::edges(root, settings, &routes, facts) {
+        test_edges.extend(integration);
+    }
     let opened: Vec<_> = test_edges
         .into_par_iter()
         .filter_map(|edge| {
@@ -167,6 +168,10 @@ fn collect_playwright_route_edges_for_settings(
                 .then_some((test_file, page_file))
         })
         .collect();
-    let edges = route_and_layout_edges(&opened, &frontend_root, &all_file_set, interner);
+    let mut edges = route_and_layout_edges(&opened, &frontend_root, &all_file_set, interner);
+    edges.extend(config_edges);
     PlaywrightRouteEdges { edges, navigations }
 }
+
+#[path = "next_config_edges.rs"]
+mod config;

@@ -15,6 +15,7 @@ impl Config {
         base.aliases = combined_aliases(next.aliases, std::mem::take(&mut base.aliases));
         base.test_aliases =
             combined_aliases(next.test_aliases, std::mem::take(&mut base.test_aliases));
+        base.suites = std::mem::take(&mut base.suites).merged(next.suites);
         base.deadlines.overlay(next.deadlines);
         base.concurrent = next.concurrent.or(base.concurrent);
         base.name = next.name.or(base.name.take());

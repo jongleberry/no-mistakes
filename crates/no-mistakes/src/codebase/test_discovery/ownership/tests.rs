@@ -17,6 +17,7 @@ fn scoped_project(config: &str, scope: Option<&str>) -> ConfigProject {
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         runtime_aliases: Default::default(),
+        additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
         vitest_setup: Vec::new(),

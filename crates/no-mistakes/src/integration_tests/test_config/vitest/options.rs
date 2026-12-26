@@ -1,5 +1,6 @@
 use super::merge::default_include;
 use crate::integration_tests::types::VitestSetupDependency;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -9,6 +10,8 @@ mod any_folder;
 pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) test_aliases: RuntimeAliases,
     pub(in crate::integration_tests::test_config) aliases: RuntimeAliases,
+    pub(super) enabled: Option<bool>,
+    pub(super) suites: super::suites::Suites,
     pub(in crate::integration_tests::test_config) concurrent: Option<bool>,
     pub(in crate::integration_tests::test_config) deadlines:
         crate::integration_tests::types::DeclaredDeadlines,
@@ -195,5 +198,3 @@ pub(super) fn combined_aliases(
         }
     }
 }
-
-use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;

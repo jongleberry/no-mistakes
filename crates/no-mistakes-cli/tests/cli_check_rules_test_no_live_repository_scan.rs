@@ -486,5 +486,7 @@ fn shadowed_workspace_entries_use_the_selected_project_and_helper_mocks() {
     }
 }
 
+#[path = "cli_check_rules_test_no_live_repository_scan_callers.rs"]
+mod runtime_callers;
 #[path = "cli_check_rules_test_no_live_repository_scan_calls.rs"]
 mod runtime_calls;

@@ -8,6 +8,13 @@ pub enum WorkspaceLoadKind {
     Type,
 }
 
+impl WorkspaceLoadKind {
+    // Type-only import-equals uses require-mode exports but still consults typesVersions.
+    fn loads_types(self, conditions: &[String]) -> bool {
+        self == Self::Type || (self == Self::Require && conditions.iter().any(|c| c == "types"))
+    }
+}
+
 impl From<no_mistakes_ts_facts::extract::ImportKind> for WorkspaceLoadKind {
     fn from(kind: no_mistakes_ts_facts::extract::ImportKind) -> Self {
         match kind {

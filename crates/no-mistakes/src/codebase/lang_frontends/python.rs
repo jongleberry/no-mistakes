@@ -33,10 +33,11 @@ pub(crate) fn collect_python_facts(
     let layout = PythonLayout::new(root, sources);
     let fixtures = dashmap::DashMap::new();
     let language = SourceLanguage::Python;
+    let parse_gaps = dashmap::DashMap::new();
     let bindings = dashmap::DashMap::new();
     let absolute = dashmap::DashSet::new();
     let mut facts = collect_files_parallel(files, language, sources, |path, source| {
-        let tree = super::pytest::parse(path, source, sources);
+        let tree = super::pytest::parse(path, source, sources, &parse_gaps);
         if let Some(parsed) =
             super::pytest::extract(path, source, sources, &layout, tree.as_deref())
         {
@@ -68,6 +69,7 @@ pub(crate) fn collect_python_facts(
         roots::resolve(root, all_files, &roots, packages, &absolute, &mut facts);
     let bindings = bindings.into_iter().collect();
     names::link(&mut facts, &bindings, &modules, &mut gaps);
+    gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
     facts
 }

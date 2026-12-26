@@ -53,6 +53,20 @@ fn workspace_types_versions_patterns_and_redirects() {
         assert_eq!(report["imports"][index]["resolved"], *file);
     }
     assert_eq!(report["imports"][23]["status"], "unresolved");
+    for (offset, file) in [
+        "modules/delta/modern/brook.js",
+        "modules/delta/modern/sand.mjs",
+        "modules/delta/modern/port.cjs",
+        "modules/delta/modern/dune.jsx",
+        "modules/delta/modern/pool.js",
+        "modules/delta/modern/gate.js",
+        "modules/delta/modern/mist.d.ts",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert_eq!(report["imports"][24 + offset]["resolved"], *file);
+    }
     for file in [
         "modules/lagoon/index.d.ts",
         "modules/lagoon/modern/index.d.ts",

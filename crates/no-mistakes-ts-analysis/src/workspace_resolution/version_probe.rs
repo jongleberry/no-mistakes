@@ -10,6 +10,7 @@ fn probe_versioned_subpath(
     }
     if let Some(paths) = mapped_paths(map, "index") {
         return versioned_replacement(path, paths, None, resolve)
+            .or_else(|| runtime_sibling(path, resolve))
             .or_else(|| resolve(path).filter(|file| !file.starts_with(path)));
     }
     probe_versioned_target(path, resolve)
@@ -80,5 +81,29 @@ fn probe_versioned_target(
             }
         }
     }
-    resolve(path)
+    runtime_sibling(path, resolve).or_else(|| resolve(path))
+}
+
+// Runtime substitution follows the declaration pass. The replacement list
+// still prefers a later TypeScript match over this JavaScript fallback.
+fn runtime_sibling(
+    path: &Path,
+    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    let ext = path.extension()?.to_str()?;
+    let extensions: &[&str] = match ext {
+        "cts" | "cjs" => &["cjs"],
+        "mts" | "mjs" => &["mjs"],
+        "tsx" | "jsx" => &["jsx", "js"],
+        "ts" | "js" => &["js", "jsx"],
+        _ => return None,
+    };
+    let mut base = path.with_extension("");
+    if matches!(ext, "ts" | "cts" | "mts") && base.extension().is_some_and(|s| s == "d") {
+        base.set_extension("");
+    }
+    extensions.iter().find_map(|suffix| {
+        let file = base.with_added_extension(suffix);
+        resolve(&file).filter(|target| target == &file)
+    })
 }

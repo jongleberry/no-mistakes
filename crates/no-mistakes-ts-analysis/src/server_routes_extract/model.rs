@@ -52,6 +52,9 @@ pub struct ImportBinding {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub evidence_only: bool,
+    pub reexports: HashMap<String, (String, String)>,
+    pub hono_mount_lines: HashMap<usize, usize>,
     pub hono_exports: HashMap<String, HonoExport>,
     pub hono_imports: Vec<HonoImport>,
     pub bindings: HashMap<String, Binding>,

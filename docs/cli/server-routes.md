@@ -33,7 +33,14 @@ A bracketed literal such as `app["get"]` keeps the same prefix as
 `app.get`. A new app declared inside a block has its own current path.
 For a leading import, a resolved string export selects the path and a
 resolved function export registers a handler. An unresolved value produces
-a warning instead of a route at the previous path.
+a warning instead of a route at the previous path. This includes unknown
+calls and property reads in verb position. Middleware factories in
+`use` still register middleware.
+
+Named re-exports preserve handler, path and child app identity. A file
+filter selects the reported registrations while keeping evidence from
+other files in the configured scope. An unresolved child produces a
+warning instead of a guessed mount.
 
 Hono v4 registers `use` for all methods and `mount` for all methods under
 a wildcard. Neither `route` nor `mount` changes the current path. Ending
@@ -45,3 +52,6 @@ A Koa router mounted inside another router inherits the full chain of
 prefixes. For example, a router with prefix `/birds` mounted at `/east`
 under `/grove` exposes `/grove/east/birds`. Reporting `/east/birds` as
 well would let a client appear to match an endpoint the app never serves.
+
+A locally re-exported constructor retains its prefix when the router is
+exported or its two middleware registrations share a chain.

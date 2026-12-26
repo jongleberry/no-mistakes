@@ -34,6 +34,12 @@ impl<'a> ServerRouteVisitor<'a> {
         handlers: &mut HashMap<String, HandlerShape<'a>>,
     ) {
         match statement {
+            Statement::ExportFromDeclaration(export) if !export.export_kind.is_type() => {
+                self.record_named_exports(
+                    &export.specifiers,
+                    Some(&no_mistakes_ts_facts::ast::js_literal(&export.source)),
+                );
+            }
             Statement::FunctionDeclaration(function) => {
                 if let (Some(id), Some(body)) = (&function.id, &function.body) {
                     handlers.insert(

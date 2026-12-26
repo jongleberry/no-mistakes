@@ -19,7 +19,7 @@ mod shape;
 mod tests;
 use crate::server_routes_extract::model::FileFacts;
 pub use commonjs::is_client_http_module;
-use helpers::{const_string, module_export_name};
+use helpers::const_string;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, CatchClause,
     ExportDefaultDeclaration, ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement,
@@ -129,10 +129,8 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_export_named_declaration(&mut self, export: &ExportNamedDeclaration<'a>) {
-        for specifier in &export.specifiers {
-            let exported = module_export_name(&specifier.exported);
-            let local = module_export_name(&specifier.local);
-            self.facts.exports.insert(exported, local);
+        if !export.export_kind.is_type() {
+            self.record_named_exports(&export.specifiers, None);
         }
         walk::walk_export_named_declaration(self, export);
     }

@@ -1,5 +1,5 @@
 use crate::server_routes_extract::extract::helpers::binding_name;
-use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{Declaration, Expression, ImportDeclarationSpecifier, Program, Statement};
 use std::collections::{HashMap, HashSet};
 
 // A local router facade hides the package name. Require both Koa middleware
@@ -23,7 +23,49 @@ pub(super) fn collect_local_routers(program: &Program<'_>, names: &mut HashSet<S
                     }
                 }
             }
-            Statement::VariableDeclaration(vars) => {
+            Statement::ExpressionStatement(stmt) => {
+                let mut receiver = &stmt.expression;
+                while let Expression::CallExpression(call) = receiver.get_inner_expression() {
+                    let Expression::StaticMemberExpression(member) = &call.callee else {
+                        break;
+                    };
+                    if member.property.name != "use" {
+                        break;
+                    }
+                    receiver = &member.object;
+                    for arg in &call.arguments {
+                        let Some(Expression::CallExpression(inner)) = arg.as_expression() else {
+                            continue;
+                        };
+                        let Expression::StaticMemberExpression(method) = &inner.callee else {
+                            continue;
+                        };
+                        let Expression::Identifier(id) = &method.object else {
+                            continue;
+                        };
+                        match method.property.name.as_str() {
+                            "routes" => {
+                                routes.insert(id.name.as_str());
+                            }
+                            "allowedMethods" => {
+                                methods.insert(id.name.as_str());
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            _ => {
+                let vars = match statement {
+                    Statement::VariableDeclaration(vars) => vars,
+                    Statement::ExportDeclaration(export) => {
+                        let Declaration::VariableDeclaration(vars) = &export.declaration else {
+                            continue;
+                        };
+                        vars
+                    }
+                    _ => continue,
+                };
                 for var in &vars.declarations {
                     let Some(Expression::NewExpression(new)) = &var.init else {
                         continue;
@@ -35,38 +77,6 @@ pub(super) fn collect_local_routers(program: &Program<'_>, names: &mut HashSet<S
                     }
                 }
             }
-            Statement::ExpressionStatement(stmt) => {
-                let Expression::CallExpression(call) = &stmt.expression else {
-                    continue;
-                };
-                let Expression::StaticMemberExpression(member) = &call.callee else {
-                    continue;
-                };
-                if member.property.name != "use" {
-                    continue;
-                }
-                for arg in &call.arguments {
-                    let Some(Expression::CallExpression(inner)) = arg.as_expression() else {
-                        continue;
-                    };
-                    let Expression::StaticMemberExpression(method) = &inner.callee else {
-                        continue;
-                    };
-                    let Expression::Identifier(id) = &method.object else {
-                        continue;
-                    };
-                    match method.property.name.as_str() {
-                        "routes" => {
-                            routes.insert(id.name.as_str());
-                        }
-                        "allowedMethods" => {
-                            methods.insert(id.name.as_str());
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            _ => {}
         }
     }
     for instance in routes.intersection(&methods) {

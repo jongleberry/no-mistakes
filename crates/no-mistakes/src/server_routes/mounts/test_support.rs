@@ -17,5 +17,5 @@ pub(crate) fn resolve_mounts(facts: &HashMap<PathBuf, FileFacts>) -> Vec<Resolve
         base_url: None,
     };
     let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
-    resolve_mounts_with_resolver(facts, &resolver)
+    resolve_mounts_with_resolver(facts, &resolver, |_, _| {})
 }

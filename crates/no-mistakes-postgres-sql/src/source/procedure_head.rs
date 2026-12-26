@@ -56,7 +56,10 @@ pub(super) fn prepare(tokens: &mut [TokenWithSpan]) -> Vec<Location> {
                 && super::begin_atomic::is_keyword(&tokens[pair[1]].token)
         });
         if atomic {
-            tokens[statement[kind]].token = Token::make_keyword("FUNCTION");
+            // Preserve the spelling so the dialect can reject function-only options.
+            if let Token::Word(word) = &mut tokens[statement[kind]].token {
+                word.keyword = Keyword::FUNCTION;
+            }
             procedures.push(tokens[statement[0]].span.start);
         }
     }

@@ -59,7 +59,7 @@ impl PreparedScope {
             &args,
             self.traversal.root(),
             self.traversal.tsconfig_catalog(),
-            self.traversal.graph_files(),
+            self.traversal.graph_files().ordinary(),
             &self.facts,
             &self.symbol_facts,
             &session,
@@ -175,7 +175,10 @@ impl PreparedScope {
             symbols,
             no_mistakes::codebase::queries::call_sites::PreparedCallSitesProjection {
                 graph: &projection.graph,
-                facts: self.traversal.prepared_facts(),
+                facts: projection
+                    .facts
+                    .as_deref()
+                    .unwrap_or_else(|| self.traversal.prepared_facts()),
                 files: projection.files.indexable(),
                 diagnostics,
             },

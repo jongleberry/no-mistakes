@@ -1,0 +1,5 @@
+CREATE MATERIALIZED VIEW fern_view AS SELECT id FROM fern_seed WITH NO DATA;
+ALTER TABLE fern_root ATTACH PARTITION fern_leaf FOR VALUES IN (1);
+ALTER TABLE fern_root DETACH PARTITION fern_leaf;
+ALTER TABLE fern_root ADD COLUMN IF NOT EXISTS bloom integer;
+ALTER TABLE fern_root * DROP COLUMN bloom;

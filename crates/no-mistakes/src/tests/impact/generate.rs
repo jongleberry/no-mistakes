@@ -30,8 +30,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     crate::tests::push_unique_warnings(&mut warnings, inputs);
     let mut warnings_seen: HashSet<WarningKey> = HashSet::new();
     let mut registry_seen: HashSet<(String, String)> = HashSet::new();
-    let mut changed_files = Vec::new();
-    let mut deleted_files = Vec::new();
+    let mut inputs = finish::Inputs::default();
 
     for (index, raw) in args.entrypoints.iter().enumerate() {
         let (raw_file, symbol) = crate::tests::entrypoint_diagnostics::parse(
@@ -46,11 +45,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
         }
         let file = crate::config::resolve(root, &raw_file);
         let normalized = no_mistakes::codebase::ts_resolver::normalize_path(&file);
-        if impact_graph.visible_files.contains(&normalized) {
-            changed_files.push(normalized.clone());
-        } else {
-            deleted_files.push(normalized.clone());
-        }
+        let in_scope = inputs.record(root, config, &impact_graph, &normalized, symbol.is_none());
         let start_nodes =
             symbol_aware_start_nodes(graph, &normalized, symbol.as_ref(), args.include_symbols);
         let rel_changed = symbol
@@ -117,6 +112,9 @@ pub(crate) fn generate_impact_plan_with_prepared(
                     NodeId::File(p) => p.to_path_buf(),
                     _ => continue,
                 };
+                if !in_scope && test_path.extension().is_some_and(|ext| ext == "rs") {
+                    continue;
+                }
                 let rel_test = relative_path(root, &test_path);
                 let path_conf = path_confidence(&edge_path);
 
@@ -187,10 +185,9 @@ pub(crate) fn generate_impact_plan_with_prepared(
     }
 
     Ok(finish::finish(
-        root,
+        (root, config),
         &impact_graph,
-        &changed_files,
-        &deleted_files,
+        &inputs,
         selected_map,
         warnings,
         warnings_seen,

@@ -21,6 +21,7 @@ mod resolve;
 mod resolve_cargo_deps;
 mod resolve_cargo_manifest;
 mod resolve_cargo_workspace;
+mod resolve_generics;
 mod resolve_glob_targets;
 mod resolve_globs;
 mod resolve_helpers;

@@ -1,0 +1,1 @@
+GRANT SET, ALTER SYSTEM ON PARAMETER work_mem TO alice;

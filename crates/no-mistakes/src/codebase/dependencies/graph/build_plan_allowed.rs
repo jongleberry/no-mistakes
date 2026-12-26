@@ -88,6 +88,7 @@ impl GraphBuildPlan {
             language_frontends: allowed_requests_language_frontends(allowed),
             rust_test_facts: false,
             rust_test_plan: false,
+            rust_impact: false,
             correspondence_frontends: false,
             trpc: allowed.contains(&EdgeKind::TrpcCall)
                 || allowed.contains(&EdgeKind::TrpcProcedure),

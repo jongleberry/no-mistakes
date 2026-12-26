@@ -36,6 +36,7 @@ fn ctx(sinks: &[Sink], policy: Unanalyzable) -> Ctx<'_> {
     Ctx {
         sinks,
         message: "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression",
+        rule_message: None,
         unanalyzable: policy,
         allow: &[],
         usage: None,

@@ -114,6 +114,7 @@ fn load_codebase_config_defaults_when_no_config_exists() {
     let config = load_codebase_config_with_path(root.path(), None).unwrap();
 
     assert!(config.filesystem.skip_directories.is_empty());
+    assert!(!config.filesystem.follow_build_output);
     assert!(config.projects.is_empty());
     assert!(config.rules.is_empty());
 }

@@ -77,6 +77,8 @@ pub struct GraphBuildPlan {
     pub rust_test_facts: bool,
     #[doc(hidden)]
     pub rust_test_plan: bool,
+    /// Collect Cargo planning facts alongside ordinary Rust impact edges.
+    pub rust_impact: bool,
     pub correspondence_frontends: bool,
     /// Opt-in tRPC procedure virtual nodes. Absent from `all()`.
     pub trpc: bool,
@@ -126,5 +128,4 @@ impl GraphBuildPlan {
 include!("build_plan_allowed.rs");
 
 include!("build_plan_queries.rs");
-
 include!("build_plan_merge.rs");

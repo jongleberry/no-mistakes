@@ -1,5 +1,6 @@
 use super::host::ActionsRuleHost;
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::config::rules::RuleDef;
 use no_mistakes_rule_kernel::file_diagnostics::{
     self, route_application, AnalysisDiagnostics, InputUncertainty,
@@ -10,6 +11,19 @@ use no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources;
 use std::path::Path;
 
 pub(crate) use no_mistakes_rule_kernel::file_diagnostics::sorted;
+
+pub(crate) fn prefix_findings(rule: &RuleDef, findings: &mut [RuleFinding]) {
+    if let Some(message) = rule.message.as_deref() {
+        for finding in findings {
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+        }
+    }
+}
+
+pub(crate) fn prefix_diagnostics(rule: &RuleDef, diagnostics: &mut AnalysisDiagnostics) {
+    prefix_findings(rule, &mut diagnostics.findings);
+    prefix_findings(rule, &mut diagnostics.advisories);
+}
 
 pub(crate) fn application(
     host: &impl ActionsRuleHost,

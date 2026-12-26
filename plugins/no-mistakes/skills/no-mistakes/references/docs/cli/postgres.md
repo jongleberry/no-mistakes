@@ -1,6 +1,10 @@
 # `postgres`
 
-PostgreSQL catalog generation and lock inventory commands.
+PostgreSQL source parsing, catalog generation and lock inventory commands.
+
+## `postgres parse-sql`
+
+[Parse a SQL source or batch](postgres-parse-sql.md) from JSON stdin.
 
 ## `postgres catalog`
 

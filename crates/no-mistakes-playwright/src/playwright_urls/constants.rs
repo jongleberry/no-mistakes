@@ -1,19 +1,21 @@
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::{
-    ast::{BindingPattern, Expression, Program, TemplateLiteral},
+    ast::{BindingPattern, CallExpression, Expression, Program, TemplateLiteral},
     AstKind,
 };
 use oxc_semantic::{Semantic, SemanticBuilder};
 use oxc_syntax::symbol::SymbolId;
 
-pub(super) fn static_templates(program: &Program<'_>) -> FxHashMap<u32, String> {
+pub(super) fn static_templates(program: &Program<'_>) -> FxHashMap<oxc_span::Span, String> {
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
     static_templates_from_semantic(&built.semantic)
 }
 
 /// Symbol identity keeps parameter/block shadowing and imports distinct. All
 /// consumers borrow this projection of the caller's already parsed program.
-pub fn static_templates_from_semantic(semantic: &Semantic<'_>) -> FxHashMap<u32, String> {
+pub fn static_templates_from_semantic(
+    semantic: &Semantic<'_>,
+) -> FxHashMap<oxc_span::Span, String> {
     let values = semantic
         .scoping()
         .symbol_ids()
@@ -22,13 +24,68 @@ pub fn static_templates_from_semantic(semantic: &Semantic<'_>) -> FxHashMap<u32,
     semantic
         .nodes()
         .iter()
-        .filter_map(|node| {
-            let AstKind::TemplateLiteral(template) = node.kind() else {
-                return None;
-            };
-            fold_template(semantic, template, &values).map(|text| (template.span.start, text))
+        .filter_map(|node| match node.kind() {
+            AstKind::TemplateLiteral(template) => {
+                fold_template(semantic, template, &values).map(|text| (template.span, text))
+            }
+            AstKind::CallExpression(call) => {
+                route_builder(semantic, call).map(|text| (call.span, text))
+            }
+            _ => None,
         })
         .collect()
+}
+
+/// Bind literal arguments to the parameters of a local, expression-bodied
+/// arrow. Its template is evaluated separately for each call site.
+fn route_builder(semantic: &Semantic<'_>, call: &CallExpression<'_>) -> Option<String> {
+    let Expression::Identifier(id) = &call.callee else {
+        return None;
+    };
+    let scope = semantic.scoping();
+    let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
+    if !scope.symbol_flags(symbol).is_const_variable()
+        || scope.symbol_is_mutated(symbol)
+        || !scope.symbol_redeclarations(symbol).is_empty()
+    {
+        return None;
+    }
+    let AstKind::VariableDeclarator(decl) = semantic.nodes().kind(scope.symbol_declaration(symbol))
+    else {
+        return None;
+    };
+    let BindingPattern::BindingIdentifier(binding) = &decl.id else {
+        return None;
+    };
+    let Expression::ArrowFunctionExpression(arrow) = decl.init.as_ref()?.get_inner_expression()
+    else {
+        return None;
+    };
+    if binding.symbol_id.get() != Some(symbol)
+        || decl.span.end > call.span.start
+        || arrow.r#async
+        || arrow.params.rest.is_some()
+        || arrow.params.items.len() != call.arguments.len()
+    {
+        return None;
+    }
+    let Expression::TemplateLiteral(template) = arrow.body.as_expression()? else {
+        return None;
+    };
+    let mut values = FxHashMap::default();
+    for (param, argument) in arrow.params.items.iter().zip(&call.arguments) {
+        let BindingPattern::BindingIdentifier(binding) = &param.pattern else {
+            return None;
+        };
+        let Expression::StringLiteral(value) = argument.as_expression()? else {
+            return None;
+        };
+        values.insert(
+            binding.symbol_id.get()?,
+            (0, crate::ast::js_literal(value).into_owned()),
+        );
+    }
+    fold_template(semantic, template, &values)
 }
 
 fn const_string(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<(u32, String)> {

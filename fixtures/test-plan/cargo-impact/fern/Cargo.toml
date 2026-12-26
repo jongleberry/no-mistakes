@@ -1,0 +1,23 @@
+[package]
+name = "fern"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = ["bloom"]
+bloom = []
+
+[dev-dependencies]
+moss = { path = "../moss" }
+
+[[test]]
+name = "sprout"
+required-features = ["bloom"]
+
+[[example]]
+name = "sprig"
+test = true
+
+[[bench]]
+name = "frond"
+test = true

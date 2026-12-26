@@ -9,6 +9,18 @@ use std::sync::{Arc, OnceLock};
 /// Inputs are normalized, sorted, and deduplicated before validation. This is
 /// deliberately the only batch entrypoint so all target files share one
 /// visible-file inventory and `SourceStore` for the duration of the request.
+pub(crate) fn resolve_target_with_config(
+    file: &Path,
+    root: Option<&Path>,
+    tsconfig: Option<&Path>,
+    config: Option<&Path>,
+) -> Result<Target> {
+    let session =
+        crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    let files = vec![file.to_path_buf()];
+    Ok(resolve_targets_with_session(&files, root, tsconfig, config, session)?.remove(0))
+}
+
 pub(crate) fn resolve_targets(
     files: &[PathBuf],
     root: Option<&Path>,
@@ -16,7 +28,7 @@ pub(crate) fn resolve_targets(
 ) -> Result<Vec<Target>> {
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
-    resolve_targets_with_session(files, root, tsconfig, session)
+    resolve_targets_with_session(files, root, tsconfig, None, session)
 }
 
 pub(crate) fn resolve_input_file_checked(file: &Path, root: &Path) -> Result<PathBuf> {
@@ -49,6 +61,7 @@ pub(crate) fn resolve_targets_with_session(
     files: &[PathBuf],
     root: Option<&Path>,
     tsconfig: Option<&Path>,
+    config: Option<&Path>,
     session: Arc<crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<Vec<Target>> {
     let cwd = std::env::current_dir().context("reading current directory")?;
@@ -62,6 +75,7 @@ pub(crate) fn resolve_targets_with_session(
     let sources = dataset.sources_for(&root);
     let explicit_tsconfig =
         tsconfig.map(|path| normalize_path(&crate::config::resolve(&root, path)));
+    let explicit_config = config.map(|path| normalize_path(&crate::config::resolve(&root, path)));
     let visible_files = Arc::new(OnceLock::new());
 
     Ok(abs_files
@@ -74,6 +88,7 @@ pub(crate) fn resolve_targets_with_session(
             sources: Arc::clone(&sources),
             dataset: Arc::clone(&dataset),
             explicit_tsconfig: explicit_tsconfig.clone(),
+            explicit_config: explicit_config.clone(),
             visible_files: Arc::clone(&visible_files),
             tsconfig: OnceLock::new(),
         })

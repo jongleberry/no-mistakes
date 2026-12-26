@@ -120,5 +120,6 @@ fn check_source(
 #[test]
 fn only_executed_process_substitutions_count_as_polls() {
     let script = include_str!("../../fixtures/bash-tree-adapter/poll-loop.sh");
-    assert_eq!(lines(script, false), vec![1]);
+    assert_eq!(lines(script, false), vec![1, 11]);
+    assert_eq!(lines(script, true), vec![1]);
 }

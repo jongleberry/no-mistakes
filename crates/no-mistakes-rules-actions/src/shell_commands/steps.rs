@@ -28,6 +28,7 @@ pub(crate) fn step_commands(script: &str, bourne: bool) -> Option<Commands> {
     };
     let mut pending = vec![(tree.root_node(), None)];
     while let Some((node, mut enclosing)) = pending.pop() {
+        let outer = enclosing;
         match node.kind() {
             "while_statement" | "for_statement" | "c_style_for_statement" => {
                 let keyword = node.child(0)?.kind();
@@ -68,10 +69,19 @@ pub(crate) fn step_commands(script: &str, bourne: bool) -> Option<Commands> {
             _ => {}
         }
         let start = pending.len();
-        pending.extend(
-            node.named_children(&mut node.walk())
-                .map(|child| (child, enclosing)),
-        );
+        // A for loop evaluates its input once. Only the body belongs
+        // to this loop for polling, while the enclosing loop still owns
+        // the input if it runs the entire for statement repeatedly.
+        let is_for = matches!(node.kind(), "for_statement" | "c_style_for_statement");
+        let body = node.child_by_field_name("body");
+        for child in node.named_children(&mut node.walk()) {
+            let owner = if is_for && body != Some(child) {
+                outer
+            } else {
+                enclosing
+            };
+            pending.push((child, owner));
+        }
         pending[start..].reverse();
     }
     Some(out)

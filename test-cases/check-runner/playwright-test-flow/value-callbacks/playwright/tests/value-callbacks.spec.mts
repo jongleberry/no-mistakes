@@ -517,3 +517,20 @@ test('const-bound click callback in stored expect toPass awaited later stays inc
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('const-bound click callback in awaited expect not toPass stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await expect(() => clickAction(sessionPage)).not.toPass();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback in stored expect not toPass awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const pending = expect(() => clickAction(sessionPage)).not.toPass();
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

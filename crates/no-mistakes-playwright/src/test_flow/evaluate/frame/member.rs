@@ -62,6 +62,7 @@ impl<'a> Frame<'a> {
             Runtime::OpaqueFixture => Runtime::OpaqueFixture,
             Runtime::OpaqueAssertion if name == "not" => Runtime::OpaqueAssertion,
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
+            Runtime::PendingAssertion if name == "not" => Runtime::PendingAssertion,
             Runtime::PendingAssertion if matches!(name, "resolves" | "rejects") => {
                 Runtime::PendingCallback
             }

@@ -64,6 +64,9 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Page(id) if name == "mouse" => (NavValue::Mouse(id), NavCount::Exact(0)),
             NavValue::OpaqueFixture => (NavValue::OpaqueFixture, NavCount::Exact(0)),
             NavValue::Assertion if name == "not" => (NavValue::Assertion, NavCount::Exact(0)),
+            NavValue::PendingAssertion if name == "not" => {
+                (NavValue::PendingAssertion, NavCount::Exact(0))
+            }
             NavValue::PendingAssertion if matches!(name, "resolves" | "rejects") => {
                 (NavValue::PendingCallback, NavCount::Exact(0))
             }

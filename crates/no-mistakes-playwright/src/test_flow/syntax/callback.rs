@@ -1,3 +1,4 @@
+mod builtins;
 mod tracks;
 use super::patterns::{
     collect_assignment_symbols, collect_binding_symbols, collect_for_of_head_symbols,
@@ -58,17 +59,6 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
         kind: finder.kind,
         is_async,
     }
-}
-
-fn is_console_call(call: &CallExpression<'_>) -> bool {
-    matches!(
-        call.callee.get_inner_expression(),
-        Expression::StaticMemberExpression(member)
-            if matches!(
-                member.object.get_inner_expression(),
-                Expression::Identifier(id) if id.name == "console"
-            )
-    )
 }
 
 fn is_safe_callback_method(name: &str) -> bool {
@@ -176,14 +166,17 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
-        let unawaited_async = self.await_depth > 0 || (self.is_async && !is_console_call(call));
+        let unawaited_async =
+            self.await_depth > 0 || (self.is_async && !builtins::is_console_call(call));
+        let tracked_non_builtin_arg = self.args_track_handle(&call.arguments)
+            && !builtins::is_sync_builtin_call(call, self.semantic);
         if self.callee_may_navigate(call, unawaited_async)
-            || (unawaited_async && self.args_track_handle(&call.arguments))
+            || (unawaited_async && tracked_non_builtin_arg)
         {
             self.found_unawaited = true;
             self.kind = CallbackKind::PendingOp;
-        } else if !is_console_call(call) {
-            if self.callee_is_playwright_op(call) || self.args_track_handle(&call.arguments) {
+        } else if !builtins::is_console_call(call) {
+            if self.callee_is_playwright_op(call) || tracked_non_builtin_arg {
                 self.kind = CallbackKind::PendingOp;
             } else if self.callee_may_navigate(call, true) {
                 self.kind = self.kind.max(CallbackKind::Awaited);

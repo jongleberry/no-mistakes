@@ -74,3 +74,80 @@ test('deferred helper-calling callback awaited later stays incomplete', async ({
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+declare const counts: number[];
+
+async function getSerializedLabels(page: Page) {
+  await page.goto('/catalog');
+  return labels.map((l) => JSON.stringify(l));
+}
+
+test('awaited plain and member calls receiving built-in mapped values stay clean', async ({ page }) => {
+  await seed(labels.map((l) => String(l)));
+  await seed(labels.map((l) => Number(l)));
+  await seed(labels.map((l) => Boolean(l)));
+  await seed(labels.map((l) => encodeURIComponent(l)));
+  await seed(counts.map((n) => Math.round(n)));
+  await seed(counts.map((n) => Number.isFinite(n)));
+  await api.send(labels.map((l) => JSON.stringify(l)));
+  await api.send(labels.map((l) => Array.isArray(l)));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('containers, new, Promise.all, Promise.resolve, and await on built-in mapped values stay clean', async ({ page }) => {
+  const toJson = (l: string) => JSON.stringify(l);
+  const encoded = labels.map((l) => encodeURIComponent(l));
+  const payload = { data: encoded, serialized: labels.map(toJson) };
+  await seed(payload);
+  await api.send([encoded]);
+  const bag = new DataBag(encoded);
+  await api.send(bag);
+  await Promise.resolve(toJson('x'));
+  await Promise.all(labels.map((l) => String(l)));
+  const serialized = toJson('x');
+  await Promise.all([serialized]);
+  await serialized;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('helper, page-object, and test returns with built-in mapped values stay clean', async ({ page }) => {
+  await getSerializedLabels(page);
+  const screen = new CatalogPage(page);
+  await screen.getSerializedLabels();
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+  return labels.map((l) => String(l));
+});
+
+test('shadowed String built-in awaited later stays incomplete', async ({ page }) => {
+  const String = visitRestricted;
+  const open = (p: Page) => String(p);
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('shadowed JSON.stringify built-in awaited later stays incomplete', async ({ page }) => {
+  const JSON = { stringify: visitRestricted };
+  const open = (p: Page) => JSON.stringify(p);
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('non-builtin unshadowed Promise.resolve wrapping tracked param stays incomplete', async ({ page }) => {
+  const wrap = (p: Page) => Promise.resolve(p);
+  const pending = wrap(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

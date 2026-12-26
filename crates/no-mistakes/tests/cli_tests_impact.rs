@@ -13,6 +13,9 @@ mod direct_owner_coverage;
 #[path = "cli_tests_impact/package_manifest.rs"]
 mod package_manifest;
 
+#[path = "cli_tests_impact/entrypoint_diagnostics.rs"]
+mod entrypoint_diagnostics;
+
 fn bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_no-mistakes"))
 }
@@ -307,7 +310,10 @@ fn tests_plan_ignores_changed_paths_below_file_components() {
 
     assert_eq!(plan["fallback_triggered"], false);
     assert!(plan["selected_tests"].as_array().unwrap().is_empty());
-    assert!(plan["warnings"].as_array().unwrap().is_empty());
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0]["type"], "unknown-changed-file");
+    assert_eq!(warnings[0]["file"], "package.json/deleted.test.mts");
 }
 
 #[test]

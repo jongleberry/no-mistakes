@@ -83,7 +83,7 @@ fn rejects_a_non_list_event_ban() {
 }
 
 #[test]
-fn custom_messages_replace_only_that_application() {
+fn custom_messages_come_before_the_event_diagnostic() {
     let root = super::fixture("forbidden-events");
     let mut config = super::config("forbiddenEvents: [pull_request_target]");
     config.rules[0].message = Some("Use pull_request for these widget workflows.".to_owned());
@@ -95,7 +95,9 @@ fn custom_messages_replace_only_that_application() {
     assert_eq!(found.len(), 14);
     assert!(found
         .iter()
-        .all(|finding| finding.message == "Use pull_request for these widget workflows."));
+        .all(|finding| finding.message.starts_with(
+            "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target;"
+        )));
 }
 
 #[test]

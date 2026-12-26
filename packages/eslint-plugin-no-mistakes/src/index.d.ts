@@ -217,6 +217,8 @@ declare namespace plugin {
 
   export type PostgresTransactionFactory = PgOptions.PostgresTransactionFactory;
 
+  export type PostgresTransactionEndHelper = PgOptions.PostgresTransactionEndHelper;
+
   export type PostgresNoExternalCallWhileHoldingClientOptions =
     PgOptions.PostgresNoExternalCallWhileHoldingClientOptions;
 

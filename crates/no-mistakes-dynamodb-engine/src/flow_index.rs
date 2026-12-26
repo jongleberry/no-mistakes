@@ -68,15 +68,10 @@ pub(crate) struct Loop {
     pub bounded: bool,
     pub writes: FxHashMap<Request, usize>,
     pub untracked_writes: FxHashSet<Request>,
+    // Seen by the loop around this one only: no next pass follows a break.
+    break_untracked: FxHashSet<Request>,
     pub retry: bool,
     pub backoff: bool,
-}
-
-#[derive(Default)]
-struct ExitFrame {
-    overwritten: FxHashSet<(usize, Request)>,
-    destination: usize,
-    copies: FxHashMap<Request, Binding>,
 }
 
 /// The call position identifies a response even when adjacent sends share a line.
@@ -87,7 +82,7 @@ pub(crate) struct FlowIndex {
     callback: untracked::Callback,
     pub conditional_depth: usize,
     pub escaped_var_guards: FxHashSet<usize>,
-    pub returnable_cursor_aliases: FxHashSet<u32>,
+    pub returnable_cursor_aliases: FxHashMap<u32, Option<usize>>,
     pub mutations: FxHashMap<usize, fields::Fields>,
     pub setters: FxHashMap<usize, Request>,
     pub timers: crate::ts::delay::Timers,
@@ -98,7 +93,7 @@ pub(crate) struct FlowIndex {
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
     pub labels: Vec<(String, usize)>,
-    pending: Vec<ExitFrame>,
+    pending: Vec<continuing::ExitFrame>,
     cleanup: Vec<(std::ops::Range<usize>, usize)>,
     pub block_labels: Vec<(String, std::ops::Range<usize>)>,
     pub switch_loop: Option<usize>,

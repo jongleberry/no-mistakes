@@ -70,6 +70,13 @@ fn print_contracts_covers_each_format() {
         routes: vec![],
         client_refs: vec![],
         mismatches: vec![],
+        unjudged: vec![no_mistakes::server_routes::UnjudgedContractRef {
+            file: "web/options.ts".into(),
+            line: 2,
+            route: "/api/orders".into(),
+            query_params: vec!["page".into()],
+            reason: "unknown-fetch-method".into(),
+        }],
     };
     for format in [
         Format::Json,
@@ -90,6 +97,7 @@ fn run_contracts_prints_json_for_a_fixture_root() {
         common: GraphCommandArgs {
             root,
             tsconfig: None,
+            config: None,
             filters: Vec::new(),
             depth: None,
             format: Format::Json,
@@ -110,6 +118,7 @@ fn run_rejects_explicit_invalid_tsconfig_before_server_analysis() {
         common: GraphCommandArgs {
             root,
             tsconfig: Some(PathBuf::from("tsconfig.json")),
+            config: None,
             filters: Vec::new(),
             depth: None,
             format: Format::Json,

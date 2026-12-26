@@ -1,6 +1,6 @@
 use super::super::globs::{compile_pattern_predicates, PredicateQuantifier};
+use super::triggers::WorkflowTriggers;
 use super::values::{filter_predicates, parse_filters_value_with_sources};
-use super::workflow_paths::WorkflowPathFilters;
 use super::{workflow_finding, CiFilter};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::RuleSources;
@@ -11,7 +11,7 @@ pub(super) struct StepContext<'a> {
     pub(super) rel: &'a str,
     pub(super) job_id: &'a str,
     pub(super) step_id: &'a str,
-    pub(super) workflow_paths: &'a WorkflowPathFilters,
+    pub(super) triggers: &'a WorkflowTriggers,
 }
 
 pub(super) fn collect_step_filters_with_sources<S: RuleSources>(
@@ -66,7 +66,7 @@ pub(super) fn collect_step_filters_with_sources<S: RuleSources>(
             name: name.to_string(),
             compiled,
             quantifier,
-            workflow_paths: context.workflow_paths.clone(),
+            triggers: context.triggers.clone(),
         });
     }
 }

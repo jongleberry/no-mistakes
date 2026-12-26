@@ -8,13 +8,6 @@ use crate::queue::unread::{self, UnreadOutcome};
 use std::path::Path;
 use std::sync::atomic::Ordering;
 
-/// What one caller of [`analyze_with`] selects and reports.
-pub(super) struct Selection<'a> {
-    pub(super) filters: &'a [String],
-    /// Off for aggregate `check`: `empty-glob` belongs to `queues check`.
-    pub(super) report_empty_globs: bool,
-}
-
 pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
     root: &Path,
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
@@ -30,10 +23,7 @@ pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
         root,
         tsconfig_catalog,
         config,
-        Selection {
-            filters: &[],
-            report_empty_globs: false,
-        },
+        &[],
         shared,
         session,
         |root, producers, workers, facts, scope| {
@@ -74,10 +64,7 @@ pub(super) fn analyze(
         root,
         tsconfig_catalog,
         config,
-        Selection {
-            filters,
-            report_empty_globs: true,
-        },
+        filters,
         shared,
         session,
         build_report,
@@ -90,7 +77,7 @@ pub(super) fn analyze_with<T>(
     root: &Path,
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     config: &NoMistakesConfig,
-    selection: Selection<'_>,
+    filters: &[String],
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &crate::codebase::analysis_session::AnalysisSession,
     builder: impl FnOnce(
@@ -103,9 +90,9 @@ pub(super) fn analyze_with<T>(
 ) -> anyhow::Result<(T, UnreadOutcome)> {
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let root = root.as_path();
-    let filter = build_filter(selection.filters)?;
+    let filter = build_filter(filters)?;
     let queue_inputs = shared.queue_source_files().unwrap_or_default();
-    let mut unread = unread::collect(shared, &queue_inputs);
+    let unread = unread::collect(shared, &queue_inputs);
     let partial = session.partial_checks_enabled();
     if !partial {
         outcomes::record_source_failures(
@@ -114,10 +101,9 @@ pub(super) fn analyze_with<T>(
             unread::failures(&unread),
         )?;
     }
+    // A `.js`, `.mjs` or `.cjs` file is parsed with JSX by the shared parser,
+    // so a file that failed here failed for another reason. It is not parsed again.
     let mut facts = queue_project_facts_from_shared(shared, filter.as_ref(), root);
-    if partial {
-        unread = unread::read_again(root, config, session, unread, &mut facts);
-    }
     let visible_files: crate::fx::PathSet = shared.files().iter().cloned().collect();
     let scoped_resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
         tsconfig_catalog,
@@ -138,9 +124,7 @@ pub(super) fn analyze_with<T>(
         &workspace,
         &visible_files,
     );
-    if selection.report_empty_globs {
-        crate::queue::globs::record_unmatched_globs(root, config, session, &mut facts);
-    }
+    crate::queue::globs::record_unmatched_globs(root, config, session, &mut facts);
     crate::queue::job_options::stamp(&mut facts, &config.queues);
     let lang = crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;
     let unread = unread::with_source_failures(unread, lang.failures);

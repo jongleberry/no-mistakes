@@ -25,32 +25,32 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.117.0"
+version = "0.118.0"
 edition = "2021"
 rust-version = "1.97"
 license = "MIT"
 repository = "https://github.com/jongleberry/no-mistakes"
 
 [workspace.dependencies]
-no-mistakes-metrics = { version = "=0.117.0", path = "crates/no-mistakes-metrics" }
-no-mistakes-rule-kernel = { version = "=0.117.0", path = "crates/no-mistakes-rule-kernel" }
-no-mistakes-coverage = { version = "=0.117.0", path = "crates/no-mistakes-coverage" }
-no-mistakes-rules-actions = { version = "=0.117.0", path = "crates/no-mistakes-rules-actions" }
-no-mistakes-rules-quality = { version = "=0.117.0", path = "crates/no-mistakes-rules-quality" }
-no-mistakes-rules-queues = { version = "=0.117.0", path = "crates/no-mistakes-rules-queues" }
-no-mistakes-workflow-topology = { version = "=0.117.0", path = "crates/no-mistakes-workflow-topology" }
-no-mistakes-rules-tsconfig-gate = { version = "=0.117.0", path = "crates/no-mistakes-rules-tsconfig-gate" }
-no-mistakes-rules-testing = { version = "=0.117.0", path = "crates/no-mistakes-rules-testing" }
-no-mistakes-playwright = { version = "=0.117.0", path = "crates/no-mistakes-playwright" }
-no-mistakes-invocation = { version = "=0.117.0", path = "crates/no-mistakes-invocation" }
-no-mistakes-lockfile = { version = "=0.117.0", path = "crates/no-mistakes-lockfile" }
-no-mistakes-postgres-sql = { version = "=0.117.0", path = "crates/no-mistakes-postgres-sql" }
-no-mistakes-ts-facts = { version = "=0.117.0", path = "crates/no-mistakes-ts-facts" }
-no-mistakes-ts-analysis = { version = "=0.117.0", path = "crates/no-mistakes-ts-analysis" }
-no-mistakes-postgres-engine = { version = "=0.117.0", path = "crates/no-mistakes-postgres-engine" }
-no-mistakes-postgres-rules = { version = "=0.117.0", path = "crates/no-mistakes-postgres-rules" }
-no-mistakes-impacted-checks = { version = "=0.117.0", path = "crates/no-mistakes-impacted-checks" }
-no-mistakes-dynamodb-engine = { version = "=0.117.0", path = "crates/no-mistakes-dynamodb-engine" }
+no-mistakes-metrics = { version = "=0.118.0", path = "crates/no-mistakes-metrics" }
+no-mistakes-rule-kernel = { version = "=0.118.0", path = "crates/no-mistakes-rule-kernel" }
+no-mistakes-coverage = { version = "=0.118.0", path = "crates/no-mistakes-coverage" }
+no-mistakes-rules-actions = { version = "=0.118.0", path = "crates/no-mistakes-rules-actions" }
+no-mistakes-rules-quality = { version = "=0.118.0", path = "crates/no-mistakes-rules-quality" }
+no-mistakes-rules-queues = { version = "=0.118.0", path = "crates/no-mistakes-rules-queues" }
+no-mistakes-workflow-topology = { version = "=0.118.0", path = "crates/no-mistakes-workflow-topology" }
+no-mistakes-rules-tsconfig-gate = { version = "=0.118.0", path = "crates/no-mistakes-rules-tsconfig-gate" }
+no-mistakes-rules-testing = { version = "=0.118.0", path = "crates/no-mistakes-rules-testing" }
+no-mistakes-playwright = { version = "=0.118.0", path = "crates/no-mistakes-playwright" }
+no-mistakes-invocation = { version = "=0.118.0", path = "crates/no-mistakes-invocation" }
+no-mistakes-lockfile = { version = "=0.118.0", path = "crates/no-mistakes-lockfile" }
+no-mistakes-postgres-sql = { version = "=0.118.0", path = "crates/no-mistakes-postgres-sql" }
+no-mistakes-ts-facts = { version = "=0.118.0", path = "crates/no-mistakes-ts-facts" }
+no-mistakes-ts-analysis = { version = "=0.118.0", path = "crates/no-mistakes-ts-analysis" }
+no-mistakes-postgres-engine = { version = "=0.118.0", path = "crates/no-mistakes-postgres-engine" }
+no-mistakes-postgres-rules = { version = "=0.118.0", path = "crates/no-mistakes-postgres-rules" }
+no-mistakes-impacted-checks = { version = "=0.118.0", path = "crates/no-mistakes-impacted-checks" }
+no-mistakes-dynamodb-engine = { version = "=0.118.0", path = "crates/no-mistakes-dynamodb-engine" }
 
 [workspace.lints.cargo]
 unused_dependencies = "warn"
@@ -121,3 +121,111 @@ debug = 0
 lto = true
 codegen-units = 1
 strip = "symbols"
+
+# Optimize cold third-party parsers, diagram/markup crates, and non-Rust
+# tree-sitter C grammars for size while keeping all workspace crates and hot
+# TS/JS/Rust/SQL/regex parsers at opt-level = 3.
+[profile.release.package.apple-plist]
+opt-level = "z"
+
+[profile.release.package.clap_builder]
+opt-level = "z"
+
+[profile.release.package.cssparser]
+opt-level = "z"
+
+[profile.release.package.granit-parser]
+opt-level = "z"
+
+[profile.release.package.hcl-edit]
+opt-level = "z"
+
+[profile.release.package.hcl-primitives]
+opt-level = "z"
+
+[profile.release.package.hcl-rs]
+opt-level = "z"
+
+[profile.release.package.html5ever]
+opt-level = "z"
+
+[profile.release.package.jiff]
+opt-level = "z"
+
+[profile.release.package.konomanoasa-tree-sitter-gowork]
+opt-level = "z"
+
+[profile.release.package.merman-analysis]
+opt-level = "z"
+
+[profile.release.package.merman-core]
+opt-level = "z"
+
+[profile.release.package.merman-core-flow]
+opt-level = "z"
+
+[profile.release.package.merman-core-graph]
+opt-level = "z"
+
+[profile.release.package.merman-core-preprocess]
+opt-level = "z"
+
+[profile.release.package.merman-core-sequence]
+opt-level = "z"
+
+[profile.release.package.merman-core-structured]
+opt-level = "z"
+
+[profile.release.package.merman-markup]
+opt-level = "z"
+
+[profile.release.package.merman-model]
+opt-level = "z"
+
+[profile.release.package.serde_yaml]
+opt-level = "z"
+
+[profile.release.package.spdx]
+opt-level = "z"
+
+[profile.release.package.toml]
+opt-level = "z"
+
+[profile.release.package.toml_parser]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-bash]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-c-sharp]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-containerfile]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-dart]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-elixir]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-go]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-java]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-kotlin-ng]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-php]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-powershell]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-ruby]
+opt-level = "z"
+
+[profile.release.package.tree-sitter-swift]
+opt-level = "z"

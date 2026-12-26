@@ -38,6 +38,8 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
     // construct legacy calls with an empty list or a default struct update.
     let explicit = EmbeddedSqlCall {
         identifier_members: Vec::new(),
+        poisoned_member: false,
+        poisoned_member_position: None,
         deferred_template: None,
         identifier_failure: None,
         unproven_receiver_evidence: None,
@@ -79,6 +81,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
         sql_source_positions: call.sql_source_positions.clone(),
         sql_source_offsets: Default::default(),
         recovered_placeholder_positions: call.recovered_placeholder_positions.clone(),
+        forms_limit_exceeded: false,
     };
     let defaulted = EmbeddedSqlCall {
         line: explicit.line,

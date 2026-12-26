@@ -323,7 +323,70 @@ const { analyzeProject } = require("no-mistakes");
 - [Live phase progress](node-api/progress.md)
 - [Effect alternatives](node-api/effect-alternatives.md): retained possible receiver targets and physical call matches
 
+## Options each function reads
+
+A function rejects an option that it does not read. The error names the option
+and lists the accepted ones:
+
+```text
+invalid options JSON: unknown field `depth` for `serverRouteList`, expected one of `config`, `files`, `filters`, `root`, `roots`, `tsconfig`
+```
+
+These functions share option names, but each reads only its own. Every function
+also takes the [invocation options](node-api/invocation.md).
+
+`root`, `tsconfig` and `config` name the project, so one object with all three
+fits most TypeScript-aware functions. Exceptions: the Playwright functions, the
+`infra*` functions and `postgresLockInventory` reject `tsconfig`, and
+`writePlanningImpactArtifacts` rejects `tsconfig` and `config` — pass only the
+fields listed for each function in the table below. An option marked "no effect"
+is accepted for that reason only: a call gives the same result with and without
+it.
+
+| Function | Type | Options |
+| --- | --- | --- |
+| `queues`, `serverRoutes` | `ProjectOptions` | `root`, `tsconfig`, `config`, `filters` |
+| `queueCheck` | `QueueCheckOptions` | those of `queues`, `includeDiagnostics` |
+| `serverRouteList`, `serverContracts` | `ServerRouteListOptions`, `ServerContractsOptions` | those of `queues`, `files`, `roots` |
+| `queueEdges`, `serverRouteEdges` | `QueueEdgesOptions`, `ServerRouteEdgesOptions` | those of `queues`, `files`, `roots`, `depth` |
+| `queueRelated`, `serverRouteRelated` | `QueueRelatedOptions`, `ServerRouteRelatedOptions` | those of `queues`, `files`, `roots`, `direction` |
+| `reactAnalyze` | `ReactAnalyzeOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `includeDiagnostics` |
+| `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
+| `reactUsages` | `ReactUsagesOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `target`, `include` |
+| `resolveConfig` | `ConfigResolveOptions` | `root`, `config`, `view`; `tsconfig` (no effect) |
+| `check` | `CheckOptions` | the project and the `check` flags; no `files`, `targets` or `filters` |
+| `playwrightEdges` | `PlaywrightOptions` | `root`, `config`, `playwrightConfig`, `project`, `app`, `assertConditionalTests`, `allowSkippedTests` |
+| `playwrightCheck` | `PlaywrightCheckOptions` | those of `playwrightEdges`, `assertUniqueTestIds`, `assertUniqueHtmlIds` |
+| `playwrightTests`, `playwrightRelated` | `PlaywrightTestsOptions`, `PlaywrightRelatedOptions` | those of `playwrightEdges`, `files` |
+| `infraResourceRefs` | `InfraResourceRefsOptions` | `root`, `config`, `address` |
+| `infraOutputs` | `InfraOutputsOptions` | `root`, `config`, `moduleDir` |
+| `infraTestFor` | `InfraTestForOptions` | `root`, `config`, `tfFile` |
+| `symbols` in list mode | `SymbolsListOptions` | `root`, `tsconfig`, `files`, `mode`, `kinds`, `include`; `config` (no effect) |
+| `symbols` in signature-impact mode | `SymbolsSignatureImpactOptions` | `root`, `tsconfig`, `config`, `files`, `mode`, `symbol` |
+
+- `files` and `roots` name the same input of the queue and server functions, and
+  `targets` and `files` the same input of the React functions. With both set, a
+  function reads both lists.
+- `testsWhy`, `testsComment`, `testsGraph` and `testsGraphMermaid` take `plan` or
+  `planJson`, not both.
+- In `analyzeProject()` the same lists apply to the options of each report.
+  `timings` and `allowGrowth` belong to a whole `check` run, so a `check` report
+  rejects them. The `config`, `tsconfig` and `filters` of the request may stand
+  beside a report that has no use for them.
+
 ## CLI Mapping
+
+A language source or manifest that cannot be read appears as `unreadable-source`
+in the `diagnostics` of `dependencies()` and `dependents()` (or
+`unanalyzable-go-source` for a `.go` file when the query follows Go edges), and
+in the `warnings` of `testsPlan()`, `testsImpact()` and `impactedChecks()` (or
+`python-fixture-unanalyzable` for a Python plan). `file` names it. See
+[source encodings](../limits-and-fallbacks.md#source-encodings) for which
+languages and plans report unread files.
+
+Look for `unreadable-markdown` in `diagnostics` of `dependencies()` and
+`dependents()`, and in `warnings` of `testsPlan()`, `testsImpact()` and
+`impactedChecks()`. It names a Markdown page (`file`) whose links are missing.
 
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
@@ -332,7 +395,12 @@ the SDK, a malformed imported MSBuild file such as `Directory.Build.props` once
 with `(affects ...)`) in `file` and the failure reason in `detail`. If the SDK
 is missing, one entry lists valid projects evaluated statically in `detail` and
 has a null `file`. Static edges from readable projects remain available and the
-CLI exit code is unchanged. `testsPlan()`, `testsImpact()`, and
+CLI exit code is unchanged. An `empty-queue-glob` entry, also in the `warnings` of
+`testsPlan()` and `testsImpact()`, names a `projects.<name>.queues` glob that
+matches no file: correct it, because queue edges can be missing or too many.
+In one `analyzeProject()` batch, `dependents` follows these globs and `testsPlan`
+does not, so a plan can hold a test that `dependents` does not list.
+`testsPlan()`, `testsImpact()`, and
 `impactedChecks()` surface the same `dotnet-msbuild-fallback` entries in
 `warnings`. `testsTargets()` includes them in `warnings` and resolves when all
 requested files belong to loaded .NET projects, and rejects naming the unowned
@@ -340,7 +408,19 @@ file(s) and failed project(s) when any requested file is unowned while a
 configured .NET project failed to load. `testsWhy()`, live or with `planJson`,
 applies a failed .NET project only to a test it could own (a C# test, or a file
 under its folder or in its compile items): the path carries it in
-`fallbackReason`, and the call rejects only when there is no path.
+`fallbackReason`, and the call rejects only when there is no path. With
+`framework: "cargo"`, it treats each `unreadable-source` warning the same way.
+
+For `dependencies()`, `dependents()`, `related()`, and their batched
+`analyzeProject()` reports, a file deleted in an earlier Git commit (or a
+missing file in a shallow or unreadable Git repository) produces a
+`deleted-entrypoint` entry in `diagnostics` while answering for the remaining
+files. In `importUsages()` and its batched report, the same entries appear in
+optional `warnings`. With full Git history, `detail` / `message` is
+`not on disk; deleted in an earlier commit`; in a shallow or unreadable Git
+repository it is
+`not on disk and not known to Git: deleted earlier or misspelled`. A path Git
+never knew still rejects with full Git history.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.
@@ -819,8 +899,9 @@ queue mixes priority 0 and a priority greater than 0. See
 Declaration findings carry fix guidance in `message`;
 no separate JSON field is added.
 Call `queueCheck({ root, config })` to select a configuration file by absolute
-path or by path relative to `root`. In `analyzeProject()` set `config` on the
-request for all queue reports. Set `queues.requiredJobOptions` in that file.
+path or by path relative to `root`. `queues()`, `queueEdges()`,
+`queueRelated()` and the server functions read `config` in the same way. In
+`analyzeProject()` set `config` on the request for all reports. Set `queues.requiredJobOptions` in that file.
 A `missing-job-option` finding lists the absent keys in `message`. Abstentions
 appear in the queue report diagnostics.
 `queues.unboundedJobRetention` is also configured in that file (selected by
@@ -847,9 +928,8 @@ are exported configuration types for the selected file's `queues.factories`.
 They cover positional/property selectors, fixed queue names, wrapper defaults,
 and returned-call options. They do not add a direct `factories` argument to
 `queues()`, `queueEdges()`, `queueCheck()`, or `analyzeProject()`; those async
-queue entrypoints load the root config and share the canonical queue graph.
-`check()` and `analyzeProject()` also support their existing explicit config
-path selection. See [queue configuration](configuration/queues.md).
+queue entrypoints load the file that `config` selects, or the root config
+without it, and share the canonical queue graph. See [queue configuration](configuration/queues.md).
 
 ## Deprecated APIs
 
@@ -865,6 +945,7 @@ TypeScript `@deprecated` annotation.
 | Runtime export | API |
 | --- | --- |
 | `createWorkflowTopologyIndex` | `createWorkflowTopologyIndex(topology)` |
+| `runCli` | `runCli(args)` — runs the CLI in-process on the native worker and returns the exit code |
 | `version` | `version()` |
 | `collectDiagnostics` | `collectDiagnostics(operation, ...args)`; exported `DiagnosticOperations` preserves operation argument and result types |
 | `diagnosticsSnapshot` | `diagnosticsSnapshot({ id })` |
@@ -913,7 +994,7 @@ TypeScript `@deprecated` annotation.
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
-| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting only `sqlTags` (`SqlRelationsTag[]`) and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
+| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
 | `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
 | `staticCallProperties` | `staticCallProperties(options)` returns a `StaticCallPropertiesResult`: one `StaticCallProperty` row per matching call and property, with its `value` or a `StaticCallPropertiesReason`. See [static-call-properties](cli/static-call-properties.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
@@ -1107,10 +1188,11 @@ of `analyzeProject()`, to get `ReactAnalyzeReport`
 (`{ components, incompleteFiles }`) or `ReactCheckReport`
 (`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
 component cannot be judged, because an empty array would look like a pass: a
-target file cannot be read, or a component has no violation and one below it
-cannot be read. The
-Playwright calls still reject for a file that does not parse when it is under the
-selector roots, or when a route reaches it and a test uses a text locator that
+target file cannot be read, or a component without a violation has an unreadable
+component below it. A file that exports one component with a violation and one
+that could not be judged rejects too. The Playwright calls still reject for
+a file that does not parse when it is under the selector roots, or when a route
+reaches it and a test uses a text locator that
 matches app text.
 
 `playwrightCheck()`, `playwrightEdges()`, `playwrightRelated()`, and
@@ -1308,7 +1390,7 @@ requires options with `files`, even though a literal `"check"` needs no options.
 Selectors cover root analysis APIs, including `analyzeProject`, SQL extraction
 and parsing, `lockStatus`, `testsComment`, and `testsGraphMermaid`. Both test-plan
 renderers return their ordinary strings as the collected result. The selector
-map excludes the collector itself and the `version`, `diagnosticsSnapshot`,
+map excludes the collector itself and the `version`, `runCli`, `diagnosticsSnapshot`,
 `createWorkflowTopologyIndex`, and `writePlanningImpactArtifacts` utilities.
 
 Phase records contain `label`, `wallMs`, user/system CPU milliseconds

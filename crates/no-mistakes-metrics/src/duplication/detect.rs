@@ -76,10 +76,7 @@ fn candidates(
     let mut tokens_by_id = Vec::new();
     for source in sources {
         for segment in segments(source).filter(|segment| segment.len() >= min_tokens) {
-            let tokens = segment
-                .iter()
-                .map(|token| token.token.clone())
-                .collect::<Vec<_>>();
+            let tokens = SourceToken::detection_tokens(segment);
             let id = file_by_id.len().to_string();
             let mut input =
                 PreparedSource::from_detection_tokens(id, "typescript".to_owned(), &tokens);
@@ -183,12 +180,12 @@ fn clone_span(fragment: &Fragment, files: &[&str], unmatched: u32) -> CloneSpan 
 }
 
 fn fingerprint(span: &CloneSpan, tokens: &[SourceToken]) -> String {
-    let start = tokens.partition_point(|token| token.token.start.offset < span.start_offset);
-    let end = tokens.partition_point(|token| token.token.end.offset <= span.end_offset);
+    let start = tokens.partition_point(|token| token.start < span.start_offset);
+    let end = tokens.partition_point(|token| token.end <= span.end_offset);
     let digest = tokens[start..end]
         .iter()
         .fold(0xCBF29CE484222325u64, |state, token| {
-            (state ^ token.token.raw_hash).wrapping_mul(0x100000001B3)
+            (state ^ token.raw_hash).wrapping_mul(0x100000001B3)
         });
     format!("{digest:016x}")
 }

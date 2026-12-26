@@ -10,9 +10,19 @@ a malformed imported MSBuild file such as `Directory.Build.props` is reported
 once under its own path with the configured projects it affects. The warning
 leaves test selection and fallback policy unchanged.
 
+A test can read a Markdown page, and the page can link to a changed file. When
+the page cannot be read, its links are unknown, so the plan selects every test
+that depends on it and names the page in a warning.
+
 A .NET plan made before `dotnet restore` still selects the tests of projects
 that reference a recognized test package or enable a test runner themselves. A
 project with several target frameworks gets its files from the project file.
+
+A test file that is not UTF-8 is still selected when its own compiler accepts
+it. When a source of the planned language cannot be read, the plan warns with
+its path, because a test connected through that file can be missing. Vitest,
+Playwright, Jest, Bun, Node, Swift, and .NET plans also warn when an unreadable
+backend or queue source could connect a changed file to an unselected test.
 
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned

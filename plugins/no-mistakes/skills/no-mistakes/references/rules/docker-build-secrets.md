@@ -50,8 +50,14 @@ A `secretNames` variable is cleared only when the whole value is such a test.
 This applies to a variable, not to a `${{ secrets.* }}` expression written in
 the argument itself, which is always reported. `--build-arg NAME` without `=` takes the value from the
 environment of the command: it is reported when a prefix assignment
-(`NAME=$KEY docker build`), `env:`, or an `export` in the same script puts a
-secret there.
+(`NAME=$KEY docker build`), a wrapper assignment (`env TOKEN=$NPM_TOKEN docker build --build-arg TOKEN .`,
+`sudo TOKEN=$NPM_TOKEN docker build --build-arg TOKEN .`), `env:`, or an
+`export` in the same script puts a secret there, and cleared when `env -u NAME`,
+`env -i`, `env -`, or `exec -c` removes it before `docker` runs. Wrapper options
+on `env` (including `-a` / `--argv0`), `sudo` (including `--prompt` / `-p`),
+`nohup`, `exec`, `time`, `command`, `builtin`, and `noglob` are skipped by the
+shared wrapper reader; unread wrapper options and `env -S` command payloads
+follow `options.unanalyzable`.
 
 A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
 can expose a secret in `kit/pack.sh`. The rule follows a single literal

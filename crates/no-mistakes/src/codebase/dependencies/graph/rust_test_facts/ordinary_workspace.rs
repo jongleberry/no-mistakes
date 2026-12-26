@@ -7,8 +7,9 @@ use super::manifests::workspace_deps_resolve::{workspace_patterns, WorkspaceReso
 use super::manifests::Package;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
+pub(crate) use load::OrdinaryPackage;
 use load::{borrowed_targets, load_manifests, other_manifests, package_display_name};
-use load::{nearest, package_dirs};
+use load::{local_dep_names, nearest, package_dirs};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
@@ -24,18 +25,6 @@ pub(crate) struct OrdinaryWorkspace {
     pub(crate) failed_manifests: PathSet,
     /// `None` when a Cargo config can redirect any dependency.
     pub(crate) closures: Option<reach::Closures>,
-}
-
-pub(crate) struct OrdinaryPackage {
-    pub(crate) name: String,
-    pub(crate) library_name: String,
-    pub(crate) library: Option<PathBuf>,
-    pub(crate) build_script: Option<PathBuf>,
-    pub(crate) dep_aliases: FxHashMap<String, PathBuf>,
-    pub(crate) build_dep_aliases: FxHashMap<String, PathBuf>,
-    pub(crate) dep_packages: Vec<PathBuf>,
-    /// The dependency closure, or `None` when it cannot be proven.
-    pub(crate) reachable: Option<PathSet>,
 }
 
 impl OrdinaryWorkspace {
@@ -184,6 +173,7 @@ pub(crate) fn ordinary_workspace(
                 dep_aliases,
                 build_dep_aliases,
                 dep_packages,
+                local_deps: local_dep_names(&res, dir, raw_val),
                 reachable: reachable.remove(dir),
             },
         );

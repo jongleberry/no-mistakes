@@ -8,11 +8,7 @@ fn benchmark_adapters_preserve_output_with_and_without_observers() {
         check_json_observed(&root, true).expect("observed check should succeed");
     assert_eq!(observed_check, plain_check);
     assert!(!check_diagnostics.work.is_empty());
-    assert_eq!(check_diagnostics.work["source.reads"], 19);
-    assert_eq!(check_diagnostics.work["manifest.parses"], 4);
-    // Graph preparation borrows the workspace already prepared by the check.
-    assert_eq!(check_diagnostics.work["manifest.requests"], 8);
-    assert_eq!(check_diagnostics.work["manifest.cache_hits"], 4);
+    assert_core_analysis_reads(&check_diagnostics);
 }
 
 #[test]
@@ -159,7 +155,7 @@ fn graph_gates_full_domain_and_check_preflight_counts() {
         .sum::<usize>();
     let symbol_references = facts
         .values()
-        .map(|file| file.symbol_references.len())
+        .map(|file| file.symbol_references().len())
         .sum::<usize>();
     let check = check_json(&root).expect("graph-gates check should succeed");
     let check_value: serde_json::Value =

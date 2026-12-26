@@ -1,0 +1,10 @@
+use super::Warning;
+
+/// For the formats that have no field for warnings.
+pub(crate) fn print(warnings: &[Warning]) {
+    for warning in warnings {
+        if warning.belongs_on_stderr() {
+            eprintln!("warning: {}: {}", warning.file, warning.message);
+        }
+    }
+}

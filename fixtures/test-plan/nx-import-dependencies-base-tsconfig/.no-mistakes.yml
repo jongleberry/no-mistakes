@@ -1,0 +1,9 @@
+# The aliases are in `tsconfig.base.json`, which the app's own configs extend.
+checks:
+  commands:
+    - name: web-entrypoints
+      command: ["echo", "web-entrypoints"]
+      fileArgs: none
+      entrypoints: ["apps/web/src/**"]
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: build }

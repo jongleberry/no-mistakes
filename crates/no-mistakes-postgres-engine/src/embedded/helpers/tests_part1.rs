@@ -74,7 +74,7 @@ fn split_and_compose_keep_every_physical_line() {
                 sql_line,
                 sql_column: 1,
                 source_line,
-                source_path: None,
+                source_path: None, inserted: false,
             },
         )
         .to_vec();
@@ -136,6 +136,7 @@ fn site_arguments_decide_which_summary_shapes_may_fill_a_hole() {
         value_used: false,
         line: 1,
         constant: None,
+        given: Vec::new(),
     };
     let fixed = HelperSummary::Static(plain(
         "TRUE".into(),

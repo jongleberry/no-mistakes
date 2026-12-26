@@ -4042,18 +4042,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/recovery-proof.mts",
-          "line": 30,
-          "message": "src/recovery-proof.mts:30: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (plan.table = 'bins', plan.cteTail = '), paged_audit AS (\n  SELECT id FROM catalogs ORDER BY id LIMIT 1 OFFSET 1\n)')",
+          "line": 29,
+          "message": "src/recovery-proof.mts:29: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (plan.table = 'bins', plan.cteTail = '), paged_audit AS (\n  SELECT id FROM catalogs ORDER BY id LIMIT 1 OFFSET 1\n)')",
           "rule": "postgres-no-offset",
-          "sourceLine": "['1'],",
+          "sourceLine": "`WITH kept AS (SELECT id FROM ${plan.table} WHERE id = $1${plan.cteTail} SELECT count(*) FROM kept`,",
           "target": "offset#2"
         },
         {
           "file": "src/recovery-proof.mts",
-          "line": 55,
-          "message": "src/recovery-proof.mts:55: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (plan.table = 't63', plan.cteTail = '), paged_audit AS (\n  SELECT id FROM catalogs ORDER BY id LIMIT 1 OFFSET 1\n)')",
+          "line": 54,
+          "message": "src/recovery-proof.mts:54: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (plan.table = 't63', plan.cteTail = '), paged_audit AS (\n  SELECT id FROM catalogs ORDER BY id LIMIT 1 OFFSET 1\n)')",
           "rule": "postgres-no-offset",
-          "sourceLine": "['1'],",
+          "sourceLine": "`WITH kept AS (SELECT id FROM ${plan.table} WHERE id = $1${plan.cteTail} SELECT count(*) FROM kept`,",
           "target": "offset#3"
         },
         {

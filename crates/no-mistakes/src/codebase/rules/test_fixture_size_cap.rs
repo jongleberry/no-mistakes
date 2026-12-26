@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -55,7 +56,7 @@ pub(crate) fn check_with_files_and_sources(
             .collect();
         if let Some(message) = rule.message.as_deref() {
             for finding in &mut findings {
-                finding.message = format!("{message} {}", finding.message);
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
             }
         }
         if !defer_suppression {

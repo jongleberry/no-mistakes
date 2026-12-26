@@ -50,7 +50,9 @@ A config that is only partly read, such as `mergeConfig` with a base from
 another package, makes the check `incomplete` instead of letting the rule pass on
 projects it does not know. When the unread part can set `include`, `root` or
 `projects`, a test that Vitest's default patterns match is not reported as unmapped,
-because the config may own it, and it does not count as a second owner.
+because the config may own it, and it does not count as a second owner. An unread
+`root` can be any folder, so this holds for a test in any folder. An `exclude` list
+that a later statement changes proves no owner either.
 
 ## Limitations
 

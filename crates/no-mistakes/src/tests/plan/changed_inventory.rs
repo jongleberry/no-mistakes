@@ -35,6 +35,10 @@ pub(crate) fn generate_plan_with_prepared(
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
+        append_unique_warnings(&mut plan.warnings, &prepared.collected.unknown_files);
+        append_unique_warnings(&mut plan.warnings, &prepared.queue_glob_warnings());
+        let unread = super::unread_sources::for_plan(args, prepared, &plan);
+        plan.warnings.extend(unread);
     });
     if let (None, Some(input)) = (
         args.framework,
@@ -49,6 +53,7 @@ pub(crate) fn generate_plan_with_prepared(
             let (graph, json_assets) = prepared.graph_with_json_assets()?;
             json_assets.narrow_plan(&prepared.root, graph, &mut plan);
             super::launch_warnings::extend(&prepared.root, graph, &mut plan);
+            super::launch_warnings::names(&prepared.root, graph, &mut plan);
         }
         // Configured framework plans apply this filter while discovering tests so
         // their groups, limits, fallback, and targets use the requested slice.
@@ -67,6 +72,24 @@ pub(crate) fn generate_plan_with_prepared(
             if prepared.is_native_support(&path) {
                 test.kind = Some(crate::tests::SelectedTestKind::Support);
             }
+        }
+        if !args.entrypoints.is_empty() {
+            use crate::tests::entrypoint_diagnostics::SymbolScope;
+            let scope = if args.framework.is_some() {
+                SymbolScope::Framework
+            } else if args.include_symbols && prepared.graph_is_initialized() {
+                SymbolScope::Graph(prepared.graph()?)
+            } else {
+                SymbolScope::Disabled
+            };
+            let warnings = crate::tests::entrypoint_diagnostics::warnings(
+                &prepared.root,
+                &args.entrypoints,
+                &args.entrypoint_symbols,
+                scope,
+                args.base.as_deref(),
+            )?;
+            append_unique_warnings(&mut plan.warnings, &warnings);
         }
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);

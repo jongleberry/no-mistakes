@@ -176,6 +176,8 @@ fn prefix_end(sql: &str, parsed: &[TokenWithSpan]) -> usize {
         .unwrap_or(0)
 }
 
+pub use super::fingerprint_hash::{hash_tokens, short_hash};
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "fingerprint_text_tests.rs"]
 mod tests;

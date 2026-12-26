@@ -71,7 +71,6 @@ pub use scoped_resolver::{
 #[derive(Clone)]
 pub struct HighFanoutFinalizationFixture {
     forward: FxHashMap<u32, Vec<(u32, u8)>>,
-    reverse: FxHashMap<u32, Vec<(u32, u8)>>,
 }
 
 /// Small stable summary of a finalized synthetic graph.
@@ -95,7 +94,6 @@ pub fn high_fanout_finalization_fixture(
     assert!(fanout > 0, "fanout must be nonzero");
 
     let mut forward = fx_map_with_capacity(node_count as usize);
-    let mut reverse = fx_map_with_capacity(node_count as usize);
     for source in 0..node_count {
         let mut adjacent = Vec::with_capacity((fanout * 2) as usize);
         for offset in 1..=fanout {
@@ -103,14 +101,10 @@ pub fn high_fanout_finalization_fixture(
             let kind = (offset % 3) as u8;
             adjacent.push((target, kind));
             adjacent.push((target, kind));
-            reverse
-                .entry(target)
-                .or_insert_with(Vec::new)
-                .extend([(source, kind), (source, kind)]);
         }
         forward.insert(source, adjacent);
     }
-    HighFanoutFinalizationFixture { forward, reverse }
+    HighFanoutFinalizationFixture { forward }
 }
 
 /// Normalize duplicate adjacency and build the same source-ordered canonical
@@ -118,23 +112,18 @@ pub fn high_fanout_finalization_fixture(
 pub fn finalize_high_fanout_adjacency(
     mut fixture: HighFanoutFinalizationFixture,
 ) -> HighFanoutFinalizationSummary {
-    for adjacent in fixture
-        .forward
-        .values_mut()
-        .chain(fixture.reverse.values_mut())
-    {
+    for adjacent in fixture.forward.values_mut() {
         adjacent.sort_unstable();
         adjacent.dedup();
     }
-    let index = crate::edge_index::EdgeIndex::from_normalized_adjacency_maps_by_source(
+    let index = crate::edge_index::EdgeIndex::from_normalized_forward_map_by_source(
         fixture.forward,
-        fixture.reverse,
         Ord::cmp,
     );
     HighFanoutFinalizationSummary {
-        canonical_edges: index.edges().len(),
-        forward_nodes: index.forward().len(),
-        reverse_nodes: index.reverse().len(),
+        canonical_edges: index.edges_len(),
+        forward_nodes: index.forward_keys().count(),
+        reverse_nodes: index.reverse_keys().count(),
     }
 }
 
@@ -142,23 +131,24 @@ pub fn finalize_high_fanout_adjacency(
 pub fn high_fanout_finalization_signature(
     mut fixture: HighFanoutFinalizationFixture,
 ) -> Vec<(u32, u32, u8)> {
-    for adjacent in fixture
-        .forward
-        .values_mut()
-        .chain(fixture.reverse.values_mut())
-    {
+    for adjacent in fixture.forward.values_mut() {
         adjacent.sort_unstable();
         adjacent.dedup();
     }
-    crate::edge_index::EdgeIndex::from_normalized_adjacency_maps_by_source(
-        fixture.forward,
-        fixture.reverse,
-        Ord::cmp,
-    )
-    .edges()
-    .iter()
-    .map(|edge| (edge.from, edge.to, edge.kind))
-    .collect()
+    crate::edge_index::EdgeIndex::from_normalized_forward_map_by_source(fixture.forward, Ord::cmp)
+        .iter_edges()
+        .map(|(from, to, kind)| (*from, *to, *kind))
+        .collect()
+}
+
+/// Check the saved core-analysis fixture's source and manifest reuse in both preflights.
+pub fn assert_core_analysis_reads(snapshot: &crate::diagnostics::DiagnosticsSnapshot) {
+    // Fourteen TS sources, one Rust rule source and four config/manifest parses.
+    assert_eq!(snapshot.work["source.reads"], 19);
+    assert_eq!(snapshot.work["manifest.parses"], 4);
+    // Graph preparation borrows the workspace already prepared by the check.
+    assert_eq!(snapshot.work["manifest.requests"], 8);
+    assert_eq!(snapshot.work["manifest.cache_hits"], 4);
 }
 
 /// Run every configured `check` domain and serialize the stable public report.

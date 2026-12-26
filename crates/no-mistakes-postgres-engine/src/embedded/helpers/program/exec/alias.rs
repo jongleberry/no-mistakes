@@ -47,12 +47,12 @@ impl Machine<'_> {
         }
     }
 
-    /// A value that is not known, and may be any of `values`. A run that is not
-    /// strict still has to know whether one may be SQL, which is never bound as a
-    /// plain value, and which builders that includes, because a call it skips may
-    /// change them.
+    /// A value that is not known, and may be any of `values`. Builds
+    /// [`Val::Hidden`] in every run when any input may hold SQL, so tags never
+    /// bind it as a plain value and skipped calls know which builders it may
+    /// reach.
     pub(super) fn unknown(&self, values: &[&Val]) -> Val {
-        if self.strict || !values.iter().any(|value| may_hold_sql(value)) {
+        if !values.iter().any(|value| may_hold_sql(value)) {
             return Val::Unknown;
         }
         let mut held = Vec::new();
@@ -109,7 +109,13 @@ pub(super) fn may_hold_sql(value: &Val) -> bool {
         Val::Sql(_) | Val::Hidden(_) | Val::Free => true,
         Val::Arr(items) => items.iter().any(may_hold_sql),
         Val::Obj(object) => object.props.iter().any(|(_, value)| may_hold_sql(value)),
-        Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef | Val::Unknown => false,
+        Val::Str(_)
+        | Val::Bool(_)
+        | Val::Num(_)
+        | Val::Null
+        | Val::Undef
+        | Val::Unknown
+        | Val::Plain => false,
     }
 }
 
@@ -124,7 +130,7 @@ pub(super) fn builders_in(value: &Val, found: &mut Vec<usize>) {
             props.for_each(|(_, value)| builders_in(value, found));
         }
         Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
-        Val::Unknown | Val::Free => {}
+        Val::Unknown | Val::Plain | Val::Free => {}
     }
 }
 

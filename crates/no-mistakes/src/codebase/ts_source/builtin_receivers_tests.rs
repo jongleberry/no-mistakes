@@ -19,7 +19,7 @@ fn builtin_provenance_requires_explicit_ownership_demand() {
     assert!(off.get(&file).unwrap().builtin_callback_calls.is_empty());
     assert!(!on.get(&file).unwrap().builtin_callback_calls.is_empty());
     assert_eq!(
-        off.get(&file).unwrap().function_calls,
-        on.get(&file).unwrap().function_calls
+        off.get(&file).unwrap().function_calls(),
+        on.get(&file).unwrap().function_calls()
     );
 }

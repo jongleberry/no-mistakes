@@ -75,7 +75,9 @@ pub(crate) struct FileAnalysis {
     pub(crate) tests: Vec<TestCase>,
 }
 
-pub(crate) use no_mistakes_rules_testing::vitest_project_merge::ModuleNameMapping;
+pub(crate) use no_mistakes_rules_testing::vitest_project_merge::{
+    AnyFolder, JestMatchers, ModuleNameMapping, UnreadJestOption, UnreadJestReason,
+};
 
 pub(crate) type ConfigProject = no_mistakes_rules_testing::vitest_project_merge::ConfigProject<
     crate::codebase::playwright_facts::test_patterns::PatternWarning,

@@ -19,7 +19,9 @@ constructed executable/subcommand words are not interpreted.
 
 ### How text is read
 
-Shell files and the `run` steps of workflows and composite actions are parsed
+Shell files (including scripts without an extension whose shebang runs a POSIX shell or `fish`,
+such as `#!/usr/bin/bash`, `#!/usr/bin/env -S bash -e`, or `env` with `-u`,
+`-C`, or `-a`) and the `run` steps of workflows and composite actions are parsed
 with a Bash grammar. A write is any command, other than `echo` and `printf`,
 that has a separate `git` word followed by the `config` write.
 
@@ -76,7 +78,7 @@ git config user.email ci@example.com
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing this rule cannot prove is treated as clean, and it has no such inputs.
+Nothing this rule cannot prove is treated as clean, and it has no such inputs.
 
 - This rule has no unanalyzable inputs: it judges literal identity-changing commands in scripts and workflows. Nothing is routed through `options.unanalyzable`.
 

@@ -22,12 +22,7 @@ pub(super) fn parse(value: &Value, path: &str, depth: usize) -> Result<Schema, S
     let kind = object
         .get("type")
         .and_then(Value::as_str)
-        .filter(|s| {
-            matches!(
-                *s,
-                "object" | "array" | "string" | "number" | "integer" | "boolean" | "null"
-            )
-        })
+        .filter(|s| super::grammar::TYPES.contains(s))
         .ok_or_else(|| format!("{path}: requires a supported single `type`"))?;
     validate_keywords(object, kind, path)?;
     let values = scalar_values(object, kind, path)?;

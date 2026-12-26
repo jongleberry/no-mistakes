@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "helpers/setup.rs",
           "line": 5,
-          "message": "helpers/setup.rs:5: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "helpers/setup.rs:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
           "target": "test-state-mutation"
@@ -25,7 +25,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/check.rs",
           "line": 8,
-          "message": "tests/check.rs:8: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for duplicate-keyed-lookups: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "tests/check.rs:8: executed SQL is not statically recoverable for shape policy; pass a SQL literal, or set unanalyzable: ignore",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "target": "banned-function-call, keyset-only-sweep"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 8,
+          "message": "tests/check.rs:8: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: ignore",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
           "target": "duplicate-keyed-lookups"
@@ -33,18 +41,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/check.rs",
           "line": 8,
-          "message": "tests/check.rs:8: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "tests/check.rs:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
           "target": "test-state-mutation"
-        },
-        {
-          "file": "tests/check.rs",
-          "line": 8,
-          "message": "tests/check.rs:8: postgres-sql-shape-policy application #0 has unresolved SQL for banned-function-call, keyset-only-sweep: opaque-sql-tail, unresolved-sql-fragment",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
-          "target": "banned-function-call, keyset-only-sweep"
         }
       ],
       "codebase": [],

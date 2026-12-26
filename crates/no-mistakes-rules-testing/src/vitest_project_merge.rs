@@ -7,6 +7,52 @@ pub struct ModuleNameMapping {
     pub replacements: Vec<String>,
 }
 
+/// What rules read from one Jest project. The `include` of the project itself is wider
+/// when an option cannot be read, so that a test plan misses nothing.
+#[derive(Debug, Clone, Default)]
+pub struct JestMatchers {
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
+    /// Whether a `testMatch` or `testRegex` pattern is written, even one that cannot be
+    /// compiled. Without one, tests with a default name can belong to it.
+    pub names_tests: bool,
+    /// The setup files that run in each test file, so not `globalSetup`.
+    pub setup_files: Vec<std::path::PathBuf>,
+    /// Whether another setup file is written that cannot be read or looked up.
+    pub setups_unread: bool,
+    /// The folder that holds all tests of the project, if it is known.
+    pub folder: Option<std::path::PathBuf>,
+    pub unread: Vec<UnreadJestOption>,
+}
+
+/// Why a Jest option could not be applied as written.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum UnreadJestReason {
+    #[default]
+    Unreadable,
+    Assigned,
+    MultipleFolders,
+    UnsupportedPattern(String),
+}
+
+/// A Jest option that is written but that the parser cannot read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnreadJestOption {
+    pub key: &'static str,
+    pub path: std::path::PathBuf,
+    pub line: u32,
+    pub reason: UnreadJestReason,
+}
+
+/// Patterns of a Vitest config whose `root` was not read. They match below every
+/// folder, so they count only for a test that no project matches.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AnyFolder {
+    pub include: Vec<String>,
+    /// Only the exclusions that hold below every folder.
+    pub exclude: Vec<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
@@ -30,6 +76,7 @@ pub struct ConfigProject<W, S, D, P> {
     /// not fully read. One that is also in `include` is a guess that rules accept:
     /// the folder of a plain config whose `root` was not read.
     pub unproven_include: Vec<String>,
+    pub any_folder: AnyFolder,
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its
     /// effective test directory could not be resolved statically.
@@ -42,6 +89,7 @@ pub struct ConfigProject<W, S, D, P> {
     pub declared_deadlines: D,
     /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.
     pub module_name_mapper: Vec<ModuleNameMapping>,
+    pub jest: Option<Box<JestMatchers>>,
 }
 
 impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
@@ -55,7 +103,9 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             scope: None,
             include: Vec::new(),
             unproven_include: Vec::new(),
+            any_folder: AnyFolder::default(),
             exclude: Vec::new(),
+            jest: None,
             directory_fallback: None,
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),
@@ -115,6 +165,7 @@ pub fn merge_explicit_project<W, S, D, P>(
     if !project.include.is_empty() {
         existing.include = project.include;
         existing.unproven_include = project.unproven_include;
+        existing.any_folder = project.any_folder;
         existing.exclude = project.exclude;
     } else if !project.exclude.is_empty() {
         existing.exclude = project.exclude;

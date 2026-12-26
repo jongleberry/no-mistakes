@@ -3,6 +3,47 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 const RULE: &str = no_mistakes::codebase::rules::postgres_held_client::RULE_ID;
 
 #[test]
+fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "go-assigned-requests");
+    let cases = [
+        ("listed", root.clone(), root.join(".no-mistakes.yml")),
+        ("unlisted", root.clone(), root.join("unlisted.yml")),
+        ("allowed", root.clone(), root.join("allowed.yml")),
+    ];
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_go_assigned_requests",
+        &cases,
+        &[],
+        &[],
+    );
+    let rules = |label: &str| reports[label]["report"]["rules"].as_array().unwrap();
+    // The comments in the fixture mark each reported line, and each one that cannot be judged.
+    for finding in rules("listed") {
+        let line = finding["sourceLine"].as_str().unwrap();
+        let unproven = line.contains("// unproven") && finding["target"] == "unanalyzable";
+        assert!(line.contains("// reported") || unproven, "{finding}");
+    }
+    assert_eq!(rules("listed").len(), 90);
+    for label in ["unlisted", "allowed"] {
+        // Deferred pool queries on escaped checkouts and acquisitions from unnamed pools are
+        // reported even without net/http.
+        let [field_q, literal_q, closure_q, helper, savepoint, computed] = &rules(label)[..] else {
+            panic!("{label}: {:?}", rules(label));
+        };
+        for query in [field_q, literal_q, closure_q] {
+            assert_eq!(query["file"], "captures_and_switches.go", "{label}");
+            assert_eq!(query["import"], "pool.Exec", "{label}");
+        }
+        assert_eq!(helper["file"], "mixed_helper.go", "{label}");
+        assert_eq!(helper["target"], "unanalyzable", "{label}");
+        assert_eq!(savepoint["import"], "tx.Begin", "{label}");
+        assert_eq!(savepoint["target"], "unanalyzable", "{label}");
+        assert_eq!(computed["import"], "<dynamic>.Begin", "{label}");
+        assert_eq!(computed["target"], "unanalyzable", "{label}");
+    }
+}
+
+#[test]
 fn postgres_held_client_native_pools_json_matches_snapshot() {
     let cases = [
         ("native_go", "native-go", ".no-mistakes.yml"),
@@ -87,4 +128,30 @@ fn postgres_held_client_native_allow_usage_json_matches_snapshot() {
         (label, root.clone(), root.join(".no-mistakes.yml"))
     });
     assert_saved_fixture_report("postgres_held_client_native_allow_usage", &cases, &[], &[]);
+}
+
+#[test]
+fn postgres_held_client_go_goroutine_receiver_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "go-goroutine-receiver");
+    let cases = [("listed", root.clone(), root.join(".no-mistakes.yml"))];
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_go_goroutine_receiver",
+        &cases,
+        &[],
+        &[],
+    );
+    let findings = reports["listed"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 3, "{findings:?}");
+    let summary: Vec<_> = findings
+        .iter()
+        .map(|f| (f["line"].as_u64().unwrap(), f["target"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            (33, "external-call"),
+            (43, "external-call"),
+            (74, "unanalyzable"),
+        ]
+    );
 }

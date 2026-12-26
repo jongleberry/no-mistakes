@@ -13,7 +13,13 @@ fn json_functions_preserve_declared_output_names_with_relation_aliases() {
         let reads =
             super::super::reads_outer_rows(query, &Default::default(), &Default::default(), None);
         assert_eq!(reads.certain, index == 9, "statement {index}");
-        assert!(reads.bare.is_empty(), "statement {index}");
+        if index == 9 {
+            assert_eq!(reads.bare.len(), 1, "statement {index}");
+            assert_eq!(reads.bare[0].column, "value");
+            assert!(reads.bare[0].tables.is_empty());
+        } else {
+            assert!(reads.bare.is_empty(), "statement {index}");
+        }
     }
 }
 

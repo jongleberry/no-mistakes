@@ -20,16 +20,50 @@ shared across workspace packages.
 
 ## Source encodings
 
-A Markdown, C# or MSBuild file does not have to be UTF-8 to be in the graph:
+A source that is not UTF-8 is read the way its compiler or renderer reads it:
 
-| File                                       | A byte that is not UTF-8                                     |
-| ------------------------------------------ | ------------------------------------------------------------ |
-| Markdown, C#, MSBuild                      | Replaced with U+FFFD, and the rest of the file is analyzed   |
-| The same, in UTF-16 with a byte order mark | Decoded                                                      |
-| Swift, `Cargo.toml`                        | Unread, because the Swift compiler and Cargo reject the file |
+| Source | A byte that is not UTF-8 |
+| --- | --- |
+| Markdown, C#, MSBuild, PHP, Ruby, Java, Kotlin, Dart, `go.mod` | Replaced with U+FFFD; the file keeps its edges |
+| Python | The same when a comment on line 1 or 2 names another encoding (`# -*- coding: latin-1 -*-`); otherwise unread |
+| Go (`.go`), Rust, Swift, Elixir, `Cargo.toml`, `composer.json`, YAML | Unread |
+| UTF-16 with a byte order mark: Markdown, C#, MSBuild | Decoded |
+| UTF-16 in any other of these files | Unread |
+
+A Markdown page that still cannot be read (locked, gone, or broken UTF-16) loses its
+links. `dependents` and `dependencies` name it in `diagnostics` as
+`unreadable-markdown`, and test plans select the tests that depend on it.
 
 A rule that reads C# source itself does not decode UTF-16. Save such a file as
 UTF-8 when a rule has to check it.
+
+An import or a declaration whose own name contains such a byte does not resolve.
+
+An unread file has no edges, so its dependents and tests can be missing from a
+result. `dependencies` and `dependents` name it in `diagnostics` with kind
+`unreadable-source` (`unanalyzable-go-source` for a Go file, unless the query
+follows only HTTP, route or queue edges), and `tests plan`,
+`tests impact` and `impacted-checks` name it in `warnings` with type
+`unreadable-source` (`python-fixture-unanalyzable` for a Python plan). Vitest,
+Playwright, Jest, Bun, Node, Swift, and .NET plans also emit
+`unreadable-source` when an unreadable backend or queue file could affect
+unselected tests through HTTP, route, queue, or process edges. Save the
+file as UTF-8, declare its encoding, or fix its permissions, then run the
+command again.
+
+An unread file is not named in these cases:
+
+- An unread Swift file is not reported as `unreadable-source` by `dependencies`,
+  `dependents`, or plans. An unread `Package.swift` is still named, as
+  `swift-manifest-incomplete`.
+- A language plan names only files of its own language and queue sources.
+  Vitest, Playwright, Jest, Bun, Node, Swift, and .NET plans omit unreadable
+  backend and queue files that cannot change the plan (for example when no
+  unselected tests remain, no cross-language edge connects to that backend, or
+  the change does not reach it).
+- `check` rules that follow the graph, such as `forbidden-dependencies`, do not
+  name it. They can miss a finding behind it.
+- A `Cargo.toml` that can be read but not parsed is not an `unreadable-source`.
 
 ## Dynamic import()
 
@@ -128,15 +162,19 @@ Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
 
-A Rust method call (`store.read()`) adds no edge to the file that holds the
-`impl` block, and neither does a name inside most macro arguments. Before you
-treat an empty Rust `dependents` answer as complete, search for the method name
-with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
+A Rust method call (`store.read()`) does not always lead to the file that holds
+the `impl` block, and neither does a name inside most macro arguments. Before
+you treat an empty Rust `dependents` answer as complete, read its `diagnostics`
+for `unplaced-rust-name`, which names a file in another crate that may use one
+of these names, and search for the method name with `rg`. A name that leaves no
+such entry can still be missed. The full list is in
+[Rust names](docs/graph-edges.md#rust-names).
 
 A shared name does not link a Rust or Go file to a package it cannot use: Rust
 needs the package in its Cargo dependency closure, unless that closure cannot
-be proven, and Go needs an import. Two connected Rust crates can still be linked
-by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+be proven, and Go needs an import. Between two connected Rust crates a name
+links only along what the file writes: see
+[Names that repeat](docs/graph-edges.md#names-that-repeat). A Go folder with no `go.mod` at or
 above it, or whose nearest one names no module, is matched by the end of the
 import path, so it can be linked by an import that only shares that end.
 
@@ -228,15 +266,16 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   `nodemon`, `tsx`, `esno`, `jiti`, `ts-node`, `ts-node-dev`, `vite-node`, `bun`,
   `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
   `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
-  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run`, `env`,
+  `cross-env`, `dotenv`, `nice`, `time`, or `timeout`.
 - A subcommand that runs or builds the file counts (`deno serve`,
   `deno compile`, `vitest bench`, `node inspect`); one that only reads it does
   not (`deno lint`, `deno check`).
-- In a `Bun.spawn` array `process.execPath` is Bun. A program that is none of
-  the above and stands in front of a runtime (`cross-env A=1 node x.ts`,
-  `timeout 10 node x.ts`, `c8`, `dotenv --`, `bundle exec ruby`) runs it, and an
+- In a `Bun.spawn` array `process.execPath` is Bun. An unlisted program that
+  stands in front of a runtime (`c8`, `bundle exec ruby`) runs it, and an
   unknown value after a flag (`"--timeout", String(ms)`) is that flag's value.
-  `spawn` and `execFile` arrays read neither.
+  `spawn` and `execFile` arrays read neither (they read only the listed
+  runners and wrappers above).
 - Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
   runner configs, get an edge too. `cwd` is read from the options object.
 - A flag that changes the folder is applied to the files that follow it:
@@ -252,8 +291,22 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   never show the guessed link. Write the folder as a literal relative path to
   drop the guess.
 - In a command string a folder ends at the first shell operator. A folder flag
-  behind another program (`cross-env A=1 pnpm -C app exec node x.mjs`) is
-  neither applied nor reported (#9035), so that link can name the wrong file.
+  behind a wrapper (`cross-env`, `dotenv`, `env`, `npx`, `nice`, `time`,
+  `timeout`, or an unlisted wrapper whose own flags do not take a path-like
+  value, with or without `--`) or in a later command after a shell operator
+  (when no earlier command already names a path-like argument other than `cd`
+  or `pushd`) is applied to the files that follow it, and reported as
+  `unreadable-launch-folder` when the folder cannot be read. `cd` and `pushd`
+  are not followed (inside a `(...)` group they count until the matching `)`
+  closes the group); a later command that launches a script (a known runtime, a
+  script extension, or a directly run relative path, including behind `exec`,
+  `nohup`, `sudo` without flags, or `{ ...; }`) is reported as
+  `unreadable-launch-folder`, while absolute paths (such as `/usr/bin/docker`)
+  and non-script arguments (`cd web && eslint .`,
+  `cd web && eslint --ext .ts .`, `cd web && rm -rf ./dist`,
+  `cd web && cat package.json`) stay silent. `sudo` with flags (such as
+  `sudo -E ./start`) is not read, and `$(...)` / backtick substitutions are
+  read separately without an outer `cd`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),
@@ -262,8 +315,7 @@ flag is a variable, a computed value or an absolute path, a package script or
 task (`bun run build`, `deno task build`), or another program in an array
 (`git`, `eslint`). An unreadable command or a spread before the script also
 gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script
-behind a program that takes it directly and is not listed, or behind a wrapper
-with no runtime after it (`timeout 10 ./x.sh`), has no edge in an array; name
+behind an unlisted program that takes it directly has no edge in an array; name
 the runtime to get one.
 
 Shell `-c` gives no edge in a `spawn` or `execFile` array. A `Bun.spawn` array
@@ -335,7 +387,7 @@ scope. Known limits:
 
 `check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
 
-`check` can run the opt-in `react-no-nested-buttons-and-links` rule for native buttons and links in selected JSX and TSX files. Custom render paths and dynamic destinations are outside its scope.
+`check` can run the opt-in `react-no-nested-buttons-and-links` rule for native buttons and links in selected JSX and TSX files, following shared components that render their own `children` inside a button or link. Dynamic destinations, uncertain placements, unresolved or ambiguous component imports, and uses in files the rule does not select are routed through `options.unanalyzable`.
 
 `check` can run the opt-in `swift-no-unguarded-darwin-import` rule on configured
 portable Swift test paths. It flags unconditional `Darwin` imports. Only

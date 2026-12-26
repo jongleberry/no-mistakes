@@ -13,6 +13,12 @@ point to that inventory for lock sites in its configured scope, including
 baselined entries. Structured output keeps every finding and advisory as a
 separate entry.
 
+Human and Markdown output show a location once and keep text such as
+`127.0.0.1::5432` as written, so an agent can copy it. A file with a syntax
+error is named with its line and column, and a configuration error names the
+wrong field and the shapes it accepts, because an agent can act on those and not
+on internal type names.
+
 When MSBuild fails, static results remain available. A configured .NET project
 that is missing, unreadable or invalid is also recorded in `incomplete` with its
 path and reason while findings from readable projects remain available. Without

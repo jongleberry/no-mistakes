@@ -1,3 +1,8 @@
+#[path = "scoped_helper_member_branches.rs"]
+mod branches;
+use branches::branch_parts;
+pub(super) use branches::unproven_member_callback;
+
 use super::super::super::scoped_escapes::{push_written_member_values, WriteCutoff};
 use super::super::builtins;
 use super::{reexports, FileEnv, FxHashSet, ValueExpression};
@@ -53,6 +58,18 @@ fn resolve_member_path<'a, H: TransactionRuleHost>(
         .visited
         .insert((std::ptr::from_ref(receiver), search.path.clone()))
     {
+        search.path.truncate(saved_len);
+        return;
+    }
+    // Judge branch/await wrappers before checking `search.path` so a field
+    // holding `Either(known, spread.member)` checks both sides.
+    if let Some((first, second)) = branch_parts(receiver) {
+        let branch_len = search.path.len();
+        resolve_member_path(env, first, search);
+        if let Some(second) = second {
+            search.path.truncate(branch_len);
+            resolve_member_path(env, second, search);
+        }
         search.path.truncate(saved_len);
         return;
     }
@@ -129,16 +146,6 @@ fn resolve_member_path<'a, H: TransactionRuleHost>(
             }
         }
         ValueExpression::Array(_) | ValueExpression::Null | ValueExpression::Undefined => {}
-        ValueExpression::Either(left, right)
-        | ValueExpression::ShortCircuit(_, left, right)
-        | ValueExpression::Nullish(left, right)
-        | ValueExpression::Default(left, right) => {
-            let branch_len = search.path.len();
-            resolve_member_path(env, left, search);
-            search.path.truncate(branch_len);
-            resolve_member_path(env, right, search);
-        }
-        ValueExpression::Awaited(inner) => resolve_member_path(env, inner, search),
         _ => {
             search.proven = false;
             search.out.push(receiver);
@@ -156,45 +163,6 @@ fn step_member<'a, H: TransactionRuleHost>(
     search.path.pop();
     resolve_member_path(env, target, search);
     search.path.push(member);
-}
-
-pub(super) fn unproven_member_callback<H: TransactionRuleHost>(
-    env: &FileEnv<'_, H>,
-    argument: &ValueExpression,
-    cutoff: WriteCutoff,
-    seen: &mut FxHashSet<*const ValueExpression>,
-) -> bool {
-    if !seen.insert(std::ptr::from_ref(argument)) {
-        return false;
-    }
-    match argument {
-        ValueExpression::Member(receiver, member) => {
-            reexports::resolve_imported_expr(env, argument).is_none()
-                && matches!(
-                    project_member(env, receiver, member, cutoff),
-                    MemberOutcome::Unproven(_)
-                )
-        }
-        ValueExpression::Either(left, right)
-        | ValueExpression::ShortCircuit(_, left, right)
-        | ValueExpression::Nullish(left, right)
-        | ValueExpression::Default(left, right) => {
-            unproven_member_callback(env, left, cutoff, seen)
-                || unproven_member_callback(env, right, cutoff, seen)
-        }
-        ValueExpression::Awaited(inner) => unproven_member_callback(env, inner, cutoff, seen),
-        ValueExpression::Named {
-            name,
-            scope: Some(scope),
-            ..
-        } if !env.invalidated_locals.contains(&(*scope, name.as_str()))
-            && !builtins::is_builtin_global_fn(argument, &env.imports) =>
-        {
-            super::callback_binding(env, *scope, name)
-                .is_some_and(|bound| unproven_member_callback(env, bound, cutoff, seen))
-        }
-        _ => false,
-    }
 }
 
 fn is_array_index(member: &str) -> bool {

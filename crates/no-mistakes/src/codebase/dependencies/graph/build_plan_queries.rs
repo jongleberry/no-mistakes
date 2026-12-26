@@ -42,16 +42,18 @@ impl GraphBuildPlan {
                 || self.workspace
                 || self.assets
                 || self.symbol_import_selectors
-                || self.barrel_reexport_selectors,
+                || self.barrel_reexport_selectors
+                || self.playwright_routes,
             function_calls: self.calls
                 || self.extends
-                || self.imports
-                || self.workspace
-                || self.assets
+                || self.mock_boundaries
                 || self.symbol_import_selectors
                 || self.symbols
-                || self.resources
                 || self.builtin_receivers,
+            symbol_references: self.calls
+                || self.extends
+                || self.symbol_import_selectors
+                || self.symbols,
             call_eligibility: self.assertion_owners,
             builtin_receivers: self.builtin_receivers,
             value_flow: self.calls,
@@ -78,7 +80,7 @@ impl GraphBuildPlan {
             process_spawns: self.process,
             trpc_router: self.trpc,
             trpc_calls: self.trpc,
-            playwright_navigation: self.playwright_routes,
+            playwright_navigation: false,
             ..TsFactPlan::default()
         }
     }

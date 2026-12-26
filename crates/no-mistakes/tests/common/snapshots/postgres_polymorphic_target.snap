@@ -71,7 +71,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 1,
-          "message": "schema.sql: table:comments: columns target_type and target_id: replace polymorphic target with explicit nullable foreign keys",
+          "message": "replace polymorphic target with explicit nullable foreign keys: schema.sql: table:comments: columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE comments (",
           "target": "table:comments"
@@ -79,7 +79,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 25,
-          "message": "schema.sql: table:notes: columns source_type and source_id: replace polymorphic target with explicit nullable foreign keys",
+          "message": "replace polymorphic target with explicit nullable foreign keys: schema.sql: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE notes (",
           "target": "table:notes"
@@ -87,7 +87,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 41,
-          "message": "schema.sql: table:audit_entries: columns actor_type and actor_id: replace polymorphic target with explicit nullable foreign keys",
+          "message": "replace polymorphic target with explicit nullable foreign keys: schema.sql: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
@@ -95,7 +95,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 41,
-          "message": "schema.sql: table:audit_entries: columns subject_type and subject_id: replace polymorphic target with explicit nullable foreign keys",
+          "message": "replace polymorphic target with explicit nullable foreign keys: schema.sql: table:audit_entries: columns subject_type and subject_id form a polymorphic target without a foreign key on subject_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
@@ -103,7 +103,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 50,
-          "message": "schema.sql: table:events_parent: columns ref_type and ref_id: replace polymorphic target with explicit nullable foreign keys",
+          "message": "replace polymorphic target with explicit nullable foreign keys: schema.sql: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE events_parent (",
           "target": "table:events_parent"
@@ -111,7 +111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 8,
-          "message": "schema.sql: table:bookmarks: columns item_type and item_id: replace polymorphic target with explicit nullable foreign keys",
+          "message": "replace polymorphic target with explicit nullable foreign keys: schema.sql: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE bookmarks (",
           "target": "table:bookmarks"

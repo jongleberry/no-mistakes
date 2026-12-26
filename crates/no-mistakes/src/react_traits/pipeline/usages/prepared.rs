@@ -6,41 +6,28 @@ use super::link::{Linker, Symbols};
 use super::read;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::import_lookup::ImportInputs;
-use crate::codebase::ts_source::facts::react_analysis::usages::UsageFileFacts;
 use crate::imports::relative_string;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
 use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
 use anyhow::Result;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-
-/// The prop types of a broken target. The reports of a request share one parse.
-#[derive(Clone)]
-struct RecoveredPropTypes(Option<Vec<String>>);
 
 /// The prop types of a target that does not parse, read as the separate call reads
 /// them. `None` for a target that parses: its export names are known already.
 fn recovered_prop_types(
-    root: &Path,
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &AnalysisSession,
     target: &Path,
 ) -> Option<Vec<String>> {
-    let facts = shared.ts.get(target)?;
-    facts.parse_error.as_ref()?;
-    // The session keeps this read too, so asking first costs no parse.
-    read::reread_file(root, target, facts, session).err()?;
-    let recovered = session.keep_read(root, target, || {
+    shared.ts.get(target)?.parse_error.as_ref()?;
+    session.recovered_prop_types(target, || {
         // A failed read is not lost: without names, the caller reads the exports of
         // the target, and that puts it in `incompleteFiles`.
         // ast-grep-ignore: no-discarded-source-read
-        let source = session.read_source(target).ok();
-        RecoveredPropTypes(
-            source.and_then(|source| helpers::declared_prop_type_names(target, &source)),
-        )
-    });
-    recovered?.0
+        let source = session.read_source(target).ok()?;
+        helpers::declared_prop_type_names(target, &source)
+    })
 }
 
 fn prepared_target_path(root: &Path, target_abs: &Path) -> PathBuf {
@@ -84,21 +71,16 @@ pub fn run_usages_with_loaded_config_and_facts(
         }
         let read = reads
             .entry(path.to_path_buf())
-            .or_insert_with(|| read::reread_file(&root, path, facts, resolution.session));
+            .or_insert_with(|| read::failed(facts));
         read::symbols(&read)
     };
-    let reread: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files
-        .par_iter()
-        .filter_map(|file| {
-            symbols(file);
-            let read = reads.get(file)?;
-            Some((file, Arc::clone(&read.as_ref().ok()?.0)))
-        })
-        .collect();
+    // Asking for the symbols of every scanned file puts the unread ones in `reads`.
+    files.par_iter().for_each(|file| {
+        symbols(file);
+    });
     let facts: Vec<_> = files
         .iter()
         .filter_map(|file| Some((file, shared.ts.get(file)?.react_usages.as_ref()?)))
-        .chain(reread.iter().map(|(file, facts)| (*file, &**facts)))
         .collect();
     let linker = Linker {
         lookup: resolution.lookup(),
@@ -115,7 +97,7 @@ pub fn run_usages_with_loaded_config_and_facts(
         } else {
             helpers::target_file(&candidate, &target_abs)
         };
-        recovered_prop_types(&root, shared, resolution.session, &target)
+        recovered_prop_types(shared, resolution.session, &target)
             .unwrap_or_else(|| helpers::prop_type_names_or_unread(symbols(&target)))
     });
     Ok(UsagesReport {

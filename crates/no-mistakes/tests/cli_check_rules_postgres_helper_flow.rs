@@ -144,7 +144,7 @@ fn fluent_statement_chains_append_every_link_to_a_tracked_builder() {
         expect(&[
             ("src/caller.mts", 10, VIEW),
             ("src/caller.mts", 17, VIEW),
-            ("src/caller.mts", 25, VIEW),
+            ("src/caller.mts", 24, VIEW),
             ("src/caller.mts", 33, UNANALYZABLE),
         ])
     );

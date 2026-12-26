@@ -80,7 +80,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "src/widgets/index.ts",
-          "message": "parsing src/widgets/index.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `}` but found `from`\", labels: [LabeledSpan { label: Some(\"`,` or `}` expected\"), span: Span { start: 16, end: 20 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 7, end: 8 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:17: syntax error: Expected `,` or `}` but found `from` (Opened here: 1:8)"
         }
       ],
       "integration": [],
@@ -90,7 +90,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/widgets/Avatar.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Avatar` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Avatar` is unknown because `src/widgets/index.ts` could not be analyzed. Fix the syntax or read error in `src/widgets/index.ts` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export function Avatar() {",
           "target": "unanalyzable"

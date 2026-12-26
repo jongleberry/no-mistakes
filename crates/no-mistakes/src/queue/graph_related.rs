@@ -24,6 +24,24 @@ impl PreparedProjectReport {
     pub fn report(&self) -> &ProjectReport {
         &self.report
     }
+
+    /// One line per queue glob that selects no file. The edge rows have no
+    /// field for it.
+    pub fn unmatched_glob_warnings(&self) -> impl Iterator<Item = String> + '_ {
+        self.report
+            .check
+            .iter()
+            .filter(|finding| finding.kind == "empty-glob")
+            .map(|finding| {
+                format!(
+                    "warning: {}:{}: {}. {}",
+                    finding.file,
+                    finding.line,
+                    finding.message,
+                    crate::queue::globs::UNMATCHED_GLOB_EFFECT
+                )
+            })
+    }
 }
 
 pub(super) fn build_prepared_report(

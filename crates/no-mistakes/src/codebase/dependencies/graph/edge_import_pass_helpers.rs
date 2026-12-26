@@ -132,3 +132,49 @@ fn import_edge(
     }
     None
 }
+
+struct FileImportPass {
+    importer: PathBuf,
+    edges: Vec<Edge>,
+    targets: Vec<RecordedImportTarget>,
+    template_prefixes: Vec<(String, TemplatePrefixTarget)>,
+}
+
+// Graph targets may include fallback conditions or aliases. Only a matching
+// literal root export proves a package path for JSON reader exclusion.
+fn literal_require_export(
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    specifier: &str,
+    target: &ImportTarget,
+) -> bool {
+    let ImportTarget::File(path) = target else {
+        return false;
+    };
+    let Some(package) = workspace.package_by_name(specifier) else {
+        return false;
+    };
+    let Some(exports) = package.exports.as_ref() else {
+        return false;
+    };
+    let root = exports.get(".").unwrap_or(exports);
+    let entry = match root.as_object() {
+        // A custom condition before require may win at runtime. Once a
+        // literal require wins, later conditions cannot change the result.
+        Some(map) => map
+            .iter()
+            .find(|(key, _)| *key != "import")
+            .and_then(|(key, value)| {
+                if key == "require" {
+                    value.as_str()
+                } else {
+                    None
+                }
+            }),
+        _ => root.as_str(),
+    };
+    entry
+        .and_then(|s| s.strip_prefix("./"))
+        .is_some_and(|relative| {
+            !relative.contains(['%', '?', '#', '\\']) && package.dir.join(relative) == *path
+        })
+}

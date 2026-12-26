@@ -26,9 +26,16 @@ Playwright `baseURL` and `testIdAttribute` decide route and selector
 attribution, so they are read statically. A spread only hides a setting when
 it can hold that setting's key: a conditional or static object spread whose
 keys are all foreign, such as `...(process.env.CI ? { launchOptions: { slowMo:
-50 } } : {})`, keeps the root value, however opaque its values are. A spread
-that calls a helper, a conditional spread whose condition is a call, a computed
-key, or a branch that holds the key itself leaves the setting unknown.
+50 } } : {})`, keeps the root value, however opaque its values are. The
+condition of such a spread must be a plain read: `||`, `??` and a computed
+read such as `process.env["CI"]` leave the setting unknown. So do a spread
+that calls a helper, a condition that is a call, a computed key, or a branch
+that holds the key itself. When such a spread can supply `baseURL`, an
+absolute URL that the config file writes for it stays an origin of the app, so
+a spec that opens it gets a warning when it loses its match. The URL can be in
+the spread itself, in the arguments of its call, or behind a top-level `const`.
+An imported object and the body of a `function` declaration are not read: a
+spec can lose its match to a URL there without a warning.
 [`playwright check`](../cli/playwright-check.md#settings-that-cannot-be-read)
 and test plans warn about an unknown setting only when it costs a match.
 
@@ -37,6 +44,11 @@ or unresolved expression such as `getDirectory()`. A later opaque spread
 cannot prove that the invalid directory was replaced. A known override
 can. Only projects that inherit the root directory depend on its value,
 including the default project when the list is empty.
+
+An invalid glob in `tests.playwright.testInclude` or `tests.playwright.testExclude`
+stops configuration loading with exit 2 and names the file, line, and option.
+A mistyped glob could never match, so dropping it would silently exclude or
+include the wrong files in queue analysis and Playwright test discovery.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md)
 
@@ -52,6 +64,12 @@ the root workspace's local members. Unlisted sibling modules stay out of scope.
 An explicit Swift toolchain version selects the same version-specific
 `Package@swift-X.Y.swift` manifest that SwiftPM loads, so targets, local
 package dependencies, test targets, and rules match the active toolchain.
+If a configured folder has no usable manifest, graph queries and Swift test
+plans name the skipped folder. Results for the other packages remain available.
+
+Registry IDs, escaped strings and literal prerelease identifiers in a changed
+package dependency can be checked without running Swift. A computed identifier
+still leaves the dependency uncertain and can trigger a full test run.
 
 A manifest is Swift code, so a name or a path in it can depend on the machine.
 `"Core" + suffix` is not `Core`: a plan that used the part it can read would run

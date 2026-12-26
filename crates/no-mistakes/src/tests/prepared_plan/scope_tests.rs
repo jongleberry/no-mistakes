@@ -202,6 +202,7 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
         manual_files: Vec::new(),
         authoritative_files: Vec::new(),
         diff_files: Vec::new(),
+        unknown_files: Vec::new(),
     };
     let mut args = framework_args(&root, TestFramework::Vitest);
     args.entrypoints = vec![
@@ -365,7 +366,8 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 callee_binding_scope: None,
                 static_arg: None,
             },
-        ],
+        ]
+        .into(),
         ..Default::default()
     };
 
@@ -449,8 +451,12 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnresolvedPlaywrightProjects, "test-config-fallback"),
         (Kind::DotnetMsbuildFallback, "dotnet-msbuild-fallback"),
         (Kind::UnanalyzableGoSource, "unanalyzable-go-source"),
+        (Kind::UnreadableSource, "unreadable-source"),
         (Kind::UnreadRustInclude, "unread-rust-include"),
         (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
+        (Kind::UnplacedRustName, "unplaced-rust-name"),
+        (Kind::EmptyQueueGlob, "empty-queue-glob"),
+        (Kind::UnreadableMarkdown, "unreadable-markdown"),
     ] {
         assert_eq!(
             crate::tests::unresolved_config::warning_type(kind),

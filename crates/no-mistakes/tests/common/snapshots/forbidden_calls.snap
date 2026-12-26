@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "Date",
           "line": 11,
-          "message": "forbidden call (application #1): global `Date`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `Date`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "Date();",
           "target": "global `Date`"
@@ -55,7 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "page.waitForTimeout",
           "line": 24,
-          "message": "forbidden call (application #1): exact `page.waitForTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: exact `page.waitForTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "page.waitForTimeout(1);",
           "target": "exact `page.waitForTimeout`"
@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "timers.setTimeout",
           "line": 8,
-          "message": "forbidden call (application #1): exact `timers.setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: exact `timers.setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "timers.setTimeout(() => {}, 1);",
           "target": "exact `timers.setTimeout`"
@@ -108,7 +108,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/custom.spec.ts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -130,7 +130,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/custom.spec.ts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -152,7 +152,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/custom.spec.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -174,7 +174,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/custom.spec.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -205,7 +205,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -236,7 +236,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "page.waitForTimeout",
           "line": 24,
-          "message": "forbidden call (application #1): terminal `waitForTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: terminal `waitForTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "page.waitForTimeout(1);",
           "target": "terminal `waitForTimeout`"
@@ -267,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "reexportedTarget",
           "line": 10,
-          "message": "forbidden call (application #1): repository function `src/targets.mts#repositoryTarget`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: repository function `src/targets.mts#repositoryTarget`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "reexportedTarget();",
           "target": "repository function `src/targets.mts#repositoryTarget`"
@@ -276,7 +276,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "repositoryTarget",
           "line": 9,
-          "message": "forbidden call (application #1): repository function `src/targets.mts#repositoryTarget`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: repository function `src/targets.mts#repositoryTarget`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "repositoryTarget();",
           "target": "repository function `src/targets.mts#repositoryTarget`"
@@ -307,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/unit/timer.test.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -338,7 +338,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/integration/timer.test.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -347,7 +347,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/unit/timer.test.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -378,7 +378,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/unit/timer.test.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -421,7 +421,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -452,7 +452,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "Date",
           "line": 11,
-          "message": "forbidden call (application #1): global `Date`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `Date`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "Date();",
           "target": "global `Date`"
@@ -483,7 +483,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "Date",
           "line": 12,
-          "message": "forbidden call (application #1): global `Date`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `Date`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "new Date();",
           "target": "global `Date`"
@@ -500,7 +500,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "forbidden-calls",
-          "message": "forbidden-calls: configured root `src/broken.mts` failed to parse: parsing src/broken.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `)` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`)` expected\"), span: Span { start: 100, end: 100 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "forbidden-calls: configured root `src/broken.mts` failed to parse: 3:1: syntax error: Expected `)` but found `EOF`"
         }
       ],
       "integration": [],
@@ -532,7 +532,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "importedTimeout",
           "line": 7,
-          "message": "forbidden call (application #1): module export `node:timers#setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `node:timers#setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "importedTimeout(() => {}, 1);",
           "target": "module export `node:timers#setTimeout`"
@@ -541,7 +541,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "timers.setTimeout",
           "line": 8,
-          "message": "forbidden call (application #1): module export `node:timers#setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `node:timers#setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "timers.setTimeout(() => {}, 1);",
           "target": "module export `node:timers#setTimeout`"
@@ -563,7 +563,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "e2e/sleep.spec.ts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -585,7 +585,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "e2e/sleep.spec.ts",
           "import": "page.waitForTimeout",
           "line": 15,
-          "message": "forbidden call (application #1): terminal `waitForTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: terminal `waitForTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "page.waitForTimeout(1);",
           "target": "terminal `waitForTimeout`"
@@ -594,7 +594,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "e2e/sleep.spec.ts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -603,7 +603,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "e2e/sleep.spec.ts",
           "import": "wait",
           "line": 5,
-          "message": "forbidden call (application #1): module export `node:timers#setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `node:timers#setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "wait(() => {}, 1);",
           "target": "module export `node:timers#setTimeout`"
@@ -625,7 +625,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "e2e/sleep.spec.ts",
           "import": "page.waitForTimeout",
           "line": 15,
-          "message": "forbidden call (application #1): exact `page.waitForTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: exact `page.waitForTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "page.waitForTimeout(1);",
           "target": "exact `page.waitForTimeout`"
@@ -634,7 +634,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "e2e/sleep.spec.ts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -643,7 +643,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "e2e/sleep.spec.ts",
           "import": "wait",
           "line": 5,
-          "message": "forbidden call (application #1): module export `node:timers#setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `node:timers#setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "wait(() => {}, 1);",
           "target": "module export `node:timers#setTimeout`"
@@ -705,7 +705,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/timers.mts",
           "import": "setTimeout",
           "line": 1,
-          "message": "forbidden call (no-real-timers, application #1): global `setTimeout`; use its replacement, or exclude this file in the rule (occurrence 1)",
+          "message": "forbidden call (no-real-timers): global `setTimeout`; use its replacement, or exclude this file in the rule (occurrence 1)",
           "rule": "forbidden-calls",
           "sourceLine": "export function scheduleBoth() { setTimeout(() => undefined, 1); setTimeout(() => undefined, 2); }",
           "target": "global `setTimeout`"
@@ -714,7 +714,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/timers.mts",
           "import": "setTimeout",
           "line": 1,
-          "message": "forbidden call (no-real-timers, application #1): global `setTimeout`; use its replacement, or exclude this file in the rule (occurrence 2)",
+          "message": "forbidden call (no-real-timers): global `setTimeout`; use its replacement, or exclude this file in the rule (occurrence 2)",
           "rule": "forbidden-calls",
           "sourceLine": "export function scheduleBoth() { setTimeout(() => undefined, 1); setTimeout(() => undefined, 2); }",
           "target": "global `setTimeout`"
@@ -757,7 +757,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "importedTimeout",
           "line": 7,
-          "message": "forbidden call (application #1): terminal `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: terminal `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "importedTimeout(() => {}, 1);",
           "target": "terminal `setTimeout`"
@@ -766,7 +766,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "timers.setTimeout",
           "line": 8,
-          "message": "forbidden call (application #1): terminal `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: terminal `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "timers.setTimeout(() => {}, 1);",
           "target": "terminal `setTimeout`"
@@ -797,7 +797,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "page.waitForTimeout",
           "line": 24,
-          "message": "forbidden call (application #1): terminal `waitForTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: terminal `waitForTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "page.waitForTimeout(1);",
           "target": "terminal `waitForTimeout`"
@@ -828,7 +828,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -859,7 +859,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -890,7 +890,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -899,7 +899,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/first.mts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -908,7 +908,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/second.mts",
           "import": "setTimeout",
           "line": 4,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -939,7 +939,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selectors.mts",
           "import": "<unknown>",
           "line": 20,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "runner[name]();",
           "target": "unknown call"
@@ -982,7 +982,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -1013,7 +1013,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/integration/timer.test.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -1022,7 +1022,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/unit/timer.test.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"
@@ -1053,7 +1053,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/unit/timer.test.mts",
           "import": "setTimeout",
           "line": 2,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"

@@ -1,0 +1,147 @@
+//! What a chosen value is when the call runs it.
+//!
+//! A function that the code names is judged as a call by that name would be. A
+//! value that a call returns is unread, because it can run what the call received.
+use super::super::super::config::{exempt, sink};
+use super::super::super::NodeId;
+use super::super::{local_callable_node, usable_ts};
+use super::import::required;
+use super::member::{judge_member, MemberMode};
+use super::{named, parts, Choices, TableScope};
+use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
+use crate::codebase::ts_source::facts::TsFileFacts;
+use std::path::Path;
+
+const MAX_DEPTH: u8 = 8;
+
+/// A value together with the file that wrote it.
+#[derive(Clone, Copy)]
+pub(super) struct Origin<'a> {
+    pub file: &'a Path,
+    pub ts: &'a TsFileFacts,
+    pub depth: u8,
+}
+
+impl<'a> Origin<'a> {
+    pub(super) fn deeper(self) -> Option<Self> {
+        (self.depth < MAX_DEPTH).then_some(Self {
+            depth: self.depth + 1,
+            ..self
+        })
+    }
+
+    pub(super) fn in_file(self, scope: &TableScope<'a>, file: &'a Path) -> Option<Self> {
+        let ts = usable_ts(scope.facts, file)?;
+        Self { file, ts, ..self }.deeper()
+    }
+}
+
+pub(super) fn judge(scope: &TableScope<'_>, file: &Path, callee: &ValueExpression) -> Choices {
+    let mut out = Choices::default();
+    match usable_ts(scope.facts, file) {
+        Some(ts) => judge_value(
+            scope,
+            Origin { file, ts, depth: 0 },
+            callee,
+            MemberMode::PickedObject,
+            &mut out,
+        ),
+        None => out.unread = true,
+    }
+    out.nodes.sort();
+    out.nodes.dedup();
+    out.passed.sort();
+    out.passed.dedup();
+    out
+}
+
+pub(super) fn judge_value(
+    scope: &TableScope<'_>,
+    origin: Origin<'_>,
+    value: &ValueExpression,
+    mode: MemberMode,
+    out: &mut Choices,
+) {
+    match value {
+        ValueExpression::Callable(id) => push_callable(scope, origin, *id, out),
+        ValueExpression::Named {
+            name,
+            scope: binding,
+            ..
+        } => named::judge_named(scope, origin, name, *binding, mode, out),
+        ValueExpression::Member(table, key) => judge_member(scope, origin, table, key, mode, out),
+        ValueExpression::OpaqueMember(table) => {
+            parts::judge_picked(scope, origin, (value, table), out);
+        }
+        ValueExpression::Default(left, right)
+        | ValueExpression::Either(left, right)
+        | ValueExpression::Nullish(left, right)
+        | ValueExpression::ShortCircuit(_, left, right) => {
+            judge_value(scope, origin, left, mode, out);
+            judge_value(scope, origin, right, mode, out);
+        }
+        ValueExpression::Awaited(inner) => judge_value(scope, origin, inner, mode, out),
+        // None of these can be called, so no query runs.
+        ValueExpression::Null
+        | ValueExpression::Undefined
+        | ValueExpression::Scalar(_)
+        | ValueExpression::Object(..)
+        | ValueExpression::OpenObject(..)
+        | ValueExpression::Array(..) => {}
+        ValueExpression::Call(start, end) => match required(origin, *start, *end) {
+            Some(import) => named::judge_module(scope, origin, import, out),
+            None => out.unread = true,
+        },
+        ValueExpression::Super(_)
+        | ValueExpression::Derived(_)
+        | ValueExpression::Unknown => out.unread = true,
+    }
+}
+
+/// A member under its key. The key counts as the called name.
+pub(super) fn judge_field(
+    scope: &TableScope<'_>,
+    origin: Origin<'_>,
+    key: &str,
+    value: &ValueExpression,
+    out: &mut Choices,
+) {
+    if exempt(scope.effect, key) {
+        return;
+    }
+    let data = matches!(
+        value,
+        ValueExpression::Null
+            | ValueExpression::Undefined
+            | ValueExpression::Scalar(_)
+            | ValueExpression::Object(..)
+            | ValueExpression::OpenObject(..)
+            | ValueExpression::Array(..)
+    );
+    if !data && sink(scope.effect, key).is_some() {
+        out.sink.get_or_insert_with(|| key.to_string());
+        return;
+    }
+    judge_value(scope, origin, value, MemberMode::TableValue, out);
+}
+
+fn push_callable(scope: &TableScope<'_>, origin: Origin<'_>, id: CallableId, out: &mut Choices) {
+    // Reading a getter runs it, and what it returns is not known here.
+    if origin.ts.table_calls.getters.contains(&id) {
+        out.unread = true;
+        return;
+    }
+    match local_callable_node(origin.ts, origin.file, id) {
+        Some(node) => push_node(scope, node, out),
+        None => out.unread = true,
+    }
+}
+
+pub(super) fn push_node(scope: &TableScope<'_>, node: NodeId, out: &mut Choices) {
+    if scope.sinks.contains_node(&node) {
+        let label = super::super::super::traces::node_label(&node);
+        out.sink.get_or_insert(label);
+    } else if scope.excluded.binary_search(&node).is_err() {
+        out.nodes.push(node);
+    }
+}

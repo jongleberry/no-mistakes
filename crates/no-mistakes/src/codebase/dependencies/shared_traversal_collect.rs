@@ -8,7 +8,9 @@ pub fn collect_and_filter_entries_shared(
     shared.add_explicit_roots(&explicit_roots);
     validate_candidate_bounds(args, direction)?;
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
-    if !(import_only && matches!(direction, Direction::Deps)) {
+    if !(import_only && matches!(direction, Direction::Deps))
+        || shared.has_missing_paths(args, cwd_early)
+    {
         shared.ensure_facts();
     }
     let result = collect_and_filter_entries_prepared(args, direction, cwd_early, shared)?;
@@ -57,16 +59,13 @@ pub fn collect_and_filter_entries_prepared(
         &entrypoints,
         has_callable_relationship(allowed.as_ref()),
     )?;
+    let deleted_diagnostics =
+        shared.reject_unknown_entrypoints(args, &entrypoints, allowed.as_ref(), cwd_early)?;
 
-    let roots: Vec<NodeId> = entrypoints
-        .iter()
-        .map(|entrypoint| entrypoint.node.clone())
-        .collect();
+    let roots: Vec<NodeId> = entrypoints.iter().map(|e| e.node.clone()).collect();
     let ordinary_excluded = ordinary_exclusions(shared, &entrypoints);
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
-    let any_symbol = entrypoints
-        .iter()
-        .any(|entrypoint| entrypoint.symbol.is_some());
+    let any_symbol = entrypoints.iter().any(|e| e.symbol.is_some());
     let mut allowed_key = allowed
         .iter()
         .flat_map(|allowed| allowed.iter().copied())
@@ -142,8 +141,16 @@ pub fn collect_and_filter_entries_prepared(
     );
     let reached = (roots.as_slice(), entries.as_slice());
     let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
+    let unread_pages = markdown_traversal_diagnostics(
+        shared,
+        direction,
+        args.depth,
+        allowed.as_ref(),
+        &entrypoints,
+        &entries,
+    );
     crate::invocation::check_timeout()?;
-    let reached = reached_before_filters(direction, &entries);
+    let before = reached_before_filters(&entries);
     let entries = apply_filters(
         entries,
         args,
@@ -166,13 +173,20 @@ pub fn collect_and_filter_entries_prepared(
         }));
     }
     runtime_diagnostics.extend(native_gaps);
-    if allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::ProcessSpawn)) {
-        let graph = report_graph(args, shared, allowed.as_ref())?;
-        runtime_diagnostics.extend(launch_folder_diagnostics(&graph, direction, [&roots, &reached], &entries));
-    }
-    if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
-        runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));
-    }
+    runtime_diagnostics.extend(unread_pages);
+    runtime_diagnostics.extend(swift_gaps(args, shared, allowed.as_ref())?);
+    runtime_diagnostics.extend(graph_gap_diagnostics(
+        args,
+        shared,
+        allowed.as_ref(),
+        direction,
+        [&roots, &before],
+        &entries,
+    )?);
+    runtime_diagnostics.extend(deleted_diagnostics);
+    runtime_diagnostics.extend(frontend_diagnostics(shared, allowed.as_ref()));
+    let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref());
+    runtime_diagnostics.extend(configuration_diagnostics(shared, build_plan));
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
     Ok(TraversalResult {
         entries,

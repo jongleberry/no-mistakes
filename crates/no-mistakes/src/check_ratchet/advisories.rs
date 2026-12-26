@@ -21,7 +21,7 @@ mod owners;
 pub(super) mod source;
 mod view_aliases;
 mod whole_file;
-use detail::{site, SiteInput};
+use detail::{site, site_with_sql, SiteInput};
 use duplicate::{directive_line_rule, duplicate_identity, duplicate_site, external_file};
 use source::{line_at, without_line_directive};
 type FindingKey = (String, String, usize, String);
@@ -34,6 +34,7 @@ pub struct SqlFingerprints(
     BTreeMap<FindingKey, Vec<OwnerDigest>>,
     BTreeMap<FindingKey, VecDeque<FindingMeta>>,
     view_aliases::ViewAliases,
+    BTreeMap<FindingKey, VecDeque<String>>,
 );
 pub fn sites(
     root: &Path,
@@ -83,24 +84,25 @@ pub fn sites_with_failures(
                 source_root,
                 (source_file, location.1, directive_line_rule(finding)),
             );
-            let sql_digest = sql.take(
+            let mut site = site_with_sql(
                 root,
                 facts,
-                (&finding.rule, &finding.file, finding.line, &finding.message),
-                (finding.target.as_deref(), finding.import.as_deref()),
+                sql,
+                &finding.file,
+                SiteInput {
+                    rule: &finding.rule,
+                    file,
+                    line: Some(finding.line),
+                    source,
+                    message: &finding.message,
+                    legacy_message: None,
+                    target: finding.target.as_deref(),
+                    import: finding.import.as_deref(),
+                    exemption: None,
+                    sql: None,
+                },
                 span,
             );
-            let mut site = site(SiteInput {
-                rule: &finding.rule,
-                file,
-                line: Some(finding.line),
-                source,
-                message: &finding.message,
-                target: finding.target.as_deref(),
-                import: finding.import.as_deref(),
-                exemption: None,
-                sql: sql_digest,
-            });
             if let Some(external) = external {
                 site.diagnostic_file = Some(std::mem::replace(&mut site.file, external.key()));
             }
@@ -150,7 +152,7 @@ pub fn sites_with_failures(
         }
         let external = external_file(&projects, &finding.rule, &finding.file);
         let source_root = external.as_ref().map_or(root, |path| path.root());
-        let (source, sql_digest, meta) = if let Some(line) = line {
+        let (source, span, meta) = if let Some(line) = line {
             let location = (finding.file.as_str(), line, finding.rule.as_str());
             let (mut source, span) = line_at(&mut files, sources, source_root, location);
             if finding.directive.kind == SuppressionDirectiveKind::Line
@@ -160,28 +162,29 @@ pub fn sites_with_failures(
                 source = without_line_directive(source);
             }
             let meta = sql.take_metadata(&finding.rule, &finding.file, line, &finding.reason);
-            let digest = sql.take(
-                root,
-                facts,
-                (&finding.rule, &finding.file, line, &finding.reason),
-                (meta.0.as_deref(), meta.1.as_deref()),
-                span,
-            );
-            (source, digest, meta)
+            (source, span, meta)
         } else {
             ("", None, (None, None))
         };
-        let mut site = site(SiteInput {
-            rule: &finding.rule,
-            file,
-            line,
-            source,
-            message: &finding.reason,
-            target: meta.0.as_deref(),
-            import: meta.1.as_deref(),
-            exemption: reason,
-            sql: sql_digest,
-        });
+        let mut site = site_with_sql(
+            root,
+            facts,
+            sql,
+            &finding.file,
+            SiteInput {
+                rule: &finding.rule,
+                file,
+                line,
+                source,
+                message: &finding.reason,
+                legacy_message: None,
+                target: meta.0.as_deref(),
+                import: meta.1.as_deref(),
+                exemption: reason,
+                sql: None,
+            },
+            span,
+        );
         if let Some(external) = external {
             site.diagnostic_file = Some(std::mem::replace(&mut site.file, external.key()));
         }

@@ -345,6 +345,11 @@ fn source_demand_failure_is_partial_or_strict_for_the_same_saved_source() {
             super::super::outcomes::register_demands(&root, &config, &shared, &session, None);
         assert_eq!(result.is_ok(), partial);
         let failures = session.check_failures();
+        if let Err(error) = result {
+            let message = shared.ts[&broken].parse_error.as_deref().unwrap();
+            let text = format!("{NEXTJS_NO_CACHING}: {}:{message}", broken.display());
+            assert_eq!(error.to_string(), text);
+        }
         assert_eq!(failures.len(), 1);
         assert_eq!(failures[0].consumer, NEXTJS_NO_CACHING);
         assert_eq!(failures[0].file.as_deref(), Some(broken.as_path()));

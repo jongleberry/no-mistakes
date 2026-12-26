@@ -9,7 +9,7 @@ const declarations = (name) => readFileSync(join(packageRoot, name), "utf8");
 test("check SQL verdict declarations are named and exposed from both entrypoints", () => {
   assert.match(
     declarations("traversal-types.d.ts"),
-    /export interface CheckOptions extends ProjectOptions \{[\s\S]*?includeSqlVerdicts\?: boolean;/,
+    /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?includeSqlVerdicts\?: boolean;/,
   );
   assert.match(
     declarations("analyze-project-types.d.ts"),

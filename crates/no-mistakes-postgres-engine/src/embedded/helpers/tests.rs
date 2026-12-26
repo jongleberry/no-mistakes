@@ -114,3 +114,65 @@ fn template_call(internal: String) -> crate::EmbeddedSqlCall {
 include!("tests_part1.rs");
 
 include!("tests_part2.rs");
+
+#[test]
+fn splice_preserves_poisoned_member_for_variant_and_multi_alternative_calls() {
+    let mut holes = crate::fx::FxHashMap::default();
+    holes.insert(
+        0,
+        vec![
+            caller("id = 1".to_owned(), 2),
+            caller("id = 20".to_owned(), 3),
+        ],
+    );
+    let internal = format!(
+        "SELECT id FROM accounts WHERE {} AND tail = {}",
+        sentinel::encode(0),
+        INTERNAL_PLACEHOLDER.to_owned() + "1"
+    );
+    let mut multi = template_call(internal.clone());
+    multi.poisoned_member = true;
+    multi.poisoned_member_position = multi.recovered_placeholder_positions.first().copied();
+    let spliced_multi = splice(&multi, &holes).expect("multi splice");
+    assert_eq!(spliced_multi.variants.len(), 2);
+    assert!(spliced_multi.variants.iter().all(|v| v.poisoned_member));
+    for variant in &spliced_multi.variants {
+        assert_eq!(
+            variant.poisoned_member_position,
+            variant.recovered_placeholder_positions.first().copied(),
+            "{variant:?}"
+        );
+    }
+
+    let (sql_text, positions) = publish_placeholders_with_positions(internal);
+    let mut with_variant = crate::EmbeddedSqlCall {
+        line: 9,
+        kind: EmbeddedSqlKind::Dynamic,
+        ..Default::default()
+    };
+    with_variant.variants.push(crate::EmbeddedSqlVariant {
+        invocations: Default::default(),
+        sql_text,
+        sql_source_offsets: Default::default(),
+        line: 9,
+        sql_source_positions: Vec::new(),
+        recovered_placeholder_positions: positions.clone(),
+        append_sites: Vec::new(),
+        first_append_offset: None,
+        variants_truncated: false,
+        poisoned_member: true,
+        poisoned_member_position: positions.first().copied(),
+        closed_domain: false,
+        type_annotation: false,
+    });
+    let spliced_variant = splice(&with_variant, &holes).expect("variant splice");
+    assert_eq!(spliced_variant.variants.len(), 2);
+    assert!(spliced_variant.variants.iter().all(|v| v.poisoned_member));
+    for variant in &spliced_variant.variants {
+        assert_eq!(
+            variant.poisoned_member_position,
+            variant.recovered_placeholder_positions.first().copied(),
+            "{variant:?}"
+        );
+    }
+}

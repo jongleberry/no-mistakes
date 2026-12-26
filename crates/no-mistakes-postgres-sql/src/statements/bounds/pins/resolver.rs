@@ -17,7 +17,7 @@ pub(in super::super) struct Resolver {
     pub(in super::super) visible: std::ops::Range<usize>,
     join_aliases: BTreeSet<String>,
     names: Vec<(Option<String>, Vec<String>)>,
-    /// Only base relations take pins; a derived item is sized by its own query.
+    /// Which items are base relations; catalog-key and predicate proofs use only those.
     tables: Vec<bool>,
     /// Independently caller-sized projected values, keyed by the item's visible column names.
     caller_outputs: Vec<BTreeSet<String>>,
@@ -28,6 +28,7 @@ pub(in super::super) struct Resolver {
     /// The CTE names in scope: a one-part table name that is one is not a base table.
     ctes: BTreeMap<String, Option<BTreeSet<String>>>,
     positions: Option<Vec<(u32, u32)>>,
+    has_outer: bool,
 }
 
 /// What a pin's value is sized by, and the bare columns its subqueries read.
@@ -79,7 +80,13 @@ impl Resolver {
             outer,
             ctes,
             positions: positions.map(<[(u32, u32)]>::to_vec),
+            has_outer: false,
         }
+    }
+
+    pub(in super::super) fn with_outer(mut self, has_outer: bool) -> Self {
+        self.has_outer = has_outer;
+        self
     }
 
     pub(in super::super) fn is_table(&self, item: usize) -> bool {

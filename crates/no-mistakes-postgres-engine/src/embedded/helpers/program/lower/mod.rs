@@ -4,6 +4,8 @@ mod columns;
 mod compound;
 mod expr;
 mod params;
+mod readonly;
+mod readonly_expr;
 pub(super) mod selection;
 mod stmt;
 mod switch;
@@ -14,7 +16,7 @@ pub(crate) use switch::names as throwing_names;
 use super::{Mark, Program, Stmt};
 use crate::embedded::tags::SqlTagNames;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use oxc_ast::ast::{FormalParameters, FunctionBody};
+use oxc_ast::ast::{CallExpression, FormalParameters, FunctionBody};
 use oxc_span::GetSpan;
 use std::collections::HashSet;
 
@@ -66,6 +68,17 @@ impl Scope<'_, '_> {
     }
 }
 
+/// One call on its own, as a helper's statement would be lowered.
+pub(crate) fn lower_call(call: &CallExpression<'_>, ctx: &Ctx<'_>) -> Stmt {
+    let mut scope = Scope {
+        ctx,
+        params: Vec::new(),
+        declared: Vec::new(),
+        hoisted: false,
+    };
+    Stmt::Expr(expr::call_expression(&mut scope, call))
+}
+
 /// `None` for a parameter list the model cannot bind (nested or array
 /// destructuring, rest, duplicate names). Statements it cannot model lower to `Opaque` instead.
 pub(crate) fn lower(
@@ -94,7 +107,10 @@ pub(crate) fn lower(
         // Runs first, so a hoisted function is never silently skipped.
         body.insert(0, Stmt::Opaque);
     }
-    Some(Program::new(lowered, body))
+    Some(Program {
+        top_level: true,
+        ..Program::new(lowered, body)
+    })
 }
 
 impl Program {

@@ -60,12 +60,12 @@ impl std::fmt::Display for BaselineField<'_> {
     }
 }
 
+// A `::` command counts only at the start of a printed line. The line printers
+// escape it there, so `127.0.0.1::5432` inside a message stays copyable.
 impl std::fmt::Display for SafeText<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         for (index, character) in self.0.char_indices() {
-            if self.0[index..].starts_with("::") {
-                formatter.write_str("\\u{3a}")?;
-            } else if starts_with_workflow_command_prefix(&self.0[index..]) {
+            if starts_with_workflow_command_prefix(&self.0[index..]) {
                 formatter.write_str("\\u{23}")?;
             } else if no_mistakes::text::should_escape(character) {
                 write!(formatter, "{}", character.escape_default())?;
@@ -190,7 +190,7 @@ fn incomplete_diagnostic(failure: &no_mistakes::codebase::check_outcome::CheckFa
 
 pub(super) fn print_warnings(warnings: &[String]) {
     for warning in warnings {
-        no_mistakes::diagnostics::print_stderr(format_args!("{}", SafeText(warning)));
+        no_mistakes::diagnostics::print_stderr(format_args!("{}", text::escaped(warning)));
     }
 }
 

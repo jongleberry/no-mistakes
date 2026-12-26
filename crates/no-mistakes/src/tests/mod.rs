@@ -10,6 +10,7 @@ pub mod configured_plan;
 pub mod configured_plan_candidates;
 pub mod diff_parser;
 pub mod dotnet_dependency_changes;
+mod entrypoint_diagnostics;
 pub mod git_diff;
 pub mod graph;
 pub mod impact;
@@ -35,6 +36,9 @@ pub mod why;
 mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
+pub(crate) mod queue_globs;
+pub(crate) mod stderr_warnings;
+pub(crate) mod unread_markdown;
 mod unresolved_config;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};
 pub use plan_inventory::{

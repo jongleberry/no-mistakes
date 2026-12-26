@@ -14,6 +14,7 @@ ignorePaths:
   - "crates/**/target/**"
 words:
   - navigations
+  - nxignore
   - moby
   - buildkit
   - combinators
@@ -44,6 +45,7 @@ words:
   - ONBUILD
   - buildx
   - unstub
+  - unjudged
   - opendir
   - opendirSync
   - UNLOGGED
@@ -98,6 +100,7 @@ words:
   - cmark
   - emnapi
   - eprintln
+  - println
   - evals
   - errexit
   - errcode
@@ -129,6 +132,7 @@ words:
   - btrim
   - greppable
   - gomod
+  - gopkg
   - guardrailsrc
   - inout
   - invalidators
@@ -174,6 +178,7 @@ words:
   - proretset
   - SETOF
   - pulldown
+  - pushd
   - pubspec
   - pytest
   - pyproject
@@ -210,6 +215,8 @@ words:
   - subdirs
   - subpackages
   - subpaths
+  - subshell
+  - subshells
   - tableoid
   - tablesample
   - tokei

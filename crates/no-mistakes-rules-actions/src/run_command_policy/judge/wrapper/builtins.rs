@@ -1,5 +1,6 @@
 //! Builtins that run text of their own.
 
+use super::order::Runs;
 use super::resolve::Run;
 use super::{scan_at, Context, Hit, MAX_NESTED_DEPTH};
 use crate::run_command_policy::judge::scan_nested;
@@ -99,6 +100,8 @@ impl Run<'_, '_> {
 
     /// `trap 'action' SIGNAL` runs later, wrapped only if its shell is.
     fn trap(&self, index: usize, hits: &mut Vec<Hit>) {
+        let traps = &self.script.context.shell.traps;
+        traps.set(traps.get() + 1);
         let mut action = index + 1;
         while matches!(self.words.text(action), Some("--")) {
             action += 1;
@@ -117,7 +120,8 @@ impl Run<'_, '_> {
             self.excusable(index, "its action cannot be read", hits);
             return;
         };
-        let env = self.script.env_before(self.script.text.len());
+        let mut env = self.script.env_before(self.script.text.len());
+        env.mark_assigned(&self.script.assigned_runner_vars);
         let line = self.words.words[action].line - 1;
         let depth = self.script.depth + 1;
         // The command pass does not read an action, so it reads this one here.
@@ -132,7 +136,7 @@ impl Run<'_, '_> {
             );
         }
         // The action runs later, so a function defined further down is there.
-        scan_at(
+        let runs = scan_at(
             script,
             Context {
                 under: self.under,
@@ -146,5 +150,15 @@ impl Run<'_, '_> {
             depth,
             hits,
         );
+        self.starts(Runs::Trap {
+            exit: self.at_exit(action + 1),
+            action: Box::new(runs),
+        });
+    }
+
+    /// Whether `EXIT` is among the signals from this word on.
+    fn at_exit(&self, first: usize) -> bool {
+        (first..self.words.words.len())
+            .any(|index| matches!(self.words.text(index), Some("EXIT" | "0")))
     }
 }

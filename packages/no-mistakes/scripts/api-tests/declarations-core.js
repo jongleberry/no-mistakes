@@ -21,7 +21,7 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     traversalDeclarations,
-    /export type SymbolsSignatureImpactOptions = SymbolsOptions & \{/,
+    /export type SymbolsOptions = SymbolsListOptions \| SymbolsSignatureImpactOptions;/,
   );
   assert.match(
     readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
@@ -30,19 +30,13 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   assert.match(traversalDeclarations, /mode: "signature-impact";\n  symbol: string;/);
   assert.match(
     traversalDeclarations,
-    /export interface CheckOptions extends ProjectOptions \{[\s\S]*?effort\?: Effort;[\s\S]*?includeSuppressed\?: boolean;/,
+    /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?effort\?: Effort;[\s\S]*?includeSuppressed\?: boolean;/,
   );
-  assert.match(
-    traversalDeclarations,
-    /export interface ProjectOptions \{[\s\S]*?effort\?: Effort;/,
-  );
+  const projectDeclarations = readFileSync(join(packageRoot, "project-option-types.d.ts"), "utf8");
+  assert.doesNotMatch(projectDeclarations, /effort|includeSuppressed/);
   assert.match(
     readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
     /export interface AnalysisFallback \{[\s\S]*?rule: string;[\s\S]*?partner: string;[\s\S]*?requested: Effort;[\s\S]*?effective: Effort;/,
-  );
-  assert.doesNotMatch(
-    traversalDeclarations,
-    /export interface ProjectOptions \{[^}]*includeSuppressed/,
   );
   assert.match(
     readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
@@ -58,7 +52,7 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     analyzeProjectDeclarations,
-    /export type BatchedTraverseOptions = TraverseOptions & Pick<ProjectOptions, "config">/,
+    /export type BatchedTraverseOptions = TraverseOptions & Pick<ProjectScopeOptions, "config">/,
   );
   assert.match(
     analyzeProjectDeclarations,
@@ -82,11 +76,11 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     analyzeProjectDeclarations,
-    /export type BatchedQueueRelatedOptions = Omit<QueueRelatedOptions, "root" \| "tsconfig" \| "config">/,
+    /export type BatchedQueueRelatedOptions = BatchedRootTsConfigOptions<QueueRelatedOptions>/,
   );
   assert.match(
     analyzeProjectDeclarations,
-    /export type BatchedServerRouteRelatedOptions = BatchedProjectOptions &\n  \(\{ files: string\[\] \} \| \{ roots: string\[\] \}\)/,
+    /export type BatchedServerRouteRelatedOptions =\s+BatchedRootTsConfigOptions<ServerRouteRelatedOptions>/,
   );
   assert.match(
     analyzeProjectDeclarations,
@@ -94,11 +88,15 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     analyzeProjectDeclarations,
-    /export type BatchedReactUsagesOptions = Pick<[\s\S]*?"root" \| "tsconfig" \| "config" \| "targets" \| "include" \| "effort"[\s\S]*?Required<Pick<ProjectOptions, "target">>/,
+    /export type BatchedReactUsagesOptions = ReactUsagesOptions;/,
   );
   assert.match(
     analyzeProjectDeclarations,
-    /type: "reactAnalyze" \| "reactCheck"; id\?: string \} & Pick<[\s\S]*?"targets" \| "depth" \| "assertNoFetch" \| "effort" \| "includeDiagnostics"/,
+    /type: "reactAnalyze"; id\?: string \} & BatchedRootTsConfigOptions<ReactAnalyzeOptions>/,
+  );
+  assert.match(
+    analyzeProjectDeclarations,
+    /type: "reactCheck"; id\?: string \} & BatchedRootTsConfigOptions<ReactCheckOptions>/,
   );
   assert.match(
     analyzeProjectDeclarations,

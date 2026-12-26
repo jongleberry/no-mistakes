@@ -60,7 +60,7 @@ pub(crate) fn run_with_prepared(
         }
         if needs_resolved_effects(selection) {
             let callers: crate::fx::FxHashMap<_, _> = file
-                .function_calls
+                .function_calls()
                 .iter()
                 .map(|call| (call.offset, &call.syntactic_caller))
                 .collect();

@@ -1,0 +1,84 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - name: expectedTwo
+          file: src/expected.ts
+          kind: ts-array-literal
+          target: EXPECTED_TWO
+        - name: expectedThree
+          file: src/expected.ts
+          kind: ts-array-literal
+          target: EXPECTED_THREE
+        - name: jsonSelector
+          file: data-long-key.json
+          kind: yaml-string-selector
+          key: items.[]
+          minSize: 1
+        - name: jsonSequence
+          file: data-long-key.json
+          kind: yaml-sequence
+          key: items
+          minSize: 1
+        - name: arrayWithConst
+          file: src/constants.ts
+          kind: ts-array-literal
+          target: ARRAY_WITH_CONST
+        - name: arrayWithChain
+          file: src/constants.ts
+          kind: ts-array-literal
+          target: ARRAY_WITH_CHAIN
+        - name: arrayWithTpl
+          file: src/constants.ts
+          kind: ts-array-literal
+          target: ARRAY_WITH_TPL
+        - name: arrayWithHelper
+          file: src/constants.ts
+          kind: ts-array-literal
+          target: ARRAY_WITH_HELPER
+        - name: arrayPropWithConst
+          file: src/constants.ts
+          kind: ts-const-array-property
+          target: ARRAY_PROP_WITH_CONST
+          property: slug
+        - name: objPropWithConst
+          file: src/constants.ts
+          kind: ts-const-object-property
+          target: OBJ_PROP_WITH_CONST
+          property: slug
+        - name: unionStatus
+          file: src/unions.ts
+          kind: ts-literal-union
+          target: Status
+        - name: unionForward
+          file: src/unions.ts
+          kind: ts-literal-union
+          target: ForwardStatus
+        - name: unionMultiHop
+          file: src/unions.ts
+          kind: ts-literal-union
+          target: MultiHop
+        - name: unionDiamond
+          file: src/unions.ts
+          kind: ts-literal-union
+          target: Diamond
+        - name: stringUnionStatus
+          file: src/unions.ts
+          kind: ts-string-union
+          target: StringStatus
+      comparisons:
+        - { left: jsonSelector, right: expectedTwo }
+        - { left: jsonSequence, right: expectedTwo }
+        - { left: arrayWithConst, right: expectedTwo }
+        - { left: arrayWithChain, right: expectedTwo }
+        - { left: arrayWithTpl, right: expectedTwo }
+        - { left: arrayWithHelper, right: expectedTwo }
+        - { left: arrayPropWithConst, right: expectedTwo }
+        - { left: objPropWithConst, right: expectedTwo }
+        - { left: unionStatus, right: expectedThree }
+        - { left: unionForward, right: expectedThree }
+        - { left: unionMultiHop, right: expectedThree }
+        - { left: unionDiamond, right: expectedThree }
+        - { left: stringUnionStatus, right: expectedThree }

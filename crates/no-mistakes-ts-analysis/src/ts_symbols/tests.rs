@@ -67,7 +67,7 @@ fn side_effect_import_has_no_symbols() {
 #[test]
 fn panicked_parse_returns_error() {
     let err = extract_symbols("export const = ;", false).unwrap_err();
-    assert!(format!("{err:#}").contains("failed to parse TypeScript source"));
+    assert!(format!("{err:#}").contains(":1:14: syntax error: "));
 }
 
 // ── Exports — functions and classes ──────────────────────────────────────
@@ -227,6 +227,69 @@ export { Public, Shape };
 }
 
 #[test]
+fn local_type_and_value_specifier_exports_both_sides() {
+    let s = syms(
+        r#"
+import { Imported } from './mod';
+interface Field { label: string }
+function Field() {}
+type Item = { id: string };
+const Item = 1;
+interface Widget {}
+class Widget {}
+type Mode = 'a';
+enum Mode { A }
+interface Destructured {}
+const { Destructured } = source;
+type Imported = string;
+export { Field, Item, Widget, Mode, Destructured, Imported as Renamed };
+"#,
+    );
+    let sides: Vec<_> = s
+        .exports
+        .iter()
+        .map(|export| (export.name.as_str(), &export.kind, export.is_type_only))
+        .collect();
+    let expected = [
+        ("Field", ExportKind::Interface),
+        ("Item", ExportKind::TypeAlias),
+        ("Widget", ExportKind::Interface),
+        ("Mode", ExportKind::TypeAlias),
+        ("Destructured", ExportKind::Interface),
+        ("Renamed", ExportKind::TypeAlias),
+    ];
+    let expected: Vec<_> = expected
+        .iter()
+        .flat_map(|(name, kind)| [(*name, &ExportKind::Const, false), (*name, kind, true)])
+        .collect();
+    assert_eq!(sides, expected);
+    for renamed in &s.exports[10..] {
+        assert_eq!(renamed.local.as_deref(), Some("Imported"));
+    }
+}
+
+#[test]
+fn explicit_type_export_stays_type_only_with_same_named_value() {
+    let s = syms(
+        r#"
+interface Hint { text: string }
+function Hint() {}
+export type { Hint };
+export { type Hint as HintType };
+import type { Imported } from './mod';
+interface Imported {}
+export { Imported };
+"#,
+    );
+    assert_eq!(s.exports.len(), 3);
+    assert!(
+        s.exports.iter().all(|export| export.is_type_only),
+        "expected type-only exports, got {:?}",
+        s.exports
+    );
+}
+
+#[test]
 fn export_renamed_reexport() {
     let s = syms("export { foo as bar } from './foo.mts';");
     assert_eq!(s.exports[0].name, "bar");
@@ -285,7 +348,15 @@ export { local as publicLocal };
         .iter()
         .map(|export| export.name.as_str())
         .collect();
-    for expected in ["a", "renamed", "first", "second", "publicLocal"] {
+    for expected in [
+        "a",
+        "renamed",
+        "rest",
+        "first",
+        "second",
+        "others",
+        "publicLocal",
+    ] {
         assert!(names.contains(&expected), "missing export {expected}");
     }
     let public_local = s
@@ -294,6 +365,27 @@ export { local as publicLocal };
         .find(|export| export.name == "publicLocal")
         .unwrap();
     assert_eq!(public_local.local.as_deref(), Some("local"));
+}
+
+#[test]
+fn export_import_namespace_alias() {
+    let s = syms(
+        r#"
+namespace N {
+    export const B = 1;
+    export type T = string;
+}
+export import A = N.B;
+export import type TA = N.T;
+import Local = N.B;
+"#,
+    );
+    let value_alias = s.exports.iter().find(|e| e.name == "A").unwrap();
+    assert!(!value_alias.is_type_only);
+    assert!(!value_alias.is_require);
+    let type_alias = s.exports.iter().find(|e| e.name == "TA").unwrap();
+    assert!(type_alias.is_type_only);
+    assert!(!s.exports.iter().any(|e| e.name == "Local"));
 }
 
 #[test]

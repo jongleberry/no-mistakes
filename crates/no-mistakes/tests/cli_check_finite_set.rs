@@ -184,3 +184,131 @@ fn finite_set_reads_prepared_literal_declarations() {
         }
     }
 }
+
+fn run_sources_check(config: &str) -> (std::process::ExitStatus, String, serde_json::Value) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/finite-set-consistency/sources");
+    let out = Command::new(bin())
+        .args(["check", "--root"])
+        .arg(&root)
+        .args(["--config", config, "--format", "json"])
+        .output()
+        .unwrap();
+    let body = stdout(&out);
+    let json =
+        serde_json::from_str(&body).unwrap_or_else(|error| panic!("{config}: {error}: {body}"));
+    (out.status, body, json)
+}
+
+#[test]
+fn finite_set_registry_members_respect_overrides_and_reject_incomplete_sets() {
+    use super::check_json_case::case;
+    use super::check_json_snapshot::assert_saved_fixture;
+
+    let dir = "test-cases/rules/finite-set-consistency/sources";
+    assert_saved_fixture(
+        "finite_set_registry_members",
+        &[
+            case("known", dir, "grove.yml"),
+            case("unknown", dir, "grove-unknown.yml"),
+        ],
+    );
+}
+
+#[test]
+fn finite_set_reads_long_json_keys_same_file_constants_and_named_unions() {
+    let (status, body, json) = run_sources_check("pass.yml");
+    assert!(status.success(), "{body}");
+    assert!(json["rules"].as_array().unwrap().is_empty(), "{body}");
+    assert!(json["advisories"].as_array().unwrap().is_empty(), "{body}");
+
+    let (status, body, json) = run_sources_check("stale.yml");
+    assert!(!status.success(), "{body}");
+    let rules = json["rules"].as_array().unwrap();
+    for left in [
+        "jsonSelector",
+        "jsonSequence",
+        "arrayWithConst",
+        "arrayWithChain",
+        "arrayWithTpl",
+        "arrayWithHelper",
+        "arrayPropWithConst",
+        "objPropWithConst",
+        "unionStatus",
+        "unionForward",
+        "unionMultiHop",
+        "unionDiamond",
+        "stringUnionStatus",
+    ] {
+        let needle = format!("{left} contains `");
+        assert!(
+            rules.iter().any(|finding| finding["message"]
+                .as_str()
+                .is_some_and(|text| text.contains(&needle))),
+            "missing comparison finding for {left}: {body}"
+        );
+    }
+}
+
+#[test]
+fn finite_set_keeps_unreadable_constants_unions_and_json_fail_closed() {
+    let expected_targets = [
+        "IMPORTED_CONST",
+        "LET_CONST",
+        "DYNAMIC_CONST",
+        "AMBIENT_CONST",
+        "CYCLIC_CONST",
+        "NON_STRING_CONST",
+        "OBJECT_CONST_IN_ARRAY_PROP",
+        "SCOPED_ARR",
+        "WithImported",
+        "WithOpen",
+        "WithNullable",
+        "WithCycle",
+        "WithGeneric",
+        "WithQualified",
+    ];
+    let (status, body, json) = run_sources_check("unreadable.yml");
+    assert!(!status.success(), "{body}");
+    let rules = json["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), expected_targets.len(), "{body}");
+    for target in expected_targets {
+        assert!(
+            rules.iter().any(|finding| finding["target"] == target
+                && finding["message"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("is unanalyzable:"))),
+            "missing unanalyzable finding for {target}: {body}"
+        );
+    }
+    assert!(
+        rules.iter().all(|finding| finding["message"]
+            .as_str()
+            .is_some_and(|text| !text.contains("contains") && !text.contains("minSize"))),
+        "{body}"
+    );
+
+    let (status, body, json) = run_sources_check("unreadable-advise.yml");
+    assert!(status.success(), "{body}");
+    assert!(json["rules"].as_array().unwrap().is_empty(), "{body}");
+    assert_eq!(
+        json["advisories"].as_array().unwrap().len(),
+        expected_targets.len(),
+        "{body}"
+    );
+
+    let (status, body, json) = run_sources_check("unreadable-ignore.yml");
+    assert!(status.success(), "{body}");
+    assert!(json["rules"].as_array().unwrap().is_empty(), "{body}");
+    assert!(json["advisories"].as_array().unwrap().is_empty(), "{body}");
+
+    let (status, body, json) = run_sources_check("malformed-json.yml");
+    assert!(!status.success(), "{body}");
+    let incomplete = json["incomplete"].as_array().unwrap();
+    assert!(
+        incomplete.iter().any(|item| item["message"]
+            .as_str()
+            .is_some_and(|text| text.contains("could not parse") && text.contains("JSON"))),
+        "{body}"
+    );
+}

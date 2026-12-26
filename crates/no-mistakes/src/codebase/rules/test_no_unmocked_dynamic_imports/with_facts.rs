@@ -90,9 +90,11 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         prepared.unresolved_vitest(),
     );
     let effort = setup_low::policy(config)?;
+    let mut test_files = matching_test_files_with_filter(root, &files, prepared.test_filter());
+    test_files.retain(|file| !prepared.setups_unknown(root, file));
     let prepared_contexts = setup_contexts::prepare(setup_contexts::Request {
         root,
-        test_files: matching_test_files_with_filter(root, &files, prepared.test_filter()),
+        test_files,
         setup_data: prepared.setup_data(),
         selected: config::SelectedRunners::for_config(config),
         resolver: &resolver,
@@ -149,8 +151,12 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .collect::<Result<Vec<_>>>()
         })?;
 
-    let mut shape_findings = prepared_contexts.diagnostics.findings;
-    let mut advisories = prepared_contexts.diagnostics.advisories;
+    let mut diagnostics = prepared_contexts.diagnostics;
+    for finding in prepared.unreadable_matchers() {
+        diagnostics.unanalyzable(effort.unanalyzable, finding.clone());
+    }
+    let mut shape_findings = diagnostics.findings;
+    let mut advisories = diagnostics.advisories;
     if !defer_suppression {
         super::super::suppression::suppress_rule_findings_with_sources(
             root,

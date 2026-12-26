@@ -23,11 +23,13 @@ pub(super) fn findings(
     let (rate_checks, rate_diagnostics) =
         shared_rate_limits(root, producers, workers, facts, test_scope);
     checks.extend(rate_checks);
-    diagnostics.extend(rate_diagnostics);
     let (worker_checks, worker_diagnostics) =
         crate::worker_rate_limit::findings(root, workers, facts, test_scope);
     checks.extend(worker_checks);
+    diagnostics.extend(rate_diagnostics);
     diagnostics.extend(worker_diagnostics);
+    // Every check here judges a worker, so its notes follow `workers`.
+    crate::file_scope::retain_diagnostics(&mut diagnostics, crate::QueueSide::Workers, test_scope);
     (checks, diagnostics)
 }
 

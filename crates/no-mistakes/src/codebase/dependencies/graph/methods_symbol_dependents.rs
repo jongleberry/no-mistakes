@@ -22,10 +22,10 @@ impl DepGraph {
             return Vec::new();
         }
         let mut direct = self.symbol_importers(file, symbol, allowed, symbol_index, excluded);
-        let reverse = self.traversal_edges().reverse();
+        let reverse = self.traversal_edges().reverse_view();
         let queue_job = NodeId::queue_job(file, symbol);
         let mut queue_jobs = self.named_queue_jobs(file, symbol);
-        queue_jobs.extend(reverse.contains_key(&queue_job).then_some(queue_job));
+        queue_jobs.extend(reverse.contains_reverse(&queue_job).then_some(queue_job));
         for queue_job in queue_jobs {
             direct.users.insert(queue_job, vec![EdgeKind::Import]);
         }
@@ -119,13 +119,13 @@ impl DepGraph {
         excluded: &HashSet<PathBuf>,
     ) -> FxHashMap<NodeId, Vec<EdgeKind>> {
         let mut onward: FxHashMap<NodeId, Vec<EdgeKind>> = fx_map();
-        let reverse = self.traversal_edges().reverse();
+        let reverse = self.traversal_edges().reverse_view();
         for barrel in direct.barrels.keys() {
             let known = barrel
                 .as_file()
                 .map(|file| symbol_index.known_importers(file))
                 .unwrap_or_default();
-            for (node, kind) in reverse.get(barrel).into_iter().flatten() {
+            for (node, kind) in reverse.reverse_neighbors(barrel).into_iter().flatten() {
                 let other_name =
                     is_module_import(*kind) && node.as_file().is_some_and(|f| known.contains(f));
                 if other_name

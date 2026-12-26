@@ -417,7 +417,7 @@ fn derived_resolve_check_tolerates_invalid_utf8_and_propagates_fatal_parse_failu
     let standalone = standalone_resolve_check(&root, "fatal.ts").unwrap_err();
     let derived = derived_resolve_check(&root, "fatal.ts").unwrap_err();
     for error in [standalone, derived] {
-        assert!(error.reason.contains("failed to parse"), "{error}");
+        assert!(error.reason.contains(": syntax error: "), "{error}");
         assert!(error.reason.contains("fatal.ts"), "{error}");
     }
 }

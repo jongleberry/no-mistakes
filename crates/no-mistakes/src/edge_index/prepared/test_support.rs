@@ -5,7 +5,7 @@ where
     Node: Clone + Eq + Hash + Ord,
     Kind: Clone + Eq + Hash + Ord,
 {
-    pub(crate) fn edges(&self) -> &[CanonicalEdge<Node, Kind>] {
-        self.index.edges()
+    pub(crate) fn edges(&self) -> Vec<CanonicalEdge<Node, Kind>> {
+        self.index.edges_vec()
     }
 }

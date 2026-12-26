@@ -61,13 +61,30 @@ pub(super) fn validate_globs(key: &str, patterns: &[String]) -> Result<(), Strin
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct QueueConfig {
-    pub enqueues: Vec<String>,
-    pub workers: Vec<String>,
+    /// Producer files. A missing key narrows nothing; `[]` on every list that is
+    /// set switches the side off. [`Self::enqueue_globs`] returns empty for both.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enqueues: Option<Vec<String>>,
+    /// Worker files, with the same missing-versus-`[]` distinction.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workers: Option<Vec<String>>,
     pub cluster: Option<String>,
     /// Files whose `addAndWait` / `waitUntilFinished` calls are checked.
     /// Empty means every scanned file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub wait_scopes: Vec<String>,
+}
+
+impl QueueConfig {
+    /// The configured producer globs, empty when the key is missing.
+    pub fn enqueue_globs(&self) -> &[String] {
+        self.enqueues.as_deref().unwrap_or_default()
+    }
+
+    /// The configured worker globs, empty when the key is missing.
+    pub fn worker_globs(&self) -> &[String] {
+        self.workers.as_deref().unwrap_or_default()
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq, Eq)]
@@ -107,4 +124,6 @@ pub struct QueuesTopLevelConfig {
         serialize_with = "serialize_include_tests"
     )]
     pub include_tests: Option<QueueIncludeTestsConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unanalyzable: Option<crate::file_diagnostics::Unanalyzable>,
 }

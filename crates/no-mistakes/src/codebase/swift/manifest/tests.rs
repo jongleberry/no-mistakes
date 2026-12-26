@@ -1,6 +1,5 @@
-use super::bindings::validate_binding;
 use super::test_support::{
-    extract_test_target_names, parse_manifest_products, parse_manifest_targets,
+    extract_test_target_names, is_static_item, parse_manifest_products, parse_manifest_targets,
 };
 use super::*;
 
@@ -313,10 +312,64 @@ fn manifest_rejects_invalid_static_declarations_and_bindings() {
         ".product(name: \"Core\")",
         ".unsupported(name: \"Core\")",
     ] {
+        assert!(!is_static_item(binding), "{binding}");
+    }
+}
+
+#[test]
+fn bindings_reject_computed_names_in_either_order() {
+    for binding in [
+        ".target(name: \"Core\" + edition)",
+        ".target(name: edition + \"Core\")",
+        ".byName(name: \"Core\" + edition)",
+        ".product(name: \"Core\" + edition, package: \"core\")",
+        ".product(name: \"Core\", package: \"core\" + edition)",
+        ".target(name: someName)",
+        ".target(name: \"Core\".lowercased())",
+    ] {
+        assert!(!is_static_item(binding), "{binding}");
+    }
+    for binding in [
+        ".target(name: \"Core\")",
+        ".target(name: \"Core\" + \"UI\")",
+        ".product(name: \"Core\", package: \"core\")",
+        ".byName(name: \"Core\")",
+    ] {
+        assert!(is_static_item(binding), "{binding}");
+    }
+}
+
+#[test]
+fn package_declarations_reject_computed_values() {
+    for source in [
+        r#"let package = Package(dependencies: [.package(path: "../Modules/" + folder)])"#,
+        r#"let package = Package(dependencies: [.package(name: "Core" + edition, path: "../core")])"#,
+        r#"let package = Package(dependencies: [.package(name: edition + "Core", path: "../core")])"#,
+        r#"let package = Package(dependencies: [.package(name: "Core\(edition)", path: "../core")])"#,
+        r#"let package = Package(dependencies: [.package(path: "../core\(edition)")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", exact: "1.0.\(patch)")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", .branch(branch))])"#,
+        r#"let package = Package(dependencies: [.package(path: folder + "/Modules")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git" + suffix, from: "1.0.0")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", from: "1." + minor)])"#,
+    ] {
         assert_eq!(
-            validate_binding(binding),
+            dependency_only_manifest_change(source, source),
             Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration),
-            "{binding}"
+            "{source}"
+        );
+    }
+    for source in [
+        r#"let package = Package(dependencies: [.package(path: "../Modules")])"#,
+        r#"let package = Package(dependencies: [.package(name: "Core", path: "../core")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", from: "1.0.0")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", branch: "main")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", .upToNextMajor(from: "1.2.0"))])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", .upToNextMinor(from: "1.2.0"))])"#,
+    ] {
+        assert!(
+            dependency_only_manifest_change(source, source).is_ok(),
+            "{source}"
         );
     }
 }

@@ -2,8 +2,8 @@ pub(super) mod exact_origins;
 pub(super) mod executor;
 pub(super) use executor::{argument_call, executor_call, executor_call_at};
 mod builder_text;
-mod provisional;
-pub(super) use provisional::{push_confirmed, record_executor_call};
+pub(super) mod provisional;
+pub(super) use provisional::{push_confirmed, push_confirmed_at, record_executor_call};
 pub(super) mod append;
 mod chain;
 pub(super) mod compose;
@@ -111,6 +111,7 @@ fn record_function_declaration(function: &Function<'_>, visitor: &mut ScopeVisit
                 builder_effect_revision: 0,
                 condition_key: None,
                 variants: None,
+                variants_limit: false,
                 sql: None,
                 kind: EmbeddedSqlKind::Dynamic,
                 line,

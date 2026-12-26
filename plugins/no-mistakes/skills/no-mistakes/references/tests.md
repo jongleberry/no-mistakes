@@ -112,6 +112,8 @@ Key flags:
 - `--symbols` — required for a `file#export` entrypoint. A named framework
   plan does not build symbol edges from this flag. Use `tests impact --symbols`
   when the entrypoint itself must be a symbol node.
+  `unsupported-entrypoint-symbol` means the framework plan skipped symbol
+  traversal. It says nothing about whether the file exports that name.
 - `--environment <NAME>` — pick an env group from `testPlan.environments`.
 - `--include-glob <GLOB>` — for configured framework plans, scope discovered
   tests before planning. Use this when CI runs one package slice: limits,
@@ -377,9 +379,21 @@ projects" with the config and line, and `check` lists the config under
   another parameter;
 - a spread or computed key that is not read and can set one of those fields. In
   `{ ...packageConfig, test: { ... } }` that field is `root`; a `root` written
-  after the spread settles it;
-- an `include` list that spreads an unread list. `...configDefaults.include` from
-  `vitest/config` and spreads of local or imported static lists are read;
+  after the spread settles it. Vitest resolves the `root` of an inline entry of
+  `projects` against this one, so such an entry is reported too, also with a relative
+  `root` such as `'.'`. Only an absolute `root` in the entry settles it: `__dirname`,
+  `import.meta.dirname` or `fileURLToPath(new URL('./', import.meta.url))`;
+- an `include` list that spreads an unread list, or that another module exports and
+  then changes, also when that module imported the list itself. The same holds for a list
+  that a statement in the config or in a `vitest.workspace.*` or `vitest.projects.*` file
+  changes, and for a change through an object, in the config or in the module that exports
+  the object: `groups.unit.include.push('...')` with `test: { ...groups.unit }`. Changes to
+  fields that select no tests, such as `shared.coverage.reporter`, `shared.env.CI` or
+  `shared.reporters`, are fine.
+  `...configDefaults.include` from `vitest/config` and spreads of local or imported
+  static lists are read;
+- a list of `projects` that another module exports and then changes, as in
+  `projects.push({ ... })`, also inside an exported object;
 - a `root` other than a literal, `__dirname`, or a path below the config's own
   folder built with `path.resolve`, `path.join` or
   `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
@@ -401,18 +415,40 @@ projects" with the config and line, and `check` lists the config under
 
 The parts that were read still apply, also the ones of a partly read `extends` base.
 When `include` or `root` is not read, a plan
-also keeps every test that Vitest's default `include` matches, so it can be too
-broad but does not lose those tests. The same holds when a part that can add
+also keeps every test that Vitest's default `include` matches below the config's
+folder. The same holds when a part that can add
 `include` patterns or projects is not read: an argument of `mergeConfig` in any
 position, a call around the config, a part of an `extends` base, or an entry of
-`projects` next to one that is read. Rules and integration suites judge only the
+`projects` next to one that is read. Such a part can also set `root`, unless a later
+argument of `mergeConfig` sets it.
+
+An unread `root` can be any folder. So a test that no project matches, and that
+Playwright does not certainly own, is planned when it matches a pattern of the config
+below any folder: `checks/**/*.check.ts` also selects `client/checks/cart.check.ts`.
+Without a read `include`, those are Vitest's default patterns. Only an `exclude`
+pattern that starts with `**/` leaves such a test out. The plan can be too broad, and
+a command can name only tests that its config does not run. Vitest then exits 1; add
+`--passWithNoTests` to accept that. Two kinds of tests can still be missed: a test that
+only an unread `include` pattern matches, such as `*.check.ts`, and one that another
+project already matches.
+`tests impact` adds these tests only for a change to a setup file of the config, or to a
+file that the setup file imports, and only the ones with a usual test name such as
+`*.test.ts`. Write `root` in a form that is read to get an exact result.
+
+Rules and integration suites judge only the
 patterns that were read, and none when `root` was not read, so a test that only the
 default `include` matches gets no finding. The exception is a plain
 object or `defineConfig(() => ({ ... }))`: with an unread `root` it is still judged as
 if the config's own folder were the root, and it is reported. A parameter in another field, such as `define`,
 `test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.
-An `exclude` list entry that is not
-read only keeps the selection broader.
+An `exclude` entry that is not
+read, such as a list from a package, only keeps the selection broader. An `exclude`
+list that a later statement changes, in the config or in a module that exports the list,
+is reported: `const excluded = ['a/**']; excluded.push('b/**')`. The plan
+does not apply that list, and rules judge no test of the project. It makes no
+difference whether the config spreads the list or names it, as in `exclude: excluded`.
+A call that is not known to leave the list alone, such as `excluded.forEach(...)`, counts
+as a change. `Object.freeze(excluded)` does not.
 
 For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in
@@ -483,6 +519,12 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 
 Explain the dependency path from a changed file to a selected test.
 
+When live analysis finds no path, an unknown test or changed path raises
+`not a file`. Check both spellings relative to `--root`. A file Git knows
+was deleted is still a valid input. A saved plan uses its own paths, even
+after you change checkouts. It records selected tests, so an empty saved
+explanation cannot distinguish a typo from an unselected test.
+
 ```sh
 no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
 no-mistakes tests why tests/users.test.mts --plan plan.json
@@ -512,6 +554,15 @@ no-mistakes tests impact src/utils.mts --format paths
 
 Pass `--symbols`, then `file#symbol`, to start from an export. A `file#symbol`
 entrypoint without `--symbols` is an error.
+
+For `tests impact` and `tests plan --entrypoint`, inspect `warnings` before
+treating an empty selection as conclusive. `unknown-changed-file` means that
+neither the checkout nor available Git history confirmed the path.
+`unresolved-entrypoint-symbol` means the symbol graph has no matching node.
+Check the spelling and export name. Keep any selected tests, since deleted
+files can still affect them. Paths and commands formats print these warnings
+on stderr. The same warnings appear in Node `testsPlan`, `testsImpact` and
+their `analyzeProject` reports.
 
 Formats: `json`, `paths`, `commands`, `markdown`, and `md`. Use `tests plan
 --format explain` when changed-file provenance needs a human-readable

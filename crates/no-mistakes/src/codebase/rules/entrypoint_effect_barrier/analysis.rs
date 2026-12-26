@@ -123,8 +123,8 @@ pub(super) fn analyze(
             }
         }
     }
-    let base_message = application.message.as_deref().unwrap_or(
-        "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance",
+    let base_message = application.with_message(
+        "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance".to_owned(),
     );
     let mut findings = Vec::new();
     for ((_, _, kind), path) in best {

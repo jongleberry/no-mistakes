@@ -19,6 +19,7 @@ pub(crate) mod lang_frontends;
 pub mod lockfile;
 pub mod markdown_sections;
 pub mod md_links;
+pub(crate) mod missing_paths;
 #[doc(hidden)]
 pub mod package_analysis;
 pub mod package_deps;
@@ -38,6 +39,8 @@ pub(crate) mod storybook_mdx;
 pub(crate) mod structured_value;
 pub mod swift;
 pub mod symbols;
+#[doc(hidden)]
+pub mod syntax_errors;
 pub mod terraform;
 pub mod test_discovery;
 pub mod test_filter;

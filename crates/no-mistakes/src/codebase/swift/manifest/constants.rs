@@ -61,35 +61,48 @@ fn read_constant(statement: Node<'_>, source: &str, constants: &mut Constants) {
     }
 }
 
+/// Whether an expression is only string literals. A name is not, even that of a
+/// constant. Unlike a folder name, a URL or a path can have any length.
+pub(super) fn is_static(node: Node<'_>, source: &str) -> bool {
+    text_within(node, source, None, usize::MAX).is_some()
+}
+
 pub(super) fn static_text(node: Node<'_>, source: &str, constants: &Constants) -> Option<String> {
+    text_within(node, source, Some(constants), MAX_TEXT_BYTES)
+}
+
+fn text_within(
+    node: Node<'_>,
+    source: &str,
+    constants: Option<&Constants>,
+    max_bytes: usize,
+) -> Option<String> {
+    let read = |node| text_within(node, source, constants, max_bytes);
     let text = &source[node.byte_range()];
     match node.kind() {
         "line_str_text" => Some(text.to_string()),
-        "simple_identifier" => constants.get(text)?.clone(),
-        "interpolated_expression" => {
-            static_text(node.child_by_field_name("value")?, source, constants)
-        }
+        // An escape is literal, but its source spelling is not a decoded folder name.
+        "str_escaped_char" if constants.is_none() => Some(String::new()),
+        "simple_identifier" => constants?.get(text)?.clone(),
+        "interpolated_expression" => read(node.child_by_field_name("value")?),
         "line_string_literal" => {
             let mut cursor = node.walk();
-            join_texts(
-                node.named_children(&mut cursor)
-                    .map(|part| static_text(part, source, constants)),
-            )
+            join_texts(node.named_children(&mut cursor).map(read), max_bytes)
         }
         "additive_expression" => {
-            let side = |field| static_text(node.child_by_field_name(field)?, source, constants);
+            let side = |field| read(node.child_by_field_name(field)?);
             let plus = node.child_by_field_name("op")?.kind() == "+";
-            plus.then(|| join_texts(["lhs", "rhs"].into_iter().map(side)))?
+            plus.then(|| join_texts(["lhs", "rhs"].into_iter().map(side), max_bytes))?
         }
         _ => None,
     }
 }
 
-fn join_texts(parts: impl Iterator<Item = Option<String>>) -> Option<String> {
+fn join_texts(parts: impl Iterator<Item = Option<String>>, max_bytes: usize) -> Option<String> {
     let mut text = String::new();
     for part in parts {
         text.push_str(&part?);
-        if text.len() > MAX_TEXT_BYTES {
+        if text.len() > max_bytes {
             return None;
         }
     }

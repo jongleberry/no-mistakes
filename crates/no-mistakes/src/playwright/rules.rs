@@ -12,6 +12,7 @@ use selection::rule_selections;
 use std::path::Path;
 
 pub mod effort;
+mod empty_roots;
 mod fact_plan;
 mod filter;
 mod policy;

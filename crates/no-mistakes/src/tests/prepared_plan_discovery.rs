@@ -10,6 +10,24 @@ impl PreparedTestPlanRequest {
         &self.sources
     }
 
+    /// The unread pages that can hide a test from this plan.
+    pub(crate) fn unread_markdown(
+        &self,
+        graph: &no_mistakes::codebase::dependencies::graph::DepGraph,
+    ) -> Vec<crate::tests::unread_markdown::UnreadPage> {
+        if self.changed_files.is_empty()
+            && self.collected.deleted.is_empty()
+            && self.args.entrypoints.is_empty()
+        {
+            return Vec::new();
+        }
+        crate::tests::unread_markdown::unread_pages_with_dependents(
+            &self.root_visible_paths,
+            &self.sources,
+            graph,
+        )
+    }
+
     pub(crate) fn changes_input(&self) -> Option<&plan::changes::ChangesInput> {
         self.changes_input.as_ref()
     }

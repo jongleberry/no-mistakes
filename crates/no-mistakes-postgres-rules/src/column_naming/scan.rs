@@ -6,6 +6,7 @@ use super::reserved::reserved_texts;
 use super::singular::join_or;
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
@@ -151,7 +152,6 @@ fn apply_message<'a>(compiled: &Compiled, findings: impl Iterator<Item = &'a mut
         return;
     };
     for finding in findings {
-        let target = finding.target.as_deref().unwrap_or_default();
-        finding.message = format!("{}: {target}: {message}", finding.file);
+        finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
     }
 }

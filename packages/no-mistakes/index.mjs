@@ -66,6 +66,7 @@ export const {
   staticCallProperties,
   resolveConfig,
   rscCallers,
+  runCli,
   serverContracts,
   serverRouteEdges,
   serverRouteList,

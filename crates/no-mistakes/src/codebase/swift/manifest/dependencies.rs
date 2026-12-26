@@ -47,7 +47,8 @@ impl Dependencies {
     }
 
     /// Whether this is a call of a dependency kind. A product whose package is
-    /// not one whole literal is looked up by its name in every local package.
+    /// not one whole literal is looked up by its name in every local package,
+    /// but a target of its own package with that name comes first.
     fn read_call(&mut self, callee: Node<'_>, call: Node<'_>, source: &str) -> bool {
         let Some(arguments) = dependency_arguments(callee, call, source) else {
             return false;

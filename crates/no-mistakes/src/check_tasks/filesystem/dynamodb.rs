@@ -70,8 +70,7 @@ pub(super) fn run(
         facts,
         defer_suppression,
     )?);
-    output.findings.sort();
-    output.findings.dedup();
+    no_mistakes::codebase::rules::analysis_policy::dedup_findings(&mut output.findings);
     output.advisories.sort();
     output.advisories.dedup();
     Ok(output)

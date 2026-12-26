@@ -248,6 +248,64 @@ as in `postgres-lock-inventory`: they are not read. Passing them a transaction,
 names and values (`savepoint(query, 'sp1')`) raises no advisory. Each call is
 judged, also a later one in the same transaction.
 
+The library is not read, so declare which of its arguments is SQL. The same
+option goes under `postgres-lock-inventory`, and needs `importSpecifier`:
+
+```yaml
+# Partial: under the rule's `options`
+libraryFunctions:
+  - { name: cursorRows, statementArgument: 0 } # SQL is the first argument
+  - { name: advisoryLock } # no argument is SQL: a key
+```
+
+`name` is the exported name; import it by name from `importSpecifier` or a
+subpath of it. A local file that re-exports it is not read, and nothing says so,
+so import from the library where it matters. `statementArgument` counts from
+zero. Only that argument can be SQL, however another one is written. A function
+that is not listed may take SQL anywhere, so a helper that passes it a value
+that can be SQL keeps its advisory.
+
+The declared SQL is judged like executor SQL when the other arguments are the
+transaction (`query`, `{ query }` or `{ client: query.client }`), strings,
+templates, numbers, booleans or `null`. Put the `lock-reason:` comment above the
+call. Inside a helper, only a string or template written at the call is read;
+SQL given by the name of a constant keeps the advisory, so write it in the call.
+
+Inside a helper, `options ?? {}` and `options || {}` are read as `options`, and
+`{ query, client: query.client }` written at the call is followed when `query` is
+a parameter of its own.
+
+An object built once by a `const` is followed into the library (the transaction
+function, or a declared function) only in its plain form: an object literal that
+holds the transaction by name and, besides it, only strings, numbers and
+booleans. A copy of an options parameter, such as `{ ...options, label: 'a' }`,
+is followed too. Every other form is not followed, so write the object at the
+call to have it followed. Not plain: a transaction beside a spread
+(`{ ...options, query }`), another built object inside it, a property value
+(`{ query: options.query }`), `null` and a template literal.
+
+Any object built by a `const` that holds the transaction, without a spread, and
+given to the transaction function (one of `executorFactoryNames`, imported by
+name) with a missing or unread callback is reported as not resolved, plain or
+not: `{ query, label }` and `{ query: options.query }` included. A transaction
+callback passed to a configured executor factory is followed when it is passed
+by name or takes a destructured `{ query }` parameter, and reported as not
+resolved when it cannot
+be read; non-opener hooks such as `onCommit` stay quiet.
+
+In the options written at the call of the transaction function, a later `query`
+wins over an earlier spread, and where two or more properties can supply
+`query`, as in `{ ...defaults, ...options }`, it is not resolved. A rest that
+took `query` out, as in `{ query, ...rest }`, does not supply it.
+
+These uses of a transaction raise nothing: any argument of `assert` or `ok`
+imported from `node:assert`, `assert` or `http-assert`; the first argument of
+`get`, `has`, `set` or `delete` on a `Map`, `Set`, `WeakMap` or `WeakSet` built
+by a `const` in the same file; and the arguments of the constructor in
+`throw new X(query)`. The import or collection name must be bound only once in
+the file, so rename a parameter or local that reuses it. A transaction stored as
+a map value or added to a set keeps its advisory.
+
 A helper in a file outside `include` is silent at the call, even when its SQL
 cannot be read or takes a lock. `postgres-lock-inventory` differs: it counts such
 SQL at the nearest call inside its scope. Add the file to `include` to judge it.
@@ -266,12 +324,20 @@ An `executor SQL could not be resolved` advisory stays at the call when:
   `await tx.commit()` and `if (tx.isOpen())` drop or only test it and are fine;
 - the helper returns the transaction, alone or inside an object;
 - the call, or a call in the helper, passes a library function an argument that
-  can be SQL.
+  can be SQL (for a listed function, only its `statementArgument` counts).
 
 The same advisory is reported in the function that opens a transaction for the
 uses that `postgres-lock-inventory` counts as gaps there, such as
 `new Repo(tx)`, `tx.execute(sql)` or passing `tx.client` to a call that cannot be
 followed.
+
+A transaction keeps its `.query` after a call to a configured executor or to a
+helper that was read completely and does not write to or return the
+transaction, so later static `tx.query(...)` calls are still checked and any
+`FOR UPDATE` there requires a `lock-reason:` comment. A helper that assigns
+`tx.query`, returns the transaction, or cannot be read (including a helper
+taking the transaction in a rest parameter or reading `arguments`) still causes
+`cannot verify` on later `tx.query(...)` calls.
 
 An argument can be SQL unless its shape shows that it is not. These cannot be: a
 number, a boolean, `null`, `undefined`, a regular expression, a comparison or
@@ -290,6 +356,25 @@ transaction itself, or keep the lock out of a returned transaction.
 
 What is still not seen:
 
+- SQL given to a library function that is not listed in `libraryFunctions`, or
+  through a namespace such as `db.cursorRows(...)`. A helper keeps its advisory;
+  at the call that opens the transaction nothing is read.
+- At the call that opens the transaction, declared SQL beside a value that is
+  neither the transaction nor a literal, as in
+  `cursorRows(sql, { query, batchSize: size })`, or beside an object with a spread or
+  a built object whose properties are not all known. When they are known, as in
+  `{ ...settings }` after `const settings = { query }`, the lock is in the inventory
+  and this rule gives an advisory.
+- At the call that opens the transaction, declared SQL that cannot be read in
+  full, such as `cursorRows(buildClaimSql(), { query })` or a partly
+  interpolated template. No lock site and no "incomplete" entry is recorded.
+- Inside a helper, declared SQL given by the name of a constant. The advisory
+  stays.
+- A plain object built by a `const` that is returned by one of its members
+  (`return next.query`) or given to the transaction function through a namespace
+  (`db.transaction(next, runClaim)`).
+- A lock run through `const run = options.query` with no caller that passes a
+  transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory
   inside the helper only, not at the caller that wrote the SQL.
 - SQL passed to a library function as a parameter or a property of one.
@@ -305,6 +390,14 @@ What is still not seen:
   `fill(options)` followed by `options.sql`.
 - An object a library function builds from the transaction, as in
   `wrap(query).run('...')`.
+- A lock run on what a map keyed by the transaction gives back, as in
+  `clients.get(query)!.query(...)`.
+- SQL given to a library function with the client of a transaction held in
+  options, as in `{ client: options.query.client }`. Pass the transaction as its
+  own parameter to have it read.
+- Where the transaction opens, `{ client: query.client }` beside a value that is
+  not a literal, and a spread of a parameter, as in `{ ...options, query }`.
+  Write the SQL on the transaction there.
 
 ## Valid example
 

@@ -4,6 +4,7 @@ use super::{
     RULE_ID,
 };
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -170,8 +171,9 @@ fn policy_finding(path: &str, column: &RawColumn, custom: Option<&str>) -> RuleF
         RULE_ID,
         path,
         &column_ref(&column.table, &column.column),
-        &policy_text(&column.policy, custom),
+        &policy_text(&column.policy),
     );
+    finding.message = with_message(custom, finding.message);
     finding.line = column.line;
     finding
 }

@@ -24,8 +24,9 @@ pub(crate) fn tests_graph_mermaid_impl(options: serde_json::Value) -> napi::Resu
 
 fn load_plan_document(options: TestsPlanDocumentOptions) -> AnyhowResult<no_mistakes::tests::TestPlan> {
     match (options.plan_json, options.plan) {
-        (Some(serde_json::Value::String(raw)), _) => Ok(serde_json::from_str(&raw)?),
-        (Some(value), _) => Ok(serde_json::from_value(value)?),
+        (Some(_), Some(_)) => bail!("pass only one of `plan` and `planJson`: each names the saved plan to read"),
+        (Some(serde_json::Value::String(raw)), None) => Ok(serde_json::from_str(&raw)?),
+        (Some(value), None) => Ok(serde_json::from_value(value)?),
         (None, Some(path)) => Ok(serde_json::from_str(&std::fs::read_to_string(&path)
             .with_context(|| format!("Failed to read plan from {path}"))?)?),
         (None, None) => bail!("plan or planJson is required"),

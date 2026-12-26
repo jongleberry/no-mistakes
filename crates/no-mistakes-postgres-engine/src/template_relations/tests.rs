@@ -1,5 +1,6 @@
 //! The promise of this query, over every saved fixture of it: what it saw and
 //! did not read is reported.
+mod executors;
 use super::tags::{Bindings, Trust};
 use super::{template_relations_from_program, ParseFailure, TemplateRelationFacts};
 use crate::embedded::TrustedSqlTag;
@@ -309,6 +310,12 @@ const QUIET: &[Quiet] = &[
         "template",
         &[4, 10, 49],
         "its table is appended on a later line",
+    ),
+    (
+        "block-appends.ts",
+        "template",
+        &[4, 11, 21, 33, 52, 63, 71],
+        "a comment or `SELECT 1`; its table is appended",
     ),
     (
         "ddl.ts",

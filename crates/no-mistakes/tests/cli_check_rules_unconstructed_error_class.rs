@@ -139,13 +139,13 @@ fn other_graph_rules_are_unchanged_when_the_rule_is_also_configured() {
     // `danger()` and `new Boom()` go through `@fixture/lib`, which the call
     // graph resolves into the workspace package.
     let forbidden_calls = [
-        "forbidden-calls src/entry.ts:5 forbidden call (application #1): \
+        "forbidden-calls src/entry.ts:5 forbidden call: \
          repository function `packages/lib/index.ts#danger`; use its replacement, or \
          exclude this file in the rule",
-        "forbidden-calls src/entry.ts:6 forbidden call (application #1): \
+        "forbidden-calls src/entry.ts:6 forbidden call: \
          repository function `src/local.ts#localDanger`; use its replacement, or \
          exclude this file in the rule",
-        "forbidden-calls src/entry.ts:7 forbidden call (application #1): \
+        "forbidden-calls src/entry.ts:7 forbidden call: \
          repository function `packages/lib/index.ts#Boom`; use its replacement, or \
          exclude this file in the rule",
     ];
@@ -194,7 +194,7 @@ fn json_output_carries_the_configured_message_and_target() {
         serde_json::json!([{
             "file": "packages/lib/index.ts",
             "line": 5,
-            "message": "Dead error class: `WorkspaceUnusedError`",
+            "message": "Dead error class: exported error class `WorkspaceUnusedError` is never constructed or subclassed in non-test source",
             "rule": "unconstructed-error-class",
             "target": "WorkspaceUnusedError",
         }])

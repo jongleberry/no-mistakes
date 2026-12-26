@@ -1,6 +1,38 @@
 use super::*;
 
 #[test]
+fn planning_entrypoint_diagnostics_accept_deleted_files_in_git_history() {
+    let repository = crate::test_support::materialize_missing_paths_fixture();
+    let root = repository.path();
+    let deleted = "src/staged.ts";
+    let args = crate::tests::WhyArgs {
+        root: root.into(),
+        framework: None,
+        config: None,
+        tsconfig: None,
+        test: "src/new.ts".into(),
+        changed: Some(deleted.into()),
+        plan: None,
+        format: crate::tests::WhyFormat::Json,
+    };
+    for committed in [false, true] {
+        if committed {
+            crate::test_support::git_commit_all(root, "delete source");
+        }
+        let warnings = crate::tests::entrypoint_diagnostics::warnings(
+            root,
+            &[deleted.into()],
+            &[],
+            crate::tests::entrypoint_diagnostics::SymbolScope::Disabled,
+            None,
+        )
+        .unwrap();
+        assert!(warnings.is_empty(), "{warnings:?}");
+        crate::tests::entrypoint_diagnostics::check_live_why(root, &args).unwrap();
+    }
+}
+
+#[test]
 fn impact_classifies_missing_setup_helper_entrypoints_as_deleted() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

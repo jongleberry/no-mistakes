@@ -99,8 +99,11 @@ fn invalid_references_emit_unproven_findings() {
         if contract.name == "empty-name" {
             contract.name.clear();
         }
-        let (_, error) =
-            check_contract(&root, &contract, &allowed, &sources, &documents).unwrap_err();
+        // Broken references fail. A valid form the rule cannot compare follows the policy.
+        let error = match check_contract(&root, &contract, &allowed, &sources, &documents) {
+            Err((_, error)) | Ok(low::Outcome::Unanalyzable { reason: error, .. }) => error,
+            Ok(low::Outcome::Proven) => panic!("{} was proven", case["name"]),
+        };
         assert!(
             error.contains(case["reason"].as_str().unwrap()),
             "{}: {error}",

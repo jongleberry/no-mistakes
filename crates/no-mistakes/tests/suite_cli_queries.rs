@@ -52,6 +52,8 @@ mod cli_format;
 mod cli_format2;
 #[path = "cli_full_suite_projects_without_top_level.rs"]
 mod cli_full_suite_projects_without_top_level;
+#[path = "cli_graph_config.rs"]
+mod cli_graph_config;
 #[path = "cli_import_usages.rs"]
 mod cli_import_usages;
 #[path = "cli_infra_swift.rs"]
@@ -62,6 +64,8 @@ mod cli_integration_route_coverage;
 mod cli_invocation;
 #[path = "cli_invocation_lock.rs"]
 mod cli_invocation_lock;
+#[path = "cli_js_jsx_graph.rs"]
+mod cli_js_jsx_graph;
 #[path = "cli_js_jsx_reports.rs"]
 mod cli_js_jsx_reports;
 #[path = "cli_json_empty.rs"]
@@ -74,6 +78,8 @@ mod cli_lockfile;
 mod cli_lockfile2;
 #[path = "cli_markdown_reachability_depth_three.rs"]
 mod cli_markdown_reachability_depth_three;
+#[path = "cli_missing_paths.rs"]
+mod cli_missing_paths;
 #[path = "cli_native_graph_gaps.rs"]
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]
@@ -118,6 +124,8 @@ mod cli_symbol_importers;
 mod cli_ts_resolution_followups;
 #[path = "cli_ts_resolution_symbols.rs"]
 mod cli_ts_resolution_symbols;
+#[path = "cli_tsconfig_extends.rs"]
+mod cli_tsconfig_extends;
 #[path = "cli_typescript_paths_precedence.rs"]
 mod cli_typescript_paths_precedence;
 #[path = "cli_unbuilt_workspace_exports.rs"]
@@ -131,6 +139,26 @@ mod cli_fetches;
 mod cli_fetches2;
 #[path = "cli_gitignore_tsconfig.rs"]
 mod cli_gitignore_tsconfig;
+#[path = "cli_readable_output.rs"]
+mod cli_readable_output;
+#[path = "cli_test_plan_export_name_client_barrel.rs"]
+mod cli_test_plan_export_name_client_barrel;
+#[path = "cli_test_plan_export_name_fetch_names.rs"]
+mod cli_test_plan_export_name_fetch_names;
+#[path = "cli_test_plan_export_name_folder_barrel.rs"]
+mod cli_test_plan_export_name_folder_barrel;
+#[path = "cli_test_plan_export_name_forms.rs"]
+mod cli_test_plan_export_name_forms;
+#[path = "cli_test_plan_export_name_kept.rs"]
+mod cli_test_plan_export_name_kept;
+#[path = "cli_test_plan_export_name_load_call.rs"]
+mod cli_test_plan_export_name_load_call;
+#[path = "cli_test_plan_export_name_load_effect.rs"]
+mod cli_test_plan_export_name_load_effect;
+#[path = "cli_test_plan_export_name_member_call.rs"]
+mod cli_test_plan_export_name_member_call;
+#[path = "cli_test_plan_export_name_relay_warnings.rs"]
+mod cli_test_plan_export_name_relay_warnings;
 #[path = "cli_test_plan_playwright_barrel_edge_cases.rs"]
 mod cli_test_plan_playwright_barrel_edge_cases;
 #[path = "cli_test_plan_playwright_http_export_precision.rs"]
@@ -141,6 +169,8 @@ mod cli_test_plan_playwright_http_wrappers;
 mod cli_test_plan_playwright_page_objects;
 #[path = "cli_test_plan_playwright_route_scope.rs"]
 mod cli_test_plan_playwright_route_scope;
+#[path = "cli_test_plan_unread_backend.rs"]
+mod cli_test_plan_unread_backend;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
 #[path = "cli_workspace_tsconfig_config_use.rs"]
@@ -151,6 +181,10 @@ mod cli_workspace_tsconfig_covering;
 mod cli_workspace_tsconfig_nested;
 #[path = "cli_workspace_tsconfig_uncovered.rs"]
 mod cli_workspace_tsconfig_uncovered;
+#[path = "cli_wrapped_folder_flag.rs"]
+mod cli_wrapped_folder_flag;
+#[path = "fetch_method_routes.rs"]
+mod fetch_method_routes;
 
 include!("cli_queries_test_plans.rs");
 
@@ -170,5 +204,7 @@ mod cli_go_context;
 mod cli_go_program_plans;
 #[path = "cli_native_program_plans.rs"]
 mod cli_native_program_plans;
+#[path = "cli_rust_name_proof.rs"]
+mod cli_rust_name_proof;
 #[path = "cli_unrelated_names.rs"]
 mod cli_unrelated_names;

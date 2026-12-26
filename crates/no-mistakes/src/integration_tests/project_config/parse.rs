@@ -42,6 +42,7 @@ pub(in crate::integration_tests) fn load_config_projects_from_program(
                 })
                 .collect())
         }
+        Framework::Jest => test_config::jest::parse_program_input(&input, program, visible_files),
         _ => Ok(Vec::new()),
     }
 }

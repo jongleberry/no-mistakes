@@ -74,6 +74,21 @@ async function assertProxyQueries(api, collectionGap) {
     command: "sqlRelations",
     options: { files: ["a.ts"] },
   });
+  assert.deepEqual(
+    await api.sqlRelations({
+      files: ["a.ts"],
+      importSpecifier: "@example/db",
+      extraExecutorNames: ["runSql"],
+    }),
+    {
+      command: "sqlRelations",
+      options: {
+        files: ["a.ts"],
+        importSpecifier: "@example/db",
+        extraExecutorNames: ["runSql"],
+      },
+    },
+  );
   assert.deepEqual(await api.stringLiterals({ files: ["a.ts"], pattern: "nav\\..+" }), {
     command: "stringLiterals",
     options: { files: ["a.ts"], pattern: "nav\\..+" },

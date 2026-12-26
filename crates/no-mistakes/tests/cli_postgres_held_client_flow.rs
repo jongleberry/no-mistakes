@@ -187,6 +187,33 @@ fn postgres_held_client_holder_mappers_json_matches_snapshot() {
 }
 
 #[test]
+fn postgres_held_client_helper_below_caller_json_matches_snapshot() {
+    let reports = single_case("helper_below_caller");
+    let findings = reports["helper_below_caller"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 22);
+    // A configured helper, a configured factory and a pool getter below their
+    // callers: one finding each, at the reported function and not at its twin.
+    for (file, line) in [
+        ("src/below-factory.ts", 5),
+        ("src/below-getter.ts", 6),
+        ("src/below-helper.ts", 7),
+    ] {
+        let lines: Vec<_> = findings
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect();
+        assert_eq!(lines, [line], "{file}");
+    }
+    let reported = findings
+        .iter()
+        .filter(|finding| finding["file"] == "src/reported.ts");
+    assert_eq!(reported.count(), 19);
+}
+
+#[test]
 fn postgres_held_client_typed_parameters_json_matches_snapshot() {
     let cases = ["typed-parameter-pool", "connect-lookalikes"].map(|case| {
         let root = rules_path(RULE, "fixture", case);
@@ -202,7 +229,12 @@ fn postgres_held_client_typed_parameters_json_matches_snapshot() {
             .flat_map(|case| case["report"]["rules"].as_array().unwrap())
             .all(|finding| finding["file"] != file)
     };
-    for file in ["src/quiet.ts", "src/local-class.ts", "src/class-fields.ts"] {
+    for file in [
+        "src/quiet.ts",
+        "src/relative-quiet.ts",
+        "src/local-class.ts",
+        "src/class-fields.ts",
+    ] {
         assert!(quiet(file), "{file}: {reports}");
     }
 }
@@ -226,6 +258,76 @@ fn postgres_held_client_class_field_pools_json_matches_snapshot() {
             .iter()
             .all(|finding| finding["file"] != "src/quiet.ts"
                 && finding["file"] != "src/replaced-quiet.ts"),
+        "{reports}"
+    );
+}
+
+#[test]
+fn postgres_held_client_rust_scopes_json_matches_snapshot() {
+    let reports = single_case("rust_scopes");
+    let findings = reports["rust_scopes"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let mut rows: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+                finding["import"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    rows.sort_unstable();
+    assert_eq!(
+        rows,
+        [
+            (11, "held-pool-query", "acquire"),
+            (27, "held-pool-query", "acquire"),
+            (49, "unanalyzable", "service.pool"),
+            (50, "unanalyzable", "service.pool"),
+            (54, "unanalyzable", "service.pool()"),
+            (55, "unanalyzable", "service.pool()"),
+            (82, "unanalyzable", "open()"),
+            (83, "unanalyzable", "open()"),
+            (108, "held-pool-query", "Self::acquires"),
+            (109, "held-pool-query", "Worker::acquires"),
+            (118, "held-pool-query", "acquire"),
+            (134, "held-pool-query", "acquire"),
+            (154, "unanalyzable", "open()"),
+            (155, "unanalyzable", "open()"),
+            (163, "unanalyzable", "pool"),
+            (164, "unanalyzable", "pool"),
+            (200, "unanalyzable", "self.pool"),
+            (201, "unanalyzable", "self.pool"),
+            (205, "unanalyzable", "self.pool()"),
+            (206, "unanalyzable", "self.pool()"),
+            (227, "held-pool-query", "Worker::collision_positive"),
+            (261, "held-pool-query", "Self::acquires"),
+            (262, "held-pool-query", "LifetimeWorker::acquires"),
+            (308, "held-pool-query", "acquire"),
+            (325, "unanalyzable", "pool"),
+            (326, "unanalyzable", "pool"),
+            (346, "unanalyzable", "pool"),
+            (347, "unanalyzable", "pool"),
+            (370, "unanalyzable", "self.permits"),
+            (371, "unanalyzable", "self.permits"),
+            (397, "held-pool-query", "acquire"),
+        ]
+    );
+}
+
+#[test]
+fn postgres_held_client_factory_built_helper_json_matches_snapshot() {
+    let reports = single_case("factory_built_helper");
+    let findings = reports["factory_built_helper"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 2, "{reports}");
+    assert!(
+        findings
+            .iter()
+            .all(|f| f["target"] == "held-pool-query" && f["file"] == "src/service.ts"),
         "{reports}"
     );
 }

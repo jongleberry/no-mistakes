@@ -46,6 +46,7 @@ impl PreparedFilesystemRuleInputs<'_> {
         );
         session.capture_check_result(rule_id, demand)?;
         let result = session.capture_check_result(rule_id, run(&candidates))?;
+        super::outcomes::report_unresolved_vitest(config, rule_id, self.vitest_catalog, session);
         Ok(result.unwrap_or_default())
     }
 }

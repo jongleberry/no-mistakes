@@ -38,7 +38,9 @@ pub(super) fn collect_create_table_fks(
     }
 }
 
-/// FK directives belong to the declaration, not the CREATE head.
+/// FK directives belong to the declaration, not the CREATE head. A table-level
+/// constraint also keeps the CREATE head line in `table_line`, because an
+/// allow comment there covers it too.
 fn declaration_line(fk: &ForeignKeyConstraint, statement_line: usize) -> usize {
     match fk.span().start.line as usize {
         0 => statement_line,

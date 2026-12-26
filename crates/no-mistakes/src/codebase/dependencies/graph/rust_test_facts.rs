@@ -137,7 +137,9 @@ pub(super) fn collect(
         targets: Default::default(),
         searched: Default::default(),
         rivals: Default::default(),
+        globs: Default::default(),
     };
+    resolver.index_globs();
     for (file, _, parsed) in &parsed {
         let Some(parsed) = parsed else {
             facts.failed.insert((*file).clone());

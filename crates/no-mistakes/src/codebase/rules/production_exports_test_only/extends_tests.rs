@@ -44,7 +44,7 @@ fn non_extends_edges_stay_beside_a_production_base() {
     let bases = ProductionBases::collect(&graph, |path| path.starts_with(root.join("src")));
     let (target, _) = dependencies
         .iter()
-        .find(|(_, kind)| *kind == EdgeKind::Extends)
+        .find(|(_, kind)| **kind == EdgeKind::Extends)
         .unwrap();
     assert!(matches!(
         target,

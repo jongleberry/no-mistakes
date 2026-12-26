@@ -1,6 +1,6 @@
 use super::super::{
-    classify_prepared, classify_resolution_operations, module_url_rows, unresolved_glob_alias_rows,
-    ResolveCheckReport, Status,
+    classify_prepared, classify_resolution_operations, ignored, module_url_rows,
+    unresolved_glob_alias_rows,
 };
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
@@ -44,7 +44,7 @@ pub fn batch_report_from_prepared_facts(
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
     let resolver_caches = dashmap::DashMap::new();
-    let mut results = files
+    let rows = files
         .par_iter()
         .map(|file| {
             let file_facts = facts
@@ -54,14 +54,12 @@ pub fn batch_report_from_prepared_facts(
                 anyhow::bail!("{error}");
             }
             if file_facts.fatal_parse_error {
-                anyhow::bail!(
-                    "failed to parse {}: {}",
-                    file.display(),
-                    file_facts
-                        .parse_error
-                        .as_deref()
-                        .unwrap_or("parser panicked without a diagnostic")
-                );
+                let error = file_facts
+                    .parse_error
+                    .as_deref()
+                    .unwrap_or("parser panicked without a diagnostic");
+                let file = super::super::super::shared::rel_str(file, root);
+                anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
             }
             // The derived check keeps the same nearest-config selection as a
             // standalone resolve check so both report one import identically.
@@ -107,20 +105,10 @@ pub fn batch_report_from_prepared_facts(
                 visible,
                 |call| module_url_candidates(call, file, &resolver, workspace),
             ));
-            let imports = rows;
-            let unresolved: Vec<String> = imports
-                .iter()
-                .filter(|row| row.status == Status::Unresolved)
-                .map(|row| row.specifier.clone())
-                .collect();
-            Ok(ResolveCheckReport {
-                file: super::super::super::shared::rel_str(file, root),
-                all_resolve: unresolved.is_empty(),
-                imports,
-                unresolved,
-            })
+            Ok((super::super::super::shared::rel_str(file, root), rows))
         })
         .collect::<Result<Vec<_>>>()?;
+    let mut results = ignored::file_reports(root, rows)?;
     results.sort_by(|left, right| left.file.cmp(&right.file));
     Ok(batch_report(results))
 }

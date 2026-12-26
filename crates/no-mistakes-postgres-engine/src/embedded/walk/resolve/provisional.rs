@@ -6,9 +6,11 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 
 mod dynamic;
+mod namespace;
 mod typed;
 mod unproven;
 use dynamic::push_dynamic_confirmed;
+pub(in crate::embedded::walk) use namespace::is_proven_namespace_executor;
 use unproven::{record_unproven_member, unproven_site};
 
 pub(in crate::embedded::walk) fn record_executor_call(
@@ -89,6 +91,13 @@ pub(in crate::embedded::walk) fn record_executor_call(
             let owners = visitor.relative_executor_owners(receiver);
             if owners.is_empty() {
                 record_unproven_member(visitor, call, receiver, false);
+                if visitor.executor_options.read_namespace_executors
+                    && visitor.query_binding
+                    && !visitor.proven_executor(receiver)
+                    && namespace::may_be_configured_namespace(visitor, receiver)
+                {
+                    namespace::record_unread_call(visitor, call);
+                }
             }
             let sequence = visitor.next_seq;
             push_pending(visitor, call, "query", owners, Some(receiver));
@@ -96,6 +105,11 @@ pub(in crate::embedded::walk) fn record_executor_call(
                 visitor.note_member_call(sequence, call, receiver);
             }
         }
+        return;
+    }
+    if visitor.executor_options.read_namespace_executors
+        && namespace::record_namespace_member_call(visitor, call)
+    {
         return;
     }
     let member = unwrap_ts_wrappers(&call.callee).is_member_expression();
@@ -163,7 +177,7 @@ pub(in crate::embedded::walk) fn push_confirmed(
     push_confirmed_at(visitor, call, callee, 0)
 }
 
-fn push_confirmed_at(
+pub(in crate::embedded::walk) fn push_confirmed_at(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     callee: String,

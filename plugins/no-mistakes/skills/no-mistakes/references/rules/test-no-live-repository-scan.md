@@ -1317,7 +1317,7 @@ rules:
   Matched `(file, target)` findings are suppressed, new violations fail, and
   unmatched entries emit a stale-baseline finding so the baseline can only
   shrink.
-- The rule entry's `message` replaces the default finding text.
+- The rule entry's `message` is shown before the default finding text.
 
 For temporary JS/TS roots, check each symlink target relative to the directory
 containing the link. Keep the whole chain inside the allocation, including

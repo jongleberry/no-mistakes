@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      transactionHelpers:
+        - module: src/destructured-tx
+          export: withDestructuredTx
+          poolArgument: 0
+          callbackArgument: 1
+        - module: src/barrel
+          export: withBarrelTx
+          poolArgument: 0
+          callbackArgument: 1

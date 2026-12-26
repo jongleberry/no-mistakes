@@ -60,7 +60,7 @@ fn close_compound(
     index: usize,
     pipes_to_next: bool,
     starts: &mut Vec<(CompoundKind, usize, bool)>,
-    groups: &mut [Vec<(usize, bool)>],
+    groups: &mut [Vec<(usize, bool, bool)>],
 ) {
     let Some((_, start, receives_pipe)) = starts.pop_if(|&mut (open_kind, _, _)| open_kind == kind)
     else {
@@ -74,7 +74,7 @@ fn close_compound(
     } else {
         index + 1
     };
-    groups[start].push((end, !pipes_to_next));
+    groups[start].push((end, !pipes_to_next, true));
 }
 
 fn scan_command_groups(
@@ -82,7 +82,7 @@ fn scan_command_groups(
     command: &words::Command,
     commands: &[words::Command],
     starts: &mut Vec<(CompoundKind, usize, bool)>,
-    groups: &mut [Vec<(usize, bool)>],
+    groups: &mut [Vec<(usize, bool, bool)>],
 ) {
     let mut seen_prefix = false;
     let mut word_idx = 0;
@@ -125,7 +125,7 @@ fn scan_command_groups(
 pub(in super::super) fn pipeline_groups(
     commands: &[words::Command],
     subshells: &[(usize, usize)],
-) -> Vec<Vec<(usize, bool)>> {
+) -> Vec<Vec<(usize, bool, bool)>> {
     let mut starts: Vec<(CompoundKind, usize, bool)> = Vec::new();
     let mut groups = vec![Vec::new(); commands.len()];
     for (index, command) in commands.iter().enumerate() {
@@ -140,8 +140,10 @@ pub(in super::super) fn pipeline_groups(
             .saturating_sub(1);
         let end = commands.partition_point(|command| command.anchor < end);
         if let Some(group) = groups.get_mut(start) {
-            group.push((end, false));
-            group.sort_by_key(|&(end, _)| std::cmp::Reverse(end));
+            // An error-free subshell has balanced control keywords, so closing it
+            // must not erase an `if`/`while`/`until` opened before `(`.
+            group.push((end, false, false));
+            group.sort_by_key(|&(end, _, _)| std::cmp::Reverse(end));
         }
     }
     groups

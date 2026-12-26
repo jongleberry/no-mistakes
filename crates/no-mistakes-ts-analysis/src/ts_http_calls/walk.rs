@@ -1,10 +1,13 @@
 use super::HttpCall;
+use crate::fetch_method::{
+    extract_fetch_method, resolve_fetch_input, ConstRequestUrl, FetchMethodEnv, ResolvedFetchInput,
+};
 use crate::text::byte_offset_to_line;
 use crate::ts_routes::refs::normalize_template;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Argument, CallExpression, ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression,
-    ObjectExpression, Program,
+    Program,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -15,9 +18,11 @@ pub(super) fn extract_http_calls_from_program(
     source: &str,
     prefixes: &[&str],
 ) -> Vec<HttpCall> {
+    let env = FetchMethodEnv::from_program(program, source);
     let mut visitor = HttpCallVisitor {
         source,
         prefixes,
+        env: &env,
         http_ok: true,
         results: Vec::new(),
     };
@@ -25,10 +30,11 @@ pub(super) fn extract_http_calls_from_program(
     visitor.results
 }
 
-pub fn record_http_call(
-    call: &CallExpression<'_>,
+pub fn record_http_call_with_env<'a>(
+    call: &CallExpression<'a>,
     source: &str,
     prefixes: &[&str],
+    env: &FetchMethodEnv<'_, 'a>,
     out: &mut Vec<HttpCall>,
 ) {
     let line = byte_offset_to_line(source, call.span.start as usize);
@@ -49,12 +55,17 @@ pub fn record_http_call(
     if verb_method.is_none() && !is_fetch_call {
         return;
     }
-    let Some(path) = static_path_arg(&call.arguments, 0) else {
+    let path = if is_fetch_call {
+        fetch_static_path(&call.arguments, source, env)
+    } else {
+        call.arguments.first().and_then(static_path_from_arg)
+    };
+    let Some(path) = path else {
         return;
     };
     if prefixes.iter().any(|prefix| path.starts_with(*prefix)) {
         let method = if is_fetch_call {
-            fetch_method_arg(&call.arguments)
+            extract_fetch_method(&call.arguments, env)
         } else {
             verb_method
         };
@@ -70,17 +81,24 @@ pub fn export_default_allows_http(decl: &ExportDefaultDeclaration<'_>) -> bool {
     )
 }
 
-struct HttpCallVisitor<'a, 'b> {
-    source: &'a str,
-    prefixes: &'b [&'a str],
+struct HttpCallVisitor<'p, 'a> {
+    source: &'p str,
+    prefixes: &'p [&'p str],
+    env: &'p FetchMethodEnv<'p, 'a>,
     http_ok: bool,
     results: Vec<HttpCall>,
 }
 
-impl<'a> Visit<'a> for HttpCallVisitor<'a, '_> {
+impl<'a> Visit<'a> for HttpCallVisitor<'_, 'a> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if self.http_ok {
-            record_http_call(call, self.source, self.prefixes, &mut self.results);
+            record_http_call_with_env(
+                call,
+                self.source,
+                self.prefixes,
+                self.env,
+                &mut self.results,
+            );
         }
         walk::walk_call_expression(self, call);
     }
@@ -95,42 +113,32 @@ impl<'a> Visit<'a> for HttpCallVisitor<'a, '_> {
     }
 }
 
-fn static_path_arg(args: &[Argument], index: usize) -> Option<String> {
-    match args.get(index)? {
-        Argument::StringLiteral(s) => Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned()),
-        Argument::TemplateLiteral(tl) if tl.expressions.is_empty() => Some(normalize_template(tl)),
+fn fetch_static_path<'a>(
+    args: &'a [Argument<'a>],
+    source: &'a str,
+    env: &FetchMethodEnv<'_, 'a>,
+) -> Option<String> {
+    match resolve_fetch_input(args, source, env)? {
+        ResolvedFetchInput::Argument(arg) => static_path_from_arg(arg),
+        ResolvedFetchInput::ConstRequest {
+            url: Some(ConstRequestUrl::Literal(path)),
+            ..
+        } => Some(path),
+        ResolvedFetchInput::ConstRequest {
+            url:
+                Some(ConstRequestUrl::Template {
+                    text,
+                    has_expressions: false,
+                    ..
+                }),
+            ..
+        } => Some(text),
         _ => None,
     }
 }
 
-fn fetch_method_arg(args: &[Argument<'_>]) -> Option<String> {
-    let Some(init_arg) = args.get(1) else {
-        return Some("GET".to_string());
-    };
-    let expr = init_arg.as_expression()?;
-    match unwrap_ts_wrappers(expr) {
-        Expression::ObjectExpression(obj) => fetch_method_from_object(obj),
-        Expression::Identifier(id) if id.name.as_str() == "undefined" => Some("GET".to_string()),
-        Expression::NullLiteral(_) => Some("GET".to_string()),
-        _ => None,
-    }
-}
-
-fn fetch_method_from_object(obj: &ObjectExpression<'_>) -> Option<String> {
-    // The last property that can write "method" determines the result.
-    for prop in obj.properties.iter().rev() {
-        let key = no_mistakes_ts_facts::ast::property_key_name(prop.key()?)?;
-        if key == "method" {
-            return static_string_expr(&prop.as_property()?.value)
-                .map(|s| s.trim().to_ascii_uppercase())
-                .filter(|method| !method.is_empty());
-        }
-    }
-    Some("GET".to_string())
-}
-
-fn static_string_expr(expr: &Expression<'_>) -> Option<String> {
-    match unwrap_ts_wrappers(expr) {
+fn static_path_from_arg(arg: &Argument<'_>) -> Option<String> {
+    match unwrap_ts_wrappers(arg.as_expression()?) {
         Expression::StringLiteral(s) => Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned()),
         Expression::TemplateLiteral(tl) if tl.expressions.is_empty() => {
             Some(normalize_template(tl))

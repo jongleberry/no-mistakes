@@ -22,6 +22,37 @@ their source provenance. This includes `const e = process.env; e.SCHEMA` and
 chooses between two literal schemas stays finite; reading env only in that
 condition is not an unbounded value branch.
 
+A request or options value keeps its source when it is copied into a local first,
+so moving it out of the SQL text does not hide it:
+
+```ts
+const column = options.sort;
+query(`SELECT id FROM users ORDER BY ${column}`);
+```
+
+An optional chain is read as the same member; the `undefined` it can add is one
+fixed text. A member of an object spread copy is read from each spread that can
+supply it, unless a later property of the literal decides that key.
+
+The same value stays quiet when the code or the declared type closes what it
+can hold: a membership check (including through `?.`), or a member or parameter
+declared as a number, a union of string literals, a string `enum`,
+`keyof typeof X` (on an unannotated `const` object with no widening `as` cast;
+`satisfies` and builtin `Object.freeze(...)` without explicit type arguments are accepted),
+`(typeof X)[keyof typeof X]` (on an unannotated `const` object initialized with
+`as const` string literals and no widening `as` cast on the object or its
+property values; `satisfies` and builtin `Object.freeze(... as const)` without
+explicit type arguments are accepted), or `(typeof LIST)[number]`,
+also when `null` or `undefined` is allowed, defaulted to a closed value
+(including a string `enum` member such as `Sort.Name`), or read
+through `Partial<...>`, `Readonly<...>`, `Required<...>`, `Pick<...>`, or
+interface `extends`. A `Record<...>`, array, class, intersection, union of
+object types, or generic alias is not read as closed. A `number` or `bigint`
+parameter stays bounded regardless of its default. A local that falls back
+to a default is closed only when every value it ever holds is. A value outside an identifier position, such as a `LIMIT`, is a
+bind value when it comes from a parameter or a literal, including through a
+spread copy or object literal.
+
 Destructured query rows and `for (const row of result.rows)` are checked when
 their source resolves to a configured SQL executor. This includes array
 destructuring such as `const [first] = result.rows` followed by `const { schema
@@ -74,11 +105,11 @@ A relation literally named like the internal placeholder
 A call with no interpolation produces no finding, including a static SQL
 string and a dynamic SQL argument that is not itself interpolated. A call
 whose interpolations are only binds produces no finding either.
-Outside an identifier position, a hole is dropped only when its provenance
-is a plain function parameter or an immutable local alias chain that only
-forwards that parameter, the known bind value. This does not drop aliases used
-in identifier positions, member reads, environment-derived aliases, reassigned
-locals, or unknown call results (`fail-identifier-with-bind-alias`,
+Outside an identifier position, a hole is dropped only when it is a known bind
+value: a parameter, destructured or not, a member of one, or a local built only
+from those and from literals. This does not drop aliases used in identifier
+positions, environment-derived aliases, locals that also receive another source,
+or unknown call results (`fail-identifier-with-bind-alias`,
 `fail-outside-alias-sources`). Every other hole stays
 a source when the same call also interpolates an identifier: the parser
 cannot tell that placeholder from a bind. That includes an imported

@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 
 pub(super) fn keys_for(
-    item: &SqlBoundItem,
+    items: &[SqlBoundItem],
     item_index: usize,
     owners: &BTreeMap<String, usize>,
     subqueries: &[Option<super::super::Evaluation>],
@@ -19,6 +19,7 @@ pub(super) fn keys_for(
     catalog: &SchemaCatalog,
     name: &str,
 ) -> Keys {
+    let item = &items[item_index];
     let Some(key) = view_key(catalog, name) else {
         return Vec::new();
     };
@@ -31,16 +32,14 @@ pub(super) fn keys_for(
         .iter()
         .enumerate()
         .map(|(index, pin)| {
-            if !arrays[index]
-                || super::super::may_read_outer(&pin.reads, catalog)
-                || super::super::qualified::reads_outer(&pin.qualified_reads, catalog)
-            {
+            if !arrays[index] || super::super::may_read_outer(&pin.reads, catalog) {
                 return None;
             }
+            let extra = super::scalar_subquery::dependencies(pin, items, item_index, catalog)?;
             match &pin.source {
-                SqlPinSource::Value => Some(Vec::new()),
+                SqlPinSource::Value => Some(extra),
                 SqlPinSource::Items(items) | SqlPinSource::Array { items, .. } => {
-                    Some(items.clone())
+                    Some(super::scalar_subquery::merge(items.clone(), extra))
                 }
                 SqlPinSource::Query(_) => subqueries[index]
                     .as_ref()
@@ -52,7 +51,9 @@ pub(super) fn keys_for(
                         evaluation.bounded && super::super::scalar_output::single(query, catalog)
                     })
                     .map(|_| Vec::new()),
-                SqlPinSource::StoredArray(_) | SqlPinSource::ReadQuery(_) => None,
+                SqlPinSource::StoredArray(_)
+                | SqlPinSource::ReadQuery(_)
+                | SqlPinSource::BareOuter { .. } => None,
             }
         })
         .collect();

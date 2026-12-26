@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 10,
-          "message": "src/query.ts:10: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "message": "src/query.ts:10: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(`WITH locked AS (SELECT id FROM items WHERE id = ? FOR UPDATE),",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 16,
-          "message": "src/query.ts:16: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "message": "src/query.ts:16: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(`WITH locked AS (SELECT id FROM items WHERE id = :id FOR UPDATE),",
           "target": "unanalyzable"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 28,
-          "message": "src/query.ts:28: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction is owned by the caller and a matching local write could not be proven",
+          "message": "src/query.ts:28: transaction is owned by the caller and a matching local write could not be proven",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 34,
-          "message": "src/query.ts:34: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction is owned by the caller and a matching local write could not be proven",
+          "message": "src/query.ts:34: transaction is owned by the caller and a matching local write could not be proven",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "unanalyzable"

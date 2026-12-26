@@ -70,6 +70,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "folder_index_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "pass": {
     "exitCode": 0,
     "report": {
@@ -79,6 +91,181 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "scope_dot_slash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orphan.test.ts",
+          "line": 1,
+          "message": "src/orphan.test.ts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export {};"
+        },
+        {
+          "file": "src/untested.ts",
+          "line": 1,
+          "message": "src/untested.ts: no corresponding test file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export const untested = 1;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_empty": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "empty scope entry in vitest-test-correspondence; use `.` to select the whole repository, or remove the empty entry",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "rules:",
+          "target": ""
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_escaping": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "../outside: configured scope escapes the repository",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "rules:",
+          "target": "../outside"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_normalized_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scope_plain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orphan.test.ts",
+          "line": 1,
+          "message": "src/orphan.test.ts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export {};"
+        },
+        {
+          "file": "src/untested.ts",
+          "line": 1,
+          "message": "src/untested.ts: no corresponding test file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export const untested = 1;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_trailing_slash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orphan.test.ts",
+          "line": 1,
+          "message": "src/orphan.test.ts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export {};"
+        },
+        {
+          "file": "src/untested.ts",
+          "line": 1,
+          "message": "src/untested.ts: no corresponding test file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export const untested = 1;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -193,6 +380,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "test_to_source_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tests_dir_normalized": {
     "exitCode": 0,
     "report": {
       "advisories": [],

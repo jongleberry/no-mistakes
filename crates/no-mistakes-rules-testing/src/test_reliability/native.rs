@@ -161,6 +161,9 @@ fn make_location(shape: Shape, line: usize) -> Location {
         malformed_playwright_fixture: None,
         resolved_playwright_exports: Vec::new(),
         unresolved_reason: None,
+        settings_import: None,
+        factory: None,
+        resolved_projects: None,
     }
 }
 

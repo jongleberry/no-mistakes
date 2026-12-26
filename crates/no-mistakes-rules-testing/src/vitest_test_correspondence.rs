@@ -1,8 +1,11 @@
 mod helpers;
 mod messages;
+mod scopes;
 pub use helpers::source_candidates;
 use helpers::{check_source_to_test, duplicate_group_base, stem_and_dir};
 use messages::missing_source_message;
+pub use scopes::scope_findings;
+use scopes::{in_scopes, normalized_scopes, normalized_tests_dir};
 
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -60,25 +63,17 @@ pub fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFi
     } else {
         opts.test_extensions.iter().map(String::as_str).collect()
     };
-    let tdir: &str = if opts.tests_dir.is_empty() {
-        DEFAULT_TESTS_DIR
-    } else {
-        &opts.tests_dir
-    };
+    let tdir = normalized_tests_dir(&opts.tests_dir);
     let sep = format!("/{tdir}/");
     let pre = format!("{tdir}/");
 
+    let scopes = normalized_scopes(&opts.scopes);
     let rel_set: HashSet<String> = files.iter().map(|p| relative_slash_path(root, p)).collect();
     let test_files: Vec<(String, &str)> = files
         .iter()
         .filter_map(|p| {
             let rel = relative_slash_path(root, p);
-            if !opts.scopes.is_empty()
-                && !opts
-                    .scopes
-                    .iter()
-                    .any(|s| rel == *s || rel.starts_with(&format!("{s}/")))
-            {
+            if !in_scopes(&rel, scopes.as_deref()) {
                 return None;
             }
             exts.iter().find(|&&e| rel.ends_with(e)).map(|&e| (rel, e))
@@ -157,7 +152,13 @@ pub fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFi
 
     if opts.direction.checks_source_to_test() {
         findings.extend(check_source_to_test(
-            files, root, opts, &exts, &rel_set, tdir,
+            files,
+            root,
+            opts,
+            scopes.as_deref(),
+            &exts,
+            &rel_set,
+            &tdir,
         ));
     }
     findings.sort_by(|a, b| a.file.cmp(&b.file).then(a.message.cmp(&b.message)));

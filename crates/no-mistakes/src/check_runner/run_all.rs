@@ -122,7 +122,9 @@ fn run(
     check_timeout()?;
     let plan = std::mem::take(&mut check_plan.plan);
     let playwright_fact_plan = check_plan.playwright_fact_plan.take();
-    let needs_legacy_graph = !plan.legacy_ownerless_helper_paths.is_empty();
+    // Filesystem checks share the graph only when it is built before them.
+    let needs_early_graph = !plan.legacy_ownerless_helper_paths.is_empty()
+        || config.rule_configured(no_mistakes::codebase::rules::REACT_NO_NESTED_BUTTONS_AND_LINKS);
     let ((fs_files, mut facts), facts_duration) =
         fact_collection::collect(fact_collection::CollectInput {
             session: &session,
@@ -148,7 +150,7 @@ fn run(
     let dependency_graph = baseline::prepare_after_collect(
         &root,
         &prepared,
-        (needs_legacy_graph, graph_plan, prepared_graph),
+        (needs_early_graph, graph_plan, prepared_graph),
         (baseline.is_some(), options.include_sql_verdicts),
         &mut facts,
         session.clone(),

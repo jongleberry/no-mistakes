@@ -6,6 +6,66 @@ being treated as queue work.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md)
 
+## Invalid queue globs
+
+A queue glob that does not compile is invalid configuration. Loading stops the
+command with exit 2 and names the file, line, and option rather than analyzing
+only the remaining valid globs. Every `queues` command exits 2 on an invalid
+configuration.
+
+## Calls that could not be judged
+
+A policy on job options can only judge a call whose options it can read. When the
+options come from another package, or from a function that builds them, a clean
+report would claim more than was checked. `check` therefore names each such call
+and the reason. For example, with `attempts` required,
+`queue.add("welcome", data, optionsFromCaller)` may or may not set it.
+
+`queues.unanalyzable` decides what that costs. By default the calls are advisories,
+so a team sees the gap without a failing check. A team that wants every enqueue
+proven can make them fail, and one that has accepted the gap can hide them. It is
+separate from the top-level setting because a project can be strict about its
+queues before the rest of its code is ready.
+
+## Defaults set by a queue factory
+
+Many projects create their queues through one function that sets retries and
+retention for all of them. The policies read that function, so a call is not
+reported for an option that the factory sets, and is reported when the factory
+drops an option that the call passes. A value that the factory itself gets wrong,
+such as `removeOnFail: false`, is one mistake in one place, so it is reported there
+and not again for every queue. Only when it cannot be read there does each queue
+report it, so that it is never lost.
+
+## File scope
+
+`enqueues` and `workers` narrow queue analysis to the folders a project cares
+about, such as production code without one-off scripts. They narrow what is
+reported and connected, not what is known: a worker outside the globs still
+counts as the worker of a producer inside them, so narrowing never claims that
+a job has no handler when one exists.
+
+Test selection is the exception. A missed test costs more than an extra one, and
+a script outside `enqueues` still runs the worker's job. So `tests plan`,
+`tests impact` and `impacted-checks` follow every TypeScript and JavaScript queue
+edge, while the checks, the `queues` commands, `dependents` and `dependencies`
+follow the globs. In the
+[saved example](../../test-cases/queue-ast-hop/file-scope/fixture), a change to
+`jobs/src/processors.mts` selects `api/scripts/backfill.test.ts`, although
+`dependents` does not list it.
+
+A mistyped glob must not hide a finding, an edge or an affected test either. So a
+side is not narrowed when one of its globs matches no file, also next to correct
+ones: the files that it was written for are unknown. Globs that match only another
+language's files narrow no TypeScript or JavaScript either. The commands that read
+queue edges name each glob that matches no file.
+
+A worker file that also enqueues jobs belongs to both sides: it starts a job
+chain, and producer findings such as `debounce-ttl` can be in it.
+`self-dedup-enqueue` and `queue-cycle` judge the processor, so they follow
+`workers` alone. `queues.includeTests` only lifts the exclusion of test files; a
+test file must still match the globs.
+
 ## Single-flight sweeps
 
 Two jobs can each run one at a time and still update the same checkpoint

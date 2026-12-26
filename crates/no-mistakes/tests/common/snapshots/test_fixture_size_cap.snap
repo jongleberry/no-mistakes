@@ -169,7 +169,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "widgets.test.ts",
           "line": 1,
-          "message": "widget fixtures Array.from length 1001 exceeds threshold 1000",
+          "message": "widget fixtures: Array.from length 1001 exceeds threshold 1000",
           "rule": "test-fixture-size-cap",
           "sourceLine": "const rows = Array.from({ length: 1_001 }, () => ({ name: \"widget\" }));"
         }

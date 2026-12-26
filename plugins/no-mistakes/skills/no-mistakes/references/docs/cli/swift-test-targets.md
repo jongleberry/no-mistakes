@@ -12,7 +12,8 @@ JSON output returns `{ testTargets, warnings }`. Each row in `testTargets` has
 `target`, `package`, and `command`, and `warnings` surfaces any non-fatal
 `swift-xcode-incomplete` diagnostics from configured Xcode inputs, and
 `swift-manifest-incomplete` for each `Package.swift` line whose targets, dependencies or local packages could
-not be read:
+not be read. Without a line, the warning names an unreadable manifest or a configured
+folder with no usable manifest.
 
 - **SwiftPM (`tests.swift.packages`)** — `package` is the package directory
   relative to the repo root, and `command` is `swift test --package-path

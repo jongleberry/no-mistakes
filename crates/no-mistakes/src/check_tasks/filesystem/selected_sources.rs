@@ -1,9 +1,19 @@
 use super::{rules, NoMistakesConfig, Path, PathBuf, Result};
-use no_mistakes::codebase::{rules::analysis_policy::AnalysisDiagnostics, ts_source::SourceStore};
+use no_mistakes::codebase::rules::analysis_policy::AnalysisDiagnostics;
+use no_mistakes::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs;
+use no_mistakes::codebase::ts_source::SourceStore;
 use std::borrow::Cow;
 
 type SelectedSourceCheck =
     fn(&Path, &NoMistakesConfig, &[PathBuf], &SourceStore, bool) -> Result<AnalysisDiagnostics>;
+
+type SessionSourceCheck = fn(
+    &Path,
+    &NoMistakesConfig,
+    &[PathBuf],
+    &PreparedFilesystemRuleInputs<'_>,
+    bool,
+) -> Result<AnalysisDiagnostics>;
 
 const CHECKS: &[(&str, SelectedSourceCheck)] = &[
     (
@@ -16,11 +26,52 @@ const CHECKS: &[(&str, SelectedSourceCheck)] = &[
     ),
 ];
 
+const SESSION_CHECKS: &[(&str, SessionSourceCheck)] = &[
+    (rules::NO_TEST_GIT_SHA, |root, config, files, p, defer| {
+        rules::no_test_git_sha::diagnostics_prepared(
+            root, config, files, &p.sources, p.session, defer,
+        )
+    }),
+    (
+        rules::INTEGRATION_TEST_NO_MOCKS,
+        |root, config, files, p, defer| {
+            rules::integration_test_no_mocks::diagnostics_prepared(
+                root, config, files, &p.sources, p.snapshot, p.session, defer,
+            )
+        },
+    ),
+    (
+        rules::NO_SPARSE_CHECKOUT,
+        |root, config, files, p, defer| {
+            rules::no_sparse_checkout::diagnostics_prepared(
+                root, config, files, &p.sources, p.session, defer,
+            )
+        },
+    ),
+    (
+        rules::SWIFT_NO_RAW_PRINT,
+        |root, config, files, p, defer| {
+            rules::swift_no_raw_print::diagnostics_prepared(
+                root, config, files, &p.sources, p.session, defer,
+            )
+        },
+    ),
+    (
+        rules::SWIFT_VIEWMODEL_MAIN_ACTOR,
+        |root, config, files, p, defer| {
+            rules::swift_viewmodel_main_actor::diagnostics_prepared(
+                root, config, files, &p.sources, p.session, defer,
+            )
+        },
+    ),
+];
+
 pub(super) fn run<'a>(
     root: &Path,
     config: &'a NoMistakesConfig,
     files: &[PathBuf],
-    sources: &SourceStore,
+    prepared: &PreparedFilesystemRuleInputs<'_>,
+    facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<(Cow<'a, NoMistakesConfig>, AnalysisDiagnostics)> {
     let mut remaining = Cow::Borrowed(config);
@@ -28,7 +79,17 @@ pub(super) fn run<'a>(
     for &(id, check) in CHECKS {
         if rules::rule_enabled(config, id) {
             diagnostics.append(no_mistakes::perf_trace::filesystem_rule(id, || {
-                check(root, config, files, sources, defer_suppression)
+                check(root, config, files, &prepared.sources, defer_suppression)
+            })?);
+            super::handled::mark(remaining.to_mut(), |rule| rule == id);
+        }
+    }
+    for &(id, check) in SESSION_CHECKS {
+        if rules::rule_enabled(config, id) {
+            diagnostics.append(no_mistakes::perf_trace::filesystem_rule(id, || {
+                prepared.run_with_advisories(root, config, id, files, facts, |candidates| {
+                    check(root, config, candidates, prepared, defer_suppression)
+                })
             })?);
             super::handled::mark(remaining.to_mut(), |rule| rule == id);
         }
@@ -43,7 +104,7 @@ pub(super) fn run<'a>(
                     root,
                     config,
                     files,
-                    sources,
+                    &prepared.sources,
                     defer_suppression,
                 )
             },

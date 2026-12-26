@@ -7,9 +7,8 @@ pub(super) struct Returned<'ast> {
     pub(super) path: Vec<(&'ast Expression<'ast>, bool)>,
 }
 
-/// Every `return` value of one callback body, through the statements that an
-/// ordinary config chooses with. Expressions are never entered, so the returns
-/// of a nested function stay with it. A loop or a label is not entered either.
+/// Every `return` value of one function body. Expressions are never entered, so
+/// the returns of a nested function stay with it.
 pub(super) fn collect_returns<'ast>(body: &'ast FunctionBody<'ast>) -> Vec<Returned<'ast>> {
     let mut returns = Returns::default();
     returns.statements(&body.statements);
@@ -40,6 +39,12 @@ impl<'ast> Returns<'ast> {
                     self.statements(&case.consequent);
                 }
             }
+            Statement::ForStatement(repeated) => self.statement(&repeated.body),
+            Statement::ForInStatement(repeated) => self.statement(&repeated.body),
+            Statement::ForOfStatement(repeated) => self.statement(&repeated.body),
+            Statement::WhileStatement(repeated) => self.statement(&repeated.body),
+            Statement::DoWhileStatement(repeated) => self.statement(&repeated.body),
+            Statement::LabeledStatement(labeled) => self.statement(&labeled.body),
             _ => {}
         }
     }

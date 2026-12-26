@@ -1,3 +1,5 @@
+include!("reference_reached.rs");
+
 #[cfg(feature = "test-instrumentation")]
 thread_local! {
     static IMPORT_VISITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -61,11 +63,7 @@ impl<'a> ReferenceImports<'a> {
         // these two module-wide cases once for all references in a file.
         self.open_modules.contains(module)
             || self.stems.contains(&reference_stem(module))
-            || self.matches_reference(
-                module,
-                reference,
-                by_name && self.exact.contains(reference),
-            )
+            || self.matches_reference(module, reference, by_name && self.exact.contains(reference))
     }
 
     fn matches_reference(&self, module: &str, reference: &str, exact: bool) -> bool {

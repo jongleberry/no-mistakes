@@ -101,7 +101,7 @@ impl<'a> VariantFindingDedup<'a> {
                 {
                     return;
                 }
-                output.push_at(finding, position.source_offset);
+                output.push_inserted(finding, position.source_offset, position.inserted_row);
                 return;
             }
         }

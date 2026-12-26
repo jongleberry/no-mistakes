@@ -105,14 +105,15 @@ fn grouped_outer_joins_keep_residual_uncertainty_and_driving_findings() {
         for use_ in uses.iter().filter(|use_| use_.outer_join_residual) {
             assert_eq!(
                 columns.resolve(use_).unwrap_err(),
-                "outer-join-residual-filter",
+                no_mistakes_postgres_engine::SqlResidualReason::OuterJoinResidualFilter,
                 "line {line}: {sql}"
             );
         }
         if line == 15 {
-            assert!(uses
-                .iter()
-                .all(|use_| { columns.resolve(use_).unwrap_err() == "unresolved-column-owner" }));
+            assert!(uses.iter().all(|use_| {
+                columns.resolve(use_).unwrap_err()
+                    == no_mistakes_postgres_engine::SqlResidualReason::UnresolvedColumnOwner
+            }));
         }
     }
 }
@@ -176,7 +177,13 @@ fn legacy_view_output_names_exclude_false_uuid_owners() {
         .collect();
     assert_eq!(
         actual,
-        [(1, Ok(("a", true))), (2, Err("unresolved-column-owner"))],
+        [
+            (1, Ok(("a", true))),
+            (
+                2,
+                Err(no_mistakes_postgres_engine::SqlResidualReason::UnresolvedColumnOwner)
+            ),
+        ],
     );
 }
 

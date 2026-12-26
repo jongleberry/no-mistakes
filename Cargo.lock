@@ -87,7 +87,7 @@ checksum = "63f29f36d8f640f70d44a2f00adbbc24aaf01cdc64770d5c697466079a639d89"
 dependencies = [
  "base64 0.22.1",
  "indexmap",
- "quick-xml 0.41.0",
+ "quick-xml",
  "serde",
  "thiserror 2.0.21",
  "time",
@@ -162,15 +162,6 @@ name = "bytecount"
 version = "0.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "175812e0be2bccb6abe50bb8d566126198344f707e304f45c648fd8f2cc0365e"
-
-[[package]]
-name = "caseless"
-version = "0.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b6fd507454086c8edfd769ca6ada439193cdb209c7681712ef6275cccbfe5d8"
-dependencies = [
- "unicode-normalization",
-]
 
 [[package]]
 name = "cast"
@@ -388,23 +379,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "comrak"
-version = "1.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc179d5a9febc067dc026c37f750662d63cafa8f35ebe6ff797acb44d38e195f"
-dependencies = [
- "caseless",
- "entities",
- "finl_unicode",
- "memchr-n",
- "phf 0.14.0",
- "phf_codegen 0.14.0",
- "rustc-hash",
- "smallvec",
- "typed-arena",
-]
-
-[[package]]
 name = "console"
 version = "0.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -453,10 +427,11 @@ checksum = "417bef24afe1460300965a25ff4a24b8b45ad011948302ec221e8a0a81eb2c79"
 
 [[package]]
 name = "cpd-core"
-version = "0.1.23"
+version = "0.1.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "461c46f0bb826353e1482633fecba7a39105ccafb1ecb6888102c427fbd6eb2f"
+checksum = "841a4b2e280a1b016082072a6d66a43db5139912e3cf1b2f1bf9ca31534482b2"
 dependencies = [
+ "jiff",
  "rayon",
  "rustc-hash",
  "serde",
@@ -651,12 +626,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0"
 
 [[package]]
-name = "entities"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5320ae4c3782150d900b79807611a59a99fc9a1d61d686faafc24b93fc8d7ca"
-
-[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -679,33 +648,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f1f227452a390804cdb637b74a86990f2a7d7ba4b7d5693aac9b4dd6defd8d6"
 
 [[package]]
-name = "fearless_simd"
-version = "1.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a7107516a8be9a4ffe92495f3dbfe04348be0ad18f17c67a1d846511f99e599"
-
-[[package]]
-name = "fearless_simd_macros"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e91d94c6885390b81782d7ee60fd6583b33907333a8b340de25ccf468353315"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
-
-[[package]]
-name = "finl_unicode"
-version = "1.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09ded33109e99472f809cb7495544506eea45e366725dacf2a383e184f660456"
 
 [[package]]
 name = "fnv"
@@ -906,11 +852,10 @@ dependencies = [
 
 [[package]]
 name = "granit-parser"
-version = "3.1.0"
+version = "3.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bfca8de6ceb4723d6793dd7af8e5afbcff4232e619b4314bb060ed80e36e477c"
+checksum = "0c0c9c8d86604ffb2ea33fd74af1c56902afeabd6570996f27088cd56cbcdaec"
 dependencies = [
- "arraydeque",
  "smallvec",
 ]
 
@@ -1238,6 +1183,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
+name = "jiff"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
+dependencies = [
+ "jiff-core",
+ "jiff-static",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+]
+
+[[package]]
+name = "jiff-core"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1f918f02a7e79250969f68b51dd20caaf737427f9d48d66067690338cbce62c"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b59343d353d716f83000dd6cb7aad197cdb44001e4ada78d71f93d4e57bb851b"
+dependencies = [
+ "jiff-core",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "jobserver"
 version = "0.1.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1390,16 +1370,6 @@ name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
-
-[[package]]
-name = "memchr-n"
-version = "0.1.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f48c6352cc1185740af256ccc396af598d2366bfd90a34f5afe48744bf06a5b5"
-dependencies = [
- "fearless_simd",
- "fearless_simd_macros",
-]
 
 [[package]]
 name = "merman-analysis"
@@ -1629,19 +1599,18 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "apple-plist",
  "clap",
  "codspeed-criterion-compat",
- "comrak",
  "ctor",
  "dashmap",
  "directories",
  "git2",
  "globset",
- "granit-parser 3.1.0",
+ "granit-parser 3.1.1",
  "hcl-rs",
  "ignore",
  "insta",
@@ -1675,7 +1644,6 @@ dependencies = [
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
- "oxc_diagnostics",
  "oxc_parser",
  "oxc_semantic",
  "oxc_span",
@@ -1684,7 +1652,7 @@ dependencies = [
  "percent-encoding",
  "proc-macro2",
  "pulldown-cmark",
- "quick-xml 0.42.0",
+ "quick-xml",
  "ra-ap-rustc_lexer",
  "rayon",
  "regex",
@@ -1727,7 +1695,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-coverage"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "insta",
  "serde",
@@ -1736,7 +1704,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-dynamodb-engine"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1764,7 +1732,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-impacted-checks"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1777,7 +1745,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-invocation"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1796,7 +1764,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-lockfile"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1816,7 +1784,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-metrics"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "cpd-core",
  "insta",
@@ -1838,7 +1806,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-napi"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1862,7 +1830,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-playwright"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1892,7 +1860,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-engine"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1929,7 +1897,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-rules"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1954,7 +1922,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-sql"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "insta",
@@ -1971,7 +1939,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rule-kernel"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1996,12 +1964,12 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-actions"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "csv",
  "globset",
- "granit-parser 3.1.0",
+ "granit-parser 3.1.1",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-facts",
@@ -2024,7 +1992,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-quality"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2035,6 +2003,7 @@ dependencies = [
  "no-mistakes-coverage",
  "no-mistakes-invocation",
  "no-mistakes-metrics",
+ "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-ts-analysis",
@@ -2074,7 +2043,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-queues"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2098,7 +2067,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-testing"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2139,7 +2108,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-tsconfig-gate"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "globset",
  "ignore",
@@ -2156,7 +2125,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-analysis"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2183,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-facts"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2209,12 +2178,12 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-workflow-topology"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "git2",
  "globset",
- "granit-parser 3.1.0",
+ "granit-parser 3.1.1",
  "ignore",
  "jsonc-parser",
  "no-mistakes-invocation",
@@ -2768,6 +2737,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "portable-atomic"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+
+[[package]]
+name = "portable-atomic-util"
+version = "0.2.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
+dependencies = [
+ "portable-atomic",
+]
+
+[[package]]
 name = "potential_utf"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2829,15 +2813,6 @@ name = "quick-xml"
 version = "0.41.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1"
-dependencies = [
- "memchr",
-]
-
-[[package]]
-name = "quick-xml"
-version = "0.42.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
 dependencies = [
  "memchr",
 ]
@@ -3776,12 +3751,6 @@ dependencies = [
  "cc",
  "tree-sitter-language",
 ]
-
-[[package]]
-name = "typed-arena"
-version = "2.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6af6ae20167a9ece4bcb41af5b80f8a1f1df981f6391189ce00fd257af04126a"
 
 [[package]]
 name = "ucd-trie"

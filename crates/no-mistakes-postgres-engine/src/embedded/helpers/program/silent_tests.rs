@@ -1,6 +1,6 @@
 //! Every function of the fixture says in its name whether it may change SQL.
 
-use super::{expr, stmt};
+use super::{expr, Reader};
 use crate::embedded::helpers::program::exec::Callee;
 use crate::embedded::helpers::program::tests::{load, load_facts};
 use crate::embedded::helpers::program::{Expr, Stmt};
@@ -15,6 +15,10 @@ fn only_a_body_known_in_full_that_writes_no_sql_is_silent() {
             |program| program.is_silent(),
         )
     };
+    let keeps_builders = |name: &str| {
+        let program = facts.exported_programs.get(name);
+        program.map_or_else(|| is_silent(name), |program| program.keeps_builders())
+    };
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/embedded/programs/silent.ts"
@@ -23,16 +27,20 @@ fn only_a_body_known_in_full_that_writes_no_sql_is_silent() {
     let mut checked = 0;
     for line in source.lines() {
         let Some(name) = line
-            .strip_prefix("export function ")
+            .strip_prefix("export async function ")
+            .or_else(|| line.strip_prefix("export function "))
             .or_else(|| line.strip_prefix("export const "))
             .and_then(|rest| rest.split(['(', ' ']).next())
         else {
             continue;
         };
         assert_eq!(is_silent(name), name.starts_with("silent"), "{name}");
+        // A copy into new SQL leaves the caller's statement alone.
+        let keeps = !name.starts_with("writes") || name == "writesTag";
+        assert_eq!(keeps_builders(name), keeps, "{name}");
         checked += 1;
     }
-    assert_eq!(checked, 22);
+    assert_eq!(checked, 59);
 }
 
 /// The answer for a helper that could not be run says which kind it is.
@@ -54,6 +62,78 @@ fn a_failed_helper_says_whether_it_may_have_changed_sql() {
 #[test]
 fn unread_code_is_not_silent() {
     assert!(!expr(&Expr::Opaque));
-    assert!(!stmt(&Stmt::Opaque));
-    assert!(expr(&Expr::Null) && stmt(&Stmt::Throw));
+    let mut reader = Reader::new(None, super::args::ArgMode::Strict);
+    assert!(!reader.stmt(&Stmt::Opaque));
+    assert!(expr(&Expr::Null) && reader.stmt(&Stmt::Throw));
+}
+
+#[test]
+fn keeps_builders_with_respects_call_site_argument_shapes() {
+    use super::CallArg::{Builder, MayHoldBuilder, NoBuilder, Object};
+    let facts = load_facts("silent-context.ts");
+    let prog = |name: &str| {
+        facts
+            .exported_programs
+            .get(name)
+            .unwrap_or_else(|| panic!("missing exported_programs[{name}]"))
+    };
+
+    assert!(prog("logWithContext").keeps_builders_with(&[Builder, NoBuilder]));
+    assert!(!prog("logWithContext").keeps_builders_with(&[Builder, Builder]));
+    assert!(!prog("logWithContext")
+        .keeps_builders_with(&[Builder, Object(vec![("requestId".into(), Builder)], false)]));
+    assert!(!prog("logWithContext")
+        .keeps_builders_with(&[Builder, Object(vec![("s".into(), Builder)], true)]));
+    assert!(!prog("logWithContext").keeps_builders_with(&[Builder, MayHoldBuilder]));
+
+    assert!(prog("logUnion").keeps_builders_with(&[Builder]));
+    assert!(!prog("logUnion").keeps_builders_with(&[Object(vec![("text".into(), Builder)], false)]));
+    assert!(prog("logTextShape").keeps_builders_with(&[Builder]));
+    assert!(
+        !prog("logTextShape").keeps_builders_with(&[Object(vec![("text".into(), Builder)], false)])
+    );
+
+    let closed_entry = Object(
+        vec![("statement".into(), Builder), ("context".into(), NoBuilder)],
+        false,
+    );
+    let open_entry = Object(vec![("statement".into(), Builder)], true);
+    let leaked_entry = Object(
+        vec![
+            ("statement".into(), Builder),
+            (
+                "context".into(),
+                Object(vec![("requestId".into(), Builder)], false),
+            ),
+        ],
+        false,
+    );
+    assert!(prog("logEntryWithContext").keeps_builders_with(std::slice::from_ref(&closed_entry)));
+    assert!(!prog("logEntryWithContext").keeps_builders_with(std::slice::from_ref(&open_entry)));
+    assert!(prog("logEntryWhole").keeps_builders_with(&[closed_entry]));
+    assert!(!prog("logEntryWhole").keeps_builders_with(&[open_entry]));
+    assert!(!prog("logEntryWhole").keeps_builders_with(&[leaked_entry]));
+
+    assert!(prog("logWholeContext").keeps_builders_with(&[Builder, NoBuilder]));
+    assert!(!prog("logWholeContext").keeps_builders_with(&[
+        Builder,
+        Object(
+            vec![("requestId".into(), NoBuilder), ("extra".into(), Builder)],
+            false,
+        ),
+    ]));
+    assert!(prog("wrapDefault").keeps_builders_with(&[Builder]));
+    assert!(prog("wrapObjDefault")
+        .keeps_builders_with(&[Object(vec![("statement".into(), Builder)], false,)]));
+    for unsafe_fn in ["badDefault", "badFieldDefault", "callContextMethod"] {
+        assert!(
+            !facts.exported_programs.contains_key(unsafe_fn),
+            "{unsafe_fn}"
+        );
+        assert!(!facts.silent_functions.contains(unsafe_fn), "{unsafe_fn}");
+    }
+
+    assert!(prog("logWithContextAsync").keeps_builders_with(&[Builder, NoBuilder]));
+    assert!(!prog("logWithContextAsync").keeps_builders_with(&[Builder, MayHoldBuilder]));
+    assert!(prog("logLocalFromContext").keeps_builders_with(&[Builder, NoBuilder]));
 }

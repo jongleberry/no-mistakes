@@ -1,0 +1,5 @@
+a1	feat: add widget retries (#101)
+b2	ci: cache the build (#102)
+c3	chore(release): v1.1.0
+d4	pushed without a pull request
+e5	fix: report gadget aliases (#8545) (#103)

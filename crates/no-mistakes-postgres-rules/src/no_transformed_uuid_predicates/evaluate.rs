@@ -7,7 +7,7 @@ pub(super) mod view_columns;
 use expression_indexes::IndexEvidence;
 pub use expression_indexes::UNOBSERVED_EXPRESSION_INDEX;
 pub(super) use expression_indexes::UNOBSERVED_RUNTIME_INDEX_INVENTORY;
-use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment};
+use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment, SqlResidualReason};
 use ownership::ColumnOwner;
 use std::collections::BTreeMap;
 use view_columns::ColumnUuid;
@@ -65,7 +65,7 @@ impl<'a> Columns<'a> {
     pub fn resolve<'source>(
         &'source self,
         use_: &'source SqlTransformedColumnUseFact,
-    ) -> Result<(&'source str, bool), &'static str> {
+    ) -> Result<(&'source str, bool), SqlResidualReason> {
         if let Some(peer) = &use_.comparison_peer {
             return self.resolve_comparison(use_, peer);
         }
@@ -83,7 +83,7 @@ impl<'a> Columns<'a> {
             return Ok((owner.table, false));
         }
         if use_.outer_join_residual {
-            return Err("outer-join-residual-filter");
+            return Err(SqlResidualReason::OuterJoinResidualFilter);
         }
         access
             .max(self.expression_index(use_, owner))
@@ -123,13 +123,13 @@ impl<'a> Columns<'a> {
     fn resolve_expression_owner<'source>(
         &'source self,
         use_: &'source SqlTransformedColumnUseFact,
-    ) -> Result<ColumnOwner<'source>, &'static str> {
+    ) -> Result<ColumnOwner<'source>, SqlResidualReason> {
         let owner =
             self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
         if self.references_match(use_, owner.table) {
             Ok(owner)
         } else {
-            Err("unresolved-column-owner")
+            Err(SqlResidualReason::UnresolvedColumnOwner)
         }
     }
 
@@ -141,7 +141,7 @@ impl<'a> Columns<'a> {
         &self,
         use_: &SqlTransformedColumnUseFact,
         table: &str,
-    ) -> Result<bool, &'static str> {
+    ) -> Result<bool, SqlResidualReason> {
         let mut unresolved = None;
         for reference in use_.expression_relations.iter() {
             match self.resolve_owner(

@@ -25,12 +25,25 @@ the retention and listing abstentions described below to stderr by default. The
 standalone flag
 prints all queue diagnostics to stderr in every format, including human and
 paths, so topology notes are available without altering those stdout streams.
-Aggregate `check` includes these warnings in JSON `warnings` too.
-Diagnostics leave the exit status unchanged.
+Aggregate `check` includes these warnings in JSON `warnings` too. It also
+reports when [required job options](#required-job-options) or
+[`jobStateAsRecord`](#queue-job-state-as-record-of-work) could not judge a call
+on a queue, which `queues check` prints only with `--include-diagnostics`.
+Those rows follow `queues.unanalyzable` (falling back to top-level
+`unanalyzable`, defaulting to `advise`): `advise` puts them in `advisories`
+(exit 0, `target: "unanalyzable"`), `report` or `error` puts them in `queues`
+as `kind: "unanalyzable"` (exit 1), and `ignore` omits them. Queue-level
+reasons (`defaultJobOptions` unknown or ambiguous, unresolved queue name) emit
+one row per queue across its calls. Each section says which calls get no
+warning. Pass a literal options object or a resolvable queue to have the call
+judged, or suppress the row with `// no-mistakes-disable-next-line
+queues-check: <reason>`. The diagnostics that `queues check` prints leave its exit
+status unchanged.
 
 Without producer or worker globs, aggregate `check` reports only
 [the policies whose own key is set](../configuration/queues.md#policies-that-need-no-globs).
-`queues check` reports every finding.
+`queues check` reports every finding that
+[File scope](../configuration/queues.md#file-scope) keeps.
 
 A `.add(...)` or `.addBulk(...)`
 call on a `const` local initialized to a provable non-queue JavaScript built-in
@@ -71,7 +84,8 @@ Also not followed: `this.queue.name`, destructuring (`const { queue } = this`),
 and a queue that is a property of an imported object (`import { queues }`,
 then `queues.orders`).
 `no-mistakes dependents` and `tests plan` do not yet follow a queue that a class
-field holds (`this.queue.add()`) or a worker class.
+field holds (`this.queue.add()`), an enqueue through a namespace import
+(`queues.orders.add()`), or a worker class. `queues edges` follows all three.
 
 **Workers of a field-only queue.** A queue is field-only when a class field (or
 a flow producer held in one) declares it and no variable, or other producer the
@@ -134,7 +148,7 @@ Findings use these
 | `debounce-ttl` | `deduplication: { mode: "debounce", ttl }` sets a `ttl` that debounce mode ignores (only throttle mode reads `ttl`). Checked on `queue.add`, each `queue.addBulk` item's `opts`, `FlowProducer` root and child `opts`, queue `defaultJobOptions`, and configured enqueue factories/wrappers, following TypeScript wrappers, no-substitution template literals, inline spreads, and lexical same-file `const` bindings. A `const` used as `ttl` or `mode` is resolved in its visible scope (`undefined` is absent and a number is present); known-absent options (`undefined`, `null`, and `const` aliases to them) and `const` non-object deduplication literals stay clean. An unresolved name, a mutated options/deduplication/spread/child binding, a later unknown spread, an `addBulk` argument that is not a statically known array or exceeds the spread traversal budget, or a queue-options expression that is not a closed object abstains. A spread that invokes a getter can change the copied deduplication fields and makes them uncertain. A missing `defaultJobOptions` key stays clean, and a later explicit property overrides an earlier unknown spread. When `deduplication` has a dynamic mode alongside `ttl`, `mode: "debounce"` alongside an unknown spread, or an unresolved `deduplication` object expression, the check records the abstention in the diagnostics from `queues check --include-diagnostics`. Remove `ttl`, or use a mode that reads it. |
 | `invalid-job-id` | A custom `jobId` literal, or a static part of a template literal, contains `:`, `{`, `}`, or a control character. `:` is the BullMQ and glide-mq key separator, so an id containing it can collide with internal keys. `{` and `}` collide with Redis or Valkey cluster hash tags. Interpolations such as `${id}` are not judged, and neither is a fully dynamic id. Use `-` or `_` as the separator. The check resolves a `const` job ID or label from its lexical binding. If the label is dynamic, the finding omits the job name. The last explicit `jobId` supplies the ID. The check abstains if a later spread or computed property could override that ID. The check reads `jobId` on proven queue receivers and configured producers, including `add` options, each `addBulk` item's `opts`, flow-node `opts` (including children), `upsertJobScheduler` template `opts`, and a configured enqueue factory's options argument. |
 | `scheduler-template-option` | A job-scheduler template sets `delay`, `deduplication`, `parent`, or `jobId`. The scheduler's repeat settings control timing and identity, so the call does not do what that option reads as. Remove the option from the template. The check reads literal keys on the template and inside its `opts`, including a spread of a same-file `const` object literal. The last `opts` supplied by an explicit property or a known spread determines which options are checked. A module `const` is visible to functions declared earlier in the file. An unknown or cyclic spread, a non-literal key, or a binding that is not a `const` object literal makes that call abstain. Keys nested under `data` or any other object are not options. Built-in `upsertJobScheduler` and a literal computed `queue["upsertJobScheduler"]` read the third argument. `queues.factories.jobScheduler` reads the configured `template` argument on calls to the named import, including its local alias. |
-| `empty-glob` | A configured `enqueues` or `workers` glob matches no file. Visible files of any language count, and `--filter` has no effect on this finding. A glob that matches only built-in skipped directories counts as non-empty. So does a glob that matches only files no queue analysis reads, such as a leftover `package.json` or README: check it by hand. Fix the glob or remove it. An empty list still disables that side and is not a finding. |
+| `empty-glob` | A configured `enqueues` or `workers` glob matches no file. It is reported by `check` too, also when another glob in the list matches. When a glob of a side matches no file, or none matches a TypeScript or JavaScript file, that side is not narrowed for these languages, and a file of another language takes part only where a glob matches it. A negated glob (`!src/x/**`) is read literally and reported here. Visible files of any language count, and `--filter` has no effect on this finding. A glob that matches only built-in skipped directories counts as non-empty. So does a glob that matches only files no queue analysis reads, such as a leftover `package.json` or README: check it by hand. Correct the glob in the file and line that the finding names (`src/**`, not `src`). Remove a glob only when the list keeps another one, and write `[]` for a side without files. Do not delete both lists: `check` then reports only the [policies that need no globs](../configuration/queues.md#policies-that-need-no-globs). An empty list switches that side off and is not a finding. A baseline cannot accept this finding. A `# no-mistakes-disable-next-line queues-check` or `# no-mistakes-disable-file queues-check` comment in the config file hides it from `check`, not from `queues check`. It hides the finding, not its effect. |
 | `queue-cycle` | A worker queue enqueues another queue that eventually enqueues it back. Only an enqueue inside that worker's processor counts. Two workers in one file do not share each other's enqueues. Review the loop before shipping; this check has no terminator allowlist. |
 | `mixed-priority` | Producers on one queue enqueue both priority 0 and a priority greater than 0. See [Mixed priority](#mixed-priority). |
 | `missing-job-option` | A producer omits one or more keys from [`queues.requiredJobOptions`](../configuration/queues.md#required-job-options). One finding lists every missing key in configuration order. `message` is `job options missing {keys}`. On `FlowProducer`, children after an unresolved spread or computed key, identifier-bound and TypeScript-wrapped children, and cyclic children with explicit `opts` are judged; mutated identifier children abstain and shared child objects are analyzed once within a bounded traversal budget. |
@@ -183,6 +197,10 @@ queue processor index, which already visits the file to resolve named
 callbacks. It groups those declarations by name on the first binding lookup.
 
 ## Producer and worker matching
+
+`projects.<name>.queues.enqueues` and `workers` limit which files are reported
+and joined by an edge, not which files are read for a match. See
+[File scope](../configuration/queues.md#file-scope).
 
 `unmatched-producer`, `unmatched-worker`, `unmatched-worker-unresolved-producers`,
 and `queues edges` match producers and workers across the project:
@@ -287,7 +305,29 @@ argument can still satisfy required keys through queue defaults. Keys
 present on the resolved queue definition's `defaultJobOptions` count as set.
 Queue constructors and configured queue factories follow same-file const
 object literals and their const aliases, including when spread into the queue
-options. A later known
+options. Configured queue factories also read `defaultJobOptions` from a single
+`new Queue(...)` inside the factory body. An options parameter is followed to the
+call when the body spreads it (`...options`), passes
+`options.defaultJobOptions` on, alone, before `??`, or spread into its own
+defaults, or destructures `{ defaultJobOptions }`. A default value of the
+parameter counts for a call that leaves the argument out. The same defaults
+decide `unbounded-job-retention`; a value that the body itself keeps without a
+bound, and that no call can replace, is reported once, at its `new Queue(...)`. When
+a later spread such as `...(isTest && { prefix: "t" })` hides the value there, each
+call of the factory reports it instead. A body can also build the options
+in a way that is not followed: it writes to the options parameter, or fills a
+local object with `Object.assign`, an assignment or a function that it is passed
+to, or spreads its arguments (`new Queue(...args)`). What the call sets then still counts, and an option that it does not set is
+unanalyzable. An empty fallback (`options ?? {}`) and a conditional spread that
+cannot hold `defaultJobOptions` (`...(isTest && { prefix: "t" })`) are followed.
+A factory can also take one object with the name and the options, as in
+`createQueue({ name: "mail", defaultJobOptions })`. Its options count, and the
+name stays unknown.
+When an unnamed factory call's factory body cannot be read (for
+example, an external package or a helper with multiple `new Queue(...)` calls),
+its defaults are treated as unknown rather than empty, so calls without the
+required option become unanalyzable instead of false `missing-job-option`
+findings. A later known
 `defaultJobOptions` replaces the earlier member. A known spread without that
 member leaves it intact. A later known write can replace an earlier unknown
 spread or computed key. A later unknown spread or computed key can overwrite
@@ -306,21 +346,39 @@ child in a cyclic flow and can still report findings on children it already
 reached.
 A spread before the options argument makes the check abstain on that call.
 
-Direct calls to `.add`, `.addBulk`, and `.upsertJobScheduler` require a resolved
-queue receiver. When multiple constructions share a queue name, the check uses
+Direct calls to `.add`, `.addBulk`, and `.upsertJobScheduler` require a receiver
+that is a queue: `new Queue(...)` or a configured queue factory, in the same
+file or imported. A default import follows `export default <name>` and
+`export { <name> as default }` to the queue, including through another file that
+re-exports that default. An inline `export default new Queue(...)` has no
+binding, so a direct call on that import stays unresolved. An explicit export
+of a name is that name, not an `export *` of the same name. A queue that is not
+exported is not the export that reuses its name. The name of that queue may be
+unknown, as in `new Queue(process.env.QUEUE_NAME!)`. `queues.requiredJobOptions`
+alone applies to every queue, so such a call is judged with the queue's own
+`defaultJobOptions`. With `queues.requiredJobOptionsByQueue`, it is not judged
+unless it sets every key that any queue requires. A receiver that cannot be
+traced to its construction, such as a function parameter (`queue: Queue`), is
+not judged, and no warning names it: check those calls by hand, or enqueue
+through the constructed queue. When multiple constructions share a queue name, the check uses
 a resolved definition's defaults if that file has one construction of the
 queue. Calls that identify a queue only by name, such as flow nodes, abstain
 if multiple constructions could supply the defaults. Explicit options can
 still satisfy every required key.
 
-An unknown spread, call, or computed key makes the check abstain. With
-`--include-diagnostics`, the queue report includes the reason, such as
+An unknown spread, call, or computed key makes the check abstain. Aggregate
+`check` reports it according to `queues.unanalyzable` (or top-level
+`unanalyzable`, defaulting to `advise`) with the file, line, and reason.
+Queue-level reasons (unknown or ambiguous `defaultJobOptions`, unresolved queue
+name) emit one row per queue across its calls. With
+`--include-diagnostics`, the queue report includes the same reason, such as
 `job options were not judged because the options object is not statically
 known`. The diagnostic can also identify unknown `defaultJobOptions` or an
 unresolved queue name. The queue-name warning is emitted only when a
 per-queue override is configured, because that override might exempt the
-queue. A call that already sets every required key is not abstained when
-`defaultJobOptions` itself is open.
+queue. `check` does not warn about a call that sets every required key itself
+or through a known `defaultJobOptions`, also when another part of its options
+is unknown, as in `{ ...options, attempts: 3 }`.
 
 ## Shared queue rate limit
 
@@ -426,7 +484,9 @@ unbounded override still produces a finding.
 With both `queues.requiredJobOptions` and `queues.unboundedJobRetention`
 enabled, shared retention keys use the `unbounded-job-retention` finding
 kind. `missing-job-option` covers other required keys and takes back the
-shared keys on files exempted by retention `allowPaths`.
+shared keys on files exempted by retention `allowPaths`, and on queues without a
+known name that are imported or made by a factory, which the retention check
+does not judge.
 
 ```ts
 // reported: failed jobs are kept forever
@@ -474,9 +534,16 @@ for two patterns on resolved queue bindings:
   including when the binding has a default.
 
 Unresolved queue receivers abstain with a diagnostic (`job-state-as-record was
-not judged because the queue receiver did not resolve`) and non-queue action
-objects (such as `Set.add`) are ignored. Because the finding is advisory,
-`queues check` still exits `0` when only advisory findings are present, and
+not judged because the queue receiver did not resolve`). Aggregate `check`
+reports it (following `queues.unanalyzable` or top-level `unanalyzable`,
+defaulting to `advise`, and collapsed to one row per unresolved receiver per
+file) only when something says that the receiver may be a
+queue: the file, or the file that declares an imported receiver, imports a queue
+package, or a configured queue factory returns the receiver. Other clients have
+a `getJob()` too, so a receiver without such a sign, for example a function
+parameter in a file without a queue import, is listed only by
+`queues check --include-diagnostics`. Non-queue action objects (such as
+`Set.add`) are ignored. Because the finding is advisory, `queues check` still exits `0` when only advisory findings are present, and
 aggregate `no-mistakes check` reports it under `advisories`.
 
 ```ts
@@ -568,10 +635,12 @@ export const queue = new Queue("maintenance");
 await queue.add("daily", {}, { ordering: { key: "cleanup" } });
 await queue.add("family", {}, { ordering: { key: `retention:${family}` } });
 
-new Worker("maintenance", async job => {
+new Worker("maintenance", async (job) => {
   switch (job.name) {
-    case "daily": return sweep();
-    case "family": return sweep();
+    case "daily":
+      return sweep();
+    case "family":
+      return sweep();
   }
 });
 ```

@@ -97,12 +97,10 @@ impl<'a> Builder<'a> {
         }
         // Subqueries in these conditions can read these items.
         let scope = &self.scope.with_scalar_scope(&self.items);
-        let mut resolver = pins::Resolver::new(&self.items, self.scope.names(), self.positions);
+        let mut resolver = pins::Resolver::new(&self.items, self.scope.names(), self.positions)
+            .with_outer(!self.scope.scalar_scope.names.is_empty());
         let all: Vec<usize> = (0..self.items.len()).collect();
-        let mut found = Vec::new();
-        let mut conjuncts = Vec::new();
-        let mut nonnull = Vec::new();
-        let mut strict_nonnull = Vec::new();
+        let (mut found, mut conjuncts, mut nonnull, mut strict_nonnull) = Default::default();
         for step in &self.conditions {
             let (restricted, condition) = match step {
                 Condition::On(range, items, expr) => {

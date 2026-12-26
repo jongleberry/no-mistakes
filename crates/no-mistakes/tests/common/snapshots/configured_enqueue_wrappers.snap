@@ -78,7 +78,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "configured": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "enqueues/deep-write.ts",
+          "line": 71,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "send({}, { attempts: 2, removeOnComplete: true, priority: 3 });",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [
@@ -201,7 +210,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "controls": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "controls.ts",
+          "line": 11,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "enqueueProperty(queue, \"aliased\", unknownEnvelope);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.ts",
+          "line": 12,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "enqueueProperty(queue, \"aliased\", { options: 42 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.ts",
+          "line": 13,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "enqueueProperty(queue, \"aliased\", { options: { attempts: 2 }, ...unknownEnvelope });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.ts",
+          "line": 14,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "enqueueProperty(queue, \"aliased\", { options: unknownOptions });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.ts",
+          "line": 16,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "enqueueProperty(queue, \"aliased\", 42);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.ts",
+          "line": 66,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "optionsWithSpread({}, { ...unknownEnvelope });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enqueues.ts",
+          "line": 24,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "unknownOpts({}, ...unknownArgs);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mutated-token.ts",
+          "line": 10,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "send({}, { deduplication: job.id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mutations.ts",
+          "line": 29,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "defaultMutation({}, { removeOnComplete: true });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mutations.ts",
+          "line": 35,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "optionsMutation({}, options);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mutations.ts",
+          "line": 40,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "updateMutation({}, { removeOnComplete: true });",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [

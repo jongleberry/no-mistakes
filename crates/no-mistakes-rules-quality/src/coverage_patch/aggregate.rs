@@ -1,4 +1,5 @@
 use super::{describe_lines, RULE_ID, TARGET};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 #[derive(Clone)]
@@ -160,9 +161,9 @@ fn failure_message(
 ) -> String {
     let contributors = files.iter().filter(|f| f.covered + f.misses(false) > 0);
     if entry.is_none() && contributors.clone().nth(1).is_none() {
-        return message.map_or_else(
-            || format!("test {}: {summary}", describe_lines(&anchor.missed)),
-            str::to_owned,
+        return with_message(
+            message,
+            format!("test {}: {summary}", describe_lines(&anchor.missed)),
         );
     }
     let entry = entry.unwrap_or("1");
@@ -178,6 +179,8 @@ fn failure_message(
         })
         .collect::<Vec<_>>()
         .join(", ");
-    let prefix = message.map_or(String::new(), |text| format!("{text} "));
-    format!("{prefix}{RULE_ID} entry {entry}: {summary}. {details}")
+    with_message(
+        message,
+        format!("{RULE_ID} entry {entry}: {summary}. {details}"),
+    )
 }

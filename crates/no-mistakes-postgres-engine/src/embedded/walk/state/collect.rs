@@ -121,8 +121,12 @@ pub(crate) fn collect_calls<'a>(
         control_depth: 0,
         caught_effect_depth: 0,
         caught_try: None,
+        try_leaving_given: Vec::new(),
+        break_targets: Vec::new(),
         loop_depth: 0,
         execution_loop: None,
+        innermost_loop: None,
+        break_ends_loop: false,
         function_scopes: Vec::new(),
         var_scopes: Vec::new(),
         functions,
@@ -147,11 +151,13 @@ pub(crate) fn collect_calls<'a>(
         frozen_aliases: Vec::new(),
         composed_builders: Vec::new(),
         builder_depths: Default::default(),
+        blocks: Default::default(),
         arrays: super::super::local_arrays::LocalArrays::collect(program, source, head_calls_only),
         site_groups: Default::default(),
     };
+    let opened_walk = visitor.prepare_opened_walk(program);
     visitor.visit_program(program);
-    visitor.record_opened_transaction_gaps(program);
+    visitor.finish_opened_transaction_gaps(opened_walk);
     finish::finish(visitor)
 }
 #[cfg(all(test, feature = "test-instrumentation"))]

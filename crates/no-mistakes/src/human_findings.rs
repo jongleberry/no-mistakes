@@ -28,6 +28,8 @@ pub(crate) struct MessageWithoutLocation<'a> {
     pub column: Option<usize>,
 }
 
+/// Splits off the location a message repeats: `file:line:`, `file:line:column:`,
+/// or a plain `file: `. A message that names another line is kept whole.
 pub(crate) fn without_location_prefix<'a>(
     file: &str,
     line: usize,
@@ -35,8 +37,12 @@ pub(crate) fn without_location_prefix<'a>(
 ) -> MessageWithoutLocation<'a> {
     let prefix = format!("{file}:{line}:");
     let Some(rest) = message.strip_prefix(&prefix) else {
+        let plain = message
+            .strip_prefix(file)
+            .and_then(|rest| rest.strip_prefix(": "))
+            .filter(|_| !file.is_empty());
         return MessageWithoutLocation {
-            text: message,
+            text: plain.unwrap_or(message),
             column: None,
         };
     };
@@ -84,13 +90,14 @@ pub(crate) fn locations_preview_with_inventory<T>(
     if hidden == 0 {
         shown
     } else {
-        let command = json_command(std::env::args_os().skip(1));
+        let args = no_mistakes_invocation::current_cli_args();
+        let command = json_command(args.iter().skip(1).cloned());
         let mut pointer = format!("see all with {command}");
         if include_lock_inventory {
             pointer.push_str("; ");
             pointer.push_str(POSTGRES_LOCK_INVENTORY_POINTER);
             pointer.push(' ');
-            pointer.push_str(&inventory_command(std::env::args_os().skip(1)));
+            pointer.push_str(&inventory_command(args.into_iter().skip(1)));
         }
         format!("{shown}, and {hidden} more ({pointer})")
     }

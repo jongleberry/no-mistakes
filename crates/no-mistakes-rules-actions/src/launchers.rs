@@ -2,6 +2,7 @@
 
 mod folder;
 mod narrow;
+pub(crate) mod wrappers;
 
 pub(crate) use narrow::{nice, timeout};
 
@@ -30,6 +31,10 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
                 "--ignore-environment",
                 "--null",
                 "--debug",
+                "--default-signal",
+                "--ignore-signal",
+                "--block-signal",
+                "--list-signal-handling",
             ],
             &["-u", "-C", "-a", "--unset", "--chdir", "--argv0"],
             true,
@@ -42,6 +47,7 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
                 "-E",
                 "-H",
                 "-i",
+                "-K",
                 "-k",
                 "-N",
                 "-n",
@@ -51,11 +57,17 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
                 "-v",
                 "-l",
                 "-V",
+                "--askpass",
+                "--background",
                 "--preserve-env",
+                "--preserve-groups",
                 "--non-interactive",
                 "--login",
+                "--remove-timestamp",
+                "--reset-timestamp",
                 "--shell",
                 "--set-home",
+                "--stdin",
             ],
             &[
                 "-C",
@@ -83,6 +95,7 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
             ],
             true,
         ),
+        "bash-time" => (&["-p"], &[], false),
         "time" => (
             &[
                 "-p",

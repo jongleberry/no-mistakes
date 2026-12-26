@@ -1,5 +1,5 @@
 #[test]
-fn finite_set_call_literals_match_standalone_and_parse_only_the_call_source_once() {
+fn finite_set_call_literals_match_standalone_and_parse_each_configured_source_once() {
     let source = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/rules/finite-set-consistency/call-literals/napi-parity"),
@@ -32,7 +32,8 @@ fn finite_set_call_literals_match_standalone_and_parse_only_the_call_source_once
             && finding["target"] == "reconcileRuntimeGenerations"
     }));
     assert_eq!(counts.get(&root.join("schedules.mts")), Some(&1));
-    assert_eq!(counts.len(), 1, "{counts:#?}");
+    assert_eq!(counts.get(&root.join("registry.mts")), Some(&1));
+    assert_eq!(counts.len(), 2, "{counts:#?}");
 }
 
 #[test]

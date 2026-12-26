@@ -1,15 +1,15 @@
 use super::{CheckFactPlan, CheckFileFacts, FactRequest};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
-use crate::codebase::ts_resolver::{
-    ScopedImportResolver, TsConfigCatalog, WorkspaceFallbackResolver,
-};
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use std::path::{Path, PathBuf};
 
+mod config_imports;
 mod exports;
+mod project_lists;
 mod projection;
+mod resolver;
 use exports::ExportLookup;
 
 pub(super) fn project(
@@ -19,13 +19,12 @@ pub(super) fn project(
     plan: &CheckFactPlan,
     facts: &mut FileIdMap<CheckFileFacts>,
 ) {
-    if !plan.playwright_fixture_support {
-        return;
-    }
+    let configs = config_imports::importers(plan, facts);
     let spec_files = || {
-        plan.test_reliability_paths
-            .iter()
-            .filter_map(|(path, demand)| demand.includes_playwright_tests().then_some(path))
+        let paths = plan.test_reliability_paths.iter();
+        paths.filter_map(|(path, demand)| {
+            (plan.playwright_fixture_support && demand.includes_playwright_tests()).then_some(path)
+        })
     };
     let pending = spec_files()
         .filter_map(|path| Some((path, facts.get(path)?)))
@@ -50,90 +49,93 @@ pub(super) fn project(
             })
         })
         .collect::<FxHashSet<_>>();
-    if pending.is_empty() {
+    if configs.is_empty() && pending.is_empty() {
         return;
     }
-    let visible = sources
-        .inventory()
-        .paths()
-        .iter()
-        .cloned()
-        .collect::<PathSet>();
-    let workspace = super::workspace_setup::workspace_for(session.session, root, sources);
-    let fallback;
-    let catalog = match plan.query_annotation_catalog.as_deref() {
-        Some(catalog) => catalog,
-        None => {
-            fallback = TsConfigCatalog::from_visible_and_sources_with_workspace(
+    resolver::with(session, root, sources, plan, |resolver, visible| {
+        config_imports::resolve(resolver, &configs, facts);
+        let mut support = FxHashMap::default();
+        project_lists::resolve(
+            project_lists::Context {
+                session,
                 root,
-                &[root.to_path_buf()],
-                &sources.inventory().paths(),
                 sources,
-                &workspace,
-            );
-            &fallback
+                plan,
+                resolver,
+                visible,
+            },
+            &configs,
+            facts,
+            &mut support,
+        );
+        if pending.is_empty() {
+            if plan.needs_sql_importers() {
+                for (path, helper) in support {
+                    facts.insert(path, helper);
+                }
+            }
+            return;
         }
-    };
-    let scoped = ScopedImportResolver::new_in_session(catalog, &visible, session.session);
-    let resolver = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible);
-    let support_plan = CheckFactPlan {
-        playwright_fixture_support: true,
-        postgres_importer_evidence: plan.needs_sql_importers(),
-        ..CheckFactPlan::default()
-    };
-    let mut lookup = ExportLookup::new(&resolver, &visible);
-    let mut wave = Vec::new();
-    for (path, import, wrappers) in &pending {
-        if !import.is_playwright_test() {
-            if let Some(key) = lookup.local(path, import) {
-                wave.push(key);
+        let support_plan = CheckFactPlan {
+            playwright_fixture_support: true,
+            test_reliability_project_lists: plan.test_reliability_project_lists,
+            postgres_importer_evidence: plan.needs_sql_importers(),
+            ..CheckFactPlan::default()
+        };
+        let mut lookup = ExportLookup::new(resolver, visible);
+        let mut wave = Vec::new();
+        for (path, import, wrappers) in &pending {
+            if !import.is_playwright_test() {
+                if let Some(key) = lookup.local(path, import) {
+                    wave.push(key);
+                }
+            }
+            for wrapper in wrappers {
+                if let Some(key) = lookup.local(path, &wrapper.callee) {
+                    wave.push(key);
+                }
             }
         }
-        for wrapper in wrappers {
-            if let Some(key) = lookup.local(path, &wrapper.callee) {
-                wave.push(key);
+        let mut attempted = PathSet::default();
+        while !wave.is_empty() && crate::invocation::check_timeout().is_ok() {
+            wave.sort();
+            wave.dedup();
+            let mut missing = wave
+                .iter()
+                .filter(|key| {
+                    !support.contains_key(&key.file)
+                        && facts
+                            .get(&key.file)
+                            .is_none_or(|file| !file.parsed && file.parse_error.is_none())
+                        && attempted.insert(key.file.clone())
+                })
+                .map(|key| key.file.clone())
+                .collect::<Vec<_>>();
+            missing.sort();
+            support.extend(super::collect_helpers::collect_fact_entries_with_sources(
+                session,
+                root,
+                &missing,
+                &support_plan,
+                None,
+                sources,
+            ));
+            let mut next = Vec::new();
+            for key in wave {
+                if lookup.contains(&key) {
+                    continue;
+                }
+                let file = support.get(&key.file).or_else(|| facts.get(&key.file));
+                lookup.add(&mut next, key, file);
+            }
+            wave = next;
+        }
+        let relationships = lookup.finalize();
+        if plan.needs_sql_importers() {
+            for (path, helper) in support {
+                facts.insert(path, helper);
             }
         }
-    }
-    let mut support = FxHashMap::default();
-    let mut attempted = PathSet::default();
-    while !wave.is_empty() && crate::invocation::check_timeout().is_ok() {
-        wave.sort();
-        wave.dedup();
-        let mut missing = wave
-            .iter()
-            .filter(|key| {
-                facts
-                    .get(&key.file)
-                    .is_none_or(|file| !file.parsed && file.parse_error.is_none())
-                    && attempted.insert(key.file.clone())
-            })
-            .map(|key| key.file.clone())
-            .collect::<Vec<_>>();
-        missing.sort();
-        support.extend(super::collect_helpers::collect_fact_entries_with_sources(
-            session,
-            root,
-            &missing,
-            &support_plan,
-            None,
-            sources,
-        ));
-        let mut next = Vec::new();
-        for key in wave {
-            if lookup.contains(&key) {
-                continue;
-            }
-            let file = support.get(&key.file).or_else(|| facts.get(&key.file));
-            lookup.add(&mut next, key, file);
-        }
-        wave = next;
-    }
-    let relationships = lookup.finalize();
-    if plan.needs_sql_importers() {
-        for (path, helper) in support {
-            facts.insert(path, helper);
-        }
-    }
-    projection::apply(root, facts, spec_files(), pending, &lookup, &relationships);
+        projection::apply(root, facts, spec_files(), pending, &lookup, &relationships);
+    });
 }

@@ -48,7 +48,7 @@ fn ignore_cannot_hide_consumer_document_or_reference_failures() {
 }
 
 #[test]
-fn max_keeps_its_original_producer_schema_error_precedence() {
+fn max_reports_a_broken_consumer_before_an_unsupported_producer() {
     let files = [root().join("schemas.json"), root().join("malformed.json")];
     let sources = super::super::super::source_store_for_files(&files);
     let pair = || {
@@ -67,9 +67,7 @@ fn max_keeps_its_original_producer_schema_error_precedence() {
         let output =
             diagnostics_with_files_and_sources(&root(), &config, &files, &sources, true).unwrap();
         assert_eq!(output.findings.len(), 1);
-        assert!(output.findings[0]
-            .message
-            .contains("unproven producer: $: unsupported keyword `format`"));
+        assert!(output.findings[0].message.contains("unproven consumer"));
         assert_eq!(
             output.findings,
             check_with_files_and_sources(&root(), &config, &files, &sources).unwrap()

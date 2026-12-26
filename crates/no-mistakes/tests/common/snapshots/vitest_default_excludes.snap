@@ -47,7 +47,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "custom.ts",
           "line": 5,
-          "message": "Keep the generated tests excluded.",
+          "message": "Keep the generated tests excluded. Add **/dist/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
           "rule": "vitest-default-excludes",
           "sourceLine": "exclude: ['**/node_modules/**', '**/.git/**'],"
         }

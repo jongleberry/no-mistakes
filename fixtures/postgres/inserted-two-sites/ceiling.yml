@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      executorNames: [query]
+      executorFactoryNames: [beginTransaction]
+      helpers: [lock_key]
+      maxUnmarked: 0

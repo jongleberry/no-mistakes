@@ -33,6 +33,7 @@ mod ignored_runners;
 mod inputs;
 mod native_filters;
 mod plan_inputs_guard;
+mod queue_glob_warnings;
 mod request;
 mod scope;
 mod scope_frameworks;
@@ -166,6 +167,14 @@ pub(crate) fn javascript_dependency_framework(framework: Option<TestFramework>) 
             | Some(TestFramework::Playwright)
             | Some(TestFramework::Jest | TestFramework::Bun | TestFramework::Node)
     )
+}
+
+impl PreparedTestPlanRequest {
+    pub(crate) fn prepared_graph_config(
+        &self,
+    ) -> &no_mistakes::codebase::dependencies::graph::PreparedGraphConfig {
+        &self.prepared_graph_config
+    }
 }
 
 #[path = "prepared_plan_discovery.rs"]

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.rs",
           "line": 2,
-          "message": "src/dynamic.rs:2: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "message": "src/dynamic.rs:2: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-lock-ordering",
           "sourceLine": "::sqlx::query(&format!(\"SELECT id FROM {table} WHERE id = ANY($1) FOR UPDATE\"))",
           "target": "row-lock-order"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.rs",
           "line": 1,
-          "message": "src/invalid.rs:1: postgres-lock-ordering application #0 has unresolved SQL for rust-source: rust-source-not-analyzed",
+          "message": "src/invalid.rs:1: this selected Rust SQLx file could not be analyzed because its SQL facts were not prepared or its source did not parse; fix the syntax error or check the SQLx configuration",
           "rule": "postgres-lock-ordering",
           "sourceLine": "async fn reserve(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Error> {",
           "target": "rust-source"

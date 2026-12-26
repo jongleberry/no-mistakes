@@ -142,7 +142,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 3,
-        "message": "tests/assigned.test.ts:3: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "run = pool.query.bind(pool);"
@@ -150,7 +150,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 4,
-        "message": "tests/assigned.test.ts:4: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:4: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "run('DROP TABLE assigned_bound');"
@@ -158,7 +158,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 6,
-        "message": "tests/assigned.test.ts:6: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:6: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "initialized = pool.query.bind(pool);"
@@ -166,7 +166,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 7,
-        "message": "tests/assigned.test.ts:7: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:7: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "initialized('DROP TABLE rebound_initializer');"
@@ -174,7 +174,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 10,
-        "message": "tests/assigned.test.ts:10: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "copied('DROP TABLE assigned_copy');"
@@ -182,7 +182,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 14,
-        "message": "tests/assigned.test.ts:14: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:14: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "last('DROP TABLE assigned_alias');"
@@ -190,7 +190,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 16,
-        "message": "tests/assigned.test.ts:16: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:16: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "callback = pool.query.bind(pool);"
@@ -198,7 +198,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 17,
-        "message": "tests/assigned.test.ts:17: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:17: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "callback('SELECT 1');"
@@ -206,7 +206,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 20,
-        "message": "tests/assigned.test.ts:20: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:20: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "changing('SELECT 1');"
@@ -214,7 +214,7 @@
       {
         "file": "tests/assigned.test.ts",
         "line": 22,
-        "message": "tests/assigned.test.ts:22: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/assigned.test.ts:22: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "run('DROP TABLE after_unrelated_reassignment');"
@@ -222,7 +222,7 @@
       {
         "file": "tests/direct-member.test.ts",
         "line": 2,
-        "message": "tests/direct-member.test.ts:2: postgres-no-test-state-mutation application #0 has unresolved SQL for undeclared-executor-type: receiver `pool` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+        "message": "tests/direct-member.test.ts:2: receiver `pool` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
         "rule": "postgres-no-test-state-mutation",
         "target": "undeclared-executor-type",
         "sourceLine": "pool.query('DROP TABLE direct_member_control');"
@@ -230,7 +230,7 @@
       {
         "file": "tests/direct-member.test.ts",
         "line": 4,
-        "message": "tests/direct-member.test.ts:4: postgres-no-test-state-mutation application #0 has unresolved SQL for undeclared-executor-type: receiver `receiver` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+        "message": "tests/direct-member.test.ts:4: receiver `receiver` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
         "rule": "postgres-no-test-state-mutation",
         "target": "undeclared-executor-type",
         "sourceLine": "receiver.query('DROP TABLE receiver_member_control');"
@@ -238,7 +238,7 @@
       {
         "file": "tests/escape-only.test.ts",
         "line": 6,
-        "message": "tests/escape-only.test.ts:6: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/escape-only.test.ts:6: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "const invalidEscaped = ns.query.bind(otherReceiver);"
@@ -246,7 +246,7 @@
       {
         "file": "tests/escaped.test.ts",
         "line": 5,
-        "message": "tests/escaped.test.ts:5: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/escaped.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "alias('DROP TABLE escaped_executor');"
@@ -254,7 +254,7 @@
       {
         "file": "tests/exact.test.ts",
         "line": 9,
-        "message": "tests/exact.test.ts:9: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/exact.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "const bound = pool.query.bind(pool);"
@@ -262,7 +262,7 @@
       {
         "file": "tests/exact.test.ts",
         "line": 18,
-        "message": "tests/exact.test.ts:18: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/exact.test.ts:18: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "const rebound = method.bind(pool);"
@@ -270,7 +270,7 @@
       {
         "file": "tests/legacy-escape.test.ts",
         "line": 4,
-        "message": "tests/legacy-escape.test.ts:4: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/legacy-escape.test.ts:4: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "const bad = pool.query.bind(direct);"
@@ -278,7 +278,7 @@
       {
         "file": "tests/legacy-escape.test.ts",
         "line": 5,
-        "message": "tests/legacy-escape.test.ts:5: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/legacy-escape.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "const namespaceBad = ns.query.bind(otherReceiver);"
@@ -286,7 +286,7 @@
       {
         "file": "tests/local-bodies.test.ts",
         "line": 10,
-        "message": "tests/local-bodies.test.ts:10: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/local-bodies.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "query = pool.query.bind(pool);"
@@ -294,7 +294,7 @@
       {
         "file": "tests/local-bodies.test.ts",
         "line": 11,
-        "message": "tests/local-bodies.test.ts:11: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/local-bodies.test.ts:11: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "query('DROP TABLE local_uncertain_body');"
@@ -302,7 +302,7 @@
       {
         "file": "tests/mixed-roles.test.ts",
         "line": 3,
-        "message": "tests/mixed-roles.test.ts:3: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/mixed-roles.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "run = pool.query.bind(pool);"
@@ -310,7 +310,7 @@
       {
         "file": "tests/mixed-roles.test.ts",
         "line": 5,
-        "message": "tests/mixed-roles.test.ts:5: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/mixed-roles.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "run.query('DROP TABLE mixed_receiver');"
@@ -318,7 +318,7 @@
       {
         "file": "tests/mixed-roles.test.ts",
         "line": 6,
-        "message": "tests/mixed-roles.test.ts:6: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/mixed-roles.test.ts:6: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "run('DROP TABLE mixed_callable');"
@@ -326,7 +326,7 @@
       {
         "file": "tests/mixed-roles.test.ts",
         "line": 8,
-        "message": "tests/mixed-roles.test.ts:8: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/mixed-roles.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "reverse = pool.query.bind(pool);"
@@ -334,7 +334,7 @@
       {
         "file": "tests/mixed-roles.test.ts",
         "line": 9,
-        "message": "tests/mixed-roles.test.ts:9: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/mixed-roles.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "reverse('DROP TABLE reverse_callable');"
@@ -342,7 +342,7 @@
       {
         "file": "tests/mixed-roles.test.ts",
         "line": 10,
-        "message": "tests/mixed-roles.test.ts:10: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/mixed-roles.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "reverse.query('DROP TABLE reverse_receiver');"
@@ -350,7 +350,7 @@
       {
         "file": "tests/mutable.test.ts",
         "line": 2,
-        "message": "tests/mutable.test.ts:2: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/mutable.test.ts:2: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "let mutable = pool.query.bind(pool);"
@@ -358,7 +358,7 @@
       {
         "file": "tests/mutable.test.ts",
         "line": 6,
-        "message": "tests/mutable.test.ts:6: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/mutable.test.ts:6: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "second('DROP TABLE mutable_executor');"
@@ -366,7 +366,7 @@
       {
         "file": "tests/prebound.test.ts",
         "line": 3,
-        "message": "tests/prebound.test.ts:3: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/prebound.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "const prebound = pool.query.bind(pool, 'DROP TABLE prebound_ddl');"
@@ -374,7 +374,7 @@
       {
         "file": "tests/prebound.test.ts",
         "line": 5,
-        "message": "tests/prebound.test.ts:5: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/prebound.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "alias('SELECT 1');"
@@ -382,7 +382,7 @@
       {
         "file": "tests/receiver-escaped.test.ts",
         "line": 6,
-        "message": "tests/receiver-escaped.test.ts:6: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/receiver-escaped.test.ts:6: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "alias('DROP TABLE escaped_receiver');"
@@ -390,7 +390,7 @@
       {
         "file": "tests/receiver-history.test.ts",
         "line": 8,
-        "message": "tests/receiver-history.test.ts:8: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/receiver-history.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "query('DROP TABLE escaped_receiver_history');"
@@ -398,7 +398,7 @@
       {
         "file": "tests/receiver-origins.test.ts",
         "line": 8,
-        "message": "tests/receiver-origins.test.ts:8: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/receiver-origins.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "first('DROP TABLE first_receiver_history');"
@@ -406,7 +406,7 @@
       {
         "file": "tests/receiver-origins.test.ts",
         "line": 10,
-        "message": "tests/receiver-origins.test.ts:10: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/receiver-origins.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "second('DROP TABLE second_receiver_history');"
@@ -414,7 +414,7 @@
       {
         "file": "tests/shape-forms.test.ts",
         "line": 9,
-        "message": "tests/shape-forms.test.ts:9: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/shape-forms.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "const bound = receiver[`query`][`bind`](pool);"
@@ -422,7 +422,7 @@
       {
         "file": "tests/uncertain-shapes.test.ts",
         "line": 4,
-        "message": "tests/uncertain-shapes.test.ts:4: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/uncertain-shapes.test.ts:4: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "fallback('SELECT 1');"
@@ -430,7 +430,7 @@
       {
         "file": "tests/uncertain-shapes.test.ts",
         "line": 6,
-        "message": "tests/uncertain-shapes.test.ts:6: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/uncertain-shapes.test.ts:6: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "uncertain('SELECT 1');"
@@ -438,7 +438,7 @@
       {
         "file": "tests/uncertain.test.ts",
         "line": 7,
-        "message": "tests/uncertain.test.ts:7: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/uncertain.test.ts:7: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "changedAlias('DROP TABLE replaced_receiver');"
@@ -446,7 +446,7 @@
       {
         "file": "tests/wrong-this.test.ts",
         "line": 2,
-        "message": "tests/wrong-this.test.ts:2: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/wrong-this.test.ts:2: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "const wrongThis = pool.query.bind(otherReceiver);"
@@ -454,7 +454,7 @@
       {
         "file": "tests/wrong-this.test.ts",
         "line": 3,
-        "message": "tests/wrong-this.test.ts:3: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+        "message": "tests/wrong-this.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
         "rule": "postgres-no-test-state-mutation",
         "target": "test-state-mutation",
         "sourceLine": "wrongThis('DROP TABLE uncertain_receiver');"

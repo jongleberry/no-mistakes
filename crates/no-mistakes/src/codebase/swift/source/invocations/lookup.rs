@@ -9,10 +9,7 @@ impl FileResolveCtx<'_> {
     pub(super) fn property(&self, name: &str) -> Option<Option<&str>> {
         let owner = self.inv.owner_type.as_deref()?;
         let id = self.index.type_owner(self.visible_targets, owner)?;
-        let values = self
-            .index
-            .properties
-            .get(&(id, format!("{owner}.{name}")))?;
+        let values = self.index.properties.get(&id)?.get(owner)?.get(name)?;
         Some(match values.as_slice() {
             [ty] => *ty,
             _ => None,
@@ -63,7 +60,7 @@ impl FileResolveCtx<'_> {
             .iter()
             .filter(|id| scope.contains('.') && !ids.contains(id));
         for &id in ids.iter().chain(extensions) {
-            let Some(candidates) = self.index.decls.get(&(id, scope.to_owned())) else {
+            let Some(candidates) = self.index.decls.get(&id).and_then(|d| d.get(scope)) else {
                 continue;
             };
             declared = true;
@@ -81,7 +78,7 @@ impl FileResolveCtx<'_> {
                     else {
                         continue;
                     };
-                    let types = &self.index.types[&(owner, ty.clone())];
+                    let types = &self.index.types[&owner][ty.as_str()];
                     if types.len() != 1 || (types[0].1 && !decl.fixed) {
                         return SwiftLookup::Ambiguous;
                     }
@@ -117,7 +114,8 @@ impl FileResolveCtx<'_> {
         let mut matches = ids.iter().flat_map(|&id| {
             self.index
                 .types
-                .get(&(id, ty.to_owned()))
+                .get(&id)
+                .and_then(|types| types.get(ty))
                 .into_iter()
                 .flatten()
                 .map(move |(path, _)| (id, path))

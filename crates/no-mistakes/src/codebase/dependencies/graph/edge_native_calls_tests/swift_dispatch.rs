@@ -49,6 +49,11 @@ fn swift_dispatch() {
             "Sources/Post/Mailer.swift#Mailer.init(id:)",
             "Sources/Post/Mailer.swift#Mailer.send(to:)",
             "Sources/Post/Mailer.swift#Mailer.ready",
+            "Sources/Inbox/Send.swift#emit",
+            "Sources/Inbox/Send.swift#emit",
+            "Sources/Inbox/Send.swift#finish",
+            "Sources/Inbox/Send.swift#Factory.make",
+            "Unknown",
         ]
     );
     assert_eq!(

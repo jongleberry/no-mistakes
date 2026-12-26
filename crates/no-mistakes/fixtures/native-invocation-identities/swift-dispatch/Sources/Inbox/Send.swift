@@ -13,6 +13,11 @@ func run(mailer: Mailer, queue: Queue) {
     let local = Mailer(id: 2)
     local.send(to: "b")
     Mailer.ready()
+    emit()
+    emit(1, 2)
+    finish {}
+    Factory.make()
+    Parent.make()
 }
 
 protocol Sending { func send(to address: String) }
@@ -48,3 +53,8 @@ func overloads() {
     outgoing.deliver(id: 7)
     Audit.record(4)
 }
+
+func emit(_ values: Int...) {}
+func finish(done: (() -> Void)? = nil) {}
+final class Factory { class func make() {} }
+class Parent { class func make() {} }

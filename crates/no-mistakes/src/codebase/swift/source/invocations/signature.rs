@@ -6,6 +6,7 @@ pub(super) struct Parameter {
     label: String,
     defaulted: bool,
     closure: bool,
+    variadic: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,11 +28,26 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
         .map(|p| Parameter {
             label: label(p, source),
             defaulted: p.next_sibling().is_some_and(|s| s.kind() == "="),
-            closure: p
-                .child_by_field_name("type")
-                .is_some_and(|t| t.kind() == "function_type"),
+            closure: p.child_by_field_name("type").is_some_and(accepts_closure),
+            variadic: p
+                .child(p.child_count().saturating_sub(1))
+                .is_some_and(|n| n.kind() == "..."),
         })
         .collect()
+}
+
+fn accepts_closure(mut ty: Node<'_>) -> bool {
+    while matches!(
+        ty.kind(),
+        "optional_type" | "tuple_type" | "tuple_type_item"
+    ) && ty.named_child_count() == 1
+    {
+        let Some(inner) = ty.named_child(0) else {
+            break;
+        };
+        ty = inner;
+    }
+    ty.kind() == "function_type"
 }
 
 pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {
@@ -52,7 +68,7 @@ pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {
         for child in suffix.named_children(&mut children) {
             match child.kind() {
                 "simple_identifier" => {
-                    trailing_label = Some(clean_ident(&source[child.byte_range()]))
+                    trailing_label = Some(clean_ident(&source[child.byte_range()]));
                 }
                 "lambda_literal" | "annotated_lambda" => args.push(Argument {
                     label: trailing_label.take(),
@@ -68,14 +84,17 @@ pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {
 pub(super) fn matches(params: &[Parameter], args: &[Argument]) -> bool {
     let mut supplied = args.iter().peekable();
     for p in params {
-        if supplied
-            .next_if(|a| {
-                (!a.trailing || p.closure) && a.label.as_ref().is_none_or(|name| name == &p.label)
-            })
-            .is_none()
-            && !p.defaulted
-        {
+        let first = supplied.next_if(|a| {
+            (!a.trailing || p.closure) && a.label.as_ref().is_none_or(|name| name == &p.label)
+        });
+        if first.is_none() && !p.defaulted && !p.variadic {
             return false;
+        }
+        if p.variadic && first.is_some() {
+            while supplied
+                .next_if(|a| a.label.as_deref() == Some("_"))
+                .is_some()
+            {}
         }
     }
     supplied.next().is_none()

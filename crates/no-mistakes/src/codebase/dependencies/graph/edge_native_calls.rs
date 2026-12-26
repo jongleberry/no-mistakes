@@ -107,7 +107,7 @@ fn collect_native_call_edges(
             for root in &facts.missing_package_roots {
                 outputs
                     .parse_errors
-                    .entry(root.join("Package.swift"))
+                    .entry(no_mistakes_invocation::RepoPath::resolve_os_path(root, "Package.swift"))
                     .or_insert_with(|| {
                         "configured Swift package has no usable Package.swift".to_string()
                     });

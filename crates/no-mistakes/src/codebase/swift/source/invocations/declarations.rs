@@ -112,7 +112,9 @@ impl WalkCtx<'_> {
             base,
             params,
             fixed: is_init || is_static || modifier(node, self.source, "final"),
-            is_static,
+            is_static: is_static
+                || modifier(node, self.source, "class")
+                || node.child(0).is_some_and(|n| n.kind() == "class"),
             canonical_scope: scope.clone(),
         });
         let (prev_caller, prev_block) = (self.caller_scope.replace(scope), self.push_block());

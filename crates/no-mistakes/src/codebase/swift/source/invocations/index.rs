@@ -4,14 +4,16 @@ use crate::codebase::swift::{SwiftFactMap, SwiftFileFacts};
 use crate::fx::{fx_map, FxHashMap};
 use std::path::Path;
 
-type Key = (usize, String);
+type Table<'a, T> = FxHashMap<usize, FxHashMap<&'a str, Vec<T>>>;
+type Properties<'a> =
+    FxHashMap<usize, FxHashMap<&'a str, FxHashMap<&'a str, Vec<Option<&'a str>>>>>;
 type Decl<'a> = (&'a Path, &'a SwiftCallableDecl, Option<usize>);
 
 pub(super) struct Index<'a> {
     pub modules: Modules<'a>,
-    pub(super) decls: FxHashMap<Key, Vec<Decl<'a>>>,
-    pub(super) types: FxHashMap<Key, Vec<(&'a Path, bool)>>,
-    pub(super) properties: FxHashMap<Key, Vec<Option<&'a str>>>,
+    pub(super) decls: Table<'a, Decl<'a>>,
+    pub(super) types: Table<'a, (&'a Path, bool)>,
+    pub(super) properties: Properties<'a>,
 }
 
 impl<'a> Index<'a> {
@@ -30,7 +32,9 @@ impl<'a> Index<'a> {
             for (ty, dynamic) in &file.invocations.type_decls {
                 index
                     .types
-                    .entry((id, ty.clone()))
+                    .entry(id)
+                    .or_default()
+                    .entry(ty)
                     .or_default()
                     .push((&file.path, *dynamic));
             }
@@ -41,7 +45,11 @@ impl<'a> Index<'a> {
                 ) {
                     index
                         .properties
-                        .entry((id, format!("{ty}.{}", local.name)))
+                        .entry(id)
+                        .or_default()
+                        .entry(ty)
+                        .or_default()
+                        .entry(&local.name)
                         .or_default()
                         .push(type_name.as_deref());
                 }
@@ -64,17 +72,20 @@ impl<'a> Index<'a> {
                 .as_deref()
                 .and_then(|ty| self.type_owner(&visible, ty));
             self.decls
-                .entry((id, decl.base.clone()))
+                .entry(id)
+                .or_default()
+                .entry(&decl.base)
                 .or_default()
                 .push((&file.path, decl, owner));
         }
     }
 
     pub(super) fn type_owner(&self, visible: &[usize], ty: &str) -> Option<usize> {
-        let mut ids = visible
-            .iter()
-            .copied()
-            .filter(|&id| self.types.contains_key(&(id, ty.to_owned())));
+        let mut ids = visible.iter().copied().filter(|&id| {
+            self.types
+                .get(&id)
+                .is_some_and(|types| types.contains_key(ty))
+        });
         let first = ids.next()?;
         (first == visible[0] || ids.next().is_none()).then_some(first)
     }

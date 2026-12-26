@@ -1,4 +1,4 @@
-use super::only_reads;
+use super::only_reads_symbol;
 use oxc_ast::ast::{ImportDeclarationSpecifier, Statement};
 use oxc_semantic::SemanticBuilder;
 use std::path::Path;
@@ -26,7 +26,9 @@ fn is_only_read(source: &str, name: &str, strings: bool) -> bool {
                     _ => None,
                 })
         });
-        binding.is_some_and(|binding| only_reads(&semantic, binding, strings))
+        binding
+            .and_then(|binding| binding.symbol_id.get())
+            .is_some_and(|id| only_reads_symbol(&semantic, id, strings, false))
     })
     .unwrap()
 }

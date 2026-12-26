@@ -11,3 +11,8 @@ export function describe(position: number) {
   const fields = columns[table]
   display(fields, table)
 }
+
+export function summarize() {
+  for (const name of names) display(name)
+  return names.length && names.includes('cats')
+}

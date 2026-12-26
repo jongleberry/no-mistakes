@@ -44,7 +44,8 @@ pub(super) fn safe_filtered_binding(semantic: &Semantic<'_>, member: NodeId) -> 
     let (call, AstKind::CallExpression(_)) = parent(semantic, member) else {
         return false;
     };
-    row_symbol(semantic, call).is_some_and(|symbol| only_reads_symbol(semantic, symbol, false))
+    row_symbol(semantic, call)
+        .is_some_and(|symbol| only_reads_symbol(semantic, symbol, false, false))
 }
 
 /// Whether the value at `node` is bound to a local `const` whose uses only
@@ -91,8 +92,15 @@ fn uses_value(semantic: &Semantic<'_>, node: NodeId) -> bool {
     }
 }
 
-pub(super) fn safe_string_binding(semantic: &Semantic<'_>, node: NodeId) -> bool {
+pub(super) fn safe_string_binding(
+    semantic: &Semantic<'_>,
+    node: NodeId,
+    require_numeric: bool,
+) -> bool {
     let numeric = number_parameter(semantic, node);
+    if require_numeric && !numeric {
+        return false;
+    }
     row_symbol(semantic, node).is_some_and(|symbol| {
         references(semantic, symbol).all(|ref_node| {
             is_tested(semantic, ref_node)
@@ -176,21 +184,16 @@ fn safe_destructure(
     })
 }
 
-// The general mutation scan follows aliases from arguments back to the
-// collection. For a string tuple, require every value reference to end in
-// a numeric read into a checked local constant before discounting that hit.
-pub(in super::super) fn only_string_elements(
-    semantic: &Semantic<'_>,
-    binding: &oxc_ast::ast::BindingIdentifier<'_>,
-) -> bool {
-    let Some(symbol) = binding.symbol_id.get() else {
-        return false;
-    };
-    references(semantic, symbol).all(|node| {
-        let (id, kind) = parent(semantic, node);
-        matches!(kind, AstKind::ComputedMemberExpression(member)
-            if member.object.span() == semantic.nodes().kind(node).span()
-                && number_parameter(semantic, id)
-                && safe_string_binding(semantic, id))
-    })
+pub(super) fn numeric_index(mut expr: &Expression<'_>) -> bool {
+    while let Expression::ParenthesizedExpression(inner) = expr {
+        expr = &inner.expression;
+    }
+    matches!(
+        expr,
+        Expression::NumericLiteral(lit)
+            if lit.value.is_finite()
+                && lit.value >= 0.0
+                && lit.value.fract() == 0.0
+                && lit.value < f64::from(u32::MAX)
+    )
 }

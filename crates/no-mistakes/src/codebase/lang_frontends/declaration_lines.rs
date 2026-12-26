@@ -15,19 +15,21 @@ pub(crate) struct ReExportAlias {
 
 /// Match the logical name in a use tree to the physical file selected by `#[path]`.
 pub(super) fn bind_path_modules(
-    exports: &mut [ReExportAlias],
-    module: Option<&str>,
-    overrides: Vec<(String, std::path::PathBuf)>,
+    file: &mut super::LangFileFacts,
+    paths: &BTreeMap<String, std::collections::BTreeSet<std::path::PathBuf>>,
 ) {
-    for (name, path) in overrides {
-        let name = match module {
-            Some(parent) => format!("{parent}.{name}"),
-            None => name,
-        };
-        for export in exports.iter_mut() {
-            if export.source_module.as_deref() == Some(&name) {
-                export.source_paths.push(path.clone());
-            }
+    let prefix = file
+        .module
+        .as_ref()
+        .map(|name| format!("{name}."))
+        .unwrap_or_default();
+    for export in &mut file.re_exports {
+        let local = export
+            .source_module
+            .as_deref()
+            .and_then(|name| name.strip_prefix(&prefix));
+        if let Some(files) = local.and_then(|name| paths.get(name)) {
+            export.source_paths.extend(files.iter().cloned());
         }
     }
 }

@@ -175,5 +175,5 @@ impl<'a> Modules<'a> {
     }
 }
 
-pub(super) use files::{declared_file, declared_files, explicit_mod_path, module_directory};
+pub(super) use files::{declared_file, declared_files, explicit_mod_path};
 include!("test_roots.rs");

@@ -1,4 +1,3 @@
-use super::modules::{explicit_mod_path, module_directory};
 use super::syntax;
 use crate::codebase::ts_resolver::normalize_path;
 use std::collections::BTreeSet;
@@ -7,7 +6,6 @@ use std::path::Path;
 pub(crate) struct RustProjection(pub(super) syntax::Parsed);
 
 pub(crate) struct OrdinaryRustLinks {
-    pub(crate) overrides: Vec<(String, std::path::PathBuf)>,
     pub(crate) imports: Vec<String>,
     pub(crate) mods: Vec<String>,
     pub(crate) external_paths: ExternalPaths,
@@ -74,19 +72,13 @@ pub(crate) fn ordinary_links(
     }
     let parent = source.parent().unwrap_or(source);
     let mut mods = BTreeSet::new();
-    let mut overrides = Vec::new();
     for child in &parsed.modules {
-        let mut parts = child.scope.clone();
-        parts.push(child.name.clone());
         if let Some(path) = &child.path {
-            let base = module_directory(source, child, module.is_none());
-            let inline = !child.scope.is_empty();
-            if let Some(target) = base.and_then(|dir| explicit_mod_path(source, inline, &dir, path))
-            {
-                mods.extend(module_name(&target));
-                overrides.push((parts.join("."), target));
-            }
+            let target = normalize_path(&parent.join(&child.directory).join(path));
+            mods.extend(module_name(&target));
         } else {
+            let mut parts = child.scope.clone();
+            parts.push(child.name.clone());
             mods.insert(parts.join("."));
         }
     }
@@ -106,7 +98,6 @@ pub(crate) fn ordinary_links(
         }
     }
     OrdinaryRustLinks {
-        overrides,
         imports: imports.into_iter().collect(),
         mods: mods.into_iter().collect(),
         external_paths: ExternalPaths {

@@ -95,9 +95,9 @@ pub struct NamespaceFacts {
     /// Literal module loads through created require bindings, separate from dependency edges.
     #[doc(hidden)]
     pub created_require_specifiers: Vec<String>,
-    /// JSON operations retain their base until the source path is available.
+    /// JSON operations retain their base and instance-field marker until indexing.
     #[doc(hidden)]
-    pub created_json: Vec<(ExtractedImport, RequireBase)>,
+    pub created_json: Vec<(ExtractedImport, RequireBase, bool)>,
     /// Package imports retain the loader's resolution context for reverse queries.
     #[doc(hidden)]
     pub created_require_redirects: Vec<(String, RequireBase)>,

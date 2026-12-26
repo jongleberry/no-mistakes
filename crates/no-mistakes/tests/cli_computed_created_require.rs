@@ -79,6 +79,8 @@ fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
         assert!(output.status.success(), "{output:?}");
         serde_json::from_slice::<Value>(&output.stdout).unwrap()
     };
+    let field = query(&["dependencies", "field.js", "--relationship", "asset"]);
+    assert_eq!(field["files"][0]["path"], "data.json");
     let deferred = query(&["dependencies", "deferred.js"]);
     assert_eq!(deferred["files"][0]["via"], json!(["conditional-require"]));
     let other = query(&["dependencies", "url.js"]);

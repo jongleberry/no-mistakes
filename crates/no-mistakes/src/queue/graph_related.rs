@@ -88,6 +88,12 @@ pub fn related(report: &ProjectReport, roots: &[String], direction: RelatedDirec
 }
 
 impl PreparedProjectReport {
+    pub fn resolve_roots(&self, root: &Path, arguments: &[String]) -> anyhow::Result<Vec<String>> {
+        crate::cli::checked_spellings(root, arguments, crate::cli::RootKind::Queue, |name| {
+            self.relationships.has_node(name)
+        })
+    }
+
     pub fn edge_view(&self, roots: &[String], depth: Option<usize>) -> Vec<Edge> {
         crate::cli::prepared_edge_view(&self.relationships, roots, depth, queue_relationship_edge)
     }

@@ -146,6 +146,7 @@
             name_gaps: fact_diagnostics.name_gaps,
             native_unknowns,
             native_syntax_gaps,
+            supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,

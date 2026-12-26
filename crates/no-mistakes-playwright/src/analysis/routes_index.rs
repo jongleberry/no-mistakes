@@ -63,7 +63,9 @@ impl RouteIndex {
 
     /// Every route whose pattern accepts the path of `url`.
     pub fn matching(&self, url: &str) -> Vec<&RouteTarget> {
-        let url = self.mapped_url(url);
+        let Some(url) = self.mapped_url(url) else {
+            return Vec::new();
+        };
         let segments = matcher::reference_segments(url);
         self.candidates(&segments)
             .into_iter()
@@ -71,13 +73,13 @@ impl RouteIndex {
             .collect()
     }
 
-    fn mapped_url<'a>(&'a self, url: &'a str) -> &'a str {
+    fn mapped_url<'a>(&'a self, url: &'a str) -> Option<&'a str> {
         if self.mappings.is_empty() {
-            return url;
+            return Some(url);
         }
         self.mappings
             .get(matcher::reference_path(url))
-            .map_or(url, String::as_str)
+            .map_or(Some(url), Option::as_deref)
     }
 
     pub fn can_open(&self, url: &str) -> bool {
@@ -87,7 +89,10 @@ impl RouteIndex {
     /// The routes a URL with unknown parts can open but is not linked to. A more
     /// specific linked route takes every URL from a route of the same length.
     pub fn unlinked<'a>(&'a self, url: &str) -> Vec<&'a RouteTarget> {
-        let reference = matcher::reference_segments(self.mapped_url(url));
+        let Some(url) = self.mapped_url(url) else {
+            return Vec::new();
+        };
+        let reference = matcher::reference_segments(url);
         let candidates = match reference.first() {
             Some(first) if first.contains("${") => self
                 .literal_first
@@ -108,6 +113,25 @@ impl RouteIndex {
                     && route_specificity(&linked.segments) > route_specificity(&route.segments)
             })
         });
+        if url.contains("${") {
+            for source in self.mappings.keys() {
+                let segments: Vec<_> = matcher::pattern_segments(source)
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect();
+                if matcher::can_match_segments(&reference, &segments) {
+                    for route in self.matching(source) {
+                        if !linked
+                            .iter()
+                            .chain(&unlinked)
+                            .any(|r| std::ptr::eq(*r, route))
+                        {
+                            unlinked.push(route);
+                        }
+                    }
+                }
+            }
+        }
         unlinked
     }
 }

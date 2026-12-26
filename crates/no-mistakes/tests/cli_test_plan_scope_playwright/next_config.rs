@@ -52,6 +52,12 @@ fn next_config_local_paths_reach_the_destination_page() {
         "json",
     ]);
     assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 3);
+    let warning = &plan["warnings"][0];
+    assert_eq!(warning["type"], "playwright-navigation-unresolved");
+    assert!(warning["message"]
+        .as_str()
+        .unwrap()
+        .contains("possible.spec.ts"));
     let coverage = run_plan(&["playwright", "check", "--root", root, "--json"]);
     assert_eq!(coverage["summary"]["totalRoutes"], 3);
     assert_eq!(coverage["summary"]["coveredRoutes"], 3);

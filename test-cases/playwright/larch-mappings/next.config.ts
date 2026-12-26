@@ -9,6 +9,7 @@ export default {
       { source: '/notes/5', destination: '/trees/42' },
       { source: '/list', destination: '/trees/42' },
       { source: '/help', destination: '/trees/42' },
+      { source: '/archive', destination: '/notes/help' },
     ];
   },
 };

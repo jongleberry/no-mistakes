@@ -17,6 +17,19 @@ pub(crate) fn mapped_index(
     let mut index = super::routes_index::route_index(root, routes);
     if let Some((package, entries)) = app_mappings(root, settings, facts) {
         let classifier = snapshot.classifier_for(root);
+        let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+        let non_page = |url: &str| {
+            let path = url.trim_start_matches('/');
+            let exists = |file: PathBuf| {
+                classifier
+                    .classification_for(&file)
+                    .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
+            };
+            exists(package.join("public").join(path))
+                || ["ts", "js", "tsx", "jsx"]
+                    .iter()
+                    .any(|ext| exists(app.join(path).join(format!("route.{ext}"))))
+        };
         for (source, (destination, redirect)) in entries {
             // Array rewrites run after static pages but before dynamic
             // routes. Redirects run before either.
@@ -24,12 +37,13 @@ pub(crate) fn mapped_index(
                 .matching(source)
                 .iter()
                 .any(|target| target.pattern.as_str() == source);
-            let public = package.join("public").join(source.trim_start_matches('/'));
-            let asset = classifier
-                .classification_for(&public)
-                .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file);
-            if *redirect || !(exact_page || asset) {
-                index.mappings.insert(source.clone(), destination.clone());
+            if !redirect && non_page(source) {
+                index.mappings.insert(source.clone(), None);
+            } else if *redirect || !exact_page {
+                index.mappings.insert(
+                    source.clone(),
+                    (!non_page(destination)).then(|| destination.clone()),
+                );
             }
         }
     }

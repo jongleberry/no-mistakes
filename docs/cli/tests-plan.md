@@ -21,6 +21,12 @@ graph edge. For example, a spread after `name: "seed"` can change the name
 at runtime. Targeted triggers and commands keep the written runner label
 `seed`, but the label alone cannot prove a dependency.
 
+When a Playwright setup spec changes, `tests plan` without a framework and
+`tests impact` keep possible consumers at low confidence if the prerequisite
+name or dependency list cannot be read statically. The report warns with
+`playwright-project-dependency-unresolved`. Projects without dependencies
+stay out of this expansion.
+
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
 `desktop` runs `desktopTest`. A shared test needs a single identifiable JVM

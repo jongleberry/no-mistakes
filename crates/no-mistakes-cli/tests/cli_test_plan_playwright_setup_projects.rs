@@ -201,24 +201,22 @@ fn changed_playwright_setup_reaches_a_leaf_through_an_empty_project() {
 }
 
 #[test]
-fn changed_playwright_setup_with_an_unresolved_name_stays_local_to_the_plan() {
+fn changed_playwright_setup_with_an_unresolved_name_keeps_possible_consumers() {
     let root = fixture("osprey-projects");
     let input = "start/seed.spec.ts";
-    for (mut args, include) in [
-        (
-            vec!["tests", "plan", "playwright", "--changed-file", input],
-            true,
-        ),
-        (vec!["tests", "impact", input], false),
+    for mut args in [
+        vec!["tests", "plan", "playwright", "--changed-file", input],
+        vec!["tests", "impact", input],
     ] {
         args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
         let output = run(&args);
         assert!(output.status.success(), "{output:?}");
         let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
         let selected = plan["selected_tests"].as_array().unwrap();
-        let contains = |path: &str| selected.iter().any(|test| test["test_file"] == path);
-        assert_eq!(contains("coast/bay.spec.ts"), include, "{plan}");
-        assert!(!contains("shore/island.spec.ts"), "{plan}");
+        assert_eq!(selected.len(), 2, "{plan}");
+        assert_eq!(selected[0]["test_file"], "coast/bay.spec.ts");
+        assert_eq!(selected[0]["confidence"], "low");
+        assert_eq!(selected[1]["test_file"], input);
     }
 }
 
@@ -339,7 +337,7 @@ fn changed_playwright_setup_retains_uncertain_matchers_for_tests_and_helpers() {
 }
 
 #[test]
-fn changed_playwright_setup_project_impact_has_only_proven_edges() {
+fn changed_playwright_setup_project_impact_distinguishes_possible_consumers() {
     let root = fixture("tern-projects");
     for mut args in [
         vec!["tests", "impact", "beach/e2e/nest.setup.ts"],
@@ -361,9 +359,11 @@ fn changed_playwright_setup_project_impact_has_only_proven_edges() {
                 "playwright-project-dependency"
             ])
         );
-        assert!(selected
-            .iter()
-            .all(|test| !test["test_file"].as_str().unwrap().contains("ibis")));
+        assert!(selected.iter().any(|test| {
+            test["test_file"] == "beach/e2e/ibis.spec.ts"
+                && test["confidence"] == "low"
+                && test["reasons"][0]["via"] == json!(["possible-playwright-project-dependency"])
+        }));
     }
 }
 

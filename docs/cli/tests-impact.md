@@ -3,6 +3,12 @@
 The impact report connects changed files or symbols to affected tests. It helps
 explain the reach of an edit before a run.
 
+When a Playwright setup spec changes, `tests plan` without a framework and
+`tests impact` keep possible consumers at low confidence if the prerequisite
+name or dependency list cannot be read statically. The report warns with
+`playwright-project-dependency-unresolved`. Projects without dependencies
+stay out of this expansion.
+
 A JavaScript or TypeScript test can also supply helpers to other tests.
 Impact follows those imports even when the changed file itself matches a
 test pattern such as `__tests__`. Vitest coverage patterns describe the

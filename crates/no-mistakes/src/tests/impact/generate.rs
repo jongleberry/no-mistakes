@@ -58,7 +58,6 @@ pub(crate) fn generate_impact_plan_with_prepared(
                 |symbol| format!("{}#{}", relative_path(root, &normalized), symbol),
             );
 
-        // A dynamic resource call has no edge but its consumer is still relevant.
         push_resource_diagnostics(graph, root, &normalized, &mut warnings, &mut warnings_seen);
 
         // A registry hint names a file and can be unrelated to an individual
@@ -188,7 +187,8 @@ pub(crate) fn generate_impact_plan_with_prepared(
         }
     }
     let files = storage_dependents::entry_files(root, &args.entrypoints, &args.entrypoint_symbols);
-    storage_dependents::extend(root, graph, test_filter, &mut selected_map, files);
+    let output = (&mut selected_map, &mut warnings, None);
+    storage_dependents::extend(root, graph, test_filter, output, files);
     Ok(finish::finish(
         (root, config),
         &impact_graph,

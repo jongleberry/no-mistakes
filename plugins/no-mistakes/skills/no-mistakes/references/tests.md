@@ -221,6 +221,12 @@ See the [split-config migration guide](docs/migrations/split-no-mistakes-config.
 for a filter example and for replacing direct config readers with the merged
 declared view.
 
+When a Playwright setup spec changes, `tests plan` without a framework and
+`tests impact` keep possible consumers at low confidence if the prerequisite
+name or dependency list cannot be read statically. The report warns with
+`playwright-project-dependency-unresolved`. Projects without dependencies
+stay out of this expansion.
+
 For Playwright, a changed Next.js page selects specs that navigate to it — including
 specs whose navigation path interpolates an unresolvable value (e.g.
 `` `/user/${userId}` `` or `'/user/' + id`), which matches the page's dynamic

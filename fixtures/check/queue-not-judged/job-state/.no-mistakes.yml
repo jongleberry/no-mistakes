@@ -1,0 +1,13 @@
+version: 2
+projects:
+  mail:
+    root: .
+    queues:
+      enqueues: ["*.ts"]
+      workers: ["*.ts"]
+queues:
+  jobStateAsRecord:
+    allowPaths: [admin.ts]
+  factories:
+    queue:
+      - { callee: createQueue, name: 0 }

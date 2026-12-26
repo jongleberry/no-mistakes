@@ -135,6 +135,38 @@ fn cargo_deps_scope_workspace_crate_heads_to_declared_dependencies() {
     ));
     assert!(has_call_edge(
         &g,
+        &file,
+        "calls_glob_mod_named_like_external_dep",
+        &file,
+        "shadow_http_mod::wire_http::run"
+    ));
+    assert!(has_call_edge(
+        &g,
+        &file,
+        "calls_glob_mod_type_path_named_like_external_dep",
+        &file,
+        "shadow_http_mod::wire_http::sub::run_sub"
+    ));
+    assert!(!has_call_edge(
+        &g,
+        &file,
+        "calls_local_dep_beside_external_glob",
+        &ledger,
+        "record"
+    ));
+    let beside_ext = call_site(
+        &g,
+        &file,
+        "calls_local_dep_beside_external_glob",
+        "bookkeeping::record",
+    );
+    assert!(beside_ext.has_unknown_target());
+    assert_eq!(
+        candidate_functions(beside_ext),
+        vec![(ledger, "record".to_string())]
+    );
+    assert!(has_call_edge(
+        &g,
         &main_rs,
         "main",
         &consumer_lib,

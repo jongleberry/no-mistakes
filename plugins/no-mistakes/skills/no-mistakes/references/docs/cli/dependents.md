@@ -31,6 +31,9 @@ A language source that cannot be read appears in `diagnostics` as
 its encoding or permissions; see
 [source encodings](../../limits-and-fallbacks.md#source-encodings).
 
+If a configured Swift package has no usable manifest, `swift-manifest-incomplete`
+names its folder without a line number.
+
 When a scanned Swift package manifest cannot be read completely, JSON and YAML
 reports include a `swift-manifest-incomplete` diagnostic naming the manifest
 and, where known, the line of the unreadable declaration. A manifest that cannot
@@ -47,6 +50,12 @@ stderr.
 no-mistakes dependents src/utils.mts --test vitest --format paths
 no-mistakes dependents src/api.mts#handler --format json
 ```
+
+A file or export that does not exist is an error with exit code 2, except that
+a file deleted in an earlier Git commit (or a missing file in a shallow or
+unreadable Git repository) emits a `deleted-entrypoint` diagnostic and stderr
+warning while answering for the remaining files. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
 
 Use this for change impact, targeted test selection, and named-export usage.
 `FILE#SYMBOL` narrows to dependents of a named export. A namespace import

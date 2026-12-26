@@ -101,6 +101,8 @@ pub(crate) struct RustInvocation {
     pub line: u32,
     pub mod_path: Vec<String>,
     pub impl_type: Option<String>,
+    /// Resolve synthesized Self paths where the impl names its type.
+    pub impl_block: usize,
     pub impl_type_is_concrete: bool,
     pub caller_scope: Option<String>,
     pub block_id: usize,
@@ -128,8 +130,14 @@ pub(crate) struct RustFileInvocations {
     pub inline_mods: Vec<(Vec<String>, String, usize)>,
     pub uses: Vec<RustUseBinding>,
     pub block_parents: Vec<Option<usize>>,
-    pub type_parameters: crate::fx::FxHashMap<usize, Vec<String>>,
+    pub type_parameters: crate::fx::FxHashMap<usize, GenericScope>,
     pub locals: Vec<RustLocalBinding>,
     pub invocations: Vec<RustInvocation>,
     pub syntax_gaps: Vec<NativeSyntaxGap>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct GenericScope {
+    pub module: Vec<String>,
+    pub names: Vec<String>,
 }

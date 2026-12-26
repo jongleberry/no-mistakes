@@ -1,0 +1,8 @@
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    - createComputedQueue
+    - createGetterQueue
+    - createMethodQueue
+    - createSharedQueue
+    - createTwiceQueue

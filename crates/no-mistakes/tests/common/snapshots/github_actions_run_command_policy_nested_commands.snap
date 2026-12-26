@@ -1,0 +1,126 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 10,
+          "message": ".github/workflows/nested.yml:10: job `check` step 4 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: time (git commit -m \"bump\")",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 11,
+          "message": ".github/workflows/nested.yml:11: job `check` step 5 runs `gh api` without any of `--method` or `-X`. gh api with -f/-F defaults to POST; pass --method (or -X) explicitly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: '>log.txt gh api -f x=1 repos/acme/demo/labels'",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 12,
+          "message": ".github/workflows/nested.yml:12: job `check` step 6 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: acme_args+=(--item-number $(git commit -m \"bump\"))",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 13,
+          "message": ".github/workflows/nested.yml:13: job `check` step 7 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: if [[ -n \"$CI\" ]]; then echo ok & git commit -m \"bump\"; fi",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 14,
+          "message": ".github/workflows/nested.yml:14: job `check` step 8 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: '[[ -f README.md ]] && echo ok & git commit -m \"bump\"'",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 15,
+          "message": ".github/workflows/nested.yml:15: job `check` step 9 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: if (( 1 )); then echo ok & git commit -m \"bump\"; fi",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 16,
+          "message": ".github/workflows/nested.yml:16: job `check` step 10 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: for (( i=0; i<1; i++ )); do echo ok & git commit -m \"bump\"; done",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 17,
+          "message": ".github/workflows/nested.yml:17: job `check` step 11 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: echo \"$LABEL $(git commit -m 'bump')\"",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 7,
+          "message": ".github/workflows/nested.yml:7: job `check` step 1 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api --method GET repos/acme/demo/labels & git commit -m \"bump\"",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 8,
+          "message": ".github/workflows/nested.yml:8: job `check` step 2 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: cat <(git commit -m \"bump\")",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 9,
+          "message": ".github/workflows/nested.yml:9: job `check` step 3 runs `gh api` without any of `--method` or `-X`. gh api with -f/-F defaults to POST; pass --method (or -X) explicitly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: (BUILD_MODE=ci gh api -f x=1 repos/acme/demo/labels)",
+          "target": "gh api"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

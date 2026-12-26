@@ -1,0 +1,8 @@
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    queue:
+      - { callee: createMemberQueue, name: 0 }
+      - { callee: createOptionalQueue, name: 0 }
+      - { callee: createDestructuredQueue, name: 0 }
+      - { callee: createFallbackQueue, name: 0 }

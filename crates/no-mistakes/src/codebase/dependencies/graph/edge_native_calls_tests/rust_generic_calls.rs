@@ -18,6 +18,46 @@ fn rust_generic_calls_require_a_concrete_receiver() {
         ));
     }
     let concrete = sites_in_caller(&graph, &file, "concrete_receiver");
+    let local = sites_in_caller(&graph, &file, "local_module");
+    assert_eq!(local.len(), 2);
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "local_module",
+        &file,
+        "Beacon::create"
+    ));
+    assert_eq!(local[1].target, ResolvedCallTarget::Unknown);
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "inner::call",
+        &file,
+        "inner::Service::create"
+    ));
+    assert_eq!(
+        sites_in_caller(&graph, &file, "outer")[0].target,
+        ResolvedCallTarget::Unknown
+    );
+    let forwarded = sites_in_caller(&graph, &file, "Service::forward");
+    assert_eq!(forwarded.len(), 6);
+    for site in forwarded {
+        if site.source_callee == "Service::create" {
+            assert_eq!(site.target, ResolvedCallTarget::Unknown);
+        } else {
+            assert!(site.target_node.is_some(), "{}", site.source_callee);
+        }
+    }
+    let imported = sites_in_caller(&graph, &file, "nearer_import");
+    assert_eq!(imported.len(), 2);
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "nearer_import",
+        &file,
+        "Service::create"
+    ));
+    assert_eq!(imported[1].target, ResolvedCallTarget::Unknown);
     assert!(concrete
         .iter()
         .any(|site| site.source_callee == "value.select::<u8>"));

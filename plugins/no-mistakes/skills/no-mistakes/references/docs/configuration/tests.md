@@ -7,9 +7,10 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs, and the `include` and `exclude` globs of runner projects. Playwright
-route coverage sources require nonempty `include`, `routes`, and `helpers` lists
-and valid include globs, including sources declared per app.
+globs, `tests.playwright.testInclude` and `tests.playwright.testExclude`, and
+the `include` and `exclude` globs of runner projects. Playwright route coverage
+sources require nonempty `include`, `routes`, and `helpers` lists and valid
+include globs, including sources declared per app.
 
 A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
 in the globs of runner projects and `configs`, `testPlan` environments,
@@ -628,6 +629,10 @@ fail configuration loading. When omitted, `Package.swift` is preferred when
 present, falling back to the highest-versioned `Package@swift-*.swift` for
 graph/test discovery, while `swift-no-unguarded-darwin-import` routes packages
 with version-specific manifests through `options.unanalyzable`.
+
+When `swift-manifest-incomplete` names a folder, check its entry under
+`tests.swift.packages` and the selected toolchain. That folder needs a
+`Package.swift` or a matching versioned manifest. Other packages still load.
 
 Names, dependencies and the `path:` of a `.package(...)` may use top-level string constants
 (`let login = "Login"`, then `name: login`, `"\(login)Tests"` or

@@ -1,0 +1,7 @@
+name: Noop
+description: Minimal local composite action for retried checkout tests
+runs:
+  using: composite
+  steps:
+    - run: echo ready
+      shell: bash

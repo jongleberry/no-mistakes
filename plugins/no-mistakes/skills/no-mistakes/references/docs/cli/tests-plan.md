@@ -182,7 +182,10 @@ summary line.
 Manual `--changed-file` and `--changed-files` entries must remain within
 `--root`, both lexically and after resolving an existing symlink. A symlink to
 an in-root target keeps its lexical path in `changed_files`, while dependency
-analysis follows the resolved target.
+analysis follows the resolved target. An `unknown-changed-file` warning names an
+entry that is neither on disk nor known to Git. `--format paths` and
+`--format commands` print it on `stderr`. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
 
 Key options: `--root`, `--config`, `--tsconfig`, `--environment`
 (default `pre-push`), `--limit-percent`, `--limit-files`,

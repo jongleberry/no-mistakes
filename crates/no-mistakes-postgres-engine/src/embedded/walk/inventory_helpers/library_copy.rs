@@ -77,6 +77,15 @@ impl<'a> BodyWalker<'a, '_> {
         }
     }
 
+    /// Destructured callback span inside a transaction opened in this file.
+    pub(super) fn note_opened_destructured_cb(&mut self, span: Span) {
+        if !self.ctx.opened.is_empty() {
+            self.out
+                .opened_destructured_cbs
+                .push((span.start, span.end));
+        }
+    }
+
     /// Leave a gap for each executor that `call` receives through a copy.
     pub(super) fn mark_copied(&mut self, call: &CallExpression<'a>) -> bool {
         let values = call.arguments.iter().filter_map(|a| a.as_expression());

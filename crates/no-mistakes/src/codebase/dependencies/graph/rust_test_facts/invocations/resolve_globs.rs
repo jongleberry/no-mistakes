@@ -42,15 +42,15 @@ impl<'a> RustCallIndex<'a> {
     /// outer one, so the first level that provides the name answers. When a
     /// level cannot be decided, no outer level is proven to answer: the outer
     /// functions are then only possible targets.
-    pub(super) fn resolve_through_globs(
+    pub(super) fn lookup_through_globs(
         &self,
         scope: ResolveScope<'_>,
         segments: &[String],
         depth: usize,
         state: &mut ResolveState,
-    ) -> TargetPair {
+    ) -> ModuleLookup {
         if depth == 0 || segments.is_empty() {
-            return (ResolvedCallTarget::Unknown, None);
+            return ModuleLookup::Empty;
         }
         let input = ModuleLookupInput {
             viewer: (scope.file, scope.mod_path),
@@ -63,7 +63,7 @@ impl<'a> RustCallIndex<'a> {
             let mut possible: Vec<RepoTarget> = Vec::new();
             for level in self.glob_levels(scope) {
                 match self.lookup_in_globs(input, &level, segments, depth, state) {
-                    ModuleLookup::Found(pair) if !undecided => return pair,
+                    ModuleLookup::Found(pair) if !undecided => return ModuleLookup::Found(pair),
                     ModuleLookup::Found(pair) => {
                         possible.extend(pair.1);
                         break;
@@ -75,7 +75,11 @@ impl<'a> RustCallIndex<'a> {
                     ModuleLookup::Empty => {}
                 }
             }
-            self.undecided_target(scope.file, possible)
+            if undecided {
+                ModuleLookup::Undecided(possible)
+            } else {
+                ModuleLookup::Empty
+            }
         })
     }
 

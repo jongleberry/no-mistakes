@@ -4,12 +4,16 @@
 mod acquisition;
 #[path = "invocation/child.rs"]
 mod child;
+#[path = "invocation/cli_args.rs"]
+mod cli_args;
 #[path = "invocation/cli_output.rs"]
 mod cli_output;
 #[path = "invocation/clock.rs"]
 mod clock;
 #[path = "invocation/deadline.rs"]
 mod deadline;
+#[doc(hidden)]
+pub use cli_args::{current_cli_args, with_cli_args};
 #[doc(hidden)]
 pub use cli_output::CliErrorOutput;
 #[path = "invocation/error.rs"]
@@ -29,7 +33,7 @@ mod process_lock;
 
 #[doc(hidden)]
 pub use child::stream::{stream_command_lines, StreamOutcome};
-pub use child::{command_output, probe_output};
+pub use child::{command_output, command_output_with_input, probe_output};
 pub use deadline::{check_timeout, commit_timeout, set_timeout_phase};
 pub use error::{
     error_report, exit_code, timeout_exit_code, InvocationError, InvocationErrorKind,

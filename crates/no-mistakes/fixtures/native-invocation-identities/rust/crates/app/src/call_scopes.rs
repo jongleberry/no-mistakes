@@ -6,6 +6,13 @@ impl Service {
     pub fn run(&self) {}
 
     pub fn select<T>(&self) {}
+    pub fn forward<Service: Dispatch>(&self, other: &Self) {
+        self.run();
+        Self::create();
+        other.run();
+        Self::create().run();
+        Service::create();
+    }
     pub fn create() -> Self {
         Service
     }
@@ -32,6 +39,36 @@ pub fn generic_receiver<Service: Dispatch>(value: &Service) {
 
 pub fn generic_factory<Service: Dispatch>() -> Service {
     Service::create()
+}
+
+pub fn outer<Service: Dispatch>() {
+    mod inner {
+        struct Service;
+        impl Service {
+            fn create() {}
+        }
+        pub fn call() {
+            Service::create();
+        }
+    }
+    Service::create();
+}
+
+pub fn local_module<Beacon: Dispatch>() {
+    {
+        #[allow(non_snake_case)]
+        mod Beacon {
+            pub fn create() {}
+        }
+        Beacon::create();
+    }
+    Beacon::create();
+}
+
+pub fn nearer_import<Service: Dispatch>(value: &Service) {
+    use crate::call_scopes::Service;
+    Service::create();
+    value.select::<u8>();
 }
 
 pub fn generic_result<T: Dispatch>() {

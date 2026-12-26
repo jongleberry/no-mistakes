@@ -1,19 +1,16 @@
-use super::super::extract_model::{FileFacts, JobOptionFinding, JobOptionSite, RequiredJobOptions};
-use super::defaults_index::{index_defaults, DefaultsIndex};
+use super::super::extract_model::{FileFacts, JobOptionFinding};
+use super::defaults_index::index_defaults;
 use super::retention;
+use crate::source::relative_string;
 use crate::types::DiagnosticKind;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
+
+#[path = "job_options_judge_site.rs"]
+mod site;
 
 const RETENTION_DEFAULT_OPEN: &str =
     "unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known";
-const CALL_OPEN: &str =
-    "job options were not judged because the options object is not statically known";
-const DEFAULTS_OPEN: &str =
-    "job options were not judged because defaultJobOptions is not statically known";
-const DEFAULTS_AMBIGUOUS: &str =
-    "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions";
-const NAME_OPEN: &str = "job options were not judged because the queue name did not resolve";
 
 pub(crate) fn judge_into_facts(
     root: &Path,
@@ -47,10 +44,7 @@ pub(crate) fn judge_into_facts(
                 notes.push(Note {
                     path: path.clone(),
                     line,
-                    body: NoteBody::NotJudged(
-                        RETENTION_DEFAULT_OPEN,
-                        DiagnosticKind::PolicyAbstention,
-                    ),
+                    body: NoteBody::Abstention(RETENTION_DEFAULT_OPEN),
                 });
             };
             for note in
@@ -79,25 +73,88 @@ pub(crate) fn judge_into_facts(
                     notes.push(Note {
                         path: path.clone(),
                         line: site.line,
-                        body: NoteBody::NotJudged(message, DiagnosticKind::PolicyAbstention),
+                        body: NoteBody::Abstention(message),
                     });
                 }
             }
             if let Some(policy) = &file.required_job_options {
-                if let Some(note) = judge_site(path, site, policy, &covered, &defaults) {
+                // A key that both policies name is left to the other one only where
+                // that one judges the call.
+                let covered = match retention::judges(path, site, &defaults) {
+                    true => covered.as_slice(),
+                    false => &[],
+                };
+                if let Some(note) = site::judge_site(path, site, policy, covered, &defaults) {
                     notes.push(note);
                 }
             }
         }
     }
+    let mut by_queue: BTreeMap<(QueueIdentity, &'static str), (PathBuf, usize)> = BTreeMap::new();
     for note in notes {
-        let file = facts.get_mut(&note.path).unwrap();
         match note.body {
-            NoteBody::NotJudged(message, kind) => {
-                file.policy_notes.push((note.line, message, kind));
+            NoteBody::Abstention(message) => {
+                facts.get_mut(&note.path).unwrap().policy_notes.push((
+                    note.line,
+                    message,
+                    DiagnosticKind::PolicyAbstention,
+                ));
             }
-            NoteBody::Finding(finding) => file.job_option_findings.push(finding),
+            NoteBody::NotJudged {
+                message,
+                scope: NotJudgedScope::PerCall,
+            } => {
+                facts.get_mut(&note.path).unwrap().policy_notes.push((
+                    note.line,
+                    message,
+                    DiagnosticKind::PolicyNote,
+                ));
+            }
+            NoteBody::NotJudged {
+                message,
+                scope: NotJudgedScope::Queue(identity),
+            } => {
+                if !crate::file_scope::policy_in_scope(
+                    root,
+                    &note.path,
+                    crate::QueueSide::Enqueues,
+                    test_scope,
+                ) {
+                    continue;
+                }
+                let candidate = (relative_string(root, &note.path), note.line);
+                by_queue
+                    .entry((identity, message))
+                    .and_modify(|existing| {
+                        let current = (relative_string(root, &existing.0), existing.1);
+                        if candidate < current {
+                            *existing = (note.path.clone(), note.line);
+                        }
+                    })
+                    .or_insert((note.path, note.line));
+            }
+            NoteBody::Satisfied(message) => {
+                facts
+                    .get_mut(&note.path)
+                    .unwrap()
+                    .diagnostics
+                    .push((note.line, message.to_string()));
+            }
+            NoteBody::Finding(finding) => {
+                facts
+                    .get_mut(&note.path)
+                    .unwrap()
+                    .job_option_findings
+                    .push(finding);
+            }
         }
+    }
+    for ((_, message), (path, line)) in by_queue {
+        facts.get_mut(&path).unwrap().policy_notes.push((
+            line,
+            message,
+            DiagnosticKind::PolicyNote,
+        ));
     }
 }
 
@@ -107,94 +164,26 @@ struct Note {
     body: NoteBody,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(super) enum QueueIdentity {
+    Named(PathBuf, String),
+    AmbiguousName(String),
+    Declared(PathBuf, u32),
+    Unresolved(PathBuf, Option<String>),
+}
+
+pub(super) enum NotJudgedScope {
+    PerCall,
+    Queue(QueueIdentity),
+}
+
 enum NoteBody {
-    NotJudged(&'static str, DiagnosticKind),
+    Abstention(&'static str),
+    NotJudged {
+        message: &'static str,
+        scope: NotJudgedScope,
+    },
+    /// Part of the call is unknown, but every required key is set.
+    Satisfied(&'static str),
     Finding(JobOptionFinding),
-}
-
-fn judge_site(
-    path: &Path,
-    site: &JobOptionSite,
-    policy: &RequiredJobOptions,
-    covered_by_retention: &[&str],
-    defaults: &DefaultsIndex,
-) -> Option<Note> {
-    if site.binding.is_some() && site.queue_name.is_none() {
-        return None;
-    }
-    if site.queue_name.is_none() && !policy.by_queue.is_empty() {
-        return Some(diagnostic(path, site.line, NAME_OPEN));
-    }
-    let required: Vec<String> = policy
-        .for_queue(site.queue_name.as_deref())
-        .iter()
-        .filter(|key| !covered_by_retention.contains(&key.as_str()))
-        .cloned()
-        .collect();
-    if required.is_empty() {
-        return None;
-    }
-    if site.evidence.open {
-        return Some(diagnostic(path, site.line, CALL_OPEN));
-    }
-    if missing(&required, &site.evidence.keys).is_empty() {
-        return None;
-    }
-    if site.ambiguous_defaults {
-        return Some(diagnostic(path, site.line, DEFAULTS_AMBIGUOUS));
-    }
-    let Some(defaults) = defaults.lookup_evidence(site) else {
-        return Some(finding(path, site, &required, &site.evidence.keys));
-    };
-    let Ok(defaults) = defaults else {
-        return Some(diagnostic(path, site.line, DEFAULTS_AMBIGUOUS));
-    };
-    if defaults.open {
-        return Some(diagnostic(path, site.line, DEFAULTS_OPEN));
-    }
-    let mut present = site.evidence.keys.clone();
-    present.extend(defaults.keys.iter().cloned());
-    if missing(&required, &present).is_empty() {
-        return None;
-    }
-    Some(finding(path, site, &required, &present))
-}
-
-fn missing<'a>(required: &'a [String], present: &BTreeSet<String>) -> Vec<&'a str> {
-    required
-        .iter()
-        .filter(|key| !present.contains(key.as_str()))
-        .map(String::as_str)
-        .collect()
-}
-
-fn diagnostic(path: &Path, line: usize, message: &'static str) -> Note {
-    Note {
-        path: path.to_path_buf(),
-        line,
-        body: NoteBody::NotJudged(message, DiagnosticKind::PolicyNote),
-    }
-}
-
-fn finding(
-    path: &Path,
-    site: &JobOptionSite,
-    required: &[String],
-    present: &BTreeSet<String>,
-) -> Note {
-    Note {
-        path: path.to_path_buf(),
-        line: site.line,
-        body: NoteBody::Finding(JobOptionFinding {
-            kind: "missing-job-option".to_string(),
-            line: site.line,
-            queue_file: site.queue_file.clone(),
-            queue_name: site.queue_name.clone(),
-            job: site.job.clone(),
-            message: format!(
-                "job options missing {}",
-                missing(required, present).join(", ")
-            ),
-        }),
-    }
 }

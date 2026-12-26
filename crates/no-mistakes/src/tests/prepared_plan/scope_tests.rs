@@ -202,6 +202,7 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
         manual_files: Vec::new(),
         authoritative_files: Vec::new(),
         diff_files: Vec::new(),
+        unknown_files: Vec::new(),
     };
     let mut args = framework_args(&root, TestFramework::Vitest);
     args.entrypoints = vec![

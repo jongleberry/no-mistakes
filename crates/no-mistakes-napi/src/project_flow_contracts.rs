@@ -1,10 +1,7 @@
 pub(crate) fn server_contracts_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, tsconfig) = project_setup(options)?;
+    let (options, root, prepared) = server_setup(SharedOptionsFunction::ServerContracts, options)?;
     let filters = server_contract_filters(&root, &options);
-    let prepared = no_mistakes::server_routes::prepare_analysis(&root, tsconfig.as_deref())
-        .map_err(to_napi_error)?;
-    let report = no_mistakes::server_routes::analyze_project_with_prepared(&prepared, &filters)
-        .map_err(to_napi_error)?;
+    let report = analyze_project_with_prepared(&prepared, &filters).map_err(to_napi_error)?;
     let contracts =
         no_mistakes::server_routes::analyze_contracts_with_prepared(&prepared, &report, &filters)
             .map_err(to_napi_error)?;

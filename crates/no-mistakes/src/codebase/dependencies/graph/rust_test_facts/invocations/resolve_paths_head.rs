@@ -1,5 +1,7 @@
 use super::resolve::TargetPair;
-use super::resolve_helpers::{match_decl, RustDeclLookup};
+use super::resolve_helpers::{
+    decide_use_head, lookup_use, match_decl, RustDeclLookup, UseHeadDecision,
+};
 use super::resolve_index::RustCallIndex;
 use super::resolve_state::ResolveState;
 use super::resolve_target::{named_functions, same_target};
@@ -16,6 +18,69 @@ pub(super) enum HeadExpansion {
 }
 
 impl RustCallIndex<'_> {
+    pub(super) fn resolve_use_head(
+        &self,
+        scope: ResolveScope<'_>,
+        segments: &[String],
+        depth: usize,
+        state: &mut ResolveState,
+    ) -> Option<TargetPair> {
+        let (head, rest) = (&segments[0], &segments[1..]);
+        let parsed = self.files.get(scope.file)?;
+        let uses_idx = self.uses_by_file.get(scope.file)?;
+        let binding = lookup_use(parsed, uses_idx, scope.mod_path, scope.block_id, head)?;
+        let has_local_item = self.has_local_item(scope.file, parsed, scope.mod_path, head);
+        match decide_use_head(binding, head, !rest.is_empty(), has_local_item) {
+            UseHeadDecision::Collision => Some((ResolvedCallTarget::Unknown, None)),
+            UseHeadDecision::PreferLocal => None,
+            UseHeadDecision::Expand if !state.is_active(binding) => {
+                match self.expands_head(scope.file, binding, rest, depth, state) {
+                    HeadExpansion::Expand if state.enter_use(binding) => {
+                        let result = self.expand_use(scope.file, binding, rest, depth, state);
+                        state.exit_use(binding);
+                        if matches!(result.0, ResolvedCallTarget::Unknown) {
+                            return Some(self.imported_type_method(scope, binding, segments));
+                        }
+                        Some(result)
+                    }
+                    HeadExpansion::Skip => None,
+                    HeadExpansion::Expand | HeadExpansion::Undecided => {
+                        Some((ResolvedCallTarget::Unknown, None))
+                    }
+                }
+            }
+            UseHeadDecision::Expand => None,
+        }
+    }
+
+    pub(super) fn resolve_type_use_head(
+        &self,
+        scope: ResolveScope<'_>,
+        head: &str,
+        rest: &[String],
+        has_local_module: bool,
+        depth: usize,
+        state: &mut ResolveState,
+    ) -> Option<TypeLookup> {
+        let binding = self.use_around(scope, head)?;
+        match decide_use_head(binding, head, true, has_local_module) {
+            UseHeadDecision::Collision => Some(TypeLookup::Undecided),
+            UseHeadDecision::PreferLocal => None,
+            UseHeadDecision::Expand if !state.is_active(binding) => {
+                match self.expands_head(scope.file, binding, rest, depth, state) {
+                    HeadExpansion::Expand if state.enter_use(binding) => {
+                        let result = self.expand_type_use(scope.file, binding, rest, depth, state);
+                        state.exit_use(binding);
+                        Some(result)
+                    }
+                    HeadExpansion::Skip => None,
+                    HeadExpansion::Expand | HeadExpansion::Undecided => Some(TypeLookup::Undecided),
+                }
+            }
+            UseHeadDecision::Expand => None,
+        }
+    }
+
     /// The method of an imported type, when this module has the `impl`.
     pub(super) fn imported_type_method(
         &self,

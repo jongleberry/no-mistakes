@@ -176,7 +176,8 @@ fn key_name(key: &PropertyKey<'_>) -> Option<String> {
     }
 }
 
-/// Static fields are kept apart: no key or private name holds a space.
+/// Static fields are kept apart with a `"static "` prefix (a quoted key can
+/// hold a space).
 fn field_name(name: String, is_static: bool) -> String {
     if is_static {
         format!("static {name}")

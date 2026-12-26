@@ -64,9 +64,12 @@ function opaque(node, context, children, inspect, seen = new Map(), depth = 0) {
 function opaqueSyntax(node, context) {
   return opaque(node, context, syntaxChildren, (part) => {
     if (["TSAnyKeyword", "TSUnknownKeyword", "TSNeverKeyword"].includes(part.type)) return true;
+    if (["TSIndexedAccessType", "TSConditionalType", "TSImportType"].includes(part.type))
+      return true;
     if (part.type === "TSUnionType") return part.types;
     if (part.type !== "TSTypeReference") return null;
     const defs = resolveVariable(part.typeName, context)?.defs;
+    if (defs?.some((def) => def.node.type === "TSTypeParameter")) return true;
     const alias = defs?.find((def) => def.node.type === "TSTypeAliasDeclaration");
     if (alias?.node.typeParameters) return true;
     return alias ? [alias.node.typeAnnotation] : null;
@@ -83,9 +86,16 @@ function opaqueDeclared(node, checker) {
   const { AnyKeyword, UnknownKeyword, NeverKeyword } = ts.SyntaxKind;
   return opaque(node, checker, declaredChildren, (part) => {
     if ([AnyKeyword, UnknownKeyword, NeverKeyword].includes(part.kind)) return true;
+    if (
+      ts.isIndexedAccessTypeNode(part) ||
+      ts.isConditionalTypeNode(part) ||
+      ts.isImportTypeNode(part)
+    )
+      return true;
     if (ts.isUnionTypeNode(part)) return part.types;
     if (!ts.isTypeReferenceNode(part)) return null;
     const symbol = checker.getSymbolAtLocation(part.typeName);
+    if (symbol?.declarations?.some(ts.isTypeParameterDeclaration)) return true;
     const alias = symbol?.declarations?.find(ts.isTypeAliasDeclaration);
     if (alias?.typeParameters) return true;
     return alias ? [alias.type] : null;

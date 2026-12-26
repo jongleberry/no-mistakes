@@ -56,6 +56,24 @@ impl OpaqueAliases {
         result
     }
 
+    pub(crate) fn parameters(
+        &mut self,
+        params: Option<&oxc_ast::ast::TSTypeParameterDeclaration<'_>>,
+    ) -> Option<Self> {
+        let params = params?;
+        let previous = Self(self.0.clone());
+        for param in &params.params {
+            self.0.insert(param.name.name.to_string(), true);
+        }
+        Some(previous)
+    }
+
+    pub(crate) fn restore(&mut self, previous: Option<Self>) {
+        if let Some(previous) = previous {
+            *self = previous;
+        }
+    }
+
     pub(crate) fn member(&self, ty: &TSType<'_>) -> bool {
         opaque(ty, &mut |name| self.0.get(name) == Some(&true))
     }
@@ -74,7 +92,12 @@ fn opaque(ty: &TSType<'_>, alias: &mut impl FnMut(&str) -> bool) -> bool {
         return items.iter().any(|item| opaque(item, alias));
     }
     match ty {
-        TSType::TSAnyKeyword(_) | TSType::TSUnknownKeyword(_) | TSType::TSNeverKeyword(_) => true,
+        TSType::TSAnyKeyword(_)
+        | TSType::TSUnknownKeyword(_)
+        | TSType::TSNeverKeyword(_)
+        | TSType::TSConditionalType(_)
+        | TSType::TSIndexedAccessType(_)
+        | TSType::TSImportType(_) => true,
         TSType::TSUnionType(union) => union.types.iter().any(|item| opaque(item, alias)),
         TSType::TSTypeReference(reference) => matches!(&reference.type_name,
             TSTypeName::IdentifierReference(id) if alias(id.name.as_str())),

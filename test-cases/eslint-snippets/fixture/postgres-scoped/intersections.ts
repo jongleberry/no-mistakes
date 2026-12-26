@@ -43,3 +43,9 @@ function cyclic(run: Run & Circular) { run("BEGIN"); }
 type Identity<T> = T;
 function substituted(run: Run & Identity<any>) { run("BEGIN"); }
 substituted(console.log);
+type Extra = { run: any };
+function hiddenField({ run }: { run: Run } & Extra) { run("BEGIN"); }
+function hiddenMember(options: Extra & { run: Run }) { options.run("BEGIN"); }
+function typeParameter<T>(run: Run & T) { run("BEGIN"); }
+typeParameter<any>(console.log);
+function indexed(run: Run & Extra["run"]) { run("BEGIN"); }

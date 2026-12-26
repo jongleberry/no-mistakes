@@ -120,7 +120,8 @@ impl ScopeCollector {
         scope: Span,
     ) {
         let mut members = Vec::new();
-        literal_members(annotated, &mut members);
+        // An uninspected constituent can redeclare any inline property.
+        let complete = literal_members(annotated, &mut members);
         for property in &object.properties {
             let (Some(key), BindingPattern::BindingIdentifier(local)) = (
                 no_mistakes_ts_facts::ast::property_key_name(&property.key),
@@ -128,7 +129,7 @@ impl ScopeCollector {
             ) else {
                 continue;
             };
-            let mut uncertain = opaque;
+            let mut uncertain = opaque || !complete;
             let mut types = Vec::new();
             for member in &members {
                 let TSSignature::TSPropertySignature(signature) = member else {
@@ -161,12 +162,18 @@ impl ScopeCollector {
     }
 }
 
-fn literal_members<'t, 'a>(ty: &'t TSType<'a>, members: &mut Vec<&'t TSSignature<'a>>) {
+fn literal_members<'t, 'a>(ty: &'t TSType<'a>, members: &mut Vec<&'t TSSignature<'a>>) -> bool {
     if let Some(parts) = crate::executor_types::parts(ty) {
+        let mut complete = true;
         for part in parts {
-            literal_members(part, members);
+            // Keep collecting candidates after a gap so their calls are reported.
+            complete &= literal_members(part, members);
         }
-    } else if let TSType::TSTypeLiteral(literal) = ty {
-        members.extend(literal.members.iter());
+        return complete;
     }
+    let TSType::TSTypeLiteral(literal) = ty else {
+        return false;
+    };
+    members.extend(literal.members.iter());
+    true
 }

@@ -33,15 +33,30 @@ impl<'b> Facts<'b> {
     }
 }
 impl<'a> Visit<'a> for Facts<'_> {
+    fn visit_function(
+        &mut self,
+        function: &oxc_ast::ast::Function<'a>,
+        flags: oxc_syntax::scope::ScopeFlags,
+    ) {
+        let previous = self.opaque.parameters(function.type_parameters.as_deref());
+        walk::walk_function(self, function, flags);
+        self.opaque.restore(previous);
+    }
+    fn visit_arrow_function_expression(
+        &mut self,
+        arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
+    ) {
+        let previous = self.opaque.parameters(arrow.type_parameters.as_deref());
+        walk::walk_arrow_function_expression(self, arrow);
+        self.opaque.restore(previous);
+    }
     fn visit_statements(
         &mut self,
         statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
     ) {
         let previous = self.opaque.enter(statements);
         walk::walk_statements(self, statements);
-        if let Some(previous) = previous {
-            self.opaque = previous;
-        }
+        self.opaque.restore(previous);
     }
     fn visit_ts_type(&mut self, ty: &TSType<'a>) {
         self.annotations.push((

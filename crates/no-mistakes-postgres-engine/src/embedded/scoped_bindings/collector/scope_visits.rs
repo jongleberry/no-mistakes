@@ -7,9 +7,7 @@ macro_rules! scope_visits {
             self.record_delayed_statements(statements);
             let previous = self.opaque.enter(statements);
             walk::walk_statements(self, statements);
-            if let Some(previous) = previous {
-                self.opaque = previous;
-            }
+            self.opaque.restore(previous);
         }
 
         fn visit_program(&mut self, program: &Program<'a>) {

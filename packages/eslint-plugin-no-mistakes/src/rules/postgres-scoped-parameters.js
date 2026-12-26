@@ -42,14 +42,17 @@ function propertyKeyName(key) {
 
 function literalMembers(node, context) {
   const parts = syntaxParts(node, context);
-  if (parts) return parts.flatMap((part) => literalMembers(part, context));
-  return node?.type === "TSTypeLiteral" ? node.members : [];
+  if (!parts) return node?.type === "TSTypeLiteral" ? node.members : null;
+  // A named or unresolved constituent can redeclare any inline property.
+  // Leave the whole contract to declaredProperties when type services exist.
+  const groups = parts.map((part) => literalMembers(part, context));
+  return groups.includes(null) ? null : groups.flat();
 }
 
 function inlineExecutorKeys(annotation, types, context, options) {
   const keys = new Set();
   const opaque = new Set();
-  for (const member of literalMembers(annotation?.typeAnnotation, context)) {
+  for (const member of literalMembers(annotation?.typeAnnotation, context) ?? []) {
     if (member.type !== "TSPropertySignature") continue;
     if (member.computed && unwrapExpression(member.key)?.type !== "Literal") continue;
     const key = propertyKeyName(member.key);

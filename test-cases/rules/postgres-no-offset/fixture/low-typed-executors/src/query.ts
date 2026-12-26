@@ -256,3 +256,6 @@ type OpaqueSibling = any;
 export function opaqueAlias(run: QueryExecutor & OpaqueSibling) {
   run("SELECT 1 OFFSET 1"); // UNKNOWN
 }
+export const opaqueArrow = <T,>(run: QueryExecutor & T) => {
+  run("SELECT 1 OFFSET 1"); // UNKNOWN
+}

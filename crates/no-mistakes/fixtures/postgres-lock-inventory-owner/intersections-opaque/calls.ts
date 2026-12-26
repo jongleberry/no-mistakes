@@ -39,3 +39,16 @@ type Identity<T> = T
 export function substituted(run: Run & Identity<any>) {
   return run('SELECT id FROM substituted FOR UPDATE')
 }
+
+type Extra = { run: any }
+export function hiddenField({ run }: { run: Run } & Extra) {
+  return run('SELECT id FROM hidden_field FOR UPDATE')
+}
+
+export function typeParameter<T>(run: Run & T) {
+  return run('SELECT id FROM type_parameter FOR UPDATE')
+}
+
+export function indexed(run: Run & Extra['run']) {
+  return run('SELECT id FROM indexed FOR UPDATE')
+}

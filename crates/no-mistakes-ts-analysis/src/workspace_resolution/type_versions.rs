@@ -45,11 +45,10 @@ impl TypeVersions {
         if ranges.is_empty() {
             return;
         }
-        let entry = manifest
-            .get("typings")
-            .or_else(|| manifest.get("types"))
-            .or_else(|| manifest.get("main"))
-            .and_then(|value| value.as_str())
+        let entry = ["typings", "types", "main"]
+            .into_iter()
+            .filter_map(|field| manifest.get(field)?.as_str())
+            .find(|value| !value.is_empty())
             .unwrap_or("index");
         let entry = entry.strip_prefix("./").unwrap_or(entry).to_owned();
         self.packages

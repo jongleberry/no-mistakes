@@ -34,6 +34,9 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/shoal/index.ts",
         "modules/shoal/modern/index.js",
         "modules/shoal/modern/card.tsx",
+        "modules/strand/modern/index.d.ts",
+        "modules/strand/modern/view.d.ts",
+        "modules/strand/modern/sea.d.mts",
     ]
     .iter()
     .enumerate()

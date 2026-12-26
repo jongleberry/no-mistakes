@@ -66,11 +66,7 @@ pub fn collect_and_filter_entries_prepared(
     let ordinary_excluded = ordinary_exclusions(shared, &entrypoints);
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
     let any_symbol = entrypoints.iter().any(|e| e.symbol.is_some());
-    let mut allowed_key = allowed
-        .iter()
-        .flat_map(|allowed| allowed.iter().copied())
-        .collect::<Vec<_>>();
-    allowed_key.sort();
+    let allowed_key = traversal_relationship_key(allowed.as_ref());
     let traversal_key = TraversalCacheKey {
         generation: shared.analysis_generation,
         dependents: matches!(direction, Direction::Dependents),

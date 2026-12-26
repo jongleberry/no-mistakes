@@ -136,38 +136,7 @@ fn versioned_replacement(
     runtime
 }
 
-// Use the caller's projection for every probe. A JavaScript entry can name
-// a declaration even when the emitted implementation is absent.
-fn probe_versioned_target(
-    path: &Path,
-    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-) -> Option<PathBuf> {
-    let extension = path.extension().and_then(|ext| ext.to_str());
-    let suffixes: &[&str] = match extension {
-        Some("cjs") => &["cts", "d.cts"],
-        Some("mjs") => &["mts", "d.mts"],
-        Some("jsx") => &["tsx", "ts", "d.ts"],
-        Some("ts" | "tsx" | "cts" | "mts" | "json") => return resolve(path),
-        _ => &["ts", "tsx", "d.ts"],
-    };
-    for suffix in suffixes {
-        let candidate = match extension {
-            Some("js" | "jsx" | "mjs" | "cjs") => path.with_extension(suffix),
-            _ => path.with_added_extension(suffix),
-        };
-        if let Some(file) = resolve(&candidate) {
-            return Some(file);
-        }
-    }
-    if !matches!(extension, Some("js" | "jsx" | "mjs" | "cjs")) {
-        for name in ["index.ts", "index.tsx", "index.d.ts"] {
-            if let Some(file) = resolve(&path.join(name)) {
-                return Some(file);
-            }
-        }
-    }
-    resolve(path)
-}
+include!("version_probe.rs");
 
 impl TypeVersions {
     pub fn add_consumer_chain(

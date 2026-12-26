@@ -10,4 +10,7 @@ import type { Tag as I } from 'atoll/sub';
 import type { Tag as J } from 'shoal';
 import type { Tag as K } from 'shoal/sub';
 import type { Tag as L } from 'shoal/card';
-export type Tags = A | B | C | D | E | F | G | H | I | J | K | L;
+import type { Tag as M } from 'strand';
+import type { Tag as N } from 'strand/view';
+import type { Tag as O } from 'strand/sea';
+export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O;

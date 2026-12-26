@@ -48,7 +48,7 @@ impl<'a> Trace<'_, 'a> {
             for step in found {
                 match step {
                     // An associated item or a variant belongs to its type.
-                    Found::Item(_) => next.push(step),
+                    Found::Item(..) => next.push(step),
                     Found::Module(node) if name == "super" => {
                         next.extend(nodes[node].parent.map(Found::Module));
                     }

@@ -45,7 +45,7 @@ fn resolve_alias<'a>(
                 .unwrap_or_default();
             for parent in parents {
                 match parent {
-                    Found::Item(item_file) => {
+                    Found::Item(item_file, _) => {
                         if item_file != file {
                             targets.insert(item_file);
                         }
@@ -91,7 +91,7 @@ fn collect_hits<'a>(
 ) {
     for &hit in hits {
         let target = match hit {
-            Found::Item(item_file) => item_file,
+            Found::Item(item_file, _) => item_file,
             Found::Module(mod_node) => names.nodes[mod_node].file,
         };
         if target != file {

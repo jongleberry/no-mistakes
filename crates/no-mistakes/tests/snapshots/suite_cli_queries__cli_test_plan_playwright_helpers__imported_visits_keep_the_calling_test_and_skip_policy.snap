@@ -11,6 +11,13 @@ expression: "serde_json::to_string_pretty(&rules).unwrap()"
     "target": "ChangedAviary"
   },
   {
+    "file": "e2e/status.spec.ts",
+    "line": 6,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
     "file": "e2e/tern.spec.ts",
     "line": 15,
     "message": "Navigation through `replaced` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",

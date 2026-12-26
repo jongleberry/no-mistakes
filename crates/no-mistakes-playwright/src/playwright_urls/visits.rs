@@ -135,6 +135,11 @@ pub fn calls(
                 if let Statement::ExpressionStatement(expr) = statement {
                     if let Expression::CallExpression(call) = &expr.expression {
                         if let Some(local) = crate::test_calls::annotation_status_for_call(call) {
+                            let local = if unconditional {
+                                local
+                            } else {
+                                TestStatus::Conditional
+                            };
                             status = crate::test_calls::merge_annotation_status(status, local);
                         }
                     }

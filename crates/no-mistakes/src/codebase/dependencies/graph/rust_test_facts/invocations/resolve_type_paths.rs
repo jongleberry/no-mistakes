@@ -1,7 +1,6 @@
 use super::resolve_cargo_deps::CrateDepTarget;
-use super::resolve_helpers::{decide_use_head, lookup_use, UseHeadDecision};
+use super::resolve_helpers::lookup_use;
 use super::resolve_index::{Module, RustCallIndex};
-use super::resolve_paths_head::HeadExpansion;
 use super::resolve_state::ResolveState;
 use super::resolve_type_modules::merge_type_lookups;
 use super::resolve_visibility::ModuleLookupInput;
@@ -70,26 +69,10 @@ impl RustCallIndex<'_> {
             let has_local_module = !self
                 .child_modules(scope.file, scope.mod_path, head)
                 .is_empty();
-            if let Some(binding) = self.use_around(scope, head) {
-                match decide_use_head(binding, head, true, has_local_module) {
-                    UseHeadDecision::Collision => return TypeLookup::Undecided,
-                    UseHeadDecision::PreferLocal => {}
-                    UseHeadDecision::Expand if !state.is_active(binding) => {
-                        match self.expands_head(scope.file, binding, rest, depth, state) {
-                            HeadExpansion::Expand if state.enter_use(binding) => {
-                                let result =
-                                    self.expand_type_use(scope.file, binding, rest, depth, state);
-                                state.exit_use(binding);
-                                return result;
-                            }
-                            HeadExpansion::Skip => {}
-                            HeadExpansion::Expand | HeadExpansion::Undecided => {
-                                return TypeLookup::Undecided;
-                            }
-                        }
-                    }
-                    UseHeadDecision::Expand => {}
-                }
+            if let Some(found) =
+                self.resolve_type_use_head(scope, head, rest, has_local_module, depth, state)
+            {
+                return found;
             }
             let local_type = self.files.get(scope.file).is_some_and(|parsed| {
                 parsed
@@ -102,16 +85,8 @@ impl RustCallIndex<'_> {
             }
         }
         if !absolute {
-            for level in self.glob_levels(scope) {
-                match self.type_in_globs(here, &level, head, depth, state) {
-                    TypeLookup::Missing => {}
-                    TypeLookup::Found(TypeTarget::Modules(modules)) => {
-                        return self.agreed_type(here, &modules, rest, depth, state);
-                    }
-                    TypeLookup::Found(_) if !rest.is_empty() => return TypeLookup::Undecided,
-                    TypeLookup::Found(target) => return TypeLookup::Found(target),
-                    TypeLookup::External | TypeLookup::Undecided => return TypeLookup::Undecided,
-                }
+            if let Some(found) = self.type_via_globs(scope, here, head, rest, depth, state) {
+                return found;
             }
         }
         match self.lookup_crate_dep(scope.file, head) {
@@ -128,7 +103,34 @@ impl RustCallIndex<'_> {
         }
     }
 
-    fn use_around(&self, scope: ResolveScope<'_>, name: &str) -> Option<&RustUseBinding> {
+    fn type_via_globs(
+        &self,
+        scope: ResolveScope<'_>,
+        here: ModuleLookupInput<'_>,
+        head: &String,
+        rest: &[String],
+        depth: usize,
+        state: &mut ResolveState,
+    ) -> Option<TypeLookup> {
+        for level in self.glob_levels(scope) {
+            match self.type_in_globs(here, &level, head, depth, state) {
+                TypeLookup::Missing => {}
+                TypeLookup::Found(TypeTarget::Modules(modules)) => {
+                    return Some(self.agreed_type(here, &modules, rest, depth, state));
+                }
+                TypeLookup::Found(_) if !rest.is_empty() => return Some(TypeLookup::Undecided),
+                TypeLookup::Found(target) => return Some(TypeLookup::Found(target)),
+                TypeLookup::External | TypeLookup::Undecided => return Some(TypeLookup::Undecided),
+            }
+        }
+        None
+    }
+
+    pub(super) fn use_around(
+        &self,
+        scope: ResolveScope<'_>,
+        name: &str,
+    ) -> Option<&RustUseBinding> {
         let parsed = self.files.get(scope.file)?;
         let uses = self.uses_by_file.get(scope.file)?;
         lookup_use(parsed, uses, scope.mod_path, scope.block_id, name)

@@ -1,10 +1,7 @@
 use super::resolve::TargetPair;
 use super::resolve_cargo_deps::CrateDepTarget;
-use super::resolve_helpers::{
-    decide_use_head, is_external_crate_head, lookup_use, UseHeadDecision,
-};
+use super::resolve_helpers::is_external_crate_head;
 use super::resolve_index::RustCallIndex;
-use super::resolve_paths_head::HeadExpansion;
 use super::resolve_state::ResolveState;
 use super::resolve_target::{named_functions, RepoTarget};
 use super::resolve_visibility::ModuleLookup;
@@ -44,40 +41,8 @@ impl RustCallIndex<'_> {
         }
         let (head, rest) = (&segments[0], &segments[1..]);
         if !absolute {
-            if let (Some(parsed), Some(uses_idx)) = (
-                self.files.get(scope.file),
-                self.uses_by_file.get(scope.file),
-            ) {
-                if let Some(binding) =
-                    lookup_use(parsed, uses_idx, scope.mod_path, scope.block_id, head)
-                {
-                    let has_local_item =
-                        self.has_local_item(scope.file, parsed, scope.mod_path, head);
-                    match decide_use_head(binding, head, !rest.is_empty(), has_local_item) {
-                        UseHeadDecision::Collision => {
-                            return (ResolvedCallTarget::Unknown, None);
-                        }
-                        UseHeadDecision::PreferLocal => {}
-                        UseHeadDecision::Expand if !state.is_active(binding) => {
-                            match self.expands_head(scope.file, binding, rest, depth, state) {
-                                HeadExpansion::Expand if state.enter_use(binding) => {
-                                    let result =
-                                        self.expand_use(scope.file, binding, rest, depth, state);
-                                    state.exit_use(binding);
-                                    if matches!(result.0, ResolvedCallTarget::Unknown) {
-                                        return self.imported_type_method(scope, binding, segments);
-                                    }
-                                    return result;
-                                }
-                                HeadExpansion::Skip => {}
-                                HeadExpansion::Expand | HeadExpansion::Undecided => {
-                                    return (ResolvedCallTarget::Unknown, None);
-                                }
-                            }
-                        }
-                        UseHeadDecision::Expand => {}
-                    }
-                }
+            if let Some(found) = self.resolve_use_head(scope, segments, depth, state) {
+                return found;
             }
             if matches!(head.as_str(), "self" | "super" | "crate") {
                 let (anchors, suffix) =

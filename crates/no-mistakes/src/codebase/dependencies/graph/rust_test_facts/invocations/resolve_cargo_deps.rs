@@ -1,4 +1,4 @@
-use super::resolve_cargo_manifest::{merge_dep_target, read_manifest};
+use super::resolve_cargo_manifest::{merge_dep_target, merge_target_deps, read_manifest};
 use super::resolve_cargo_workspace::{
     collect_deps, find_workspace, has_repo_cargo_override, WorkspaceInfo,
 };
@@ -145,44 +145,37 @@ impl super::resolve_index::RustCallIndex<'_> {
             }
             return pkg.deps.get(head).cloned();
         }
-        let mut results = Vec::with_capacity(crates.len());
-        for (_, target_root) in crates {
-            let Some(info) = self.target_info.get(target_root) else {
-                continue;
-            };
-            let Some(pkg) = self.packages.get(&info.pkg_root) else {
-                continue;
-            };
-            let entry = if !pkg.manifest_ok {
-                (!is_std).then(|| CrateDepTarget::Ambiguous(Vec::new()))
-            } else {
-                match info.kind {
-                    TargetKind::BuildScript => pkg.build_deps.get(head).cloned(),
-                    TargetKind::Lib => pkg.deps.get(head).cloned(),
-                    TargetKind::Other => {
-                        let own = (pkg.lib_name == head)
-                            .then(|| pkg.lib_path.clone().map(CrateDepTarget::Local))
-                            .flatten();
-                        match (pkg.deps.get(head).cloned(), own) {
-                            (Some(dep), Some(own)) => Some(merge_dep_target(dep, own)),
-                            (dep, own) => dep.or(own),
-                        }
-                    }
+        let results = crates
+            .iter()
+            .filter_map(|(_, target_root)| self.target_crate_dep(target_root, head, is_std))
+            .collect();
+        merge_target_deps(results)
+    }
+
+    fn target_crate_dep(
+        &self,
+        target_root: &Path,
+        head: &str,
+        is_std: bool,
+    ) -> Option<Option<CrateDepTarget>> {
+        let info = self.target_info.get(target_root)?;
+        let pkg = self.packages.get(&info.pkg_root)?;
+        if !pkg.manifest_ok {
+            return Some((!is_std).then(|| CrateDepTarget::Ambiguous(Vec::new())));
+        }
+        let entry = match info.kind {
+            TargetKind::BuildScript => pkg.build_deps.get(head).cloned(),
+            TargetKind::Lib => pkg.deps.get(head).cloned(),
+            TargetKind::Other => {
+                let own = (pkg.lib_name == head)
+                    .then(|| pkg.lib_path.clone().map(CrateDepTarget::Local))
+                    .flatten();
+                match (pkg.deps.get(head).cloned(), own) {
+                    (Some(dep), Some(own)) => Some(merge_dep_target(dep, own)),
+                    (dep, own) => dep.or(own),
                 }
-            };
-            results.push(entry);
-        }
-        if results.iter().all(Option::is_none) {
-            return None;
-        }
-        let first = results.first().cloned().flatten();
-        if first.is_some() && results.iter().all(|r| *r == first) {
-            return first;
-        }
-        let mut merged = CrateDepTarget::Ambiguous(Vec::new());
-        for item in results.into_iter().flatten() {
-            merged = merge_dep_target(merged, item);
-        }
-        Some(merged)
+            }
+        };
+        Some(entry)
     }
 }

@@ -31,6 +31,10 @@ fn rust_signature_follows_inline_path_module_re_export() {
 fn rust_signature_follows_path_module_re_export() {
     let fixture = orchid();
     let report = impact_val(&fixture, "src/bloom.rs", "bud");
+    assert!(!report["exports"].as_array().unwrap().iter().any(|row| {
+        row["file"] == "src/lib.rs"
+            && (row["symbol"] == "external_flower" || row["symbol"] == "bud")
+    }));
     assert_eq!(
         caller_files(&report["productionCallers"]),
         ["src/lib.rs", "src/garden.rs"]

@@ -6,6 +6,7 @@ pub(crate) type DeclarationRecords = BTreeMap<(String, &'static str), u32>;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ReExportAlias {
+    pub absolute: bool,
     pub source_paths: Vec<std::path::PathBuf>,
     pub exported: String,
     pub original: String,
@@ -24,6 +25,10 @@ pub(super) fn bind_path_modules(
         .map(|name| format!("{name}."))
         .unwrap_or_default();
     for export in &mut file.re_exports {
+        // A leading :: selects the extern prelude, even with a same-named local mount.
+        if export.absolute {
+            continue;
+        }
         let local = export
             .source_module
             .as_deref()

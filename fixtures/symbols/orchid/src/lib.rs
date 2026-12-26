@@ -4,3 +4,4 @@ mod garden;
 mod twin;
 pub mod grove;
 #[path = "alternate.rs"] pub mod canopy;
+pub use ::seed::{bud, bud as external_flower};

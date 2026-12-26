@@ -24,6 +24,9 @@ impl<'ast> Collector<'_, 'ast> {
                 self.const_bool(&unary.argument, depth + 1).map(|v| !v)
             }
             Expression::BinaryExpression(bin) => self.const_strict_eq(bin, depth + 1),
+            Expression::CallExpression(call) => {
+                self.const_bool(self.boolean_call_arg(call)?, depth + 1)
+            }
             Expression::Identifier(ident) => {
                 self.const_bool(self.immutable_const_init(ident)?, depth + 1)
             }
@@ -92,7 +95,9 @@ impl<'ast> Collector<'_, 'ast> {
         }
         if matches!(
             expr,
-            Expression::UnaryExpression(_) | Expression::BinaryExpression(_)
+            Expression::UnaryExpression(_)
+                | Expression::BinaryExpression(_)
+                | Expression::CallExpression(_)
         ) {
             return self.const_bool(expr, depth).map(LiteralKey::Bool);
         }

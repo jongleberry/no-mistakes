@@ -50,23 +50,36 @@ pub fn collect<'a>(
 /// A setting that some configuration proves needs no second, unverified result
 /// from another one.
 fn drop_repeated_unverified(locations: &mut Vec<Location>) {
-    let proven: Vec<_> = locations
-        .iter()
-        .filter(|known| matches!(known.shape, Shape::Retry(..) | Shape::Serial(_)))
-        .map(|known| (known.shape, known.line, known.project.clone()))
-        .collect();
-    locations.retain(|location| {
-        !proven.iter().any(|(shape, line, project)| {
-            let same = match (location.shape, *shape) {
-                (Shape::ReplaceableRetry(target, count), Shape::Retry(known, proven)) => {
-                    target == known && count == proven
-                }
-                (Shape::ReplaceableSerial(target), Shape::Serial(known))
-                | (Shape::UnreadSerial(target), Shape::Serial(known)) => target == known,
-                _ => false,
-            };
-            same && *line == location.line && *project == location.project
-        })
+    let has_removable = locations.iter().any(|loc| {
+        matches!(
+            loc.shape,
+            Shape::ReplaceableRetry(..) | Shape::ReplaceableSerial(_) | Shape::UnreadSerial(_)
+        )
+    });
+    if !has_removable {
+        return;
+    }
+    let mut proven_retries = rustc_hash::FxHashSet::default();
+    let mut proven_serial = rustc_hash::FxHashSet::default();
+    for known in locations.iter() {
+        match known.shape {
+            Shape::Retry(target, count) => {
+                proven_retries.insert((target, count, known.line, known.project.clone()));
+            }
+            Shape::Serial(target) => {
+                proven_serial.insert((target, known.line, known.project.clone()));
+            }
+            _ => {}
+        }
+    }
+    locations.retain(|loc| match loc.shape {
+        Shape::ReplaceableRetry(target, count) => {
+            !proven_retries.contains(&(target, count, loc.line, loc.project.clone()))
+        }
+        Shape::ReplaceableSerial(target) | Shape::UnreadSerial(target) => {
+            !proven_serial.contains(&(target, loc.line, loc.project.clone()))
+        }
+        _ => true,
     });
 }
 

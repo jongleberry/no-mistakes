@@ -106,3 +106,9 @@ test.describe.configure({ mode: envLeafMode });
 
 const sameImportMode = importedCi ? "parallel" : (importedCi ? "serial" : "parallel");
 test.describe.configure({ mode: sameImportMode });
+
+const constBoolCall = Boolean(false);
+const constBoolCallMode = constBoolCall ? "serial" : "parallel";
+const constBoolCallEqMode = constBoolCall === true ? "serial" : "parallel";
+test.describe.configure({ mode: constBoolCallMode });
+test.describe.configure({ mode: constBoolCallEqMode });

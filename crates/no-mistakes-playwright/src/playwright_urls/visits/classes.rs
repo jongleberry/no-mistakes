@@ -41,9 +41,10 @@ pub(super) fn page_field<'a>(class: &'a Class<'a>, target: &str) -> Option<&'a s
                 if method.kind != MethodDefinitionKind::Constructor {
                     return None;
                 }
-                let [param] = method.value.params.items.as_slice() else {
+                let (param, extras) = method.value.params.items.split_first()?;
+                if !extras.iter().all(harmless_parameter) {
                     return None;
-                };
+                }
                 let BindingPattern::BindingIdentifier(id) = &param.pattern else {
                     return None;
                 };
@@ -89,4 +90,17 @@ pub(super) fn page_field<'a>(class: &'a Class<'a>, target: &str) -> Option<&'a s
         return None;
     }
     field
+}
+
+// An extra ordinary parameter is local to the constructor. A parameter
+// property writes the instance and a nonliteral default could replace page.
+fn harmless_parameter(param: &oxc_ast::ast::FormalParameter<'_>) -> bool {
+    matches!(param.pattern, BindingPattern::BindingIdentifier(_))
+        && param.accessibility.is_none()
+        && !param.readonly
+        && param.decorators.is_empty()
+        && param
+            .initializer
+            .as_deref()
+            .is_none_or(Expression::is_literal)
 }

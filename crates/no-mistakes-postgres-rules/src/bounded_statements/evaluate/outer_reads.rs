@@ -30,6 +30,12 @@ pub(super) fn reads_outer(read: &SqlBareRead, catalog: &SchemaCatalog) -> bool {
     owner(read, catalog) == Owner::Outer
 }
 
+pub(super) fn all_local(reads: &[SqlBareRead], catalog: &SchemaCatalog) -> bool {
+    reads
+        .iter()
+        .all(|read| owner(read, catalog) == Owner::Local)
+}
+
 fn owner(read: &SqlBareRead, catalog: &SchemaCatalog) -> Owner {
     if SYSTEM_COLUMNS.contains(&read.column.as_str()) {
         return Owner::Local;

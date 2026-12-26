@@ -1,0 +1,10 @@
+version: 2
+unanalyzable: error
+projects:
+  app:
+    root: .
+    queues:
+      enqueues: ["src/**"]
+      workers: ["workers/**"]
+queues:
+  requiredJobOptions: [attempts]

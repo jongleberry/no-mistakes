@@ -57,6 +57,34 @@ obtained through `await page.waitForEvent("popup")` has its own page identity.
 Assertions on another page and generic boolean assertions leave the
 navigation unchecked.
 
+Common test-callback statements are lowered directly: `Promise.all([...])`,
+inline callbacks that do not capture a tracked or custom test fixture (and do
+not navigate on their own parameter, pass it to an async helper, derive a new
+page from it, or listen for page `popup` / context `page` events, such as
+`page.route` handlers), simple `const` array and object destructuring
+(preserving plain element and field values), `for…of` loops over non-empty
+literal arrays, and `try`/`finally` without `catch`. Tests containing `if`,
+`switch`, `try`/`catch`, and other loops are also lowered and evaluated: proved
+findings before an uncertain branch, loop, or `try`/`catch` (and non-navigating
+branches/loops or `try`/`finally` without `catch`) report, while navigations
+pending before an uncertain branch, loop, or `try`/`catch` that may confirm or
+navigate stay `incomplete` rather than becoming findings. `for…of` loops over
+non-literal iterables bind every name in the loop head as an untracked value
+(including defaults, nested patterns, rest, reassigned variables, and bare
+assignment targets) so awaited calls or assertions on them stay `incomplete`
+rather than emitting false findings. A conditional early `return` inside an
+`if`, `switch`, loop, or `try`/`catch` after a navigation leaves later
+assertions and user actions conditional, so the test reports `incomplete`; a
+conditional `throw` aborts the test instead, so a guard that throws before an
+assertion or action stays clean. Calls and assertions on custom test fixtures or
+hook-constructed untracked page objects also stay `incomplete` when they may
+perform a user action or confirm a navigation. When a test callback contains a
+statement or expression that cannot be lowered, the `incomplete` entry names
+that construct and its line. If `Promise.all([...])` both navigates and confirms
+a destination (in either order, waiter first or navigation first), the rule
+reports `incomplete` because concurrent completion order cannot be established.
+`test.step(...)` stays `incomplete`.
+
 A locator field initialized in a page-object constructor can use either
 `{ name: "Panel" }` or `` { name: `Panel` } ``. Both let the check follow the
 page object and report missing assertions and actions. A substitution such
@@ -68,7 +96,9 @@ evaluating the option can run code.
 A suite often navigates through a helper such as `open(page, url)`. When a
 test passes a page, a locator, or a page object to a function that resolves to
 exactly one declaration, the check counts what the function does with it as if
-the test did it: navigations and their targets, waits, and actions. A finding
+the test did it: navigations and their targets, waits, and actions. A helper
+that forwards an identifier rest parameter (`...args`) to another call is
+followed like a positional helper. A finding
 points at the line in the test and names the helper that navigated. A helper
 that never navigates does not make a test `incomplete` by being called.
 

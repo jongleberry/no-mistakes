@@ -348,7 +348,15 @@ export { local as publicLocal };
         .iter()
         .map(|export| export.name.as_str())
         .collect();
-    for expected in ["a", "renamed", "first", "second", "publicLocal"] {
+    for expected in [
+        "a",
+        "renamed",
+        "rest",
+        "first",
+        "second",
+        "others",
+        "publicLocal",
+    ] {
         assert!(names.contains(&expected), "missing export {expected}");
     }
     let public_local = s
@@ -357,6 +365,27 @@ export { local as publicLocal };
         .find(|export| export.name == "publicLocal")
         .unwrap();
     assert_eq!(public_local.local.as_deref(), Some("local"));
+}
+
+#[test]
+fn export_import_namespace_alias() {
+    let s = syms(
+        r#"
+namespace N {
+    export const B = 1;
+    export type T = string;
+}
+export import A = N.B;
+export import type TA = N.T;
+import Local = N.B;
+"#,
+    );
+    let value_alias = s.exports.iter().find(|e| e.name == "A").unwrap();
+    assert!(!value_alias.is_type_only);
+    assert!(!value_alias.is_require);
+    let type_alias = s.exports.iter().find(|e| e.name == "TA").unwrap();
+    assert!(type_alias.is_type_only);
+    assert!(!s.exports.iter().any(|e| e.name == "Local"));
 }
 
 #[test]

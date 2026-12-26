@@ -147,17 +147,16 @@ for (const config of [
   );
 
 test(
-  "compiled shared policy precedence and non-check effort remain stable",
+  "compiled shared policy precedence is stable and effort is for check only",
   { skip: !compiled },
   async () => {
     const { cjs, esm, root } = await policyContext();
     const precedence = await cjs.check({ root, config: "shared-valid-annotation.yml" });
     assert.deepEqual(precedence, await cjs.check({ root, config: "sql-advise.yml" }));
-    // ProjectOptions already accepts effort outside check; those commands ignore it.
     for (const api of [cjs, esm])
-      assert.deepEqual(
-        await api.resolveConfig({ root, effort: "low" }),
-        await api.resolveConfig({ root }),
+      await assert.rejects(
+        api.resolveConfig({ root, effort: "low" }),
+        /unknown field `effort` for `resolveConfig`, expected one of `config`, `root`, `tsconfig`, `view`/,
       );
   },
 );

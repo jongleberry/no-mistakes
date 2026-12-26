@@ -82,22 +82,23 @@ fn positional_or_named(args: &[&str], api: bool) -> Option<Call> {
 }
 
 fn literal_options(value: &str) -> bool {
+    const PREFIX: &str = "<?php ";
     let mut parser = tree_sitter::Parser::new();
     parser
-        .set_language(&tree_sitter_php::LANGUAGE_PHP_ONLY.into())
+        .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
         .expect("compatible PHP grammar");
-    let statement = format!("{value};");
+    let statement = format!("{PREFIX}{value};");
     let Some(tree) = parser.parse(statement, None) else {
         return false;
     };
     let root = tree.root_node();
     !root.has_error()
         && root
-            .named_child(0)
+            .named_child(1)
             .and_then(|statement| statement.named_child(0))
             .is_some_and(|expression| {
                 expression.kind() == "array_creation_expression"
-                    && expression.byte_range() == (0..value.len())
+                    && expression.byte_range() == (PREFIX.len()..PREFIX.len() + value.len())
             })
 }
 

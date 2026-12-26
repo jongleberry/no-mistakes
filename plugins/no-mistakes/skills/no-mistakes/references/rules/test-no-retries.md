@@ -105,7 +105,10 @@ same holds for the config functions of `@nuxt/test-utils/config`,
 spread of an object it can read, such as `...(process.env.CI ? { retry: 2 } : {})` or
 `...(ci && { retry: 2 })`. As in the
 runner, a later argument wins, so a later `retries: 0` clears an earlier count,
-and Playwright projects with the same name are one project.
+and Playwright projects with the same name are one project. For `projects`, the
+rule also follows a named or default import, including through static
+re-exports, to an unchanged `const` array in a module of the repository, and
+reports retries or unreadable entries at their lines in that module.
 
 A conditional between two configs, two `test` blocks, two `projects` lists or
 two spread objects, and each `return` of a callback, is a choice.
@@ -131,7 +134,7 @@ the config sets the count:
 | Imported or built config | `export default makeConfig()`, `mergeConfig(shared, ...)` |
 | Callback that returns one | `defineConfig(() => shared)` |
 | Config passed to an imported wrapper | `withDefaults({ ... })`, also from a package that is not named above |
-| `test` block or `projects` from elsewhere | `{ test: testOptions }`, `projects: [...sharedProjects]` |
+| `test` block or package/changed `projects` | `{ test: testOptions }`, `projects: [...packageProjects]` |
 | Computed project path | `projects: [path.resolve(__dirname, "apps/web")]`, `` projects: [`${root}/apps/web`] `` |
 | Computed key | `{ test: { [key]: 2 } }` |
 | No default export | `export const config = { ... }` |
@@ -139,7 +142,7 @@ the config sets the count:
 | List built by a method | `browsers.map(...)`, `desktop.concat(phones)`, `projects.filter(Boolean)` |
 | Member of a local object | `{ test: shared.test }` |
 | Variable that is not a `const` | `let test = { retry: 0 }` |
-| `const` or imported object or list that the file changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(base, ...)` |
+| `const` or imported object or list that a module changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(base, ...)` |
 
 A literal string in `projects` is quiet: it names another config file. A count
 that stands beside an unread part is still reported. The rule does not see a
@@ -152,6 +155,8 @@ To fix one, do the first that applies:
    that the unread part adds, and it cannot clear an unread entry of a
    `projects` list, because each project may set its own count.
 2. Write the settings, or the projects, in the config file as object literals.
+   A `projects` list may also be a plain unchanged `const` array exported from
+   a module of the repository.
 3. For a Playwright factory, name its module in `options.files`.
 4. For a config that another config extends, list the base in
    `tests.vitest.configs` or `tests.playwright.configs`. The rule then judges its

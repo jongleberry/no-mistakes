@@ -12,7 +12,11 @@ impl Evaluator<'_> {
             let id = self.files.len() as FileId;
             self.files.push(File {
                 path: path.clone(),
-                texts: vec![MISSING; facts.text_count()],
+                texts: if facts.text_count() <= super::state::DENSE_LIMIT {
+                    vec![MISSING; facts.text_count()]
+                } else {
+                    Vec::new()
+                },
                 ..File::new(id, facts)
             });
             id
@@ -104,10 +108,15 @@ impl Evaluator<'_> {
         self.memoized(Memo::Export(file, name), |evaluator| {
             let facts = evaluator.facts(file);
             let mut values = Values::default();
-            for &(export, value) in &facts.exports {
-                if evaluator.text_id(file, export) == name {
-                    values.extend(&evaluator.eval(file, value));
-                }
+            let target = &*evaluator.texts[name as usize];
+            let start = facts
+                .exports
+                .partition_point(|&(export, _)| facts.text(export) < target);
+            let end = start
+                + facts.exports[start..]
+                    .partition_point(|&(export, _)| facts.text(export) == target);
+            for &(_, value) in &facts.exports[start..end] {
+                values.extend(&evaluator.eval(file, value));
             }
             if values.is_known() {
                 return values;

@@ -29,13 +29,16 @@ impl ImportResolver<'_> {
     ) -> ImportClassification {
         let load = crate::workspace_resolution::WorkspaceLoadKind::from(kind);
         let classify = || {
-            let resolver_target = self.resolve(specifier, importing_file);
+            let mut resolver_target = self.resolve(specifier, importing_file);
             let workspace_target = workspace.resolve_specifier_from_file_visible_for_load(
                 specifier,
                 importing_file,
                 visible_files,
                 load,
             );
+            if kind == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
+                resolver_target = self.type_declaration(specifier, importing_file);
+            }
             let workspace_recognized = workspace_target.is_some()
                 || workspace.recognizes_specifier_from(specifier, importing_file);
             ImportClassification {

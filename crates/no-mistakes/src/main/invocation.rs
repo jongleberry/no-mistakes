@@ -1,12 +1,12 @@
 use super::{run_command, Cli, Command};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use no_mistakes::cli::init_rayon_threads;
 use no_mistakes::diagnostics::{InvocationGuard, ProgressGuard, TimingKind};
 use no_mistakes::invocation::{CliErrorOutput, InvocationGuard as ExecutionGuard};
 use std::{process::ExitCode, sync::Arc};
 
 /// Use validated command arguments, never values that only resemble output flags.
-pub(super) fn wants_json(matches: &clap::ArgMatches) -> bool {
+pub fn wants_json(matches: &clap::ArgMatches) -> bool {
     let json = matches.try_get_one::<bool>("json").ok().flatten() == Some(&true);
     let format = matches
         .try_get_raw("format")
@@ -20,8 +20,21 @@ pub(super) fn wants_json(matches: &clap::ArgMatches) -> bool {
             .is_some_and(|(_, child)| wants_json(child))
 }
 
+/// Check `--root` once for every command, before any of them reads a file.
+pub(super) fn ensure_root(matches: &clap::ArgMatches) -> Result<()> {
+    if let Some(mut roots) = matches.try_get_raw("root").ok().flatten() {
+        if let Some(root) = roots.next() {
+            no_mistakes::cli::ensure_root_directory(root.as_ref()).context("invalid --root")?;
+        }
+    }
+    match matches.subcommand() {
+        Some((_, child)) => ensure_root(child),
+        None => Ok(()),
+    }
+}
+
 /// Print the error, plus a JSON error object when JSON output was requested, and pick the exit code.
-pub(super) fn report_error(error: &anyhow::Error, output: &CliErrorOutput) -> ExitCode {
+pub fn report_error(error: &anyhow::Error, output: &CliErrorOutput) -> ExitCode {
     let message = format!("error: {}\n", escape_error_log(&format!("{error:#}")));
     eprint!("{message}");
     if let Some(report) = output.report_or_wait(error) {
@@ -31,7 +44,7 @@ pub(super) fn report_error(error: &anyhow::Error, output: &CliErrorOutput) -> Ex
     ExitCode::from(no_mistakes::invocation::exit_code(error))
 }
 
-fn escape_error_log(value: &str) -> String {
+pub fn escape_error_log(value: &str) -> String {
     let mut escaped = String::with_capacity(value.len());
     for line in value.split_inclusive('\n') {
         let (body, newline) = line
@@ -50,7 +63,11 @@ pub(super) fn run(cli: Cli) -> Result<ExitCode> {
     run_with_output(cli, CliErrorOutput::new(false))
 }
 
-pub(super) fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
+pub fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
+    run_with_options(cli, output, true)
+}
+
+pub fn run_with_options(cli: Cli, output: CliErrorOutput, own_process: bool) -> Result<ExitCode> {
     let observer = cli.diagnostics.observer();
     let _diagnostics_guard = observer
         .as_ref()
@@ -62,7 +79,14 @@ pub(super) fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCo
     let mut execution_guard = None;
     let result = (|| {
         let prepare = || {
-            ExecutionGuard::acquire_for_cli_with_output(cli.invocation.options(), output.clone())
+            if own_process {
+                ExecutionGuard::acquire_for_cli_with_output(
+                    cli.invocation.options(),
+                    output.clone(),
+                )
+            } else {
+                ExecutionGuard::acquire(cli.invocation.options())
+            }
         };
         // `lock status` must stay answerable while another invocation holds the lock, and
         // `skill` only prints text compiled into the binary, so it never waits for the lock.

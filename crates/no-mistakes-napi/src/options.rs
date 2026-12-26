@@ -149,12 +149,14 @@ pub(crate) fn resolve_project_root(root: Option<&str>) -> AnyhowResult<PathBuf> 
     Ok(no_mistakes::codebase::ts_resolver::normalize_path(&root))
 }
 
+/// `roots` and `files` name one input of the queue and server functions.
 pub(crate) fn project_roots(options: &ProjectOptions) -> Vec<String> {
-    if options.roots.is_empty() {
-        options.files.clone()
-    } else {
-        options.roots.clone()
-    }
+    [options.roots.as_slice(), &options.files].concat()
+}
+
+/// `targets` and `files` name one input of the React functions.
+pub(crate) fn react_targets(options: &ProjectOptions) -> Vec<String> {
+    [options.targets.as_slice(), &options.files].concat()
 }
 
 pub(crate) fn parse_relationship(value: &str) -> AnyhowResult<RelationshipArg> {

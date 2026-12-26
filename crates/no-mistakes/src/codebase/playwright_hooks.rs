@@ -42,6 +42,11 @@ pub(crate) struct PlaywrightGraphScope<'a> {
     pub(crate) unresolved: Option<&'a UnresolvedProjects>,
     /// The imports a spec follows to reach a navigation.
     pub(crate) imports: Option<GraphImports<'a>>,
+    /// Request-scoped session and source store used to lower navigation facts lazily.
+    pub(crate) navigation_lowering: Option<(
+        &'a crate::codebase::analysis_session::AnalysisSession,
+        &'a SourceStore,
+    )>,
     pub(crate) no_page_specs: bool,
 }
 

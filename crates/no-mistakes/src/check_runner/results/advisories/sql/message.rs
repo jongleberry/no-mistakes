@@ -15,7 +15,7 @@ pub(super) fn format_advisory(
     complete_policy_advice: bool,
 ) -> String {
     let app_prefix = application_prefix(verdict, multiple_applications);
-    let body = format_reasons(&verdict.rule, rows);
+    let body = format_reasons(&verdict.rule, &verdict.file, rows);
     let prefix = format_known_prefix(rows, true);
     let helpers = format_helpers(rows);
     let mixed = !complete_policy_advice
@@ -45,7 +45,8 @@ fn application_prefix(verdict: &SqlObligationVerdict, multiple: bool) -> String 
     }
 }
 
-fn format_reasons(rule: &str, rows: &[&SqlObligationVerdict]) -> String {
+fn format_reasons(rule: &str, file: &str, rows: &[&SqlObligationVerdict]) -> String {
+    let is_js_ts = is_js_ts_file(file);
     let mut translated = BTreeSet::new();
     let mut prose = BTreeSet::new();
     let mut low_tier = BTreeSet::new();
@@ -54,16 +55,15 @@ fn format_reasons(rule: &str, rows: &[&SqlObligationVerdict]) -> String {
         .flat_map(|row| row.residual_reasons.iter().map(String::as_str))
     {
         if let Some(reason) = SqlResidualReason::parse_code(raw) {
-            translated.insert(translate_reason(rule, reason));
+            translated.insert(adapt_language(translate_reason(rule, reason), is_js_ts));
         } else if is_low_guidance(raw) {
             low_tier.insert(raw);
         } else {
-            prose.insert(translate_prose(rule, raw));
+            prose.insert(translate_prose(rule, raw, is_js_ts));
         }
     }
     let parts: Vec<Cow<'_, str>> = translated
         .into_iter()
-        .map(Cow::Borrowed)
         .chain(prose)
         .chain(low_tier.into_iter().map(Cow::Borrowed))
         .collect();
@@ -92,12 +92,29 @@ fn translate_reason(rule: &str, reason: SqlResidualReason) -> &'static str {
     }
 }
 
-fn translate_prose<'a>(rule: &str, raw: &'a str) -> Cow<'a, str> {
+fn is_js_ts_file(path: &str) -> bool {
+    let ext = path.rsplit('.').next().unwrap_or("");
+    matches!(
+        ext.to_ascii_lowercase().as_str(),
+        "ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs"
+    )
+}
+
+fn adapt_language(text: &'static str, is_js_ts: bool) -> Cow<'static, str> {
+    if !is_js_ts && text.contains(" or trusted tagged template") {
+        Cow::Owned(text.replace(" or trusted tagged template", ""))
+    } else {
+        Cow::Borrowed(text)
+    }
+}
+
+fn translate_prose<'a>(rule: &str, raw: &'a str, is_js_ts: bool) -> Cow<'a, str> {
     if raw == "SQL could not be analyzed"
         || raw == "SQL could not be analyzed for canonical conflict ordering"
     {
-        return Cow::Borrowed(
+        return adapt_language(
             rule_text::unparsed_sql(rule).unwrap_or(SqlResidualReason::InvalidSql.explanation()),
+            is_js_ts,
         );
     }
     for reason in [

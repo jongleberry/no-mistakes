@@ -1,44 +1,5 @@
-use super::{name, BTreeMap, BTreeSet, Expr, ItemFn, Site, SiteKind, Spanned};
-use syn::visit::Visit;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum LocalHelper {
-    Acquires(usize),
-    Safe,
-}
-
-struct HasAwaitOrMacro(bool);
-
-impl<'ast> Visit<'ast> for HasAwaitOrMacro {
-    fn visit_expr_await(&mut self, _: &'ast syn::ExprAwait) {
-        self.0 = true;
-    }
-
-    fn visit_macro(&mut self, _: &'ast syn::Macro) {
-        self.0 = true;
-    }
-}
-
-pub(super) fn is_safe_local_helper(f: &ItemFn) -> bool {
-    if f.sig.asyncness.is_none() {
-        return false;
-    }
-    let mut visitor = HasAwaitOrMacro(false);
-    visitor.visit_block(&f.block);
-    !visitor.0
-}
-
-fn passes_held_pool(
-    call: &syn::ExprCall,
-    params: &BTreeMap<String, usize>,
-    held: &BTreeSet<usize>,
-) -> bool {
-    call.args
-        .iter()
-        .filter_map(name)
-        .filter_map(|arg| params.get(&arg))
-        .any(|pool| held.contains(pool))
-}
+use super::helpers::{passes_held_pool, LocalHelper};
+use super::{name, BTreeMap, BTreeSet, Expr, Site, SiteKind, Spanned};
 
 fn classify_local(
     line: usize,
@@ -59,7 +20,7 @@ fn classify_local(
             })
         }
         Some(LocalHelper::Safe) => None,
-        None => passes_held_pool(call, params, held).then_some(Site {
+        Some(LocalHelper::Unknown) | None => passes_held_pool(call, params, held).then_some(Site {
             line,
             callee,
             kind: SiteKind::UnresolvedHelper,
@@ -70,6 +31,7 @@ fn classify_local(
 pub(super) fn classify(
     base: &Expr,
     pool: Option<usize>,
+    owner: Option<&syn::Ident>,
     parameter_count: usize,
     helpers: &BTreeMap<String, LocalHelper>,
     params: &BTreeMap<String, usize>,
@@ -112,14 +74,35 @@ pub(super) fn classify(
             params,
             held,
         ),
-        [module, method] => Some(Site {
-            line,
-            callee: format!("{module}::{method}"),
-            kind: SiteKind::External {
-                module: module.clone(),
-                passes_held_pool: passes_held_pool(call, params, held),
-            },
-        }),
+        [first, helper] if first == "Self" => {
+            let qualified = owner
+                .map(|owner| format!("{owner}::{helper}"))
+                .unwrap_or_default();
+            classify_local(
+                line,
+                format!("Self::{helper}"),
+                &qualified,
+                call,
+                helpers,
+                params,
+                held,
+            )
+        }
+        [module, method] => {
+            let callee = format!("{module}::{method}");
+            if helpers.contains_key(&callee) {
+                classify_local(line, callee.clone(), &callee, call, helpers, params, held)
+            } else {
+                Some(Site {
+                    line,
+                    callee,
+                    kind: SiteKind::External {
+                        module: module.clone(),
+                        passes_held_pool: passes_held_pool(call, params, held),
+                    },
+                })
+            }
+        }
         [helper] => classify_local(line, helper.clone(), helper, call, helpers, params, held),
         _ if !parts.is_empty() && passes_held_pool(call, params, held) => Some(Site {
             line,
@@ -128,31 +111,6 @@ pub(super) fn classify(
         }),
         _ => None,
     }
-}
-
-use super::{acquire, origins, pools, statement};
-
-pub(super) fn local_helpers<'a>(
-    functions: impl Iterator<Item = &'a ItemFn>,
-    origins: &origins::Origins,
-) -> BTreeMap<String, LocalHelper> {
-    let mut helpers = BTreeMap::new();
-    for f in functions {
-        let params = pools(f, &origins.pools);
-        if let Some(index) = f
-            .block
-            .stmts
-            .first()
-            .and_then(statement)
-            .and_then(|(_, e)| acquire(e))
-            .and_then(|p| params.get(&p))
-        {
-            helpers.insert(f.sig.ident.to_string(), LocalHelper::Acquires(*index));
-        } else if is_safe_local_helper(f) {
-            helpers.insert(f.sig.ident.to_string(), LocalHelper::Safe);
-        }
-    }
-    helpers
 }
 
 pub(super) fn takes_owner(expr: &Expr, binding: &str) -> bool {

@@ -3,6 +3,7 @@ use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, IdentifierReference, ImportDeclarationSpecifier, Program, Statement,
+    VariableDeclarator,
 };
 use oxc_semantic::{Semantic, SymbolId};
 use rustc_hash::FxHashMap;
@@ -96,6 +97,17 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
         &self,
         identifier: &IdentifierReference<'_>,
     ) -> Option<&'ast Expression<'ast>> {
+        let declaration = self.constant_declaration(identifier)?;
+        if !declaration.id.is_binding_identifier() {
+            return None;
+        }
+        declaration.init.as_ref()
+    }
+
+    fn constant_declaration(
+        &self,
+        identifier: &IdentifierReference<'_>,
+    ) -> Option<&'ast VariableDeclarator<'ast>> {
         let scope = self.semantic.scoping();
         let symbol = self.symbol(identifier)?;
         if !scope.symbol_flags(symbol).is_const_variable() {
@@ -106,10 +118,7 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
             .nodes()
             .kind(scope.symbol_declaration(symbol))
             .as_variable_declarator()?;
-        if declaration.span.end > identifier.span.start || !declaration.id.is_binding_identifier() {
-            return None;
-        }
-        declaration.init.as_ref()
+        (declaration.span.end <= identifier.span.start).then_some(declaration)
     }
 
     pub(super) fn any_var_initializer(&self, symbol: SymbolId) -> Option<&'ast Expression<'ast>> {
@@ -119,6 +128,10 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
             .as_variable_declarator()?
             .init
             .as_ref()
+    }
+
+    pub(super) fn other_imports(&self) -> &FxHashMap<SymbolId, ImportRef> {
+        &self.other_imports
     }
 
     pub(super) fn is_namespace_import(&self, symbol: SymbolId) -> bool {

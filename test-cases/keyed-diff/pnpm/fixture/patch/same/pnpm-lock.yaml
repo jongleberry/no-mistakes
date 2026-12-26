@@ -1,0 +1,16 @@
+lockfileVersion: '9.0'
+patchedDependencies:
+  patched@1.0.0:
+    hash: aaa
+    path: patches/p.patch
+importers:
+  .:
+    dependencies:
+      patched: {specifier: "1.0.0", version: "1.0.0(patch_hash=aaa)"}
+packages:
+  carrier@1.0.0: {resolution: {integrity: sha512-def}}
+  patched@1.0.0: {resolution: {integrity: sha512-abc}}
+snapshots:
+  patched@1.0.0(patch_hash=aaa): {}
+  carrier@1.0.0(patched@1.0.0(patch_hash=aaa)): {}
+  patched@1.0.0(patch_hash=aaa)(peer@2.0.0): {}

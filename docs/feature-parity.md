@@ -4,6 +4,13 @@
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
+The CLI and Node [PostgreSQL source parser](postgres-source-api.md) share
+statement recovery and typed view, function and DROP facts. PostgreSQL 18
+domain, sequence, composite type, materialized view and privilege commands
+without a dedicated fact retain the original SQL as `other`. See the
+[grammar survey](../fixtures/postgres-facts/source/pg18-survey/README.md)
+for the individual inputs and earlier diagnostics.
+
 TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
 the same graph in CLI and Node requests.
@@ -598,7 +605,7 @@ per-language surface when those stacks are configured.
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
 | PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
-| Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`                                                      | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
+| Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`, Multiplatform JVM task selection                    | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Dart / Flutter          | `dart-import`, `dart-ref`                      | `tests plan dart`                                                        | no Dart server graph; `tree-sitter-dart` client `http` edges to TS routes               | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + AST client)        |
 
@@ -821,7 +828,7 @@ Follow the Swift and .NET adapter shape, not a second analysis session.
 5. Test discovery reads the language's explicit package/project config and
    emits `TestExecutionTarget` rows (`pytest`, `go test`, `cargo test`,
    `bin/rails test` / `rspec`, `phpunit` / `artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
-   `gradle [-p <package>] test --tests`).
+   `gradle [-p <package>] TASK --tests`).
 6. Ship CLI, N-API, `docs/cli/*`, `docs/graph-edges.md`,
    `docs/configuration/tests.md`, and fixtures in the same change.
 
@@ -950,8 +957,26 @@ path(prefix + "/users/", views.user_list)
 Pytest plans select whole files. Required test parameters connect to local
 fixtures and the nearest visible `conftest.py` providers within a configured
 Python package. Fixture dependencies resolve from the test's directory, so
-nested overrides also apply to inherited fixtures. Dynamic fixture lookup,
-plugin registration and automatically applied fixtures are outside this analysis.
+nested overrides also apply to inherited fixtures. An automatic fixture applies to
+every test below its `conftest.py`, and a mark can name fixtures too.
+
+A `conftest.py` can also reach tests in ways that name no fixture, such as a hook,
+a plugin or a lookup by a computed name. A fixture that no test asks for can
+serve a plugin too: pytest-django asks for `django_db_setup` by name. The users of
+such a file are not all known. A short list would look complete, so the plan also
+runs the tests of its package, and of the package of the changed file.
+
+A test folder also holds helpers. A `conftest.py`, factory or other file that is
+proven to hold no tests is planned as source, so changing it selects the tests
+that use it instead of running a file that collects nothing. PHP helpers under
+`tests/` are traced the same way.
+
+An absolute import resolves from the import roots of the configured packages, so
+a `src/` layout, a service folder and a shared library reach the files that use
+them. A name that matches several files, or one that lies in a folder outside the
+configured packages, is reported, not guessed. Every plan says so, because a test
+left out for that reason looks the same as one that is not affected.
+
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments.
@@ -1291,7 +1316,7 @@ globs.
 ## Kotlin, Spring
 
 Kotlin support is a language frontend for configured `tests.kotlin.packages`.
-Empty lists disable the extractor; there is no Gradle inference and the list
+Empty lists disable the extractor; Gradle does not determine package ownership and the list
 is not folded into `tests.java`. Exact `import com.example.User` statements
 emit `kotlin-import`. Star imports are non-edges. Optional `as` aliases still
 record the original fully-qualified class name. Class/interface/object names plus capitalized
@@ -1304,7 +1329,7 @@ Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | exact `import com.example.User`                                                                    |
 | Package identity | workspace packages  | configured `tests.kotlin.packages`                                                                 |
-| Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] test --tests` |
+| Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] TASK --tests` |
 | HTTP routes      | `server routes`     | Spring `@RequestMapping` + `@GetMapping` literals on `.kt`                                         |
 | HTTP clients     | `fetch` `http` edge | `getForObject` / `.uri` static literals; computed URLs are non-edges                               |
 | Queues           | BullMQ              | declined: no documented language-specific producer or worker; Kafka static topics                  |
@@ -1328,7 +1353,9 @@ top-level functions/properties, extra types in the same file, multi-class
 non-edges. The Kotlin queue cell is declined because no language-specific producer or
 worker is documented. Native fallback is `build.gradle` / `build.gradle.kts` plus
 non-test `.kt` files; `settings.gradle*` is not a trigger. `--tests` uses the
-file stem, matching Java `-Dtest`.
+file stem, matching Java `-Dtest`. The task follows a direct JVM declaration in
+`build.gradle.kts` for Multiplatform source sets. If the declaration is
+ambiguous, the planner warns and keeps `test`.
 
 ## Elixir, Phoenix
 
@@ -1686,6 +1713,14 @@ PostgreSQL CREATE/ALTER constraint source spans have Rust/native and asynchronou
 Node CJS/ESM parity. Supported inline and table constraints retain exact source
 ranges; unavailable boundaries are null rather than inferred from formatted SQL.
 See [constraint source spans](postgres-source-api.md#constraint-source-spans).
+
+The PostgreSQL source parser shares table and index DDL support across Rust,
+`postgres parse-sql`, and asynchronous Node CJS/ESM calls. This includes
+partition changes, temporal keys, selective foreign-key delete actions and
+parameterized index operator classes. Mixed `ALTER TABLE` statements retain
+typed facts for recognized operations alongside SQL for other actions.
+The [source contract](postgres-source-api.md#table-and-index-ddl) explains
+which details remain in the original SQL and how index identities compare.
 
 TypeScript/JavaScript and the shipped language frontends support the opt-in
 [`query-reached-per-item`](rules/query-reached-per-item.md) rule through CLI and

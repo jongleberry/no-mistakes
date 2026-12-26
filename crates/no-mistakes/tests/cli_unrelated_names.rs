@@ -380,3 +380,65 @@ fn go_names_reach_only_the_imported_package() {
     let sites = query(&root, &["call-sites", "app/users/store/store.go", "Load"]);
     assert!(sites.contains(r#""callSites":[]"#), "{sites}");
 }
+
+/// A repeated name must not link a file to a package it cannot reach.
+/// A rename, a workspace member, a path dependency, a re-export and a
+/// hyphenated crate name still link when the file uses them.
+#[test]
+fn rust_same_names_stay_with_the_package_a_file_can_reach() {
+    let root = fixture("rust-same-name-packages");
+    assert_eq!(
+        direct(&root, "dependencies", "crates/amber/src/run.rs"),
+        ["crates/amber/src/store.rs"]
+    );
+    assert_eq!(
+        direct(&root, "dependencies", "crates/amber/src/checkout.rs"),
+        [
+            "crates/birch/src/amount/mod.rs",
+            "crates/birch/src/amount/total.rs",
+            "crates/cedar-ledger/src/entry.rs",
+            "crates/cedar-ledger/src/lib.rs",
+            "crates/drift/src/lib.rs",
+            "crates/drift/src/note.rs",
+            "crates/echo/src/lib.rs",
+            "crates/echo/src/price.rs",
+        ]
+    );
+    assert_eq!(
+        direct(&root, "dependencies", "crates/amber/src/relay.rs"),
+        [
+            "crates/amber/src/lib.rs",
+            "crates/birch/src/amount/mod.rs",
+            "crates/birch/src/amount/total.rs",
+        ]
+    );
+    assert_eq!(
+        direct(&root, "dependents", "crates/fern/src/store.rs"),
+        ["crates/fern/src/lib.rs"]
+    );
+    // The crate root also has a package edge to every file of a path dependency.
+    assert_eq!(
+        direct(&root, "dependents", "crates/birch/src/store.rs"),
+        ["crates/amber/src/lib.rs", "crates/birch/src/lib.rs"]
+    );
+    assert_eq!(
+        direct(&root, "dependents", "crates/echo/src/price.rs"),
+        [
+            "crates/amber/src/checkout.rs",
+            "crates/amber/src/lib.rs",
+            "crates/echo/src/lib.rs",
+        ]
+    );
+    assert_eq!(
+        direct(&root, "dependents", "crates/birch/src/amount/total.rs"),
+        [
+            "crates/amber/src/checkout.rs",
+            "crates/amber/src/lib.rs",
+            "crates/amber/src/relay.rs",
+            "crates/birch/src/amount/mod.rs",
+            "crates/birch/src/lib.rs",
+        ]
+    );
+    let check = run(&["check", "--root", root.to_str().unwrap()]);
+    assert!(check.status.success(), "{}", stdout(&check));
+}

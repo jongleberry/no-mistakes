@@ -43,7 +43,7 @@ impl LockHolder {
             cwd: std::env::current_dir()
                 .ok()
                 .map(|cwd| cwd.to_string_lossy().into_owned()),
-            command: command_name(std::env::args_os()),
+            command: command_name(super::current_cli_args()),
             started_at_ms: now_ms(),
             age_seconds: None,
         }

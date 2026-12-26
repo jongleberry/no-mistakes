@@ -88,3 +88,74 @@ fn rust_applications_share_one_parse_and_distinct_wrapper_projections() {
     }
     assert!(!Arc::ptr_eq(&apps[0].facts[0], &apps[1].facts[0]));
 }
+
+#[cfg(unix)]
+#[test]
+fn unreadable_imported_provider_is_reported_without_aborting_other_files() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/unreadable-provider");
+    let copy = crate::test_support::materialize_saved_fixture(&base.join("fixture"));
+    let root = normalize_path(copy.path());
+    let provider = root.join("provider.ts");
+    std::fs::set_permissions(&provider, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&provider).is_ok() {
+        std::fs::set_permissions(&provider, std::fs::Permissions::from_mode(0o644)).unwrap();
+        return;
+    }
+    let eval = |dir: &std::path::Path| {
+        let session = AnalysisSession::new(None);
+        let visible = session.visible_paths(dir);
+        let sources = session.existing_sources_for(dir).unwrap();
+        let paths = visible.paths_for(dir);
+        let files = discover_files_from_visible(dir, &[], &paths);
+        let config = load_v2_config_from_source_store(dir, Some(&dir.join(".no-mistakes.yml")), &paths, &sources).unwrap();
+        let scans = super::required_scans(dir, &config, &files, &sources).unwrap();
+        let plan = CheckFactPlan { dynamodb_access_safety_scans: scans, ..Default::default() };
+        let facts = collect_check_facts_with_graph_files_playwright_sources_and_session(
+            &session, dir, (files.clone(), Vec::new()), plan, None, Arc::clone(&sources),
+        );
+        super::diagnostics_prepared(dir, &config, &files, Some(&facts), &sources, Some(&session), false).unwrap()
+    };
+    let result = std::panic::catch_unwind(|| {
+        let diag = eval(&root);
+        assert!(
+            diag.findings.iter().any(|f| {
+                f.file == "sender.ts"
+                    && f.target.as_deref() == Some("unanalyzable")
+                    && f.message.contains("could not read imported provider `provider.ts`")
+            }),
+            "{:?}",
+            diag.findings
+        );
+        assert!(
+            diag.findings.iter().any(|f| f.file == "ok.ts"),
+            "ok.ts should still be evaluated: {:?}",
+            diag.findings
+        );
+    });
+    std::fs::set_permissions(&provider, std::fs::Permissions::from_mode(0o644)).unwrap();
+    if let Err(payload) = result {
+        std::panic::resume_unwind(payload);
+    }
+
+    let clean = normalize_path(&base.join("clean"));
+    let clean_diag = eval(&clean);
+    assert!(
+        clean_diag
+            .findings
+            .iter()
+            .any(|f| f.file == "sender.ts" && f.message.contains("unresolved DynamoDB send receiver or command")),
+        "{:?}",
+        clean_diag.findings
+    );
+    assert!(
+        clean_diag
+            .findings
+            .iter()
+            .all(|f| !f.message.contains("could not read imported provider")),
+        "{:?}",
+        clean_diag.findings
+    );
+}

@@ -1,0 +1,16 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/amber
+      - crates/birch
+      - crates/cedar-ledger
+      - crates/drift
+      - crates/echo
+      - crates/fern
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["crates/amber/src/**/*.rs"]
+      forbiddenFiles: ["crates/fern/src/**"]

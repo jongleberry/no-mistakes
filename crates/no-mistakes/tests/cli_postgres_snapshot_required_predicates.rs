@@ -461,8 +461,16 @@ fn postgres_required_predicates_uncertain_ownership_check_json_snapshot() {
 fn postgres_required_predicates_foreign_partition_check_json_snapshot() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/schema-supplement/foreign-partition");
-    let cases =
-        ["replay", "rollback", "catalog-rollback", "replacement-replay", "replacement-catalog", "table-rollback-replay", "table-rollback-catalog"].map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
+    let cases = [
+        "replay",
+        "rollback",
+        "catalog-rollback",
+        "replacement-replay",
+        "replacement-catalog",
+        "table-rollback-replay",
+        "table-rollback-catalog",
+    ]
+    .map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_required_predicates_foreign_partition",
         &cases,
@@ -475,8 +483,24 @@ fn postgres_required_predicates_foreign_partition_check_json_snapshot() {
         ("catalog-rollback", &["events"][..]),
         ("replacement-replay", &["events"][..]),
         ("replacement-catalog", &["events"][..]),
-        ("table-rollback-replay", &["attached_events", "created_events", "detached_events", "dropped_events"][..]),
-        ("table-rollback-catalog", &["attached_events", "created_events", "detached_events", "dropped_events"][..]),
+        (
+            "table-rollback-replay",
+            &[
+                "attached_events",
+                "created_events",
+                "detached_events",
+                "dropped_events",
+            ][..],
+        ),
+        (
+            "table-rollback-catalog",
+            &[
+                "attached_events",
+                "created_events",
+                "detached_events",
+                "dropped_events",
+            ][..],
+        ),
     ] {
         let rules = reports[mode]["report"]["rules"].as_array().unwrap();
         let mut targets: Vec<_> = rules

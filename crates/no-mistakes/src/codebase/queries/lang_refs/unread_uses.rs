@@ -1,8 +1,9 @@
 //! What unread code could add to an answer about name references. Every query
 //! that lists or counts references reports it.
 use super::view::View;
+use crate::codebase::dependencies::graph::rust_test_facts::BuildTargetGap;
 use crate::codebase::dependencies::graph::{FilesByName, ReferenceFacts};
-use crate::codebase::queries::diagnostics::QueryDiagnostics;
+use crate::codebase::queries::diagnostics::{QueryDiagnostics, Reason};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -44,6 +45,20 @@ impl<'a> UnreadUses<'a> {
     pub(super) fn diagnostics(&self) -> QueryDiagnostics {
         let view = self.view;
         let mut gaps = QueryDiagnostics::operational_gaps(&view.root, &view.unread_files());
+        for (file, gap) in view.build_target_gaps() {
+            let reason = match gap {
+                BuildTargetGap::ParseError => Reason::ParseError,
+                BuildTargetGap::UnjudgeableInclude | BuildTargetGap::MissingInclude => {
+                    Reason::UnreadInclude
+                }
+            };
+            gaps.record_gap(
+                &file,
+                &view.root,
+                reason,
+                gap.diagnostic_message().to_string(),
+            );
+        }
         for (file, message) in self.iter() {
             gaps.record_unread_include(file, &view.root, message.to_string());
         }

@@ -67,7 +67,7 @@ impl Walk<'_> {
             return;
         }
         self.nest(
-            &script.operand.text,
+            &script.operand.script(),
             Scope {
                 line_offset: scope.line_offset + script.operand.line - 1,
                 partial: None,

@@ -1,7 +1,7 @@
 use super::super::{CheckFactPlan, PlaywrightFactPlan};
 use super::plan::ts_extract_context;
 use crate::codebase::testing_analysis::reliability::{
-    playwright_provenance::FixtureInitializers, Location,
+    playwright_provenance::FixtureInitializers, ExportedProjectLists, Location,
 };
 use crate::codebase::testing_analysis::{self, vitest_excludes::CollectedExcludes};
 use crate::codebase::ts_source::facts::{self, TsFactPlan, TsFileFacts};
@@ -18,11 +18,13 @@ pub(super) struct Demand<'a> {
 }
 
 pub(super) struct PreparedProgramFacts<'a> {
+    pub visit_targets: Vec<no_mistakes_playwright::playwright_urls::visits::Target>,
     pub ts: TsFileFacts,
     pub semantic: Option<SemanticBuilderReturn<'a>>,
     pub test_reliability: Vec<Location>,
     pub vitest_default_excludes: CollectedExcludes,
     pub fixture_initializers: Option<FixtureInitializers>,
+    pub exported_project_lists: Option<ExportedProjectLists>,
     pub playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
     pub dynamodb_access_safety: Vec<(
         Vec<String>,
@@ -40,13 +42,17 @@ pub(super) fn collect<'a>(
     stored_source: Option<Arc<str>>,
 ) -> PreparedProgramFacts<'a> {
     let reliability_demand = plan.request.test_reliability_paths.get(path);
+    let has_export = program.body.iter().any(|statement| {
+        statement
+            .as_module_declaration()
+            .is_some_and(ModuleDeclaration::is_export)
+    });
     let fixture_support = (plan.request.playwright_fixture_support
         || plan.request.playwright_test_flow)
-        && program.body.iter().any(|statement| {
-            statement
-                .as_module_declaration()
-                .is_some_and(ModuleDeclaration::is_export)
-        });
+        && has_export;
+    let project_list_exports = plan.request.test_reliability_project_lists && has_export;
+    let local_project_lists = plan.request.test_reliability_project_lists
+        && (testing_analysis::hooks().has_local_project_list_exports)(program);
     let fixture_has_initializers = fixture_support;
     let vitest = &plan.request.vitest_default_exclude_paths;
     let selected_vitest = vitest.contains(path);
@@ -54,13 +60,19 @@ pub(super) fn collect<'a>(
         || (!vitest.is_empty()
             && (testing_analysis::hooks().has_vitest_candidate_exports)(program));
     let dynamodb = plan.request.dynamodb_access_safety_scans.get(path);
+    let visit_targets = playwright
+        .filter(|_| has_export)
+        .map(|_| no_mistakes_playwright::playwright_urls::visits::targets(program))
+        .unwrap_or_default();
     let semantic = (collect_vitest
+        || !visit_targets.is_empty()
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
         || (plan.ts.component_spreads && program.source_type.is_jsx())
         || plan.flow_test
         || fixture_has_initializers
+        || local_project_lists
         || playwright.and_then(|plan| plan.file(path)).is_some())
     .then(|| {
         no_mistakes_ts_facts::hooks::record_work("ts_facts.prepared_semantic_builds", 1);
@@ -75,7 +87,7 @@ pub(super) fn collect<'a>(
         }
     }
     let mut ts_plan = plan.ts;
-    ts_plan.imports |= fixture_support || plan.flow_test;
+    ts_plan.imports |= fixture_support || project_list_exports || plan.flow_test;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,
@@ -110,6 +122,21 @@ pub(super) fn collect<'a>(
             !fixtures.values.is_empty()
                 || !fixtures.uncertain.is_empty()
                 || !fixtures.wrappers.is_empty()
+        });
+    let exported_project_lists = semantic
+        .as_ref()
+        .filter(|_| local_project_lists)
+        .map(|semantic| {
+            (testing_analysis::hooks().collect_exported_project_lists)(
+                source,
+                program,
+                &semantic.semantic,
+            )
+        })
+        .filter(|lists| {
+            !lists.lists.is_empty()
+                || !lists.aliases.is_empty()
+                || !lists.changed_imports.is_empty()
         });
     let vitest_default_excludes = if collect_vitest {
         semantic
@@ -153,11 +180,13 @@ pub(super) fn collect<'a>(
         crate::fetch::file_facts::ParsedFileFacts::from_program(path, root, source, program)
     });
     PreparedProgramFacts {
+        visit_targets,
         ts,
         vitest_default_excludes,
         semantic,
         test_reliability,
         fixture_initializers,
+        exported_project_lists,
         playwright_fetch,
         dynamodb_access_safety,
     }

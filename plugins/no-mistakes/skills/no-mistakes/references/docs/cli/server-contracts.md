@@ -33,7 +33,10 @@ accept is also reported in `unjudged` with reason `"unknown-fetch-method"`.
 Key options: `--root`, `--tsconfig`, repeatable `--filter`, `--format`,
 `--json`, and `--timings`.
 
-Node API: `serverContracts(options)`.
+Node API: `serverContracts(options)`. Passing a file in `files` or `roots`
+that does not exist (and is not a deleted file known to Git) rejects with
+`not a file: <path>`; `filters` globs are not checked as file paths. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
 
 For explicitly declared JSON payload schemas, configure
 [declared-payload-compatibility](../../rules/declared-payload-compatibility.md) and

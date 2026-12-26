@@ -30,6 +30,7 @@ impl Parsed {
                 segments: vec![name],
                 absolute: false,
                 import: Some(false),
+                use_line: None,
                 macro_call,
             });
         }

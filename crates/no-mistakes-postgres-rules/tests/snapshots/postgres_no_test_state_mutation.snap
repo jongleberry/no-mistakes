@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/dynamic.test.ts",
           "line": 4,
-          "message": "tests/dynamic.test.ts:4: application \"test-database\": executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/dynamic.test.ts:4: application \"test-database\": executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(statement);",
           "target": "test-state-mutation"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/malformed.test.ts",
           "line": 3,
-          "message": "tests/malformed.test.ts:3: application \"test-database\": executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
+          "message": "tests/malformed.test.ts:3: application \"test-database\": executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('SELECT FROM');",
           "target": "test-state-mutation"
@@ -206,7 +206,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 11,
-          "message": "tests/analyze.test.ts:11: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
+          "message": "tests/analyze.test.ts:11: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE households,');",
           "target": "test-state-mutation"
@@ -214,7 +214,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 12,
-          "message": "tests/analyze.test.ts:12: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
+          "message": "tests/analyze.test.ts:12: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE VERBOSE households(), users');",
           "target": "test-state-mutation"
@@ -222,7 +222,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 13,
-          "message": "tests/analyze.test.ts:13: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
+          "message": "tests/analyze.test.ts:13: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE households(id), users DROP TABLE users');",
           "target": "test-state-mutation"
@@ -230,7 +230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 14,
-          "message": "tests/analyze.test.ts:14: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
+          "message": "tests/analyze.test.ts:14: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE (UNKNOWN_OPTION) households, users');",
           "target": "test-state-mutation"
@@ -238,7 +238,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 15,
-          "message": "tests/analyze.test.ts:15: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
+          "message": "tests/analyze.test.ts:15: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE (VERBOSE) households, users');",
           "target": "test-state-mutation"
@@ -284,7 +284,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/branch-builder.test.ts",
           "line": 14,
-          "message": "tests/branch-builder.test.ts:14: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/branch-builder.test.ts:14: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(statement);",
           "target": "test-state-mutation"
@@ -292,7 +292,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/branch-builder.test.ts",
           "line": 8,
-          "message": "tests/branch-builder.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/branch-builder.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(statement);",
           "target": "test-state-mutation"
@@ -512,7 +512,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/finite-helper.test.ts",
           "line": 39,
-          "message": "tests/finite-helper.test.ts:39: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/finite-helper.test.ts:39: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(unknownDefault(kind));",
           "target": "test-state-mutation"
@@ -520,7 +520,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/finite-helper.test.ts",
           "line": 50,
-          "message": "tests/finite-helper.test.ts:50: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/finite-helper.test.ts:50: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(unresolvedDefault(kind));",
           "target": "test-state-mutation"
@@ -528,7 +528,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/finite-helper.test.ts",
           "line": 60,
-          "message": "tests/finite-helper.test.ts:60: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/finite-helper.test.ts:60: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(guardedBuilder(guard));",
           "target": "test-state-mutation"
@@ -1067,7 +1067,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/prefix-policy.test.ts",
           "line": 11,
-          "message": "tests/prefix-policy.test.ts:11: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; known SQL prefix \"SELECT 1; ${…}\"",
+          "message": "tests/prefix-policy.test.ts:11: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1; ${…}\"",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 1; ${opaque}`);",
           "target": "test-state-mutation"
@@ -1075,7 +1075,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/prefix-policy.test.ts",
           "line": 6,
-          "message": "tests/prefix-policy.test.ts:6: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; known SQL prefix \"CREATE TABLE prefix_table (id integer); ${…}\"",
+          "message": "tests/prefix-policy.test.ts:6: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"CREATE TABLE prefix_table (id integer); ${…}\"",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`CREATE TABLE prefix_table (id integer); ${opaque}`);",
           "target": "test-state-mutation"
@@ -1083,7 +1083,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/prefix-policy.test.ts",
           "line": 7,
-          "message": "tests/prefix-policy.test.ts:7: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; known SQL prefix \"SET session_replication_role = replica; ${…}\"",
+          "message": "tests/prefix-policy.test.ts:7: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SET session_replication_role = replica; ${…}\"",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SET session_replication_role = replica; ${opaque}`);",
           "target": "test-state-mutation"
@@ -1091,7 +1091,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/prefix-policy.test.ts",
           "line": 8,
-          "message": "tests/prefix-policy.test.ts:8: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; known SQL prefix \"SELECT pg_sleep(1); ${…}\"",
+          "message": "tests/prefix-policy.test.ts:8: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT pg_sleep(1); ${…}\"",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT pg_sleep(1); ${opaque}`);",
           "target": "test-state-mutation"

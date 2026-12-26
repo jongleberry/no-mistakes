@@ -44,6 +44,13 @@ impl RetentionEvidence {
         self.remove_on_fail = Some(RetentionValue::Unknown);
     }
 
+    /// Leaves unset what is not known.
+    pub fn forget_unknown(&mut self) {
+        for value in [&mut self.remove_on_complete, &mut self.remove_on_fail] {
+            value.take_if(|value| *value == RetentionValue::Unknown);
+        }
+    }
+
     pub fn absorb(&mut self, other: &Self, other_open: bool) {
         if other_open {
             if other.remove_on_complete.is_none() {
@@ -113,6 +120,8 @@ pub struct JobOptionSite {
     pub queue_file: Option<PathBuf>,
     pub declaration: Option<u32>,
     pub ambiguous_defaults: bool,
+    /// File and declaration behind a receiver whose queue name did not resolve.
+    pub unnamed_queue: Option<(PathBuf, u32)>,
     pub job: Option<String>,
     pub evidence: JobOptionEvidence,
 }
@@ -146,6 +155,11 @@ impl RequiredJobOptions {
         name.and_then(|name| self.by_queue.get(name))
             .map(Vec::as_slice)
             .unwrap_or(&self.global)
+    }
+
+    /// Every key that at least one queue requires.
+    pub fn for_any_queue(&self) -> impl Iterator<Item = &String> {
+        self.global.iter().chain(self.by_queue.values().flatten())
     }
 }
 

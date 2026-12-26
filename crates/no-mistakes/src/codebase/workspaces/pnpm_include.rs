@@ -94,8 +94,15 @@ pub(crate) fn resolve_pnpm_include_at_root(
     let path = root_file(root, "pnpm-workspace.yaml");
     let content = match sources.read_path(&path) {
         Ok(content) => content,
-        Err(_) => return Ok(None),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(
+                anyhow::Error::new(error).context(format!("failed to read {}", path.display()))
+            );
+        }
     };
+    // `resolve_pnpm_include` records every unreadable include in `load_errors` and `phantoms`.
+    // ast-grep-ignore: no-discarded-source-read
     resolve_pnpm_include(root, &content, |path| sources.read_path(path).ok()).map(Some)
 }
 

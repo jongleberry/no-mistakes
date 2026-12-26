@@ -3,6 +3,7 @@
 
 mod bare;
 mod scope;
+pub(in crate::docker_build_secrets) use bare::ForwardState;
 
 use self::scope::{runs_before, visible};
 use super::super::env_bindings::EnvBindings;

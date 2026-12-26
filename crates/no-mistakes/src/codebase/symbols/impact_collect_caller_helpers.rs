@@ -42,6 +42,10 @@ pub(super) fn legacy_call_matches_local_target(
     local_names: &BTreeSet<String>,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
 ) -> bool {
+    // Membership links an owner to a method, whose name can also be a module binding.
+    if call.invocation == crate::codebase::dependencies::extract::InvocationKind::Membership {
+        return false;
+    }
     if !matches_local_callee(&call.callee, local_names) {
         return false;
     }
@@ -58,4 +62,23 @@ pub(super) fn legacy_call_matches_local_target(
         CallTargetIdentity::Unknown => false,
         CallTargetIdentity::Global => false,
     }
+}
+
+/// A class declaration binds its own name again inside the class. Only the
+/// same callable under the same module name can cross that scope boundary.
+pub(super) fn matches_module_binding(
+    call: &crate::codebase::dependencies::extract::FunctionCall,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+) -> bool {
+    let Some(scope) = call.callee_binding_scope.filter(|scope| *scope != 0) else {
+        return true;
+    };
+    let name = call.callee.split('.').next().unwrap_or_default();
+    let binding = |scope| {
+        facts.callable_bindings
+            .binary_search_by(|(owner, local, _)| (*owner, local.as_str()).cmp(&(scope, name)))
+            .ok()
+            .map(|index| facts.callable_bindings[index].2)
+    };
+    binding(scope).is_some_and(|local| binding(0) == Some(local))
 }

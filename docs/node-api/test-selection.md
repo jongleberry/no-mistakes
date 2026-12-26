@@ -36,7 +36,9 @@ and `swiftTestTargets(options)` returns `{ testTargets, warnings }`
 back to `swift test` (with `--package-path` and anchored `--filter`) for SwiftPM
 and `xcodebuild test` for configured Xcode containers. `warnings` surfaces any
 non-fatal `swift-xcode-incomplete` and `swift-manifest-incomplete` diagnostics.
-The second kind has a `line`: a package manifest line whose targets, dependencies or local packages could not be read. It has none when the whole manifest cannot be read.
+A manifest warning includes `line` when a declaration cannot be read. Without a
+line, `file` identifies an unreadable manifest or a configured package folder
+with no usable manifest.
 
 `testsPlan(options)` returns `fallbackTriggered` and `fallbackReason` when a
 `dotnet` or `swift` plan has to fall back from native graph tracing to
@@ -54,6 +56,13 @@ with `via` whose setup edge detail is `{ type: "vitest-setup", field:
 and the Mermaid graph renders the setup field in the edge label. The optional
 fields preserve compatibility with previously saved plan JSON and are absent
 for ordinary edges.
+
+Playwright plans link tests to their owning config and to modules resolved
+from its static `globalSetup` and `globalTeardown` paths. These dependencies
+appear as `resource` edges. A change to one config or its setup can break
+every test it owns, even when no spec imports the changed file.
+If deletion leaves a declared hook unresolved, the plan warns and reports
+an owning-project fallback for the missing module.
 
 When `testsWhy()` or an `analyzeProject()` report of type `testsWhy` receives
 `planJson`, the Node facade materializes that document in a private temporary
@@ -172,7 +181,7 @@ Pass `base` when providing `head` to `testsPlan()` or `impactedChecks()`.
 Both APIs reject a head revision without a base. `testsPlan()` also accepts
 `fromGitDiff` as an alternative to explicit revisions.
 
-For `impactedChecks()`, use `diffFile` to read a patch file relative to the
+For `testsPlan()` and `impactedChecks()`, use `diffFile` to read a patch file relative to the
 Node process's current working directory or `diff` to pass the patch text
 directly. These options and `diffStdin: true` and `diffCommand` are mutually
 exclusive. Conflicting sources reject before any patch input is read.

@@ -120,6 +120,7 @@ fn report_paths_unions_sections() {
             line: 2,
             attribute: "data-pw".into(),
         }]),
+        incomplete_files: Vec::new(),
     };
     assert_eq!(report.paths(), vec!["app/a.tsx", "e2e/a.spec.ts"]);
 }
@@ -205,6 +206,24 @@ fn attribute_override_restricts_scan() {
     let files: Vec<&str> = source.iter().map(|h| h.file.as_str()).collect();
     assert_eq!(files, vec!["components/widget.tsx"]);
     assert!(report.test.unwrap().is_empty());
+}
+
+#[test]
+fn explicit_scan_distinguishes_missing_roots_from_no_hits() {
+    let scan = |paths: &[String]| {
+        run(
+            &fixture(),
+            None,
+            "no-matching-selector",
+            &[],
+            paths,
+            &DataPwInclude::default(),
+        )
+    };
+    let mut paths = vec!["other".to_string()];
+    assert!(scan(&paths).unwrap().paths().is_empty());
+    paths.push("othre".to_string());
+    assert_eq!(scan(&paths).unwrap_err().to_string(), "not a file: othre");
 }
 
 #[test]
@@ -311,15 +330,17 @@ fn scan_file_ignores_unreadable_path() {
         selector_include_globs: None,
         exclude_globs: &globs,
     };
-    let hits = scan_file(
+    let (hits, incomplete) = scan_file(
         Path::new("/no/such/file.tsx"),
         "x.tsx",
         &scan,
+        &DataPwInclude::default(),
         &session,
         &crate::invocation::check_timeout,
     )
     .unwrap();
     assert!(hits.is_empty());
+    assert!(incomplete.is_none());
 }
 
 #[test]
@@ -355,6 +376,7 @@ fn parallel_scan_propagates_a_deadline_that_expires_inside_a_worker() {
         &[root.join("app/search.tsx")],
         &root,
         &scan,
+        &DataPwInclude::default(),
         &session,
         &expire_mid_scan,
     )

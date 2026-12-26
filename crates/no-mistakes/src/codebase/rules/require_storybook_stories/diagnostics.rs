@@ -72,8 +72,8 @@ pub(super) fn malformed_stories(
     shared: &CheckFactMap,
     stories: &std::collections::BTreeSet<std::path::PathBuf>,
     defer_suppression: bool,
-) -> (bool, Vec<RuleFinding>) {
-    let mut incomplete = false;
+) -> (Option<std::path::PathBuf>, Vec<RuleFinding>) {
+    let mut first_failed = None;
     let mut findings = Vec::new();
     for path in stories {
         let Some(error) = shared
@@ -84,7 +84,7 @@ pub(super) fn malformed_stories(
             continue;
         };
         // A suppressed diagnostic cannot restore facts hidden by a parse/read error.
-        incomplete = true;
+        first_failed.get_or_insert_with(|| path.clone());
         if !defer_suppression && story_suppressed(shared, path) {
             continue;
         }
@@ -95,7 +95,7 @@ pub(super) fn malformed_stories(
             "Selected Storybook story",
         ));
     }
-    (incomplete, findings)
+    (first_failed, findings)
 }
 
 pub(super) fn visible_story_error(
@@ -117,12 +117,23 @@ pub(super) fn visible_story_error(
     })
 }
 
-pub(super) fn incomplete_component(component: super::types::Component) -> RuleFinding {
+pub(super) fn incomplete_component(
+    root: &Path,
+    component: super::types::Component,
+    failed_file: &Path,
+    is_story: bool,
+) -> RuleFinding {
+    let failed = crate::codebase::ts_source::relative_slash_path(root, failed_file);
+    let subject = if is_story {
+        format!("selected story `{failed}`")
+    } else {
+        format!("`{failed}`")
+    };
     RuleFinding { causes: Vec::new(),
         rule: super::RULE_ID.to_string(),
         file: component.repo_file,
         line: component.line,
-        message: format!("Storybook coverage of `{}` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.", component.export_name),
+        message: format!("Storybook coverage of `{}` is unknown because {subject} could not be analyzed. Fix the syntax or read error in `{failed}` and rerun the check to establish coverage, or add a documented component exemption.", component.export_name),
         import: None,
         target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
     }

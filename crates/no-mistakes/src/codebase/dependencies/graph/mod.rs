@@ -2,7 +2,8 @@ use super::extract::{is_indexable, ExtractedImport, FunctionCall, ImportKind};
 use crate::codebase::analysis_session::{parsing::unread::failure, PathInterner};
 use crate::codebase::package_analysis::load_indexed_from_files;
 use crate::codebase::ts_resolver::{
-    is_declaration_path, ImportResolution, TsConfig, WorkspaceFallbackResolver,
+    is_declaration_path, ImportClassification, ImportResolution, ImportResolutionCache,
+    MappedPrefixEntry, ProjectImportResolver, TsConfig, TsConfigCatalog, WorkspaceFallbackResolver,
 };
 use crate::codebase::ts_source::facts::{
     collect_ts_facts, collect_ts_facts_with_session_and_context, TsFactContext, TsFactMap,
@@ -17,7 +18,7 @@ use anyhow::Result;
 use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
 use no_mistakes_ts_facts::unread::Unread;
 use rayon::prelude::*;
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};

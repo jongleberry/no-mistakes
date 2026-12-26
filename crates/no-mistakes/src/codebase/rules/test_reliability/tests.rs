@@ -139,6 +139,192 @@ fn merging_fact_plans_keeps_both_runner_demands_for_a_shared_test() {
 }
 
 #[test]
+fn imported_project_lists_parse_each_module_once() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-retries")
+        .canonicalize()
+        .unwrap();
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture.join("fixture/imported-projects"));
+    let config_path = fixture.join("configs/imported-projects.yml");
+    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let tracked = [
+        "vitest/named.config.ts",
+        "vitest/reexport-chain.config.ts",
+        "vitest/nested-spread.config.ts",
+        "src/billing-projects.ts",
+        "src/barrel.ts",
+        "src/relay.ts",
+        "src/shipping.ts",
+        "src/nested-parent.ts",
+        "src/nested-child.ts",
+    ]
+    .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+
+    // 1. test-no-retries alone: src/*.ts are resolved via wave without initial demand.
+    crate::ast::begin_parse_count(&root);
+    let findings = run_filesystem_rules_with_files(&root, Some(&config_path), &tracked).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+    let summary: Vec<_> = findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.line, f.target.as_deref()))
+        .collect();
+    assert_eq!(
+        summary,
+        [
+            ("src/billing-projects.ts", 1, Some("Vitest test.retry")),
+            ("src/nested-child.ts", 1, Some("Vitest test.retry")),
+            ("src/shipping.ts", 1, Some("Vitest test.retry")),
+        ]
+    );
+    for path in &tracked {
+        assert_eq!(counts.get(path), Some(&1), "{path:?}: {counts:#?}");
+    }
+    assert!(counts.values().all(|&n| n <= 1), "{counts:#?}");
+
+    // 2. Shared check pass with graph.imports = true: src/*.ts are already parsed once.
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &tracked);
+    let sources = snapshot.source_store_for(&root);
+    let demanded = required_files(&root, &config, &tracked, &sources).unwrap();
+    let plan = CheckFactPlan {
+        imports: true,
+        test_reliability_project_lists: demanded.values().any(|d| d.retry_config),
+        test_reliability_paths: demanded,
+        graph: crate::codebase::ts_source::facts::TsFactPlan::imports(),
+        ..CheckFactPlan::default()
+    };
+    crate::ast::begin_parse_count(&root);
+    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        tracked.to_vec(),
+        tracked.to_vec(),
+        plan,
+        None,
+        sources,
+    );
+    let counts = crate::ast::finish_parse_count(&root);
+    for path in &tracked {
+        assert!(facts.ts.contains_key(path), "missing facts for {path:?}");
+        assert_eq!(counts.get(path), Some(&1), "{path:?}: {counts:#?}");
+    }
+    assert!(counts.values().all(|&n| n <= 1), "{counts:#?}");
+
+    // 3. Unrelated exporting modules must not trigger semantic builds.
+    assert_unrelated_exports_skip_semantic_builds(&root, &config);
+    // 4. Barrel mutation shapes and CommonJS project-list exports stay covered.
+    assert_barrel_mutation_and_commonjs_facts(&root);
+}
+
+fn assert_barrel_mutation_and_commonjs_facts(root: &std::path::Path) {
+    let barrels = [
+        "mutations/barrel-assign.ts",
+        "mutations/barrel-object-assign.ts",
+        "mutations/barrel-delete.ts",
+        "mutations/barrel-update.ts",
+    ]
+    .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+    let cjs = crate::codebase::ts_resolver::normalize_path(&root.join("mutations/commonjs-export.cjs"));
+    let mut tracked = barrels.to_vec();
+    tracked.push(cjs.clone());
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, &tracked);
+    let sources = snapshot.source_store_for(root);
+    let plan = CheckFactPlan {
+        test_reliability_project_lists: true,
+        ..CheckFactPlan::default()
+    };
+    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+        root,
+        tracked.clone(),
+        tracked,
+        plan,
+        None,
+        sources,
+    );
+    for path in &barrels {
+        let lists = facts
+            .ts
+            .get(path)
+            .and_then(|f| f.exported_project_lists.as_ref())
+            .unwrap_or_else(|| panic!("expected exported_project_lists for {path:?}"));
+        assert!(
+            lists
+                .changed_imports
+                .iter()
+                .any(|c| c.name.as_ref() == "unmodifiedProjects"),
+            "{path:?}: {:?}",
+            lists.changed_imports.iter().map(|c| &c.name).collect::<Vec<_>>()
+        );
+    }
+    let cjs_lists = facts
+        .ts
+        .get(&cjs)
+        .and_then(|f| f.exported_project_lists.as_ref())
+        .expect("expected exported_project_lists for commonjs-export.cjs");
+    let alias = cjs_lists
+        .aliases
+        .get("default")
+        .expect("expected default alias for commonjs-export.cjs");
+    assert_eq!(alias.name.as_ref(), "billingProjects");
+}
+
+fn assert_unrelated_exports_skip_semantic_builds(
+    root: &std::path::Path,
+    config: &crate::config::v2::NoMistakesConfig,
+) {
+    use crate::diagnostics::{with_observer, InvocationObserver};
+
+    crate::diagnostics::ts_facts_hooks::ensure_registered();
+    let base = ["vitest/named.config.ts", "src/billing-projects.ts"]
+        .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+    let mut expanded = base.to_vec();
+    for rel in [
+        "unrelated/component.tsx",
+        "unrelated/arrow-component.tsx",
+        "unrelated/object-default.ts",
+        "unrelated/named-helpers.ts",
+        "unrelated/commonjs-object.cjs",
+        "unrelated/barrel-with-helper.ts",
+    ] {
+        expanded.push(crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+    }
+    let count_builds = |tracked: &[PathBuf]| {
+        let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, tracked);
+        let sources = snapshot.source_store_for(root);
+        let demanded = required_files(root, config, tracked, &sources).unwrap();
+        let plan = CheckFactPlan {
+            imports: true,
+            test_reliability_project_lists: demanded.values().any(|d| d.retry_config),
+            test_reliability_paths: demanded,
+            graph: crate::codebase::ts_source::facts::TsFactPlan::imports(),
+            ..CheckFactPlan::default()
+        };
+        let observer = InvocationObserver::new(true);
+        let facts = with_observer(Some(observer.clone()), || {
+            crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+                root,
+                tracked.to_vec(),
+                tracked.to_vec(),
+                plan,
+                None,
+                sources,
+            )
+        });
+        for path in tracked {
+            assert!(facts.ts.contains_key(path), "missing facts for {path:?}");
+        }
+        observer
+            .snapshot()
+            .work
+            .get("ts_facts.prepared_semantic_builds")
+            .copied()
+            .unwrap_or(0)
+    };
+    let baseline = count_builds(&base);
+    let with_unrelated = count_builds(&expanded);
+    assert_eq!(baseline, 2);
+    assert_eq!(with_unrelated, baseline);
+}
+
+#[test]
 fn advisories_prefix_configured_message_before_unread_text() {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/test-no-retries")
@@ -178,4 +364,21 @@ fn advisories_prefix_configured_message_before_unread_text() {
         }),
         "{advisories:?}"
     );
+}
+
+#[test]
+fn destructured_vitest_registrations_use_the_namespace_binding() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-retries")
+        .canonicalize()
+        .unwrap();
+    let root = fixture.join("fixture/layers");
+    let config = fixture.join("configs/layers.yml");
+    let findings = run_filesystem_rules(&root, Some(&config)).unwrap();
+    let lines: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.file == "tests/calls.test.ts" && finding.line >= 33)
+        .map(|finding| finding.line)
+        .collect();
+    assert_eq!(lines, [34, 35]);
 }

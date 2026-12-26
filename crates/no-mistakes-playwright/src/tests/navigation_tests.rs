@@ -255,6 +255,12 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     // `${}` matches only a dynamic segment such as `[id]`.
     ("dynamic-segment", &["/team/${}"], &[]),
     ("recursive-values", &["/first", "/recursive"], &[]),
+    ("helper-commonjs-unsorted-first", &["/zebra"], &[]),
+    ("helper-commonjs-unsorted-second", &["/alpha"], &[]),
+    ("helper-mixed-esm-commonjs", &["/mixed-zebra"], &[]),
+    ("helper-mixed-esm-commonjs-write", &["/mixed-alpha"], &[]),
+    ("constant-namespace-unsorted-zebra", &["/ns-zebra"], &[]),
+    ("constant-namespace-unsorted-alpha", &["/ns-alpha"], &[]),
 ];
 
 struct FixtureModules {
@@ -341,4 +347,34 @@ fn each_spec_opens_the_urls_of_the_code_it_uses() {
         .collect();
     assert!(wrong.is_empty(), "{wrong:#?}");
     assert_eq!(actual.len(), expected.len(), "every spec has a row");
+}
+
+#[test]
+fn nested_star_export_barrel_before_each_matches_single_spec() {
+    let root = no_mistakes_ts_analysis::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/playwright-page-objects-nested-barrel/e2e"),
+    );
+    let mut files = BTreeMap::new();
+    for entry in std::fs::read_dir(&root).expect("nested barrel fixture") {
+        let path =
+            no_mistakes_ts_analysis::ts_resolver::normalize_path(&entry.expect("entry").path());
+        if path.extension().and_then(|ext| ext.to_str()) == Some("ts") {
+            let source = std::fs::read_to_string(&path).expect("fixture source");
+            let facts = with_program(&path, &source, navigation::collect).ok();
+            files.insert(path, facts);
+        }
+    }
+    let modules = FixtureModules { files };
+    for spec in ["a.spec.ts", "b.spec.ts"] {
+        let found = navigation::evaluate(&root.join(spec), &modules);
+        let urls: Vec<_> = found.urls.iter().map(String::as_str).collect();
+        assert_eq!(urls, ["/setup", "/used"], "{spec}");
+        assert!(
+            found.unreadable.is_empty(),
+            "{spec}: {:?}",
+            found.unreadable
+        );
+        assert!(found.unparsed.is_empty(), "{spec}: {:?}", found.unparsed);
+    }
 }

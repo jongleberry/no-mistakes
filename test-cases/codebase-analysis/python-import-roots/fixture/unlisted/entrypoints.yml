@@ -1,0 +1,6 @@
+tests: { python: { packages: ["."] } }
+checks:
+  commands:
+    - name: api
+      command: [make, api]
+      entrypoints: [services/api/main.py]

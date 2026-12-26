@@ -27,7 +27,9 @@ import type {
   EffectsReport,
   ImpactedChecksOptions,
   ImpactedChecksReport,
-  InfraOptions,
+  InfraOutputsOptions,
+  InfraResourceRefsOptions,
+  InfraTestForOptions,
   LockfileDiffEntry,
   LockfileDiffOptions,
   LockfileDiffReportOptions,
@@ -89,13 +91,13 @@ export function registryExtension(
   options: WithInvocationOptions<RegistryExtensionOptions>,
 ): Promise<WithInvocationResult<RegistryExtensionReport>>;
 export function infraResourceRefs(
-  options: WithInvocationOptions<InfraOptions & { address: string }>,
+  options: WithInvocationOptions<InfraResourceRefsOptions>,
 ): Promise<ResourceRefRow[]>;
 export function infraOutputs(
-  options: WithInvocationOptions<InfraOptions & { moduleDir: string }>,
+  options: WithInvocationOptions<InfraOutputsOptions>,
 ): Promise<WithInvocationResult<ModuleOutputsResult>>;
 export function infraTestFor(
-  options: WithInvocationOptions<InfraOptions & { tfFile: string }>,
+  options: WithInvocationOptions<InfraTestForOptions>,
 ): Promise<TestForRow[]>;
 export function swiftImporters(
   options: WithInvocationOptions<SwiftOptions & { file: string }>,

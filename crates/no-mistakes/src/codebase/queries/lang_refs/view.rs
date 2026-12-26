@@ -1,7 +1,8 @@
 use super::kind::Frontend;
 use super::lines;
 use super::load::{rel, Corpus};
-use crate::codebase::dependencies::graph::{EdgeKind, ReferenceFacts};
+use crate::codebase::dependencies::graph::rust_test_facts::BuildTargetGap;
+use crate::codebase::dependencies::graph::{EdgeKind, ReferenceFacts, UndecidedSources};
 use crate::codebase::lang_frontends::{CollectedLangFacts, LangFactMap};
 use crate::codebase::ts_source::SourceStore;
 use std::cell::OnceCell;
@@ -19,6 +20,7 @@ pub(super) struct View {
     frontend: Frontend,
     pub(super) facts: Facts,
     linked_sources: OnceCell<BTreeSet<PathBuf>>,
+    undecided: OnceCell<UndecidedSources>,
 }
 
 pub(super) type LangFactProjection = fn(&CollectedLangFacts) -> &LangFactMap;
@@ -46,6 +48,16 @@ impl View {
         }
     }
 
+    pub(super) fn build_target_gaps(&self) -> Vec<(PathBuf, BuildTargetGap)> {
+        let Facts::Lang(f, p, _) = &self.facts else {
+            return Vec::new();
+        };
+        p(f).build_target_gaps
+            .iter()
+            .map(|(k, v)| (k.clone(), *v))
+            .collect()
+    }
+
     pub(super) fn reference_files(&self, name: &str) -> BTreeSet<PathBuf> {
         self.reference_files_in(&self.abs_file, name, true)
     }
@@ -56,14 +68,13 @@ impl View {
 
     fn reference_files_in(&self, decl_file: &Path, name: &str, cache: bool) -> BTreeSet<PathBuf> {
         let facts = self.as_ref_facts();
+        let undecided = self.undecided.get_or_init(|| facts.undecided_sources());
+        let link = || facts.linked_sources(decl_file, undecided);
         if cache {
-            let linked = self
-                .linked_sources
-                .get_or_init(|| facts.linked_sources(decl_file));
+            let linked = self.linked_sources.get_or_init(link);
             facts.reference_files(decl_file, name, linked)
         } else {
-            let linked = facts.linked_sources(decl_file);
-            facts.reference_files(decl_file, name, &linked)
+            facts.reference_files(decl_file, name, &link())
         }
     }
 
@@ -97,6 +108,12 @@ impl View {
     }
 
     pub(super) fn import_line(&self, specifier: &str) -> Option<u32> {
+        if let Facts::Lang(facts, project, _) = &self.facts {
+            let file = project(facts).files.get(&self.abs_file)?;
+            if let Some(line) = file.import_lines.get(specifier) {
+                return Some(*line);
+            }
+        }
         lines::first_import_line(&self.sources, &self.abs_file, specifier)
     }
 
@@ -173,6 +190,7 @@ impl View {
             frontend,
             facts,
             linked_sources: OnceCell::new(),
+            undecided: OnceCell::new(),
         }
     }
 }

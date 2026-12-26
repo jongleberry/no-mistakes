@@ -47,6 +47,7 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
         analysis_warning_count: 0,
         analysis_fallbacks: Vec::new(),
         advisories: Vec::new(),
+        unprefixed_advisories: Default::default(),
         postgres_lock_inventory_configured_once: false,
         sql_verdicts: Vec::new(),
         sql_skipped_statements: Default::default(),

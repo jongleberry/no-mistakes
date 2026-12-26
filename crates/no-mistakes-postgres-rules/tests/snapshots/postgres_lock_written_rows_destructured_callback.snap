@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "destructured_callback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "line": 13,
+          "message": "src/orders.ts:13: constant-advisory-lock: constant advisory key serializes unrelated writes; use a key derived from the written row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"SELECT pg_advisory_xact_lock(42)\");",
+          "target": "constant-advisory-lock"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 20,
+          "message": "src/orders.ts:20: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"SELECT id FROM orders WHERE id = $1 FOR UPDATE\", [orderId]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 27,
+          "message": "src/orders.ts:27: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 6,
+          "message": "src/orders.ts:6: table-lock: LOCK TABLE widens contention; lock only the row being written",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"LOCK TABLE line_items IN SHARE MODE\");",
+          "target": "table-lock"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -42,12 +42,13 @@ fn lazy_import_walk(
         workspace,
         import_resolution_cache,
     } = input;
-    let visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup =
-        resolution_visible.unwrap_or(graph_files);
-    let resolver = crate::codebase::ts_resolver::ProjectImportResolver::new(
+    // Only build the skipped resolution tier when an import misses `ordinary`
+    // and can plausibly name a skipped candidate.
+    let resolver = GraphImportResolver::new_lazy(
         tsconfig,
         tsconfig_catalog,
-        visible,
+        graph_files,
+        resolution_visible,
         import_resolution_cache,
         session,
     );
@@ -95,6 +96,9 @@ fn lazy_import_walk(
                     };
                     if !is_indexable(path)
                         || !(graph_files.contains_visible(path)
+                            || graph_files
+                                .initialized_tiers()
+                                .is_some_and(|tiers| tiers.contains_reachable(path))
                             || resolution_visible
                                 .is_some_and(|visible| visible.contains_visible(path)))
                     {

@@ -65,7 +65,7 @@ pub fn path_to_route_pattern(relative: &Path) -> String {
             _ => continue,
         };
 
-        let seg = strip_intercepting_prefix(seg);
+        let seg = strip_intercepting_prefix(seg, &mut segments);
         if should_skip_segment(seg) {
             continue;
         }
@@ -100,11 +100,70 @@ fn should_skip_segment(seg: &str) -> bool {
     (seg.starts_with('(') && seg.ends_with(')')) || seg.starts_with('@') || seg.starts_with('_')
 }
 
-fn strip_intercepting_prefix(seg: &str) -> &str {
-    for prefix in ["(..)(..)", "(...)", "(..)", "(.)"] {
+fn split_intercepting_prefix(seg: &str) -> Option<(Option<usize>, &str)> {
+    for (prefix, levels) in [
+        ("(...)", None),
+        ("(..)(..)", Some(2)),
+        ("(..)", Some(1)),
+        ("(.)", Some(0)),
+    ] {
         if let Some(rest) = seg.strip_prefix(prefix) {
-            return rest;
+            return (!rest.is_empty()).then_some((levels, rest));
         }
     }
-    seg
+    None
+}
+
+pub fn has_intercepting_prefix(seg: &str) -> bool {
+    split_intercepting_prefix(seg).is_some()
+}
+
+/// Return the owning directory relative to `frontend_root` for an intercepted
+/// App Router page file, preserving route groups above any `@slot` and
+/// stopping before the first intercepting segment.
+pub fn intercepting_owner_dir(relative: &Path) -> Option<PathBuf> {
+    use std::path::Component;
+    let mut owner = PathBuf::new();
+    let mut hit_slot = false;
+    for component in relative.parent()?.components() {
+        let Component::Normal(os) = component else {
+            continue;
+        };
+        let seg = os.to_str()?;
+        if has_intercepting_prefix(seg) {
+            return Some(owner);
+        }
+        if seg.starts_with('@') {
+            hit_slot = true;
+        }
+        if !hit_slot {
+            owner.push(os);
+        }
+    }
+    None
+}
+
+/// Compare two route patterns ignoring dynamic parameter names so
+/// `/photo/:photoId` matches `/photo/:id`.
+pub fn same_route_shape(a: &str, b: &str) -> bool {
+    let mut left = a.split('/').filter(|seg| !seg.is_empty());
+    let mut right = b.split('/').filter(|seg| !seg.is_empty());
+    loop {
+        match (left.next(), right.next()) {
+            (None, None) => return true,
+            (Some(l), Some(r)) if l == r || (l.starts_with(':') && r.starts_with(':')) => {}
+            _ => return false,
+        }
+    }
+}
+
+pub(crate) fn strip_intercepting_prefix<'a>(seg: &'a str, segments: &mut Vec<String>) -> &'a str {
+    let Some((levels, rest)) = split_intercepting_prefix(seg) else {
+        return seg;
+    };
+    match levels {
+        None => segments.clear(),
+        Some(levels) => segments.truncate(segments.len().saturating_sub(levels)),
+    }
+    rest
 }

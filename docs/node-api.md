@@ -6,6 +6,26 @@ The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
 
+`testsComment()`, `testsGraph()` and `testsGraphMermaid()` identify a saved
+plan parse failure with the CLI context and parser cause. Native plan files
+retain line and column details. Converted camelCase plans may lack source
+locations. A file read failure names the plan path.
+
+Each function rejects an option that it does not read, by name. An option that
+is accepted and then ignored gives an answer to a different question, and the
+caller has no way to notice. The option types list the same fields, so
+TypeScript reports the mistake before the call runs.
+
+`root`, `tsconfig` and `config` name the project, and callers pass one object
+with all three to several functions. `resolveConfig` and the list mode of
+`symbols` therefore accept one of them without an effect; the option table in
+the usage reference marks each.
+
+`analyzeProject()` can list TypeScript and JavaScript symbols and their
+importers even when an automatically discovered `.no-mistakes.yml` has a
+syntax error. A batch still validates an explicit config or one needed by
+another report, such as dependency traversal, signature impact or test impact.
+
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 
 Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callback roots. The package exports `ForbiddenCallCallbackRoot` and `ForbiddenCallCallbackSelector` for configuration authors.
@@ -41,7 +61,9 @@ An unreadable or malformed Go file appears in `diagnostics` with kind
 `unanalyzable-go-source`, or `unreadable-source` when only its HTTP, route or
 queue edges were asked for. Results from other files remain available.
 A process launch from a folder that cannot be read appears there with kind
-`unreadable-launch-folder` when it can change the answer.
+`unreadable-launch-folder` when it can change the answer. A Rust name that may
+or may not join two crates appears as `unplaced-rust-name`, so an empty result
+is not read as proof that two files are unrelated.
 
 A source or manifest of another configured language that cannot be read appears
 in `diagnostics` with kind `unreadable-source`, and in the `warnings` of

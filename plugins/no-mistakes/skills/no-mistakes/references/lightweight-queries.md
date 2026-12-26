@@ -90,8 +90,15 @@ listed as for `dead-exports` below.
 ## `dead-exports <file> [NAME...]`
 
 Yes/no on whether anything still imports the given exports (all exports if no
-names). Exits non-zero when any are dead. Works before or after deleting the
-export. For TS/JS, static imports, re-exports, and `import()` or whole-module
+names). Exit 1 means at least one checked export is dead, exit 0 means none are
+dead (including `uncertain: true` rows), and exit 2 means an explicit name is
+ruled out as not exported (Node `deadExports` rejects the same input). For
+TS/JS, explicit importer evidence still identifies a removed export
+(`referenced: true`); wildcard importers alone do not establish that a removed
+name existed. Without explicit importer evidence, a removed or misspelled name
+exits 2 when the file's exports are fully known, or returns `uncertain: true`
+(exit 0, not counted in `anyDead`) when a wildcard re-export or incomplete
+CommonJS definition leaves it unresolved. For TS/JS, static imports, re-exports, and `import()` or whole-module
 `require()` loads count: by the names read, or every export when the module is
 passed on whole. A load read with a computed or string key counts for every
 export. An `import.meta.glob` counts for every export of each file it matches,
@@ -136,9 +143,16 @@ Dart files use `symbols`, `dead-exports`, and `call-sites` (`exports-of` stays
 TypeScript-only). Rows come from language reference facts
 in the canonical graph. Call sites set `referenceOnly` and leave argument
 fields empty; that is not a proven zero-argument call. PHP rows are `use`
-sites. Unproven calls stay absent. For a language file, `referenced: false` on a
-name that is no longer declared does not show that a deleted declaration is
-unused. A language reference is kept only while that name is still declared.
+sites. Unproven calls stay absent. Language references are kept only while a
+declaration exists, so removed names have no explicit importer evidence. In a
+Rust file with a complete index (item-level declarations, `pub` inherent `impl`
+members, `doc` attributes, and strictly private `use` items, without non-doc
+attributes, macros, `pub use`, trait `impl`s, or public enum variants or trait
+items), an undeclared or removed name exits 2 and Node `deadExports` rejects.
+In other configured languages or a Rust file with an incomplete index (including
+files declaring public enum variants or trait items, which are not indexed as
+item-level names), an undeclared or removed name with no known use returns
+`uncertain: true` (exit 0, not counted in `anyDead`).
 
 ## `registry-extension <file>`
 
@@ -158,11 +172,13 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 ## `resolve-check <file> [file...]`
 
 Whether every import in the file resolves. Fully local, sub-second. Each import
-is `resolved`, `external` (third-party/builtin/unknown package), or `unresolved`
-(a broken relative, aliased, or recognized workspace import). A
+is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a
+git-ignored target with rule provenance under `ignoredBy`, which does not fail),
+or `unresolved` (a broken relative, aliased, or recognized workspace import). A
 `new URL("./file", import.meta.url)` row can also be `unknown`, which does not fail. Workspace
 `exports`/`main` targets agree with dependency `workspace` edges; missing or blocked
-subpaths fail closed. Exits non-zero when any are unresolved. Omit `--tsconfig`
+subpaths fail closed. An alias without a file, such as a catch-all `"*"`, does not make
+a package or builtin unresolved. Exits non-zero when any are unresolved. Omit `--tsconfig`
 to select the nearest tsconfig above the file; pass it only to force a resolver.
 
 ```bash
@@ -199,14 +215,16 @@ module specifiers or type positions. Filter with `--pattern` (whole value) or
 no-mistakes string-literals src/menu.tsx --pattern 'nav\..+' --format json
 ```
 
-## `sql-relations <file> [file...] --sql-tag MODULE#NAME`
+## `sql-relations <file> [file...] (--sql-tag MODULE#NAME | --import-specifier MODULE)`
 
-The relations named by the trusted SQL templates of the files, including
-fragments no executor runs. Check `unresolved` before treating a relation as
-absent. See [sql-relations](docs/cli/sql-relations.md).
+The relations named by the trusted SQL templates and, when configured, named
+executor calls of the files, including fragments no executor runs. Check
+`unresolved` before treating a relation as absent. See
+[sql-relations](docs/cli/sql-relations.md).
 
 ```bash
 no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --format json
+no-mistakes sql-relations src/queries.ts --import-specifier '@example/db' --format json
 ```
 
 ## `static-call-properties <file> [file...]`

@@ -31,6 +31,7 @@ pub fn diagnostics_with_files_and_sources(
         if !defer_suppression {
             suppress_rule_findings_with_sources(host.root(), &mut findings, host);
         }
+        file_diagnostics::prefix_findings(rule, &mut findings);
         output.findings.extend(findings);
         output.append(file_diagnostics::application(
             host,

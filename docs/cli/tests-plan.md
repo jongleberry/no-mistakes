@@ -3,6 +3,12 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+Kotlin Multiplatform tests use the JVM task declared in the package's
+`build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
+`desktop` runs `desktopTest`. A shared test needs a single identifiable JVM
+target. If the task is uncertain, the report retains `test` and warns with
+`kotlin-task-unresolved`. Conventional `src/test` keeps its existing command.
+
 When MSBuild cannot evaluate a .NET project, or when a configured .NET project
 is missing, unreadable or invalid, the report warns with the project path and
 reason while preserving selections from readable projects. Without the .NET SDK,
@@ -20,7 +26,9 @@ project with several target frameworks gets its files from the project file.
 
 A test file that is not UTF-8 is still selected when its own compiler accepts
 it. When a source of the planned language cannot be read, the plan warns with
-its path, because a test connected through that file can be missing.
+its path, because a test connected through that file can be missing. Vitest,
+Playwright, Jest, Bun, Node, Swift, and .NET plans also warn when an unreadable
+backend or queue source could connect a changed file to an unselected test.
 
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned

@@ -64,9 +64,11 @@ impl ScopeVisitor<'_> {
     ) {
         let skip_escape = self.executor_options.preserve_sql_receiver_identity
             && self.is_trusted_inventory_call(call);
+        let span = (call.span.start, call.span.end);
         let call_span = (self.executor_options.preserve_sql_receiver_identity
-            && !invocations.is_empty())
-        .then_some((call.span.start, call.span.end));
+            && (!invocations.is_empty()
+                || self.member_query_proof.opened_forwarded.contains_key(&span)))
+        .then_some(span);
         self.revoke_args(
             &call.callee,
             &call.arguments,
@@ -96,22 +98,38 @@ impl ScopeVisitor<'_> {
                 _ => argument.as_expression(),
             };
             if let Some(expression) = expression {
-                if self.executor_options.track_transaction_helpers
-                    && !deferred_transactions.contains(&index)
+                let span = oxc_span::GetSpan::span(expression);
+                if self.executor_options.preserve_sql_receiver_identity
+                    && self
+                        .inventory_helpers
+                        .value_uses
+                        .contains(&(span.start, span.end))
                 {
-                    self.mutate_transaction_receiver(expression);
+                    continue;
                 }
-                if !skip_escape {
-                    let kind = self.namespace_argument_escape(callee, index);
-                    let recorded = !matches!(argument, Argument::SpreadElement(_))
-                        && self.inventory_helper_invocations[invocations.clone()]
-                            .iter()
-                            .any(|inv| inv.slot.as_ref().is_some_and(|s| s.arg_index() == index));
-                    let span = (kind != EscapeKind::MemberWrite && recorded)
-                        .then_some(call_span)
-                        .flatten();
-                    self.revoke_receiver_at(expression, kind, span);
-                }
+                let recorded = !skip_escape
+                    && !matches!(argument, Argument::SpreadElement(_))
+                    && (self.inventory_helper_invocations[invocations.clone()]
+                        .iter()
+                        .any(|inv| inv.slot.as_ref().is_some_and(|s| s.arg_index() == index))
+                        || call_span.is_some_and(|span| {
+                            self.all_opened_transaction_origins(expression, span.0)
+                                && self
+                                    .member_query_proof
+                                    .opened_forwarded
+                                    .get(&span)
+                                    .is_some_and(|slots| {
+                                        slots.iter().any(|s| s.arg_index() == index)
+                                    })
+                        }));
+                self.revoke_expression(
+                    callee,
+                    index,
+                    expression,
+                    deferred_transactions.contains(&index),
+                    skip_escape,
+                    recorded.then_some(call_span).flatten(),
+                );
             }
         }
     }
@@ -123,14 +141,28 @@ impl ScopeVisitor<'_> {
         expression: &Expression<'_>,
         defer_transaction: bool,
     ) {
+        self.revoke_expression(callee, index, expression, defer_transaction, false, None);
+    }
+
+    fn revoke_expression(
+        &mut self,
+        callee: &Expression<'_>,
+        index: usize,
+        expression: &Expression<'_>,
+        defer_transaction: bool,
+        skip_escape: bool,
+        call_span: Option<(u32, u32)>,
+    ) {
         if self.executor_options.track_transaction_helpers && !defer_transaction {
             self.mutate_transaction_receiver(expression);
         }
-        self.revoke_receiver_at(
-            expression,
-            self.namespace_argument_escape(callee, index),
-            None,
-        );
+        if !skip_escape {
+            let kind = self.namespace_argument_escape(callee, index);
+            let span = (kind != EscapeKind::MemberWrite)
+                .then_some(call_span)
+                .flatten();
+            self.revoke_receiver_at(expression, kind, span);
+        }
     }
 }
 

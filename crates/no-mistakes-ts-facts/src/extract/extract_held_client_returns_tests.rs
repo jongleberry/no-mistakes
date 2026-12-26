@@ -57,3 +57,14 @@ fn return_adoption_follows_cleanup_for_direct_checkouts() {
     lines.sort_unstable();
     assert_eq!(lines, [101, 141]);
 }
+
+#[test]
+fn logical_and_skips_left_operand_while_or_and_coalesce_keep_both() {
+    let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/returned-logical/src/example.ts");
+    // Lines 7, 13, 19, 25, 31, 38 are the outer `withTransaction(...)` returns.
+    // Lines 8 (`fetch(url) && 1`) and 32 (`pending && 1`) are not joined.
+    assert_eq!(
+        joined_lines(source),
+        [7, 13, 14, 19, 20, 25, 26, 31, 38, 39]
+    );
+}

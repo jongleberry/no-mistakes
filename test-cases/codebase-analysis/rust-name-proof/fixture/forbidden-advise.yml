@@ -1,0 +1,16 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/kiosk
+      - crates/tally
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - crates/kiosk/src/factory.rs
+      forbiddenFiles:
+        - crates/tally/src/config.rs
+      relationships: [rust]
+      unanalyzable: advise

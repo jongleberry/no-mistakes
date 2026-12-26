@@ -4,6 +4,8 @@ use crate::codebase::playwright_facts::test_file_occurrences::{
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
+mod visits;
+pub(super) use visits::Visits;
 
 pub struct PlaywrightTestFacts {
     common: Arc<CommonOccurrences>,

@@ -95,8 +95,8 @@ fn line_breaks(source: &Text) -> Text {
 
 fn run(source: Text, place: Place, script: &mut Script) {
     let inner = Place {
-        parent: place.parent,
         depth: place.depth + 1,
+        ..place
     };
     read(source, inner, script);
 }

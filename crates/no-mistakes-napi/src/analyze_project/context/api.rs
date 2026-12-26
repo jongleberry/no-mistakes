@@ -5,6 +5,7 @@ pub(super) struct AnalyzeProjectContext {
 
 impl AnalyzeProjectContext {
     pub(super) fn prepare(options: &AnalyzeProjectOptions) -> Result<Self> {
+        super::options::reject_unread_fields(&options.reports)?;
         no_mistakes::ast::with_request_parse_cache(|| Self::prepare_with_cache(options))
     }
 
@@ -182,6 +183,7 @@ impl AnalyzeProjectContext {
         }
         for scope in scopes.values_mut() {
             scope.seed_import_only_dependency_graph()?;
+            scope.admit_skipped_imports_if_needed()?;
             scope.seed_canonical_graph_if_needed()?;
             scope.seed_symbol_dependent_traversals()?;
             scope.seed_playwright_analyses()?;

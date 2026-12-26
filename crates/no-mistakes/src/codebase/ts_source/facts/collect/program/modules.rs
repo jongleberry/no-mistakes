@@ -1,5 +1,6 @@
 use crate::codebase::ts_source::facts::TsFactPlan;
 use crate::codebase::ts_source::module_facts::{self, ModuleRead, TypeScriptModuleFacts};
+use crate::fx::FxHashSet;
 use std::sync::Arc;
 
 /// The full module facts when `full` asks for them, and the module reads when
@@ -27,4 +28,20 @@ pub(super) fn collect(
         None => module_facts::module_reads(program, semantic),
     };
     (facts, reads)
+}
+
+/// The receiver writes that forward to an import, taken from the module facts
+/// when they were collected, so that the file is not walked again.
+pub(super) fn forwarders(
+    facts: Option<&TypeScriptModuleFacts>,
+    program: &oxc_ast::ast::Program<'_>,
+    semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
+) -> Arc<FxHashSet<u32>> {
+    match (facts, semantic) {
+        (Some(facts), _) => Arc::clone(&facts.transparent_receiver_writes),
+        (None, Some(built)) => Arc::new(module_facts::arguments::transparent_receiver_writes(
+            &built.semantic,
+        )),
+        (None, None) => module_facts::arguments::transparent_receiver_writes_from_program(program),
+    }
 }

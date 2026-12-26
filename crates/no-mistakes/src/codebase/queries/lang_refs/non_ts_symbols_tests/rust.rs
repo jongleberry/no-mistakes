@@ -4,6 +4,9 @@ use super::{
 };
 use crate::codebase::symbols::ExportKindArg;
 
+mod includes;
+mod path_modules;
+
 #[test]
 fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
     let root = root();

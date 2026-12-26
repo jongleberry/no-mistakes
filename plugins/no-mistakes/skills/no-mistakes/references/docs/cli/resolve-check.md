@@ -22,9 +22,10 @@ input or operational error exits 2 without a partial report.
 
 Each import is classified `resolved` (points at a local file), `external` (a bare
 third-party npm package, Node builtin, or unknown package import), or
-`unresolved` (a relative, aliased, or recognized workspace import whose target
-is missing, or a computed `import()` / `require()` /
-`require.resolve()` specifier). Computed specifiers such as
+`unresolved` (a relative or recognized workspace import whose target is missing,
+an aliased import whose target is missing and that nothing else provides, or a
+computed `import()` / `require()` / `require.resolve()` specifier). Computed
+specifiers such as
 `import(\`./${name}\`)` and `import(moduleName)` are included in `imports` with
 `computed: true` and `status: "unresolved"` rather than omitted. Identifier
 specifiers are still `unresolved`, not `external`. Literal
@@ -35,27 +36,96 @@ matching `import()`. Package string literals such as `import('express')` stay
 the offending specifiers under `unresolved`. Graph edges remain literal-only:
 computed imports do not become module neighbors.
 
+An import of a file that Git ignores, such as a generated module, is `ignored`
+rather than `unresolved`. It does not fail the check, is not listed under
+`unresolved`, and has no `resolved` value. The row names the file and the rule, so
+a real mistake hidden by a broad pattern stays visible:
+
+```json
+"ignoredBy": { "path": "src/generated.mts", "source": ".gitignore", "line": 1, "pattern": "generated.mts" }
+```
+
+`path` is relative to `--root`. `source`, `line` and `pattern` are what
+`git check-ignore --verbose` reports: `source` is relative to the repository root,
+or absolute for a global excludes file. Human and Markdown output show the same,
+and `--format paths` does not list the file.
+
+A row is `ignored` only when the specifier is a literal, the file is one that the
+specifier resolves to inside `--root`, Git ignores it, and either it is on disk or
+a declaration file beside it (`x.d.mts` for `x.mts` or `x.mjs`) is visible, as in
+a fresh checkout. A pattern alone is not enough: with `*.js` ignored, the typo
+`./typo.js` stays `unresolved`. This covers relative imports, tsconfig aliases,
+missing `Worker` scripts, and workspace packages whose entry is named in
+`exports`. These stay `unresolved`:
+
+- a workspace package that names its ignored entry only in `main`;
+- a file behind a symlinked directory or inside a submodule or nested repository;
+- every file outside a Git repository.
+
+Two real mistakes can produce `ignored` rows instead of failing: a build output
+left behind after its source was removed or renamed is still on disk (so its
+import is `ignored` locally and `unresolved` in a fresh checkout), and a value
+import of a module that only has a declaration, such as `shapes.d.ts`, is
+`ignored` even in a fresh checkout or CI when an ignore rule covers the missing
+`shapes.js`, because it looks the same as a checkout that has not built yet.
+
+For an ignored file that is on disk and should be checked like any other, remove
+it from the ignore rules.
+
 Bare imports naming a workspace package use the same visible workspace resolver
 as dependency graph `workspace` edges. Static, type, and literal dynamic imports
 resolve package `exports` or `main` to root-relative targets; recognized workspace
 packages with missing or blocked subpaths are `unresolved`. Installed third-party
 packages and unmatched package names remain `external`, so consumers can apply
 additional policy to unknown first-party scopes. Package `#imports` mappings are
-also checked when recognized. Runtime imports cannot be satisfied by declaration
-files; type-only imports can. A configured alias takes precedence even when it
-matches a workspace package name, including when the alias target is missing.
+also checked when recognized.
 
-A configured tsconfig path alias whose target is missing counts as `unresolved`,
-not `external`. In a workspace, the omitted default selects the nearest
+A declaration file (`.d.ts`) resolves an import that needs no runtime module: an
+`import type`, any import in a file that is a declaration file itself, and an
+ordinary import used only in type positions when `verbatimModuleSyntax` is off.
+With that option on, use explicit `import type` to avoid loading the module.
+Classic JSX factories and class names in emitted decorator metadata can also
+require a runtime file, even without an explicit value read. It does not resolve an import whose name is
+used as a value, an import for its effects (`import "./shapes"`), or a re-export
+without `type`: write `export type { Shape } from "./shapes"`. The same holds for an
+imported type that a separate `export { Shape }` passes on: write
+`export type { Shape }`. An imported name counts as a value when the file reads the
+same name as a value anywhere.
+
+A tsconfig path alias with a file comes first, also when a workspace package has the
+same name. When no target of the alias exists, the lookup goes on, as in TypeScript.
+This matters most for a catch-all mapping (`"*": [...]`), which matches every bare
+specifier:
+
+| The import names | Status |
+| --- | --- |
+| A file of a workspace package | `resolved` |
+| A Node.js builtin, such as `path`, `events` or `constants`, or any `node:` or `bun:` name | `external` |
+| A package in a `node_modules` above the file, or its `@types` package | `external` |
+| A path that the installed package does not have | `unresolved` |
+| A package that is not installed, but is a dependency in a `package.json` above the file and inside `--root` | `external` |
+| Anything else | `unresolved` |
+
+A path in an installed package exists when a file that `exports` names for it is there, or
+the file at the path itself. A wildcard key such as `"./*": "./src/*.ts"` is filled in
+first. An `exports` target that cannot be read, such as an array, is not judged, and
+neither is a package with `typesVersions` or with a `package.json` that cannot be read:
+these paths are `external`. The default `--root` is the current folder, so a
+`package.json` above it is not read. A deleted `src/events.ts` behind `"*": ["./src/*"]`
+is not reported, because the import loads the builtin `events`.
+
+A module that only `declare module` or a bundler plugin provides is still `unresolved`
+under a catch-all mapping. Without a matching alias, installed packages are not looked
+up: every bare name outside the workspace is `external`.
+
+In a workspace, the omitted default selects the nearest
 tsconfig above the file, with no ownership check; pass `--tsconfig` only to
-force a particular config. A
-catch-all mapping (`"*": [...]`) matches every bare specifier, so under one a bare
-npm package whose fallback target is absent is reported `unresolved` rather than
-`external`. Conversely, with only `baseUrl` set (no `paths`), a missing
+force a particular config. With only `baseUrl` set (no `paths`), a missing
 `baseUrl`-relative import like `src/typo` is indistinguishable from a bare npm
 package and is reported `external` rather than `unresolved`. Emitted `.js`/`.mjs`/`.cjs` specifiers resolve to their `.ts`/`.mts`/`.cts`
 sources (NodeNext/ESM), and a type-only import resolves declaration (`.d.ts`)
-modules. A mixed inline declaration such as `import { type Type, value }`
+modules; when nothing else matches `./x.mts`, `./x.cts`, `./x.ts`, `./x.tsx` or `./x.jsx`, it
+reads `x.d.mts`, `x.d.cts` or `x.d.ts`, as TypeScript does. A mixed inline declaration such as `import { type Type, value }`
 produces separate static and type rows because those operations can resolve
 different conditional workspace `exports` targets. TypeScript
 `import x = require()` declarations are not checked.

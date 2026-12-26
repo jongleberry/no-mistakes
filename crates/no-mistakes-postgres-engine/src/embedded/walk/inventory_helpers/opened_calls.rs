@@ -22,7 +22,14 @@ impl ScopeVisitor<'_> {
         self.note_gap_line(gap);
         let mut recorded = false;
         for invocation in &mut self.inventory_helper_invocations {
-            if invocation.span == span && invocation.slot.as_ref().is_none_or(|own| own == slot) {
+            let library = invocation
+                .callee
+                .as_ref()
+                .is_some_and(|c| c.library(&self.inventory_helpers.library));
+            if !library
+                && invocation.span == span
+                && invocation.slot.as_ref().is_none_or(|own| own == slot)
+            {
                 invocation.gap = invocation.gap.or(gap);
                 recorded = true;
             }
@@ -58,6 +65,16 @@ impl ScopeVisitor<'_> {
         }
     }
 
+    pub(super) fn enclosing_transaction(&self, offset: u32) -> Option<u32> {
+        self.scoped
+            .transactions
+            .values()
+            .flatten()
+            .filter(|scope| scope.start <= offset && offset < scope.end)
+            .map(|scope| scope.start)
+            .max()
+    }
+
     // An invocation without a callee or a slot resolves to a gap at `gap`, else at its span.
     pub(super) fn push_opened(
         &mut self,
@@ -66,14 +83,7 @@ impl ScopeVisitor<'_> {
         callee: Option<HelperCallee>,
         slot: Option<ExecutorSlot>,
     ) {
-        let owner = self
-            .scoped
-            .transactions
-            .values()
-            .flatten()
-            .filter(|scope| scope.start <= span.0 && span.0 < scope.end)
-            .map(|scope| scope.start)
-            .max();
+        let owner = self.enclosing_transaction(span.0);
         let relative_owners = self
             .provisional
             .iter()
@@ -104,8 +114,8 @@ impl ScopeVisitor<'_> {
     }
 }
 
-// The call recorder reads an options variable only by its configured property
-// names, in the function that declares it, and not through a spread.
+// The call recorder reads every static non-computed key of a spread-free
+// `const` options object in the function that declares it, not nested holders.
 #[expect(
     clippy::type_complexity,
     reason = "the parts of one effect, taken apart at once"
@@ -124,7 +134,10 @@ pub(super) fn option_call(
             call_span,
             gap,
             callee,
-            target_slot: slot @ (ExecutorSlot::OptionProperty(..) | ExecutorSlot::OptionHolder(..)),
+            target_slot:
+                slot @ (ExecutorSlot::Positional(_)
+                | ExecutorSlot::OptionProperty(..)
+                | ExecutorSlot::OptionHolder(..)),
             ..
         } if property(origin).is_none_or(|property| property == "query") => {
             Some((*call_span, *gap, callee, slot))

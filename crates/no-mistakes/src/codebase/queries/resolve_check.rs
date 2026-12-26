@@ -41,6 +41,8 @@ enum Status {
     External,
     /// A `new URL()` target that is not in the project and may not exist yet.
     Unknown,
+    /// The target is a file that Git ignores.
+    Ignored,
 }
 
 #[derive(Serialize, Clone)]
@@ -52,6 +54,11 @@ pub(super) struct ImportRow {
     #[serde(skip_serializing_if = "Option::is_none")]
     resolved: Option<String>,
     computed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ignored_by: Option<IgnoredBy>,
+    /// For an unresolved row, the files that Git might be hiding.
+    #[serde(skip)]
+    candidates: Vec<PathBuf>,
 }
 
 #[derive(Serialize, Clone)]
@@ -74,10 +81,13 @@ impl ResolveCheckReport {
     }
 }
 
+mod alias_fallthrough;
 mod classification;
+mod ignored;
+use ignored::IgnoredBy;
 mod module_urls;
 use classification::{
-    classify, classify_prepared, classify_resolution_operations, unresolved_glob_alias_rows,
+    classify, classify_resolution_operations, unresolved_glob_alias_rows, Importer,
 };
 use module_urls::module_url_rows;
 
@@ -100,6 +110,15 @@ impl Report for ResolveCheckReport {
                 }
                 (Status::Unresolved, _) => writeln!(w, "  MISSING  {}", row.specifier)?,
                 (Status::Unknown, _) => writeln!(w, "  unknown  {}", row.specifier)?,
+                (Status::Ignored, _) => {
+                    if let Some(by) = &row.ignored_by {
+                        writeln!(
+                            w,
+                            "  ignored  {} -> {} ({}:{}: {})",
+                            row.specifier, by.path, by.source, by.line, by.pattern
+                        )?;
+                    }
+                }
                 _ => writeln!(w, "  external {}", row.specifier)?,
             }
         }

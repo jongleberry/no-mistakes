@@ -35,6 +35,7 @@ fn graph_plan_needs_config(plan: GraphBuildPlan) -> bool {
         || plan.queues
         || plan.http
         || plan.tests
+        || plan.resources
         || plan.dotnet
         || plan.swift
         || plan.terraform
@@ -82,18 +83,6 @@ fn effective_ts_fact_plan(
                 || (plan.http
                     && (!options.rust_packages.is_empty() || !options.dotnet_projects.is_empty())))
     });
-    fact_plan
-}
-
-/// The collector and the builder both ask here, so the collected facts are the
-/// ones the graph requires.
-fn scoped_ts_fact_plan(
-    plan: GraphBuildPlan,
-    options: Option<&GraphConfigOptions>,
-    playwright: crate::codebase::playwright_hooks::PlaywrightGraphScope<'_>,
-) -> TsFactPlan {
-    let mut fact_plan = effective_ts_fact_plan(plan, options);
-    fact_plan.playwright_navigation &= !playwright.no_page_specs;
     fact_plan
 }
 

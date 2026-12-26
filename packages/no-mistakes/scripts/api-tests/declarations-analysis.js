@@ -16,7 +16,7 @@ test("graph declarations expose Playwright, Go, .NET, Swift, queue and Markdown 
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unreadable-source"[^;]*"unread-rust-include"[^;]*"unreadable-launch-folder"[^;]*"dotnet-msbuild-fallback"[^;]*"swift-manifest-incomplete"[^;]*"swift-xcode-incomplete"[^;]*"empty-queue-glob"[^;]*"unreadable-markdown"/,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unreadable-source"[^;]*"unread-rust-include"[^;]*"unreadable-launch-folder"[^;]*"unplaced-rust-name"[^;]*"dotnet-msbuild-fallback"[^;]*"deleted-entrypoint"[^;]*"swift-manifest-incomplete"[^;]*"swift-xcode-incomplete"[^;]*"empty-queue-glob"[^;]*"unreadable-markdown"[^;]*"build-output-imports-skipped"/,
   );
   assert.match(
     declarations,
@@ -97,15 +97,11 @@ test("declarations expose invocation controls on every analysis", () => {
   const declarations = indexDeclarations.matchAll(
     /export function (\w+)\([\s\S]*?\): Promise<[^;]+>;/g,
   );
-  const lockFree = new Set([
-    "version",
-    "parsePostgresSql",
-    "postgresIdempotentInsert",
-    "diagnosticsSnapshot",
-    "lockStatus",
-    "listSkills",
-    "getSkill",
-  ]);
+  const lockFree = new Set(
+    "version runCli parsePostgresSql postgresIdempotentInsert diagnosticsSnapshot lockStatus listSkills getSkill".split(
+      " ",
+    ),
+  );
   for (const [declaration, name] of declarations) {
     if (lockFree.has(name)) assert.doesNotMatch(declaration, /WithInvocationOptions/);
     else

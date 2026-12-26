@@ -4,8 +4,7 @@ use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::ts_source::has_disable_file_comment;
 use crate::fx::FxHashSet;
 use anyhow::Result;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::source_access::reread_source;
+use no_mistakes_rule_kernel::{finding::RuleFinding, source_access::reread_source};
 use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
 use std::path::{Path, PathBuf};
 
@@ -28,28 +27,27 @@ impl RuleContext<'_> {
         )
     }
 
+    pub(super) fn suppress_path(&self, relative: &str) -> bool {
+        self.audit.audit.usage.suppress(
+            self.allowlist.selectors.iter().map(|entry| match entry {
+                super::options::Selector::Path(pattern) => pattern.is_match(relative),
+                super::options::Selector::Project(_) => false,
+            }),
+        )
+    }
     fn unread_finding(&self, relative: &str, location: &Location) -> Option<RuleFinding> {
         let excused = self.suppress(relative, location.project.as_deref());
-        if excused || !self.unread.fails() {
-            return None;
-        }
-        self.unread.finding(relative, location, self.max_retries)
+        (!excused && self.unread.fails())
+            .then(|| self.unread.finding(relative, location, self.max_retries))
+            .flatten()
     }
-
     /// Whether the allowlist names the file or the project of `location`.
     fn allows(&self, relative: &str, location: &Location) -> bool {
         let mut project = location.project.iter();
         self.allowlist.paths.is_match(relative)
             || project.any(|name| self.allowlist.projects.contains(name))
     }
-
-    fn finding(
-        &self,
-        relative: &str,
-        location: &Location,
-        target: &str,
-        message: String,
-    ) -> RuleFinding {
+    pub(super) fn finding(&self, relative: &str, location: &Location, target: &str, message: String) -> RuleFinding {
         RuleFinding {
             rule: self.id.into(),
             file: relative.into(),
@@ -101,9 +99,12 @@ pub(super) fn source_findings(
     {
         if let Shape::UnreadRetry(..) = location.shape {
             if id == TEST_NO_RETRIES && !ctx.unread.judged_elsewhere(location) {
-                // The part may hold a project that an allowlist entry names.
-                complete = false;
-                findings.extend(ctx.unread_finding(relative, location));
+                if let Some(entries) = &location.resolved_projects {
+                    findings.extend(super::imported_projects::findings(inputs.root, relative, entries, ctx, &mut complete));
+                } else {
+                    complete = false;
+                    findings.extend(ctx.unread_finding(relative, location));
+                }
             }
             continue;
         }
@@ -145,10 +146,7 @@ pub(super) fn source_findings(
             findings.push(ctx.finding(relative, location, "unresolved", unresolved));
             continue;
         }
-        if let Some(session) = inputs
-            .session
-            .filter(|session| session.partial_checks_enabled())
-        {
+        if let Some(session) = inputs.session.filter(|s| s.partial_checks_enabled()) {
             session.record_check_failure(CheckFailure {
                 consumer: id.into(),
                 file: Some(PathBuf::from(relative)),

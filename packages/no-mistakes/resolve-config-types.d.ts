@@ -1,4 +1,4 @@
-import type { CatalogConflicts, CatalogConflictTreatment, ProjectOptions } from "./traversal-types";
+import type { CatalogConflicts, CatalogConflictTreatment } from "./traversal-types";
 import type { TestPlanFramework } from "./test-types";
 
 export interface ResolvedConfig {
@@ -96,7 +96,14 @@ export interface ResolvedFrameworkTriggers {
 
 /** Select the existing resolved report or the source-level merged declarations. */
 export type ConfigResolveView = "resolved" | "declared";
-export interface ConfigResolveOptions extends ProjectOptions {
+/** Options for `resolveConfig()`. `tsconfig` is accepted for a shared project object without effect. */
+export interface ConfigResolveOptions {
+  /** Project root. Defaults to the current working directory. */
+  root?: string;
+  /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
+  config?: string;
+  /** Accepted for shared project option objects; ignored by `resolveConfig()`. */
+  tsconfig?: string;
   view?: ConfigResolveView;
 }
 
@@ -147,10 +154,17 @@ export interface PostgresCatalogCheckConfig extends DeclaredConfigObject {
   allow?: PostgresCatalogConflictAllowance[];
 }
 
+export interface DeclaredFilesystemConfig extends DeclaredConfigObject {
+  skipDirectories?: string[];
+  /** Follow imports into tracked build-output folders (`build`, `coverage`, `dist`, `target`). Defaults to `false`. */
+  followBuildOutput?: boolean;
+}
+
 /** Canonical source-level merge, before defaults, expansion, or materialization. */
 export interface DeclaredConfig extends DeclaredConfigObject {
   /** Defaults to `advise`; absent literal file paths also prove staleness. */
   reportUnusedAllowEntries?: UnusedAllowEntryPolicy;
+  filesystem?: DeclaredFilesystemConfig;
   rules?: DeclaredRule[];
   postgresCatalog?: PostgresCatalogCheckConfig;
 }

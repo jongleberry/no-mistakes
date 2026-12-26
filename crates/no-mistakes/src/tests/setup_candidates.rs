@@ -76,6 +76,9 @@ impl Trace<'_> {
                         continue;
                     }
                     let test_file = plan::relative_path(root, test);
+                    if discovered.is_some_and(|d| !d.allows_fallback(&test_file)) {
+                        continue;
+                    }
                     let mut targets = discovered
                         .and_then(|d| d.targets_by_path.get(test))
                         .into_iter()

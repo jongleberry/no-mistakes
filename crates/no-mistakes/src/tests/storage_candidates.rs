@@ -15,6 +15,16 @@ pub(super) fn select(
     for test in super::setup_candidates::candidates(root, graph, file, None, Some(filter)) {
         plan::merge_selected_by_test_file(root, selected, &test);
     }
+    select_storage(root, graph, filter, file, selected);
+}
+
+pub(super) fn select_storage(
+    root: &Path,
+    graph: &DepGraph,
+    filter: &TestFileFilter,
+    file: &Path,
+    selected: &mut HashMap<PathBuf, SelectedTest>,
+) {
     for (test, directory_fallback) in graph.possible_storage_tests(file) {
         if !directory_fallback && !filter.is_match(root, test) {
             continue;

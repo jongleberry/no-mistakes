@@ -32,6 +32,7 @@ fn changed_playwright_setup_uncertain_storage_reaches_leaf_with_low_confidence()
     let root = fixture("osprey-projects");
     for mut args in [
         vec!["tests", "plan", "--changed-file", "state.json"],
+        vec!["tests", "plan", "--entrypoint", "state.json"],
         vec!["tests", "impact", "state.json"],
     ] {
         args.extend([

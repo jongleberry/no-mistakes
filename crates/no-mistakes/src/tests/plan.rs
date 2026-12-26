@@ -139,12 +139,10 @@ fn generate_plan_with_prepared_inner(
             &mut warnings,
             &mut warnings_seen,
         );
-        super::storage_dependents::extend(root, graph, &test_filter, &mut selected_map);
         for test in deleted_import_tests(prepared, None, deleted_imports::HookScope::Generic)? {
             merge_selected_by_test_file(root, &mut selected_map, &test);
         }
 
-        // 6. Trace entrypoints (file#export)
         trace_entrypoints(
             &args.entrypoints,
             &args.entrypoint_symbols,
@@ -153,7 +151,9 @@ fn generate_plan_with_prepared_inner(
             root,
             &mut selected_map,
             args.include_symbols,
-        )
+        )?;
+        super::storage_dependents::extend(root, graph, &test_filter, &mut selected_map);
+        Ok(())
     })?;
 
     let vitest_fallback_reason = crate::perf_trace::trace("tests_plan.fallback", || {

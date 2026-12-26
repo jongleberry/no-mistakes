@@ -21,7 +21,13 @@ pub(super) fn candidates<'a>(
     for (project, state) in projects {
         if changed.contains(&state.file) {
             if !project.any_folder_tests.is_empty() {
-                selected.extend(directory_candidates(root, graph, project, &state.file));
+                selected.extend(directory_candidates(
+                    root,
+                    graph,
+                    discovered,
+                    project,
+                    &state.file,
+                ));
             }
             owners
                 .entry((&project.config, &state.project))
@@ -76,6 +82,7 @@ pub(super) fn candidates<'a>(
 fn directory_candidates(
     root: &Path,
     graph: &DepGraph,
+    discovered: &DiscoveredTests,
     project: &VitestSetupProject,
     file: &Path,
 ) -> Vec<SelectedTest> {
@@ -83,8 +90,9 @@ fn directory_candidates(
     graph
         .unconfirmed_playwright_tests(project)
         .filter(|test| project.any_folder_tests.contains(*test))
-        .map(|test| {
-            let test_file = relative_path(root, test);
+        .map(|test| relative_path(root, test))
+        .filter(|file| discovered.allows_fallback(file))
+        .map(|test_file| {
             let target = playwright_fallback_target(
                 project.config.as_deref(),
                 project.runner_project.as_deref(),

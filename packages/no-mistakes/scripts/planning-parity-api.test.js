@@ -394,6 +394,62 @@ test(
   },
 );
 
+test(
+  "Node testsPlan warns on deleted tsconfig and matches environment warning rules",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const deleted = await cjs.testsPlan({
+      root: join(repository, "fixtures/test-plan/lilac-tsconfig-deleted"),
+      framework: "vitest",
+      changedFiles: ["tsconfig.json"],
+    });
+    assert.deepEqual(
+      await esm.testsPlan({
+        root: join(repository, "fixtures/test-plan/lilac-tsconfig-deleted"),
+        framework: "vitest",
+        changedFiles: ["tsconfig.json"],
+      }),
+      deleted,
+    );
+    assert.ok(
+      deleted.warnings.some(
+        (warning) =>
+          warning.type === "typescript-config-unaccounted" && warning.file === "tsconfig.json",
+      ),
+    );
+    const deletedClean = await cjs.testsPlan({
+      root: join(repository, "fixtures/test-plan/lilac-tsconfig-deleted-clean"),
+      framework: "vitest",
+      changedFiles: ["data.json"],
+    });
+    assert.ok(
+      deletedClean.warnings.every((warning) => warning.type !== "typescript-config-unaccounted"),
+    );
+
+    const envPlan = await cjs.testsPlan({
+      root: join(repository, "fixtures/test-plan/lilac-runtime"),
+      framework: "vitest",
+      changedFiles: [".env"],
+    });
+    assert.ok(
+      envPlan.warnings.some(
+        (warning) => warning.type === "runner-environment-unaccounted" && warning.file === ".env",
+      ),
+    );
+    const envClean = await cjs.testsPlan({
+      root: join(repository, "fixtures/test-plan/lilac-runtime-clean"),
+      framework: "vitest",
+      changedFiles: [".env.example"],
+    });
+    assert.deepEqual(envClean.unaccountedChangedFiles, [".env.example"]);
+    assert.ok(
+      envClean.warnings.every((warning) => warning.type !== "runner-environment-unaccounted"),
+    );
+  },
+);
+
 test("only impact honors a suite-excluded snapshot override", { skip: !compiled }, async () => {
   const { testsImpact, testsPlan } = require("../index.js");
   const { camelizeValue } = require("../planning-artifact-inputs");

@@ -123,6 +123,57 @@ test(
 );
 
 test(
+  "compiled async Cargo targets resolve exact binary entries without widening test discovery",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const root = join(__dirname, "../../../fixtures/test-plan/cargo-inline-bin-target");
+    const options = { root, framework: "cargo", files: ["src/main.rs"] };
+    const report = await cjs.testsTargets(options);
+    assert.deepEqual(await esm.testsTargets(options), report);
+    assert.deepEqual(
+      report.tests[0].targets.map((target) => target.runnerArgs),
+      [["--manifest-path", "Cargo.toml", "-p", "emberbin", "--bin", "emberbin"]],
+    );
+
+    const ordinaryRoot = join(
+      __dirname,
+      "../../../fixtures/test-plan/cargo-inline-bin-target-ordinary",
+    );
+    const ordinary = await cjs.testsTargets({
+      root: ordinaryRoot,
+      framework: "cargo",
+      files: ["src/main.rs"],
+    });
+    assert.deepEqual(ordinary.tests[0].targets[0].runnerArgs.slice(-2), [
+      "--bin",
+      "emberbin-ordinary",
+    ]);
+
+    const disabledRoot = join(
+      __dirname,
+      "../../../fixtures/test-plan/cargo-inline-bin-target-disabled",
+    );
+    const disabled = await cjs.testsTargets({
+      root: disabledRoot,
+      framework: "cargo",
+      files: ["src/main.rs"],
+    });
+    assert.deepEqual(disabled.tests[0].targets, []);
+    assert.ok(disabled.warnings.some((warning) => warning.type === "cargo-target-unresolved"));
+
+    const cleanRoot = join(__dirname, "../../../fixtures/test-plan/cargo-inline-bin-target-clean");
+    const smoke = await cjs.testsTargets({
+      root: cleanRoot,
+      framework: "cargo",
+      files: ["tests/smoke.rs"],
+    });
+    assert.deepEqual(smoke.tests[0].targets[0].runnerArgs.slice(-2), ["--test", "smoke"]);
+  },
+);
+
+test(
   "compiled async Cargo external entries preserve declaring scopes and multiple owners",
   { skip: !compiled },
   async () => {

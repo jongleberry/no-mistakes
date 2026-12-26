@@ -22,6 +22,7 @@ impl Collector<'_, '_> {
             subquery_scope_id: None,
             members: Vec::new(),
             lateral: false,
+            with_ordinality: None,
             span: self.locations.span(table.span()),
         };
         let alias = match table {
@@ -94,6 +95,34 @@ impl Collector<'_, '_> {
                         table.span(),
                     );
                 }
+                alias.as_ref()
+            }
+            TableFactor::UNNEST {
+                array_exprs,
+                alias,
+                with_ordinality,
+                with_offset: false,
+                with_offset_alias: None,
+            } => {
+                // Arguments see preceding FROM items, never this function's own alias.
+                // A nested SELECT can allocate relation IDs before registration.
+                for argument in array_exprs {
+                    self.expr(
+                        argument,
+                        scope,
+                        PostgresSqlQueryClause::From,
+                        None,
+                        super::super::predicates::opaque_context(Self::predicate_context(false)),
+                        env,
+                    );
+                }
+                relation.id = self.facts.relations.len();
+                relation.kind = K::Unnest;
+                relation.name = Some(name(&sqlparser::ast::ObjectName::from(
+                    sqlparser::ast::Ident::new("unnest"),
+                )));
+                relation.with_ordinality = Some(*with_ordinality);
+                relation.lateral = true;
                 alias.as_ref()
             }
             TableFactor::NestedJoin {

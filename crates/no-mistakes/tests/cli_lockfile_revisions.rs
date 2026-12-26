@@ -121,8 +121,13 @@ fn a_ref_pointing_to_a_blob_cannot_be_used_as_a_tree() {
     assert!(blob.status.success());
     let blob = stdout(&blob);
     let discovery = diff_revisions(root, blob.trim());
-    assert!(!discovery.status.success());
-    assert!(String::from_utf8_lossy(&discovery.stderr).contains("could not list"));
+    let invalid = format!(
+        "base ref `{}` does not exist or does not resolve to a tree",
+        blob.trim()
+    );
+    assert_eq!(discovery.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&discovery.stderr).contains(&invalid));
+    assert!(diff_revisions(root, "HEAD^{tree}").status.success());
 
     let head_discovery = run(&[
         "lockfile",
@@ -151,11 +156,8 @@ fn a_ref_pointing_to_a_blob_cannot_be_used_as_a_tree() {
         "--lockfile",
         "Cargo.lock",
     ]);
-    let warning = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{warning}");
-    assert!(warning.contains("could not list `Cargo.lock`"), "{warning}");
-    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(report, serde_json::json!([]));
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains(&invalid));
 }
 
 #[test]

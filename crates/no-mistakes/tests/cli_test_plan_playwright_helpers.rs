@@ -2,6 +2,37 @@
 use crate::common::{run, stdout};
 
 #[test]
+fn imported_visits_keep_the_calling_test_and_skip_policy() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/playwright/tern-helper");
+    let query = |args: &[&str]| {
+        let mut cmd = args.to_vec();
+        cmd.extend(["--root", root.to_str().unwrap(), "--json"]);
+        let output = run(&cmd);
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
+    };
+    let edges = query(&["playwright", "edges"]);
+    let edges = edges["edges"].as_array().unwrap();
+    assert_eq!(edges.len(), 3, "{edges:?}");
+    for (test, route) in [
+        ("nest", "/nest"),
+        ("roost", "/roost"),
+        ("open aviary", "/roost"),
+    ] {
+        assert!(edges
+            .iter()
+            .any(|e| e["testName"] == test && e["route"] == route));
+    }
+    let related = query(&["playwright", "related", "app/roost/page.tsx"]);
+    assert_eq!(
+        related["tests"],
+        serde_json::json!(["e2e/object.spec.ts", "e2e/tern.spec.ts"])
+    );
+    assert_eq!(query(&["check"])["rules"], serde_json::json!([]));
+}
+
+#[test]
 fn playwright_helper_precision() {
     let root = crate::common::fixture("playwright-helper-precision");
     let mut results = String::new();

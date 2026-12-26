@@ -70,6 +70,84 @@ fn two_level_intercepting_prefix_is_stripped() {
 }
 
 #[test]
+fn intercepting_helpers_classify_markers_owners_and_shapes() {
+    assert!(has_intercepting_prefix("(.)photo"));
+    assert!(has_intercepting_prefix("(..)photo"));
+    assert!(has_intercepting_prefix("(..)(..)photo"));
+    assert!(has_intercepting_prefix("(...)photo"));
+    assert!(has_intercepting_prefix("(..)[id]"));
+    assert!(!has_intercepting_prefix("(.)"));
+    assert!(!has_intercepting_prefix("(..)"));
+    assert!(!has_intercepting_prefix("(..)(..)"));
+    assert!(!has_intercepting_prefix("(...)"));
+    assert!(!has_intercepting_prefix("(marketing)"));
+    assert!(!has_intercepting_prefix("@modal"));
+
+    assert_eq!(
+        path_to_route_pattern(Path::new("feed/(..)/page.tsx")),
+        "/feed"
+    );
+    assert_eq!(
+        path_to_route_pattern(Path::new("feed/(..)(..)/page.tsx")),
+        "/feed"
+    );
+    assert_eq!(
+        path_to_route_pattern(Path::new("feed/(..)(group)/photo/page.tsx")),
+        "/photo"
+    );
+    assert_eq!(
+        path_to_route_pattern(Path::new("feed/@modal/(..)[id]/page.tsx")),
+        "/:id"
+    );
+
+    assert_eq!(
+        intercepting_owner_dir(Path::new("feed/@modal/(..)photo/[id]/page.tsx")),
+        Some(PathBuf::from("feed"))
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new("feed/@modal/(group)/(..)photo/[id]/page.tsx")),
+        Some(PathBuf::from("feed"))
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new("(marketing)/@promo/(.)campaign/[slug]/page.tsx")),
+        Some(PathBuf::from("(marketing)"))
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new(
+            "(shop)/gallery/grid/@drawer/(..)(..)photo/[id]/page.tsx"
+        )),
+        Some(PathBuf::from("(shop)/gallery/grid"))
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new(
+            "account/settings/profile/@sheet/(...)photo/[id]/page.tsx"
+        )),
+        Some(PathBuf::from("account/settings/profile"))
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new("explore/(..)photo/[photoId]/page.tsx")),
+        Some(PathBuf::from("explore"))
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new("@modal/(.)photo/[id]/page.tsx")),
+        Some(PathBuf::new())
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new("feed/@sidebar/page.tsx")),
+        None
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new("(legal)/privacy/page.tsx")),
+        None
+    );
+
+    assert!(same_route_shape("/photo/:id", "/photo/:photoId"));
+    assert!(same_route_shape("/feed/item/:id", "/feed/item/:itemId"));
+    assert!(!same_route_shape("/photo/:id", "/feed"));
+    assert!(!same_route_shape("/photo/:id", "/photo/:id/comments"));
+}
+
+#[test]
 fn static_nested_path() {
     let p = Path::new("communities/page.tsx");
     assert_eq!(path_to_route_pattern(p), "/communities");

@@ -1,0 +1,17 @@
+{
+  "name": "mural",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "dependencies": {
+    "@mural/frames": "workspace:*",
+    "broken-kit": "1.0.0",
+    "legacy-kit": "1.0.0",
+    "mapped-kit": "1.0.0",
+    "paint-kit": "1.0.0",
+    "plain-kit": "1.0.0",
+    "unpacked-kit": "1.0.0"
+  },
+  "devDependencies": {
+    "@types/brush-set": "1.0.0"
+  }
+}

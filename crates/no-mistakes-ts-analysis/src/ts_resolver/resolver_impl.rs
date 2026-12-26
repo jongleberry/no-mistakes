@@ -91,6 +91,22 @@ impl<'a> ImportResolver<'a> {
         Self::new_in_session_with_cache(tsconfig, visible, cache, session)
     }
 
+    /// Build a session resolver over an already-normalized owned visible view.
+    #[doc(hidden)]
+    pub fn new_in_session_with_prepared(
+        tsconfig: &'a TsConfig,
+        visible: std::sync::Arc<dyn VisiblePathLookup>,
+        session: &dyn crate::ts_resolver::ResolverSession,
+    ) -> Self {
+        let mut resolver = Self::new_observed(tsconfig, session.resolver_observer());
+        resolver.cache = session.resolver_cache_for_visible(tsconfig, Some(visible.as_ref()));
+        resolver.session_exact_visibility = visible.scope_identity().is_some();
+        resolver.visible = Some(ResolverVisible::Owned(visible));
+        resolver.session_scoped = true;
+        resolver.interner = Some(session.path_interner_arc());
+        resolver
+    }
+
     /// Build a session resolver with a caller-prepared cache for this exact
     /// configuration and visibility universe. Batch callers use this after
     /// resolving their distinct configurations once, avoiding repeated
@@ -112,15 +128,32 @@ impl<'a> ImportResolver<'a> {
     }
 
     /// Returns `true` if `specifier` matches any configured tsconfig path
-    /// alias pattern, regardless of whether the target exists on disk. Used by
-    /// `resolve-check` to flag a configured alias whose target is missing as a
-    /// real error rather than an external/bare specifier.
+    /// alias pattern, regardless of whether the target exists on disk. An alias
+    /// without a file is no error on its own: `resolve-check` reports it only when
+    /// nothing else, such as a package or a builtin, provides the name.
     pub fn matches_alias(&self, specifier: &str) -> bool {
         let specifier = strip_specifier_query_fragment(specifier);
         self.tsconfig()
             .paths
             .iter()
             .any(|(pattern, _)| match_alias(pattern, specifier).is_some())
+    }
+
+    /// Returns `true` if `specifier` matches tsconfig `paths` only via the
+    /// catch-all `"*"` entry (no exact or narrower wildcard alias matches it).
+    pub fn matches_only_catchall_alias(&self, specifier: &str) -> bool {
+        let specifier = strip_specifier_query_fragment(specifier);
+        let mut matched_catchall = false;
+        for (pattern, _) in &self.tsconfig().paths {
+            if match_alias(pattern, specifier).is_some() {
+                if pattern == "*" {
+                    matched_catchall = true;
+                } else {
+                    return false;
+                }
+            }
+        }
+        matched_catchall
     }
 
     fn tsconfig(&self) -> &TsConfig {

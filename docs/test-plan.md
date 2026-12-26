@@ -186,6 +186,11 @@ no-mistakes tests plan playwright --changed-file pnpm-lock.yaml --base main --gl
 
 ### Semantic dependency manifests
 
+When a nested directory outside a workspace gains, loses, or changes its
+`package.json` `main`, JavaScript test plans select consumers through relative
+imports, TypeScript `paths`, and `baseUrl`. A file that resolves before the
+directory shields its importers from that manifest change.
+
 With complete `--base`/`--head` content, dependency-only `package.json`
 changes are analyzed before configured broad triggers. Changes to
 `dependencies`, `devDependencies`, `optionalDependencies`, and

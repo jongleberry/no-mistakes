@@ -116,7 +116,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         );
         let lockfile_seed_result = (!lockfile_changed_packages.is_empty()).then(|| {
             lockfile_seed_candidates(
-                root, lockfile_changed_packages, workspace_map, graph, prepared.source_store(), &all_test_set,
+                root, lockfile_changed_packages, workspace_map, graph, prepared, &all_test_set,
                 (framework == TestFramework::Playwright).then_some(discovered_tests),
             )
         });

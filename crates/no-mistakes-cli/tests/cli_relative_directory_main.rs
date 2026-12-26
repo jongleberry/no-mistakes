@@ -176,7 +176,7 @@ fn relative_directory_main_agrees_across_dependencies_dependents_resolve_check_a
 }
 
 #[test]
-fn directory_manifest_changes_select_only_relative_directory_consumers() {
+fn directory_manifest_changes_select_only_directory_consumers() {
     use crate::git_tracked_rule::{git, materialize_tracked};
 
     let source = fixture_root().with_file_name("mallow-directory");
@@ -232,7 +232,7 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
     git(root, &["restore", iris]);
 
     let manifest = "petal/package.json";
-    let consumers = ["vine.test.ts"];
+    let consumers = ["alias.test.ts", "base.test.ts", "vine.test.ts"];
     std::fs::copy(root.join("switch.json"), root.join(manifest)).unwrap();
     check(manifest, &consumers);
     let (code, deps) = run_json(&[

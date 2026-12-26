@@ -50,7 +50,7 @@ pub(super) fn trace_and_fallback(
     let packages = prepared
         .package_manifest_analysis
         .with_resolution_seeds(&prepared.lockfile_changed_packages);
-    let subpaths = PackageSubpaths::of(graph, prepared.source_store(), &packages);
+    let subpaths = PackageSubpaths::of(graph, prepared, &packages);
     // Only a plan without a framework can have symbol nodes in its graph.
     let one_search = args.framework.is_some() || !args.include_symbols;
     for change in packages.iter() {

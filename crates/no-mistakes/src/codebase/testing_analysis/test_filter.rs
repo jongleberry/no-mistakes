@@ -17,13 +17,13 @@ pub struct TestFileFilter {
     /// `None` when unconfigured, keeping the default path a no-op.
     always_include: Option<GlobSet>,
     config_filter: Option<RunnerTestFilter>,
-    suites: Vec<TestSuiteFilter>,
+    pub(super) suites: Vec<TestSuiteFilter>,
 }
 
 #[derive(Clone)]
-struct TestSuiteFilter {
-    runner: TestRunner,
-    filter: ProjectTestFilter,
+pub(super) struct TestSuiteFilter {
+    pub(super) runner: TestRunner,
+    pub(super) filter: ProjectTestFilter,
 }
 
 impl TestFileFilter {
@@ -123,22 +123,15 @@ impl TestFileFilter {
         })
     }
 
-    pub(crate) fn is_snapshot_owner(&self, root: &Path, path: &Path) -> bool {
-        let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-        let vitest_configured = self.suites.iter().any(|s| s.runner == TestRunner::Vitest);
-        (!vitest_configured && fallback_test_path(&rel) && self.is_match_rel(&rel))
-            || self.suites.iter().any(|suite| {
-                matches!(suite.runner, TestRunner::Jest | TestRunner::Vitest)
-                    && suite.filter.is_match(&rel)
-            })
-    }
-
     pub fn is_configured_suite_match(&self, root: &Path, path: &Path) -> bool {
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         self.configured_suite_match(&rel) == Some(true)
     }
 
     pub fn is_match_rel(&self, rel_path: &str) -> bool {
+        if super::snapshot_files::is_snapshot_path(rel_path) {
+            return false;
+        }
         // Opt-in stub/mock tests are always surfaced, bypassing suite excludes.
         if self
             .always_include

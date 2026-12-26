@@ -34,7 +34,7 @@ fn selected(plan: &Value) -> Vec<&str> {
 
 fn has_deleted_warning(plan: &Value, expected_file: &str) -> bool {
     plan["warnings"].as_array().unwrap().iter().any(|warning| {
-        warning["type"] == "deleted-file" && warning["file"] == expected_file
+        warning["type"] == "untraced-deleted-file" && warning["file"] == expected_file
     })
 }
 
@@ -241,6 +241,117 @@ fn deleted_helper_in_untested_package_warns_in_json_and_paths_stderr() {
         assert!(
             stderr.contains(deleted) && stderr.contains("could not be determined"),
             "{framework}: expected stderr warning for {deleted}, got: {stderr:?}"
+        );
+    }
+}
+
+#[test]
+fn cargo_deleted_helpers_warn_and_clean_doc_does_not() {
+    let root = fixture("lang-deleted-test-helpers").join("cargo-nested");
+    let helper = "bakery/tests/common/loaf_factory.rs";
+    let helper_plan = plan_diff("cargo", "cargo-nested", "delete-helper.diff");
+    assert_eq!(helper_plan["fallback_triggered"], true, "{helper_plan:#}");
+    assert_eq!(
+        selected(&helper_plan),
+        vec!["bakery/tests/loaf_test.rs"],
+        "{helper_plan:#}"
+    );
+    assert!(
+        has_deleted_warning(&helper_plan, helper),
+        "cargo: expected untraced-deleted-file warning for {helper}: {helper_plan:#}"
+    );
+    let helper_paths = run(&[
+        "tests",
+        "plan",
+        "cargo",
+        "--root",
+        root.to_str().unwrap(),
+        "--diff",
+        root.join("delete-helper.diff").to_str().unwrap(),
+        "--format",
+        "paths",
+    ]);
+    assert!(helper_paths.status.success());
+    let helper_stderr = String::from_utf8_lossy(&helper_paths.stderr);
+    assert!(
+        helper_stderr.contains(helper) && helper_stderr.contains("could not be determined"),
+        "cargo: expected stderr warning for {helper}, got: {helper_stderr:?}"
+    );
+
+    let untested = "empty/tests/common/empty_factory.rs";
+    let untested_plan = plan_diff("cargo", "cargo-nested", "delete-untested-helper.diff");
+    assert!(
+        selected(&untested_plan).is_empty(),
+        "cargo: expected no tests for untested crate: {untested_plan:#}"
+    );
+    assert!(
+        has_deleted_warning(&untested_plan, untested),
+        "cargo: expected untraced-deleted-file warning for {untested}: {untested_plan:#}"
+    );
+    let untested_paths = run(&[
+        "tests",
+        "plan",
+        "cargo",
+        "--root",
+        root.to_str().unwrap(),
+        "--diff",
+        root.join("delete-untested-helper.diff").to_str().unwrap(),
+        "--format",
+        "paths",
+    ]);
+    assert!(untested_paths.status.success());
+    let untested_stderr = String::from_utf8_lossy(&untested_paths.stderr);
+    assert!(
+        untested_stderr.contains(untested) && untested_stderr.contains("could not be determined"),
+        "cargo: expected stderr warning for {untested}, got: {untested_stderr:?}"
+    );
+
+    assert_deleted_test_clean("cargo", "cargo-nested", "delete-doc.diff");
+}
+
+#[test]
+fn generic_deleted_file_warning_stays_off_stderr() {
+    let root = fixture("lang-deleted-test-helpers").join("php-nested");
+    let diff = root.join("delete-helper.diff");
+    let json_output = run(&[
+        "tests",
+        "plan",
+        "--root",
+        root.to_str().unwrap(),
+        "--diff",
+        diff.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        json_output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&json_output.stderr)
+    );
+    let plan: Value = serde_json::from_str(&stdout(&json_output)).unwrap();
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "deleted-file"
+                && warning["file"] == "bakery/tests/Support/LoafFactory.php"
+        }),
+        "expected generic deleted-file warning in JSON: {plan:#}"
+    );
+    for format in ["paths", "commands"] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "--root",
+            root.to_str().unwrap(),
+            "--diff",
+            diff.to_str().unwrap(),
+            "--format",
+            format,
+        ]);
+        assert!(output.status.success());
+        assert!(
+            output.stderr.is_empty(),
+            "format {format} should not print generic deleted-file warning to stderr: {:?}",
+            String::from_utf8_lossy(&output.stderr)
         );
     }
 }

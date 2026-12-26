@@ -155,6 +155,23 @@ pub(super) fn untraced_native_changes(
     triggers
 }
 
+pub(in crate::tests) const UNTRACED_DELETED_FILE_WARNING: &str = "untraced-deleted-file";
+
+pub(in super::super) fn untraced_deleted_file_warning(
+    framework: TestFramework,
+    root: &Path,
+    path: &Path,
+) -> crate::tests::Warning {
+    let name = super::framework_name(framework);
+    let file = super::relative_path(root, path);
+    crate::tests::Warning {
+        r#type: UNTRACED_DELETED_FILE_WARNING.to_string(),
+        message: format!("File `{file}` was deleted; {name} users of it could not be determined."),
+        file,
+        line: None,
+    }
+}
+
 pub(super) fn untraced_deleted_warnings(
     framework: TestFramework,
     root: &Path,
@@ -166,20 +183,9 @@ pub(super) fn untraced_deleted_warnings(
     }
     let deleted: std::collections::HashSet<&Path> =
         deleted_files.iter().map(PathBuf::as_path).collect();
-    let name = super::framework_name(framework);
     untraced
         .keys()
         .filter(|path| deleted.contains(path.as_path()))
-        .map(|path| {
-            let file = super::relative_path(root, path);
-            crate::tests::Warning {
-                r#type: "deleted-file".to_string(),
-                message: format!(
-                    "File `{file}` was deleted; {name} users of it could not be determined."
-                ),
-                file,
-                line: None,
-            }
-        })
+        .map(|path| untraced_deleted_file_warning(framework, root, path))
         .collect()
 }

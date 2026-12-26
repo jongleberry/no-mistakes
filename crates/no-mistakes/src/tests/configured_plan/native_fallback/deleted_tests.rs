@@ -52,7 +52,7 @@ fn deleted_helper_warns_and_triggers_package_fallback() {
     assert!(result.fallback.is_some());
     assert_eq!(result.fallback.unwrap().1.len(), 1);
     assert_eq!(result.warnings.len(), 1);
-    assert_eq!(result.warnings[0].r#type, "deleted-file");
+    assert_eq!(result.warnings[0].r#type, "untraced-deleted-file");
     assert_eq!(
         result.warnings[0].file,
         "bakery/tests/Support/LoafFactory.php"
@@ -88,7 +88,7 @@ fn deleted_helper_warns_when_all_tests_is_empty() {
 
     assert!(result.fallback.is_none());
     assert_eq!(result.warnings.len(), 1);
-    assert_eq!(result.warnings[0].r#type, "deleted-file");
+    assert_eq!(result.warnings[0].r#type, "untraced-deleted-file");
     assert_eq!(
         result.warnings[0].file,
         "empty/test/support/empty_factory.dart"
@@ -127,7 +127,7 @@ fn deleted_helper_warns_when_owning_package_has_no_tests() {
 
     assert!(result.fallback.is_none());
     assert_eq!(result.warnings.len(), 1);
-    assert_eq!(result.warnings[0].r#type, "deleted-file");
+    assert_eq!(result.warnings[0].r#type, "untraced-deleted-file");
     assert_eq!(
         result.warnings[0].file,
         "empty/tests/Support/EmptyFactory.php"
@@ -166,4 +166,23 @@ fn deleted_test_file_emits_no_fallback_or_warning() {
 
     assert!(result.fallback.is_none());
     assert!(result.warnings.is_empty());
+}
+
+#[test]
+fn only_untraced_deleted_file_warning_belongs_on_stderr() {
+    let native = Warning {
+        r#type: UNTRACED_DELETED_FILE_WARNING.to_string(),
+        message: "File `src/helper.rs` was deleted; cargo users of it could not be determined."
+            .to_string(),
+        file: "src/helper.rs".to_string(),
+        line: None,
+    };
+    let generic = Warning {
+        r#type: "deleted-file".to_string(),
+        message: "File `src/helper.ts` was deleted.".to_string(),
+        file: "src/helper.ts".to_string(),
+        line: None,
+    };
+    assert!(native.belongs_on_stderr());
+    assert!(!generic.belongs_on_stderr());
 }

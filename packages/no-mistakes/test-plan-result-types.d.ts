@@ -136,6 +136,8 @@ export interface TestPlanWarning {
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * `unknown-changed-file` names a changed file that is neither on disk nor
    * known to Git: an earlier commit deleted it, or the path is misspelled.
+   * `untraced-deleted-file` names a deleted native source or helper file whose
+   * test users could not be determined.
    * `empty-queue-glob` names a `projects.<name>.queues` glob that selects no file.
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same

@@ -111,7 +111,9 @@ pub(super) fn matches_rule(
         return false;
     }
     let name = rel.rsplit('/').next().unwrap_or(rel);
-    rule.manifests.contains(&name)
+    rule.manifests
+        .iter()
+        .any(|manifest| rel.ends_with(manifest))
         || (is_source_or_test_folder_helper(rel, rule) && !is_rule_test(rel, name, rule))
 }
 

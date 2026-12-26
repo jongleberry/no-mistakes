@@ -20,7 +20,7 @@ impl Warning {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
-                | "deleted-file"
+                | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "python-import-unresolved"

@@ -208,3 +208,54 @@ fn dart_source_under_configured_package_is_native() {
         );
     }
 }
+
+#[test]
+fn manifest_suffixes_match_without_relaxing_test_exclusions() {
+    let mut config = NoMistakesConfig::default();
+    config.tests.java.packages = vec!["app".to_string()];
+    config.tests.kotlin.packages = vec!["app".to_string()];
+    config.tests.rails.apps = vec!["gemfiles".to_string()];
+
+    assert!(is_language_native_change(
+        TestFramework::Java,
+        Path::new("/repo"),
+        &config,
+        "app/publish-build.gradle",
+    ));
+    assert!(!is_language_native_change(
+        TestFramework::Java,
+        Path::new("/repo"),
+        &config,
+        "app/src/test/java/com/example/UserTest.java",
+    ));
+    assert!(is_language_native_change(
+        TestFramework::Kotlin,
+        Path::new("/repo"),
+        &config,
+        "app/publish-build.gradle",
+    ));
+    assert!(!is_language_native_change(
+        TestFramework::Kotlin,
+        Path::new("/repo"),
+        &config,
+        "app/src/test/kotlin/com/example/UserTest.kt",
+    ));
+    assert!(is_language_native_change(
+        TestFramework::Rails,
+        Path::new("/repo"),
+        &config,
+        "gemfiles/rails7.Gemfile",
+    ));
+    assert!(!is_language_native_change(
+        TestFramework::Rails,
+        Path::new("/repo"),
+        &config,
+        "gemfiles/spec/user_spec.rb",
+    ));
+    assert!(!is_language_native_change(
+        TestFramework::Rails,
+        Path::new("/repo"),
+        &config,
+        "gemfiles/test/user_test.rb",
+    ));
+}

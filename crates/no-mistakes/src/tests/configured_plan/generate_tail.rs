@@ -97,7 +97,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             }
         }
         if let Some(view) = cargo_view {
-            if let Some(fallback) = cargo_fallback_selection(CargoFallbackInputs {
+            let cargo = cargo_fallback_selection(CargoFallbackInputs {
                 root,
                 runner: config.tests.rust.runner,
                 graph,
@@ -106,7 +106,9 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 deleted_files,
                 selected_map: &mut selected_map,
                 dependencies: native_dependency_candidates,
-            }) {
+            });
+            push_unique_warnings(&mut warnings, cargo.warnings);
+            if let Some(fallback) = cargo.plan {
                 append_native_fallback_picks(
                     root, all_tests, has_global_limit.then_some(remaining_global),
                     fallback.candidates, &mut used, &mut selected_map, &mut group_results,

@@ -23,7 +23,7 @@ pub(super) fn classify_cargo_trigger(
     deleted: bool,
     full_suite_reasons: &mut Vec<String>,
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
-) {
+) -> bool {
     let CargoTriggerContext {
         root,
         facts,
@@ -36,7 +36,7 @@ pub(super) fn classify_cargo_trigger(
     let owner = owner_pkg_dir(facts, view, path);
 
     if ctx.nested_workspace(path, owner.as_deref()) {
-        return;
+        return false;
     }
     if name == Some("Cargo.lock")
         || (view.workspace_config_fallback
@@ -46,15 +46,13 @@ pub(super) fn classify_cargo_trigger(
         if view.workspace_config_fallback {
             full_suite_reasons.push(format!("`{rel}` affects Cargo workspace dependencies"));
         }
-        return;
+        return view.workspace_config_fallback;
     }
-
     if name == Some("Cargo.toml") {
-        if let Some(pkg) = owner {
-            let deps = facts.workspace_deps.transitive_dependents(&pkg);
-            record_pkg_trigger(pkg_triggers, pkg, format!("`{rel}` manifest changed"), deps);
-        }
-        return;
+        let Some(pkg) = owner else { return false };
+        let deps = facts.workspace_deps.transitive_dependents(&pkg);
+        record_pkg_trigger(pkg_triggers, pkg, format!("`{rel}` manifest changed"), deps);
+        return true;
     }
 
     let deps = &facts.workspace_deps;
@@ -79,8 +77,9 @@ pub(super) fn classify_cargo_trigger(
         || facts.failed.contains(path)
     {
         if owner.is_none() {
+            let before = (full_suite_reasons.len(), pkg_triggers.len());
             full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, pkg_triggers));
-            return;
+            return (full_suite_reasons.len(), pkg_triggers.len()) != before;
         }
         let why = ctx.unjudgeable(path, &rel);
         Some((why.clone(), why, false))
@@ -109,7 +108,9 @@ pub(super) fn classify_cargo_trigger(
             }
             None => full_suite_reasons.push(global_reason),
         }
+        return true;
     }
+    false
 }
 
 fn record_pkg_trigger(

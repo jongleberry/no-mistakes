@@ -112,6 +112,8 @@ Key flags:
 - `--symbols` — required for a `file#export` entrypoint. A named framework
   plan does not build symbol edges from this flag. Use `tests impact --symbols`
   when the entrypoint itself must be a symbol node.
+  `unsupported-entrypoint-symbol` means the framework plan skipped symbol
+  traversal. It says nothing about whether the file exports that name.
 - `--environment <NAME>` — pick an env group from `testPlan.environments`.
 - `--include-glob <GLOB>` — for configured framework plans, scope discovered
   tests before planning. Use this when CI runs one package slice: limits,
@@ -517,6 +519,12 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 
 Explain the dependency path from a changed file to a selected test.
 
+When live analysis finds no path, an unknown test or changed path raises
+`not a file`. Check both spellings relative to `--root`. A file Git knows
+was deleted is still a valid input. A saved plan uses its own paths, even
+after you change checkouts. It records selected tests, so an empty saved
+explanation cannot distinguish a typo from an unselected test.
+
 ```sh
 no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
 no-mistakes tests why tests/users.test.mts --plan plan.json
@@ -546,6 +554,15 @@ no-mistakes tests impact src/utils.mts --format paths
 
 Pass `--symbols`, then `file#symbol`, to start from an export. A `file#symbol`
 entrypoint without `--symbols` is an error.
+
+For `tests impact` and `tests plan --entrypoint`, inspect `warnings` before
+treating an empty selection as conclusive. `unknown-changed-file` means that
+neither the checkout nor available Git history confirmed the path.
+`unresolved-entrypoint-symbol` means the symbol graph has no matching node.
+Check the spelling and export name. Keep any selected tests, since deleted
+files can still affect them. Paths and commands formats print these warnings
+on stderr. The same warnings appear in Node `testsPlan`, `testsImpact` and
+their `analyzeProject` reports.
 
 Formats: `json`, `paths`, `commands`, `markdown`, and `md`. Use `tests plan
 --format explain` when changed-file provenance needs a human-readable

@@ -89,8 +89,17 @@ impl WalkCtx<'_> {
         let is_local_fn = (self.caller_scope.is_some() || self.in_expr_block) && !is_init;
         let base = self.canonical_scope(&name, is_local_fn);
         let params = parameters(node, self.source);
+        let is_static = modifier(node, self.source, "static");
+        let type_method = is_static
+            || modifier(node, self.source, "class")
+            || node.child(0).is_some_and(|n| n.kind() == "class");
         let scope = if self.overloaded.contains(&node.id()) {
-            signature(&base, &params)
+            let labeled = signature(&base, &params);
+            if type_method {
+                format!("{labeled}#static")
+            } else {
+                labeled
+            }
         } else {
             base.clone()
         };
@@ -106,7 +115,6 @@ impl WalkCtx<'_> {
                 is_member: false,
             });
         }
-        let is_static = modifier(node, self.source, "static");
         self.out.decls.push(SwiftCallableDecl {
             owner_type: (!is_local_fn).then(|| self.current_type()).flatten(),
             base,
@@ -119,9 +127,8 @@ impl WalkCtx<'_> {
                     .and_then(|decl| decl.child_by_field_name("declaration_kind"))
                     .is_some_and(|kind| kind.kind() == "extension"),
             fixed: is_init || is_static || modifier(node, self.source, "final"),
-            is_static: is_static
-                || modifier(node, self.source, "class")
-                || node.child(0).is_some_and(|n| n.kind() == "class"),
+            is_static: type_method,
+            block_id: self.block_id,
             canonical_scope: scope.clone(),
         });
         let (prev_caller, prev_block) = (self.caller_scope.replace(scope), self.push_block());

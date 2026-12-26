@@ -7,6 +7,7 @@ pub(super) struct Parameter {
     defaulted: bool,
     closure: bool,
     variadic: bool,
+    alias: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,6 +28,10 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
         .filter(|n| n.kind() == "parameter")
         .map(|p| Parameter {
             label: label(p, source),
+            alias: p
+                .child_by_field_name("type")
+                .filter(|n| n.kind() == "user_type")
+                .map(|n| clean_ident(&source[n.byte_range()])),
             defaulted: p.next_sibling().is_some_and(|s| s.kind() == "="),
             closure: p.child_by_field_name("type").is_some_and(accepts_closure),
             variadic: p
@@ -36,7 +41,7 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
         .collect()
 }
 
-fn accepts_closure(mut ty: Node<'_>) -> bool {
+pub(super) fn accepts_closure(mut ty: Node<'_>) -> bool {
     while matches!(
         ty.kind(),
         "optional_type" | "tuple_type" | "tuple_type_item"
@@ -115,4 +120,34 @@ pub(super) fn signature(scope: &str, params: &[Parameter]) -> String {
     }
     result.push(')');
     result
+}
+
+// Resolve after the walk so aliases declared below the function are in scope.
+pub(super) fn bind_closure_aliases(facts: &mut super::types::SwiftFileInvocations) {
+    if facts.typealiases.is_empty() {
+        return;
+    }
+    let index = crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex::build(
+        &facts.typealiases,
+        |t| Some((t.block_id, t.alias.as_str())),
+    );
+    for decl in &mut facts.decls {
+        for param in &mut decl.params {
+            let Some(mut name) = param.alias.as_deref() else {
+                continue;
+            };
+            let mut block = decl.block_id;
+            for _ in 0..facts.typealiases.len() {
+                let Some(alias) = index.lookup(&facts.block_parents, block, name, |_| true) else {
+                    break;
+                };
+                if alias.closure {
+                    param.closure = true;
+                    break;
+                }
+                name = &alias.target;
+                block = alias.block_id;
+            }
+        }
+    }
 }

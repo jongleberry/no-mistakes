@@ -94,6 +94,7 @@ pub(super) fn record_typealias(
         if !alias.is_empty() {
             out.push(SwiftTypeAlias {
                 block_id,
+                closure: super::signature::accepts_closure(value_node),
                 alias,
                 target,
             });

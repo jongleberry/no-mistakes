@@ -6,5 +6,5 @@ let package = Package(name: "DispatchSample", targets: [
     .target(name: "Other"),
     .target(name: "Mirror"),
     .target(name: "Extras", dependencies: ["Post"]),
-    .target(name: "Inbox", dependencies: ["Post", "Extras", "Mirror"])
+    .target(name: "Inbox", dependencies: ["Extras", "Mirror"])
 ])

@@ -57,6 +57,10 @@ fn swift_dispatch() {
             "Sources/Inbox/Send.swift#complete",
             "Sources/Inbox/Send.swift#Item",
             "Sources/Inbox/Send.swift#Item.init",
+            "Sources/Inbox/Send.swift#notify",
+            "Sources/Inbox/Send.swift#Worker.send()#static",
+            "Sources/Inbox/Send.swift#Worker",
+            "Sources/Inbox/Send.swift#Worker.send()",
         ]
     );
     assert_eq!(
@@ -89,6 +93,18 @@ fn swift_dispatch() {
     assert_eq!(
         targets(send, "Outbox.check"),
         ["Sources/Inbox/Send.swift#Outbox.send"]
+    );
+    assert_eq!(
+        targets(send, "Worker.send()#static"),
+        ["Sources/Inbox/Send.swift#safe"]
+    );
+    assert_eq!(
+        targets(send, "Worker.send()"),
+        ["Sources/Inbox/Send.swift#risky"]
+    );
+    assert_eq!(
+        targets("Sources/Extras/Delivery.swift", "Mailer.forward"),
+        ["Sources/Post/Mailer.swift#Queue.send"]
     );
     let default_graph = build_native_graph(&root, GraphBuildPlan::default());
     assert!(default_graph

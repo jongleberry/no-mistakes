@@ -28,7 +28,7 @@ impl<'a> Modules<'a> {
             }
         }
         let mut imports = Vec::new();
-        let mut reexports = Vec::new();
+
         for package in &facts.packages {
             for target in package.targets.values() {
                 let mut deps = Vec::new();
@@ -43,21 +43,32 @@ impl<'a> Modules<'a> {
                 }
                 deps.sort_unstable();
                 deps.dedup();
-                let exported = target
-                    .members
-                    .iter()
-                    .filter_map(|p| facts.files.get(p))
-                    .flat_map(|f| &f.invocations.exported_imports);
-                reexports.push(
-                    exported
-                        .flat_map(|name| {
-                            deps.iter().copied().filter(|&id| targets[id].name == *name)
-                        })
-                        .collect(),
-                );
                 imports.push(deps);
             }
         }
+        // An explicit import can reach a transitive SwiftPM dependency.
+        // Only imports marked @_exported propagate to another source file.
+        let imports: Vec<_> = (0..targets.len())
+            .map(|id| reachable(&imports, id))
+            .collect();
+        let reexports = targets
+            .iter()
+            .enumerate()
+            .map(|(id, target)| {
+                target
+                    .members
+                    .iter()
+                    .filter_map(|p| facts.files.get(p))
+                    .flat_map(|f| &f.invocations.exported_imports)
+                    .flat_map(|name| {
+                        imports[id]
+                            .iter()
+                            .copied()
+                            .filter(|&dep| targets[dep].name == *name)
+                    })
+                    .collect()
+            })
+            .collect();
         Self {
             owners,
             targets,
@@ -102,4 +113,18 @@ impl<'a> Modules<'a> {
             .copied()
             .filter(move |&id| self.name(id) == name)
     }
+}
+
+fn reachable(direct: &[Vec<usize>], owner: usize) -> Vec<usize> {
+    let mut seen = crate::fx::fx_set();
+    let mut result = Vec::new();
+    let mut pending = direct[owner].clone();
+    seen.insert(owner);
+    while let Some(id) = pending.pop() {
+        if seen.insert(id) {
+            result.push(id);
+            pending.extend_from_slice(&direct[id]);
+        }
+    }
+    result
 }

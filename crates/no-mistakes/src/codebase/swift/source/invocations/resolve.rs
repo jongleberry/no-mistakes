@@ -94,9 +94,14 @@ impl FileResolveCtx<'_> {
         let owner = self.inv.owner_type.as_deref()?;
         let id = self.index.type_owner(self.visible_targets, owner)?;
         let values = self.index.properties.get(&id)?.get(owner)?.get(name)?;
-        Some(match values.as_slice() {
-            [ty] => ty.as_ref(),
-            _ => None,
+        let mut visible = values
+            .iter()
+            .filter(|(id, _)| self.visible_targets.contains(id));
+        let (_, binding) = visible.next()?;
+        Some(if visible.next().is_none() {
+            binding.as_ref()
+        } else {
+            None
         })
     }
 

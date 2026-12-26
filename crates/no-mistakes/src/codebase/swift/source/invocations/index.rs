@@ -6,7 +6,7 @@ use std::path::Path;
 
 type Table<'a, T> = FxHashMap<usize, FxHashMap<&'a str, Vec<T>>>;
 type Properties<'a> =
-    FxHashMap<usize, FxHashMap<&'a str, FxHashMap<&'a str, Vec<Option<(usize, String)>>>>>;
+    FxHashMap<usize, FxHashMap<&'a str, FxHashMap<&'a str, Vec<(usize, Option<(usize, String)>)>>>>;
 type Decl<'a> = (&'a Path, &'a SwiftCallableDecl, Option<usize>);
 
 pub(super) struct Index<'a> {
@@ -78,6 +78,9 @@ impl<'a> Index<'a> {
             else {
                 continue;
             };
+            let Some(nominal) = self.type_owner(visible, ty) else {
+                continue;
+            };
             let binding = type_name.as_deref().and_then(|raw| {
                 let expanded =
                     super::resolve_helpers::expand_typealias(facts, &aliases, local.block_id, raw);
@@ -91,13 +94,13 @@ impl<'a> Index<'a> {
                     .map(|owner| (owner, expanded))
             });
             self.properties
-                .entry(id)
+                .entry(nominal)
                 .or_default()
                 .entry(ty)
                 .or_default()
                 .entry(&local.name)
                 .or_default()
-                .push(binding);
+                .push((id, binding));
         }
     }
 

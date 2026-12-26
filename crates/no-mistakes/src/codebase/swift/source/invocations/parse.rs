@@ -23,6 +23,7 @@ pub(crate) fn extract_swift_invocations(tree: &Tree, source: &str) -> SwiftFileI
         out: &mut out,
     };
     ctx.walk(tree.root_node());
+    super::signature::bind_closure_aliases(&mut out);
     out.syntax_gaps = collect_tree_syntax_gaps(tree.root_node(), |node| {
         swift_node_scope(node, &decl_scopes)
     });

@@ -21,6 +21,7 @@ pub(super) enum SwiftLookup {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftCallableDecl {
     pub owner_type: Option<String>,
+    pub block_id: usize,
     pub base: String,
     pub(super) params: Vec<super::signature::Parameter>,
     pub fixed: bool,
@@ -38,6 +39,7 @@ pub(crate) struct SwiftScopedImport {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftTypeAlias {
     pub block_id: usize,
+    pub closure: bool,
     pub alias: String,
     pub target: String,
 }

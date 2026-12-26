@@ -19,10 +19,12 @@ impl FileResolveCtx<'_> {
         if *is_self && chain.is_empty() {
             return None;
         }
+        if receiver_constructed_type.is_some() {
+            return Some(false);
+        }
         let head = chain.first()?;
         Some(
             !is_self
-                && receiver_constructed_type.is_none()
                 && self.property(head).is_none()
                 && lookup_local(
                     &self.file.invocations,

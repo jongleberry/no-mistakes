@@ -21,6 +21,10 @@ func run(mailer: Mailer, queue: Queue) {
     complete {}
     _ = Item(id: 1)
     _ = Item(text: "one")
+    notify {}
+    Worker.send()
+    let worker = Worker()
+    worker.send()
 }
 
 protocol Sending { func send(to address: String) }
@@ -67,3 +71,12 @@ struct Item { var id: Int }
 extension Item {
     init(text: String) { self.id = 0 }
 }
+
+typealias Completion = () -> Void
+func notify(done: Completion) {}
+struct Worker {
+    static func send() { safe() }
+    func send() { risky() }
+}
+func safe() {}
+func risky() {}

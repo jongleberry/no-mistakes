@@ -116,7 +116,10 @@ pub(in crate::test_flow::evaluate) fn is_pending_or_awaited_callback(value: &Run
     }
 }
 
-pub(super) fn is_pending_call(target: &Runtime<'_>, args: &[Runtime<'_>]) -> bool {
+pub(in crate::test_flow::evaluate) fn is_pending_call(
+    target: &Runtime<'_>,
+    args: &[Runtime<'_>],
+) -> bool {
     is_pending_or_awaited_callback(target) || args.iter().any(is_pending_or_awaited_callback)
 }
 

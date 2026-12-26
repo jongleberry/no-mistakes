@@ -79,9 +79,7 @@ impl<'a> Frame<'a> {
                 }
                 value
             }
-            Value::New(import, args) => {
-                self.construct(import.as_ref(), args, line, modules, effects)?
-            }
+            Value::New(callee, args) => self.construct(callee, args, line, modules, effects)?,
             Value::Template(operations, _) => {
                 if self.references_fixture_op(operations) {
                     return Err(

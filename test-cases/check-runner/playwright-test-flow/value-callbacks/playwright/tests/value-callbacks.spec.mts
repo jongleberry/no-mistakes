@@ -423,3 +423,41 @@ test('const-bound formatter result in Promise.resolve and action stays clean', a
   await expect(page.getByRole('heading')).toHaveText(formatted);
   await page.getByRole('textbox').fill(normalizeLabel(' query '));
 });
+
+test('const-bound click callback in awaited new Promise stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await new Promise<void>((resolve) => {
+    clickAction(sessionPage).then(resolve);
+  });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback in stored new Promise awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const pending = new Promise<void>((resolve) => {
+    clickAction(sessionPage).then(resolve);
+  });
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback constructed with new and awaited stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const ClickCtor = clickAction as unknown as new (p: Page) => Promise<void>;
+  await new ClickCtor(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound formatter result in new RegExp stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  const pattern = new RegExp(normalizeLabel('Catalog'));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toHaveText(pattern);
+  await page.getByRole('button').click();
+});

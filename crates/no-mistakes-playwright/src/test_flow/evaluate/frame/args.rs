@@ -1,5 +1,4 @@
 use super::{Effects, Frame, Modules, Object, Runtime};
-use crate::schema::ImportRef;
 use crate::test_flow::evaluate::helpers::{self, ExpandedArgs};
 use crate::test_flow::Value;
 use std::rc::Rc;
@@ -7,19 +6,30 @@ use std::rc::Rc;
 impl<'a> Frame<'a> {
     pub(super) fn construct(
         &self,
-        import: Option<&ImportRef>,
+        callee: &Value,
         raw_args: &[Value],
         line: Option<u32>,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
+        let import = match callee {
+            Value::Import(import) => Some(import),
+            _ => None,
+        };
+        let target = self.value(callee, line, modules, effects)?;
         let args = self.expand_args(raw_args, false, line, modules, effects)?;
         let Some(constructed) =
             helpers::resolve_object(modules, self.file, import, &args, |value| {
                 matches!(value, Runtime::Page(_))
             })?
         else {
-            return Ok(Runtime::Other);
+            return Ok(
+                if super::super::calls::is_pending_call(&target, &args.evaluated) {
+                    Runtime::PendingCallback
+                } else {
+                    Runtime::Other
+                },
+            );
         };
         effects.cross_file = true;
         Ok(Runtime::Object(Rc::new(Object {

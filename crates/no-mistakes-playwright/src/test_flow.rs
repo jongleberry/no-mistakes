@@ -148,7 +148,7 @@ pub enum Value {
     Spread(Box<Value>),
     Callback(ContainerReferences, CallbackParamUse),
     PromiseAll(Vec<Value>, bool),
-    New(Option<ImportRef>, Vec<Value>),
+    New(Box<Value>, Vec<Value>),
     Template(ContainerReferences, Vec<TemplatePart>),
     Container(Box<containers::ContainerFacts>),
     OpaqueFixture,

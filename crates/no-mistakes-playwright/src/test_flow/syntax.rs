@@ -156,13 +156,10 @@ impl Syntax<'_, '_> {
                     awaited,
                 )
             }
-            Expression::NewExpression(call) => {
-                let import = match self.value(&call.callee)? {
-                    Value::Import(import) => Some(import),
-                    _ => None,
-                };
-                Value::New(import, self.arguments(&call.arguments)?)
-            }
+            Expression::NewExpression(call) => Value::New(
+                Box::new(self.value(&call.callee)?),
+                self.arguments(&call.arguments)?,
+            ),
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                 Value::Callback(
                     super::containers::collect(self, expression, Trial::Absent).references,

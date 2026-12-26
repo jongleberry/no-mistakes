@@ -164,20 +164,16 @@ fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
                 value(item, emit, callees);
             }
         }
-        Value::Call(_, args, _) | Value::New(_, args) => {
-            match v {
-                Value::Call(callee, _, _) => {
-                    if let Value::Binding(symbol) = **callee {
-                        callees.push(symbol);
-                    }
-                    value(callee, emit, callees);
-                }
-                Value::New(Some(reference), _) => import(reference, Role::Class, emit),
+        Value::Call(callee, args, _) | Value::New(callee, args) => {
+            match (v, callee.as_ref()) {
+                (Value::Call(..), Value::Binding(symbol)) => callees.push(*symbol),
+                (Value::New(..), Value::Import(reference)) => import(reference, Role::Class, emit),
                 _ => {}
             }
-            for arg in args {
-                value(arg, emit, callees);
+            if matches!(v, Value::Call(..)) {
+                value(callee, emit, callees);
             }
+            args.iter().for_each(|arg| value(arg, emit, callees));
         }
         _ => {}
     }

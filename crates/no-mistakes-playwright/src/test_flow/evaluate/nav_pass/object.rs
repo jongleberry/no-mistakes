@@ -1,7 +1,6 @@
 use super::{
     args::returned_value, expr::carries_fixture, NavCount, NavFrame, NavObject, NavPass, NavValue,
 };
-use crate::schema::ImportRef;
 use crate::test_flow::evaluate::helpers::{self, MAX_DEPTH};
 use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
 use crate::test_flow::Value;
@@ -67,17 +66,28 @@ impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_new(
         &mut self,
         frame: &NavFrame<'a>,
-        import: Option<&ImportRef>,
+        callee: &Value,
         raw_args: &[Value],
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        let import = match callee {
+            Value::Import(import) => Some(import),
+            _ => None,
+        };
+        let (target, t_nav) = self.eval_value(frame, callee, line)?;
         let (args, nav) = self.expand_args(frame, raw_args, false, line)?;
+        let nav = t_nav.add(nav);
         let Some(constructed) =
             helpers::resolve_object(self.modules, frame.file, import, &args, |value| {
                 matches!(value, NavValue::Page(_))
             })?
         else {
-            return Ok((NavValue::Other, nav));
+            let value = if super::expr::is_pending_call(&target, &args.evaluated) {
+                NavValue::PendingCallback
+            } else {
+                NavValue::Other
+            };
+            return Ok((value, nav));
         };
         Ok((
             NavValue::Object(Rc::new(NavObject {

@@ -104,7 +104,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 Ok((value, nav))
             }
-            Value::New(import, args) => self.eval_new(frame, import.as_ref(), args, line),
+            Value::New(callee, args) => self.eval_new(frame, callee, args, line),
             _ => Ok((NavValue::Other, NavCount::Exact(0))),
         }
     }

@@ -4,12 +4,13 @@ use super::helpers::{HelperValue, OPAQUE_SPREAD};
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
 use values::{
-    any_opaque, expect_value, is_fixture_container, is_pending_call, is_tracked,
-    page_listener_callback, record_user_action, user_action, web_first,
+    any_opaque, expect_value, is_fixture_container, is_tracked, page_listener_callback,
+    record_user_action, user_action, web_first,
 };
 pub(super) use values::{
     carries_fixture, check_thrown, has_awaited_callback, has_opaque, is_keyboard_action,
-    is_mouse_action, is_opaque, is_pending_or_awaited_callback, tracked_container_fixture, unknown,
+    is_mouse_action, is_opaque, is_pending_call, is_pending_or_awaited_callback,
+    tracked_container_fixture, unknown,
 };
 
 impl<'a> Frame<'a> {

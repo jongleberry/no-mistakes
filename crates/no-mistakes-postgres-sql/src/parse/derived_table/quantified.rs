@@ -15,6 +15,17 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
         {
             continue;
         }
+        // UNION ALL (VALUES ...) is a set operation, not a comparison.
+        let operator = tokens[..at]
+            .iter()
+            .rev()
+            .find(|t| !matches!(t.token, Token::Whitespace(_)));
+        if !matches!(
+            operator.map(|t| &t.token),
+            Some(Token::Eq | Token::Neq | Token::Lt | Token::LtEq | Token::Gt | Token::GtEq)
+        ) {
+            continue;
+        }
         let mut next =
             (at + 1..tokens.len()).filter(|&i| !matches!(tokens[i].token, Token::Whitespace(_)));
         let Some(open) = next.next() else { continue };

@@ -252,3 +252,7 @@ export function uncertain(run: unknown & QueryExecutor) {
 export function impossible(run: Readonly<QueryExecutor & never>) {
   run("SELECT 1 OFFSET 1"); // UNKNOWN
 }
+type OpaqueSibling = any;
+export function opaqueAlias(run: QueryExecutor & OpaqueSibling) {
+  run("SELECT 1 OFFSET 1"); // UNKNOWN
+}

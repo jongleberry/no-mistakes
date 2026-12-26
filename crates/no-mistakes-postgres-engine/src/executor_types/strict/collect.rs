@@ -14,6 +14,7 @@ pub(super) struct Facts<'b> {
     pub constants: Vec<(usize, usize)>,
     pub annotations: Vec<(Span, Shape)>,
     pub writes: FxHashSet<usize>,
+    opaque: crate::executor_types::OpaqueAliases,
     immutable: bool,
 }
 impl<'b> Facts<'b> {
@@ -26,16 +27,28 @@ impl<'b> Facts<'b> {
             initializers: Vec::new(),
             annotations: Vec::new(),
             writes: FxHashSet::default(),
+            opaque: Default::default(),
             immutable: false,
         }
     }
 }
 impl<'a> Visit<'a> for Facts<'_> {
+    fn visit_statements(
+        &mut self,
+        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
+    ) {
+        let previous = self.opaque.enter(statements);
+        walk::walk_statements(self, statements);
+        if let Some(previous) = previous {
+            self.opaque = previous;
+        }
+    }
     fn visit_ts_type(&mut self, ty: &TSType<'a>) {
         self.annotations.push((
             span(ty.span()),
             Lower {
                 bindings: self.bindings,
+                opaque: &self.opaque,
             }
             .shape(ty),
         ));
@@ -48,6 +61,7 @@ impl<'a> Visit<'a> for Facts<'_> {
                     *id,
                     Lower {
                         bindings: self.bindings,
+                        opaque: &self.opaque,
                     }
                     .shape(&alias.type_annotation),
                 ));
@@ -66,6 +80,7 @@ impl<'a> Visit<'a> for Facts<'_> {
                             *id,
                             Lower {
                                 bindings: self.bindings,
+                                opaque: &self.opaque,
                             }
                             .shape(&ty.type_annotation),
                         ));
@@ -93,6 +108,7 @@ impl<'a> Visit<'a> for Facts<'_> {
             if let Some(id) = self.bindings.get(&span(binding.span)) {
                 if let Some(factory) = (Lower {
                     bindings: self.bindings,
+                    opaque: &self.opaque,
                 })
                 .factory_call(init)
                 {

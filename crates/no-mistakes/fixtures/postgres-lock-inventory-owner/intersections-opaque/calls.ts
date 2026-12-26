@@ -28,3 +28,9 @@ export function unrelated(run: Other & any) {
 export function overlap({ run }: { run: Run } & { run: any }) {
   return run('SELECT id FROM overlap FOR UPDATE')
 }
+
+type Opaque = any
+export type Indirect = Opaque
+export function aliased(run: Run & Indirect) {
+  return run('SELECT id FROM aliased FOR UPDATE')
+}

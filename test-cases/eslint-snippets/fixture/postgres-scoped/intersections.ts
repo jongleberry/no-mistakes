@@ -32,3 +32,11 @@ function impossible(run: Readonly<Run & (never)>) { run("BEGIN"); }
 function overlap({ run }: { run: Run } & { run: any }) { run("BEGIN"); }
 function overlapMember(options: { run: unknown } & { run: Run }) { options.run("BEGIN"); }
 function overlapNever({ run }: { run: Run } & { run: never }) { run("BEGIN"); }
+
+type Opaque = any;
+type Indirect = Opaque;
+function alias(run: Run & Indirect) { run("BEGIN"); }
+alias(console.log);
+function aliasedMember({ run }: { run: Run } & { run: Opaque }) { run("BEGIN"); }
+type Circular = Circular;
+function cyclic(run: Run & Circular) { run("BEGIN"); }

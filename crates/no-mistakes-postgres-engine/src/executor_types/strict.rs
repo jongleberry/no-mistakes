@@ -89,6 +89,7 @@ enum Shape {
     Unknown,
 }
 struct Lower<'a> {
+    opaque: &'a super::OpaqueAliases,
     bindings: &'a FxHashMap<Span, usize>,
 }
 impl Lower<'_> {
@@ -96,7 +97,7 @@ impl Lower<'_> {
         if let Some(parts) = crate::executor_types::parts(ty) {
             if !matches!(ty, TSType::TSTypeReference(reference) if !self.builtin(reference, "Readonly"))
             {
-                if crate::executor_types::opaque_intersection(ty) {
+                if self.opaque.intersection(ty) {
                     return Shape::Unknown;
                 }
                 return Shape::Intersection(parts.iter().map(|part| self.shape(part)).collect());

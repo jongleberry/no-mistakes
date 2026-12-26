@@ -1,5 +1,4 @@
 use super::{owners, NameHit, PendingRelativeSpan, ScopeCollector};
-use crate::executor_types::opaque_intersection;
 use oxc_ast::ast::{BindingPattern, ObjectPattern, TSSignature, TSType, TSTypeName};
 use oxc_span::{GetSpan, Span};
 
@@ -50,7 +49,7 @@ impl ScopeCollector {
                 continue;
             };
             let annotated = &annotation.type_annotation;
-            let opaque = opaque_intersection(annotated);
+            let opaque = self.opaque.intersection(annotated);
             match &param.pattern {
                 BindingPattern::BindingIdentifier(ident) => {
                     if self.typed {
@@ -149,7 +148,7 @@ impl ScopeCollector {
                     &annotation.type_annotation,
                 );
                 let ty = &annotation.type_annotation;
-                uncertain |= crate::executor_types::opaque_member(ty) || opaque_intersection(ty);
+                uncertain |= self.opaque.member(ty);
                 types.push(ty);
             }
             let hit = owners::members_hit(&self.types, &self.provisional_types, types);

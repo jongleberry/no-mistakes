@@ -46,20 +46,30 @@ function declaredChildren(node, checker) {
   return null;
 }
 
-// A matching sibling cannot establish the contract of an opaque intersection.
-// Stop at ordinary references and object fields, which describe other values.
-function opaque(node, context, children, keyword) {
-  if (keyword(node)) return true;
-  return children(node, context)?.some((part) => opaque(part, context, children, keyword)) ?? false;
+// Follow aliases only to disprove a contract. Their names cannot introduce
+// executor identity. Stop at fields and unrelated generic arguments.
+function opaque(node, context, children, inspect, seen = new Map(), depth = 0) {
+  if (!node) return false;
+  if (seen.has(node)) return seen.get(node);
+  if (depth >= 64) return true;
+  const parts = children(node, context) ?? inspect(node, context);
+  if (parts === true) return true;
+  if (!parts) return false;
+  seen.set(node, true);
+  const result = parts.some((part) => opaque(part, context, children, inspect, seen, depth + 1));
+  seen.set(node, result);
+  return result;
 }
 
 function opaqueSyntax(node, context) {
-  return Boolean(
-    node &&
-    opaque(node, context, syntaxChildren, (part) =>
-      ["TSAnyKeyword", "TSUnknownKeyword", "TSNeverKeyword"].includes(part.type),
-    ),
-  );
+  return opaque(node, context, syntaxChildren, (part) => {
+    if (["TSAnyKeyword", "TSUnknownKeyword", "TSNeverKeyword"].includes(part.type)) return true;
+    if (part.type === "TSUnionType") return part.types;
+    if (part.type !== "TSTypeReference") return null;
+    const defs = resolveVariable(part.typeName, context)?.defs;
+    const alias = defs?.find((def) => def.node.type === "TSTypeAliasDeclaration");
+    return alias ? [alias.node.typeAnnotation] : null;
+  });
 }
 
 function syntaxParts(node, context) {
@@ -68,13 +78,16 @@ function syntaxParts(node, context) {
 }
 
 function opaqueDeclared(node, checker) {
-  const { AnyKeyword, UnknownKeyword, NeverKeyword } = require("typescript").SyntaxKind;
-  return Boolean(
-    node &&
-    opaque(node, checker, declaredChildren, (part) =>
-      [AnyKeyword, UnknownKeyword, NeverKeyword].includes(part.kind),
-    ),
-  );
+  const ts = require("typescript");
+  const { AnyKeyword, UnknownKeyword, NeverKeyword } = ts.SyntaxKind;
+  return opaque(node, checker, declaredChildren, (part) => {
+    if ([AnyKeyword, UnknownKeyword, NeverKeyword].includes(part.kind)) return true;
+    if (ts.isUnionTypeNode(part)) return part.types;
+    if (!ts.isTypeReferenceNode(part)) return null;
+    const symbol = checker.getSymbolAtLocation(part.typeName);
+    const alias = symbol?.declarations?.find(ts.isTypeAliasDeclaration);
+    return alias ? [alias.type] : null;
+  });
 }
 
 function declaredParts(node, checker) {

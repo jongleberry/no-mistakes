@@ -6,6 +6,8 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, Program, TSType, TSTypeName, VariableDeclaration};
 use oxc_ast_visit::{walk, Visit};
 
+mod opaque;
+pub(crate) use opaque::OpaqueAliases;
 pub mod possible;
 pub mod runtime;
 pub mod strict;
@@ -29,21 +31,4 @@ pub(crate) fn parts<'t, 'a>(ty: &'t TSType<'a>) -> Option<&'t [TSType<'a>]> {
         }
         _ => None,
     }
-}
-
-/// Only inspect constituents of the receiver itself. An opaque field or a
-/// generic argument does not erase the identity of the containing type.
-pub(crate) fn opaque_intersection(ty: &TSType<'_>) -> bool {
-    match ty {
-        TSType::TSIntersectionType(all) => all.types.iter().any(opaque_member),
-        TSType::TSUnionType(union) => union.types.iter().any(opaque_intersection),
-        _ => parts(ty).is_some_and(|items| items.iter().any(opaque_intersection)),
-    }
-}
-
-pub(crate) fn opaque_member(ty: &TSType<'_>) -> bool {
-    matches!(
-        ty,
-        TSType::TSAnyKeyword(_) | TSType::TSUnknownKeyword(_) | TSType::TSNeverKeyword(_)
-    ) || parts(ty).is_some_and(|items| items.iter().any(opaque_member))
 }

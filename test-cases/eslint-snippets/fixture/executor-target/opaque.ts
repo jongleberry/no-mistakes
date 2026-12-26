@@ -1,5 +1,5 @@
 import { read, type QueryExecutor } from "@example/db";
-import { erased, uncertain, impossible, supplied } from "./opaque-helper";
+import { erased, uncertain, impossible, indirect, supplied } from "./opaque-helper";
 
 function local(run: QueryExecutor & any) { run("SELECT 1"); }
 function nested(run: Readonly<unknown & QueryExecutor>) { run("SELECT 1"); }
@@ -17,3 +17,7 @@ member({ query: read });
 supplied({ query: read });
 function overlap({ query }: { query: QueryExecutor } & { query: any }) { query("SELECT 1"); }
 overlap({ query: read });
+type Opaque = any;
+function aliased(run: QueryExecutor & Opaque) { run("SELECT 1"); }
+aliased(read);
+indirect(read);

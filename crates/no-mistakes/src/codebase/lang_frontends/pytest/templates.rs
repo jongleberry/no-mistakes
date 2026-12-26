@@ -4,6 +4,7 @@ use super::Fixtures;
 use crate::codebase::ts_resolver::normalize_path;
 use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
 use ruff_python_ast::{Expr, ModModule, Stmt};
+mod assignments;
 mod branches;
 mod deferred;
 mod paths;
@@ -21,6 +22,8 @@ struct Bindings {
 #[derive(Default)]
 struct Loader<'a> {
     scope: Bindings,
+    classes: BTreeMap<String, Paths>,
+    in_class: bool,
     deferred: Vec<deferred::Body<'a>>,
     loop_passes: usize,
     breaks: Bindings,
@@ -68,10 +71,7 @@ impl<'a> Visitor<'a> for Loader<'a> {
             Stmt::Assign(assign) => {
                 // The loader in the initializer still sees the previous binding.
                 walk_stmt(self, stmt);
-                let paths = self.paths_for(&assign.value);
-                for target in &assign.targets {
-                    self.bind(target, paths.clone());
-                }
+                self.assign(&assign.targets, &assign.value);
                 return;
             }
             Stmt::AnnAssign(assign) => {
@@ -87,13 +87,19 @@ impl<'a> Visitor<'a> for Loader<'a> {
             }
             Stmt::Break(_) => self.breaks.merge(self.scope.clone()),
             Stmt::Continue(_) => self.continues.merge(self.scope.clone()),
-            Stmt::ClassDef(_) => {
+            Stmt::ClassDef(class) => {
+                let outer = std::mem::replace(&mut self.in_class, true);
                 let saved = self.scope.clone();
+                self.scope.attributes = self.inherited(class);
                 let first = self.deferred.len();
                 walk_stmt(self, stmt);
                 let methods = self.deferred.split_off(first);
+                let attributes = std::mem::take(&mut self.scope.attributes);
+                self.classes
+                    .insert(class.name.to_string(), attributes.clone());
+                self.in_class = outer;
                 self.deferred.push(deferred::Body::Class {
-                    attributes: self.scope.paths.clone(),
+                    attributes,
                     methods,
                 });
                 self.scope = saved;
@@ -148,6 +154,11 @@ impl Loader<'_> {
     fn bind(&mut self, target: &Expr, paths: BTreeSet<PathBuf>) {
         if let Expr::Name(name) = target {
             self.scope.imports.remove(name.id.as_str());
+            if self.in_class {
+                self.scope
+                    .attributes
+                    .insert(name.id.to_string(), paths.clone());
+            }
             self.scope.paths.insert(name.id.to_string(), paths);
         } else if let Expr::Attribute(attr) = target {
             if matches!(attr.value.as_ref(), Expr::Name(n) if n.id.as_str() == "self") {

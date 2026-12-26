@@ -201,3 +201,25 @@ fn jinja_loaders_are_scoped_to_eager_helper_calls() {
         &["tests/test_eager.py"],
     );
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_unpacked_and_inherited_paths() {
+    let root = fixture("python-template-loader");
+    for name in ["unpack", "inherited"] {
+        let file = format!("tests/{name}/card.html");
+        let test = format!("tests/test_{name}.py");
+        assert_traced(&root, DEFAULT, &file, &[&test]);
+    }
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/overridden/card.html",
+        &["tests/test_inherited.py"],
+    );
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/other/card.html",
+        &["tests/test_other.py"],
+    );
+}

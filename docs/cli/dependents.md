@@ -27,9 +27,13 @@ A Markdown page that is locked, gone or broken cannot show its links, and any of
 them could lead to the queried file. The report names such a page, so that a
 short list is not taken for a complete one.
 
-Workspace imports use the importing project's TypeScript `customConditions`.
+Workspace imports use the importing project's TypeScript `customConditions` when
+its effective module resolution mode is `bundler`, `Node16`, or `NodeNext`
+(including TypeScript 6 defaults when `moduleResolution` is omitted).
 An export with a Bun branch can therefore have different dependents from
 its default branch. Package key order determines the first matching branch.
+Conditions inherited through `extends` are replaced by a child array or cleared
+with `null` or `[]`. Legacy modes such as `node10` and `classic` ignore them.
 
 A source that is not UTF-8 keeps its edges when its own compiler accepts it, for
 example a Latin-1 Java or PHP file. A file that cannot be read is named in the

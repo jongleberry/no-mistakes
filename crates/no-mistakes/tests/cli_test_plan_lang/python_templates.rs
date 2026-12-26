@@ -269,3 +269,12 @@ fn jinja_loaders_are_scoped_to_loop_setup_and_helper_inputs() {
         assert_traced(&root, DEFAULT, &file, &["tests/test_arguments.py"]);
     }
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_conditional_expressions() {
+    let root = fixture("python-template-loader");
+    for dir in ["yes", "no"] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_arguments.py"]);
+    }
+}

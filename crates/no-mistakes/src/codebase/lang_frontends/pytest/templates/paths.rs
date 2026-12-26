@@ -24,6 +24,11 @@ impl Loader<'_> {
                 .iter()
                 .flat_map(|item| self.paths_for(item))
                 .collect(),
+            Expr::If(branch) => {
+                let mut paths = self.paths_for(&branch.body);
+                paths.extend(self.paths_for(&branch.orelse));
+                paths
+            }
             Expr::Call(call) => {
                 if let Expr::Attribute(attr) = call.func.as_ref() {
                     if attr.attr.as_str() == "resolve" {

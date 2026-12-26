@@ -32,3 +32,9 @@ class TestSetup:
     def test_directory(self):
         loader = FileSystemLoader(self.directory)
         assert Environment(loader=loader).get_template("card.html").render().strip() == self.directory.name
+
+
+def test_conditional():
+    searchpath = ROOT / "yes" if os.getenv("EARLY") else ROOT / "no"
+    loader = FileSystemLoader(searchpath)
+    assert Environment(loader=loader).get_template("card.html").render().strip() == searchpath.name

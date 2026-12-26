@@ -169,6 +169,8 @@ mod cli_test_plan_playwright_http_wrappers;
 mod cli_test_plan_playwright_page_objects;
 #[path = "cli_test_plan_playwright_route_scope.rs"]
 mod cli_test_plan_playwright_route_scope;
+#[path = "cli_test_plan_unread_backend.rs"]
+mod cli_test_plan_unread_backend;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
 #[path = "cli_workspace_tsconfig_config_use.rs"]

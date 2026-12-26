@@ -111,7 +111,7 @@ impl<'a> BodyWalker<'a, '_> {
     pub(super) fn mark_parameters(&mut self) {
         let followed = |binding: &ScopeBinding| match binding {
             ScopeBinding::Tracked(_) => true,
-            ScopeBinding::Options(built) => built.executors().next().is_some(),
+            ScopeBinding::Options(built) => built.all_executors().next().is_some(),
             _ => false,
         };
         if self.ctx.opened.is_empty() || self.scopes.iter().flat_map(|s| s.values()).any(followed) {

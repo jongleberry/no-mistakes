@@ -18,12 +18,24 @@ impl ScopeVisitor<'_> {
             return None;
         };
         if !is_plain_object(obj)
-            || obj.properties.iter().any(|p| {
-                matches!(
-                    p,
-                    ObjectPropertyKind::ObjectProperty(prop)
-                        if self.has_nested_or_compound_receiver(&prop.value, false)
-                )
+            || obj.properties.iter().any(|p| match p {
+                ObjectPropertyKind::ObjectProperty(prop) => {
+                    self.has_nested_or_compound_receiver(&prop.value, false)
+                }
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    let arg =
+                        crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(
+                            &spread.argument,
+                        );
+                    if matches!(arg, Expression::Identifier(_))
+                        && self.all_opened_transaction_origins(arg, obj.span.start)
+                    {
+                        false
+                    } else {
+                        self.has_nested_or_compound_receiver(&spread.argument, false)
+                    }
+                }
+                ObjectPropertyKind::MethodProperty(_) => false,
             })
         {
             return None;

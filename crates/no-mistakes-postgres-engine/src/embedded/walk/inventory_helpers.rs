@@ -10,7 +10,10 @@ impl HelperCallee {
     pub fn library(&self, names: &crate::fx::FxHashSet<String>) -> bool {
         match self {
             Self::Name(name) | Self::Member(name, _) => names.contains(name),
-            Self::LocalFn(_) | Self::Imported(..) | Self::Statement(_) => false,
+            Self::LocalFn(_)
+            | Self::Imported(..)
+            | Self::CollectionMethod(..)
+            | Self::Statement(_) => false,
         }
     }
 }
@@ -24,6 +27,8 @@ mod body_expr;
 mod body_holder;
 mod body_library;
 mod body_options;
+mod body_options_build;
+mod body_options_spread;
 mod body_proof;
 mod body_scan;
 mod body_spread;
@@ -51,8 +56,12 @@ mod sql_scan;
 mod sql_summary;
 mod sql_text;
 mod value_uses;
+mod value_uses_hoist;
+mod value_uses_prescan;
+mod value_uses_scan;
 
 pub use body_copy::ModuleObjects;
+pub(in crate::embedded::walk) use body_options_build::unwrap_empty_object_fallback;
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 pub use sql_summary::{NameRef, SqlNames, SqlSummary};
@@ -98,6 +107,8 @@ pub struct InventoryHelpers {
     pub object_changes: object_changes::ObjectChanges,
     /// Spans of the arguments that only hand over a value.
     pub value_uses: FxHashSet<(u32, u32)>,
+    /// Top-level `const` bindings initialized to unshadowed `Map`/`WeakMap`/`Set`/`WeakSet`.
+    pub collections: FxHashSet<String>,
     /// Line of each followed call and of each other place of its gaps, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,
@@ -146,4 +157,6 @@ pub struct InventoryHelperCall {
     /// File the helper's SQL is written in, also when no executor call there
     /// holds it (`origin_file` is `None`).
     pub sql_file: PathBuf,
+    /// Span of the SQL call inside `sql_file`'s `inventory_helpers.queries`.
+    pub sql_span: (u32, u32),
 }

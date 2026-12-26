@@ -12,6 +12,29 @@ use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
 /// A library call inside a helper may pass only imported names.
+pub(super) fn is_collection(
+    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    from: &Path,
+    options: &EmbeddedSqlOptions,
+    name: &str,
+) -> bool {
+    let Some((origin, local)) = shared.find(from, name, None) else {
+        return false;
+    };
+    shared.files.get(&origin).is_some_and(|file| {
+        file.ts.parse_error.is_none()
+            && file.ts.operational_error.is_none()
+            && file
+                .postgres()
+                .embedded_sql
+                .iter()
+                .find(|(profile, _)| profile == options)
+                .is_some_and(|(_, embedded)| {
+                    embedded.inventory_helpers.collections.contains(&local)
+                })
+    })
+}
+
 pub(super) fn passes_sql(
     shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
     from: &Path,

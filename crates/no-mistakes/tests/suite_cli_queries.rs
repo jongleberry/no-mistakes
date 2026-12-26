@@ -30,6 +30,8 @@ mod cli_computed_created_require;
 mod cli_computed_import;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
+#[path = "cli_dart_visibility.rs"]
+mod cli_dart_visibility;
 #[path = "cli_deleted_import_priority.rs"]
 mod cli_deleted_import_priority;
 #[path = "cli_diagnostic_resources.rs"]
@@ -80,6 +82,8 @@ mod cli_lockfile2;
 mod cli_markdown_reachability_depth_three;
 #[path = "cli_missing_paths.rs"]
 mod cli_missing_paths;
+#[path = "cli_missing_paths_queues_server.rs"]
+mod cli_missing_paths_queues_server;
 #[path = "cli_native_graph_gaps.rs"]
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]

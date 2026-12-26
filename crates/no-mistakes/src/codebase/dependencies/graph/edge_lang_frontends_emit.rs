@@ -6,6 +6,9 @@ fn emit_lang_edges(
     interner: &PathInterner,
     correspondence: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) {
+    if ref_kind == EdgeKind::DartReference {
+        return emit_dart_edges(facts, edges, interner);
+    }
     if let Some(symbols) = correspondence {
         match ref_kind {
             EdgeKind::KotlinReference => {
@@ -48,7 +51,6 @@ fn emit_lang_edges(
                                     | EdgeKind::JavaImport
                                     | EdgeKind::KotlinImport
                                     | EdgeKind::ElixirImport
-                                    | EdgeKind::DartImport
                             )
                             || facts
                                 .files
@@ -176,10 +178,10 @@ fn package_root_file(files: &std::collections::BTreeSet<PathBuf>) -> Option<&Pat
         .map(PathBuf::as_path)
 }
 
-fn push_file_edges(
+fn push_file_edges<'a>(
     edges: &mut Vec<Edge>,
     source: &Path,
-    targets: &std::collections::BTreeSet<PathBuf>,
+    targets: impl IntoIterator<Item = &'a PathBuf>,
     kind: EdgeKind,
     interner: &PathInterner,
 ) {

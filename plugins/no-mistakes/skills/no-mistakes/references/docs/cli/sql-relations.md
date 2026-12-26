@@ -4,15 +4,19 @@ Code often builds SQL in one place and runs it in another: a helper returns a
 join, a condition or a whole statement, and the file that writes it never calls
 an executor. A rule about which code may name which table has to read those
 templates too. This query reads every tagged template of a trusted SQL tag in
-the given files and returns the relations it names, as the SQL parser sees them.
+the given files and, when executor options are configured, every SQL argument
+passed to those named executors, returning the relations they name as the SQL
+parser sees them.
 
 ```sh
 no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --format json
-no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --relation items
+no-mistakes sql-relations src/queries.ts --import-specifier '@example/db' --format json
+no-mistakes sql-relations src/queries.ts --sql-tag '@example/db#sql' --import-specifier '@example/db' --relation items
 ```
 
-At least one `FILE` and one `--sql-tag` are required. Files are relative to
-`--root` (default: the current directory) or absolute.
+At least one `FILE` and at least one of `--sql-tag` or `--import-specifier` are
+required. Files are relative to `--root` (default: the current directory) or
+absolute.
 
 ## Which templates are read
 
@@ -32,8 +36,53 @@ relative barrel is matched by the specifier the file imports.
 | A member that may be the tag: `ns["sql"]`, `ns[key]`, `db.helpers.sql`, or one taken through a `const` alias of an import from a tag module | `unknown-tag`. |
 | A call of an imported function, or of a local one in a file that imports a tag module, such as `createSql()` | `unknown-tag`. |
 
-Comments and plain strings are never read, except a string appended to a trusted
-template.
+Comments and plain strings are never read as templates, except a string appended
+to a trusted template or passed to a configured named executor (see below).
+
+## Named executors
+
+Pass `--import-specifier <MODULE>` to read plain strings, untagged templates,
+`const` local strings, and conditional branches passed to executors imported
+from that module. When `--sql-tag` is omitted, tagged templates are not checked
+and non-SQL tags do not report `unknown-tag`.
+
+| Option | Node API field | Meaning |
+| --- | --- | --- |
+| `--import-specifier <MODULE>` | `importSpecifier` | Module whose named imports provide configured executors. Required whenever any other executor option is set. |
+| `--executor-name <NAME>` | `executorNames` | Repeatable. Replaces the defaults (`query`, `read`, `write`). Mutually exclusive with `--extra-executor-name`. |
+| `--extra-executor-name <NAME>` | `extraExecutorNames` | Repeatable. Extends the defaults (`query`, `read`, `write`). Mutually exclusive with `--executor-name`. |
+| `--exclude-executor-name <NAME>` | `excludeExecutorNames` | Repeatable. Removes names after replacement/defaults and extras are selected. |
+| `--executor-factory-name <NAME>` | `executorFactoryNames` | Repeatable. Named imports whose call result bound to a local is an executor. |
+| `--executor-type-name <NAME>` | `executorTypeNames` | Repeatable. Imported type names whose annotated parameters are executors. |
+
+Direct named imports match the exact configured `importSpecifier` module; calls
+to another package's export, a local function, or a shadowed parameter with the
+same name are ignored. Renamed imports and namespace imports (`import * as db
+from "<MODULE>"`) — including `const` aliases of a namespace — read every
+selected executor name (`db.<name>(...)` and static `db["<name>"](...)`),
+honoring `--executor-name`, `--extra-executor-name`, and
+`--exclude-executor-name`. Dynamic computed calls on a configured namespace
+(`db[key](...)`) are reported as `unread-argument`. Configured factory results
+(`--executor-factory-name`) and typed parameters (`--executor-type-name`) read
+direct calls (`client(...)`, `tx(...)`) and `.query(...)` calls
+(`client.query(...)`, `tx.query(...)`); other members such as `.read(...)` or
+custom `--executor-name` methods on a factory result or typed parameter are not
+read as executors.
+
+When a configured executor receives an argument whose SQL cannot be completely
+recovered (such as a variable, a call result, string concatenation, an object
+argument such as `{ text: "..." }`, a mutated `let` binding, an untagged
+template with `${...}` interpolation, zero arguments, or a truncated variant
+list), or when a call goes through a conditional or fallback choice where an arm
+is not a proven configured executor (such as
+`const exec = flag ? query : fallback; exec(...)`), the call line is reported as
+`unread-argument`. Any relations already visible in the recovered partial SQL
+are still returned. When `--sql-tag` is also set and an executor receives a
+trusted SQL tag or builder that stays within this file's templates, `.append()`
+calls, and executor calls, that template or builder is read once through the
+tag path and does not add a duplicate `unread-argument`. A tagged builder handed
+to a helper before it is executed (such as `addConditions(s); await query(s)`)
+reports `unread-argument` on the executor call line.
 
 ## What is returned
 
@@ -132,6 +181,7 @@ exits 0 either way.
 | `dynamic-relation` | An interpolation is part of a relation or schema name. A trusted template of the file counts too, unless every value it can be is empty or has whitespace on the side that meets the name: `items${where}` reads `items` when `where` starts with a space, and `events_${month}` is reported. A `const` template that is used as anything but an interpolation or an `.append()` argument (appended to, aliased, passed to a call, exported) may have had text added, so ``events${shard}`` is reported even when `shard` was declared empty. |
 | `unread-interpolation` | An interpolation may add a clause, or is a query the text continues (`${query} ORDER BY id`), a whole condition (`WHERE ${cond}`), select list (`SELECT ${columns} FROM`) or sort or grouping list (`ORDER BY ${sort}`), and is not a trusted template of this file. A value compared with something (`id = ${id}`, `BETWEEN ${a} AND ${b}`) is not reported. |
 | `unread-append` | `.append()` got a value that cannot be read. |
+| `unread-argument` | A configured named executor received an argument whose SQL cannot be completely recovered (for example a variable, call result, concatenation, or interpolated untagged template). Relations visible in the recovered prefix are still returned. |
 
 ## `--relation`
 
@@ -169,9 +219,13 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   ``sql`SELECT * FROM items`.append(suffix)`` gives `items`, beside
   `unread-append`. Only in a template that does not parse alone is a name left
   out when it ends in `_` or is inside quotes.
-- SQL passed to an executor as an ordinary string or untagged template, such as
-  ``query(`SELECT * FROM items WHERE id = $1`, [id])``, is out of scope and is
-  not reported. Tag it, or read executed SQL with the `postgres-*` rules.
+- Without `--import-specifier`, SQL passed to an executor as an ordinary string
+  or untagged template, such as ``query(`SELECT * FROM items WHERE id = $1`, [id])``,
+  is not read. Pass `--import-specifier` to read named executors, tag the SQL,
+  or use the `postgres-*` rules.
+- Factory results (`--executor-factory-name`) and typed parameters
+  (`--executor-type-name`) only read direct calls and `.query(...)`; `.read(...)`
+  and custom `--executor-name` methods on those handles are not read.
 - Fragments are not followed into callers in other files.
 - A fragment is read on its own, so a common table expression defined by the
   query that includes it is reported as a relation.
@@ -185,10 +239,14 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   one with `sql.raw(table)` as its table name, reports `unparsed-template`
   rather than `dynamic-relation`.
 
-Key options: `--sql-tag`, `--relation`, `--root`, `--format` and `--json`.
+Key options: `--sql-tag`, `--import-specifier`, `--executor-name`,
+`--extra-executor-name`, `--exclude-executor-name`, `--executor-factory-name`,
+`--executor-type-name`, `--relation`, `--root`, `--format` and `--json`.
 `--format human` prints `file:line access relation`; `--format paths` prints the
 files that have a row. Omitted `--format` is human when stdout is a terminal and
 JSON otherwise.
 
-Node API: `sqlRelations({ files, sqlTags: [{ module, name }], relations, root })`,
-or a `{ type: "sqlRelations", files, sqlTags }` report in `analyzeProject()`.
+Node API: `sqlRelations({ files, sqlTags, importSpecifier, executorNames,
+extraExecutorNames, excludeExecutorNames, executorFactoryNames,
+executorTypeNames, relations, root })`, or a `{ type: "sqlRelations", files,
+sqlTags, importSpecifier, ... }` report in `analyzeProject()`.

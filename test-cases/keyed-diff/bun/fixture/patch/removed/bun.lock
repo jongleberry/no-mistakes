@@ -1,0 +1,27 @@
+{
+  "lockfileVersion": 1,
+  "packages": {
+    "patched": [
+      "patched@1.0.0",
+      "",
+      {},
+      "sha512-abc"
+    ],
+    "parent": [
+      "parent@1.0.0",
+      "",
+      {
+        "dependencies": {
+          "@acme/leaf": "2.0.0"
+        }
+      },
+      "sha512-def"
+    ],
+    "parent/@acme/leaf": [
+      "@acme/leaf@2.0.0",
+      "",
+      {},
+      "sha512-ghi"
+    ]
+  }
+}

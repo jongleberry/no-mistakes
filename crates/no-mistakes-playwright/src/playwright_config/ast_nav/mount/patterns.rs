@@ -2,6 +2,8 @@ use super::super::{lookup, Property};
 use super::{BTreeMap, BTreeSet, Expression, Statement};
 use oxc_ast::ast::{BindingPattern, Declaration};
 
+use crate::playwright_config::writes::MountWrites;
+use oxc_span::GetSpan;
 mod rest;
 mod supplied;
 pub(super) use rest::bind_rest;
@@ -36,14 +38,14 @@ pub(super) fn bind<'a>(
     init: &'a Expression<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
-    bind_pattern(pattern, init, bindings, false);
+    bind_pattern(pattern, init, bindings, None);
 }
 
 pub(super) fn bind_pattern<'a>(
     pattern: &'a BindingPattern<'a>,
     init: &'a Expression<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
-    parameter: bool,
+    written: Option<&MountWrites>,
 ) {
     let mut pending = vec![(pattern, init)];
     while let Some((pattern, value)) = pending.pop() {
@@ -54,7 +56,7 @@ pub(super) fn bind_pattern<'a>(
         let inner = resolve(value, bindings);
         match (pattern, inner) {
             (BindingPattern::ObjectPattern(fields), Expression::ObjectExpression(object)) => {
-                if let Some(rest) = fields.rest.as_ref().filter(|_| parameter) {
+                if let Some(rest) = fields.rest.as_ref().filter(|_| written.is_some()) {
                     if let Some(name) = super::super::binding_identifier_name(&rest.argument) {
                         let excluded: BTreeSet<_> = fields
                             .properties
@@ -74,27 +76,33 @@ pub(super) fn bind_pattern<'a>(
                 }
                 for field in &fields.properties {
                     let Some(name) = field_name(&field.key, bindings) else {
-                        if parameter {
+                        if written.is_some() {
                             opaque(&field.value, inner, bindings);
                         }
                         continue;
                     };
+                    if written.is_some_and(|w| {
+                        w.changed_initializer(inner.span().start, &[Some(name.clone())])
+                    }) {
+                        opaque(&field.value, inner, bindings);
+                        continue;
+                    }
                     let item = match lookup(object, bindings, &name) {
                         Property::Value(entry, _) => Some(&entry.value),
                         Property::Absent => None,
                         Property::Accessor(_) | Property::Unknown(_) => {
-                            if parameter {
+                            if written.is_some() {
                                 opaque(&field.value, inner, bindings);
                             }
                             continue;
                         }
                     };
-                    pending.extend(selected(&field.value, item, bindings));
+                    pending.extend(selected(&field.value, item, bindings, written));
                 }
             }
             (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(_)) => {
                 let array = super::arguments::array(inner, bindings);
-                if let Some(rest) = fields.rest.as_ref().filter(|_| parameter) {
+                if let Some(rest) = fields.rest.as_ref().filter(|_| written.is_some()) {
                     if array.incomplete {
                         opaque(&rest.argument, inner, bindings);
                     } else {
@@ -105,21 +113,29 @@ pub(super) fn bind_pattern<'a>(
                                 .get(fields.elements.len()..)
                                 .unwrap_or_default(),
                             bindings,
+                            written,
                         );
                     }
                 }
                 for (index, field) in fields.elements.iter().enumerate() {
                     if let Some(field) = field.as_binding_pattern() {
-                        if array.incomplete && index >= array.values.len() {
+                        if (array.incomplete && index >= array.values.len())
+                            || written.is_some_and(|w| {
+                                w.changed_initializer(
+                                    inner.span().start,
+                                    &[Some(index.to_string())],
+                                )
+                            })
+                        {
                             opaque(field, inner, bindings);
                         } else {
                             let item = array.values.get(index).copied().flatten();
-                            pending.extend(selected(field, item, bindings));
+                            pending.extend(selected(field, item, bindings, written));
                         }
                     }
                 }
             }
-            _ if parameter => opaque(pattern, inner, bindings),
+            _ if written.is_some() => opaque(pattern, inner, bindings),
             _ => {}
         }
     }
@@ -137,18 +153,7 @@ fn opaque<'a>(
     }
 }
 
-/// Destructuring uses the initializer only for a missing or undefined value.
-fn selected<'a>(
-    pattern: &'a BindingPattern<'a>,
-    value: Option<&'a Expression<'a>>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-) -> Option<(&'a BindingPattern<'a>, &'a Expression<'a>)> {
-    if let BindingPattern::AssignmentPattern(default) = pattern {
-        let supplied = value.and_then(|expr| supplied(expr, bindings, None));
-        return Some((&default.left, supplied.unwrap_or(&default.right)));
-    }
-    Some((pattern, value?))
-}
+use supplied::selected;
 
 pub(super) fn resolve<'a>(
     value: &'a Expression<'a>,

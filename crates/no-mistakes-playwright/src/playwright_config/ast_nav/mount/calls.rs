@@ -122,7 +122,7 @@ pub(super) fn bind_arguments<'a>(
                 .map(|expr| super::patterns::resolve(expr, bindings))
         });
         if let Some(value) = value {
-            super::patterns::bind_pattern(&param.pattern, value, bindings, true);
+            super::patterns::bind_pattern(&param.pattern, value, bindings, Some(written));
         }
     }
     let Some(rest) = &params.rest else { return };
@@ -131,5 +131,5 @@ pub(super) fn bind_arguments<'a>(
         .skip(params.items.len())
         .map(|arg| arg.map(|value| super::patterns::resolve(value, &caller)))
         .collect();
-    super::patterns::bind_rest(&rest.rest.argument, &values, bindings);
+    super::patterns::bind_rest(&rest.rest.argument, &values, bindings, Some(written));
 }

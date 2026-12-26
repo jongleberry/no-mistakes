@@ -67,3 +67,16 @@ pub(in super::super) fn supplied<'a>(
         inner = resolve(selected, bindings);
     }
 }
+/// Destructuring uses the initializer only for a missing or undefined value.
+pub(super) fn selected<'a>(
+    pattern: &'a super::BindingPattern<'a>,
+    value: Option<&'a Expression<'a>>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: Option<&super::MountWrites>,
+) -> Option<(&'a super::BindingPattern<'a>, &'a Expression<'a>)> {
+    if let super::BindingPattern::AssignmentPattern(default) = pattern {
+        let supplied = value.and_then(|expr| supplied(expr, bindings, written));
+        return Some((&default.left, supplied.unwrap_or(&default.right)));
+    }
+    Some((pattern, value?))
+}

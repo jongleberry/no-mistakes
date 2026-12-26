@@ -6,13 +6,14 @@ pub(in super::super) fn bind_rest<'a>(
     mut pattern: &'a BindingPattern<'a>,
     mut values: &[Option<&'a Expression<'a>>],
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+    written: Option<&super::MountWrites>,
 ) {
     let mut excluded = std::collections::BTreeSet::new();
     loop {
         let mut bind = |index: usize, field: &'a BindingPattern<'a>| {
             let item = values.get(index).copied().flatten();
-            if let Some((target, value)) = selected(field, item, bindings) {
-                bind_pattern(target, value, bindings, true);
+            if let Some((target, value)) = selected(field, item, bindings, written) {
+                bind_pattern(target, value, bindings, written);
             }
         };
         match pattern {
@@ -37,8 +38,8 @@ pub(in super::super) fn bind_rest<'a>(
                     let index = name.parse::<usize>().ok().filter(|n| n.to_string() == name);
                     excluded.extend(index);
                     let item = index.and_then(|index| values.get(index).copied().flatten());
-                    if let Some((target, value)) = selected(&field.value, item, bindings) {
-                        bind_pattern(target, value, bindings, true);
+                    if let Some((target, value)) = selected(&field.value, item, bindings, written) {
+                        bind_pattern(target, value, bindings, written);
                     }
                 }
                 let Some(rest) = &object.rest else { return };

@@ -169,10 +169,7 @@ impl Writes<'_, '_> {
     }
 
     pub(super) fn member_write(&mut self, member: &MemberExpression<'_>) {
-        let key = member
-            .static_property_name()
-            .and_then(|key| key.as_str())
-            .map(str::to_owned);
+        let key = self.member_key(member);
         for target in self.roots(member.object()) {
             if let Some(applied) = target.apply(std::slice::from_ref(&key), Mutation::Write) {
                 self.pending.push((applied, Mutation::Write));

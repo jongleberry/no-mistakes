@@ -114,7 +114,7 @@ pub(super) fn bind_arguments<'a>(
                 .map(|expr| super::patterns::resolve(expr, bindings))
         });
         if let Some(value) = value {
-            super::patterns::bind(&param.pattern, value, bindings);
+            super::patterns::bind_pattern(&param.pattern, value, bindings, true);
         }
     }
     let Some(rest) = &params.rest else { return };

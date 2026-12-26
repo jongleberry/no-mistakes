@@ -9,10 +9,9 @@ pub(super) struct Arguments<'a> {
 impl Arguments<'_> {
     pub(super) fn uncertain(&self, params: Option<&oxc_ast::ast::FormalParameters<'_>>) -> bool {
         self.incomplete
-            && params.map_or_else(
-                || self.values.is_empty(),
-                |params| params.rest.is_some() || self.values.len() < params.items.len(),
-            )
+            && params.map_or(self.values.is_empty(), |params| {
+                params.rest.is_some() || self.values.len() < params.items.len()
+            })
     }
 }
 

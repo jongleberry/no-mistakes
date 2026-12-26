@@ -31,6 +31,15 @@ pub(super) fn bind<'a>(
     init: &'a Expression<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
+    bind_pattern(pattern, init, bindings, false);
+}
+
+pub(super) fn bind_pattern<'a>(
+    pattern: &'a BindingPattern<'a>,
+    init: &'a Expression<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+    parameter: bool,
+) {
     let mut pending = vec![(pattern, init)];
     while let Some((pattern, value)) = pending.pop() {
         if let BindingPattern::BindingIdentifier(id) = pattern {
@@ -40,6 +49,30 @@ pub(super) fn bind<'a>(
         let inner = resolve(value, bindings);
         match (pattern, inner) {
             (BindingPattern::ObjectPattern(fields), Expression::ObjectExpression(object)) => {
+                if let Some(rest) = fields.rest.as_ref().filter(|_| parameter) {
+                    if let Some(name) = super::super::binding_identifier_name(&rest.argument) {
+                        let excluded: BTreeSet<_> = fields
+                            .properties
+                            .iter()
+                            .filter_map(|field| crate::ast::property_key_name(&field.key))
+                            .map(|key| key.to_string())
+                            .collect();
+                        if !excluded.contains("basePath") {
+                            bindings.insert(name.to_owned(), inner);
+                        }
+                        for prop in &object.properties {
+                            let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(entry) = prop
+                            else {
+                                continue;
+                            };
+                            if let Some(key) = crate::ast::property_key_name(&entry.key) {
+                                if !excluded.contains(key.as_ref() as &str) {
+                                    bindings.insert(format!("{name}[{key}]"), &entry.value);
+                                }
+                            }
+                        }
+                    }
+                }
                 for field in &fields.properties {
                     let Some(name) = crate::ast::property_key_name(&field.key) else {
                         continue;
@@ -53,6 +86,20 @@ pub(super) fn bind<'a>(
                 }
             }
             (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(array)) => {
+                if let Some(rest) = fields.rest.as_ref().filter(|_| parameter) {
+                    if let Some(name) = super::super::binding_identifier_name(&rest.argument) {
+                        for (index, item) in array
+                            .elements
+                            .iter()
+                            .skip(fields.elements.len())
+                            .enumerate()
+                        {
+                            if let Some(value) = item.as_expression() {
+                                bindings.insert(format!("{name}[{index}]"), value);
+                            }
+                        }
+                    }
+                }
                 for (index, field) in fields.elements.iter().enumerate() {
                     let item = array.elements.get(index);
                     if matches!(

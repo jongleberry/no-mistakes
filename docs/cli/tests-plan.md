@@ -3,6 +3,16 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+Changing a Playwright storage state file selects the projects that can read
+it. The generic plan and impact report show a proven read as `resource`.
+Possible reads and project-scoped Playwright selections use
+`playwright-storage-state` so a shared spec can retain its affected projects.
+
+When a Playwright matcher or test directory is uncertain, plans and impact
+reports retain possible consumers of the config and resolved global hooks.
+The low-confidence `playwright-setup` step records that uncertainty without
+claiming a proven graph edge.
+
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
 `desktop` runs `desktopTest`. A shared test needs a single identifiable JVM
@@ -263,5 +273,26 @@ consumers in scope when a build script or exported macro changes. It also
 includes examples and benchmarks that opt into testing. An opaque source
 include can hide a test, so an exact reference from another test does not
 rule out running the including target.
+
+When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
+`.env.test.local` file in `unaccounted_changed_files`, it emits a
+`runner-environment-unaccounted` warning because the runner can load that file
+before tests start. The warning is omitted when fallback for unaccounted
+changes is enabled, `--direct-test-owner` is set, or a test accounts for the
+file.
+
+JavaScript, TypeScript, and all-framework plans emit
+`typescript-config-unaccounted` when no test accounts for a compiler config.
+Compiler options can change emitted code and module resolution. The warning
+covers catalog entries, including inherited files such as `tsconfig.base`.
+Fallback for unaccounted changes and `--direct-test-owner` suppress it.
+
+For deletions outside the catalog, the planner recognizes `tsconfig.json`,
+`jsconfig.json`, `tsconfig.*.json`, and `jsconfig.*.json` by name. For other
+`.json` files, the diff or base revision must show a `compilerOptions`,
+`typeAcquisition`, or `watchOptions` object, or a nonempty `references` array
+whose entries all have a string `path`. A deleted `shared.json` containing
+only `extends`, `files`, `include`, or `exclude` therefore goes undetected.
+The planner skips paths confirmed absent from the base revision.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

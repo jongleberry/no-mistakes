@@ -14,6 +14,7 @@ pub(crate) struct CSharpCallableDecl {
     pub type_arity: usize,
     pub parameters: Vec<Parameter>,
     pub is_ctor: bool,
+    pub conditional: bool,
     pub access: super::access::Access,
     pub constrained: bool,
     pub in_interface: bool,
@@ -27,6 +28,7 @@ pub(crate) struct CSharpUsingAlias {
     pub target: String,
     pub enclosing_namespace: Option<String>,
     pub is_global: bool,
+    pub conditional: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,6 +36,7 @@ pub(crate) struct CSharpStaticUsing {
     pub target: String,
     pub enclosing_namespace: Option<String>,
     pub is_global: bool,
+    pub conditional: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +44,7 @@ pub(crate) struct CSharpNamespaceUsing {
     pub namespace: String,
     pub enclosing_namespace: Option<String>,
     pub is_global: bool,
+    pub conditional: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +70,7 @@ pub(crate) enum ArgumentValue {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CSharpCallKind {
+    Conditional,
     Base {
         owner: String,
         member: String,

@@ -81,6 +81,7 @@ fn symbols_remap_scoped_aliases_from_a_symlink_root_before_json_and_yaml_output(
 
 include!("tests_signature_impact.rs");
 include!("tests_signature_impact_callers.rs");
+include!("tests_signature_impact_export_callers.rs");
 include!("tests_signature_impact_dynamic.rs");
 include!("tests_signature_impact_exports.rs");
 include!("tests_signature_impact_local_barrels.rs");

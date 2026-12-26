@@ -1,0 +1,72 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "transitive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/inline-subclass.mjs",
+          "import": "setTimeout",
+          "line": 19,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 9)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/inline-subclass.mjs",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "timer = setTimeout(() => {}, 7)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/same-name.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "class Base { run() { setTimeout(() => {}, 1) } }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/single-hop.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "class Base { run() { setTimeout(() => {}, 3) } }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/static-alias.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "class Base { static run() { setTimeout(() => {}, 5) } }",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/two-hop.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "class Base { run() { setTimeout(() => {}, 4) } }",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

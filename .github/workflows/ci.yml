@@ -600,11 +600,11 @@ jobs:
       - name: default-feature Clippy
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && matrix.name == 'Clippy' }}
         timeout-minutes: 19
-        run: cargo clippy --locked -p no-mistakes --all-targets -- -D warnings
+        run: cargo clippy --locked -p no-mistakes-core -p no-mistakes --all-targets -- -D warnings
       - name: no-default test check
         if: ${{ !cancelled() && matrix.name == 'Clippy' }}
         timeout-minutes: 19
-        run: cargo check --locked --tests --no-default-features -p no-mistakes
+        run: cargo check --locked --tests --no-default-features -p no-mistakes-core -p no-mistakes
       - name: PostgreSQL source identities
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && matrix.name == 'validation' }}
         timeout-minutes: 30
@@ -995,20 +995,20 @@ jobs:
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
           # An inherited Git directory must not redirect fixture commands.
           GIT_DIR: ${{ github.workspace }}/target/debug/no-mistakes.node
-        run: node --test crates/no-mistakes/tests/lockfile-contract.cjs
+        run: node --test crates/no-mistakes-cli/tests/lockfile-contract.cjs
       - name: Check the CLI and N-API GitHub Actions rules contract
         if: ${{ matrix.shard == 1 }}
         timeout-minutes: 1
         env:
           NO_MISTAKES_TEST_CLI_PATH: target/debug/no-mistakes
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
-        run: node --test crates/no-mistakes/tests/actions-rules-contract.cjs
+        run: node --test crates/no-mistakes-cli/tests/actions-rules-contract.cjs
       - name: Check the Node N-API package contract
         if: ${{ matrix.shard == 1 }}
         timeout-minutes: 1
         env:
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
-        run: node --test crates/no-mistakes/tests/napi-contract.cjs
+        run: node --test crates/no-mistakes-cli/tests/napi-contract.cjs
       - name: Run real N-API API test
         timeout-minutes: 7
         id: real-napi
@@ -1990,7 +1990,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo rustc --locked --config profile.dev.package.no-mistakes.codegen-units=64 --config profile.test.package.no-mistakes.codegen-units=64 -p no-mistakes-napi --lib --features no-mistakes/default -- -C instrument-coverage
+          cargo rustc --locked --config profile.dev.package.no-mistakes-core.codegen-units=64 --config profile.test.package.no-mistakes-core.codegen-units=64 -p no-mistakes-napi --lib --features no-mistakes/default -- -C instrument-coverage
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
 
       - name: Save verified workspace artifacts

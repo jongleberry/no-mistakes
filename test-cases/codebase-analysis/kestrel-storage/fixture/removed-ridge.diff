@@ -1,0 +1,6 @@
+diff --git a/ridge.json b/ridge.json
+deleted file mode 100644
+--- a/ridge.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{ "cookies": [], "origins": [] }

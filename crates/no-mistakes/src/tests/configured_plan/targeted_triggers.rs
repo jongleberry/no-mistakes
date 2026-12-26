@@ -185,11 +185,12 @@ pub(super) fn merge_targeted_candidates(
             .iter_mut()
             .find(|candidate| candidate.test_file == targeted_test.test_file)
         {
-            // A graph/direct reason independently selected the test; retain its
-            // empty target list so finalization attaches every owning target.
-            let mut reasons_only = targeted_test.clone();
-            reasons_only.targets.clear();
-            merge_selected(existing, &reasons_only);
+            // A graph reason selects every owner. Two targeted reasons select their union.
+            let mut next = targeted_test.clone();
+            if existing.targets.is_empty() {
+                next.targets.clear();
+            }
+            merge_selected(existing, &next);
         } else {
             candidates.push(targeted_test.clone());
         }

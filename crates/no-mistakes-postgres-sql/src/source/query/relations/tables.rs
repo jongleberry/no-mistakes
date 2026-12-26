@@ -55,6 +55,7 @@ impl Collector<'_, '_> {
                 ..
             } if catalog_function(function).as_deref() == Some("unnest")
                 && !args.is_empty()
+                && (args.len() == 1 || function.0.len() == 1)
                 && args.iter().all(|arg| positional(arg).is_some()) =>
             {
                 self.unnest(

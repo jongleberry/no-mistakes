@@ -29,6 +29,7 @@ pub struct DepGraph {
     /// whole-repo site list.
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
+    playwright_owners: OnceLock<playwright_ownership::NestedOwners>,
     effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
     pub(crate) go: go_graph_facts::GoGraphFacts,
     /// What the Swift facts behind these edges could not read.

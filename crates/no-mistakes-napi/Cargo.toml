@@ -35,7 +35,7 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 napi = { version = "3.9.0", features = ["napi8"] }
 napi-derive = { version = "3.5.6", default-features = false, features = ["strict"] }
-no-mistakes = { path = "../no-mistakes", default-features = false }
+no-mistakes = { path = "../no-mistakes-cli", default-features = false }
 no-mistakes-invocation.workspace = true
 rayon = "1.10"
 serde = { version = "1", features = ["derive", "rc"] }
@@ -43,7 +43,7 @@ serde_json = { version = "1", features = ["raw_value"] }
 
 [dev-dependencies]
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
-no-mistakes = { path = "../no-mistakes", default-features = false, features = ["test-support"] }
+no-mistakes = { path = "../no-mistakes-cli", default-features = false, features = ["test-support"] }
 num_cpus = "1.16"
 oxc_allocator = "0.163.0"
 oxc_parser = "0.163.0"

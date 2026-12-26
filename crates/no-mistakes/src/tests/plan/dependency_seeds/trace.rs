@@ -58,6 +58,12 @@ pub(super) fn trace_lockfile_seed(
             bfs_path_find_prefixed(graph, prefixed, test_filter, root)
         }
     };
+    *seeded_any_test |= crate::tests::setup_candidates::Trace::package(
+        start,
+        &path_parents,
+        lockfile_rel,
+    )
+    .merge(root, graph, test_filter, selected_map);
     for (test_node, edge_path) in reachable_tests {
         if let Some(test_path) = test_node.as_file().map(Path::to_path_buf) {
             *seeded_any_test = true;

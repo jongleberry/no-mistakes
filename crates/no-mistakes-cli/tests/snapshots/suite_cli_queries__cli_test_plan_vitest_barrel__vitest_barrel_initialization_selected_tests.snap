@@ -1,0 +1,2242 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_vitest_barrel.rs
+expression: "serde_json::to_string_pretty(&reports).unwrap()"
+---
+{
+  "src/standby.txt": [],
+  "src/unused-panel.txt": [],
+  "src/unused-panel-method.txt": [],
+  "src/uncalled-closure.txt": [],
+  "src/returned-closure.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/returned-closure.txt",
+          "path": [
+            "src/returned-closure.txt",
+            "src/panels.ts",
+            "src/display.ts#Child",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 36
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/base.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/base.txt",
+          "path": [
+            "src/base.txt",
+            "src/panels.ts",
+            "src/display.ts#Child",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 25
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/named.json": [
+    {
+      "test_file": "tests/display.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/named.json",
+          "path": [
+            "src/named.json",
+            "src/theme.ts",
+            "src/display.ts",
+            "tests/display.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/display.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/named.json",
+          "path": [
+            "src/named.json",
+            "src/theme.ts",
+            "src/display.ts",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/named.json",
+          "path": [
+            "src/named.json",
+            "src/theme.ts",
+            "src/display.ts#getPalette",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/palette.json": [
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/palette.json",
+          "path": [
+            "src/palette.json",
+            "src/theme.ts",
+            "src/display.ts#getPalette",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/panel.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/panel.txt",
+          "path": [
+            "src/panel.txt",
+            "src/panels.ts",
+            "src/display.ts#Child",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 8
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/panel-helper.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/panel-helper.txt",
+          "path": [
+            "src/panel-helper.txt",
+            "src/panels.ts",
+            "src/display.ts#Child",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 4
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/dynamic-panel.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/dynamic-panel.txt",
+          "path": [
+            "src/dynamic-panel.txt",
+            "src/dynamic-panels.ts",
+            "src/display.ts#makeDynamicPanel",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/dynamic-panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 15
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/dynamic-sibling.txt": [
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/dynamic-sibling.txt",
+          "path": [
+            "src/dynamic-sibling.txt",
+            "src/dynamic-panels.ts",
+            "src/display.ts#makeDynamicPanel",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/dynamic-panels.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 4
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/installed.txt": [
+    {
+      "test_file": "tests/display.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/installed.txt",
+          "path": [
+            "src/installed.txt",
+            "src/installed.ts",
+            "src/display.ts",
+            "tests/display.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/installed.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 4
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/display.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/installed.txt",
+          "path": [
+            "src/installed.txt",
+            "src/installed.ts",
+            "src/display.ts",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/installed.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 4
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/installed.txt",
+          "path": [
+            "src/installed.txt",
+            "src/installed.ts",
+            "src/display.ts",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/installed.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 4
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/key.txt": [
+    {
+      "test_file": "tests/display.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/key.txt",
+          "path": [
+            "src/key.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/display.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 9
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/display.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/key.txt",
+          "path": [
+            "src/key.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 9
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/key.txt",
+          "path": [
+            "src/key.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 9
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/decorator.txt": [
+    {
+      "test_file": "tests/display.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/decorator.txt",
+          "path": [
+            "src/decorator.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/display.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 8
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/display.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/decorator.txt",
+          "path": [
+            "src/decorator.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 8
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/decorator.txt",
+          "path": [
+            "src/decorator.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 8
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/static.txt": [
+    {
+      "test_file": "tests/display.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/static.txt",
+          "path": [
+            "src/static.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/display.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 10
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/display.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/panel.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/static.txt",
+          "path": [
+            "src/static.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/panel.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 10
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/panel.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/static.txt",
+          "path": [
+            "src/static.txt",
+            "src/keys.ts",
+            "src/display.ts",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/keys.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 10
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/theme.json": [
+    {
+      "test_file": "tests/theme.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/theme.json",
+          "path": [
+            "src/theme.json",
+            "src/theme.ts",
+            "src/display.ts#getPalette",
+            "tests/theme.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/theme.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "packages/lamp/boot.ts": [
+    {
+      "test_file": "tests/active.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/launch.ts",
+            "src/active.ts",
+            "tests/active.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/active.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/chained.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/chained.ts",
+            "src/chained-entry.ts",
+            "tests/chained.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/chained.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/inline.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/inline.ts",
+            "src/inline-entry.ts",
+            "tests/inline.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/inline.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/load.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/make.ts",
+            "src/request.ts#load",
+            "tests/load.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/load.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/standby.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/standby.ts",
+            "src/idle.ts#Standby",
+            "tests/standby.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/standby.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/started.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/awaited.ts",
+            "src/started.ts",
+            "tests/started.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/started.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "packages/lamp/install.ts": [
+    {
+      "test_file": "tests/lazy.test.ts",
+      "confidence": "medium",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/install.ts",
+          "path": [
+            "packages/lamp/install.ts",
+            "src/lazy.ts",
+            "src/loaders.ts#loadLamp",
+            "tests/lazy.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/lazy.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/registered.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/install.ts",
+          "path": [
+            "packages/lamp/install.ts",
+            "src/registered.ts",
+            "tests/registered.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/registered.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "packages/lamp/boot.cjs": [
+    {
+      "test_file": "tests/both-dual-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.cjs",
+          "path": [
+            "packages/lamp/boot.cjs",
+            "src/both-dual.cjs",
+            "src/both-dual-barrel.ts",
+            "tests/both-dual-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/both-dual-label.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/require-dual-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.cjs",
+          "path": [
+            "packages/lamp/boot.cjs",
+            "src/require-dual.cjs",
+            "src/require-dual-barrel.ts",
+            "tests/require-dual-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/require-dual-label.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "packages/lamp/boot.mjs": [
+    {
+      "test_file": "tests/both-dual-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.mjs",
+          "path": [
+            "packages/lamp/boot.mjs",
+            "src/both-dual.cjs",
+            "src/both-dual-barrel.ts",
+            "tests/both-dual-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/both-dual-label.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/import-dual-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.mjs",
+          "path": [
+            "packages/lamp/boot.mjs",
+            "src/import-dual.ts",
+            "src/import-dual-barrel.ts",
+            "tests/import-dual-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/import-dual-label.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "packages/lamp/boot-require-values.ts": [
+    {
+      "test_file": "tests/require-barrel-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot-require-values.ts",
+          "path": [
+            "packages/lamp/boot-require-values.ts",
+            "packages/lamp/boot-require-barrel.ts#requireBarrelStatus",
+            "src/require-barrel-consumer.cjs",
+            "tests/require-barrel-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/require-barrel-label.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "packages/lamp/setting.ts": [
+    {
+      "test_file": "tests/lazy.test.ts",
+      "confidence": "medium",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/setting.ts",
+          "path": [
+            "packages/lamp/setting.ts",
+            "packages/lamp/install.ts",
+            "src/lazy.ts",
+            "src/loaders.ts#loadLamp",
+            "tests/lazy.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/lazy.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/registered.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/setting.ts",
+          "path": [
+            "packages/lamp/setting.ts",
+            "packages/lamp/install.ts",
+            "src/registered.ts",
+            "tests/registered.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/registered.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/config.json": [
+    {
+      "test_file": "tests/asset.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/config.json",
+          "path": [
+            "src/config.json",
+            "src/asset.ts",
+            "src/asset-entry.ts",
+            "tests/asset.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/asset.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/local-loaders.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/config.json",
+          "path": [
+            "src/config.json",
+            "src/local-lazy.ts",
+            "src/local-loaders.ts#loadBoot",
+            "tests/local-loaders.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/local-loaders.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/local-boot.ts": [
+    {
+      "test_file": "tests/immediate.test.ts",
+      "confidence": "medium",
+      "reasons": [
+        {
+          "changed_file": "src/local-boot.ts",
+          "path": [
+            "src/local-boot.ts",
+            "src/immediate.ts",
+            "src/immediate-entry.ts",
+            "tests/immediate.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/immediate.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/local-await.test.ts",
+      "confidence": "medium",
+      "reasons": [
+        {
+          "changed_file": "src/local-boot.ts",
+          "path": [
+            "src/local-boot.ts",
+            "src/local-await.ts",
+            "src/local-await-entry.ts",
+            "tests/local-await.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/local-await.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/local-loaders.test.ts",
+      "confidence": "medium",
+      "reasons": [
+        {
+          "changed_file": "src/local-boot.ts",
+          "path": [
+            "src/local-boot.ts",
+            "src/local-lazy.ts",
+            "src/local-loaders.ts#loadBoot",
+            "tests/local-loaders.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/local-loaders.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/via-call.test.ts",
+      "confidence": "medium",
+      "reasons": [
+        {
+          "changed_file": "src/local-boot.ts",
+          "path": [
+            "src/local-boot.ts",
+            "src/via-call.ts",
+            "src/via-call-entry.ts",
+            "tests/via-call.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/via-call.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/local-required.cjs": [
+    {
+      "test_file": "tests/invoked.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/local-required.cjs",
+          "path": [
+            "src/local-required.cjs",
+            "src/invoked.ts",
+            "src/invoked-entry.ts",
+            "tests/invoked.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/invoked.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/local-loaders.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/local-required.cjs",
+          "path": [
+            "src/local-required.cjs",
+            "src/local-lazy.ts",
+            "src/local-loaders.ts#loadBoot",
+            "tests/local-loaders.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/local-loaders.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/local-require.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/local-required.cjs",
+          "path": [
+            "src/local-required.cjs",
+            "src/local-require.ts",
+            "src/local-require-entry.ts",
+            "tests/local-require.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/local-require.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/via-apply.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/local-required.cjs",
+          "path": [
+            "src/local-required.cjs",
+            "src/via-apply.ts",
+            "src/via-apply-entry.ts",
+            "tests/via-apply.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/via-apply.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/setting.txt": [
+    {
+      "test_file": "tests/local-loaders.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/setting.txt",
+          "path": [
+            "src/setting.txt",
+            "src/local-lazy.ts",
+            "src/local-loaders.ts#loadBoot",
+            "tests/local-loaders.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/local-lazy.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 16
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/local-loaders.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/resource.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/setting.txt",
+          "path": [
+            "src/setting.txt",
+            "src/resource.ts",
+            "src/resource-entry.ts",
+            "tests/resource.test.ts"
+          ],
+          "via": [
+            "resource",
+            "dependency",
+            "dependency"
+          ],
+          "via_details": [
+            {
+              "type": "resource",
+              "consumer_file": "src/resource.ts",
+              "call_sites": [
+                {
+                  "call_kind": "read-file-sync",
+                  "line": 2
+                }
+              ]
+            },
+            null,
+            null
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/resource.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/range.json": [
+    {
+      "test_file": "tests/meter.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/range.json",
+          "path": [
+            "src/range.json",
+            "src/meter.ts",
+            "src/meters.ts#makeMeter",
+            "tests/meter.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/meter.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/scale.json": [
+    {
+      "test_file": "tests/meter.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "src/scale.json",
+          "path": [
+            "src/scale.json",
+            "src/meter.ts",
+            "src/meters.ts#makeMeter",
+            "tests/meter.test.ts"
+          ],
+          "via": [
+            "asset",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/meter.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/swatches.ts": [
+    {
+      "test_file": "tests/swatches.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/swatches.ts",
+          "path": [
+            "src/swatches.ts",
+            "src/curated.ts#swatches",
+            "tests/swatches.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/swatches.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/shape.ts": [
+    {
+      "test_file": "tests/shape.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/shape.ts",
+          "path": [
+            "src/shape.ts",
+            "src/registered.ts#Shape",
+            "tests/shape.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/shape.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/computed.ts": [
+    {
+      "test_file": "tests/curated-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/computed.ts",
+          "path": [
+            "src/computed.ts",
+            "src/curated.ts",
+            "tests/curated-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/curated-label.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/swatches.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/computed.ts",
+          "path": [
+            "src/computed.ts",
+            "src/curated.ts",
+            "tests/swatches.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/swatches.test.ts"
+          ]
+        }
+      ]
+    }
+  ]
+}

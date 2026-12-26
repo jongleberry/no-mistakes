@@ -6,3 +6,4 @@ extension Desk {
         mailer.send(id: 3)
     }
 }
+typealias Finished = () -> Void

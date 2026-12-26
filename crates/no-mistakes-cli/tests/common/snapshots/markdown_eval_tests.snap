@@ -1,0 +1,114 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "disable_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "control.test.mts",
+          "line": 1,
+          "message": "control.test.mts reads a markdown file and evals a shell block inside a spawned bash/sh/zsh process. Port content assertions to a spawn-free test, or add this exact relative path to options.allow with a rationale.",
+          "rule": "markdown-eval-tests",
+          "sourceLine": "import { execFileSync } from \"node:child_process\";",
+          "target": "control.test.mts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "eval_spawn": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "slow.test.mts",
+          "line": 1,
+          "message": "slow.test.mts reads a markdown file and evals a shell block inside a spawned bash/sh/zsh process. Port content assertions to a spawn-free test, or add this exact relative path to options.allow with a rationale.",
+          "rule": "markdown-eval-tests",
+          "sourceLine": "import { execFileSync } from \"node:child_process\";",
+          "target": "slow.test.mts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exact_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "spawn_free": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/markdown-eval-tests/configs/stale-allow.yml",
+          "import": "markdown-eval-tests",
+          "line": 8,
+          "message": "stale markdown-eval-tests allow entry `missing.test.mts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- missing.test.mts",
+          "target": "missing.test.mts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unneeded_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/markdown-eval-tests/configs/unneeded-allow.yml",
+          "line": 8,
+          "message": "stale markdown-eval-tests allow entry: content.test.mts; nothing needs it, so remove the entry",
+          "rule": "markdown-eval-tests",
+          "sourceLine": "- content.test.mts",
+          "target": "content.test.mts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

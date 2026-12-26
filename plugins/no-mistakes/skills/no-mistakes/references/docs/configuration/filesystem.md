@@ -43,7 +43,26 @@ filesystem:
   skipDirectories:
     - node_modules
     - dist
+  followBuildOutput: false # default; set true to follow build, coverage, dist, target
 ```
+
+`filesystem.followBuildOutput` (boolean, default `false`) controls whether
+dependency and reverse queries (`dependencies`, `dependents`, `related`, `flow`,
+`importers`, `exports-of`, `dead-exports`, `call-sites`, and their Node API /
+`analyzeProject()` forms) follow imports into tracked build-output folders
+(`build`, `coverage`, `dist`, and `target`). Non-boolean values and unknown keys
+under `filesystem` fail configuration loading early.
+
+- When `false` (default): imports into tracked files under `build`, `coverage`,
+  `dist`, or `target` are not followed, read, or resolved. Queries that report
+  gaps emit one `build-output-imports-skipped` diagnostic per query with the
+  count and this setting name, without changing exit codes.
+- When `true`: imports into tracked files under those folders are followed just
+  like `fixtures`, unless excluded by `filesystem.skipDirectories`.
+- `fixtures` holds sources rather than build output, so imports into tracked
+  `fixtures` files are always followed unless excluded by `skipDirectories`.
+- `resolve-check` and `forbidden-dependencies` are unchanged and continue to
+  follow these imports regardless of `followBuildOutput`.
 
 Filesystem rules build one discovery snapshot and reuse its file inventories
 across enabled rules. Most rules use the general Git-visible inventory, which

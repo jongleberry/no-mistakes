@@ -142,10 +142,12 @@ fn package_entry(dir: &Path, sources: &SourceStore) -> PackageEntry {
             .and_then(|value| value.as_str())
         {
             let path = normalize_path(&dir.join(relative));
-            return sources
-                .read_source_path(&path)
-                .map(|_| PackageEntry::File(path))
-                .unwrap_or(PackageEntry::Missing);
+            // An unreadable declaration stays unresolved rather than falsely proving a class base.
+            return if sources.read_source_path(&path).is_ok() {
+                PackageEntry::File(path)
+            } else {
+                PackageEntry::Missing
+            };
         }
     }
     for name in ["index.d.ts", "index.d.mts", "index.d.cts"] {

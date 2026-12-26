@@ -9,6 +9,15 @@ fn tests_plan_json_selects_by_json_asset_keys() {
     ))
     .unwrap();
     let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
+    let file = fixture.path().join("edit.diff");
+    let from_file = tests_plan_json_impl(json!({
+        "root": fixture.path(), "framework": "vitest", "diffFile": file
+    }))
+    .unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&from_file).unwrap(),
+        plan
+    );
     let tests = plan["selected_tests"].as_array().unwrap();
     assert_eq!(tests.len(), 1, "{plan:#}");
     assert_eq!(tests[0]["test_file"], "harbor.test.ts");
@@ -16,6 +25,20 @@ fn tests_plan_json_selects_by_json_asset_keys() {
         tests[0]["reasons"][0]["via_details"][0],
         json!({ "type": "json-asset-key", "keys": ["harbor.title"] }),
     );
+}
+
+#[test]
+fn tests_plan_rejects_competing_sources_before_reading_input() {
+    for source in [
+        json!({"diff": ""}),
+        json!({"diffStdin": true}),
+        json!({"diffCommand": "git diff"}),
+    ] {
+        let mut options = source;
+        options["diffFile"] = json!("missing-fern.diff");
+        let error = tests_plan_json_impl(options).unwrap_err();
+        assert!(error.reason.contains("mutually exclusive"), "{error}");
+    }
 }
 
 #[test]

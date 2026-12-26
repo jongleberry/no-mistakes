@@ -149,6 +149,7 @@ pub fn diagnostics_prepared(
                     gap = Some(reason);
                     Vec::new()
                 });
+                if gap.is_none() { gap = mounts::manifest_gap(root, targets, path); }
                 if let Some(reason) = gap {
                     let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&reason, &format!("{RULE_ID} can check it"));
                     if let Some(session) =

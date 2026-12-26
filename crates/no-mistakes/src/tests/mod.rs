@@ -36,6 +36,7 @@ pub mod why;
 mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
+mod python_warnings;
 pub(crate) mod queue_globs;
 pub(crate) mod stderr_warnings;
 pub(crate) mod unread_markdown;

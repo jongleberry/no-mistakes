@@ -90,6 +90,8 @@ fn scope_seeds(
         ) {
             continue;
         }
+        // Unreadable files are added to `seeds` so queue collection does not skip them.
+        // ast-grep-ignore: no-discarded-source-read
         let Ok(source) = sources.read_source_path(path) else {
             seeds.insert(normalize_path(path));
             continue;

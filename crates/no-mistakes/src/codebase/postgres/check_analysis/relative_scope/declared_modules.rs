@@ -20,6 +20,8 @@ pub(super) fn declaration_module(
     if let Some(known) = cache.borrow().get(&key) {
         return known.clone();
     }
+    // Returning None leaves the imported receiver type unproven for `options.unanalyzable`.
+    // ast-grep-ignore: no-discarded-source-read
     let module = declarations
         .sources
         .read_source_path(target)

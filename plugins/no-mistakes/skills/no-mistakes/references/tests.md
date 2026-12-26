@@ -606,6 +606,10 @@ no-mistakes tests targets vitest web/app/users/users.test.ts --format json
 no-mistakes tests targets playwright tests/e2e/login.spec.ts --format commands
 ```
 
+A file without a target has an `unmatched-test` warning instead, and `commands`
+then fails. For a `conftest.py` or another Python file without tests, use
+`tests plan python --changed-file <file>` to get the tests that use it.
+
 Node API: `testsTargets(options)`.
 
 ## `testPlan` configuration
@@ -872,5 +876,84 @@ Set `tests.python.packages` to the package roots that own the tests and
 their `conftest.py` files. Run `no-mistakes tests plan python --root .
 --changed-file studio/conftest.py --format json` to inspect consumers.
 Required parameters follow local and ancestor fixtures, including literal
-`name=` aliases. Check `warnings` for `python-fixture-unanalyzable` and fix
+`name=` aliases. `autouse=True` applies to every test below the `conftest.py` that
+belongs to the same `tests.python.packages` entry, not to tests of a nested entry.
+`pytest.mark.usefixtures("db")` counts on a function, on a class and in
+`pytestmark`. Check `warnings` for `python-fixture-unanalyzable` and fix
 the indicated read or syntax error before relying on the selection.
+
+A `conftest.py` is not a planned command, and neither is a helper without tests.
+There are two exceptions. Below a folder whose pytest configuration mentions
+`python_functions` or `python_classes`, a helper stays a test: any function there
+can be one. Where that configuration mentions `doctest`, such as `addopts =
+--doctest-modules`, a helper or `conftest.py` with `>>>` examples is a test too. A
+`--doctest-modules` given only on the command line is not seen: put it in
+`addopts`.
+
+When nothing traced uses the file, the plan falls back to the tests of its package.
+`include`, `exclude` and `--include-glob` choose the tests to run: a changed
+helper that they leave out still causes the fallback for the tests in scope. Name
+a helper that generates tests at run time `test_*.py`, so it is always planned.
+
+The plan also falls back when the changed file is, or is imported by, a
+`conftest.py` whose users are not all known (`fallback_triggered` is `true`, and
+`fallback_reason` names that file). It then runs the tests of both packages.
+To get a narrower plan, change what hides them:
+
+- in the `conftest.py`: a `pytest_*` hook that it defines or imports by name,
+  `pytest_plugins`, a statement or call that runs at import time, a fixture under
+  `if`, or an unknown decorator such as `pytest_asyncio.fixture`. Move them to a
+  `conftest.py` of their own folder.
+- a fixture that no test asks for: delete it if it is unused. When a plugin asks
+  for it by name, such as `django_db_setup`, `event_loop`, `celery_config` or
+  `vcr_config`, keep it and move the other fixtures to the `conftest.py` of a
+  folder below.
+- a fixture imported into it, or an imported function whose decorator is not
+  `pytest.fixture` itself, such as a re-exported `fixture`: define it there instead.
+  The result of a call, such as `reset = make_reset()`, counts as one when any
+  module creates a fixture inside a function. Exception: the call is missed in a
+  module outside the `tests` folders that never says `fixture`, because its factory
+  is in another file. Make that call in the `conftest.py` itself.
+- a module with a `pytest_*` hook, which every test may use: import less in it.
+- `usefixtures` in the pytest configuration, which concerns every `conftest.py`: put
+  the mark on the tests.
+- a fixture name that is not a string literal, in `usefixtures`,
+  `getfixturevalue`, `name=` or `autouse=`: write the literal.
+- `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
+  tests take fixtures: put the mark or the parameters on the tests.
+
+Limit: a call in a class body of a `conftest.py`, such as `class Settings: db =
+connect()`, does not count as a call at import time, because declarative classes
+make such calls too. Write it at module level when every test depends on it.
+
+### Python import roots
+
+`import shop.pricing` is looked up from the repository root and from the import
+roots of each `tests.python.packages` entry, the importer's own entry first:
+
+- the entry itself, unless it has an `__init__.py`;
+- its `src/` folder, unless that has an `__init__.py`;
+- the folder that holds the entry or its outermost `__init__.py` package.
+
+So `["."]`, `["src", "tests"]` and `["src/shop", "tests"]` all work for a `src/`
+layout. In a monorepo, list each service and library folder, such as
+`["libs/core", "services/api"]`; `"."` alone does not make `services/api` a root.
+
+`python-import-unresolved` names an import that no edge represents. It either
+matches several files or lives in a folder that is not listed, next to the
+importer or anywhere else in the repository. Follow the message: list the folder it
+names.
+
+It also names `from config import settings` when the entry `backend` has a
+`config.py` and any file writes `backend.something`: the entry then counts as a
+package, and `config` can be a library. Write `from backend.config import settings`
+in every file.
+
+Every `tests plan`, with or without a framework, and `impacted-checks` have it in
+`warnings`, and print it on stderr for `--format paths` and `--format commands`:
+read stderr before you trust such a list. `tests why`, `dependents` and other
+commands always print it on stderr.
+
+A single name such as `import redis` never links to a `redis.py` in another
+entry. A name of the standard library, such as `email.utils`, is not reported
+when a folder outside the importer's has the same name.

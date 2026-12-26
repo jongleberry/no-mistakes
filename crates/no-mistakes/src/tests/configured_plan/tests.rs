@@ -48,6 +48,8 @@ fn vitest_setup_fixture() -> (tempfile::TempDir, PathBuf) {
     (fixture, root)
 }
 
+#[path = "../plan_tests.rs"]
+mod playwright_runner_inputs;
 mod vitest_setup_commonjs_objects;
 mod vitest_setup_commonjs_projects;
 mod vitest_setup_config_extends;

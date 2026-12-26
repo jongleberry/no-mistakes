@@ -23,7 +23,11 @@ test("planning inputs enforce Git revision pairs and expose both patch forms", (
 }, 20_000);
 
 test("test plan declarations require current results but accept saved legacy plan documents", () => {
-  const declarations = ["test-types.d.ts", "test-plan-document-types.d.ts"]
+  const declarations = [
+    "test-types.d.ts",
+    "test-plan-input-types.d.ts",
+    "test-plan-document-types.d.ts",
+  ]
     .map((file) => readFileSync(join(packageRoot, file), "utf8"))
     .join("\n");
 

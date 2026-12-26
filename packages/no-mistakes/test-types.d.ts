@@ -1,5 +1,6 @@
 import type { ImpactReason } from "./test-impact-types";
-import type { SymbolEntrypoint } from "./traversal-types";
+import type { TestPlanFramework } from "./test-plan-input-types";
+export type * from "./test-plan-input-types";
 
 /** A named project under `.no-mistakes.yml` `tests.vitest.projects`. */
 export interface VitestProjectPolicy {
@@ -8,126 +9,6 @@ export interface VitestProjectPolicy {
   /** Repository-root-relative setup modules for this project's matched tests. */
   setup_files?: string[];
   integration_suites?: Record<string, string[]>;
-}
-
-/** Runner binary configured under `tests.rust.runner` in `.no-mistakes.yml`. */
-export type CargoTestRunner = "nextest" | "cargo-test";
-
-/** Runner accepted by `testsPlan`, `testsTargets`, and `TestExecutionTarget`. */
-export type TestPlanFramework =
-  | "vitest"
-  | "playwright"
-  | "dotnet"
-  | "swift"
-  | "python"
-  | "go"
-  | "cargo"
-  | "rails"
-  | "php"
-  | "java"
-  | "kotlin"
-  | "elixir"
-  | "dart"
-  | "bun"
-  | "node"
-  | "jest";
-
-/** Git comparison input. A head revision is meaningful only with a base. */
-export type GitDiffRevisions = { base?: string; head?: never } | { base: string; head: string };
-
-/** How test planning handles a fallback caused by an unresolved runner config. */
-export type UnresolvedTestConfig = "warn" | "error";
-
-/** Shared option bag for `testsPlan()`. Direct-owner plans omit incompatible fields via `TestsPlanOptions`. */
-export interface TestsPlanOptionsBase {
-  framework?: TestPlanFramework;
-  /** Project root. Defaults to the current working directory. */
-  root?: string;
-  /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
-  config?: string;
-  /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
-  tsconfig?: string;
-  /** Baseline for dependency changes. pnpm retains the carrier for unmatched peers or a suffix edit contradicted by a fixed snapshot pin. */
-  base?: string;
-  /** Head revision. Requires `base`. */
-  head?: string;
-  /** Git diff refspec, e.g. "origin/main...HEAD". Sugar for base/head. */
-  fromGitDiff?: string;
-  changedFiles?: string[];
-  changedFilesFile?: string;
-  /** Path to a schemaVersion 1 changes diff report. Invalid or incomplete reports select the full suite. */
-  changes?: string;
-  /** Inline unified diff. Configured JSON assets can use hunks for key-level selection. */
-  diff?: string;
-  /** Entrypoints to trace impact from: strings may use file#export, or pass { file, symbol }. */
-  entrypoints?: Array<string | SymbolEntrypoint>;
-  /**
-   * Enables symbol fields in entrypoints and symbol-node traversal.
-   * JSON asset keys can narrow traced module-level reader exports.
-   */
-  includeSymbols?: boolean;
-  /** Playwright run-all plans reject effective testDir accessors and unresolved dynamic directories. */
-  environment?: string;
-  limitPercent?: number;
-  limitFiles?: number;
-  /** Override testPlan.unresolvedConfig, which defaults to "warn". */
-  unresolvedConfig?: UnresolvedTestConfig;
-  globalConfigFallback?: boolean;
-  /** Include the markdown PR comment as `comment` on the returned plan. */
-  includeComment?: boolean;
-  /** Keep only selected tests whose relative path matches one of these globs. */
-  includeGlob?: string[];
-}
-
-/**
- * Options for `testsPlan()`. Direct-owner plans intentionally bypass normal
- * test-plan policy, so their incompatible options are rejected at compile time.
- */
-export type TestsPlanOptions = GitDiffRevisions &
-  (
-    | (Omit<
-        TestsPlanOptionsBase,
-        | "framework"
-        | "limitPercent"
-        | "limitFiles"
-        | "globalConfigFallback"
-        | "unresolvedConfig"
-        | "changes"
-      > & {
-        /** Select changed framework-owned tests plus tests one reverse graph edge away. */
-        directTestOwner: true;
-        framework: TestPlanFramework;
-        /** Direct-owner selection is bounded to changed files; use testsImpact for explicit entrypoints. */
-        entrypoints?: never;
-        limitPercent?: never;
-        limitFiles?: never;
-        globalConfigFallback?: never;
-        unresolvedConfig?: never;
-        changes?: never;
-      })
-    | (TestsPlanOptionsBase & { directTestOwner?: false })
-  );
-
-export interface TestsImpactOptions {
-  /** Project root. Defaults to the current working directory. */
-  root?: string;
-  /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
-  config?: string;
-  /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
-  tsconfig?: string;
-  /** Entrypoints to trace impact from: strings may use file#export, or pass { file, symbol }. */
-  entrypoints: Array<string | SymbolEntrypoint>;
-  /** Enables symbol fields in entrypoints and symbol-node traversal. */
-  includeSymbols?: boolean;
-}
-
-export interface TestsTargetsOptions {
-  framework: TestPlanFramework;
-  /** Project root. Defaults to the current working directory. */
-  root?: string;
-  /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
-  config?: string;
-  files: string[];
 }
 
 /**
@@ -309,6 +190,6 @@ export interface TestTargetWarning {
   file: string;
 }
 
-export * from "./lockfile-diff-types";
-export * from "./test-plan-document-types";
-export * from "./test-impact-types";
+export type * from "./lockfile-diff-types";
+export type * from "./test-plan-document-types";
+export type * from "./test-impact-types";

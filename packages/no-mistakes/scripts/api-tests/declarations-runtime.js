@@ -153,6 +153,6 @@ test("JSON asset key reasons expose a named impact detail", () => {
   );
   assert.match(declarations, /\| JsonAssetKeyImpactEdgeDetail;/);
   const plan = readFileSync(join(packageRoot, "test-types.d.ts"), "utf8");
-  assert.match(plan, /export \* from "\.\/test-impact-types"/);
+  assert.match(plan, /export type \* from "\.\/test-impact-types"/);
   assert.match(plan, /json-asset-key-fallback/);
 });

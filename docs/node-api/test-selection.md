@@ -174,7 +174,7 @@ Pass `base` when providing `head` to `testsPlan()` or `impactedChecks()`.
 Both APIs reject a head revision without a base. `testsPlan()` also accepts
 `fromGitDiff` as an alternative to explicit revisions.
 
-For `impactedChecks()`, use `diffFile` to read a patch file relative to the
+For `testsPlan()` and `impactedChecks()`, use `diffFile` to read a patch file relative to the
 Node process's current working directory or `diff` to pass the patch text
 directly. These options and `diffStdin: true` and `diffCommand` are mutually
 exclusive. Conflicting sources reject before any patch input is read.

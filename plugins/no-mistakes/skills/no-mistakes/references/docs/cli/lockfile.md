@@ -18,8 +18,11 @@ no-mistakes lockfile diff --base <ref> [--head <ref>] [--lockfile <path>] [--roo
 | `--root` | Project root directory (default: current directory). |
 | `--format` | Output format: `json` (default) or `paths`. |
 
-If Git cannot resolve a revision during comparison, the command exits with an
-error and prints no diff. Fetch the missing history or correct the ref and retry.
+A missing base or head revision, a revision that does not resolve to a Git
+tree, or an unknown explicit lockfile path gives exit 2 and no diff. Node
+`lockfileDiff` rejects the same inputs. Fetch missing history or correct the
+ref and retry. A file can exist on just one side of the comparison. With
+valid revisions and no detected lockfiles, an empty list is a normal result.
 
 ## Supported lockfiles
 

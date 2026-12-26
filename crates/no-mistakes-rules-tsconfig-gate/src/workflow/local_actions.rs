@@ -74,6 +74,8 @@ pub fn catalog(
     let descriptors = descriptor_paths
         .into_iter()
         .filter_map(|(directory, (_, path))| {
+            // Omitting an unreadable action marks it unavailable so later steps fail closed.
+            // ast-grep-ignore: no-discarded-source-read
             let source = sources.read_path(path).ok()?;
             let metadata = serde_yaml::from_str(&source).ok()?;
             Some((directory, metadata))

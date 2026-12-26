@@ -58,12 +58,15 @@ pub(crate) fn run(args: InfraArgs) -> Result<ExitCode> {
 
     match &args.command {
         InfraCommand::ResourceRefs { address } => {
+            report.validate_resource_address(address)?;
             print_resource_refs(address, &report.resource_refs(address), format)?;
         }
         InfraCommand::Outputs { module_dir } => {
+            report.validate_module_dir(module_dir)?;
             print_outputs(&report.outputs(module_dir), format)?;
         }
         InfraCommand::TestFor { tf_file } => {
+            report.validate_test_file(tf_file)?;
             print_test_for(&report.test_for(tf_file), format)?;
         }
     }

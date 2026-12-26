@@ -36,12 +36,44 @@ pub(in crate::tests) fn build_cargo_plan_view(
         .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let root = prepared.root.as_path();
     let config = &prepared.config;
-    let facts = graph.rust_test_facts();
-    let configured_packages = configured_package_dirs(root, config, graph);
     let env = configured_environment(args, TestFramework::Cargo, config)?;
     let include = compile_globset(&env.include)?;
     let exclude = compile_globset(&env.exclude)?;
     let requested = GlobMatcher::new(&args.include_glob, "includeGlob")?;
+    let is_allowed = |path: &Path| {
+        let rel = relative_path(root, path);
+        include.as_ref().is_none_or(|set| set.is_match(&rel))
+            && exclude.as_ref().is_none_or(|set| !set.is_match(&rel))
+            && (requested.is_empty() || requested.is_match(&rel))
+    };
+    Ok(project(
+        root,
+        config,
+        graph,
+        base,
+        changed_files,
+        is_allowed,
+        args.global_config_fallback
+            .or(env.global_config_fallback)
+            .unwrap_or(true),
+    ))
+}
+
+mod impact;
+mod scope;
+use scope::configured_package_dirs;
+
+fn project(
+    root: &Path,
+    config: &NoMistakesConfig,
+    graph: &DepGraph,
+    base: &DiscoveredTests,
+    changed_files: &[PathBuf],
+    is_allowed: impl Fn(&Path) -> bool,
+    workspace_config_fallback: bool,
+) -> CargoPlanView {
+    let facts = graph.rust_test_facts();
+    let configured_packages = configured_package_dirs(root, config, graph);
     let mut unfiltered_discovered = base.clone();
     let mut filtered_discovered = base.clone();
 
@@ -85,12 +117,6 @@ pub(in crate::tests) fn build_cargo_plan_view(
         .targets_by_path
         .retain(|path, _| helper_retain(path));
 
-    let is_allowed = |path: &Path| {
-        let rel = relative_path(root, path);
-        include.as_ref().is_none_or(|set| set.is_match(&rel))
-            && exclude.as_ref().is_none_or(|set| !set.is_match(&rel))
-            && (requested.is_empty() || requested.is_match(&rel))
-    };
     let mut allowed_fallback_entries = PathSet::default();
     for dir in &configured_packages {
         if let Some(meta) = facts.workspace_deps.packages.get(dir) {
@@ -160,40 +186,13 @@ pub(in crate::tests) fn build_cargo_plan_view(
         .cloned()
         .collect();
 
-    Ok(CargoPlanView {
-        workspace_config_fallback: args
-            .global_config_fallback
-            .or(env.global_config_fallback)
-            .unwrap_or(true),
+    CargoPlanView {
+        workspace_config_fallback,
         filtered_discovered,
         unfiltered_discovered,
         candidate_test_set,
         disabled_changes,
         configured_packages,
         allowed_fallback_entries,
-    })
-}
-
-fn configured_package_dirs(root: &Path, config: &NoMistakesConfig, graph: &DepGraph) -> PathSet {
-    if config.tests.rust.packages.is_empty() {
-        return graph
-            .rust_test_facts()
-            .workspace_deps
-            .packages
-            .keys()
-            .cloned()
-            .collect();
     }
-    config
-        .tests
-        .rust
-        .packages
-        .iter()
-        .map(|dir| {
-            no_mistakes::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-                root,
-                Path::new(dir),
-            ))
-        })
-        .collect()
 }

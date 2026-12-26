@@ -1,0 +1,3 @@
+/src/dist/ignored.ts
+/src/dist/ignored-dir/index.ts
+/packages/pkg-ignored/dist/index.js

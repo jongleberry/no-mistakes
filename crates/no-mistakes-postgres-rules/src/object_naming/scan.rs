@@ -75,15 +75,12 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
             NameFlags::enum_name(),
         ));
     }
-    apply_message(
-        compiled,
-        scan.findings.iter_mut().map(|(_, finding)| finding),
-    );
     let mut findings = compiled
         .allow
         .clone()
         .bind_catalog_columns(catalog)
         .apply_objects(scan.findings);
+    apply_message(compiled, findings.iter_mut());
     sort_findings(&mut findings);
     Evaluation {
         findings,

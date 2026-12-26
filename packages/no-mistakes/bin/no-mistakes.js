@@ -49,16 +49,44 @@ function launchNative(
   io = process,
   kill = process.kill,
   resolve = resolveNativePackage,
+  loadAddon = require,
 ) {
-  let cliPath;
+  let resolved;
   try {
-    cliPath = resolve().cliPath;
+    resolved = resolve();
   } catch (error) {
     io.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     io.exitCode = 1;
     return undefined;
   }
-  const child = spawnFn(cliPath, argv, { stdio: "inherit" });
+  if (resolved.addonPath && spawnFn === spawn) {
+    try {
+      const addon = loadAddon(resolved.addonPath);
+      if (typeof addon.runCli === "function") {
+        return Promise.resolve(addon.runCli(["no-mistakes", ...argv], true)).then(
+          (code) => {
+            io.exitCode = code;
+          },
+          (error) => {
+            io.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+            io.exitCode = 1;
+          },
+        );
+      }
+    } catch (error) {
+      if (!resolved.cliPath) {
+        io.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+        io.exitCode = 1;
+        return undefined;
+      }
+    }
+  }
+  if (!resolved.cliPath) {
+    io.stderr.write("Native package did not provide a CLI entrypoint.\n");
+    io.exitCode = 1;
+    return undefined;
+  }
+  const child = spawnFn(resolved.cliPath, argv, { stdio: "inherit" });
   child.on("error", (error) => {
     io.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     io.exitCode = 1;
@@ -87,7 +115,7 @@ async function main(
       io.exitCode = 1;
     }
   } else {
-    launchNativeFn(argv);
+    await launchNativeFn(argv);
   }
 }
 

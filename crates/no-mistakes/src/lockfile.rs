@@ -61,12 +61,16 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
     // produce repo-relative paths (e.g. `packages/api/pnpm-lock.yaml` not `pnpm-lock.yaml`).
     let git_root = find_git_root(&root)?.unwrap_or_else(|| root.clone());
 
+    lockfile::validate_diff_inputs(
+        &git_root,
+        &root,
+        &args.base,
+        args.head.as_deref(),
+        args.lockfile.as_deref(),
+    )?;
     let lockfile_paths = if let Some(lf) = args.lockfile {
         vec![root.join(lf)]
     } else if let Some(head) = args.head.as_deref() {
-        if !git_ref_exists(&git_root, head)? {
-            anyhow::bail!("head ref `{head}` does not exist; ensure it exists in the git history");
-        }
         lockfile::detect_lockfiles_at_refs(&git_root, &root, &args.base, head)?
     } else {
         let visible_paths = no_mistakes::codebase::ts_source::try_discover_visible_paths(&root)?;

@@ -31,6 +31,16 @@ pub(super) fn drop(statement: &Statement) -> Option<PostgresSqlDrop> {
             result.restrict = *restrict;
             result.temporary = *temporary;
         }
+        Statement::DropPolicy(value) => {
+            result.object_type = "POLICY".into();
+            result.names.push(name(&value.name.clone().into()));
+            result.table = Some(name(&value.table_name));
+            result.if_exists = value.if_exists;
+            if let Some(option) = &value.drop_behavior {
+                result.cascade = option.to_string() == "CASCADE";
+                result.restrict = option.to_string() == "RESTRICT";
+            }
+        }
         Statement::DropTrigger(value) => {
             result.object_type = "TRIGGER".into();
             result.names.push(name(&value.trigger_name));

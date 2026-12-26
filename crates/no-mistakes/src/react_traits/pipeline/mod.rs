@@ -2,6 +2,7 @@ pub mod check;
 pub mod glob;
 pub mod run;
 pub mod run_with_facts;
+mod targets;
 pub mod usages;
 pub use check::{run_check, run_check_with_tsconfig};
 pub use run::{run_analyze, run_analyze_with_tsconfig};

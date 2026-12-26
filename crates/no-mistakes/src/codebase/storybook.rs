@@ -7,7 +7,7 @@ mod wrappers;
 
 pub(crate) use crate::codebase::storybook_mdx::extract_mdx_source;
 pub(crate) use dynamic::DynamicStoryImports;
-pub(crate) use wrappers::{Shape, WrappedExport, WrapperFacts};
+pub(crate) use wrappers::{ArgumentCall, Shape, WrappedExport, WrapperFacts};
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct StorybookFileFacts {

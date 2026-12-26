@@ -1,6 +1,6 @@
 use super::parse_path::{clean_ident, extract_path_segments};
 use super::parse_scope::whole_value_pattern_ident;
-use super::types::{RustLocalBinding, RustLocalKind, RustTypeRef};
+use super::types::{RustLocalBinding, RustLocalKind, RustTypePath, RustTypeRef};
 use tree_sitter::Node;
 
 pub(super) fn record_let_binding(
@@ -93,14 +93,14 @@ fn push_typed_pattern_bindings(
     }
 }
 
-pub(super) fn extract_type_path(node: Node<'_>, source: &str) -> Option<Vec<String>> {
+pub(super) fn extract_type_path(node: Node<'_>, source: &str) -> Option<RustTypePath> {
     match node.kind() {
         "reference_type" => node
             .child_by_field_name("type")
             .and_then(|t| extract_type_path(t, source)),
         "type_identifier" | "scoped_type_identifier" | "generic_type" => {
-            let (segs, _) = extract_path_segments(node, source);
-            (!segs.is_empty()).then_some(segs)
+            let (segments, absolute) = extract_path_segments(node, source);
+            (!segments.is_empty()).then_some(RustTypePath { segments, absolute })
         }
         _ => None,
     }
@@ -109,8 +109,9 @@ pub(super) fn extract_type_path(node: Node<'_>, source: &str) -> Option<Vec<Stri
 pub(super) fn infer_expr_type_ref(node: Node<'_>, source: &str) -> Option<RustTypeRef> {
     match node.kind() {
         "struct_expression" => {
-            let (segs, _) = extract_path_segments(node.child_by_field_name("name")?, source);
-            (!segs.is_empty()).then_some(RustTypeRef::Path(segs))
+            let (segments, absolute) =
+                extract_path_segments(node.child_by_field_name("name")?, source);
+            (!segments.is_empty()).then_some(RustTypeRef::Path(RustTypePath { segments, absolute }))
         }
         "call_expression" => {
             let func = node.child_by_field_name("function")?;

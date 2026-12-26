@@ -411,3 +411,25 @@ fn json_files_with_long_keys_parse_as_json_and_malformed_json_reports_json_error
         "{error}"
     );
 }
+
+#[test]
+fn sql_enum_guarded_labels_preserve_quotes_and_reject_partial_lists() {
+    let source = std::fs::read_to_string(fixture_root("sql-labels").join("guarded.sql")).unwrap();
+    let file = sql_enum::parse(&source);
+    let sky = file.find("Sky");
+    assert_eq!(sky.line, 5);
+    assert_eq!(
+        sky.values,
+        BTreeSet::from(["it's".into(), "mist--blue".into()])
+    );
+    let empty = file.find("empty_sky");
+    assert_eq!(empty.line, 6);
+    assert!(!empty.incomplete && empty.values.is_empty());
+    assert!(file.find("broken_sky").incomplete);
+    let dusk = file.find("dusk");
+    assert_eq!(dusk.line, 9);
+    assert_eq!(
+        dusk.values,
+        BTreeSet::from(["blue".into(), "it's".into(), "grey".into()])
+    );
+}

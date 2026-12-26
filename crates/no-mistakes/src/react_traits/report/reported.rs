@@ -1,7 +1,7 @@
 //! What the callers of `react analyze` and `react check` print.
 
 use super::types::{ComponentFacts, Reported, Violation};
-use crate::cli::warn_incomplete_files;
+
 use no_mistakes_ts_facts::unread::IncompleteFile;
 use serde::Serialize;
 
@@ -17,6 +17,16 @@ pub struct AnalyzeReport<'a> {
 pub struct CheckReport<'a> {
     findings: &'a [Violation],
     incomplete_files: &'a [IncompleteFile],
+}
+
+fn warn_incomplete_files(files: &[IncompleteFile], consequence: &str) {
+    for file in files {
+        if file.reason == "missing-facts" {
+            crate::diagnostics::print_stderr(format_args!("warning: {}", file.line()));
+        } else {
+            crate::cli::warn_incomplete_files(std::slice::from_ref(file), consequence);
+        }
+    }
 }
 
 impl Reported<ComponentFacts> {
@@ -62,6 +72,13 @@ impl Reported<Violation> {
             .filter(|unread| self.unjudged_files.contains(&unread.file))
             .map(IncompleteFile::line)
             .collect();
+        if self
+            .incomplete_files
+            .iter()
+            .any(|file| file.reason == "missing-facts")
+        {
+            anyhow::bail!("react check could not judge every target. Use `includeDiagnostics: true` for details.\n{}", files.join("\n"));
+        }
         anyhow::bail!(
             "react check could not judge every target, because it could not read these files. Fix each file, or set `includeDiagnostics: true` to get the findings of the others with `incompleteFiles`:\n{}",
             files.join("\n")

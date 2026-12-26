@@ -87,13 +87,13 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "inventory": {
     "scope": "projects",
-    "total_files": 60,
+    "total_files": 61,
     "skipped_files": 0,
     "sources": {
       "repository": 0,
       "projects": 44,
       "runner_tests": 16,
-      "runner_setups": 0,
+      "runner_setups": 1,
       "framework_scope": 0,
       "imports": 0,
       "explicit_inputs": 0

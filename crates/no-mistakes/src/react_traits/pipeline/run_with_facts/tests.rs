@@ -7,6 +7,59 @@ use crate::react_traits::report::types::{ComponentRef, Environment, FetchCall};
 
 mod suppression;
 
+#[test]
+fn prepared_fetch_indirection_keeps_source_locations_and_hides_reexports() {
+    let root = fixture("fetch-indirection");
+    let shared = crate::codebase::check_facts::collect_check_facts(
+        &root,
+        crate::codebase::ts_source::discover_visible_paths(&root),
+        crate::codebase::check_facts::CheckFactPlan {
+            react: true,
+            ..Default::default()
+        },
+    );
+    let config = FileConfig {
+        frontend_root: Some("src".into()),
+        assert_no_fetch: Some(true),
+    };
+    let targets = ["src/View.tsx".into(), "src/index.ts".into()];
+    let dynamic = ["src/Mutable.tsx".into(), "src/Stable.tsx".into()];
+    let partial = analyze_reported(&root, &config, &dynamic, &shared).unwrap();
+    assert_eq!(partial.incomplete_files.len(), 2);
+    assert_eq!(partial.incomplete_files[0].file, "src/Mutable.tsx");
+    let fetching = partial
+        .items
+        .iter()
+        .filter(|row| !row.fetches.is_empty())
+        .map(|row| row.name.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(fetching, ["Missing"]);
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    let checked = with_session(&root, &config, &dynamic, &shared, Some(&session)).unwrap();
+    assert!(checked
+        .iter()
+        .filter(|row| row.facts.name != "Missing")
+        .all(|row| row.facts.fetches.is_empty()));
+    assert_eq!(session.check_failures().len(), 2);
+    let rows = with_session(&root, &config, &targets, &shared, None).unwrap();
+    assert_eq!(rows.len(), 9);
+    let barrel = rows.iter().find(|row| row.facts.name == "Barrel").unwrap();
+    assert_eq!(
+        barrel.inherited_fetch_locations,
+        [("src/Leaf.tsx".to_string(), 2)]
+    );
+    let helper = rows.iter().find(|row| row.facts.name == "Helper").unwrap();
+    assert_eq!(helper.facts.fetches[0].line, 9);
+    let report = analyze(&root, &config, &targets, &shared).unwrap();
+    assert_eq!(report.len(), rows.len());
+    assert!(report.iter().any(|row| row.name == "Barrel"
+        && row
+            .inherited_from_children
+            .as_ref()
+            .is_some_and(|facts| facts.has_fetch)));
+}
+
 fn analyze(
     root: &Path,
     file_config: &FileConfig,
@@ -82,6 +135,7 @@ fn facts(entries: Vec<(PathBuf, Vec<ComponentFacts>)>) -> CheckFactMap {
                     std::sync::Arc::new(CheckFileFacts {
                         react: Some(
                             FileAnalysis {
+                                forwards: Vec::new(),
                                 components: components.into(),
                             }
                             .into(),

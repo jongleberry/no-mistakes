@@ -134,7 +134,10 @@ impl Origin {
 }
 
 /// The key that a binding reads: none for `const name = ...`.
-fn bound_name(pattern: &BindingPattern<'_>, symbol: SymbolId) -> Option<Option<String>> {
+pub(in super::super) fn bound_name(
+    pattern: &BindingPattern<'_>,
+    symbol: SymbolId,
+) -> Option<Option<String>> {
     match pattern {
         BindingPattern::BindingIdentifier(_) => Some(None),
         BindingPattern::ObjectPattern(object) => {

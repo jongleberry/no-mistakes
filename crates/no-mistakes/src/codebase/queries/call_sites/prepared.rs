@@ -10,18 +10,9 @@ pub(super) struct CallSitesAnalysis {
 }
 
 pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
-    let prepared = target.prepare_reverse()?;
-    let facts = super::super::reverse::collect_prepared_reverse_facts(
-        target,
-        &prepared,
-        TsFactPlan {
-            function_calls: true,
-            symbol_references: true,
-            value_flow: true,
-            call_sites: true,
-            ..Default::default()
-        },
-    );
+    let mut prepared = target.prepare_reverse()?;
+    let (facts, omitted_build_output_imports) =
+        super::super::reverse::collect_prepared_reverse_facts(target, &mut prepared, fact_plan())?;
     let graph = build_graph(
         target,
         &prepared.graph_files,
@@ -29,17 +20,25 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
         prepared.workspace.clone(),
         &facts,
     )?;
+    let mut shared = shared_diagnostics(target, &prepared.graph_files, &facts);
+    shared.record_build_output_imports_skipped(omitted_build_output_imports);
     Ok(CallSitesAnalysis {
-        diagnostics: for_target(
-            &shared_diagnostics(target, &prepared.graph_files, &facts),
-            target,
-            &prepared.glob_inputs(target),
-            &facts,
-        ),
+        diagnostics: for_target(&shared, target, &prepared.glob_inputs(target), &facts),
         facts,
         graph,
         files: prepared.graph_files,
     })
+}
+
+/// The call facts that the query reads besides imports and symbols.
+fn fact_plan() -> TsFactPlan {
+    TsFactPlan {
+        function_calls: true,
+        symbol_references: true,
+        value_flow: true,
+        call_sites: true,
+        ..Default::default()
+    }
 }
 
 /// The gaps that every target of one file universe has in common.

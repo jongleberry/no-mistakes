@@ -22,8 +22,13 @@ pub(crate) struct ServerRouteClientBoundaryFacts {
     pub(crate) disabled: bool,
 }
 
-type ComponentExtractor =
-    fn(&Path, &str, &Program<'_>, &TsFactContext) -> Arc<Vec<component::ComponentFacts>>;
+type ComponentExtractor = fn(
+    &Path,
+    &str,
+    &Program<'_>,
+    &TsFactContext,
+    Option<&oxc_semantic::Scoping>,
+) -> Arc<Vec<component::ComponentFacts>>;
 type UsageExtractor = fn(&Path, &str, &Program<'_>) -> usages::UsageFileFacts;
 type ServerRouteExtractor = fn(&Path, &str, &Program<'_>) -> server::FileFacts;
 type ServerRouteProjector = fn(

@@ -51,15 +51,17 @@ pub(crate) fn lockfile_diff_json_impl(options: serde_json::Value) -> napi::Resul
         .map_err(git_io_to_napi)?
         .unwrap_or_else(|| root.clone());
 
+    lockfile::validate_diff_inputs(
+        &git_root,
+        &root,
+        &base,
+        options.head.as_deref(),
+        options.lockfile.as_deref().map(Path::new),
+    )
+    .map_err(to_napi_error)?;
     let lf_paths: Vec<PathBuf> = if let Some(lf) = options.lockfile {
         vec![root.join(lf)]
     } else if let Some(head) = options.head.as_deref() {
-        if !git_ref_exists(&git_root, head).map_err(git_io_to_napi)? {
-            return Err(napi::Error::from_reason(format!(
-                "head ref `{}` does not exist; ensure it exists in the git history",
-                head
-            )));
-        }
         lockfile::detect_lockfiles_at_refs(&git_root, &root, &base, head).map_err(git_io_to_napi)?
     } else {
         let visible_paths = no_mistakes::codebase::ts_source::discover_visible_paths(&root);

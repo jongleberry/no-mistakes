@@ -13,6 +13,9 @@ mod direct_owner_coverage;
 #[path = "cli_tests_impact/package_manifest.rs"]
 mod package_manifest;
 
+#[path = "cli_tests_impact/entrypoint_diagnostics.rs"]
+mod entrypoint_diagnostics;
+
 fn bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_no-mistakes"))
 }

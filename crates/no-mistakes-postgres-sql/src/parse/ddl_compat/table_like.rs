@@ -46,7 +46,7 @@ pub(crate) fn copies(tokens: &[TokenWithSpan]) -> Vec<(ObjectName, TableLikeOpti
         .collect()
 }
 
-pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
+pub(crate) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     let elements = elements(code)?;
     let first = elements.likes.first()?;
     let open = &code[elements.open];

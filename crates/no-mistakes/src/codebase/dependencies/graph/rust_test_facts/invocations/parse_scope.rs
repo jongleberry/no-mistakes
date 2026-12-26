@@ -77,11 +77,12 @@ impl WalkCtx<'_> {
         let ty = node
             .child_by_field_name("type")
             .and_then(|t| extract_type_path(t, self.source))
-            .map(|s| s.join("::"));
+            .map(|s| s.segments.join("::"));
         if let Some(ref name) = ty {
             self.record_container_scope(node.id(), name);
         }
         let is_trait_impl = node.child_by_field_name("trait").is_some();
+        let previous_block = std::mem::replace(&mut self.impl_block, self.block_id);
         let (prev_ty, prev_inherent, prev_is_trait) = (
             std::mem::replace(&mut self.impl_type, ty),
             std::mem::replace(&mut self.impl_type_is_concrete, true),
@@ -93,6 +94,7 @@ impl WalkCtx<'_> {
             self.impl_type_is_concrete,
             self.impl_is_trait,
         ) = (prev_ty, prev_inherent, prev_is_trait);
+        self.impl_block = previous_block;
     }
 }
 

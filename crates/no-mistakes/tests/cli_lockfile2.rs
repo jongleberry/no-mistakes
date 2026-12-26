@@ -104,9 +104,13 @@ fn lockfile_diff_rejects_unavailable_explicit_head() {
         "pnpm-lock.yaml",
     ]);
     let error = String::from_utf8_lossy(&output.stderr);
-    assert!(!output.status.success(), "{error}");
-    assert!(error.contains("nonexistent-ref-xyz"), "{error}");
-    assert!(error.contains("head ref"), "{error}");
+    assert_eq!(output.status.code(), Some(2), "{error}");
+    assert!(
+        error.contains(
+            "head ref `nonexistent-ref-xyz` does not exist or does not resolve to a tree"
+        ),
+        "{error}"
+    );
     assert!(output.stdout.is_empty());
 }
 
@@ -177,7 +181,7 @@ fn lockfile_diff_newly_added_lockfile_reports_added_packages() {
 }
 
 #[test]
-fn lockfile_diff_rejects_unavailable_explicit_base() {
+fn lockfile_diff_invalid_base_with_head_is_rejected() {
     let dir = committed_repo("lockfile-diff-pnpm-x");
     let root = dir.path();
     let output = run(&[
@@ -192,10 +196,9 @@ fn lockfile_diff_rejects_unavailable_explicit_base() {
         "--lockfile",
         "pnpm-lock.yaml",
     ]);
-    let error = String::from_utf8_lossy(&output.stderr);
-    assert!(!output.status.success(), "{error}");
-    assert!(error.contains("nonexistent-base-xyz"), "{error}");
-    assert!(error.contains("base ref"), "{error}");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("base ref `nonexistent-base-xyz` does not exist"));
     assert!(output.stdout.is_empty());
 }
 
@@ -391,9 +394,13 @@ fn lockfile_diff_rejects_unavailable_discovery_head() {
         "nonexistent-ref-xyz",
     ]);
     let error = String::from_utf8_lossy(&output.stderr);
-    assert!(!output.status.success(), "{error}");
-    assert!(error.contains("nonexistent-ref-xyz"), "{error}");
-    assert!(error.contains("head ref"), "{error}");
+    assert_eq!(output.status.code(), Some(2), "{error}");
+    assert!(
+        error.contains(
+            "head ref `nonexistent-ref-xyz` does not exist or does not resolve to a tree"
+        ),
+        "{error}"
+    );
     assert!(output.stdout.is_empty());
 }
 

@@ -11,6 +11,16 @@ use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression, ObjectPro
 use oxc_span::{GetSpan, Span};
 
 impl<'a> BodyWalker<'a, '_> {
+    pub(super) fn mark_built_unresolved(
+        &mut self,
+        built: &super::library_built::Built,
+        span: Span,
+    ) {
+        for binding in built.all_executors().cloned() {
+            self.mark_unresolved(binding, span);
+        }
+    }
+
     pub(super) fn mark_unresolved(&mut self, held: TrackedBinding, span: Span) {
         self.helper.effects.push(InventoryEffect::Unresolved {
             origin: held.origin,
@@ -105,12 +115,41 @@ impl<'a> BodyWalker<'a, '_> {
             value => {
                 let origins = match value {
                     Expression::Identifier(id) => match self.lookup_binding(id.name.as_str()) {
-                        Some(ScopeBinding::Options(built)) => built
-                            .executors()
-                            .map(|(_, binding)| binding.origin.clone())
-                            .collect(),
+                        Some(ScopeBinding::Options(built)) => {
+                            built.all_executors().map(|b| b.origin.clone()).collect()
+                        }
                         _ => self.tracked_origins(value),
                     },
+                    Expression::StaticMemberExpression(member) => {
+                        let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {
+                            out.extend(
+                                self.tracked_origins(value)
+                                    .into_iter()
+                                    .map(|origin| (origin, value.span())),
+                            );
+                            return;
+                        };
+                        match self.lookup_binding(id.name.as_str()) {
+                            Some(ScopeBinding::Options(built)) => {
+                                let key = member.property.name.as_str();
+                                if let Some((_, held)) = built.fields.iter().find(|(k, _)| k == key)
+                                {
+                                    held.any_executor()
+                                        .map(|b| b.origin.clone())
+                                        .into_iter()
+                                        .collect()
+                                } else {
+                                    built
+                                        .spreads
+                                        .iter()
+                                        .filter(|(_, excluded)| !excluded.iter().any(|k| k == key))
+                                        .map(|(binding, _)| binding.origin.clone())
+                                        .collect()
+                                }
+                            }
+                            _ => self.tracked_origins(value),
+                        }
+                    }
                     _ => self.tracked_origins(value),
                 };
                 out.extend(origins.into_iter().map(|origin| (origin, value.span())));

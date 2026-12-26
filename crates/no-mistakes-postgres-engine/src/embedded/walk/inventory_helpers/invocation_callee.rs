@@ -40,15 +40,25 @@ impl ScopeVisitor<'_> {
                 let Expression::Identifier(ns) = unwrap_ts_wrappers(&member.object) else {
                     return None;
                 };
-                if self.binding(ns.name.as_str()).is_some()
-                    || !self.constant_namespaces.contains(ns.name.as_str())
-                {
+                if self.binding(ns.name.as_str()).is_some() {
                     return None;
                 }
-                Some(HelperCallee::Member(
-                    ns.name.to_string(),
-                    member.property.name.to_string(),
-                ))
+                if self.constant_namespaces.contains(ns.name.as_str()) {
+                    return Some(HelperCallee::Member(
+                        ns.name.to_string(),
+                        member.property.name.to_string(),
+                    ));
+                }
+                matches!(
+                    member.property.name.as_str(),
+                    "get" | "has" | "set" | "delete"
+                )
+                .then(|| {
+                    HelperCallee::CollectionMethod(
+                        ns.name.to_string(),
+                        member.property.name.to_string(),
+                    )
+                })
             }
             _ => None,
         }

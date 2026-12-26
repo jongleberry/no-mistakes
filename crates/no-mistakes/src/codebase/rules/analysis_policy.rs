@@ -81,6 +81,8 @@ pub fn prepare_rule_analysis_with_support(
                     }
                     let uncovered = files.iter().any(|file| {
                         !covered.contains(file)
+                            // `.map_or(true, ..)` marks the file uncovered, falling back to max effort with a warning.
+                            // ast-grep-ignore: no-discarded-source-read
                             || sources.read_path(file).map_or(true, |_| {
                                 sources
                                     .suppressions_for_path(file)

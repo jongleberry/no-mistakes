@@ -11,7 +11,11 @@ use crate::config::v2::schema::EffectKindConfig;
 use std::path::PathBuf;
 
 /// A call that the policy leaves out, whatever it passes.
-pub(super) fn skips(site: &ResolvedCallSite, effect: &EffectKindConfig, excluded: &[NodeId]) -> bool {
+pub(super) fn skips(
+    site: &ResolvedCallSite,
+    effect: &EffectKindConfig,
+    excluded: &[NodeId],
+) -> bool {
     exempt(effect, &site.source_callee)
         || excluded.binary_search(&source_node(site)).is_ok()
         || (!site.targets().is_empty()
@@ -58,9 +62,10 @@ impl EffectParamIndex<'_> {
             return false;
         };
         !callers.is_empty()
-            && callers
-                .iter()
-                .all(|caller| filter.is_match(caller) && usable_ts(facts, caller).is_some())
+            && callers.iter().all(|&ordinal| {
+                let caller = &self.sites[ordinal].file;
+                filter.is_match(caller) && usable_ts(facts, caller).is_some()
+            })
     }
 
     pub(in super::super) fn collect_candidates<'a>(
@@ -77,9 +82,7 @@ impl EffectParamIndex<'_> {
         }
         let mut candidates = Vec::new();
         for site in graph.resolved_call_sites() {
-            if !filter.is_match(&site.file)
-                || skips(site, effect, excluded)
-            {
+            if !filter.is_match(&site.file) || skips(site, effect, excluded) {
                 continue;
             }
             let known_params = Self::target_params(&self.params, facts, site, excluded);

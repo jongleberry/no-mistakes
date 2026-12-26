@@ -29,6 +29,7 @@ pub struct Sink {
 pub struct Ctx<'a> {
     pub sinks: &'a [Sink],
     pub message: &'a str,
+    pub rule_message: Option<&'a str>,
     pub unanalyzable: Unanalyzable,
     pub allow: &'a [Allowance],
     pub usage: Option<&'a AllowUsage>,

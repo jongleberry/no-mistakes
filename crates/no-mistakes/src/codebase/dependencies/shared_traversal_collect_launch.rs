@@ -1,10 +1,10 @@
 /// The graph a report's diagnostics are read from: the one the traversal used.
 fn report_graph(
-    args: &TraverseArgs,
+    use_symbols: bool,
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
 ) -> Result<std::sync::Arc<graph::DepGraph>> {
-    if shared.build_plan.symbols && !args.include_symbols && !has_callable_relationship(allowed) {
+    if shared.build_plan.symbols && !use_symbols && !has_callable_relationship(allowed) {
         shared.request_graph_without_symbols_shared(allowed)
     } else {
         shared.graph_shared()
@@ -34,7 +34,7 @@ fn answered_files<'a>(
 /// Each follows the relationship whose edge it stands in for: a launch
 /// `process`, a name `rust-use`.
 fn graph_gap_diagnostics(
-    args: &TraverseArgs,
+    use_symbols: bool,
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
     direction: Direction,
@@ -45,7 +45,7 @@ fn graph_gap_diagnostics(
     let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
     let mut diagnostics = Vec::new();
     if launches || names {
-        let graph = report_graph(args, shared, allowed)?;
+        let graph = report_graph(use_symbols, shared, allowed)?;
         if launches {
             // For dependencies, only what the report keeps starts a launch.
             let reached = match direction {

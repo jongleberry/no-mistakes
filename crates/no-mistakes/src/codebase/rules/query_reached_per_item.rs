@@ -170,7 +170,8 @@ pub(crate) fn check_with_graph_and_session(
                 ));
             }
             let emit = callback_params::EmitContext {
-                root, options: &options, audit: &audit, kind, message, sources, index: &param_index,
+                root, options: &options, audit: &audit, kind, message,
+                rule_message: application.message.as_deref(), sources, index: &param_index,
                 excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets, session,
                 table_calls: &table_calls,
             };

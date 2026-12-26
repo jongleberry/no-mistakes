@@ -1,0 +1,102 @@
+// no-mistakes-disable-file test-correspondence: included end-to-end plan cases for snapshot ownership across graph construction and deleted imports
+#[test]
+fn external_snapshot_change_selects_its_discovered_owner_only() {
+    use crate::tests::TestFramework::{Jest, Vitest};
+
+    check_snapshot_owner(
+        "../../fixtures/test-plan/external-snapshot-owner",
+        &[Some(Vitest), Some(Jest), None],
+    );
+}
+
+#[test]
+fn external_snapshot_with_only_playwright_config_uses_filename_discovery() {
+    check_snapshot_owner(
+        "../../fixtures/test-plan/playwright-snapshot-owner",
+        &[Some(crate::tests::TestFramework::Vitest), None],
+    );
+}
+
+fn check_snapshot_owner(source: &str, frameworks: &[Option<crate::tests::TestFramework>]) {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            source,
+        ),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let snapshot = "__snapshots__/reader.test.ts.snap";
+    crate::test_support::git_init(&root);
+    crate::test_support::git_add_all(&root);
+    let output = std::process::Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args(["rm", "--cached", "--", snapshot])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    for &framework in frameworks {
+        let mut args = resource_plan_args(
+            &root,
+            no_mistakes_invocation::RepoPath::resolve_os_path(&root, snapshot),
+        );
+        args.framework = framework;
+        let plan = generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1);
+        assert_eq!(plan.selected_tests[0].test_file, "reader.test.ts");
+        assert!(!plan.fallback_triggered);
+        for unrelated in [
+            "__snapshots__/excluded.test.ts.snap",
+            "__snapshots__/absent.test.ts.snap",
+            "other/reader.test.ts.snap",
+        ] {
+            args.changed_file = vec![no_mistakes_invocation::RepoPath::resolve_os_path(
+                &root, unrelated,
+            )];
+            let unrelated_plan = generate_plan(&args).unwrap();
+            if framework.is_none() && unrelated == "other/reader.test.ts.snap" {
+                assert!(unrelated_plan
+                    .selected_tests
+                    .iter()
+                    .all(|test| test.test_file != "reader.test.ts"));
+            } else {
+                assert!(unrelated_plan.selected_tests.is_empty());
+            }
+        }
+    }
+
+    let impact = crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
+        entrypoints: vec![snapshot.to_owned()],
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        root: root.clone(),
+        config: None,
+        tsconfig: None,
+        format: None,
+        json: true,
+    })
+    .unwrap();
+    assert_eq!(impact.selected_tests.len(), 1);
+    assert_eq!(impact.selected_tests[0].test_file, "reader.test.ts");
+    crate::test_support::git_commit_all(&root, "baseline");
+    let changed = no_mistakes_invocation::RepoPath::resolve_os_path(&root, snapshot);
+    std::fs::remove_file(&changed).unwrap();
+    crate::test_support::git_commit_all(&root, "delete snapshot");
+    let mut args = resource_plan_args(&root, changed);
+    args.changed_file.clear();
+    args.base = Some("HEAD~1".to_owned());
+    args.head = Some("HEAD".to_owned());
+    for &framework in frameworks {
+        args.framework = framework;
+        let deleted = generate_plan(&args).unwrap();
+        assert_eq!(deleted.selected_tests.len(), 1);
+        assert_eq!(deleted.selected_tests[0].test_file, "reader.test.ts");
+        if framework.is_none() {
+            assert!(deleted
+                .warnings
+                .iter()
+                .any(|warning| warning.r#type == "deleted-file" && warning.file == snapshot));
+        }
+    }
+}

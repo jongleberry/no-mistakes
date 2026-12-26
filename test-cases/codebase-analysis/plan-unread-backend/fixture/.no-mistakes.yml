@@ -1,0 +1,74 @@
+version: 2
+projects:
+  orders:
+    type: server
+    root: .
+    queues:
+      cluster: shop
+      enqueues:
+        - web/queues/**
+      workers:
+        - python/workers/**
+rules:
+  - rule: http-call-static-paths
+    scope: repository
+    options:
+      backendPrefixes:
+        - /api/
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPrefixes:
+        - /api/
+      frontendRoot: web/app
+      scanPatterns:
+        - web/**/*.tsx
+        - web/**/*.ts
+tests:
+  go:
+    modules: [go]
+  python:
+    packages: [python]
+  vitest:
+    configs: [vitest.config.ts]
+  playwright:
+    configs: [playwright.config.ts]
+    frontendRoot: web/app
+  swift:
+    packages: [swift]
+  dotnet:
+    projects:
+      client:
+        project: dotnet/Client/Client.csproj
+      clientTests:
+        project: dotnet/ClientTests/ClientTests.csproj
+        test: true
+      latin1Client:
+        project: dotnet/Latin1Client/Latin1Client.csproj
+      latin1Tests:
+        project: dotnet/Latin1Tests/Latin1Tests.csproj
+        test: true
+test_plan:
+  vitest:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies
+  playwright:
+    environments:
+      pre-push:
+        groups:
+          - type: coverage
+  swift:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

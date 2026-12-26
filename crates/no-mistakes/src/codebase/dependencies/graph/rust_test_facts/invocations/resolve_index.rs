@@ -1,5 +1,6 @@
-use super::resolve_globs::{build_glob_use_index, GlobUseIndex};
-use super::resolve_helpers::{ChildModMap, FileCrateMap, ParentModMap};
+use super::resolve_cargo_deps::{PackageDeps, TargetInfo};
+use super::resolve_glob_targets::{build_glob_use_index, GlobUseIndex};
+use super::resolve_mod_links::{ChildModMap, FileCrateMap, ParentModMap};
 use super::resolve_type_paths::TypeTarget;
 use super::types::{RustFileInvocations, RustLocalBinding, RustUseBinding};
 use crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex;
@@ -12,7 +13,8 @@ pub(super) type Module = (PathBuf, Vec<String>);
 pub(super) struct RustCallIndex<'a> {
     pub files: &'a FxHashMap<PathBuf, RustFileInvocations>,
     pub file_crates: FileCrateMap,
-    pub crate_roots: FxHashMap<String, Option<PathBuf>>,
+    pub packages: FxHashMap<PathBuf, PackageDeps>,
+    pub target_info: FxHashMap<PathBuf, TargetInfo>,
     pub child_mod_files: ChildModMap,
     pub parent_mod_files: ParentModMap,
     pub locals_by_file: FxHashMap<&'a Path, ScopedBindingIndex<'a, RustLocalBinding>>,
@@ -27,7 +29,8 @@ impl<'a> RustCallIndex<'a> {
     pub(super) fn new(
         files: &'a FxHashMap<PathBuf, RustFileInvocations>,
         file_crates: FileCrateMap,
-        crate_roots: FxHashMap<String, Option<PathBuf>>,
+        packages: FxHashMap<PathBuf, PackageDeps>,
+        target_info: FxHashMap<PathBuf, TargetInfo>,
         child_mod_files: ChildModMap,
         parent_mod_files: ParentModMap,
     ) -> Self {
@@ -50,7 +53,8 @@ impl<'a> RustCallIndex<'a> {
         let mut index = Self {
             files,
             file_crates,
-            crate_roots,
+            packages,
+            target_info,
             child_mod_files,
             parent_mod_files,
             locals_by_file,

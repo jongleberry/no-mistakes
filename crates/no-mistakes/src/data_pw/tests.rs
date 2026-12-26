@@ -12,6 +12,7 @@ fn report() -> DataPwReport {
             attribute: "data-pw".to_string(),
         }]),
         test: None,
+        incomplete_files: Vec::new(),
     }
 }
 
@@ -105,12 +106,14 @@ fn data_pw_text_writers_surface_io_errors() {
             line: 12,
             attribute: "data-pw".to_string(),
         }]),
+        incomplete_files: Vec::new(),
     };
     let empty = DataPwReport {
         value: "missing".to_string(),
         attributes: vec!["data-pw".to_string()],
         source: None,
         test: None,
+        incomplete_files: Vec::new(),
     };
     for report in [&populated, &empty] {
         exhaust(|writer| write_human(report, writer));

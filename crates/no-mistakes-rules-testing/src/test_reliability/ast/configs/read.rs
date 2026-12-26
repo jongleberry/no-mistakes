@@ -5,7 +5,7 @@ use super::unread::Unread;
 use crate::test_reliability::Position;
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectMethodKind, ObjectPropertyKind};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::LogicalOperator;
 
@@ -82,6 +82,21 @@ impl<'ast> Collector<'_, 'ast> {
         object: &'ast ObjectExpression<'ast>,
         runner: Runner,
     ) -> Configs<'ast> {
+        if let Some(span) = object.properties.iter().find_map(|entry| match entry {
+            ObjectPropertyKind::MethodProperty(method)
+                if method.kind != ObjectMethodKind::Method =>
+            {
+                Some(method.key.span())
+            }
+            ObjectPropertyKind::ObjectProperty(prop)
+                if property_key_name(&prop.key).as_deref() == Some("__proto__") =>
+            {
+                Some(prop.key.span())
+            }
+            _ => None,
+        }) {
+            return Configs::unread_part(Unread::at(span));
+        }
         let id = object.span.start;
         let mut parts = Vec::new();
         for entries in object.properties.chunk_by(|left, right| {

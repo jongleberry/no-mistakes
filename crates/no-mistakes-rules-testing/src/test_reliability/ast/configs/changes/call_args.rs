@@ -140,7 +140,7 @@ impl<'ast> Collector<'_, 'ast> {
             AstKind::ArrowFunctionExpression(a) if a.is_expression() => {
                 !in_nested_fn || self.is_config_export_fn_parent(a.span, parents)
             }
-            AstKind::ExpressionStatement(_) => true,
+            AstKind::ExpressionStatement(_) => !path.has_member(),
             _ => readonly::is_readonly_condition_parent(parent, span),
         }
     }

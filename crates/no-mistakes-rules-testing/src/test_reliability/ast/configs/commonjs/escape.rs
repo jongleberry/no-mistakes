@@ -133,7 +133,7 @@ impl<'ast> Collector<'_, 'ast> {
                         if self.bindings.symbol(id).is_some_and(|sym| !self.is_symbol_changed(sym))
                 ) && is_statement_parent(parents.iter().copied())
             }
-            AstKind::ExpressionStatement(_) => true,
+            AstKind::ExpressionStatement(_) => !path.has_member(),
             _ => is_readonly_condition_parent(parent, span),
         }
     }

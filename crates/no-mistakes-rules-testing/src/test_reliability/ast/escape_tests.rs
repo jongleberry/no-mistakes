@@ -131,6 +131,11 @@ fn serialization_shadowed_guards_and_uninitialized_locals() {
         ("const opts = { retries: 2, [Symbol.hasInstance]() { this.retries = 0; return false; } }; ({}) instanceof opts; test.describe.configure(opts);", (false, true)),
         ("const opts = { retries: 2, toString() { this.retries = 0; return \"k\"; } }; Object.hasOwn({}, opts); test.describe.configure(opts);", (false, true)),
         ("const opts = { retries: 2 }; \"retries\" in opts; opts === null; test.describe.configure(opts);", (true, false)),
+        ("const opts = { retries: 2, get reset() { this.retries = 0; return true; } }; opts.reset; test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, get reset() { this.retries = 0; return true; } }; if (opts.reset) {} test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, get reset() { this.retries = 0; return true; } }; test.describe.configure({ ...opts });", (false, true)),
+        ("const proto = { get reset() { return true; } }; const opts = { retries: 2, __proto__: proto }; opts.reset; test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2 }; opts; test.describe.configure(opts);", (true, false)),
     ] {
         assert_eq!(retry_flags(body), want, "{body}");
     }

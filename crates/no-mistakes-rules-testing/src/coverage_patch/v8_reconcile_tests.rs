@@ -1,8 +1,8 @@
 use super::{is_ts_or_js_source, reconciled_lines as evaluate};
+use crate::coverage_patch::PatchCoverage;
 use crate::test_support::{materialize_saved_fixture, FsSources};
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::source_access::RuleSources;
-use no_mistakes_rules_quality::coverage_patch::PatchCoverage;
 use std::collections::BTreeSet;
 use std::path::Path;
 

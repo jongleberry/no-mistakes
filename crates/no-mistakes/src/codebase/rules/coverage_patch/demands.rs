@@ -6,7 +6,7 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_rules_quality::coverage_patch::CoveragePatchRuleOptions;
+use no_mistakes_rules_testing::coverage_patch::CoveragePatchRuleOptions;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 

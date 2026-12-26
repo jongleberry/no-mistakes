@@ -1,7 +1,7 @@
 use super::v8_reconcile::CandidateLines;
+use super::{FileCoverage, PatchCoverage, RULE_ID, TARGET};
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_quality::coverage_patch::{FileCoverage, PatchCoverage, RULE_ID, TARGET};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Returns candidate lines whose merged count is zero and that were omitted

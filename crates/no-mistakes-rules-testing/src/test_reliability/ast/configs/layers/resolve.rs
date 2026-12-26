@@ -2,6 +2,24 @@ use super::super::super::Collector;
 use super::super::choices::{Choice, Choices};
 use super::super::condition::ChoicesFeasibility;
 use super::{Config, Layer, Setting, Source};
+use rustc_hash::FxHashMap;
+
+pub(in super::super) struct ConfigPart<'ast> {
+    pub(in super::super) layer: Layer<'ast>,
+    pub(in super::super) survival: Choices<'ast>,
+    pub(in super::super) guards: Vec<Choice<'ast>>,
+}
+
+fn survival_for<'ast>(base: &Choices<'ast>, guards: &[Choice<'ast>]) -> Choices<'ast> {
+    let mut survival = base.clone();
+    for guard in guards {
+        survival.push(Choice {
+            test: guard.test,
+            taken: !guard.taken,
+        });
+    }
+    survival
+}
 
 impl<'ast> Collector<'_, 'ast> {
     /// The values `name` can have in `config`, dropping any layer behind an
@@ -48,54 +66,56 @@ impl<'ast> Collector<'_, 'ast> {
         found
     }
 
-    /// The parts that `name` is merged from in `config`, plus the choices
-    /// under which any earlier part survives guarded invalidations.
+    /// The parts that `name` is merged from in `config`, scoping guarded
+    /// invalidations and their survival choices to the affected object.
     pub(in super::super) fn config_parts(
         &self,
         config: &Config<'ast>,
         name: &str,
-    ) -> (Vec<Layer<'ast>>, Choices<'ast>) {
+    ) -> Vec<ConfigPart<'ast>> {
         let mut replaced = Vec::new();
-        let mut survival = config.choices.clone();
-        let mut parts: Vec<_> = config
-            .layers
-            .iter()
-            .rev()
-            .filter(|layer| {
-                match layer.source {
-                    Source::Invalidates(prop) => {
-                        if prop == name && layer.certain {
+        let mut obj_guards: FxHashMap<u32, Vec<Choice<'ast>>> = FxHashMap::default();
+        let mut parts = Vec::new();
+        for layer in config.layers.iter().rev() {
+            match layer.source {
+                Source::Invalidates(prop) => {
+                    if prop == name && layer.certain {
+                        replaced.push(layer.object);
+                    }
+                    continue;
+                }
+                Source::GuardedInvalidates(prop, guard) => {
+                    if prop == name && layer.certain {
+                        let guards = obj_guards.entry(layer.object).or_default();
+                        guards.push(guard);
+                        let survival = survival_for(&config.choices, guards);
+                        if !matches!(
+                            self.choices_feasibility(&survival),
+                            ChoicesFeasibility::Feasible
+                        ) {
                             replaced.push(layer.object);
                         }
-                        return false;
                     }
-                    Source::GuardedInvalidates(prop, guard) => {
-                        if prop == name && layer.certain {
-                            survival.push(Choice {
-                                test: guard.test,
-                                taken: !guard.taken,
-                            });
-                            if !matches!(
-                                self.choices_feasibility(&survival),
-                                ChoicesFeasibility::Feasible
-                            ) {
-                                replaced.push(layer.object);
-                            }
-                        }
-                        return false;
-                    }
-                    Source::Entries(_) | Source::Unread(_) => {}
+                    continue;
                 }
-                let sets = layer.property(name).is_some();
-                let kept = !replaced.contains(&layer.object);
-                if sets && layer.certain {
-                    replaced.push(layer.object);
-                }
-                kept && (sets || matches!(layer.source, Source::Unread(_)))
-            })
-            .copied()
-            .collect();
+                Source::Entries(_) | Source::Unread(_) => {}
+            }
+            let sets = layer.property(name).is_some();
+            let kept = !replaced.contains(&layer.object);
+            if sets && layer.certain {
+                replaced.push(layer.object);
+            }
+            if kept && (sets || matches!(layer.source, Source::Unread(_))) {
+                let guards = obj_guards.get(&layer.object).cloned().unwrap_or_default();
+                let survival = survival_for(&config.choices, &guards);
+                parts.push(ConfigPart {
+                    layer: *layer,
+                    survival,
+                    guards,
+                });
+            }
+        }
         parts.reverse();
-        (parts, survival)
+        parts
     }
 }

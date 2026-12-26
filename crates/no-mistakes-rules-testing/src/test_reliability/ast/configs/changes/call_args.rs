@@ -5,8 +5,9 @@ use oxc_ast::ast::{Argument, AssignmentTarget, CallExpression, Expression};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
+mod primitive;
 mod readonly;
-pub(in super::super) use readonly::{is_escaped_member, is_readonly_member_call};
+pub(in super::super) use readonly::{is_commonjs_escaped_member, is_readonly_member_call};
 
 fn call_arg_position(args: &[Argument<'_>], span: Span) -> Option<(usize, bool)> {
     args.iter().enumerate().find_map(|(i, arg)| match arg {
@@ -78,7 +79,7 @@ impl<'ast> Collector<'_, 'ast> {
         if !wrapped && self.mutates_first_arg(call, span) {
             return true;
         }
-        if is_primitive || !is_escaped_member(path) {
+        if is_primitive || !is_commonjs_escaped_member(path) {
             return false;
         }
         call_arg_position(&call.arguments, span).is_some() && !self.is_readonly_call(call)

@@ -10,10 +10,9 @@ impl<'ast> Collector<'_, 'ast> {
     /// The projects of every layer, as Vitest's `mergeConfig` joins the lists.
     /// An unread layer that may add projects is only reported for its count.
     pub(super) fn projects(&self, config: &Config<'ast>, runner: Runner) -> Vec<Configs<'ast>> {
-        let (layers, survival) = self.config_parts(config, "projects");
-        layers
-            .iter()
-            .flat_map(|layer| self.layer_projects(&survival, layer, runner))
+        self.config_parts(config, "projects")
+            .into_iter()
+            .flat_map(|part| self.layer_projects(&part.survival, &part.layer, runner))
             .collect()
     }
 
@@ -25,10 +24,13 @@ impl<'ast> Collector<'_, 'ast> {
         runner: Runner,
     ) -> Vec<(Option<String>, Configs<'ast>)> {
         let mut merged = Vec::new();
-        let (layers, survival) = self.config_parts(config, "projects");
-        for layer in layers {
-            let projects = self.layer_projects(&survival, &layer, runner);
-            merge_layer_projects(&mut merged, projects, layer.certain);
+        for part in self.config_parts(config, "projects") {
+            let projects = self.layer_projects(&part.survival, &part.layer, runner);
+            merge_layer_projects(
+                &mut merged,
+                projects,
+                part.layer.certain && part.guards.is_empty(),
+            );
         }
         merged
     }

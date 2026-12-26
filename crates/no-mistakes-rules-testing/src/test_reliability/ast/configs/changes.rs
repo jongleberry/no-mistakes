@@ -11,7 +11,7 @@ use oxc_syntax::operator::UnaryOperator;
 mod call_args;
 mod effect;
 mod writes;
-pub(super) use call_args::is_escaped_member;
+pub(super) use call_args::is_commonjs_escaped_member;
 pub(super) use effect::{classify_write_effect, WriteEffect};
 
 impl<'ast> Collector<'_, 'ast> {
@@ -68,6 +68,7 @@ impl<'ast> Collector<'_, 'ast> {
 
     fn classify_write(
         &self,
+        symbol: SymbolId,
         reference: NodeId,
         in_nested_fn: bool,
         is_primitive: bool,
@@ -75,8 +76,7 @@ impl<'ast> Collector<'_, 'ast> {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
         let mut path = MemberPath::new();
-        let mut wrapped = false;
-        let mut in_container = false;
+        let (mut wrapped, mut in_container) = (false, false);
         let mut parents = nodes.ancestor_kinds(reference);
         for parent in parents.by_ref() {
             if is_transparent_wrapper(parent) {
@@ -87,7 +87,7 @@ impl<'ast> Collector<'_, 'ast> {
                 span = parent.span();
                 continue;
             }
-            if !is_primitive && is_escaped_member(&path) {
+            if !is_primitive && !self.is_provably_primitive_member(symbol, &path) {
                 if let Some(container) = self.value_wrapper_kind(parent, span) {
                     wrapped = true;
                     in_container |= container;
@@ -109,7 +109,7 @@ impl<'ast> Collector<'_, 'ast> {
                 };
                 return Some((write_span.end, unconditional, effect));
             }
-            if is_primitive || !is_escaped_member(&path) {
+            if is_primitive || self.is_provably_primitive_member(symbol, &path) {
                 return None;
             }
             let write_span = parent.span();

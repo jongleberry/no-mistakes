@@ -48,8 +48,11 @@ const CONFIG_FACTORY_NAMES: &[&str] = &[
     "getViteConfig",
 ];
 
-pub(in super::super::super) fn is_escaped_member(path: &MemberPath<'_>) -> bool {
-    !path.has_member() || matches!(path.first_property(), Some("test" | "use" | "projects"))
+pub(in super::super::super) fn is_commonjs_escaped_member(path: &MemberPath<'_>) -> bool {
+    !matches!(
+        path.direct_property(),
+        Some("retries" | "retry" | "mode" | "workers" | "fullyParallel")
+    )
 }
 
 pub(in super::super::super) fn is_readonly_member_call(path: &MemberPath<'_>) -> bool {

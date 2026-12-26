@@ -113,7 +113,7 @@ impl<'ast> Collector<'_, 'ast> {
                 span = parent.span();
                 continue;
             }
-            if super::changes::is_escaped_member(&path) {
+            if super::changes::is_commonjs_escaped_member(&path) {
                 if let Some(container) = self.value_wrapper_kind(parent, span) {
                     wrapped = true;
                     in_container |= container;

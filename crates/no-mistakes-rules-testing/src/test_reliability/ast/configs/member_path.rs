@@ -109,6 +109,7 @@ impl<'ast> MemberPath<'ast> {
 impl Collector<'_, '_> {
     pub(super) fn push_alias_targets(
         &self,
+        symbol: SymbolId,
         reference: NodeId,
         is_primitive: bool,
         out: &mut Vec<SymbolId>,
@@ -123,13 +124,13 @@ impl Collector<'_, '_> {
                 continue;
             }
             if !in_container && path.step(parent, span) {
-                if !super::changes::is_escaped_member(&path) {
+                if self.is_provably_primitive_member(symbol, &path) {
                     return;
                 }
                 span = parent.span();
                 continue;
             }
-            if !is_primitive && super::changes::is_escaped_member(&path) {
+            if !is_primitive && !self.is_provably_primitive_member(symbol, &path) {
                 if let Some(container) = self.value_wrapper_kind(parent, span) {
                     in_container |= container;
                     span = parent.span();

@@ -141,22 +141,31 @@ impl<'ast> Collector<'_, 'ast> {
     /// The `test` blocks that `config` has.
     pub(super) fn test_blocks(&self, config: &Config<'ast>, runner: Runner) -> Configs<'ast> {
         let name = "test";
-        let (parts, survival) = self.config_parts(config, name);
-        let parts = parts.into_iter().map(|layer| {
-            let read = match layer.property(name) {
-                None => Configs::layer(layer),
+        let parts = self.config_parts(config, name).into_iter().map(|part| {
+            let read = match part.layer.property(name) {
+                None => Configs::layer(part.layer),
                 Some(ConfigProperty {
                     value: Some(value), ..
                 }) => self.configs(value, runner).standing(Position::Test),
                 Some(method) => Configs::unread_part(Unread::at(method.key_span)),
             };
-            if layer.certain {
+            let read = if part.layer.certain {
                 read
             } else {
                 read.uncertain()
+            };
+            let kept = read.within_choices(&part.survival);
+            if part.guards.is_empty() {
+                return kept;
             }
+            let skipped = part.guards.into_iter().map(|guard| {
+                Configs::empty()
+                    .within_choices(&config.choices)
+                    .when(guard.test, guard.taken)
+            });
+            Configs::either(std::iter::once(kept).chain(skipped))
         });
-        Configs::merged(parts.collect()).within_choices(&survival)
+        Configs::merged(parts.collect())
     }
 }
 

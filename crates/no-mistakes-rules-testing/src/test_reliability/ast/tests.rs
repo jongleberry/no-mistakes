@@ -463,35 +463,38 @@ fn helper_call_mutation_and_readonly_calls() {
         "const opts = { retries: 2 }; const box = { opts }; const f = Object.freeze(box); f.opts.retries = 0; test.describe.configure(opts);",
         "const opts = { retries: 2 }; const list = [opts]; const c = list.slice(); c[0].retries = 0; test.describe.configure(opts);",
         "const opts = { retries: 2 }; const box = { opts }; const other: Record<string, { retries: number }> = {}; Object.assign(other, box); other.opts.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts }; function reset(o: { retries: number }) { o.retries = 0; } reset(box.opts); test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts }; const a = box.opts; a.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const list = [opts]; function reset(o: { retries: number }) { o.retries = 0; } reset(list[0]); test.describe.configure(opts);",
     ];
-    for body in mutated_cases {
+    for (body, want) in mutated_cases
+        .into_iter()
+        .map(|b| (b, (false, true)))
+        .chain([
+            ("const opts = { retries: 2 }; Object.assign({}, opts); Object.freeze(opts); test.describe.configure(opts);", (true, false)),
+            ("declare function log(v: unknown): void; const ci = Boolean(process.env.CI); log(ci); test.describe.configure({ retries: ci ? 2 : 0 });", (true, false)),
+            ("const opts = { retries: 2 }; const box = { opts }; test.describe.configure(opts);", (true, false)),
+        ])
+    {
         let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
-        assert_eq!(flags(&src, "spec.ts", pw), (false, true), "{body}");
+        assert_eq!(flags(&src, "spec.ts", pw), want, "{body}");
     }
-    let cjs = "function reset(c) { c.retries = 0; } module.exports = { retries: 2 }; reset(module.exports);";
     let cfg_pw = SourceDemand {
         playwright_config: true,
         ..Default::default()
     };
-    assert_eq!(flags(cjs, "playwright.config.cjs", cfg_pw), (false, true));
     let vt_cfg = SourceDemand {
         vitest_config: true,
         ..Default::default()
     };
-    for (src, path) in [
-        ("import { defineConfig } from \"vitest/config\"; const cfg = { test: { retry: 2 } }; export default defineConfig(() => cfg);", "vitest.config.ts"),
-        ("const cfg = { test: { retry: 2 } }; export default () => { return cfg; };", "vitest.config.ts"),
-        ("const cfg = { test: { retry: 2 } }; module.exports = () => cfg;", "vitest.config.cjs"),
+    for (src, path, d, want) in [
+        ("function reset(c) { c.retries = 0; } module.exports = { retries: 2 }; reset(module.exports);", "playwright.config.cjs", cfg_pw, (false, true)),
+        ("import { defineConfig } from \"vitest/config\"; const cfg = { test: { retry: 2 } }; export default defineConfig(() => cfg);", "vitest.config.ts", vt_cfg, (true, false)),
+        ("const cfg = { test: { retry: 2 } }; export default () => { return cfg; };", "vitest.config.ts", vt_cfg, (true, false)),
+        ("const cfg = { test: { retry: 2 } }; module.exports = () => cfg;", "vitest.config.cjs", vt_cfg, (true, false)),
+        ("import { mergeConfig } from \"vitest/config\"; const ci = Boolean(process.env.CI); const base = { test: { retry: 0 } }; if (ci) base.test = { retry: 0 }; export default mergeConfig(base, { test: { retry: ci ? 2 : 0 } });", "vitest.config.ts", vt_cfg, (true, false)),
+        ("import { defineConfig } from \"vitest/config\"; const ci = Boolean(process.env.CI); const base = { test: { retry: ci ? 2 : 0 } }; if (ci) base.test = { retry: 0 }; export default defineConfig(base);", "vitest.config.ts", vt_cfg, (false, true)),
     ] {
-        assert_eq!(flags(src, path, vt_cfg), (true, false), "{src}");
-    }
-    let clean_cases = [
-        "const opts = { retries: 2 }; Object.assign({}, opts); Object.freeze(opts); test.describe.configure(opts);",
-        "declare function log(v: unknown): void; const ci = Boolean(process.env.CI); log(ci); test.describe.configure({ retries: ci ? 2 : 0 });",
-        "const opts = { retries: 2 }; const box = { opts }; test.describe.configure(opts);",
-    ];
-    for body in clean_cases {
-        let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
-        assert_eq!(flags(&src, "spec.ts", pw), (true, false), "{body}");
+        assert_eq!(flags(src, path, d), want, "{src}");
     }
 }

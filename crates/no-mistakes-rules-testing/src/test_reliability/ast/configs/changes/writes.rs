@@ -61,7 +61,7 @@ impl<'ast> Collector<'_, 'ast> {
                     .take_while(|&id| id != symbol_scope)
                     .any(|id| scope.scope_flags(id).is_function());
             if let Some((write_end, unconditional, effect)) =
-                self.classify_write(reference.node_id(), in_nested_fn, is_primitive)
+                self.classify_write(symbol, reference.node_id(), in_nested_fn, is_primitive)
             {
                 own_any_write = true;
                 let bound = if unconditional { write_end } else { 0 };
@@ -98,7 +98,7 @@ impl<'ast> Collector<'_, 'ast> {
                     WriteEffect::NarrowOther => {}
                 }
             }
-            self.push_alias_targets(reference.node_id(), is_primitive, &mut neighbors);
+            self.push_alias_targets(symbol, reference.node_id(), is_primitive, &mut neighbors);
         }
         if let Some(Expression::Identifier(src)) = self
             .bindings

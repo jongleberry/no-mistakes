@@ -80,3 +80,8 @@ const nestedAssignBox = { nestedAssignBase };
 const nestedAssignCopy = Object.assign({}, nestedAssignBox);
 nestedAssignCopy.nestedAssignBase.retries = 0;
 test.describe.configure(nestedAssignBase);
+
+const boxMemberBase = { retries: 2 };
+const boxMemberHolder = { opts: boxMemberBase };
+resetHelper(boxMemberHolder.opts);
+test.describe.configure(boxMemberBase);

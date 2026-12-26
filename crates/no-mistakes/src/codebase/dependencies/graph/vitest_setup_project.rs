@@ -174,7 +174,7 @@ impl DepGraph {
             return;
         }
         for edge in self.materialize_vitest_setup_edges(Some(deleted)) {
-            if let (EdgeKind::Import, NodeId::File(test), NodeId::File(target)) =
+            if let (EdgeKind::Import | EdgeKind::Resource, NodeId::File(test), NodeId::File(target)) =
                 (edge.kind, edge.from, edge.to)
             {
                 if deleted.contains::<Path>(&target) {

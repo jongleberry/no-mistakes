@@ -58,6 +58,26 @@ fn prepared(names: &[&str]) -> FileIdMap<CheckFileFacts> {
 }
 
 #[test]
+fn recovery_indexes_share_one_profile_and_accept_equal_lookup_keys() {
+    let files = prepared(&["caller.mts"]);
+    let models = &files[&root().join("caller.mts")]
+        .postgres()
+        .sql_identifier_syntax
+        .recovery;
+    let lookup = super::tests::profile();
+    let (executor, bindings) = models.executors.get_key_value(&lookup).unwrap();
+    let (sink, spans) = models.sinks.get_key_value(&lookup).unwrap();
+    let (factory, _) = models.factories.get_key_value(&lookup).unwrap();
+    assert!(!bindings.is_empty() && !spans.is_empty());
+    assert!(Arc::ptr_eq(executor, sink));
+    assert!(Arc::ptr_eq(executor, factory));
+
+    let mut distinct = lookup;
+    distinct.track_transaction_helpers = !distinct.track_transaction_helpers;
+    assert!(!models.executors.contains_key(&distinct));
+}
+
+#[test]
 fn target_free_and_type_only_modules_discard_unreachable_models() {
     let files = prepared(&["target-free.mts", "type-only.mts"]);
     for name in ["target-free.mts", "type-only.mts"] {

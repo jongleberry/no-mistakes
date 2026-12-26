@@ -47,6 +47,11 @@ pub(crate) struct LocalModel {
     pub initializer: Span,
     pub lowered: lower::Lowered,
 }
+// All three indexes borrow by full option value. Share the stored profile
+// so their B-tree nodes reserve only pointer-sized keys.
+type ProfileBindings<T> =
+    std::collections::BTreeMap<std::sync::Arc<super::EmbeddedSqlOptions>, crate::fx::FxHashSet<T>>;
+
 #[derive(Default)]
 pub(crate) struct FileModels {
     pub dynamic_scope: bool,
@@ -65,11 +70,9 @@ pub(crate) struct FileModels {
     pub signature_functions: FxHashMap<usize, Option<CallableId>>,
     pub calls: Vec<CallModel>,
     pub locals: FxHashMap<usize, LocalModel>,
-    pub executors:
-        std::collections::BTreeMap<super::EmbeddedSqlOptions, crate::fx::FxHashSet<usize>>,
-    pub factories:
-        std::collections::BTreeMap<super::EmbeddedSqlOptions, crate::fx::FxHashSet<usize>>,
-    pub sinks: std::collections::BTreeMap<super::EmbeddedSqlOptions, crate::fx::FxHashSet<Span>>,
+    pub executors: ProfileBindings<usize>,
+    pub factories: ProfileBindings<usize>,
+    pub sinks: ProfileBindings<Span>,
     pub writes: crate::fx::FxHashSet<usize>,
 }
 impl FileModels {

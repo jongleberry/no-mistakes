@@ -25,14 +25,23 @@ fn prepared_fetch_indirection_keeps_source_locations_and_hides_reexports() {
     let targets = ["src/View.tsx".into(), "src/index.ts".into()];
     let dynamic = ["src/Mutable.tsx".into(), "src/Stable.tsx".into()];
     let partial = analyze_reported(&root, &config, &dynamic, &shared).unwrap();
-    assert_eq!(partial.incomplete_files.len(), 1);
+    assert_eq!(partial.incomplete_files.len(), 2);
     assert_eq!(partial.incomplete_files[0].file, "src/Mutable.tsx");
-    assert!(partial.items.iter().all(|row| row.fetches.is_empty()));
+    let fetching = partial
+        .items
+        .iter()
+        .filter(|row| !row.fetches.is_empty())
+        .map(|row| row.name.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(fetching, ["Missing"]);
     let session = AnalysisSession::disabled();
     session.enable_partial_checks();
     let checked = with_session(&root, &config, &dynamic, &shared, Some(&session)).unwrap();
-    assert!(checked.iter().all(|row| row.facts.fetches.is_empty()));
-    assert_eq!(session.check_failures().len(), 1);
+    assert!(checked
+        .iter()
+        .filter(|row| row.facts.name != "Missing")
+        .all(|row| row.facts.fetches.is_empty()));
+    assert_eq!(session.check_failures().len(), 2);
     let rows = with_session(&root, &config, &targets, &shared, None).unwrap();
     assert_eq!(rows.len(), 9);
     let barrel = rows.iter().find(|row| row.facts.name == "Barrel").unwrap();

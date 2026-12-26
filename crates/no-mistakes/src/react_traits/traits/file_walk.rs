@@ -31,7 +31,7 @@ struct FileTraitVisitor<'a> {
     file_path: &'a Path,
     dynamic_names: &'a [HashSet<String>],
     same_file: &'a SameFile<'a>,
-    followed: followed::Followed,
+    followed: followed::Followed<'a>,
 }
 
 use declaration::is_null;
@@ -78,7 +78,7 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     fn visit_call_expression(&mut self, expr: &oxc_ast::ast::CallExpression<'a>) {
         let sets_state = state::call_sets_state(expr);
         let uses_memo = memo::call_is_use_memo(expr);
-        self.followed.call(expr);
+        self.followed.call(self.alloc(expr));
         if sets_state || uses_memo {
             for i in self.containing_indices(expr.span) {
                 self.hits.has_state[i] |= sets_state;

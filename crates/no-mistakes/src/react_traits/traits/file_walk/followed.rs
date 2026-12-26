@@ -6,18 +6,23 @@ use crate::react_traits::analyze::same_file::SameFile;
 use oxc_span::Span;
 use std::collections::HashSet;
 
-pub(super) struct Followed {
+type DirectCall<'a> = (
+    &'a oxc_ast::ast::IdentifierReference<'a>,
+    &'a oxc_ast::ast::CallExpression<'a>,
+);
+
+pub(super) struct Followed<'a> {
     /// Each child with the name it was written with.
     found: Vec<Vec<(String, RenderedChild)>>,
     /// The names that are bound inside each component. A use of one of them
     /// there is not the module-level declaration.
     bound: Vec<HashSet<String>>,
-    calls: Vec<Vec<(String, Span)>>,
+    calls: Vec<Vec<DirectCall<'a>>>,
     depth: usize,
     active: Vec<usize>,
 }
 
-impl Followed {
+impl<'a> Followed<'a> {
     pub(super) fn new(components: usize) -> Self {
         Self {
             found: vec![Vec::new(); components],
@@ -65,13 +70,13 @@ impl Followed {
         self.depth -= 1;
     }
 
-    pub(super) fn call(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+    pub(super) fn call(&mut self, call: &'a oxc_ast::ast::CallExpression<'a>) {
         if self.depth != 1 {
             return;
         }
         if let oxc_ast::ast::Expression::Identifier(id) = call.callee.get_inner_expression() {
             for &index in &self.active {
-                self.calls[index].push((id.name.to_string(), call.span));
+                self.calls[index].push((id, call));
             }
         }
     }
@@ -84,12 +89,12 @@ impl Followed {
     ) {
         let fallback = std::cell::OnceCell::new();
         let helpers = helpers::declarations(program);
-        for (index, (calls, bound)) in self.calls.iter().zip(&self.bound).enumerate() {
-            for (name, call) in calls {
-                let Some(span) = helpers.get(name) else {
+        for (index, calls) in self.calls.iter().enumerate() {
+            for (id, call) in calls {
+                let Some(helper) = helpers.get(id.name.as_str()) else {
                     continue;
                 };
-                if bound.contains(name) || !hits.direct(*call) {
+                if !hits.direct(call.span) {
                     continue;
                 }
                 let scope = scoping.unwrap_or_else(|| {
@@ -100,13 +105,11 @@ impl Followed {
                             .into_scoping()
                     })
                 });
-                if scope
-                    .get_root_binding(name.as_str().into())
-                    .is_none_or(|id| scope.symbol_is_mutated(id))
-                {
-                    hits.uncertain[index].push(*span);
-                } else {
-                    hits.helpers[index].push(*span);
+                let Some(symbol) = scope.get_reference(id.reference_id()).symbol_id() else {
+                    continue;
+                };
+                if scope.get_root_binding(id.name) == Some(symbol) {
+                    helper.apply(call, scope.symbol_is_mutated(symbol), hits, index);
                 }
             }
         }

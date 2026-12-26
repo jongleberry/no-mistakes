@@ -20,6 +20,7 @@ export function Barrel() {
 }
 
 export function Helper() {
+  const identity = (load) => load;
   load();
   return <i />;
 }
@@ -64,7 +65,12 @@ function model() {
   };
 }
 
+function garnish(label = fetch("/default")) {
+  return label;
+}
+
 export function Clean() {
+  garnish("ready");
   model();
   brew();
   pour();

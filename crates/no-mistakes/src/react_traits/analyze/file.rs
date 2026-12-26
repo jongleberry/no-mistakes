@@ -141,7 +141,7 @@ pub(crate) fn analyze_program(
                     incomplete_files: vec![no_mistakes_ts_facts::unread::IncompleteFile {
                         file: rel_path.clone(),
                         reason: "missing-facts".into(),
-                        message: format!("{} calls a reassigned helper that may fetch. Use a stable function binding.", def.name),
+                        message: format!("{} calls a helper that may fetch. Use a stable binding and explicit arguments.", def.name),
                     }],
                     ..Default::default()
                 }),

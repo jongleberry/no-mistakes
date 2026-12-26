@@ -106,6 +106,8 @@ struct CatalogConfig {
     config: TsConfig,
     matcher: ConfigMatcher,
     custom_conditions: Vec<String>,
+    // A forced synthetic TsConfig has no compiler defaults to apply.
+    configured: bool,
     module_resolution: Option<String>,
     module: Option<String>,
     resolves_json: bool,
@@ -125,8 +127,9 @@ impl CatalogConfig {
         let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
         let module_resolution = effective.as_ref().and_then(|c| c.module_resolution.clone());
         let resolves_json = effective.as_ref().is_some_and(EffectiveConfig::resolves_json);
+        let configured = effective.is_some();
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
+        Self { path, config, matcher, configured, custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
@@ -138,7 +141,7 @@ impl CatalogConfig {
         let verbatim_module_syntax = effective.verbatim_module_syntax();
         let identity = effective.identity.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted }
+        Self { path, config, matcher, configured: true, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted }
     }
 
     fn owns_source(&self, file: &Path) -> bool {

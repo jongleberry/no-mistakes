@@ -134,7 +134,7 @@ fn canonical_or_normalized(path: &Path) -> PathBuf {
 
 impl CatalogConfig {
     fn resolution_mode(&self) -> Option<&str> {
-        Some(no_mistakes_ts_facts::module_resolution::effective_mode(
+        self.configured.then(|| no_mistakes_ts_facts::module_resolution::effective_mode(
             self.module.as_deref(),
             self.module_resolution.as_deref(),
         ))

@@ -1,12 +1,11 @@
 use super::super::super::Collector;
 use super::super::choices::Choice;
-use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{Expression, IdentifierReference};
 use oxc_semantic::SymbolId;
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
-const MAX_CONDITION_DEPTH: usize = 16;
+pub(super) const MAX_CONDITION_DEPTH: usize = 16;
 
 #[derive(PartialEq, Eq)]
 pub(super) enum MemberRoot {
@@ -69,7 +68,7 @@ pub(super) fn compare_keys(
 }
 
 impl<'ast> Collector<'_, 'ast> {
-    fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
+    pub(super) fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
         let scope = self.bindings.semantic.scoping();
         !scope.get_resolved_references(symbol).any(|r| r.is_write())
     }
@@ -105,8 +104,31 @@ impl<'ast> Collector<'_, 'ast> {
             let expected = if equal { taken } else { !taken };
             return Some((ConditionKey::StrictEq(Box::new(subject), lit), expected));
         }
-        let key = self.comparable_subject(expr, depth)?;
-        Some((key, taken))
+        if let Expression::Identifier(ident) = expr {
+            return self.resolve_ident(ident, taken, depth);
+        }
+        Some((self.comparable_member(expr)?, taken))
+    }
+
+    fn resolve_ident(
+        &self,
+        ident: &'ast IdentifierReference<'ast>,
+        taken: bool,
+        depth: usize,
+    ) -> Option<(ConditionKey, bool)> {
+        if depth > MAX_CONDITION_DEPTH {
+            return None;
+        }
+        let symbol = self.bindings.symbol(ident)?;
+        if !self.is_immutable_symbol(symbol) {
+            return None;
+        }
+        if let Some(init) = self.bindings.constant_initializer(ident) {
+            if let Some(resolved) = self.comparable_expr(init, taken, depth + 1) {
+                return Some(resolved);
+            }
+        }
+        Some((ConditionKey::Symbol(symbol), taken))
     }
 
     fn comparable_subject(
@@ -114,24 +136,12 @@ impl<'ast> Collector<'_, 'ast> {
         expression: &'ast Expression<'ast>,
         depth: usize,
     ) -> Option<ConditionKey> {
-        if depth > MAX_CONDITION_DEPTH {
-            return None;
-        }
-        let expr = unwrap_ts_wrappers(expression);
-        match expr {
+        match unwrap_ts_wrappers(expression) {
             Expression::Identifier(ident) => {
-                let symbol = self.bindings.symbol(ident)?;
-                if !self.is_immutable_symbol(symbol) {
-                    return None;
-                }
-                if let Some(init) = self.bindings.constant_initializer(ident) {
-                    if let Some((key, true)) = self.comparable_expr(init, true, depth + 1) {
-                        return Some(key);
-                    }
-                }
-                Some(ConditionKey::Symbol(symbol))
+                let (key, polarity) = self.resolve_ident(ident, true, depth)?;
+                (polarity && !matches!(key, ConditionKey::StrictEq(..))).then_some(key)
             }
-            _ => self.comparable_member(expr),
+            expr => self.comparable_member(expr),
         }
     }
 
@@ -172,25 +182,5 @@ impl<'ast> Collector<'_, 'ast> {
         }
         let lit = self.literal_key(left)?;
         Some((self.comparable_subject(right, depth)?, lit))
-    }
-
-    fn literal_key(&self, expr: &'ast Expression<'ast>) -> Option<LiteralKey> {
-        match unwrap_ts_wrappers(expr) {
-            Expression::BooleanLiteral(lit) => Some(LiteralKey::Bool(lit.value)),
-            Expression::NullLiteral(_) => Some(LiteralKey::Null),
-            Expression::Identifier(ident)
-                if ident.name == "undefined" && self.bindings.symbol(ident).is_none() =>
-            {
-                Some(LiteralKey::Undefined)
-            }
-            Expression::StringLiteral(lit) => {
-                Some(LiteralKey::String(js_literal(lit).into_owned()))
-            }
-            Expression::NumericLiteral(lit) if lit.value.is_finite() => {
-                let normalized = if lit.value == 0.0 { 0.0 } else { lit.value };
-                Some(LiteralKey::Number(normalized.to_bits()))
-            }
-            _ => None,
-        }
     }
 }

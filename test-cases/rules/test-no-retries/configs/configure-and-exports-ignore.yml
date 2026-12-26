@@ -22,6 +22,7 @@ tests:
       - playwright/serial-const-clean.config.ts
       - playwright/serial-const-choice.config.ts
       - playwright/serial-const-choice-clean.config.ts
+      - playwright/serial-const-literal-clean.config.ts
     testExclude:
       - tests/excluded-configure.spec.ts
   vitest:

@@ -17,3 +17,12 @@ test.describe.configure({ retries: callRetries });
 const envName = process.env.MODE;
 const symEqMode = envName === mutableCi ? "parallel" : (envName === mutableCi ? "serial" : "parallel");
 test.describe.configure({ mode: symEqMode });
+
+const ci = Boolean(process.env.CI);
+const local = !ci;
+const localVsCiMode = ci ? (local === false ? "parallel" : "serial") : "parallel";
+test.describe.configure({ mode: localVsCiMode });
+
+const isCi = envName === "ci";
+const nestedStrictEqMode = isCi ? "parallel" : (isCi === true ? "serial" : "parallel");
+test.describe.configure({ mode: nestedStrictEqMode });

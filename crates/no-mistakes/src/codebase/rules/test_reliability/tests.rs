@@ -406,6 +406,7 @@ fn nested_conditional_configure_options_carry_branch_choices_and_route_uncompara
         .unwrap();
     let root = fixture.join("fixture/configure-and-exports");
     let files = [
+        "playwright/serial-const-literal-clean.config.ts",
         "tests/configure-nested-choice-clean.spec.ts",
         "tests/configure-nested-choice.spec.ts",
         "tests/configure-nested-uncomparable.spec.ts",
@@ -457,6 +458,8 @@ fn nested_conditional_configure_options_carry_branch_choices_and_route_uncompara
         (uncomp.to_string(), 13, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
         (uncomp.to_string(), 15, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
         (uncomp.to_string(), 19, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
+        (uncomp.to_string(), 24, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
+        (uncomp.to_string(), 28, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
     ];
     let (rep_f, rep_a) = run("configs/configure-and-exports.yml");
     let mut rep_exp = ordinary.clone();

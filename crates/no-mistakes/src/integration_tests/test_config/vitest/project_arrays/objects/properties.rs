@@ -47,34 +47,54 @@ pub(super) fn merge_property(
                 options.enabled = Some(flag.value);
             }
         }
-        Some("include") => {
-            use super::pattern_arrays::{resolve_pattern_array, sources};
-            let include = resolve_pattern_array(value, ctx, "include")?;
-            if ctx.test_scope != TestScope::Suite
-                && include.values.is_empty()
-                && !include.unread_spread
-            {
-                anyhow::bail!("expected string literal or string array for include");
+        Some(key @ ("include" | "exclude")) => {
+            if let Err(error) = read_patterns(options, key, value, ctx) {
+                if ctx.test_scope != TestScope::Suite {
+                    return Err(error);
+                }
+                // Keep the other patterns and mark this suite incomplete. A dynamic
+                // include is still explicit, so it cannot use the enabled default.
+                options.incomplete_projects = true;
+                if key == "include" {
+                    options.include = Some(Vec::new());
+                } else {
+                    options.exclude = None;
+                }
             }
-            options.unread_include = include.unread_spread || include.changed;
-            options.include_sources = vec![sources::of_include(value, ctx)];
-            options.include = Some(include.values);
-        }
-        Some("exclude") => {
-            use super::pattern_arrays::{resolve_pattern_array, sources, Patterns};
-            let exclude = match resolve_pattern_array(value, ctx, "exclude") {
-                // The other fields still apply, as for a spread of the same list.
-                Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
-                    changed: true,
-                    ..Patterns::default()
-                },
-                exclude => exclude?,
-            };
-            options.exclude_sources = sources::of_list(value, ctx)?;
-            options.unread_exclude = exclude.changed;
-            options.exclude = Some(exclude.values);
         }
         _ => {}
+    }
+    Ok(())
+}
+
+fn read_patterns(
+    options: &mut Options,
+    key: &str,
+    value: &Expression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<()> {
+    use super::pattern_arrays::{resolve_pattern_array, sources, Patterns};
+    if key == "include" {
+        let include = resolve_pattern_array(value, ctx, "include")?;
+        if ctx.test_scope != TestScope::Suite && include.values.is_empty() && !include.unread_spread
+        {
+            anyhow::bail!("expected string literal or string array for include");
+        }
+        options.unread_include = include.unread_spread || include.changed;
+        options.include_sources = vec![sources::of_include(value, ctx)];
+        options.include = Some(include.values);
+    } else {
+        let exclude = match resolve_pattern_array(value, ctx, "exclude") {
+            // The other fields still apply, as for a spread of the same list.
+            Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
+                changed: true,
+                ..Patterns::default()
+            },
+            exclude => exclude?,
+        };
+        options.exclude_sources = sources::of_list(value, ctx)?;
+        options.unread_exclude = exclude.changed;
+        options.exclude = Some(exclude.values);
     }
     Ok(())
 }
@@ -125,10 +145,10 @@ fn merge_suite(
     });
     if nested.incomplete_projects
         || nested.hidden_fields
+        || nested.unread_exclude
         || nested.unread_include
         || nested.unresolved_entry
     {
-        options.incomplete_projects = true;
         let line = super::super::line_for_offset(ctx.source, value.span().start);
         crate::integration_tests::runner_config::record_unresolved_vitest_projects(ctx.path, line);
     }

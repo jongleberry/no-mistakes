@@ -253,6 +253,10 @@ fn vitest_helper_under_tests_reaches_importers() {
 #[test]
 fn vitest_nested_suites_keep_independent_exclusions() {
     for (fixture, expected) in [
+        (
+            "vitest-dynamic-suite",
+            &["src/leaf.speed.ts", "src/leaf.unit.ts"][..],
+        ),
         ("vitest-empty-suite", &["src/leaf.unit.ts"][..]),
         ("vitest-nested-project", &["src/a.test-d.ts"][..]),
         (

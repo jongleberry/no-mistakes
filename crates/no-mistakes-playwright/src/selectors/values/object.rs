@@ -18,7 +18,7 @@ impl<'a> Resolver<'_, 'a> {
             return self.any_member(object, &FxHashSet::default());
         };
         let (mut members, has_accessor) = named_members(object, |property| &property.value);
-        if matches!(access, Access::Key(_)) && (has_accessor || !members.contains_key(key)) {
+        if matches!(access, Access::Key(_)) && !members.contains_key(key) {
             let mut any = self.any_member(object, &FxHashSet::default());
             hidden_member(&mut any, &self.file.place(object.span.start), key);
             self.gap = true;

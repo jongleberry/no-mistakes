@@ -57,8 +57,6 @@ pub struct StaticExport {
     /// Canonical declaration shared by named and default exports of a map.
     pub map_binding: Option<String>,
     pub value: Vec<StaticValue>,
-    /// Bracket reads on accessor maps still consider every literal member.
-    pub(crate) has_accessor: bool,
     pub members: FxHashMap<String, Vec<StaticValue>>,
     pub all_members: Vec<StaticValue>,
     pub returns: Vec<StaticValue>,
@@ -113,7 +111,7 @@ impl StaticExportValues {
     /// What an importer reads, also when a key names a member that is hidden.
     pub fn read(&self, exported_name: &str, access: &Access) -> Vec<StaticValue> {
         if let (Access::Key(key), Some(export)) = (access, self.exports.get(exported_name)) {
-            if export.has_accessor || !export.members.contains_key(key) {
+            if !export.members.contains_key(key) {
                 let mut any = export.all_members.clone();
                 let object = any.iter().find_map(|value| value.origin.as_ref());
                 let object = object.map_or_else(String::new, |origin| origin.source.clone());

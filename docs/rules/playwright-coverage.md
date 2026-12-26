@@ -171,11 +171,12 @@ Only relative import paths are followed, not tsconfig aliases, packages, or
 `export ... from`. Names are resolved by scope, so a prop or parameter that
 shadows a constant is not read as that constant.
 
-A named member such as `IDS.save` keeps its string as an uncertain value when
-an exported map is passed to other code (for example, `Object.keys(IDS)`) or
-when the object has a getter or setter. That code can change another member
-without a visible assignment to it. The same uncertainty applies to a
-destructured read such as `const { save } = IDS`.
+A named read such as `IDS.save`, `IDS["save"]` or `const { save } = IDS`
+keeps only the candidate for `save` when the map has a getter or setter.
+That candidate is uncertain because an accessor can change another member.
+A named read of an imported map is also uncertain when the exporting or
+importing file passes the map to other code, even to `Object.keys(IDS)`.
+Use an immutable string constant when the check needs a definite ID.
 
 No named member is read from an
 object with a written member, and nothing from a member that a later spread may

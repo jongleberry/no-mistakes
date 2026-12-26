@@ -154,7 +154,6 @@ impl<'a> Resolver<'_, 'a> {
             value,
             members: members.named,
             all_members: members.all,
-            has_accessor: members.has_accessor,
             returns,
         };
         // Nothing is followed into another file, so a re-export has no values.
@@ -179,7 +178,6 @@ impl<'a> Resolver<'_, 'a> {
                 StaticExport {
                     members: members.named,
                     all_members: members.all,
-                    has_accessor: members.has_accessor,
                     ..Default::default()
                 }
             }

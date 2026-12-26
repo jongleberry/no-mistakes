@@ -21,7 +21,10 @@ impl<'a> Resolver<'_, 'a> {
         }
         self.visiting.push(key.clone());
         let outer = std::mem::take(&mut self.gap);
-        let mut values = match self.imported(symbol, access) {
+        let imported = self.imported(symbol, access);
+        let imported_member =
+            imported.is_some() && matches!(access, Access::Member(_) | Access::Key(_));
+        let mut values = match imported {
             Some(values) if values.is_empty() => self.unread(),
             Some(values) => values,
             None => self.local(symbol, access),
@@ -30,6 +33,9 @@ impl<'a> Resolver<'_, 'a> {
         // in the importer where the exporter cannot see that write.
         if !matches!(access, Access::Value) {
             let writes = self.file.writes(symbol);
+            if imported_member && writes.escaped {
+                at_most(&mut values, Certainty::Partial);
+            }
             if writes.member || writes.escaped {
                 for value in &mut values {
                     value.conditional = true;

@@ -1,3 +1,4 @@
+mod member_reads;
 use super::{collect_static_export_values, resolve_deferred_import, Access, FileValues};
 use crate::facts::static_exports::StaticExportValues;
 use crate::selectors::{

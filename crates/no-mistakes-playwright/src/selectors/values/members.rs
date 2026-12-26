@@ -13,7 +13,6 @@ use oxc_syntax::symbol::SymbolId;
 pub(super) struct ExportMembers {
     pub named: FxHashMap<String, Vec<StaticValue>>,
     pub all: Vec<StaticValue>,
-    pub has_accessor: bool,
 }
 
 impl Strings for ExportMembers {
@@ -22,7 +21,6 @@ impl Strings for ExportMembers {
             self.named.entry(name).or_default().extend(found);
         }
         self.all.extend(other.all);
-        self.has_accessor |= other.has_accessor;
     }
 
     fn uncertain(&mut self) {
@@ -113,10 +111,6 @@ impl<'a> Resolver<'_, 'a> {
                 at_most(values, Certainty::Partial);
             }
         }
-        ExportMembers {
-            named,
-            all,
-            has_accessor,
-        }
+        ExportMembers { named, all }
     }
 }

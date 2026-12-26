@@ -54,7 +54,7 @@ pub(super) fn candidates<'a>(
                     .and_then(|path| discovered.targets_by_path.get(path))
                 {
                     pending.extend(targets.iter().filter_map(|target| {
-                            Some((target.config.as_deref(), target.project.as_deref()?, true))
+                        Some((target.config.as_deref(), target.project.as_deref()?, true))
                     }));
                 }
             }

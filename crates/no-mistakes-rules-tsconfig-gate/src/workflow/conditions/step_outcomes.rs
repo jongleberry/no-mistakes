@@ -1,6 +1,17 @@
 use super::StaticValue;
 use serde_yaml::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(in crate::workflow) type StepResultPair = (&'static str, &'static str);
+pub(in crate::workflow) type OutcomeWorld = BTreeMap<String, StepResultPair>;
+
+/// Connected component of uncertain step IDs and their feasible result worlds.
+/// `worlds` is `None` once the component exceeds the combination cap.
+#[derive(Clone)]
+pub(in crate::workflow) struct UncertainGroup {
+    pub(in crate::workflow) ids: BTreeSet<String>,
+    pub(in crate::workflow) worlds: Option<Vec<OutcomeWorld>>,
+}
 
 /// Results GitHub exposes for completed steps. A tolerated failure has
 /// `outcome: failure` but `conclusion: success`, so retain both independently.
@@ -8,7 +19,7 @@ use std::collections::BTreeMap;
 pub(in crate::workflow) struct StepOutcomes {
     outcomes: BTreeMap<String, StaticValue>,
     conclusions: BTreeMap<String, StaticValue>,
-    uncertain: BTreeMap<String, Vec<(&'static str, &'static str)>>,
+    groups: Vec<UncertainGroup>,
 }
 
 impl StepOutcomes {
@@ -27,23 +38,29 @@ impl StepOutcomes {
         };
         let id = id.to_lowercase();
         self.outcomes.insert(id.clone(), outcome);
-        self.conclusions.insert(id.clone(), conclusion);
-        self.uncertain.remove(&id);
+        self.conclusions.insert(id, conclusion);
     }
 
-    pub(in crate::workflow) fn record_uncertain(
+    pub(in crate::workflow) fn replace_groups_with(
         &mut self,
+        group_indices: &[usize],
         step: &Value,
         conclusion: StaticValue,
-        candidates: &[(&'static str, &'static str)],
+        merged: UncertainGroup,
     ) {
         let Some(id) = step.get("id").and_then(Value::as_str) else {
             return;
         };
         let id = id.to_lowercase();
         self.outcomes.insert(id.clone(), StaticValue::Unknown);
-        self.conclusions.insert(id.clone(), conclusion);
-        self.uncertain.insert(id, candidates.to_vec());
+        self.conclusions.insert(id, conclusion);
+        let mut index = 0;
+        self.groups.retain(|_| {
+            let keep = !group_indices.contains(&index);
+            index += 1;
+            keep
+        });
+        self.groups.push(merged);
     }
 
     pub(in crate::workflow) fn has_known_outcome(&self, step: &Value) -> bool {
@@ -55,25 +72,18 @@ impl StepOutcomes {
             .is_some_and(|value| !matches!(value, StaticValue::Unknown))
     }
 
-    pub(in crate::workflow) fn uncertain_entries(
-        &self,
-    ) -> &BTreeMap<String, Vec<(&'static str, &'static str)>> {
-        &self.uncertain
+    pub(in crate::workflow) fn uncertain_groups(&self) -> &[UncertainGroup] {
+        &self.groups
     }
 
-    pub(in crate::workflow) fn with_resolved(
-        &self,
-        id: &str,
-        outcome: &str,
-        conclusion: &str,
-    ) -> Self {
+    pub(in crate::workflow) fn with_world(&self, world: &OutcomeWorld) -> Self {
         let mut next = self.clone();
-        let id = id.to_lowercase();
-        next.outcomes
-            .insert(id.clone(), StaticValue::String(outcome.to_string()));
-        next.conclusions
-            .insert(id.clone(), StaticValue::String(conclusion.to_string()));
-        next.uncertain.remove(&id);
+        for (id, &(outcome, conclusion)) in world {
+            next.outcomes
+                .insert(id.clone(), StaticValue::String(outcome.to_string()));
+            next.conclusions
+                .insert(id.clone(), StaticValue::String(conclusion.to_string()));
+        }
         next
     }
 

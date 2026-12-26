@@ -13,6 +13,8 @@ mod configuration;
 mod local_action;
 mod model;
 mod outcome_condition;
+#[cfg(test)]
+mod outcome_condition_tests;
 mod projects;
 mod run;
 #[cfg(test)]
@@ -24,10 +26,7 @@ pub(super) use model::StepScan;
 use {
     checkout::CheckoutState,
     configuration::{job_runtime, job_working_directory, step_configuration_validity},
-    outcome_condition::{
-        record_tolerated_step, record_uncertain_conditional_step, resolve_step_condition,
-        StepConditionOutcome,
-    },
+    outcome_condition::{record_step_uncertainty, resolve_step_condition, StepConditionOutcome},
 };
 
 pub(super) fn scan_job_steps(
@@ -55,14 +54,13 @@ pub(super) fn scan_job_steps(
     let mut step_outcomes = StepOutcomes::default();
     let mut checkout = CheckoutState::default();
     for step in steps {
-        let (environment, outcome) =
-            resolve_step_condition(step, inputs, environment, &step_outcomes, success);
-        let (condition, condition_uncertain_from_step) = match outcome {
+        let resolution = resolve_step_condition(step, inputs, environment, &step_outcomes, success);
+        let (condition, condition_uncertain_from_step) = match resolution.outcome {
             StepConditionOutcome::Resolved(condition) => (condition, false),
             StepConditionOutcome::DynamicUnknown => (StaticBool::Unknown, false),
             StepConditionOutcome::UncertainFromStep => (StaticBool::Unknown, true),
         };
-        let continue_on_error = continue_on_error_value(step, inputs, &environment);
+        let continue_on_error = continue_on_error_value(step, inputs, &resolution.environment);
         if condition == StaticBool::False {
             step_outcomes.record(step, StaticValue::String("skipped".to_string()));
             continue;
@@ -72,7 +70,7 @@ pub(super) fn scan_job_steps(
             failed = true;
             break;
         }
-        match step_configuration_validity(step, inputs, &environment) {
+        match step_configuration_validity(step, inputs, &resolution.environment) {
             StaticBool::False => {
                 if condition == StaticBool::True {
                     step_outcomes.record(step, StaticValue::String("failure".to_string()));
@@ -104,7 +102,7 @@ pub(super) fn scan_job_steps(
                 step,
                 &action::ActionStepConfiguration {
                     inputs,
-                    environment: &environment,
+                    resolution: &resolution,
                     context,
                     condition,
                     condition_uncertain_from_step,
@@ -125,7 +123,7 @@ pub(super) fn scan_job_steps(
             step,
             &run::RunStepConfiguration {
                 inputs,
-                environment: &environment,
+                environment: &resolution.environment,
                 job_cwd: &job_cwd,
                 job_shell: job_shell.clone(),
                 implicit_shell_can_be_windows,
@@ -145,10 +143,16 @@ pub(super) fn scan_job_steps(
         ) {
             break;
         }
-        if continue_on_error && !step_outcomes.has_known_outcome(step) {
-            record_tolerated_step(&mut step_outcomes, step, condition);
-        } else if condition_uncertain_from_step {
-            record_uncertain_conditional_step(&mut step_outcomes, step);
+        if (continue_on_error && !step_outcomes.has_known_outcome(step))
+            || condition_uncertain_from_step
+        {
+            record_step_uncertainty(
+                &mut step_outcomes,
+                step,
+                &resolution,
+                condition,
+                continue_on_error,
+            );
         }
     }
     StepScan::new(projects, failed, indeterminate)

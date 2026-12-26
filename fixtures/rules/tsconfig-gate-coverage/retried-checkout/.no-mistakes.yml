@@ -61,6 +61,22 @@ checks:
       command: [pnpm, exec, tsc, --noEmit, --project, gated-after-conditional-tolerated-action/tsconfig.json]
       fileArgs: none
       always: true
+    - name: typecheck-retry-two-attempts-or-gate
+      command: [pnpm, exec, tsc, --noEmit, --project, retry-two-attempts-or-gate/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-retry-three-attempts-or-gate
+      command: [pnpm, exec, tsc, --noEmit, --project, retry-three-attempts-or-gate/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-retry-both-tolerated-or-gate
+      command: [pnpm, exec, tsc, --noEmit, --project, retry-both-tolerated-or-gate/tsconfig.json]
+      fileArgs: none
+      always: true
+    - name: typecheck-gated-indirect-after-tolerated-run
+      command: [pnpm, exec, tsc, --noEmit, --project, gated-indirect-after-tolerated-run/tsconfig.json]
+      fileArgs: none
+      always: true
 rules:
   - rule: tsconfig-gate-coverage
     scope: repository

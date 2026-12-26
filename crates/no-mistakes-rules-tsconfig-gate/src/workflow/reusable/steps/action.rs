@@ -1,18 +1,16 @@
-use super::super::super::conditions::{
-    EnvironmentState, InputState, StaticBool, StaticValue, StepOutcomes,
-};
+use super::super::super::conditions::{InputState, StaticBool, StaticValue, StepOutcomes};
 use super::super::validation::action_step_inputs_valid_for_state;
 use super::super::ScanContext;
 use super::{
     checkout::CheckoutState,
     local_action,
-    outcome_condition::{record_tolerated_step, record_uncertain_conditional_step},
+    outcome_condition::{record_step_uncertainty, StepConditionResolution},
 };
 use serde_yaml::Value;
 
 pub(super) struct ActionStepConfiguration<'a, 'context> {
     pub(super) inputs: &'a InputState,
-    pub(super) environment: &'a EnvironmentState,
+    pub(super) resolution: &'a StepConditionResolution,
     pub(super) context: &'a ScanContext<'context>,
     pub(super) condition: StaticBool,
     pub(super) condition_uncertain_from_step: bool,
@@ -31,7 +29,11 @@ pub(super) fn action_step_stops_job(
     configuration: &ActionStepConfiguration<'_, '_>,
     state: &mut ActionStepState<'_>,
 ) -> bool {
-    if !action_step_inputs_valid_for_state(step, configuration.inputs, configuration.environment) {
+    if !action_step_inputs_valid_for_state(
+        step,
+        configuration.inputs,
+        &configuration.resolution.environment,
+    ) {
         if configuration.continue_on_error {
             return false;
         }
@@ -47,10 +49,16 @@ pub(super) fn action_step_stops_job(
         step,
         configuration.condition,
         configuration.inputs,
-        configuration.environment,
+        &configuration.resolution.environment,
     );
     if configuration.continue_on_error {
-        record_tolerated_step(state.step_outcomes, step, configuration.condition);
+        record_step_uncertainty(
+            state.step_outcomes,
+            step,
+            configuration.resolution,
+            configuration.condition,
+            true,
+        );
         return false;
     }
     if configuration.condition == StaticBool::True {
@@ -58,13 +66,20 @@ pub(super) fn action_step_stops_job(
             .step_outcomes
             .record(step, StaticValue::String("success".to_string()));
     } else if configuration.condition_uncertain_from_step {
-        record_uncertain_conditional_step(state.step_outcomes, step);
+        record_step_uncertainty(
+            state.step_outcomes,
+            step,
+            configuration.resolution,
+            configuration.condition,
+            false,
+        );
     }
     if let Some(available) = local_action::available(
         step,
         state.checkout,
         configuration.context.local_actions,
         configuration
+            .resolution
             .environment
             .runner_os()
             .function_string()

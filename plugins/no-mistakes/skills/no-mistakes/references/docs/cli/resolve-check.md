@@ -128,7 +128,10 @@ modules; when nothing else matches `./x.mts`, `./x.cts`, `./x.ts`, `./x.tsx` or 
 reads `x.d.mts`, `x.d.cts` or `x.d.ts`, as TypeScript does. A mixed inline declaration such as `import { type Type, value }`
 produces separate static and type rows because those operations can resolve
 different conditional workspace `exports` targets. TypeScript
-`import x = require()` declarations are not checked.
+`import x = require("./x")` produces a `require` row. The explicit type-only
+form produces a `type` row. If only a declaration is available and an exported
+alias could be a type or a value, the row is `unknown`. Use TypeScript to
+check whether the export needs runtime code.
 
 A literal `new URL("./file", import.meta.url)` has a row with `kind: "url"`. Its
 `specifier` is the decoded path without a query or hash. It is `resolved` when the

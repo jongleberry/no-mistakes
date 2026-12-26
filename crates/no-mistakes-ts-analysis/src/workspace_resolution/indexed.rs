@@ -175,7 +175,7 @@ impl IndexedWorkspaceMap {
         let package = self
             .package_by_name(&name)
             .or_else(|| self.self_referencing_package(&name, importing_file))?;
-        if let (WorkspaceLoadKind::Type, Some(importer)) = (load, importing_file) {
+        if let Some(importer) = importing_file.filter(|_| load.loads_types(conditions)) {
             if let Some(result) =
                 self.type_versions
                     .targets(package, importer, subpath.as_deref(), &mut resolve_path)

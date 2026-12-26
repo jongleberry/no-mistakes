@@ -5,6 +5,10 @@ expressions in `directImporters`. Computed paths can leave `partial` true.
 The corresponding `dependencies()` and `dependents()` traversals identify
 uncertain callers with a `computed-import` diagnostic.
 
+The async `resolveCheck()` reports an import as `unknown` when an exported
+TypeScript alias might require runtime code and only a declaration is available.
+This row leaves `resolved` absent and does not add a missing import.
+
 Async `check()` and the `check` report in `analyzeProject()` use the CLI's
 Rust, C# and Swift call graphs for opt-in [`forbidden-calls`](rules/forbidden-calls.md)
 applications. `RuleFinding.target` identifies the repository declaration or
@@ -105,7 +109,9 @@ when a route can interrupt navigation below a loading boundary.
 Playwright reports separate confirmed coverage from possible matches. A test
 that appears only in `possibleTests` can still be a scheduling candidate, even
 though it contributes no coverage. The same distinction applies to `edges`
-and `possibleEdges`.
+and `possibleEdges`. The optional `nextConfigWarnings` array names Next.js
+config files with unresolved redirects or rewrites in standalone and batched
+Playwright reports. A config-only change selects specs that use its mappings.
 
 CLI and Node checks share the same prepared TypeScript declarations for
 finite set comparisons. Both report missing and stale registry values at
@@ -182,3 +188,7 @@ executing SQL or caller code. It accepts the rule's trigger exceptions
 returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
 entries for SQL that cannot be parsed.
+
+`serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
+Hono constructor chains. `serverContracts()` includes query keys read by named
+local Hono middleware alongside the final handler's keys.

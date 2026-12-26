@@ -1,7 +1,4 @@
-use super::super::{
-    classify, classify_resolution_operations, ignored, module_url_rows, unresolved_glob_alias_rows,
-    Importer,
-};
+use super::super::{ignored, import_rows, module_url_rows, unresolved_glob_alias_rows, Importer};
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_resolver::{module_url_candidates, ImportResolver, VisiblePathLookup};
@@ -88,12 +85,7 @@ pub fn batch_report_from_prepared_facts(
                 facts: file_facts,
                 sources: source_store,
             };
-            let mut rows = Vec::new();
-            for (imp, source) in file_facts.imports_with_source() {
-                rows.extend(classify_resolution_operations(imp, |operation| {
-                    classify(operation, source, importer, &resolver, workspace, visible)
-                }));
-            }
+            let mut rows = import_rows(importer, &resolver, workspace, visible);
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
                 &resolver,

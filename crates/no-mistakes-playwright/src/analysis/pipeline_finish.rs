@@ -71,6 +71,7 @@ pub fn finish_report(
         coverage,
         edges: edge_report,
         incomplete_files,
+        next_config_warnings: Vec::new(),
         unanalyzable_html_ids,
     }
 }

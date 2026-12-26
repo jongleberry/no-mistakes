@@ -17,11 +17,11 @@ impl IndexedWorkspaceMap {
         conditions: &[String],
         shadowed: impl FnOnce() -> bool,
     ) -> Option<PathBuf> {
-        if load == WorkspaceLoadKind::Type && self.has_type_versions() {
+        if load.loads_types(conditions) && self.has_type_versions() {
             if shadowed() {
                 return None;
             }
-            if let Some(paths) = self.versioned_type_load(specifier, importer, visible, conditions)
+            if let Some(paths) = self.versioned_type_load(specifier, importer, visible, load, conditions)
             {
                 if !paths.possible.is_empty() {
                     self.record_version_gap(specifier, importer, visible, paths.possible);

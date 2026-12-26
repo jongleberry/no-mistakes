@@ -64,7 +64,7 @@ fn replay_file(
             .map(Step::Unanalyzable),
     );
     steps.sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));
-    let mut tx = columns::TxState::default();
+    let mut tx = columns::TxState::for_file(&facts.schema_events);
     let mut pending = scope::PendingAlterTable::default();
     let mut previous = None;
     let mut active_do = None;

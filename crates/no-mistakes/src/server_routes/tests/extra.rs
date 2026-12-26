@@ -126,3 +126,244 @@ fn native_http_evidence_builds_one_project_filter_for_all_collectors() {
         Some(&1)
     );
 }
+
+#[test]
+fn hono_audit_constructor_chain_preserves_mounted_verbs_and_lines() {
+    let report = analyze_project(&fixture("hono-chain"), None, &[]).unwrap();
+    assert_eq!(report.routes.len(), 2);
+    for (method, line) in [("get", 3), ("post", 4)] {
+        assert!(report.routes.iter().any(|route| {
+            route.route == "/park/owls"
+                && route.method == method
+                && route.line == line
+                && route.framework == crate::server_routes::types::Framework::Hono
+        }));
+    }
+}
+
+#[test]
+fn hono_audit_search_parameter_lookup_is_not_a_registration() {
+    let report = analyze_project(&fixture("hono-lookup"), None, &[]).unwrap();
+    assert!(report.routes.is_empty());
+}
+
+#[test]
+fn hono_audit_middleware_contributes_query_keys_to_contracts() {
+    let root = fixture("hono-middle");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let contracts = crate::server_routes::analyze_contracts(&root, None, &report, &[]).unwrap();
+    assert_eq!(contracts.routes[0].query_params, ["area"]);
+    assert_eq!(contracts.client_refs.len(), 1);
+    assert!(contracts.mismatches.is_empty());
+}
+
+#[test]
+fn hono_audit_negated_query_guard_reads_the_key() {
+    let report = analyze_project(&fixture("hono-guard"), None, &[]).unwrap();
+    assert_eq!(report.routes[0].query_params, ["zone"]);
+}
+
+#[test]
+fn hono_audit_named_parent_contributes_mount_only_once() {
+    let report = analyze_project(&fixture("hono-bound"), None, &[]).unwrap();
+    assert_eq!(report.routes.len(), 1);
+    assert_eq!(report.routes[0].route, "/north/fish");
+}
+
+#[test]
+fn hono_audit_registration_order_matches_constructor_and_bound_chains() {
+    for case in ["hono-sprig", "hono-tarn"] {
+        let report = analyze_project(&fixture(case), None, &[]).unwrap();
+        assert!(
+            report.diagnostics.is_empty(),
+            "{case}: {:?}",
+            report.diagnostics
+        );
+        let mut actual: Vec<_> = report
+            .routes
+            .iter()
+            .map(|r| (r.method.as_str(), r.route.as_str()))
+            .collect();
+        actual.sort_unstable();
+        assert_eq!(
+            actual,
+            [
+                ("all", "/bog"),
+                ("all", "/brook/*"),
+                ("all", "/hill/top/sky"),
+                ("all", "/reed"),
+                ("delete", "/twig"),
+                ("get", "/elm"),
+                ("get", "/hill/top/cloud"),
+                ("get", "/hill/top/grove/leaf"),
+                ("get", "/hill/top/sun"),
+                ("get", "/nest/egg"),
+                ("get", "/oak"),
+                ("get", "/rain"),
+                ("get", "/twig"),
+                ("options", "/reed"),
+                ("patch", "/elm"),
+                ("patch", "/hill/top/ledge"),
+                ("post", "/hill/top"),
+                ("post", "/hill/top/wind"),
+                ("post", "/twig"),
+                ("put", "/elm"),
+                ("put", "/hill/top/wind"),
+                ("put", "/oak"),
+                ("put", "/reed"),
+            ],
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn hono_audit_unknown_paths_do_not_fall_back_to_root_or_previous_paths() {
+    let report = analyze_project(&fixture("hono-mist"), None, &[]).unwrap();
+    assert_eq!(report.routes.len(), 1);
+    assert_eq!(report.routes[0].route, "/clear");
+    let lines: Vec<_> = report.diagnostics.iter().map(|d| d.line).collect();
+    assert_eq!(lines, [4, 7, 8, 9, 10, 15, 16]);
+}
+
+#[test]
+fn hono_audit_default_export_composes_only_subsequent_prefixes() {
+    let report = analyze_project(&fixture("hono-ridge"), None, &[]).unwrap();
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.line, r.method.as_str(), r.raw_path.as_str()))
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            (4, "get", "/fern"),
+            (7, "get", "/pine/cone/seed"),
+            (8, "post", "/pine/cone/seed")
+        ]
+    );
+}
+
+#[test]
+fn hono_factories_and_imported_handlers_preserve_registration_state() {
+    let report = analyze_project(&fixture("hono-lark"), None, &[]).unwrap();
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.line, r.method.as_str(), r.route.as_str()))
+        .collect();
+    routes.sort_unstable();
+    // Hono 4.13.27 stores one entry per handler. The inventory groups each call.
+    assert_eq!(
+        routes,
+        [
+            ("app.ts", 8, "all", "/*"),
+            ("app.ts", 9, "get", "/*"),
+            ("app.ts", 11, "post", "/nest"),
+            ("app.ts", 12, "patch", "/nest"),
+            ("app.ts", 16, "all", "/nest"),
+            ("app.ts", 17, "all", "/*"),
+            ("app.ts", 18, "put", "/*"),
+            ("app.ts", 19, "all", "/*"),
+            ("app.ts", 20, "delete", "/*"),
+            ("app.ts", 21, "all", "/*"),
+            ("app.ts", 22, "options", "/*"),
+            ("paths.ts", 7, "get", "/perch"),
+            ("paths.ts", 13, "get", "/brook"),
+        ]
+    );
+    let warnings: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|d| (d.line, d.message.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            (8, "Cannot resolve Hono route path"),
+            (11, "Cannot resolve Hono route path"),
+        ]
+    );
+}
+
+#[test]
+fn hono_imported_paths_computed_verbs_and_scoped_apps() {
+    let report = analyze_project(&fixture("hono-birch"), None, &[]).unwrap();
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.method.as_str(), r.route.as_str()))
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            ("get", "/birch"),
+            ("get", "/clear"),
+            ("get", "/crane"),
+            ("get", "/elm"),
+            ("get", "/finch"),
+            ("get", "/hill/wren"),
+            ("get", "/pond/duck"),
+            ("patch", "/elm"),
+            ("post", "/birch"),
+            ("post", "/hill/robin"),
+            ("put", "/hill/robin"),
+        ]
+    );
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 8);
+    assert_eq!(
+        report.diagnostics[0].message,
+        "Cannot resolve Hono route path"
+    );
+}
+
+#[test]
+fn hono_audit_pathless_middleware_and_inline_children() {
+    let report = analyze_project(&fixture("hono-wren"), None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty());
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.method.as_str(), r.route.as_str()))
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            ("all", "/*"),
+            ("all", "/bank/keel"),
+            ("get", "/bank/raft/oar"),
+            ("post", "/*"),
+            ("put", "/bank/keel"),
+        ]
+    );
+}
+
+#[test]
+fn koa_nested_prefixes_only_expose_complete_mounts() {
+    for (name, method, expected) in [
+        ("koa-canopy", "all", "/canopy/grove/east/birds/*"),
+        ("koa-grove", "get", "/grove/birds"),
+    ] {
+        let root = fixture(name);
+        let report = analyze_project(&root, None, &[]).unwrap();
+        assert_eq!(report.routes.len(), 1);
+        let route = &report.routes[0];
+        assert_eq!(route.route, expected);
+        assert_eq!(route.method, method);
+        assert_eq!(
+            route.framework,
+            crate::server_routes::types::Framework::KoaRouter
+        );
+        let edges = super::related(&report, &["app.ts".to_owned()], RelatedDirection::Deps);
+        assert_eq!(edges.len(), 1);
+        assert_eq!(edges[0].to, expected);
+        let contracts = crate::server_routes::analyze_contracts(&root, None, &report, &[]).unwrap();
+        assert_eq!(contracts.routes.len(), 1);
+        assert_eq!(contracts.routes[0].route, expected);
+        assert_eq!(contracts.routes[0].query_params, ["tone"]);
+    }
+}

@@ -78,6 +78,7 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     options.replaced_fields |= inherited.replaced_fields;
     options.concurrent = options.concurrent.or(inherited.concurrent);
     normalize_inherited_root(&mut inherited, path);
+    options.suites = inherited.suites.merged(std::mem::take(&mut options.suites));
     options.name = options.name.take().or(inherited.name);
     if options.root.is_none() && !options.unread_root {
         options.root = inherited.root;

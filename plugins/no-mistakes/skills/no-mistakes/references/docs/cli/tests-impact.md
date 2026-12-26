@@ -56,6 +56,9 @@ When a JavaScript or TypeScript helper matches a test pattern such as
 `__tests__`, impact keeps the helper and follows imports to dependent tests.
 With prepared Vitest projects, `coverage.include` alone does not select a
 source as a test. Type tests and benchmarks use their own includes and excludes.
+If a suite pattern is dynamic, `vitest-suite-unresolved` names the config and suite.
+Use static include and exclude arrays to make impact selection complete. Ordinary
+Vitest project selection can still proceed without a fallback.
 
 A Swift or .NET test project can include helper sources. An entrypoint
 matching such a source also reaches dependent tests, including a runnable

@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: vitest.config.mjs
+    projects:
+      unit:
+        include: ["src/*.unit.ts"]

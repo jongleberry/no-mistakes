@@ -252,6 +252,7 @@ fn vitest_helper_under_tests_reaches_importers() {
 
 #[test]
 fn vitest_nested_suites_keep_independent_exclusions() {
+    let all = &["src/a.test-d.ts", "src/leaf.speed.ts", "src/leaf.unit.ts"][..];
     for (fixture, expected) in [
         (
             "vitest-dynamic-suite",
@@ -259,10 +260,9 @@ fn vitest_nested_suites_keep_independent_exclusions() {
         ),
         ("vitest-empty-suite", &["src/leaf.unit.ts"][..]),
         ("vitest-nested-project", &["src/a.test-d.ts"][..]),
-        (
-            "vitest-nested",
-            &["src/a.test-d.ts", "src/leaf.speed.ts", "src/leaf.unit.ts"][..],
-        ),
+        ("vitest-nested", all),
+        ("vitest-suite-extends", all),
+        ("vitest-suite-policy", all),
         (
             "vitest-nested-json",
             &["src/a.test-d.ts", "src/leaf.unit.ts"][..],
@@ -313,4 +313,59 @@ fn vitest_nested_suites_do_not_create_plain_execution_targets() {
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report:#}");
     assert_eq!(report["tests"][0]["testFile"], "src/leaf.unit.ts");
+}
+
+#[test]
+fn vitest_nested_suites_keep_unread_patterns_out_of_project_diagnostics() {
+    for (fixture, config) in [
+        ("vitest-dynamic-suite", "vitest.config.mjs"),
+        ("vitest-opaque-suite", "vitest.config.mjs"),
+        ("vitest-json-suite", "vitest.workspace.json"),
+    ] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan")
+            .join(fixture);
+        let dir = root.to_str().unwrap();
+        let check = run(&["check", "--root", dir, "--format", "json"]);
+        assert!(check.status.success(), "{fixture}: {check:?}");
+        let mut args = vec![
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            dir,
+            "--changed-file",
+            "src/fern.ts",
+            "--format",
+            "json",
+        ];
+        let strict = root.join("strict.yml");
+        if fixture == "vitest-dynamic-suite" {
+            args.extend(["--config", strict.to_str().unwrap()]);
+        }
+        let output = run(&args);
+        assert!(output.status.success(), "{fixture}: {output:?}");
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+        assert_eq!(
+            plan["selected_tests"].as_array().unwrap().len(),
+            1,
+            "{plan:#}"
+        );
+        assert_eq!(plan["selected_tests"][0]["test_file"], "src/leaf.unit.ts");
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{plan:#}");
+
+        let report = impact(&root, "src/fern.ts");
+        let warnings = report["warnings"].as_array().unwrap();
+        for suite in ["test.typecheck", "test.benchmark"] {
+            assert!(
+                warnings.iter().any(|warning| {
+                    warning["type"] == "vitest-suite-unresolved"
+                        && warning["file"] == config
+                        && warning["message"].as_str().unwrap().contains(suite)
+                }),
+                "{fixture}: {report:#}"
+            );
+        }
+    }
 }

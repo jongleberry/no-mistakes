@@ -10,6 +10,7 @@ pub(super) struct Suites {
 
 #[derive(Clone, Default)]
 pub(super) struct Suite {
+    pub unresolved: Option<std::path::PathBuf>,
     pub enabled: Option<bool>,
     pub include: Option<Vec<String>>,
     pub exclude: Option<Vec<String>>,
@@ -37,6 +38,7 @@ impl Suites {
         ] {
             if let Some(next) = next {
                 let base = base.get_or_insert_default();
+                base.unresolved = next.unresolved.or(base.unresolved.take());
                 base.enabled = next.enabled.or(base.enabled);
                 if let Some(include) = next.include {
                     base.include.get_or_insert_default().extend(include);
@@ -51,24 +53,33 @@ impl Suites {
 
     pub fn patterns(self, root: &Path, project: &Path) -> Vec<SuitePatterns> {
         [
-            (self.typecheck, "{test,spec}-d"),
-            (self.benchmark, "{bench,benchmark}"),
+            (self.typecheck, "typecheck", "{test,spec}-d"),
+            (self.benchmark, "benchmark", "{bench,benchmark}"),
         ]
         .into_iter()
-        .filter_map(|(suite, suffix)| {
+        .filter_map(|(suite, name, suffix)| {
             let suite = suite?;
             // Explicit patterns also name tests run via --typecheck or vitest bench.
-            let include = suite.include.or_else(|| {
-                (suite.enabled == Some(true)).then(|| {
-                    vec![format!(
-                        "**/*.{suffix}.{{js,jsx,ts,tsx,mjs,mjsx,mts,mtsx,cjs,cjsx,cts,ctsx}}"
-                    )]
+            let include = suite
+                .include
+                .or_else(|| {
+                    (suite.enabled == Some(true)).then(|| {
+                        vec![format!(
+                            "**/*.{suffix}.{{js,jsx,ts,tsx,mjs,mjsx,mts,mtsx,cjs,cjsx,cts,ctsx}}"
+                        )]
+                    })
                 })
-            })?;
+                .or_else(|| suite.unresolved.as_ref().map(|_| Vec::new()))?;
             let exclude = suite
                 .exclude
                 .unwrap_or_else(|| vec!["**/node_modules/**".into(), "**/.git/**".into()]);
             Some(SuitePatterns {
+                unresolved: suite.unresolved.map(|path| {
+                    (
+                        crate::codebase::ts_source::relative_slash_path(root, &path),
+                        name,
+                    )
+                }),
                 include: prefix_globs(root, project, &include),
                 exclude: prefix_globs(root, project, &exclude),
             })

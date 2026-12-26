@@ -56,6 +56,8 @@ pub struct AnyFolder {
 /// An independently collected suite with its own exclusions.
 #[derive(Debug, Clone)]
 pub struct SuitePatterns {
+    /// The config and suite whose collection patterns were only partly readable.
+    pub unresolved: Option<(String, &'static str)>,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
 }

@@ -123,40 +123,33 @@ fn merge_test_property(
             options.global_setup_cleared = setups.is_empty();
             options.global_setup = Some(setups);
         }
-        Some(key @ ("typecheck" | "benchmark")) => merge_suite(options, key, value, ctx)?,
+        Some(key @ ("typecheck" | "benchmark")) => merge_suite(options, key, value, ctx),
         _ => {}
     }
     Ok(())
 }
 
-fn merge_suite(
-    options: &mut Options,
-    key: &str,
-    value: &Expression<'_>,
-    ctx: &mut Ctx<'_, '_>,
-) -> Result<()> {
+fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {
     // An explicit empty include disables this suite without invalidating its project.
     let previous = std::mem::replace(&mut ctx.test_scope, TestScope::Suite);
     let parsed = super::expression_object_options(value, ctx);
     ctx.test_scope = previous;
-    let nested = parsed?.unwrap_or_else(|| Options {
+    // Suite uncertainty belongs to generic test classification. The ordinary
+    // Vitest project and its execution targets do not depend on these patterns.
+    let nested = parsed.ok().flatten().unwrap_or_else(|| Options {
         incomplete_projects: true,
         ..Options::default()
     });
-    if nested.incomplete_projects
+    let suite = options.suites.get_mut(key);
+    suite.unresolved = (nested.incomplete_projects
         || nested.hidden_fields
         || nested.unread_exclude
         || nested.unread_include
-        || nested.unresolved_entry
-    {
-        let line = super::super::line_for_offset(ctx.source, value.span().start);
-        crate::integration_tests::runner_config::record_unresolved_vitest_projects(ctx.path, line);
-    }
-    let suite = options.suites.get_mut(key);
+        || nested.unresolved_entry)
+        .then(|| ctx.path.to_owned());
     suite.enabled = nested.enabled;
     suite.include = nested.include;
     suite.exclude = nested.exclude;
-    Ok(())
 }
 
 fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {

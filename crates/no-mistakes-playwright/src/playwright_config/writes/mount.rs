@@ -1,5 +1,7 @@
 use super::{filter_bindings, BTreeMap, Expression, Program, Writes};
 
+mod origins;
+
 pub(crate) enum Selection<'a> {
     Profile(&'a str),
     Mount(&'a mut MountWrites),
@@ -51,6 +53,7 @@ pub(super) fn split(selection: Option<Selection<'_>>) -> (Option<&str>, Option<&
 /// factory actually returns. Member lookup collects keys from leaf to root.
 #[derive(Clone, Default)]
 pub struct MountWrites {
+    origins: origins::Origins,
     opaque: std::collections::BTreeSet<String>,
     paths: BTreeMap<String, Vec<Vec<Option<String>>>>,
 }
@@ -76,7 +79,12 @@ impl MountWrites {
             for var in &vars.declarations {
                 if !matches!(var.id, BindingPattern::BindingIdentifier(_)) {
                     for id in var.id.get_binding_identifiers() {
-                        if !bindings.contains_key(id.name.as_str()) {
+                        if !bindings.contains_key(id.name.as_str())
+                            || id
+                                .symbol_id
+                                .get()
+                                .is_some_and(|symbol| self.origins.changed(symbol))
+                        {
                             self.opaque.insert(id.name.to_string());
                         }
                     }
@@ -108,6 +116,9 @@ impl Writes<'_, '_> {
         let Some(result) = self.next_mount.as_deref_mut() else {
             return true;
         };
+        if cause == super::Mutation::Write {
+            result.origins.record(target);
+        }
         let scope = self.semantic.scoping();
         if cause == super::Mutation::Write
             && scope.symbol_scope_id(target.symbol) == scope.root_scope_id()

@@ -81,6 +81,7 @@ pub(super) fn filter_bindings<'a>(
     should_remove: impl Fn(&str, bool) -> bool,
 ) -> WriteFilter {
     if bindings.is_empty()
+        && !matches!(selection, Some(Selection::Mount(_)))
         && !matches!(
             super::ast_nav::export_expression(program).map(Expression::get_inner_expression),
             Some(Expression::CallExpression(_))
@@ -140,6 +141,7 @@ pub(super) fn filter_bindings<'a>(
         }
     }
     writes.check_generator_reads(profile);
+    writes.project_mount_writes();
     let opaque = super::ast_nav::export_value(program, bindings, |call| {
         writes.config_wrapper(call.callee.get_inner_expression())
     })

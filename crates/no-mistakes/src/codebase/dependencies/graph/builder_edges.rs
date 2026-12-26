@@ -169,6 +169,7 @@ fn collect_workspace_edges_for_core(
         resolver,
         workspace,
         edge_inputs.graph_files,
+        edge_inputs.plan.vitest_barrel_runtime,
         &edge_inputs.interner,
     )
 }

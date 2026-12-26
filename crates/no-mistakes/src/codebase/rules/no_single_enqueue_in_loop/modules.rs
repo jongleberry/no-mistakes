@@ -11,13 +11,13 @@ use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(crate) struct ModuleCatalog<'a> {
+pub struct ModuleCatalog<'a> {
     pub catalog: &'a TsConfigCatalog,
     pub sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     pub session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
 }
 
-pub(crate) fn module_catalog<'a>(
+pub fn module_catalog<'a>(
     catalog: Option<&'a TsConfigCatalog>,
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
@@ -32,7 +32,7 @@ pub(crate) fn module_catalog<'a>(
 type ModuleFiles = BTreeMap<String, BTreeSet<PathBuf>>;
 
 #[derive(Default)]
-pub(in crate::codebase::rules) struct ResolvedModules {
+pub struct ResolvedModules {
     pub(in crate::codebase::rules) scopes: BTreeMap<PathBuf, Option<usize>>,
     pub(in crate::codebase::rules) scoped: BTreeMap<Option<usize>, ModuleFiles>,
     pub(in crate::codebase::rules) files: BTreeMap<String, BTreeSet<PathBuf>>,
@@ -56,12 +56,12 @@ impl ResolvedModules {
         self.scoped.get(scope)?.get(module)
     }
 
-    pub(in crate::codebase::rules) fn files(&self, module: &str) -> Option<&BTreeSet<PathBuf>> {
+    pub fn files(&self, module: &str) -> Option<&BTreeSet<PathBuf>> {
         self.files.get(module)
     }
 }
 
-pub(in crate::codebase::rules) fn resolve_modules(
+pub fn resolve_modules(
     root: &Path,
     modules: impl IntoIterator<Item = String>,
     facts: &CheckFactMap,
@@ -184,7 +184,7 @@ pub(super) fn matches_enqueue_export(
             })
 }
 
-pub(in crate::codebase::rules) fn matches_resolved_candidate(
+pub fn matches_resolved_candidate(
     files: &BTreeSet<PathBuf>,
     export: &str,
     target: KnownCallTargetRef<'_>,

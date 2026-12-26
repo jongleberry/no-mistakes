@@ -13,6 +13,7 @@ use anyhow::Result;
 use std::path::Path;
 
 mod prepared;
+pub use prepared::GraphRuleRequest;
 mod standalone;
 
 pub use no_mistakes_rule_kernel::run::PreparedRuleFindings;

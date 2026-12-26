@@ -1,5 +1,6 @@
 "use strict";
 
+const { syntaxParts, knownSyntax } = require("./postgres-executor-type-parts");
 const { unwrapExpression } = require("./async-ast");
 const { resolveModuleBinding } = require("./postgres-module-binding");
 const { resolveVariable } = require("./postgres-query-text");
@@ -18,7 +19,14 @@ function isExecutorTypeQuery(identifier, context, options) {
 }
 
 function typeMatches(annotation, types, context, options) {
-  const node = annotation?.typeAnnotation ?? annotation;
+  const node = annotation?.type === "TSTypeAnnotation" ? annotation.typeAnnotation : annotation;
+  const parts = syntaxParts(
+    node,
+    context,
+    (part) => typeMatches(part, types, context, options),
+    options,
+  );
+  if (parts) return parts.some((part) => typeMatches(part, types, context, options));
   if (node?.type === "TSTypeReference") {
     return node.typeName?.type === "Identifier" && types.has(node.typeName.name);
   }
@@ -26,7 +34,13 @@ function typeMatches(annotation, types, context, options) {
     return isExecutorTypeQuery(node.exprName, context, options);
   }
   if (node?.type === "TSUnionType") {
-    return node.types.some((member) => typeMatches(member, types, context, options));
+    const callable = node.types.filter(
+      (member) => !["TSNullKeyword", "TSUndefinedKeyword"].includes(member.type),
+    );
+    return (
+      callable.length > 0 &&
+      callable.every((member) => typeMatches(member, types, context, options))
+    );
   }
   return false;
 }
@@ -37,20 +51,36 @@ function propertyKeyName(key) {
   return value?.type === "Literal" ? String(value.value) : null;
 }
 
-function inlineTypeMembers(annotation, owner, types, context, options) {
-  const literal = annotation?.typeAnnotation;
-  if (literal?.type !== "TSTypeLiteral") return [];
-  const members = [];
-  for (const member of literal.members) {
+function literalMembers(node, context) {
+  const parts = syntaxParts(node, context);
+  if (!parts) return node?.type === "TSTypeLiteral" ? node.members : null;
+  // A named or unresolved constituent can redeclare any inline property.
+  // Leave the whole contract to declaredProperties when type services exist.
+  const groups = parts.map((part) => literalMembers(part, context));
+  return groups.includes(null) ? null : groups.flat();
+}
+
+function inlineExecutorKeys(annotation, types, context, options) {
+  const keys = new Set();
+  const opaque = new Set();
+  for (const member of literalMembers(annotation?.typeAnnotation, context) ?? []) {
     if (member.type !== "TSPropertySignature") continue;
     if (member.computed && unwrapExpression(member.key)?.type !== "Literal") continue;
     const key = propertyKeyName(member.key);
-    if (key && typeMatches(member.typeAnnotation, types, context, options)) {
-      // The type checker has not confirmed this member. The adapter ignores it.
-      members.push({ name: owner, property: key, syntactic: true });
-    }
+    if (!key) continue;
+    if (
+      !knownSyntax(
+        member.typeAnnotation?.typeAnnotation,
+        context,
+        (part) => typeMatches(part, types, context, options),
+        options,
+      )
+    )
+      opaque.add(key);
+    else if (typeMatches(member.typeAnnotation, types, context, options)) keys.add(key);
   }
-  return members;
+  for (const key of opaque) keys.delete(key);
+  return keys;
 }
 
 function declaredProperties(target, context, options) {
@@ -87,8 +117,21 @@ function parameterExecutors(param, types, context, options) {
   const names = [];
   const members = [];
   if (target.type === "Identifier") {
-    if (typeMatches(target.typeAnnotation, types, context, options)) names.push(target.name);
-    members.push(...inlineTypeMembers(target.typeAnnotation, target.name, types, context, options));
+    // Direct callable parameters historically also select a union with an
+    // explicit callback signature. Keep that rule out of property proof.
+    const type = target.typeAnnotation?.typeAnnotation;
+    const branches =
+      type?.type === "TSUnionType"
+        ? type.types.filter(
+            (part) =>
+              !["TSFunctionType", "TSNullKeyword", "TSUndefinedKeyword"].includes(part.type),
+          )
+        : [type];
+    if (branches.length && branches.every((part) => typeMatches(part, types, context, options)))
+      names.push(target.name);
+    for (const property of inlineExecutorKeys(target.typeAnnotation, types, context, options)) {
+      members.push({ name: target.name, property, syntactic: true });
+    }
     const declared = declaredProperties(target, context, options);
     for (const property of declared?.names ?? []) {
       if (declared.accepts(property)) members.push({ name: target.name, property });
@@ -96,7 +139,7 @@ function parameterExecutors(param, types, context, options) {
     return { names, members };
   }
   if (target.type !== "ObjectPattern") return { names, members };
-  const literal = target.typeAnnotation?.typeAnnotation;
+  const fields = inlineExecutorKeys(target.typeAnnotation, types, context, options);
   const declared = declaredProperties(target, context, options);
   for (const property of target.properties) {
     if (property.type !== "Property") continue;
@@ -104,16 +147,8 @@ function parameterExecutors(param, types, context, options) {
       property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
     if (value?.type !== "Identifier") continue;
     const key = propertyKeyName(property.key);
-    const inline =
-      literal?.type === "TSTypeLiteral" &&
-      literal.members.some(
-        (member) =>
-          member.type === "TSPropertySignature" &&
-          propertyKeyName(member.key) === key &&
-          typeMatches(member.typeAnnotation, types, context, options),
-      );
     if (
-      inline ||
+      fields.has(key) ||
       (!property.computed && property.value?.type === "Identifier" && declared?.accepts(key))
     ) {
       names.push(value.name);

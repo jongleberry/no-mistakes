@@ -1,14 +1,18 @@
 use super::Candidate;
 use oxc_ast::ast::{
-    ClassElement, Declaration, Expression, Function, MethodDefinitionKind, Program, PropertyKey,
-    Statement,
+    ClassElement, Declaration, Function, MethodDefinitionKind, Program, PropertyKey, Statement,
 };
 #[derive(Default)]
 struct Navigation(usize);
 
 impl<'a> oxc_ast_visit::Visit<'a> for Navigation {
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
-        if matches!(&call.callee, Expression::StaticMemberExpression(m) if m.property.name == "goto")
+        if call
+            .callee
+            .get_member_expr()
+            .and_then(|m| m.static_property_name())
+            .and_then(|key| key.as_str())
+            == Some("goto")
         {
             self.0 += 1;
         } else {
@@ -27,28 +31,67 @@ fn count_visits(function: &Function<'_>) -> usize {
 }
 
 pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
-    let mut found = Vec::new();
+    let mut aliases = std::collections::HashMap::<_, Vec<_>>::new();
     for statement in &program.body {
-        let Statement::ExportDeclaration(export) = statement else {
+        let Statement::ExportNamedDeclaration(list) = statement else {
             continue;
         };
-        match &export.declaration {
+        if list.export_kind.is_type() {
+            continue;
+        }
+        for spec in &list.specifiers {
+            if !spec.export_kind.is_type() {
+                aliases
+                    .entry(crate::ast::module_export_name(&spec.local))
+                    .or_default()
+                    .push(crate::ast::module_export_name(&spec.exported));
+            }
+        }
+    }
+    let mut found = Vec::new();
+    for statement in &program.body {
+        let (declaration, direct) = match statement {
+            Statement::ExportDeclaration(export) => (&export.declaration, true),
+            _ => {
+                let Some(declaration) = statement.as_declaration() else {
+                    continue;
+                };
+                (declaration, false)
+            }
+        };
+        let local = match declaration {
+            Declaration::FunctionDeclaration(f) => f.id.as_ref(),
+            Declaration::ClassDeclaration(c) => c.id.as_ref(),
+            _ => None,
+        };
+        let Some(local) = local.map(|id| id.name.as_str()) else {
+            continue;
+        };
+        let names = direct.then_some(local).into_iter().chain(
+            aliases
+                .get(local)
+                .into_iter()
+                .flatten()
+                .map(|name| name.as_ref()),
+        );
+        if names.clone().next().is_none() {
+            continue;
+        }
+        match declaration {
             Declaration::FunctionDeclaration(function) => {
-                let Some(name) = &function.id else { continue };
                 let count = count_visits(function);
                 if count > 0 {
-                    found.push(Candidate {
-                        export: name.name.to_string(),
+                    found.extend(names.clone().map(|name| Candidate {
+                        local,
+                        export: name.to_string(),
                         method: None,
                         function,
                         count,
                         field: None,
-                    });
+                    }));
                 }
             }
             Declaration::ClassDeclaration(class) => {
-                let Some(name) = &class.id else { continue };
-
                 for item in &class.body.body {
                     let ClassElement::MethodDefinition(method) = item else {
                         continue;
@@ -61,13 +104,14 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                     };
                     let count = count_visits(&method.value);
                     if count > 0 {
-                        found.push(Candidate {
-                            export: name.name.to_string(),
+                        found.extend(names.clone().map(|name| Candidate {
+                            local,
+                            export: name.to_string(),
                             method: Some(key.name.to_string()),
                             function: &method.value,
                             count,
                             field: super::super::classes::page_field(class, key.name.as_str()),
-                        });
+                        }));
                     }
                 }
             }

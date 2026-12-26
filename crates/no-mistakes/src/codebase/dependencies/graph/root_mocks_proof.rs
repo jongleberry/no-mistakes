@@ -73,33 +73,30 @@ impl DepGraph {
     }
 }
 
-fn root_mock_actual_bypass(site: &ResolvedCallSite) -> bool {
-    fn bypass(name: &str) -> bool {
-        matches!(
-            name.rsplit('.').next(),
-            Some("importActual" | "requireActual" | "importOriginal" | "eval" | "Function")
-        )
-    }
-    bypass(&site.source_callee)
-        || site.targets().any(|candidate| match candidate.target {
-            KnownCallTargetRef::Global { name } => bypass(name),
-            KnownCallTargetRef::ModuleExport { export_path, .. } => bypass(export_path),
-            _ => false,
-        })
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum MockBypass {
+    Load(ImportKind),
+    Unknown,
 }
 
-fn root_mock_dynamic_bypass(site: &ResolvedCallSite) -> bool {
-    matches!(
-        site.source_callee.rsplit('.').next(),
-        Some("eval" | "Function")
-    ) || site.targets().any(|candidate| {
-        matches!(
-            candidate.target,
-            KnownCallTargetRef::Global {
-                name: "eval" | "Function"
-            }
-        )
-    })
+fn root_mock_bypass(site: &ResolvedCallSite) -> Option<MockBypass> {
+    fn bypass(name: &str) -> Option<MockBypass> {
+        match name.rsplit('.').next()? {
+            "importActual" | "importOriginal" => Some(MockBypass::Load(ImportKind::Dynamic)),
+            "requireActual" => Some(MockBypass::Load(ImportKind::Require)),
+            "eval" | "Function" => Some(MockBypass::Unknown),
+            _ => None,
+        }
+    }
+    // A call with conflicting possible loaders cannot prove a mock is complete.
+    bypass(&site.source_callee)
+        .into_iter()
+        .chain(site.targets().filter_map(|candidate| match candidate.target {
+            KnownCallTargetRef::Global { name } => bypass(name),
+            KnownCallTargetRef::ModuleExport { export_path, .. } => bypass(export_path),
+            _ => None,
+        }))
+        .reduce(|a, b| if a == b { a } else { MockBypass::Unknown })
 }
 
 fn framework_mock_fn(site: &ResolvedCallSite) -> bool {

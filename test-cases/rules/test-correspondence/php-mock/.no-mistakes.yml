@@ -1,0 +1,10 @@
+version: 2
+tests:
+  php: { apps: ["."] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["**"]
+    options:
+      language: php
+      direction: test-to-source

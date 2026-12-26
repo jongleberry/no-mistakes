@@ -1,4 +1,16 @@
 impl GraphBuildPlan {
+    /// Runners may load package entries even when TypeScript resolves a paths alias.
+    /// Playwright selector analysis still uses route-import edges internally,
+    /// but generic test impact must retain ordinary call-scope pruning so an
+    /// import in a never-called loader does not select unrelated tests.
+    pub fn test_impact() -> Self {
+        Self {
+            runtime_workspace_entries: true,
+            route_imports: false,
+            ..Self::all()
+        }
+    }
+
     /// Minimal plan for import-only traversal (no routes, queues, http, etc.).
     pub fn imports_and_workspace() -> Self {
         Self {
@@ -38,6 +50,7 @@ impl GraphBuildPlan {
             module_reads: self.symbols,
             source: self.symbol_import_selectors,
             imports: self.imports
+                || self.resources
                 || self.route_imports
                 || self.workspace
                 || self.assets
@@ -81,6 +94,7 @@ impl GraphBuildPlan {
             trpc_router: self.trpc,
             trpc_calls: self.trpc,
             playwright_navigation: false,
+            next_mappings: self.playwright_routes,
             ..TsFactPlan::default()
         }
     }

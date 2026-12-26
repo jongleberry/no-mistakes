@@ -1,0 +1,39 @@
+#[test]
+fn earlier_patterns_mask_only_possible_matches() {
+    let source = include_str!("../../../../test-cases/playwright/larch-controls/precedence.ts");
+    let mappings = no_mistakes_ts_facts::ast::with_program(
+        std::path::Path::new("next.config.ts"),
+        source,
+        |program, _| super::mappings::collect(program),
+    )
+    .unwrap();
+    assert_eq!(mappings.len(), 2, "{mappings:?}");
+    assert_eq!(mappings["/fern/ash"], ("/trees/1".to_owned(), true));
+    assert_eq!(mappings["/ridge"], ("/trees/3".to_owned(), true));
+}
+
+#[test]
+fn next_config_unproven_destinations_do_not_supply_edges() {
+    for (name, source) in [
+        (
+            "condition",
+            include_str!("../../../../test-cases/playwright/larch-controls/condition.ts"),
+        ),
+        (
+            "spread",
+            include_str!("../../../../test-cases/playwright/larch-controls/spread.ts"),
+        ),
+        (
+            "base-path",
+            include_str!("../../../../test-cases/playwright/larch-controls/base-path.ts"),
+        ),
+    ] {
+        let mappings = no_mistakes_ts_facts::ast::with_program(
+            std::path::Path::new("next.config.ts"),
+            source,
+            |program, _| super::mappings::collect(program),
+        )
+        .unwrap();
+        assert!(mappings.is_empty(), "{name}");
+    }
+}

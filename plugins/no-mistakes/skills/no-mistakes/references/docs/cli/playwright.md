@@ -12,6 +12,16 @@ modules that only forward bindings. Keep page lifecycle calls such as
 
 Analyze Playwright route, selector, fetch, and assertion coverage.
 
+For exact local mappings, use a default object export with `async redirects()`
+or `async rewrites()` returning a literal array in the app's `next.config.ts`.
+An existing static page wins over an array rewrite. Redirects win over pages.
+The automatic path accepts only unconditional, unchained paths made of
+letters, digits, slashes, underscores and hyphens. Options such as `compress`
+and `images` can coexist with these rules. An earlier pattern that could match
+the source or a second rule that could remap the destination prevents automatic
+resolution of that alias. Redirects run before rewrites. Use explicit project
+`rewrites` for patterns or complex configs. Declared mappings take precedence.
+
 For a route builder, use a local `const` arrow with a template expression
 body. Interpolate its parameters directly and pass string literals at the
 call site, for example `page.goto(wing("silver"))`.

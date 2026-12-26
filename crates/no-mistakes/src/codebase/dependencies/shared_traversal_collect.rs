@@ -66,11 +66,7 @@ pub fn collect_and_filter_entries_prepared(
     let ordinary_excluded = ordinary_exclusions(shared, &entrypoints);
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
     let any_symbol = entrypoints.iter().any(|e| e.symbol.is_some());
-    let mut allowed_key = allowed
-        .iter()
-        .flat_map(|allowed| allowed.iter().copied())
-        .collect::<Vec<_>>();
-    allowed_key.sort();
+    let allowed_key = traversal_relationship_key(allowed.as_ref());
     let traversal_key = TraversalCacheKey {
         generation: shared.analysis_generation,
         dependents: matches!(direction, Direction::Dependents),
@@ -142,6 +138,7 @@ pub fn collect_and_filter_entries_prepared(
     let use_symbols = args.include_symbols
         || (matches!(direction, Direction::Dependents) && entrypoints.iter().any(is_rust_item));
     let reached = (roots.as_slice(), entries.as_slice());
+    let versions = version_diagnostics(&workspace, direction, allowed.as_ref(), reached);
     let native_gaps = native_gaps(use_symbols, shared, allowed.as_ref(), reached, direction)?;
     let unread_pages = markdown_traversal_diagnostics(
         shared,
@@ -176,6 +173,7 @@ pub fn collect_and_filter_entries_prepared(
     runtime_diagnostics.extend(playwright_project_diagnostics(shared, allowed.as_ref()));
     runtime_diagnostics.extend(native_gaps);
     runtime_diagnostics.extend(unread_pages);
+    runtime_diagnostics.extend(versions);
     runtime_diagnostics.extend(swift_gaps(use_symbols, shared, allowed.as_ref())?);
     runtime_diagnostics.extend(graph_gap_diagnostics(
         use_symbols,

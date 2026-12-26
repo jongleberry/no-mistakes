@@ -21,6 +21,9 @@ Named/default imports, namespace calls (`ns.handler()`), static computed members
 their local callable identity. A nested binding that shadows an import is
 excluded, as are type-only imports.
 
+For a variable initialized with an arrow or function expression, query the
+variable name even when parentheses, `as`, or `satisfies` wrap the function.
+
 Dynamic callee selection and aliases invalidated by reassignment may remain
 unresolved. Files with parser failures contribute no call sites. Use `rg` on
 the returned files when exact call text matters.

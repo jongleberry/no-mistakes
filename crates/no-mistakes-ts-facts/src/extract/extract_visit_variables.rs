@@ -1,9 +1,20 @@
+// Binding registration and body traversal must use the same callable span.
+// Leave non-function initializers on their existing traversal paths.
+fn callable_initializer<'a, 'b>(init: &'b Expression<'a>) -> &'b Expression<'a> {
+    match init.get_inner_expression() {
+        inner @ (Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)) => {
+            inner
+        }
+        _ => init,
+    }
+}
+
 fn visit_variable_declarator_with_scope(
     collector: &mut ImportCollector,
     declarator: &VariableDeclarator<'_>,
 ) {
     let name = binding_identifier_name(&declarator.id).map(str::to_string);
-    match declarator.init.as_ref() {
+    match declarator.init.as_ref().map(callable_initializer) {
         Some(Expression::ArrowFunctionExpression(arrow)) => {
             let pushed_syntactic_caller = collector.push_syntactic_caller(name.clone());
             push_variable_function_scope(collector, declarator, name, CallableId(arrow.span.start));

@@ -1,7 +1,10 @@
 #[test]
 fn p6_effects_and_rsc_propagate_missing_files_from_the_prepared_query() {
     let (_fixture, root) = p6_analysis_fixture("effects");
-    let (_, prepared) = options(&root, json!({"type":"symbols", "files":["app/server.ts"]}));
+    let (_, prepared) = options(
+        &root,
+        json!({"type":"effects", "kind":"valkey", "entry":"app/server.ts"}),
+    );
     let context = AnalyzeProjectContext::prepare(&prepared).unwrap();
     let scope = context.scopes.values().next().unwrap();
     let (effects, _) = options(

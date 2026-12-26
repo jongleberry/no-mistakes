@@ -161,6 +161,22 @@ impl ExternalPaths {
         self.projection.is_some()
     }
 
+    /// Top-level `use` bindings, keeping the first binding for each name.
+    pub(crate) fn top_bindings(&self) -> Option<crate::fx::FxHashMap<&str, &[String]>> {
+        let mut map = crate::fx::fx_map();
+        for binding in &self.parsed()?.bindings {
+            if binding.path.block.is_none()
+                && binding.path.scope.is_empty()
+                && !binding.path.segments.is_empty()
+                && binding.path.segments[0] != binding.name
+            {
+                map.entry(binding.name.as_str())
+                    .or_insert(binding.path.segments.as_slice());
+            }
+        }
+        Some(map)
+    }
+
     fn parsed(&self) -> Option<&syntax::Parsed> {
         self.projection.as_ref().map(|projection| &projection.0)
     }

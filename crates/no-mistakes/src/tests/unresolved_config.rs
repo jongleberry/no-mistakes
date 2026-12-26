@@ -16,13 +16,13 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
+        TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
         TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
         TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
     }
 }
-
 pub(super) mod jest;
 pub(super) mod runner_warnings;
 pub(in crate::tests) use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};

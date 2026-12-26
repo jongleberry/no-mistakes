@@ -3,6 +3,7 @@ use super::super::{Confidence, SelectedTest};
 use super::project_candidates::AffectedProjects;
 use super::DiscoveredTests;
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -27,10 +28,11 @@ pub(super) fn candidates<'a>(
     let mut recovered = BTreeMap::new();
     if opaque {
         for test in deleted {
-            if let Some(targets) = discovered.targets_by_path.get(&root.join(&test.test_file)) {
+            let path = RepoPath::resolve_os_path(root, &test.test_file);
+            if let Some(targets) = discovered.targets_by_path.get(&path) {
                 for reason in &test.reasons {
                     recovered
-                        .entry(root.join(&reason.changed_file))
+                        .entry(RepoPath::resolve_os_path(root, &reason.changed_file))
                         .or_insert_with(Vec::new)
                         .extend(targets.iter().filter_map(|target| {
                             Some((target.config.as_deref(), target.project.as_deref()?, true))

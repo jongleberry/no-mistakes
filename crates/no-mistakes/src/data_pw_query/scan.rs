@@ -7,6 +7,12 @@ enum FileKind {
     Test,
 }
 
+fn explicit_roots(root: &Path, scan: &[String]) -> Result<Vec<String>> {
+    let paths: Vec<_> = scan.iter().map(|raw| PathBuf::from(raw.trim())).collect();
+    crate::playwright::validate_files(root, &paths)?;
+    Ok(crate::cli::with_root_relative_spellings(root, scan))
+}
+
 /// Inputs shared across every per-file scan in a run.
 struct ScanConfig<'a> {
     value: &'a str,

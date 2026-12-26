@@ -15,3 +15,7 @@ not be read. Without a line, the warning names an unreadable manifest or a confi
 folder with no usable manifest. Requires `tests.swift.packages` or `tests.swift.xcode` in config.
 
 Node API: `swiftImporters(options)`.
+
+The queried Swift file must exist or be known to Git as deleted. A mistyped
+path returns `not a file`; an existing file with no importers returns an empty
+`importers` array.

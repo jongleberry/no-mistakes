@@ -12,6 +12,13 @@ fn prepare_playwright_views(
     }) {
         let raw = playwright_options(request, options)?;
         let parsed: PlaywrightOptions = serde_json::from_str(&raw)?;
+        if matches!(
+            request.report_type.as_str(),
+            "playwrightRelated" | "playwrightTests"
+        ) {
+            let files = parsed.files.iter().map(PathBuf::from).collect::<Vec<_>>();
+            no_mistakes::playwright::validate_files(traversal.root(), &files)?;
+        }
         let key = playwright_analysis_key(&parsed)?;
         if views.contains_key(&key) {
             continue;

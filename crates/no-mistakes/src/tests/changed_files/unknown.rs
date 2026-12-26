@@ -22,6 +22,7 @@ impl Warning {
             "dotnet-msbuild-fallback"
                 | "go-module-not-in-go-work"
                 | "go-work-unreadable"
+                | "kotlin-task-unresolved"
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "python-import-unresolved"

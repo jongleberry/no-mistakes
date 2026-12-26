@@ -66,6 +66,15 @@ fn importers_unknown_file_is_empty() {
 }
 
 #[test]
+fn swift_query_rejects_mistyped_file_but_allows_existing_file() {
+    let report = report();
+    assert!(report
+        .validate_query_file("swift-clients/core/Sources/None.swift")
+        .is_err());
+    assert!(report.validate_query_file(ENDPOINT).is_ok());
+}
+
+#[test]
 fn test_targets_reports_covering_test_target_and_command() {
     let report = report();
     let rows = report.test_targets(ENDPOINT);

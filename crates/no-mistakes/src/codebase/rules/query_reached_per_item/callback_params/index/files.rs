@@ -31,7 +31,7 @@ pub(super) fn collect(graph: &DepGraph, facts: &CheckFactMap) -> Vec<Batch> {
 }
 
 fn index_files(graph: &DepGraph, facts: &CheckFactMap, files: &[PathBuf]) -> Batch {
-    #[cfg(test)]
+    #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
     super::tests::observe_batch();
     let mut batch = Batch::default();
     for file in files {

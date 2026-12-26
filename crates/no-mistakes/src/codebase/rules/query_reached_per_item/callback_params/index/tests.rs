@@ -92,7 +92,7 @@ fn file_batches_preserve_callback_order_and_global_ordinals() {
         .start_handler(move |_| {
             PROBE.with(|slot| {
                 slot.get_or_init(|| Arc::clone(&workers));
-            })
+            });
         })
         .build()
         .unwrap()

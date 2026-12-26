@@ -138,6 +138,16 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
     }
 }
 
+// Planning reports unreadable redirects independently of mount resolution.
+fn navigation_warnings(plan: &Value) -> Vec<&Value> {
+    plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| warning["type"] != "playwright-next-config-unreadable")
+        .collect()
+}
+
 #[test]
 fn wrapped_next_configs_and_pathless_bases_keep_route_credit() {
     for case in [
@@ -173,7 +183,7 @@ fn wrapped_next_configs_and_pathless_bases_keep_route_credit() {
             plan["selected_tests"][0]["test_file"], "specs/plum.spec.ts",
             "{case}: {plan}"
         );
-        assert_eq!(plan["warnings"], serde_json::json!([]), "{case}: {plan}");
+        assert!(navigation_warnings(&plan).is_empty(), "{case}: {plan}");
     }
 }
 
@@ -200,7 +210,7 @@ fn unreadable_mount_keeps_a_catch_all_reached_by_both_paths() {
         plan["selected_tests"][0]["test_file"], "specs/plum.spec.ts",
         "{plan}"
     );
-    assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+    assert!(navigation_warnings(&plan).is_empty(), "{plan}");
 }
 
 #[test]

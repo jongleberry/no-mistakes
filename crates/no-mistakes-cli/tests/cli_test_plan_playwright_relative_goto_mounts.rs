@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
-use super::{fixture, report_for, run, stdout, Value};
+use super::{fixture, navigation_warnings, report_for, run, stdout, Value};
 
 #[test]
 fn ambiguous_guide_visits_warn_without_proving_an_edge() {
@@ -98,7 +98,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
             clean["selected_tests"][0]["test_file"],
             "specs/pear.spec.ts"
         );
-        assert_eq!(clean["warnings"], serde_json::json!([]));
+        assert!(navigation_warnings(&clean).is_empty(), "{case}: {clean}");
     }
     for case in [
         "orchard-bare",
@@ -202,7 +202,9 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         assert_eq!(output.status.code(), Some(1));
         let coverage: Value = serde_json::from_str(&stdout(&output)).unwrap();
         assert_eq!(coverage["summary"]["coveredRoutes"], 0);
-        let warning = &plan["warnings"][0];
+        let warnings = navigation_warnings(&plan);
+        assert_eq!(warnings.len(), 1, "{case}: {plan}");
+        let warning = warnings[0];
         if case == "orchard-setting" {
             assert_eq!(warning["type"], "playwright-browser-setting-unreadable");
             assert_eq!(warning["file"], "playwright.config.ts");

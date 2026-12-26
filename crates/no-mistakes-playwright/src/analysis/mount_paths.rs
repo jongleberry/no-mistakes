@@ -84,7 +84,8 @@ impl RouteIndex {
         let mut possible = original.clone();
         possible.extend(partial.iter().cloned());
         // An escaped URL may be outside the deployed app altogether.
-        let mut changed = local_path(path, directory).is_none() && !possible.is_empty();
+        let mut changed =
+            path != "/" && local_path(path, directory).is_none() && !possible.is_empty();
         // A relative visit can escape the base directory. Every proper
         // destination prefix could be the mount, including a sibling.
         let destination = path

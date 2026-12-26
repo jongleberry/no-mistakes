@@ -36,6 +36,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
             owners: &mut Default::default(),
             used: &HashSet::new(),
         })
+        .fallback
     };
     assert!(select(false).is_none());
     let (_, enabled) =
@@ -209,6 +210,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
         owners: &mut Default::default(),
         used: &used,
     })
+    .fallback
     .is_none());
 }
 

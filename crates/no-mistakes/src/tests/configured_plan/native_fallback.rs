@@ -60,9 +60,14 @@ pub(super) fn native_dependency_candidates(
     )
 }
 
+pub(super) struct NativeFallbackResult {
+    pub(super) fallback: Option<(String, Vec<SelectedTest>)>,
+    pub(super) warnings: Vec<Warning>,
+}
+
 pub(super) fn native_fallback_selection(
     inputs: NativeFallbackSelectionInputs<'_>,
-) -> Option<(String, Vec<SelectedTest>)> {
+) -> NativeFallbackResult {
     let NativeFallbackSelectionInputs {
         scope,
         changed_files,
@@ -78,8 +83,7 @@ pub(super) fn native_fallback_selection(
         config,
         ..
     } = scope;
-    let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
-    for untraced in untraced_native_changes(
+    let untraced = untraced_native_changes(
         framework,
         root,
         config,
@@ -87,13 +91,24 @@ pub(super) fn native_fallback_selection(
         deleted_files,
         selected_map,
         extra_traced_changed_files,
-    ) {
-        triggers.entry(untraced).or_default();
+    );
+    let warnings = scope::untraced_deleted_warnings(framework, root, &untraced, deleted_files);
+    if scope.all_tests.is_empty() {
+        return NativeFallbackResult {
+            fallback: None,
+            warnings,
+        };
+    }
+    let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
+    for path in untraced {
+        triggers.entry(path).or_default();
     }
     if triggers.is_empty() {
-        return None;
+        return NativeFallbackResult {
+            fallback: None,
+            warnings,
+        };
     }
-
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let mut module_tests = ModuleTests::new(scope, owners);
     for (trigger_file, programs) in &triggers {
@@ -114,9 +129,11 @@ pub(super) fn native_fallback_selection(
         }
     }
     if native_candidates.is_empty() {
-        return None;
+        return NativeFallbackResult {
+            fallback: None,
+            warnings,
+        };
     }
-
     let trigger_list = triggers
         .keys()
         .map(|trigger| format!("`{}`", relative_path(root, trigger)))
@@ -129,42 +146,10 @@ pub(super) fn native_fallback_selection(
         go_programs::cause(root, &triggers),
         framework_name(framework)
     );
-    Some((reason, native_candidates.into_values().collect()))
-}
-
-pub(super) fn untraced_native_changes(
-    framework: TestFramework,
-    root: &Path,
-    config: &NoMistakesConfig,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
-    selected_map: &BTreeMap<PathBuf, SelectedTest>,
-    extra_traced_changed_files: &HashSet<String>,
-) -> Vec<PathBuf> {
-    if !super::native_fallback_lang::is_native_framework(framework) {
-        return Vec::new();
+    NativeFallbackResult {
+        fallback: Some((reason, native_candidates.into_values().collect())),
+        warnings,
     }
-
-    let mut traced_changed_files: HashSet<String> = selected_map
-        .values()
-        .flat_map(|test| {
-            test.reasons
-                .iter()
-                .map(|reason| slash_path(&reason.changed_file))
-        })
-        .collect();
-    traced_changed_files.extend(extra_traced_changed_files.iter().cloned());
-
-    let mut triggers = BTreeSet::new();
-    for changed in changed_files.iter().chain(deleted_files.iter()) {
-        let rel = slash_path(&relative_path(root, changed));
-        if is_native_source_or_project_change(framework, root, config, &rel)
-            && !traced_changed_files.contains(&rel)
-        {
-            triggers.insert(changed.clone());
-        }
-    }
-    triggers.into_iter().collect()
 }
 
 mod by_module;
@@ -174,12 +159,15 @@ mod targets;
 use by_module::ModuleTests;
 use scope::is_native_source_or_project_change;
 use scope::native_fallback_tests;
+use scope::untraced_native_changes;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 
 pub(super) fn slash_path(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod deleted_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod targets_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

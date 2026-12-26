@@ -11,6 +11,7 @@ impl Warning {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
+                | "deleted-file"
                 | "unreadable-launch-folder"
                 | "unplaced-rust-name"
                 | crate::tests::queue_globs::WARNING_TYPE

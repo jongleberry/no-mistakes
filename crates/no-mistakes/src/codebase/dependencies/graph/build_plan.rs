@@ -42,6 +42,8 @@ pub struct GraphBuildPlan {
     pub imports: bool,
     pub route_imports: bool,
     pub workspace: bool,
+    /// Keep shadowed package entries for test selection.
+    pub runtime_workspace_entries: bool,
     pub package: bool,
     pub tests: bool,
     pub markdown: bool,
@@ -113,16 +115,7 @@ impl GraphBuildPlan {
             ..Self::default()
         }
     }
-    /// Full test-impact graph without conservative route-import reachability.
-    /// Playwright selector analysis still uses route-import edges internally,
-    /// but generic test impact must retain ordinary call-scope pruning so an
-    /// import in a never-called loader does not select unrelated tests.
-    pub fn test_impact() -> Self {
-        Self {
-            route_imports: false,
-            ..Self::all()
-        }
-    }
+
     pub fn from_allowed(allowed: Option<&HashSet<EdgeKind>>) -> Self {
         let Some(allowed) = allowed else {
             return Self::all();
@@ -184,6 +177,7 @@ impl GraphBuildPlan {
             symbol_import_selectors: false,
             barrel_reexport_selectors: false,
             vitest_barrel_runtime: false,
+            runtime_workspace_entries: false,
             dotnet: [EdgeKind::DotnetUsing, EdgeKind::DotnetReference, EdgeKind::DotnetProjectDependency, EdgeKind::RouteRef, EdgeKind::HttpCall].iter().any(|k| allowed.contains(k)),
             swift: [EdgeKind::SwiftImport, EdgeKind::SwiftReference, EdgeKind::SwiftPackageDependency, EdgeKind::RouteRef, EdgeKind::HttpCall].iter().any(|k| allowed.contains(k)),
             terraform: allowed.contains(&EdgeKind::TerraformReference)

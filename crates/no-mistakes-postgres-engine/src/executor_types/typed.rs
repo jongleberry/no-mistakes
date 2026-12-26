@@ -12,6 +12,7 @@ mod transports;
 mod visit;
 
 pub struct Inputs<'a> {
+    pub executor_names: &'a [String],
     pub selected: &'a FxHashSet<usize>,
     pub factories: &'a FxHashSet<usize>,
     pub unsupported: &'a FxHashSet<usize>,
@@ -83,6 +84,7 @@ pub fn collect(
         types,
         selection.selected,
         selection.factories,
+        selection.executor_names,
         &bindings,
     );
     let candidates = types

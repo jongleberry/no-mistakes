@@ -1,5 +1,6 @@
 "use strict";
 
+const { syntaxParts, someDeclaredType } = require("./postgres-executor-type-parts");
 const { resolveVariable } = require("./postgres-query-text");
 const { variableIsImportedExecutor } = require("./postgres-no-executor-adapter-binding");
 const { matchesConfiguredModule } = require("./postgres-scoped-executors");
@@ -44,6 +45,13 @@ function localNamespace(name, context, options, runtime) {
 }
 
 function localExecutorType(type, context, options) {
+  const parts = syntaxParts(
+    type,
+    context,
+    (part) => localExecutorType(part, context, options),
+    options,
+  );
+  if (parts) return parts.some((part) => localExecutorType(part, context, options));
   if (type?.type === "TSUnionType") {
     return (
       type.types.length > 0 && type.types.every((part) => localExecutorType(part, context, options))
@@ -107,11 +115,12 @@ function importedSpecifier(node, names, type, options, runtime = false) {
 }
 
 function importedExecutorType(node, checker, options) {
+  return someDeclaredType(node, checker, (part) => importedPart(part, checker, options), options);
+}
+
+function importedPart(node, checker, options) {
   const type = { checker, sourceFile: node.getSourceFile() };
   const ts = require("typescript");
-  if (ts.isParenthesizedTypeNode(node)) {
-    return importedExecutorType(node.type, checker, options);
-  }
   if (ts.isUnionTypeNode(node)) {
     return (
       node.types.length > 0 &&

@@ -1,7 +1,7 @@
 use super::super::declaration_lines::{DeclarationRecords, ReExportAlias};
 use super::super::facts::RustMembers;
 use crate::fx::FxHashSet;
-use syn::{ImplItem, Item, Path, Visibility};
+use syn::{ImplItem, Item, Visibility};
 
 #[path = "rust_syn_members.rs"]
 mod impls;
@@ -9,6 +9,7 @@ mod impls;
 mod refs;
 #[path = "rust_syn_use.rs"]
 mod use_exports;
+pub(super) use use_exports::template_index;
 use use_exports::{collect_use_exports, record_ident as record};
 
 pub(super) struct RustSynFacts {
@@ -30,10 +31,12 @@ pub(super) fn extract_rust_syn(
     let mut declarations = DeclarationRecords::new();
     let mut re_exports = Vec::new();
     let mut impl_members = Vec::new();
+    let mut scope = Vec::new();
     for item in &file.items {
         collect_item_declaration(
             item,
             module,
+            &mut scope,
             &mut declarations,
             &mut re_exports,
             &mut impl_members,
@@ -83,6 +86,7 @@ fn path_modules(paths: &crate::fx::FxHashSet<String>, module: Option<&str>) -> V
 fn collect_item_declaration(
     item: &Item,
     module: Option<&str>,
+    scope: &mut Vec<String>,
     out: &mut DeclarationRecords,
     re_exports: &mut Vec<ReExportAlias>,
     impl_members: &mut Vec<(String, String)>,
@@ -100,19 +104,20 @@ fn collect_item_declaration(
                 record(out, &item.ident, "module");
             }
             if let Some((_, items)) = &item.content {
-                let nested_mod = match module {
-                    Some(m) => format!("{m}.{}", item.ident),
-                    None => item.ident.to_string(),
-                };
+                let nested_mod = module
+                    .map_or_else(|| item.ident.to_string(), |m| format!("{m}.{}", item.ident));
+                scope.push(syn::ext::IdentExt::unraw(&item.ident).to_string());
                 for nested in items {
                     collect_item_declaration(
                         nested,
                         Some(&nested_mod),
+                        scope,
                         out,
                         re_exports,
                         impl_members,
                     );
                 }
+                scope.pop();
             }
         }
         Item::Impl(item) if item.trait_.is_none() => {
@@ -125,6 +130,7 @@ fn collect_item_declaration(
                 &item.tree,
                 &mut prefix,
                 module,
+                scope,
                 item.leading_colon.is_some(),
                 out,
                 re_exports,
@@ -164,14 +170,4 @@ pub(super) fn is_rust_keyword_or_primitive(ident: &str) -> bool {
         "f32", "f64",
     ];
     IGNORED.contains(&ident)
-}
-
-pub(super) fn template_index(path: &Path) -> Option<usize> {
-    match path.segments.last()?.ident.to_string().as_str() {
-        "write" | "writeln" | "assert" | "debug_assert" => Some(1),
-        "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => Some(2),
-        "format" | "format_args" | "print" | "println" | "eprint" | "eprintln" | "panic"
-        | "todo" | "unimplemented" | "unreachable" => Some(0),
-        _ => None,
-    }
 }

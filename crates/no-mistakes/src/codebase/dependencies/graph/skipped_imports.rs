@@ -3,9 +3,7 @@ use super::{
     GraphFiles, GraphImportResolver, ImportKind, ImportResolution, SkippedConfigRule,
     SkippedPreFilter, TsConfig, TsFactLookup, TsFactMap, TsFileFacts,
 };
-use crate::integration_tests::test_config::jest::mapper::{
-    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
-};
+use crate::integration_tests::test_config::jest::mapper::BoundMapper;
 use anyhow::Result;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use std::collections::BTreeSet;
@@ -75,7 +73,7 @@ impl GraphFiles {
         &mut self,
         probe: SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
-        jest: &[Vec<CompiledModuleNameMapping>],
+        jest: &[BoundMapper],
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
         let candidates = self.candidate_files(&probe, facts, jest, 0);
@@ -99,7 +97,7 @@ impl GraphFiles {
         initial_frontier: Vec<PathBuf>,
         probe: SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
-        jest: &[Vec<CompiledModuleNameMapping>],
+        jest: &[BoundMapper],
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {

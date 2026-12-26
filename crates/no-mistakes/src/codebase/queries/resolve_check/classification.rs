@@ -68,10 +68,19 @@ pub(super) fn classify(
     }
     let specifier = imp.specifier.as_str();
     let erased = importer.is_erased(imp, equals);
-    let classification = if equals && erased {
-        resolver.classify_type_require(specifier, importer.file, workspace, visible)
+    let operation = if equals {
+        ImportKind::Require
+    } else if imp.kind == ImportKind::Static && importer.emit.node_module_mode() {
+        crate::codebase::ts_resolver::node_static_import_kind(workspace, importer.file)
     } else {
-        resolver.classify_import(specifier, importer.file, workspace, visible, imp.kind)
+        imp.kind
+    };
+    let types = (equals && erased).then(|| "types".to_owned());
+    let conditions = types.as_slice();
+    let classification = if types.is_some() {
+        resolver.classify_type_require(specifier, importer.file, conditions, workspace, visible)
+    } else {
+        resolver.classify_import(specifier, importer.file, workspace, visible, operation)
     };
     // An alias with a file comes before a workspace package of the same name.
     // Workspace targets use the graph's visible projection.
@@ -82,10 +91,21 @@ pub(super) fn classify(
         .or_else(|| classification.workspace_path().filter(answers));
     let status = if target_path.is_some() {
         Status::Resolved
+    } else if imp.kind == ImportKind::Type
+        && !workspace
+            .version_candidates(importer.file, specifier)
+            .is_empty()
+    {
+        Status::Unknown
     } else if specifier.starts_with('.') {
         Status::Unresolved
     } else if workspace.recognizes_specifier_from(specifier, importer.file) {
-        if workspace.imports_external_package(specifier, importer.file, imp.kind.into()) {
+        if workspace.imports_external_package_with_conditions(
+            specifier,
+            importer.file,
+            operation.into(),
+            conditions,
+        ) {
             Status::External
         } else {
             Status::Unresolved
@@ -100,7 +120,8 @@ pub(super) fn classify(
     let candidates = if status == Status::Unresolved {
         import_candidates(
             resolver,
-            imp,
+            (specifier, operation, conditions),
+            erased,
             importer.file,
             importer.root,
             workspace,

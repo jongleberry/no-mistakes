@@ -335,3 +335,13 @@ fn language_reference_sites_render_without_call_arguments() {
     assert!(text.contains("reference"), "{text}");
     crate::codebase::queries::render::tests::assert_report_writers_surface_io_errors(&[&report]);
 }
+
+#[test]
+fn finds_calls_through_type_wrapped_function_initializers() {
+    for (name, line) in [("paint", 2), ("tint", 3)] {
+        let report = compute(&args(fixture_root("asserted-callable"), "target.ts", name)).unwrap();
+        assert_eq!(report.call_sites.len(), 1, "{name}");
+        assert_eq!(report.call_sites[0].file, "consumer.ts");
+        assert_eq!(report.call_sites[0].line, line);
+    }
+}

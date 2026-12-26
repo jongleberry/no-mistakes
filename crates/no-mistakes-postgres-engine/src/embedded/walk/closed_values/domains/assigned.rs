@@ -1,6 +1,6 @@
 //! Resolve writes after collecting declarations, including hoisted vars and
 //! captures of bindings declared later. The Oxc walk supplies lexical scopes.
-use super::unwrap_ts_wrappers;
+use super::{unwrap_ts_wrappers, ScopeVisitor};
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
@@ -88,5 +88,20 @@ impl Assigned {
 
     fn write_pattern(&mut self, pattern: &oxc_ast::ast::BindingPattern<'_>) {
         crate::embedded::walk::resolve::for_each_bound_name(pattern, &mut |name| self.write(name));
+    }
+}
+
+impl ScopeVisitor<'_> {
+    /// Whether a nested function may change what `name` holds before the call
+    /// at `position` reads it.
+    pub(in crate::embedded::walk) fn is_captured(&self, name: &str, position: u32) -> bool {
+        self.domains().reassigned.is_captured(name, position)
+    }
+
+    /// Whether the binding of `name` at `position` is written anywhere after
+    /// its declarator. The scan is lexical, so a shadowed same spelling does not
+    /// write the binding.
+    pub(in crate::embedded::walk) fn is_written(&self, name: &str, position: u32) -> bool {
+        self.domains().reassigned.contains(name, position)
     }
 }

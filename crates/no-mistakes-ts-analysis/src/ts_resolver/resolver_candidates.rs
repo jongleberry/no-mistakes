@@ -5,12 +5,13 @@ impl ImportResolver<'_> {
         &self,
         specifier: &str,
         file: &Path,
+        conditions: &[String],
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible: &dyn VisiblePathLookup,
     ) -> ImportClassification {
         let workspace_target = workspace.resolve_with_conditions(
             specifier, file, visible, crate::workspace_resolution::WorkspaceLoadKind::Require,
-            &["types".to_owned()],
+            conditions,
         );
         let resolver_target = self.resolve(specifier, file)
             .or_else(|| self.type_declaration(specifier, file));
@@ -49,7 +50,7 @@ impl ImportResolver<'_> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
-        kind: ImportKind,
+        (kind, conditions): (ImportKind, &[String]),
         mut visit: impl FnMut(&Path),
     ) {
         self.resolve_matching(specifier, importing_file, &mut |candidate, _| {
@@ -61,7 +62,7 @@ impl ImportResolver<'_> {
         {
             workspace.visit_candidates_before_target(
                 specifier,
-                (importing_file, &[]),
+                (importing_file, conditions),
                 None,
                 visible_files,
                 kind.into(),
@@ -155,7 +156,7 @@ impl ScopedImportResolver<'_> {
                         (importer, conditions),
                         target,
                         visible_files,
-                        crate::workspace_resolution::WorkspaceLoadKind::from(import_kind),
+                        workspace_import_kind(self, workspace, importer, import_kind).into(),
                         &mut visit,
                     );
                 }

@@ -66,7 +66,9 @@ impl ImportResolver<'_> {
             {
                 return self.try_directory(&target, accepts);
             }
-            return self.try_path(&target, accepts);
+            return self
+                .try_path(&target, accepts)
+                .or_else(|| self.bundler_suffix(&target, accepts));
         }
 
         for (capture, replacements) in self.matching_aliases(specifier) {
@@ -97,7 +99,7 @@ impl ImportResolver<'_> {
         None
     }
 
-    /// Try `base` as-is, then with each known extension appended, then as an index file.
+    /// Try file candidates first, then the directory’s `package.json` main and index files.
     fn try_path(
         &self,
         base: &Path,
@@ -110,14 +112,11 @@ impl ImportResolver<'_> {
             return Self::try_queue_compatibility_path(base, accepts);
         }
         let base = normalize_path(base);
-        if let Some(extension) = explicit_extension(&base) {
-            return Self::try_explicit_extension_file(&base, extension, accepts);
-        }
-        if let Some(file) = Self::try_extensionless_file(&base, accepts) {
-            return Some(file);
-        }
-
-        self.try_directory(&base, accepts)
+        let file = match explicit_extension(&base) {
+            Some(extension) => Self::try_explicit_extension_file(&base, extension, accepts),
+            None => Self::try_extensionless_file(&base, accepts),
+        };
+        file.or_else(|| self.try_directory(&base, accepts))
     }
 
     fn try_directory_index(

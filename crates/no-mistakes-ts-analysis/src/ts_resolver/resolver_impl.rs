@@ -64,6 +64,7 @@ impl<'a> ImportResolver<'a> {
             tsconfig,
             visible: None,
             alias_order,
+            bundler: false,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,
             cache: std::sync::Arc::new(DashMap::with_hasher(rustc_hash::FxBuildHasher)),

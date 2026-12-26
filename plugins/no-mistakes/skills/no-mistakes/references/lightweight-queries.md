@@ -131,7 +131,9 @@ no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 Every call site of an exported function with coarse argument shapes (`string`,
 `number`, `object`, `array`, `arrow`, `spread`, `other`, …) — no type inference.
 Matches the canonical exported callable identity through namespace calls,
-static lexical aliases, and re-export barrels. Shadowed bindings are excluded.
+static lexical aliases, and re-export barrels. Query the variable name even
+when an arrow or function expression is wrapped in `as` or `satisfies`.
+Shadowed bindings are excluded.
 Dynamic selection and aliases invalidated by reassignment can remain unresolved.
 
 ```bash

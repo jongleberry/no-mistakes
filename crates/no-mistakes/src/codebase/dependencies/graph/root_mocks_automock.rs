@@ -42,11 +42,11 @@ impl GraphFiles {
     pub fn manual_mock_targets<T: IntoIterator<Item = PathBuf>>(
         &self,
         file: &crate::codebase::ts_source::facts::TsFileFacts,
-        resolve: impl Fn(&str) -> T,
+        resolve: impl Fn(&str, ImportKind) -> T,
     ) -> Vec<PathBuf> {
         file.manual_mock_specifiers
             .iter()
-            .flat_map(|specifier| resolve(specifier))
+            .flat_map(|(specifier, kind)| resolve(specifier, *kind))
             .flat_map(|target| adjacent_mock_paths(&target))
             .filter(|path| {
                 // Plans retain non-skipped deletions as resource targets only.
@@ -58,21 +58,6 @@ impl GraphFiles {
             })
             .collect()
     }
-}
-
-fn mapped_jest_path(
-    mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
-    specifier: &str,
-    known: &crate::fx::PathSet,
-) -> Option<PathBuf> {
-    use crate::integration_tests::test_config::jest::mapper::{
-        apply_compiled_mapper, resolve_path_with_extensions,
-    };
-    apply_compiled_mapper(mapper, specifier)
-        .into_iter()
-        .find_map(|mapped| {
-            resolve_path_with_extensions(Path::new(&mapped), |path| known.contains(path))
-        })
 }
 
 fn adjacent_mock_paths(target: &Path) -> Vec<PathBuf> {
@@ -101,7 +86,7 @@ fn adjacent_mock_paths(target: &Path) -> Vec<PathBuf> {
 fn collect_manual_mocks(
     inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
-    resolver: &dyn ImportResolution,
+    resolver: &WorkspaceFallbackResolver<'_>,
     pass: &mut TestEdgePass,
 ) {
     let files = inputs.graph_files;
@@ -113,11 +98,14 @@ fn collect_manual_mocks(
         if file.manual_mock_specifiers.is_empty() {
             return None;
         }
-        let targets = files.manual_mock_targets(file, |specifier| resolver.resolve(specifier, path));
-        Some((path, &file.manual_mock_specifiers, targets))
+        let targets = files.manual_mock_targets(file, |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
+        let calls: Vec<_> = file.manual_mock_specifiers.iter()
+            .map(|(name, kind)| (name.clone(), resolver.emitted_load(path, *kind)))
+            .collect();
+        Some((path, calls, targets))
     }).collect();
     for (path, specifiers, targets) in mocks {
-        pass.manual_mocks.push((path.clone(), specifiers.clone()));
+        pass.manual_mocks.push((path.clone(), specifiers));
         for mock in targets {
             pass.edges.push((
                 NodeId::file_in(interner, path),
@@ -125,5 +113,20 @@ fn collect_manual_mocks(
                 EdgeKind::Resource,
             ));
         }
+    }
+}
+
+impl VitestSetupProject {
+    fn mapped_manual_mocks<'a>(
+        &'a self,
+        specifier: &'a str,
+        load: ImportKind,
+        known: &'a crate::fx::PathSet,
+    ) -> impl Iterator<Item = PathBuf> + 'a {
+        self.module_name_mapper.iter().filter_map(move |mapper| {
+            mapper.resolve_visible(specifier, std::iter::once(load), |path| known.contains(path))
+        })
+        .flat_map(|target| adjacent_mock_paths(&target))
+        .filter(move |path| known.contains(path))
     }
 }

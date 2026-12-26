@@ -119,7 +119,7 @@ fn expand_external_binding(
 #[derive(Default)]
 pub(crate) struct ExternalPaths {
     pub(crate) paths: Vec<(Vec<String>, bool)>,
-    includes: Vec<std::path::PathBuf>,
+    pub(crate) includes: Vec<std::path::PathBuf>,
     projection: Option<RustProjection>,
     unparsed: Option<borrowed::Unparsed>,
 }

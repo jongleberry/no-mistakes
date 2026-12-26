@@ -41,7 +41,7 @@ impl DepGraph {
                 .iter()
                 .enumerate()
                 .filter(|(_, project)| {
-                    project.filter.is_match(&relative) || project.any_folder_tests.contains(&test)
+                    project.matches_setup(&relative) || project.any_folder_tests.contains(&test)
                 })
                 .collect::<Vec<_>>();
             let matched_refs = matched.iter().map(|(_, p)| *p).collect::<Vec<_>>();

@@ -627,3 +627,59 @@ test(
     }
   },
 );
+
+test("bundler queries use the nearest or forced resolution mode", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(repository, "fixtures/codebase-analysis/bundler-suffix");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+  const files = ["barrel.ts", "fern/barrel.mts", "implicit/entry.ts", "reed/barrel.mts"];
+  const batch = await api.resolveCheck({ root, files });
+  assert.deepEqual(batch.unresolvedFiles, ["reed/barrel.mts"]);
+  const aggregate = await api.analyzeProject({
+    root,
+    reports: [
+      {
+        type: "dependencies",
+        id: "closure",
+        files,
+        relationships: ["import-static", "import-dynamic", "import-type", "workspace"],
+        depth: 1,
+        projection: "paths",
+      },
+      { type: "resolveCheckDependencies", dependencyReportIds: ["closure"] },
+    ],
+  });
+  const prepared = aggregate.reports[1].result;
+  for (const row of batch.results) {
+    assert.deepEqual(
+      prepared.results.find((entry) => entry.file === row.file),
+      row,
+    );
+  }
+  for (const [file, tsconfig, expected] of [
+    ["barrel.ts", undefined, "dew.css.js"],
+    ["fern/barrel.mts", undefined, "dew.css.js"],
+    ["reed/barrel.mts", undefined, undefined],
+    ["fern/barrel.mts", "reed/tsconfig.json", undefined],
+    ["reed/barrel.mts", "tsconfig.json", "dew.css.js"],
+  ]) {
+    const options = { root, file, tsconfig };
+    const exports = await api.exportsOf(options);
+    const report = await api.resolveCheck(options);
+    assert.equal(exports.exports[0].resolved, expected);
+    assert.equal(report.allResolve, Boolean(expected));
+    assert.equal(report.imports[0].resolved, expected);
+    for (const [command, result] of [
+      ["exports-of", exports],
+      ["resolve-check", report],
+    ]) {
+      const args = [command, "--root", root, "--json", file];
+      if (tsconfig) args.push("--tsconfig", tsconfig);
+      const run = spawnSync(cli, args, { encoding: "utf8" });
+      assert.equal(run.status, command === "resolve-check" && !expected ? 1 : 0, run.stderr);
+      assert.deepEqual(JSON.parse(run.stdout), result);
+    }
+  }
+});

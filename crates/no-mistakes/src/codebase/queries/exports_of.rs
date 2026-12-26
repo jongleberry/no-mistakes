@@ -93,9 +93,10 @@ fn compute_with_config(
         .any(|export| matches!(export.kind, ExportKind::ReExport { .. }));
     let base_resolver = has_reexport
         .then(|| {
-            target
-                .tsconfig()
-                .map(|config| ImportResolver::new(config).with_visible(target.visible_files()))
+            target.config_with_emit().map(|(config, emit)| {
+                ImportResolver::new_with_mode(config, emit.resolution_mode())
+                    .with_visible(target.visible_files())
+            })
         })
         .transpose()?;
     let workspace = has_reexport.then(|| target.workspace());

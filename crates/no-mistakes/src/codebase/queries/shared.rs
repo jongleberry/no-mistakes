@@ -1,3 +1,4 @@
+use crate::codebase::analysis_dataset::ConfigWithEmit;
 use crate::codebase::dependencies::extract::is_tsx_file;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_symbols::{extract_symbols_at_path, FileSymbols};
@@ -26,7 +27,7 @@ pub(crate) struct Target {
     explicit_tsconfig: Option<PathBuf>,
     pub(crate) explicit_config: Option<PathBuf>,
     visible_files: Arc<OnceLock<crate::fx::PathSet>>,
-    tsconfig: OnceLock<std::result::Result<TsConfig, String>>,
+    tsconfig: OnceLock<std::result::Result<ConfigWithEmit, String>>,
 }
 
 /// Repository-wide inputs that only reverse queries require. Keeping these out
@@ -83,35 +84,23 @@ impl Target {
     /// re-export rendering uses this nearest visible config for parity with
     /// `exports-of --no-importers`.
     pub(crate) fn tsconfig(&self) -> Result<&TsConfig> {
-        let result = self.tsconfig.get_or_init(|| match self.explicit_tsconfig.as_deref() {
-            Some(path) => match self.dataset.tsconfig(Some(path)) {
-                Ok(config) => Ok((*config).clone()),
-                Err(error) => Err(format!("{error:#}")),
-            },
-            None => {
-                let config = match crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(
-                    None,
-                    &self.abs_file,
-                    self.visible_files(),
-                    &self.sources,
-                ) {
-                    Ok(config) => config,
-                    // Automatic config discovery remains best effort for these
-                    // queries. Explicit `--tsconfig` stays authoritative above.
-                    Err(_) => TsConfig {
-                        dir: self.root.clone(),
-                        paths: Vec::new(),
-                        paths_dir: self.root.clone(),
-                        base_url: None,
-                    },
-                };
-                Ok(config)
-            }
-        });
-        match result {
-            Ok(config) => Ok(config),
-            Err(error) => Err(anyhow::anyhow!(error.clone())),
-        }
+        Ok(&self.config_with_emit()?.0)
+    }
+
+    pub(super) fn config_with_emit(&self) -> Result<&ConfigWithEmit> {
+        self.tsconfig
+            .get_or_init(|| match self.explicit_tsconfig.as_deref() {
+                Some(path) => self
+                    .dataset
+                    .tsconfig_with_emit(Some(path))
+                    .map(|selected| (*selected).clone())
+                    .map_err(|error| format!("{error:#}")),
+                None => Ok(self
+                    .dataset
+                    .nearest_config(&self.abs_file, self.visible_files())),
+            })
+            .as_ref()
+            .map_err(|error| anyhow::anyhow!(error.clone()))
     }
 
     pub(crate) fn prepare_reverse(&self) -> Result<ReversePrepared> {

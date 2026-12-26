@@ -5,6 +5,8 @@ use std::sync::Arc;
 #[derive(Clone, Debug, Default)]
 pub struct EmitOptions {
     pub(super) verbatim: Option<bool>,
+    module: Option<Arc<str>>,
+    resolution: Option<Arc<str>>,
     strict: Option<bool>,
     strict_null_checks: Option<bool>,
     experimental: Option<bool>,
@@ -51,8 +53,20 @@ impl EmitOptions {
         overrides
     }
 
+    /// Apply the preserve default only after both options have inherited independently.
+    pub fn resolution_mode(&self) -> Option<&str> {
+        self.resolution.as_deref().or_else(|| {
+            self.module
+                .as_deref()
+                .is_some_and(|m| m.eq_ignore_ascii_case("preserve"))
+                .then_some("bundler")
+        })
+    }
+
     pub fn overlay(&mut self, later: Self) {
         self.verbatim = later.verbatim.or(self.verbatim);
+        self.module = later.module.or(self.module.take());
+        self.resolution = later.resolution.or(self.resolution.take());
         self.strict = later.strict.or(self.strict);
         self.strict_null_checks = later.strict_null_checks.or(self.strict_null_checks);
         self.experimental = later.experimental.or(self.experimental);
@@ -70,6 +84,8 @@ impl EmitOptions {
         let flag = |key: &str| options.get(key).and_then(Value::as_bool);
         self.overlay(Self {
             verbatim: flag("verbatimModuleSyntax"),
+            module: string("module"),
+            resolution: string("moduleResolution"),
             strict: flag("strict"),
             strict_null_checks: flag("strictNullChecks"),
             experimental: flag("experimentalDecorators"),

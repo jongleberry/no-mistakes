@@ -100,8 +100,9 @@ impl<'g> Owners<'g> {
     ) -> Self {
         let mut callers: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
         let mut nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>> = FxHashMap::default();
-        for site in graph.resolved_call_sites() {
-            for node in std::iter::once(site_source_node(site)).chain(site.target_nodes().cloned())
+        for (index, site) in graph.resolved_call_sites().iter().enumerate() {
+            for node in std::iter::once(site_source_node(site))
+                .chain(scope.calls.targets(index, site).cloned())
             {
                 if let NodeId::Symbol {
                     file,
@@ -118,7 +119,7 @@ impl<'g> Owners<'g> {
             if site.invocation == InvocationKind::Call
                 && scope.sources.contains(&site_source_node(site))
             {
-                for target in site.target_nodes() {
+                for target in scope.calls.targets(index, site) {
                     callers.entry(target.clone()).or_default().push(site);
                 }
             }

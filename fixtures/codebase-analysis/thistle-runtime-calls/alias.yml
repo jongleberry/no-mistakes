@@ -1,0 +1,9 @@
+tests:
+  vitest:
+    configs: alias.config.ts
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: meadow.test.ts

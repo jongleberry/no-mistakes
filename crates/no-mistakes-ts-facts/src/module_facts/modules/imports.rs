@@ -32,12 +32,18 @@ pub(super) fn collect(
             };
             let symbol = local.symbol_id.get().expect("semantic import binding");
             let mut namespace_calls = Vec::new();
+            let mut namespace_type_members = Vec::new();
             let namespace_members = if kind != "namespace" {
                 None
             } else if type_only {
                 namespace_members(semantic, symbol)
             } else {
-                super::imports_namespace::runtime_members(semantic, symbol, &mut namespace_calls)
+                super::imports_namespace::import_members(
+                    semantic,
+                    symbol,
+                    &mut namespace_calls,
+                    &mut namespace_type_members,
+                )
             };
             ModuleImportBinding {
                 imported,
@@ -48,6 +54,7 @@ pub(super) fn collect(
                 span: specifier.span().into(),
                 namespace_members,
                 namespace_calls,
+                namespace_type_members,
             }
         })
         .collect();

@@ -422,3 +422,16 @@ fn partial_export_consumers_are_qualified_in_human_output() {
         .contains("no known importers; partial analysis"));
     crate::codebase::queries::render::tests::assert_report_writers_surface_io_errors(&[&report]);
 }
+
+#[test]
+fn workspace_source_substitution_preserves_existing_javascript_targets() {
+    let importers = |file| {
+        let mut request = args(file, false);
+        request.root = Some(named_fixture("spool-source"));
+        let report = compute(&request).unwrap();
+        report.exports.into_iter().next().unwrap().importers
+    };
+    assert_eq!(importers("packages/spool/loom.ts"), ["app/use.ts"]);
+    assert_eq!(importers("packages/spool/dye.js"), ["app/tint.ts"]);
+    assert!(importers("packages/spool/dye.ts").is_empty());
+}

@@ -1,0 +1,99 @@
+// A provider written inside a loop is only definite if the loop runs and
+// every exit agrees. Keep imports from possible paths for test traversal.
+fn populated(items: &[Expr]) -> Option<bool> {
+    if items.is_empty() {
+        Some(false)
+    } else {
+        items
+            .iter()
+            .any(|item| !matches!(item, Expr::Starred(_)))
+            .then_some(true)
+    }
+}
+
+impl<'a> Reader<'a> {
+    fn for_loop(&mut self, block: &'a ruff_python_ast::StmtFor) {
+        self.visit_expr(&block.iter);
+        let runs = match &*block.iter {
+            Expr::Tuple(tuple) => populated(&tuple.elts),
+            Expr::List(list) => populated(&list.elts),
+            Expr::Set(set) => populated(&set.elts),
+            Expr::Dict(dict) if dict.items.is_empty() => Some(false),
+            Expr::StringLiteral(text) => Some(!text.value.to_str().is_empty()),
+            _ => None,
+        };
+        self.loop_paths(runs, Some(&block.target), &block.body, &block.orelse);
+    }
+
+    fn while_loop(&mut self, block: &'a ruff_python_ast::StmtWhile) {
+        self.visit_expr(&block.test);
+        let runs = match &*block.test {
+            Expr::BooleanLiteral(test) => Some(test.value),
+            _ => None,
+        };
+        self.loop_paths(runs, None, &block.body, &block.orelse);
+    }
+
+    fn loop_paths(
+        &mut self,
+        runs: Option<bool>,
+        target: Option<&'a Expr>,
+        body: &'a [Stmt],
+        otherwise: &'a [Stmt],
+    ) {
+        if runs == Some(false) {
+            self.visit_body(otherwise);
+            return;
+        }
+        let initial = runs.is_none().then(|| Branch::save(self));
+        if let Some(target) = target {
+            self.visit_expr(target);
+        }
+        self.exits.push(Exits::default());
+        self.visit_body(body);
+        let exits = self.exits.pop().expect("loop scope");
+        let mut normal = Branch::save(self);
+        for state in exits.continues.into_iter().chain(initial) {
+            normal.merge(state, self);
+        }
+        normal.restore(self);
+        if matches!(body.last(), Some(Stmt::Break(_))) && runs == Some(true) {
+            return;
+        }
+        self.visit_body(otherwise);
+        if !exits.breaks.is_empty() {
+            let mut joined = Branch::save(self);
+            for exit in exits.breaks {
+                joined.merge(exit, self);
+            }
+            joined.restore(self);
+        }
+    }
+
+    fn statements(&mut self, body: &'a [Stmt]) {
+        for stmt in body {
+            self.visit_stmt(stmt);
+            match stmt {
+                Stmt::Break(_) | Stmt::Continue(_) => {
+                    let state = Branch::save(self);
+                    if let Some(exits) = self.exits.last_mut() {
+                        if matches!(stmt, Stmt::Break(_)) {
+                            exits.breaks.push(state);
+                        } else {
+                            exits.continues.push(state);
+                        }
+                    }
+                    break;
+                }
+                Stmt::Return(_) | Stmt::Raise(_) => break,
+                _ => {}
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+struct Exits {
+    breaks: Vec<Branch>,
+    continues: Vec<Branch>,
+}

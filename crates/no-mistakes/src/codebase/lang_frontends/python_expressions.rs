@@ -145,3 +145,39 @@ impl<'a> Reader<'a> {
         }
     }
 }
+
+impl<'a> Reader<'a> {
+    fn class(&mut self, class: &'a ruff_python_ast::StmtClassDef) {
+        for decorator in &class.decorator_list {
+            self.visit_decorator(decorator);
+        }
+        if let Some(params) = &class.type_params {
+            self.visit_type_params(params);
+        }
+        if let Some(args) = &class.arguments {
+            self.visit_arguments(args);
+        }
+        self.scopes.push(Scope {
+            class: true,
+            ..Scope::default()
+        });
+        self.visit_body(&class.body);
+        self.scopes.pop();
+        self.declaration(class.name.as_str());
+    }
+    fn function(&mut self, function: &'a ruff_python_ast::StmtFunctionDef) {
+        // The parameter names only become local in the body.
+        for decorator in &function.decorator_list {
+            self.visit_decorator(decorator);
+        }
+        if let Some(params) = &function.type_params {
+            self.visit_type_params(params);
+        }
+        self.visit_parameters(&function.parameters);
+        if let Some(returns) = &function.returns {
+            self.visit_annotation(returns);
+        }
+        self.declaration(function.name.as_str());
+        self.deferred.push(Deferred::Function(function));
+    }
+}

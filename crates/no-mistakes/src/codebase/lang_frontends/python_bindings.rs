@@ -5,6 +5,7 @@ use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_text_size::Ranged;
 include!("python_expressions.rs");
 include!("python_branches.rs");
+include!("python_loops.rs");
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtImportFrom};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -19,6 +20,7 @@ struct Scope {
 struct Reader<'a> {
     file: Names,
     deferred: Vec<Deferred<'a>>,
+    exits: Vec<Exits>,
     scopes: Vec<Scope>,
     path: &'a Path,
     package: Option<&'a str>,
@@ -39,6 +41,7 @@ impl Names {
                 ..Self::default()
             },
             deferred: Vec::new(),
+            exits: Vec::new(),
             scopes: vec![Scope::default()],
             path,
             package,
@@ -123,6 +126,10 @@ impl Reader<'_> {
 }
 
 impl<'a> Visitor<'a> for Reader<'a> {
+    fn visit_body(&mut self, body: &'a [Stmt]) {
+        self.statements(body);
+    }
+
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         if self.scopes.len() == 1 {
             self.file.exports.statement(stmt);
@@ -132,38 +139,19 @@ impl<'a> Visitor<'a> for Reader<'a> {
             Stmt::Match(block) => self.match_block(block),
             Stmt::If(branch) => self.conditional(branch),
             Stmt::Global(global) => self.global(global),
-            Stmt::ClassDef(class) => {
-                for decorator in &class.decorator_list {
-                    self.visit_decorator(decorator);
+            Stmt::ClassDef(class) => self.class(class),
+            Stmt::FunctionDef(function) => self.function(function),
+            Stmt::For(block) => self.for_loop(block),
+            Stmt::While(block) => self.while_loop(block),
+            Stmt::AnnAssign(assign)
+                if assign.value.is_none()
+                    && (self.scopes.len() == 1
+                        || self.scopes.last().is_some_and(|scope| scope.class)) =>
+            {
+                self.visit_annotation(&assign.annotation);
+                if !matches!(&*assign.target, Expr::Name(_)) {
+                    self.visit_expr(&assign.target);
                 }
-                if let Some(params) = &class.type_params {
-                    self.visit_type_params(params);
-                }
-                if let Some(args) = &class.arguments {
-                    self.visit_arguments(args);
-                }
-                self.scopes.push(Scope {
-                    class: true,
-                    ..Scope::default()
-                });
-                self.visit_body(&class.body);
-                self.scopes.pop();
-                self.declaration(class.name.as_str());
-            }
-            Stmt::FunctionDef(function) => {
-                // The parameter names only become local in the body.
-                for decorator in &function.decorator_list {
-                    self.visit_decorator(decorator);
-                }
-                if let Some(params) = &function.type_params {
-                    self.visit_type_params(params);
-                }
-                self.visit_parameters(&function.parameters);
-                if let Some(returns) = &function.returns {
-                    self.visit_annotation(returns);
-                }
-                self.declaration(function.name.as_str());
-                self.deferred.push(Deferred::Function(function));
             }
             Stmt::Import(import) => {
                 for alias in &import.names {

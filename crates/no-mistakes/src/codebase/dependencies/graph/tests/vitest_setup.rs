@@ -32,6 +32,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
                 any_folder: Default::default(),
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
+                playwright_storage_state: None,
                 vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
             },
@@ -255,6 +256,7 @@ fn runner_project(
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
+        playwright_storage_state: None,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
     };

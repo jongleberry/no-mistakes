@@ -85,6 +85,8 @@ pub struct ConfigProject<W, S, D, P> {
     pub matcher_warnings: Vec<W>,
     /// Setup modules statically declared for this effective project.
     pub vitest_setup: Vec<S>,
+    /// Playwright resolves this file from the runner working directory.
+    pub playwright_storage_state: Option<String>,
     pub vitest_concurrent: bool,
     pub declared_deadlines: D,
     /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.
@@ -109,6 +111,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             directory_fallback: None,
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),
+            playwright_storage_state: None,
             vitest_concurrent: false,
             declared_deadlines: D::default(),
             module_name_mapper: Vec::new(),

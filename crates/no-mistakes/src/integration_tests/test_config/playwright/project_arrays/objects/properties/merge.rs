@@ -13,6 +13,7 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays::object
     }
     if next.browser_use.is_some() {
         base.browser_use = next.browser_use;
+        base.storage_state = next.storage_state;
     }
     if next.name.is_some() {
         base.name = next.name;

@@ -104,6 +104,7 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
     let object = match crate::codebase::ts_source::unwrap_ts_wrappers(value) {
         Expression::ObjectExpression(object) => Some(object),
         expr if is_undefined(expr, ctx) => {
+            options.storage_state = BrowserSetting::Missing;
             options.browser_use = Some(Default::default());
             return;
         }
@@ -151,6 +152,7 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
             }
         }
     };
+    options.storage_state = read("storageState");
     options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
 }
 

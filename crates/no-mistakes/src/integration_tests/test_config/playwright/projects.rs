@@ -51,6 +51,7 @@ impl ParsedPlaywrightConfig {
                     config: Some(config.to_string()),
                     policy_name: project.policy_name,
                     runner_project_arg: project.runner_project_arg,
+                    playwright_storage_state: project.storage_state,
                     scope,
                     include,
                     exclude,

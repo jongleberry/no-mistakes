@@ -52,7 +52,23 @@ pub(super) fn effective(
     (include, ignore)
 }
 
+pub(super) fn storage_state(
+    project: &super::BrowserSetting,
+    root: &super::BrowserSetting,
+) -> Option<String> {
+    use super::BrowserSetting::{Inherit, Missing, Override};
+    let setting = match project {
+        Inherit | Missing | super::BrowserSetting::Unknown(_) => root,
+        _ => project,
+    };
+    match setting {
+        Override(path) => path.clone(),
+        _ => None,
+    }
+}
+
 pub(in crate::integration_tests) struct PlaywrightProject {
+    pub(super) storage_state: Option<String>,
     pub(super) policy_name: Option<String>,
     pub(super) runner_project_arg: Option<String>,
     pub(super) config_dir: std::path::PathBuf,

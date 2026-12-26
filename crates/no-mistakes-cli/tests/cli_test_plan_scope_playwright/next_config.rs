@@ -375,3 +375,39 @@ fn unknown_middle_segment_preserves_a_config_candidate() {
         "{plan}"
     );
 }
+
+#[test]
+fn mounted_redirects_exclude_only_fully_shadowed_pages() {
+    let fixture = materialize("../test-cases/playwright", "quince-shadow");
+    let root = fixture.path().to_str().unwrap();
+    let coverage = run_plan(&["playwright", "check", "--root", root, "--json"]);
+    assert_eq!(coverage["summary"]["totalRoutes"], 2, "{coverage}");
+    assert!(coverage["routes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|route| route["route"] == "/lot/:id"));
+    for name in ["quince-shadow", "quince-partial"] {
+        let fixture = materialize("../test-cases/playwright", name);
+        let root = fixture.path().to_str().unwrap();
+        let plan = run_plan(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root,
+            "--changed-file",
+            "app/fruit/[id]/page.tsx",
+            "--format",
+            "json",
+        ]);
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|warning| warning["type"] == "playwright-navigation-unresolved"),
+            "{plan}"
+        );
+    }
+}

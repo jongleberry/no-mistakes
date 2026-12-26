@@ -7,7 +7,10 @@ A literal browser visit can reach a page through a Next.js redirect or rewrite.
 For example, with an app mounted at `/market`, a rewrite from `/old/:id` to
 `/fruit/:id` sends `/market/old/42` to the app page for `/fruit/42`.
 A direct visit to `/market/fruit/42` reaches the same page. A visit to
-`/fruit/42` falls outside this mount. The edge keeps the URL the test opened. The alias itself adds no new coverage requirement.
+`/fruit/42` falls outside this mount. The edge keeps the URL the test opened. The
+alias itself adds no new coverage requirement. A redirect that takes every
+URL for a page removes that page from browser coverage. A redirect limited
+to numeric IDs leaves a page that also accepts names reachable.
 An earlier pattern can take precedence over a literal URL. Unrelated patterns
 and options such as `output: "standalone"` and `headers()` preserve the other
 mappings. Static export excludes server routing.

@@ -3,7 +3,6 @@ use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::routes;
-use no_mistakes_playwright::nextjs_redirect_destinations::mappings::Phase;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -117,14 +116,7 @@ pub(crate) fn retain_browser_routes(
     if let Some((_, entries)) = app_mappings(root, settings, facts, snapshot) {
         // Integration sources use the unfiltered page catalog. Only browser
         // coverage obligations exclude pages owned by literal redirects.
-        Arc::make_mut(routes).retain(|route| {
-            !matches!(
-                entries
-                    .entries
-                    .get(&format!("{}{}", entries.mount, route.pattern).to_ascii_lowercase()),
-                Some((_, Phase::Redirect))
-            )
-        });
+        Arc::make_mut(routes).retain(|route| !entries.shadows_page(&route.pattern));
     }
 }
 

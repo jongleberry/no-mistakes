@@ -214,3 +214,22 @@ fn missing_duplicate_and_chained_captures_cannot_prove_a_page() {
         Some("/fruit/lime")
     );
 }
+
+#[test]
+fn redirect_coverage_respects_required_and_optional_tail_lengths() {
+    let source = include_str!("../../../../test-cases/playwright/larch-controls/capture-limits.ts");
+    let mappings = no_mistakes_ts_facts::ast::with_program(
+        std::path::Path::new("next.config.ts"),
+        source,
+        |program, _| {
+            super::mappings::collect(std::path::Path::new("next.config.ts"), Some(program))
+        },
+    )
+    .unwrap();
+    for page in ["/many/*", "/any/**", "/one", "/one/:slug"] {
+        assert!(mappings.shadows_page(page), "{page}");
+    }
+    for page in ["/many/**", "/many", "/one/*", "/one/a/b", "/sprout"] {
+        assert!(!mappings.shadows_page(page), "{page}");
+    }
+}

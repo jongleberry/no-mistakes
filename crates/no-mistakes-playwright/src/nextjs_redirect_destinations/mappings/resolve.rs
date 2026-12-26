@@ -32,33 +32,40 @@ impl Mappings {
         !self.rules.is_empty()
     }
 
-    /// Partial navigations can still depend on a capture-only config. A
-    /// literal segment before the first unknown can rule out the source.
+    pub fn shadows_page(&self, page: &str) -> bool {
+        let browser = format!("{}{}", self.mount, page);
+        if matches!(
+            self.entries.get(&browser.to_ascii_lowercase()),
+            Some((_, Phase::Redirect))
+        ) {
+            return true;
+        }
+        self.rules.iter().any(|rule| {
+            rule.phase == Phase::Redirect
+                && rule.capture.is_some()
+                && rule
+                    .source
+                    .as_deref()
+                    .is_some_and(|source| covers(source, &browser))
+        })
+    }
+
     pub fn possible_capture(&self, url: Option<&str>) -> bool {
-        self.rules
-            .iter()
-            .filter(|rule| rule.capture.is_some())
-            .filter_map(|rule| rule.source.as_deref())
-            .any(|source| {
-                url.is_none_or(|path| {
-                    let mut parts = source.split('/');
-                    for segment in path.split('/') {
-                        if segment.contains("${") {
-                            return true;
-                        }
-                        let Some(part) = parts.next() else {
-                            return false;
-                        };
-                        if part.starts_with(':') {
-                            return true;
-                        }
-                        if !part.eq_ignore_ascii_case(segment) {
-                            return false;
-                        }
-                    }
-                    true
-                })
-            })
+        self.capture_targets(url).next().is_some()
+    }
+
+    pub(crate) fn capture_targets<'a>(
+        &'a self,
+        url: Option<&'a str>,
+    ) -> impl Iterator<Item = &'a str> {
+        self.rules.iter().filter_map(move |rule| {
+            rule.capture.as_ref()?;
+            let source = rule.source.as_deref()?;
+            if url.is_some_and(|path| !possible(source, path)) {
+                return None;
+            }
+            rule.destination.as_deref()
+        })
     }
 
     /// A matched source with no target remains a possible config dependency.
@@ -97,4 +104,46 @@ impl Mappings {
             _ => None,
         }
     }
+}
+
+// Compare only the known prefix when a visit contains interpolations.
+fn possible(source: &str, path: &str) -> bool {
+    source
+        .split('/')
+        .zip(path.split('/'))
+        .take_while(|(part, segment)| !part.starts_with(':') && !segment.contains("${"))
+        .all(|(part, segment)| part.eq_ignore_ascii_case(segment))
+}
+
+// A sample URL cannot prove a redirect owns every value of a dynamic page.
+// Only unconstrained parameters cover a whole dynamic segment.
+fn covers(source: &str, page: &str) -> bool {
+    let mut segments = crate::matcher::pattern_segments(page)
+        .into_iter()
+        .peekable();
+    for part in crate::matcher::pattern_segments(source) {
+        if let Some(name) = part.strip_prefix(':') {
+            if name.ends_with('*') {
+                return true;
+            }
+            if name.ends_with('+') {
+                return segments.peek().is_some_and(|s| *s != "**");
+            }
+            let Some(segment) = segments.next() else {
+                return name.ends_with('?');
+            };
+            if matches!(segment, "*" | "**") {
+                return false;
+            }
+            if name.contains('(') && !segment.bytes().all(|b| b.is_ascii_digit()) {
+                return false;
+            }
+        } else if !segments
+            .next()
+            .is_some_and(|value| value.eq_ignore_ascii_case(part))
+        {
+            return false;
+        }
+    }
+    segments.next().is_none()
 }

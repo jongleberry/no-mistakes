@@ -143,9 +143,9 @@ impl RouteIndex {
 
     /// The routes a URL with unknown parts can open but is not linked to. A more
     /// specific linked route takes every URL from a route of the same length.
-    pub fn unlinked<'a>(&'a self, url: &str) -> Vec<&'a RouteTarget> {
-        let Some(url) = self.mapped_url(url) else {
-            return Vec::new();
+    pub fn unlinked<'a>(&'a self, browser: &str) -> Vec<&'a RouteTarget> {
+        let Some(url) = self.mapped_url(browser) else {
+            return self.possible_alias_pages(browser);
         };
         let reference = matcher::reference_segments(&url);
         let candidates = match reference.first() {
@@ -168,29 +168,17 @@ impl RouteIndex {
                     && route_specificity(&linked.segments) > route_specificity(&route.segments)
             })
         });
-        if url.contains("${") {
-            let folded = url.to_ascii_lowercase();
-            let reference = matcher::reference_segments(&folded);
-            for (source, (destination, _)) in &self.aliases.entries {
-                let segments: Vec<_> = matcher::pattern_segments(source)
-                    .into_iter()
-                    .map(str::to_owned)
-                    .collect();
-                if matcher::can_match_segments(&reference, &segments) {
-                    // The normalized source can have a static page even
-                    // when another casing reaches the rewrite destination.
-                    for route in self.filesystem_matches(destination) {
-                        if !linked
-                            .iter()
-                            .chain(&unlinked)
-                            .any(|r| std::ptr::eq(*r, route))
-                        {
-                            unlinked.push(route);
-                        }
-                    }
-                }
+        for route in self.possible_alias_pages(browser) {
+            if !linked
+                .iter()
+                .chain(&unlinked)
+                .any(|r| std::ptr::eq(*r, route))
+            {
+                unlinked.push(route);
             }
         }
         unlinked
     }
 }
+
+mod partial;

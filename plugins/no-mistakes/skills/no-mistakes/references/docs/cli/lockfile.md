@@ -18,6 +18,9 @@ no-mistakes lockfile diff --base <ref> [--head <ref>] [--lockfile <path>] [--roo
 | `--root` | Project root directory (default: current directory). |
 | `--format` | Output format: `json` (default) or `paths`. |
 
+If Git cannot resolve a revision during comparison, the command exits with an
+error and prints no diff. Fetch the missing history or correct the ref and retry.
+
 ## Supported lockfiles
 
 | File | Manager |

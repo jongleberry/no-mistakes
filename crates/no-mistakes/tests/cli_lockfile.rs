@@ -132,8 +132,9 @@ fn lockfile_changed_file_without_base_no_fallback_when_disabled() {
 }
 
 #[test]
-fn lockfile_diff_subcommand_invalid_base_exits_ok_with_warning() {
-    let root = fixture("lockfile-impact-pnpm");
+fn lockfile_diff_rejects_unavailable_worktree_base() {
+    let dir = committed_repo("lockfile-diff-pnpm-long");
+    let root = dir.path();
     let output = run(&[
         "lockfile",
         "diff",
@@ -144,18 +145,11 @@ fn lockfile_diff_subcommand_invalid_base_exits_ok_with_warning() {
         "--lockfile",
         "pnpm-lock.yaml",
     ]);
-    assert!(
-        output.status.success(),
-        "should exit 0 even on missing base: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let out = stdout(&output);
-    let arr: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(
-        arr.as_array().unwrap().len(),
-        0,
-        "no diff when base unreachable"
-    );
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "{error}");
+    assert!(error.contains("nonexistent-branch-xyzzy"), "{error}");
+    assert!(error.contains("base ref"), "{error}");
+    assert!(output.stdout.is_empty());
 }
 
 #[test]

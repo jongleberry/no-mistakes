@@ -65,11 +65,7 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
         vec![root.join(lf)]
     } else if let Some(head) = args.head.as_deref() {
         if !git_ref_exists(&git_root, head)? {
-            eprintln!(
-                "warning: head ref `{}` does not exist; no lockfiles detected",
-                head
-            );
-            return Ok(ExitCode::SUCCESS);
+            anyhow::bail!("head ref `{head}` does not exist; ensure it exists in the git history");
         }
         lockfile::detect_lockfiles_at_refs(&git_root, &root, &args.base, head)?
     } else {
@@ -91,7 +87,7 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
 
         let head = args.head.as_deref().unwrap_or("HEAD");
         let new_content = if args.head.is_some() {
-            let RefContent::Readable(c) = git_content(&git_root, head, &rel)? else {
+            let RefContent::Readable(c) = git_content(&git_root, head, &rel, "head")? else {
                 continue;
             };
             c
@@ -104,7 +100,8 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
                 }
             }
         };
-        let RefContent::Readable(old_content) = git_content(&git_root, &args.base, &rel)? else {
+        let RefContent::Readable(old_content) = git_content(&git_root, &args.base, &rel, "base")?
+        else {
             continue;
         };
 

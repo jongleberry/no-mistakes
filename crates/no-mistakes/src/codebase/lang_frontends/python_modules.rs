@@ -17,9 +17,18 @@ fn imported_file<'a>(
         let Some(provider) = modules.get(from)?.get(parent) else {
             break;
         };
-        let Some(alias) = names.get(provider)?.aliases.get(child) else {
-            break;
-        };
+        let scope = names.get(provider)?;
+        let start = scope.bound.get(child).copied().unwrap_or_default();
+        let (provider, alias) =
+            match star_alias(modules, names, provider, child, scope.stars.get(start..)?)? {
+                Some(binding) => binding,
+                None => {
+                    let Some(alias) = scope.aliases.get(child) else {
+                        break;
+                    };
+                    (provider, alias)
+                }
+            };
         if !seen.insert((provider, child)) {
             return None;
         }
@@ -70,49 +79,64 @@ impl Attribute {
     // the lexical alias. A non-module export also shadows that alias.
     fn resolve<'a>(
         &'a self,
-        facts: &LangFactMap,
         modules: &Modules,
         names: &'a BTreeMap<PathBuf, Names>,
         source: &'a PathBuf,
     ) -> Option<(&'a PathBuf, &'a String, String, u32)> {
-        enum Step<'a> {
-            Star(&'a PathBuf, &'a str),
-            Binding(&'a PathBuf, &'a Names),
-        }
-        let mut seen = BTreeSet::new();
-        let mut pending: Vec<_> = self.stars.iter().map(|s| Step::Star(source, s)).collect();
-        while let Some(step) = pending.pop() {
-            let (from, star) = match step {
-                Step::Star(from, star) => (from, star),
-                Step::Binding(path, scope) => {
-                    let alias = scope.aliases.get(&self.local)?;
-                    return Some((path, &self.name, alias.clone() + &self.suffix, self.line));
-                }
-            };
-            // The gap is reported by exports::gaps. A lexical alias alone
-            // cannot prove the identity of a potentially overwritten module.
-            let (path, scope) = imported_file(facts, modules, names, from, star)
-                .and_then(|path| names.get_key_value(path))?;
-            if !seen.insert(path) || !scope.exports.includes(&self.local)? {
-                continue;
-            }
-            if scope.uncertain.contains(&self.local) || scope.uncertain.contains("*") {
-                return None;
-            }
-            let start = scope.bound.get(&self.local);
-            if start.is_some() {
-                pending.push(Step::Binding(path, scope));
-            }
-            pending.extend(
-                scope
-                    .stars
-                    .get(start.copied().unwrap_or_default()..)?
-                    .iter()
-                    .map(|star| Step::Star(path, star)),
-            );
-        }
-        Some((source, &self.name, self.fallback.clone()?, self.line))
+        let (path, module) = match star_alias(modules, names, source, &self.local, &self.stars)? {
+            Some((path, alias)) => (path, alias.clone() + &self.suffix),
+            None => (source, self.fallback.clone()?),
+        };
+        Some((path, &self.name, module, self.line))
     }
+}
+
+// Outer None means the provider is unknown. Only a known absence permits fallback.
+fn star_alias<'a>(
+    modules: &Modules,
+    names: &'a BTreeMap<PathBuf, Names>,
+    source: &'a Path,
+    local: &str,
+    stars: &'a [String],
+) -> Option<Option<(&'a PathBuf, &'a String)>> {
+    enum Step<'a> {
+        Star(&'a Path, &'a str),
+        Binding(&'a PathBuf, &'a Names),
+    }
+    let mut seen = BTreeSet::new();
+    let mut pending: Vec<_> = stars.iter().map(|s| Step::Star(source, s)).collect();
+    while let Some(step) = pending.pop() {
+        let (from, star) = match step {
+            Step::Star(from, star) => (from, star),
+            Step::Binding(path, scope) => {
+                return Some(Some((path, scope.aliases.get(local)?)));
+            }
+        };
+        // The gap is reported by exports::gaps. A lexical alias alone
+        // cannot prove the identity of a potentially overwritten module.
+        let (path, scope) = modules
+            .get(from)?
+            .get(star)
+            .and_then(|path| names.get_key_value(path))?;
+        if !seen.insert(path) || !scope.exports.includes(local)? {
+            continue;
+        }
+        if scope.uncertain.contains(local) || scope.uncertain.contains("*") {
+            return None;
+        }
+        let start = scope.bound.get(local);
+        if start.is_some() {
+            pending.push(Step::Binding(path, scope));
+        }
+        pending.extend(
+            scope
+                .stars
+                .get(start.copied().unwrap_or_default()..)?
+                .iter()
+                .map(|star| Step::Star(path, star)),
+        );
+    }
+    Some(None)
 }
 
 fn nested_class(

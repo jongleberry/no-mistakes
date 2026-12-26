@@ -56,7 +56,7 @@ pub(super) fn link(
         let attributes = scope
             .attributes
             .iter()
-            .filter_map(|attr| attr.resolve(facts, modules, names, source))
+            .filter_map(|attr| attr.resolve(modules, names, source))
             .collect::<Vec<_>>();
         let attributes = attributes.iter().map(|(from, name, module, line)| {
             (*from, *name, std::slice::from_ref(module), *line, false)

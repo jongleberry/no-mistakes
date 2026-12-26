@@ -57,6 +57,7 @@ impl Branch {
             let left = self.modules.get(&key);
             let right = other.modules.get(&key);
             if left == right
+                && self.bound.get(&key) == other.bound.get(&key)
                 && self.bindings.get(&key) == other.bindings.get(&key)
                 && self.declared.contains(&key) == other.declared.contains(&key)
             {
@@ -160,8 +161,7 @@ impl Names {
 
 impl<'a> Reader<'a> {
     fn try_block(&mut self, block: &'a ruff_python_ast::StmtTry) {
-        // A handler may start after any completed statement, before a
-        // subsequent assignment restores the original binding.
+        // A handler may start after any completed statement.
         let mut initial = Branch::save(self);
         for stmt in &block.body {
             self.visit_stmt(stmt);

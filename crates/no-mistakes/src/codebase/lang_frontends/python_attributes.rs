@@ -34,3 +34,25 @@ impl Reader<'_> {
         }
     }
 }
+
+impl<'a> Reader<'a> {
+    fn direct_call(&mut self, call: &'a ruff_python_ast::ExprCall) -> bool {
+        let Expr::Name(name) = &*call.func else {
+            return false;
+        };
+        if self.scopes.len() != 1 || !self.file.declared.contains(name.id.as_str()) {
+            return false;
+        }
+        let Some(index) = self.deferred.iter().rposition(
+            |body| matches!(body, Deferred::Function(f) if f.name.as_str() == name.id.as_str()),
+        ) else {
+            return false;
+        };
+        let body = self.deferred.remove(index);
+        self.visit_arguments(&call.arguments);
+        let outer = std::mem::replace(&mut self.deferred, vec![body]);
+        self.finish_scope();
+        self.deferred = outer;
+        true
+    }
+}

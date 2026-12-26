@@ -67,6 +67,7 @@ impl<'a> Reader<'a> {
                 self.deferred = outer;
                 return;
             }
+            Expr::Call(call) if self.direct_call(call) => return,
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_parameters(params);

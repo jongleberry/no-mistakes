@@ -69,6 +69,7 @@ fn collect_for(request: &PreparedTestPlanRequest) -> ClosureOutcome {
         fact_plan,
         &fact_context,
         &ClosureScope {
+            session: &session,
             jest: Vec::new(),
             resolver: &resolver,
             workspace: request.prepared_graph_config.workspace(),
@@ -152,4 +153,19 @@ fn broad_scope_parses_explicit_ignored_seed_with_discovery() {
     assert!(outcome
         .final_files
         .contains(&request.root.join("shared/dep.ts")));
+}
+
+#[test]
+fn cargo_keeps_included_typescript_without_traversing_javascript_calls() {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/cargo-scoped-ts");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Cargo);
+    args.changed_file = vec![root.join("web/data.ts")];
+    let request = PreparedTestPlanRequest::prepare(&args).unwrap();
+    let plan = crate::tests::plan::generate_plan_with_prepared(&args, &request, None).unwrap();
+    assert!(!plan.fallback_triggered);
+    assert_eq!(plan.selected_tests.len(), 1);
+    assert_eq!(plan.selected_tests[0].test_file, "src/lib.rs");
 }

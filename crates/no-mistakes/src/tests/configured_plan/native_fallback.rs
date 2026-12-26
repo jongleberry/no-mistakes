@@ -90,9 +90,9 @@ pub(super) fn native_fallback_selection(
     }
 
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
-    let mut module_tests = ModuleTests::new(scope, owners);
+    let mut module_tests = ModuleTests::new(scope, |file| scoped_tests(scope, file, owners));
     for (trigger_file, extra) in &triggers {
-        let fallback_tests = module_tests.of([trigger_file].into_iter().chain(extra));
+        let fallback_tests = module_tests.of(trigger_file, extra);
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -108,6 +108,8 @@ pub(super) fn native_fallback_selection(
                 .or_insert(candidate);
         }
     }
+    let full_suite = module_tests.full_suite;
+    owners.full_suite |= full_suite;
     if native_candidates.is_empty() {
         return None;
     }
@@ -183,8 +185,7 @@ mod scope;
 mod targets;
 mod unknown_users;
 use by_module::ModuleTests;
-use scope::is_native_source_or_project_change;
-use scope::native_fallback_tests;
+use scope::{is_native_source_or_project_change, scoped_tests};
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 pub(super) use unknown_users::UnknownUsers;
 

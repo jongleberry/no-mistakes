@@ -38,8 +38,8 @@ pub(super) fn build_repository_graph(
     request: &PreparedTestPlanRequest,
     fact_plan: TsFactPlan,
     fact_context: TsFactContext,
+    graph_files: GraphFiles,
 ) -> Result<PreparedGraph, String> {
-    let graph_files = build_final_graph_files(request, request.seed_inventory.seed_files.clone());
     let graph_visible_paths = request
         .visible_paths
         .with_request_paths(&request.root, graph_files.all());
@@ -89,6 +89,8 @@ pub(super) fn build_repository_graph(
             Box::new(facts) as Box<dyn TsFactLookup>
         }
     });
+    let skipped_warning =
+        super::skipped::warning(request, &graph_files, &graph_files, facts.as_ref());
     let graph = build_dep_graph(
         request,
         &graph_files,
@@ -104,6 +106,7 @@ pub(super) fn build_repository_graph(
         config_independent: config_independent_files(&graph_files, facts.as_ref(), fact_plan),
         graph_files,
         inventory: request.seed_inventory.inventory.clone(),
+        skipped_warning,
         server_route_closures: Default::default(),
     })
 }

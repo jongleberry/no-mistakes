@@ -20,6 +20,7 @@ impl WalkCtx<'_> {
             caller_scope: self.caller_scope.clone(),
             block_id: self.block_id,
             source_callee,
+            args: super::signature::arguments(node, self.source),
             kind,
             in_error_node: node_in_syntax_error(node),
         });

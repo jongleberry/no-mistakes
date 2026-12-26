@@ -231,3 +231,12 @@ fn signature_impact_does_not_reclassify_excluded_tests_as_production() {
         assert_ne!(entry["file"], "excluded-private-caller.test.mts");
     }
 }
+
+#[test]
+fn signature_impact_keeps_imported_type_arguments_but_not_shadowed_parameters() {
+    let out = run_capture(impact_file_args("berry/fruit.ts", "Berry", Format::Json));
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let callers = report["productionCallers"].as_array().unwrap();
+    assert_eq!(callers.len(), 1, "{out}");
+    assert_eq!(callers[0]["file"], "berry/check.ts");
+}

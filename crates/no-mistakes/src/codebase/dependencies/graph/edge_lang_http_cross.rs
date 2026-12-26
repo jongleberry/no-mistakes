@@ -154,3 +154,38 @@ fn collect_native_route_defs(
     }
     defs
 }
+
+fn collect_backend_route_files(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    session: &crate::codebase::analysis_session::AnalysisSession,
+) -> crate::fx::PathSet {
+    let mut files = crate::fx::fx_set();
+    let Some(options) = inputs.config_options.filter(|_| inputs.plan.http) else {
+        return files;
+    };
+    let allowed = |path: &Path| route_file_allowed(inputs.root, path, options);
+    let config = lang_config_from_options(options);
+    if !config_is_empty(&config) {
+        let all_files = inputs.graph_files.all_shared();
+        let sources = graph_edge_sources(session, inputs);
+        let facts = session.lang_frontend_facts(inputs.root, &all_files, &config, &sources);
+        for map in crate::codebase::lang_frontends::each_lang_map(&facts) {
+            files.extend(map.files.values().filter(|f| {
+                (!f.routes.is_empty() || !f.route_handlers.is_empty()) && allowed(&f.path)
+            }).map(|f| f.path.clone()));
+        }
+    }
+    if let Some(dotnet) = inputs.dotnet_facts {
+        files.extend(dotnet.files.values().filter(|f| {
+            (!f.routes.is_empty() || !f.route_handlers.is_empty()) && allowed(&f.path)
+        }).map(|f| f.path.clone()));
+    }
+    if options.project_route_globset.is_some() {
+        if let Some(swift) = inputs.swift_facts {
+            files.extend(
+                swift.files.values().filter(|f| !f.routes.is_empty() && allowed(&f.path)).map(|f| f.path.clone()),
+            );
+        }
+    }
+    files
+}

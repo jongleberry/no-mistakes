@@ -41,3 +41,6 @@ fn joined_source(tokens: &[TokenWithSpan]) -> Option<(usize, usize)> {
     let source = parser.parse_table_and_joins().ok()?;
     (!source.joins.is_empty() && parser.peek_keyword(Keyword::ON)).then_some((left, parser.index()))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

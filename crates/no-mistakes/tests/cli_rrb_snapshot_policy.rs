@@ -396,3 +396,17 @@ fn forbidden_calls_global_objects_json_matches_snapshot() {
         )],
     );
 }
+
+#[test]
+fn finite_set_sql_labels_json_matches_snapshot() {
+    let dir = "finite-set-consistency/sql-labels";
+    assert_saved_fixture(
+        "finite_set_sql_labels",
+        &[
+            rule("complete", dir, "mist.yml"),
+            rule("unresolved", dir, "rain.yml"),
+            rule("conflicting", dir, "wind.yml"),
+            rule("identifier", dir, "snow.yml"),
+        ],
+    );
+}

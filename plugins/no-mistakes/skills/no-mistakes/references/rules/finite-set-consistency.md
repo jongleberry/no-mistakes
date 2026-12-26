@@ -309,6 +309,10 @@ declaration has that name, the set is unanalyzable until `target` names a
 schema, such as `billing.status`. If an unqualified declaration of that name is
 also present, an unqualified `target` selects it.
 A declaration that is only quoted in a string or a comment is not read.
+Use a single complete label list, such as `CREATE TYPE sky AS ENUM ('mist', 'fog')`.
+The rule also reads dollar-quoted labels in `DO` blocks. Unreadable labels
+and conflicting declarations skip comparisons and `minSize` under the
+configured `unanalyzable` policy.
 
 `yaml-string-selector` collects terminal YAML strings at a dot-separated
 selector. Bare mapping-key segments select keys, numeric segments select a

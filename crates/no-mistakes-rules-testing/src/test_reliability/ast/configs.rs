@@ -114,6 +114,7 @@ impl<'ast> Collector<'_, 'ast> {
             Some(expression) => self.configs(expression, Runner::Playwright),
             None => Configs::unread_part(unread::Unread::at(argument.span())),
         }
+        .drop_before_unread()
         .standing(crate::test_reliability::Position::Configure);
         for config in &configs.0 {
             self.playwright_retry_options(config, None);

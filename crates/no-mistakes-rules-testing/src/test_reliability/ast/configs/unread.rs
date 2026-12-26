@@ -64,6 +64,21 @@ impl<'ast> Configs<'ast> {
         self
     }
 
+    /// Drops layers before the last unread part of each configuration, since
+    /// that unread part may overwrite earlier settings.
+    pub(super) fn drop_before_unread(mut self) -> Self {
+        for config in &mut self.0 {
+            if let Some(last_unread) = config
+                .layers
+                .iter()
+                .rposition(|layer| matches!(layer.source, Source::Unread(_)))
+            {
+                config.layers.drain(..last_unread);
+            }
+        }
+        self
+    }
+
     /// These configurations after a change at `span` that may set anything. It
     /// belongs to the object that it changes.
     pub(super) fn changed(mut self, span: Span) -> Self {

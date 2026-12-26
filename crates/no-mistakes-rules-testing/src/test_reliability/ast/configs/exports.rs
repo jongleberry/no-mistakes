@@ -67,10 +67,9 @@ impl<'ast> Collector<'_, 'ast> {
         match export {
             Some(Export::Value(expression)) => self.configs(expression, runner),
             Some(Export::CommonJs(export_span, expression)) => {
-                let configs = self.configs(expression, runner);
                 match self.commonjs_export_write(*export_span) {
-                    Some(span) => configs.changed(span),
-                    None => configs,
+                    Some(span) => Configs::unread_part(Unread::at(span)),
+                    None => self.configs(expression, runner),
                 }
             }
             Some(Export::Name(name)) => self
@@ -109,12 +108,14 @@ impl<'ast> Collector<'_, 'ast> {
             }
             _ => return None,
         };
-        let mut projects = ProjectList::read(self, list, Runner::Vitest);
         if let Some(Export::CommonJs(export_span, _)) = export {
             if let Some(span) = self.commonjs_export_write(*export_span) {
-                projects.push(Configs::unread_part(Unread::at(span)).standing(Position::Projects));
+                return Some(vec![
+                    Configs::unread_part(Unread::at(span)).standing(Position::Projects)
+                ]);
             }
         }
+        let projects = ProjectList::read(self, list, Runner::Vitest);
         Some(projects)
     }
 

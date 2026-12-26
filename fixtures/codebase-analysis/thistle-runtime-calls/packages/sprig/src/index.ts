@@ -13,3 +13,7 @@ export function forward(cb: () => unknown) { return invoke(cb); }
 export class Runner { constructor(cb) { cb(); } }
 export * as tools from "./tools";
 export function dispatch(cb) { return cb(); }
+export function nested(cb) { return cb(); }
+export function stale(cb) { return cb(); }
+export function live(cb) { return cb(); }
+export function start() {}

@@ -14,3 +14,11 @@ export * as tools from "./tools";
 export function dispatch(cb) { return cb(); }
 function noop() { return []; }
 dispatch(noop);
+import { relay } from "@thistle/relay";
+export function nested(cb) { return relay(cb); }
+export function stale(cb) { return cb(); }
+export function live(cb) { return cb(); }
+function scanUnused() { return readdirSync(process.cwd()); }
+function unused() { stale(scanUnused); }
+function scanActive() { return readdirSync(process.cwd()); }
+export function start() { live(scanActive); }

@@ -54,8 +54,7 @@ impl TestRuntimeEdges {
         loaded: &FxHashSet<PathBuf>,
         outer: &ResolvedCallSite,
         target: &NodeId,
-        retained: &mut FxHashSet<CanonicalEdge<NodeId, EdgeKind>>,
-        sites: &mut FxHashMap<usize, Vec<ResolvedCallSite>>,
+        pending: &mut Vec<RuntimeCallback>,
     ) {
         let Some(callbacks) = graph
             .import_targets
@@ -75,17 +74,36 @@ impl TestRuntimeEdges {
                 continue;
             };
             let (_, nodes) = self.project_targets(graph, loaded, &outer.file, call);
-            for node in nodes {
-                retained.insert(CanonicalEdge::new(
-                    site_source_node(call),
-                    node.clone(),
-                    EdgeKind::Call,
-                ));
-                sites.entry(index).or_default().push(ResolvedCallSite {
-                    target_node: Some(node),
-                    ..call.clone()
-                });
+            pending.push(RuntimeCallback {
+                caller: site_source_node(outer),
+                index,
+                targets: nodes
+                    .into_iter()
+                    .map(|node| ResolvedCallSite {
+                        target_node: Some(node),
+                        ..call.clone()
+                    })
+                    .collect(),
+            });
+            let original = &graph.resolved_call_sites[index];
+            if original.target_node.is_some() {
+                // A local call can independently supply the original callback.
+                for local in &graph.resolved_call_sites[indices.clone()] {
+                    if local.target_nodes().any(|node| node == target) {
+                        pending.push(RuntimeCallback {
+                            caller: site_source_node(local),
+                            index,
+                            targets: vec![original.clone()],
+                        });
+                    }
+                }
             }
         }
     }
+}
+
+struct RuntimeCallback {
+    caller: NodeId,
+    index: usize,
+    targets: Vec<ResolvedCallSite>,
 }

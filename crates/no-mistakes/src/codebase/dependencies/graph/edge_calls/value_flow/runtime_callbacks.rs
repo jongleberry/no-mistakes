@@ -19,9 +19,31 @@ pub(super) fn runtime_callbacks(
             .or_insert_with(Vec::new)
             .push(call);
     }
-    for (site, target) in requests {
+    // Both candidate bodies can be needed by different runner alias policies.
+    // The load overlay decides which of the prepared sites can be reached.
+    let mut entries = fx_map();
+    for (site, target) in &requests {
+        entries
+            .entry((&site.file, site.offset))
+            .or_insert_with(Vec::new)
+            .push(target);
         let callee =
-            constructors::invocation_target(&pass.constructor_routes, site.invocation, &target);
+            constructors::invocation_target(&pass.constructor_routes, site.invocation, target);
+        if let NodeId::Symbol {
+            file,
+            callable_id: Some(id),
+            ..
+        } = callee
+        {
+            incoming
+                .entry((file.to_path_buf(), *id))
+                .or_default()
+                .push(ParameterInput::from_site(site, indexes, facts));
+        }
+    }
+    for (site, target) in &requests {
+        let callee =
+            constructors::invocation_target(&pass.constructor_routes, site.invocation, target);
         let NodeId::Symbol {
             file,
             callable_id: Some(id),
@@ -45,9 +67,23 @@ pub(super) fn runtime_callbacks(
                 continue;
             }
             for &call in bodies.get(node).into_iter().flatten() {
-                pending.extend(call.target_nodes().map(|node| {
-                    constructors::invocation_target(&pass.constructor_routes, call.invocation, node)
-                }));
+                pending.extend(
+                    call.target_nodes()
+                        .chain(
+                            entries
+                                .get(&(&call.file, call.offset))
+                                .into_iter()
+                                .flatten()
+                                .copied(),
+                        )
+                        .map(|node| {
+                            constructors::invocation_target(
+                                &pass.constructor_routes,
+                                call.invocation,
+                                node,
+                            )
+                        }),
+                );
                 let mut projected = ResolvedCallSite {
                     target_node: None,
                     target: ResolvedCallTarget::Unknown,
@@ -79,7 +115,7 @@ pub(super) fn runtime_callbacks(
             incoming.remove(&key);
         }
         if !callbacks.is_empty() {
-            record(site, target, callbacks);
+            record(site, target.clone(), callbacks);
         }
     }
 }

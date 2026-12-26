@@ -19,10 +19,14 @@ pub(crate) struct TestRuntimeCalls {
 }
 
 impl TestRuntimeEdges {
-    pub(crate) fn calls(&self, graph: &DepGraph, loaded: &FxHashSet<PathBuf>) -> TestRuntimeCalls {
+    pub(crate) fn calls(
+        &self,
+        graph: &DepGraph,
+        loaded: &FxHashSet<PathBuf>,
+        roots: &[NodeId],
+    ) -> TestRuntimeCalls {
         let mut sites = fx_map();
-        let mut removed = fx_set();
-        let mut retained = fx_set();
+        let mut pending = Vec::new();
         for file in self.call_entries.keys() {
             let Some(indices) = graph.call_sites_by_file.get(file) else {
                 continue;
@@ -30,53 +34,98 @@ impl TestRuntimeEdges {
             for index in indices.clone() {
                 let site = &graph.resolved_call_sites[index];
                 let (redirected, mut targets) = self.project_targets(graph, loaded, file, site);
-                let caller = site_source_node(site);
-                let edge = |target: &NodeId| {
-                    CanonicalEdge::new(caller.clone(), target.clone(), EdgeKind::Call)
-                };
-                if redirected {
-                    removed.extend(site.target_nodes().map(edge));
-                    targets.sort();
-                    targets.dedup();
-                    retained.extend(targets.iter().map(edge));
-                    if loaded.contains(&site.file) {
-                        for target in &targets {
-                            self.add_runtime_callbacks(
-                                graph,
-                                loaded,
-                                site,
-                                target,
-                                &mut retained,
-                                &mut sites,
-                            );
-                        }
-                    }
-                    // Ownership checks compare parameter IDs with the exact callee.
-                    sites.insert(
-                        index,
-                        targets
-                            .into_iter()
-                            .map(|target| ResolvedCallSite {
-                                target_node: Some(target),
-                                ..site.clone()
-                            })
-                            .collect(),
-                    );
-                } else {
-                    retained.extend(site.target_nodes().map(edge));
+                if !redirected {
+                    continue;
                 }
+                targets.sort();
+                targets.dedup();
+                if loaded.contains(file) {
+                    for target in &targets {
+                        self.add_runtime_callbacks(graph, loaded, site, target, &mut pending);
+                    }
+                }
+                sites.insert(
+                    index,
+                    targets
+                        .into_iter()
+                        .map(|target| ResolvedCallSite {
+                            target_node: Some(target),
+                            ..site.clone()
+                        })
+                        .collect(),
+                );
             }
         }
-        // A second occurrence can still contribute the same canonical edge.
-        removed.retain(|edge| !retained.contains(edge));
-        let mut overlay = crate::edge_index::SetupEdgeOverlay::from_setup_edges(
-            &graph.edges,
-            retained.into_iter().collect(),
-            |(node, kind)| adjacency_sort_key(node, *kind),
-        );
-        overlay.remove_base_edges(&graph.edges, removed);
-        TestRuntimeCalls { sites, overlay }
+        // Exclude stale parameter targets before determining which callers run.
+        // Each round consumes at least one new, reachable argument occurrence.
+        for callback in &pending {
+            sites.entry(callback.index).or_default();
+        }
+        loop {
+            let overlay = runtime_call_overlay(graph, &sites);
+            let mut calls = TestRuntimeCalls { sites, overlay };
+            if pending.is_empty() {
+                return calls;
+            }
+            let active = calls.sources(graph, roots);
+            let before = pending.len();
+            pending.retain(|callback| {
+                if !active.contains(&callback.caller) {
+                    return true;
+                }
+                calls
+                    .sites
+                    .entry(callback.index)
+                    .or_default()
+                    .extend(callback.targets.iter().cloned());
+                false
+            });
+            if before == pending.len() {
+                return calls;
+            }
+            sites = calls.sites;
+        }
     }
+}
+
+fn runtime_call_overlay(
+    graph: &DepGraph,
+    sites: &FxHashMap<usize, Vec<ResolvedCallSite>>,
+) -> crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind> {
+    let mut removed = fx_set();
+    let mut retained = fx_set();
+    let files: FxHashSet<_> = sites
+        .keys()
+        .map(|&index| &graph.resolved_call_sites[index].file)
+        .collect();
+    for file in files {
+        for index in graph.call_sites_by_file[file].clone() {
+            let site = &graph.resolved_call_sites[index];
+            let caller = site_source_node(site);
+            let edge = |target: &NodeId| {
+                CanonicalEdge::new(caller.clone(), target.clone(), EdgeKind::Call)
+            };
+            if let Some(projected) = sites.get(&index) {
+                removed.extend(site.target_nodes().map(edge));
+                retained.extend(
+                    projected
+                        .iter()
+                        .filter_map(|call| call.target_node.as_ref())
+                        .map(edge),
+                );
+            } else {
+                retained.extend(site.target_nodes().map(edge));
+            }
+        }
+    }
+    removed.retain(|edge| !retained.contains(edge));
+    let mut overlay = crate::edge_index::SetupEdgeOverlay::from_setup_edges(
+        &graph.edges,
+        retained.into_iter().collect(),
+        |(node, kind)| adjacency_sort_key(node, *kind),
+    );
+    overlay.remove_base_edges(&graph.edges, removed);
+    overlay
 }
 
 impl TestRuntimeCalls {

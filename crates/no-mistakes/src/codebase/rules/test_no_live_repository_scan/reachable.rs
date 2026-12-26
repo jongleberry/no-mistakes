@@ -64,7 +64,7 @@ pub(super) fn sources(
     let test_closure = module_files(graph, runtime, &gate_roots);
     let calls = runtime
         .unwrap_or_else(|| graph.test_runtime_overlay())
-        .calls(graph, &test_closure);
+        .calls(graph, &test_closure, &all);
     // Keep called functions available for the vi.mock parameter-provenance advisory.
     let sources = calls.sources(graph, &all);
     let mut files: FxHashSet<PathBuf> = root_files.iter().cloned().collect();

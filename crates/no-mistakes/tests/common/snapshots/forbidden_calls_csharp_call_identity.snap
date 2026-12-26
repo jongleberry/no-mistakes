@@ -24,6 +24,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "bindings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Desk/Chain.cs",
+          "import": "value.Mark",
+          "line": 36,
+          "message": "forbidden call: unknown call (C# no unique declaration in scope); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "value.Mark();",
+          "target": "unknown call (C# no unique declaration in scope)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Chain.cs",
+          "import": "second.Mark",
+          "line": 37,
+          "message": "forbidden call: repository function `Desk/Chain.cs#Desk.Restricted.Mark`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "second.Mark();",
+          "target": "repository function `Desk/Chain.cs#Desk.Restricted.Mark`"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "branches": {
     "exitCode": 1,
     "report": {

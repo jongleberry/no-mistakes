@@ -20,3 +20,20 @@ public class Chain : Stamp
 #endif
     }
 }
+
+public class Allowed { public void Mark() {} }
+public class Restricted { public void Mark() {} }
+
+public class Switchboard
+{
+    public void Print(Allowed first, Restricted second)
+    {
+#if CUSTOM_BUILD
+        Allowed value = first;
+#else
+        Restricted value = second;
+#endif
+        value.Mark();
+        second.Mark();
+    }
+}

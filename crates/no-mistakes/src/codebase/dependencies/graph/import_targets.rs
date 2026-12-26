@@ -13,6 +13,8 @@ include!("import_targets_dynamic.rs");
 
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
+    /// Factory-free runner calls awaiting project-specific Jest resolution.
+    manual_mocks: Vec<String>,
     injected: Vec<PathBuf>,
     /// `import.meta.glob` alias patterns or bases that no tsconfig path names.
     pub(crate) unresolved_glob_aliases: Vec<(String, u32)>,

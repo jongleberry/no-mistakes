@@ -43,7 +43,7 @@ fn with_module_read_callers(
         if known.contains(&relative) || !wanted(file) {
             continue;
         }
-        let mut reads = graph::symbol_module_reads(facts);
+        let mut reads = graph::symbol_module_reads(facts).filter(|read| !read.unused_namespace);
         let kind = reads.find_map(|read| {
             // The report lists a file that exports the symbol again as an export.
             if read.namespace.is_some() && read.names.is_some() && target_symbols.contains_key(file)

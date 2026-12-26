@@ -13,6 +13,7 @@ pub(super) struct Evidence<'b, 'a> {
     program: &'a oxc_ast::ast::Program<'a>,
     active: BTreeSet<u32>,
     changes: local_writes::Writes,
+    replacements: Vec<(&'a str, &'a Expression<'a>)>,
     bindings: &'b BTreeMap<String, &'a Expression<'a>>,
     written: &'b BTreeSet<String>,
     locals: BTreeMap<String, Option<u32>>,
@@ -30,6 +31,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
             program,
             active: BTreeSet::new(),
             changes: Default::default(),
+            replacements: Vec::new(),
             bindings,
             written,
             locals: BTreeMap::new(),
@@ -135,10 +137,14 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
         }
     }
 
-    fn visit_assignment_expression(&mut self, assignment: &oxc_ast::ast::AssignmentExpression<'a>) {
-        self.visit_expression(&assignment.right);
+    fn leave_node(&mut self, node: oxc_ast::AstKind<'a>) {
+        let oxc_ast::AstKind::AssignmentExpression(assignment) = node else {
+            return;
+        };
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
             self.bind(id.name.as_str(), &assignment.right);
+            self.replacements
+                .push((id.name.as_str(), &assignment.right));
         } else if let Some(member) = assignment.left.as_member_expression() {
             self.record_write(
                 member.object(),
@@ -164,7 +170,7 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
 
     fn visit_return_statement(&mut self, ret: &ReturnStatement<'a>) {
         if let Some(value) = &ret.argument {
-            self.location = self.location.or_else(|| self.result(value));
+            self.location = self.location.or_else(|| self.returned_value(value));
         }
     }
 }

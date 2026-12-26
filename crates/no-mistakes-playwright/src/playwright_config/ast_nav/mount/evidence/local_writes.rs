@@ -72,3 +72,26 @@ impl Evidence<'_, '_> {
         })
     }
 }
+
+impl<'a> Evidence<'_, 'a> {
+    /// Keep both sides of a possible reassignment. Reuse member lookup so a
+    /// mount on a sibling never counts as evidence for the selected property.
+    pub(super) fn returned_value(&self, value: &Expression<'a>) -> Option<u32> {
+        self.result(value).or_else(|| {
+            if self.replacements.is_empty() {
+                return None;
+            }
+            let mut bindings = self.bindings.clone();
+            for &(name, replacement) in &self.replacements {
+                bindings.insert(name.to_owned(), replacement);
+                let mut branch = Evidence::new(self.program, &bindings, self.written);
+                branch.active.clone_from(&self.active);
+                branch.changes.clone_from(&self.changes);
+                if let Some(start) = branch.result(value) {
+                    return Some(start);
+                }
+            }
+            None
+        })
+    }
+}

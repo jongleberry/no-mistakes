@@ -83,6 +83,11 @@ impl<'a> Resolver<'_, 'a> {
         // Any code may write a module's name before or after this read. A
         // function or an object that a write may have changed is as unsure.
         let written = module && !writes.assigned.is_empty();
+        if maybe || !writes.assigned.is_empty() {
+            for value in &mut values {
+                value.conditional = true;
+            }
+        }
         if written || (maybe && !matches!(access, Access::Value)) {
             self.gap = true;
             at_most(&mut values, Certainty::Partial);

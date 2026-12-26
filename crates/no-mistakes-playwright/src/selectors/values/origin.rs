@@ -23,6 +23,7 @@ pub(super) fn distinct(values: &mut Vec<StaticValue>) {
             continue;
         };
         let first = &mut kept[index];
+        first.conditional |= value.conditional;
         let source = |value: &StaticValue| value.origin.as_ref().map(|o| o.source.clone());
         if source(first) != source(&value) {
             first.origin = None;

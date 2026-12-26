@@ -50,7 +50,7 @@ impl PreparedIds {
             };
             let values = resolve(&file, arg, &imports, "");
             if let [value] = values.as_slice() {
-                if value.certainty == Certainty::Sure {
+                if value.certainty == Certainty::Sure && !value.conditional {
                     ids.0.insert(call.span.start, Id(value.text.clone()));
                 }
             }
@@ -74,7 +74,7 @@ impl PreparedIds {
             let [value] = found.values.as_slice() else {
                 return false;
             };
-            if value.certainty != Certainty::Sure {
+            if value.certainty != Certainty::Sure || value.conditional {
                 return false;
             }
             text.clone_from(&value.text);

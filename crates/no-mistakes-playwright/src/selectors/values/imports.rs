@@ -129,6 +129,7 @@ fn imported(
 /// importer's helper when that is what has several results.
 fn placed(found: &StaticValue, marker: &StaticValue) -> StaticValue {
     let mut value = found.clone().at_most(marker.certainty);
+    value.conditional |= marker.conditional;
     if let Some(at) = &marker.origin {
         let source = match &value.origin {
             _ if !at.source.is_empty() => Some(at.source.clone()),

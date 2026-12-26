@@ -9,7 +9,7 @@ pub(crate) use deadlines::{
 #[doc(hidden)]
 pub use runner_config::PreparedIntegrationRunnerConfigs;
 pub(crate) use runner_config::{
-    ProjectResult, RunnerConfigFactPlan, RunnerConfigFileFacts, RunnerConfigSpec,
+    ProjectResult, RunnerConfigFactPlan, RunnerConfigFileFacts, RunnerConfigSpec, WrittenPatterns,
 };
 pub(crate) use vitest_setup::{VitestSetupDependency, VitestSetupField};
 

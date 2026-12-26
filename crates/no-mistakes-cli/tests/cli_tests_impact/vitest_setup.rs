@@ -369,3 +369,44 @@ fn vitest_nested_suites_keep_unread_patterns_out_of_project_diagnostics() {
         }
     }
 }
+
+#[test]
+fn vitest_coverage_include_does_not_select_dynamic_import_entrypoints() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-coverage-include");
+    for (config, expected) in [
+        ("dynamic.yml", &[][..]),
+        ("explicit.yml", &["src/fern.ts"][..]),
+        (
+            "mixed.no-mistakes.yml",
+            &[
+                "modes/measure.speed.ts",
+                "modes/other.jest.ts",
+                "modes/types.test-d.ts",
+            ][..],
+        ),
+    ] {
+        let output = run(&[
+            "check",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--format",
+            "json",
+        ]);
+        assert_eq!(
+            output.status.code(),
+            Some(i32::from(!expected.is_empty())),
+            "{config}: {output:?}"
+        );
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let files = report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["file"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(files, expected, "{config}: {report:#}");
+    }
+}

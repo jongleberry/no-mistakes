@@ -25,6 +25,7 @@ impl PreparedIntegrationRunnerConfigs {
             unavailable: false,
             results,
             analyses: BTreeMap::new(),
+            vitest_patterns: Default::default(),
             has_config_export: false,
             unresolved_vitest: BTreeMap::new(),
         })

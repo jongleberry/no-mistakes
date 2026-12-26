@@ -143,13 +143,13 @@ fn import_reads(import: &ModuleImport, facts: &TypeScriptModuleFacts) -> Vec<Mod
                 .is_some_and(|local| local.id == binding.binding_id && local.references.is_empty());
             let local = || Some(binding.local.clone());
             let types = &binding.namespace_type_members;
-            let typed = (names.is_some() && !types.is_empty())
+            let type_read = (names.is_some() && !types.is_empty())
                 .then(|| read(true, Some(types.clone()), local(), false));
             let ordinary = names
                 .as_ref()
                 .is_none_or(|values| !values.is_empty())
                 .then(|| read(binding.type_only, names, local(), unused));
-            ordinary.into_iter().chain(typed)
+            ordinary.into_iter().chain(type_read)
         })
         .collect()
 }

@@ -98,20 +98,34 @@ fn collect_symbol_import_selectors_file(
             if let Some((values, types)) = namespace_selector_members(
                 &inputs, file_facts, &import.source, &import.local, &target, type_only,
             ) {
-                for name in types {
-                    let site = SelectorImportSite {
-                        line: import.line.max(1) as usize,
-                        specifier: import.source.clone(),
-                        reason: "unresolved named selector",
-                    };
-                    push_type_selector(&inputs, &target, name, site, exported, &mut edges, &mut sites);
-                }
                 if !values.is_empty() {
                     let names: Vec<_> = values.iter().map(String::as_str).collect();
                     push_dynamic_selectors(
                         &inputs, &import.source, import.line as usize, &names,
                         exported, &mut edges, &mut sites,
                     );
+                }
+                if !types.is_empty() {
+                    let type_target = if type_only {
+                        Some(target)
+                    } else {
+                        selector_target(&inputs, &import.source, ImportKind::Type)
+                            .filter(|path| is_indexable(path))
+                    };
+                    let line = import.line.max(1) as usize;
+                    if let Some(path) = type_target {
+                        for name in types {
+                            let site = SelectorImportSite {
+                                line,
+                                specifier: import.source.clone(),
+                                reason: "unresolved named selector",
+                            };
+                            push_type_selector(&inputs, &path, name, site, exported, &mut edges, &mut sites);
+                        }
+                    } else {
+                        selector_unknown(&inputs, &import.source, line, "type import selector",
+                            ImportKind::Type, &mut edges, &mut sites);
+                    }
                 }
                 continue;
             }

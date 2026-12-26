@@ -55,6 +55,17 @@ fn members(
             // Both `ns.Member.Part` and `typeof ns.Member.Part` select Member.
             // A bare `typeof ns` still escapes through the fallback.
             AstKind::TSQualifiedName(value) if !values_only => {
+                // A qualified import-equals alias may survive at runtime.
+                // Keep the existing unsupported-form fallback for that syntax.
+                let parent = nodes
+                    .ancestors(member)
+                    .find(|node| !matches!(node.kind(), AstKind::TSQualifiedName(_)));
+                if matches!(
+                    parent.map(|node| node.kind()),
+                    Some(AstKind::TSImportEqualsDeclaration(_))
+                ) {
+                    return None;
+                }
                 types
                     .as_deref_mut()
                     .unwrap_or(&mut members)

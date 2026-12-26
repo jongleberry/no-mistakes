@@ -1,0 +1,5 @@
+testPlan:
+  vitest:
+    environments:
+      ci:
+        unaccountedChangedFilesFallback: true

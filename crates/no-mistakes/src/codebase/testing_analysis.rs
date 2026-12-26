@@ -25,6 +25,7 @@ pub(crate) mod project_patterns;
 pub mod reliability;
 pub mod runner;
 pub mod runner_filter;
+pub(crate) mod snapshot_files;
 pub mod test_filter;
 pub mod vitest_excludes;
 pub mod vitest_policy;

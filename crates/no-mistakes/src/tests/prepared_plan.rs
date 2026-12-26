@@ -42,9 +42,12 @@ mod scope_playwright;
 mod scope_projects;
 mod scope_server_routes;
 mod scope_test_inventory;
+mod skipped;
 mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
 mod tsconfig_warnings;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+pub(in crate::tests) use tsconfig_warnings::{is_compiler_config_name, is_compiler_config_source};
 mod xcode_filters;
 pub(super) use helpers::test_runner;
 pub(crate) mod revisions;
@@ -86,6 +89,7 @@ pub(in crate::tests::prepared_plan) struct GraphInputs {
 pub(super) struct PreparedDependencies {
     pub(super) tsconfig: TsConfig,
     pub(super) sources: Arc<SourceStore>,
+    pub(super) revisions: revisions::RevisionSources,
     pub(super) changed_files: Vec<PathBuf>,
     pub(super) json_assets: JsonAssetChanges,
     pub(super) workspace_map: WorkspaceMap,
@@ -115,6 +119,7 @@ pub(crate) struct LockfileChangedPackage {
     pub(crate) package_name: String,
     pub(crate) lockfile_rel: String,
     pub(crate) manifest_scope: Vec<PathBuf>,
+    pub(crate) resolution_change: bool,
     pub(crate) warn_if_untraceable: bool,
 }
 
@@ -123,6 +128,7 @@ pub(crate) struct PreparedTestPlanRequest {
     pub(crate) root: PathBuf,
     pub(crate) visible_paths: Arc<VisiblePathSnapshot>,
     sources: Arc<SourceStore>,
+    revisions: revisions::RevisionSources,
     root_visible_paths: Arc<Vec<PathBuf>>,
     pub(crate) config: NoMistakesConfig,
     config_path: Option<PathBuf>,

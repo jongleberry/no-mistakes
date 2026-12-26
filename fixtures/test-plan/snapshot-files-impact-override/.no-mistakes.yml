@@ -1,0 +1,14 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+  jest:
+    configs: [jest.config.json]
+  bun:
+    configs: bunfig.toml
+  node:
+    projects:
+      unit:
+        include: ["node/*.test.mjs"]
+        exclude: ["node/skipped.test.mjs"]
+  playwright:
+    configs: playwright.config.ts

@@ -120,8 +120,11 @@ fn the_exact_path_of_a_dynamic_page_names_that_page() {
             assert_eq!(run(&root, &args), expected, "{args:?}");
         }
     }
-    let (_, glob) = run(&root, &["react", "analyze", "app/[slug]/page.tsx"]);
-    assert!(glob.contains("app/s/page.tsx"), "still a glob: {glob}");
+    let (code, report) = run(&root, &["react", "analyze", "app/[slug]/page.tsx"]);
+    assert_eq!(code, Some(0));
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&report).unwrap();
+    assert_eq!(rows.len(), 1, "{report}");
+    assert_eq!(rows[0]["file"], "app/[slug]/page.tsx");
 }
 
 #[test]

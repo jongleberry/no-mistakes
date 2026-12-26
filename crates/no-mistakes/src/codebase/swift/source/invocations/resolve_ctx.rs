@@ -1,6 +1,6 @@
 use super::resolve::FileResolveCtx;
 use super::resolve_helpers::{
-    expand_typealias, lookup_local, lookup_member_local, repo_target, SwiftLookup, TargetPair,
+    expand_typealias, lookup_local, repo_target, SwiftLookup, TargetPair,
 };
 use super::types::{SwiftCallKind, SwiftInvocation, SwiftLocalKind};
 use crate::codebase::dependencies::extract::InvocationKind;
@@ -124,16 +124,12 @@ impl FileResolveCtx<'_> {
         let owner_expr = if is_self && chain.is_empty() {
             inv.owner_type.clone()
         } else if is_self {
-            match chain {
-                [prop] => lookup_member_local(invs, self.locals_index, inv.block_id, prop)
-                    .and_then(|b| match &b.kind {
-                        SwiftLocalKind::Value { type_name } => type_name.as_deref().map(|t| {
-                            expand_typealias(invs, self.typealiases_index, inv.block_id, t)
-                        }),
-                        SwiftLocalKind::LocalFn { .. } => None,
-                    }),
-                _ => None,
+            if let [prop] = chain {
+                if let Some(target) = self.property_target(prop, member, kind) {
+                    return target;
+                }
             }
+            None
         } else if let Some(ty) = constructed {
             Some(expand_typealias(
                 invs,
@@ -151,7 +147,12 @@ impl FileResolveCtx<'_> {
                         .map(|t| expand_typealias(invs, self.typealiases_index, inv.block_id, t)),
                     SwiftLocalKind::LocalFn { .. } => None,
                 }
+            } else if ident == "Self" {
+                inv.owner_type.clone()
             } else {
+                if let Some(target) = self.property_target(ident, member, kind) {
+                    return target;
+                }
                 Some(expand_typealias(
                     invs,
                     self.typealiases_index,

@@ -1,11 +1,12 @@
 # `no-mistakes playwright`
 
-For cross-file navigation coverage, use a named export whose body is a single
-awaited literal `goto`. In a top-level test arrow callback, write
-`await visit(page)` or `await new Orders(page).open()`. The latter needs a
-constructor parameter property for the page. The calling line owns the edge.
-Conditional helpers and callbacks nested in other functions need independent
-navigation evidence.
+For cross-file navigation coverage, await a named helper directly in a test
+arrow callback, including inside `test.describe`. Use a single awaited
+literal `goto` on
+the first page argument. A page object can use a constructor parameter property
+or assign `this.page = page`. Call `await new Orders(page).open()` or
+`const orders = new Orders(page); await orders.open()`. Keep the instance
+local to that call. The calling line owns the edge.
 
 Analyze Playwright route, selector, fetch, and assertion coverage.
 

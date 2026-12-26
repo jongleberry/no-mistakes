@@ -23,7 +23,7 @@ fn python_tests_py_uses_unittest_module() {
 }
 
 #[test]
-fn go_target_is_relative_to_module() {
+fn go_target_is_the_package_path_from_the_root() {
     let target = target_for(
         TestRunner::Go,
         Some("worker"),
@@ -32,7 +32,8 @@ fn go_target_is_relative_to_module() {
         "worker/pkg/ping_test.go",
     );
     assert_eq!(target.base_command, vec!["go", "test"]);
-    assert_eq!(target.runner_args, vec!["./pkg"]);
+    assert_eq!(target.runner_args, vec!["./worker/pkg"]);
+    assert_eq!(target.config.as_deref(), Some("worker"));
 }
 
 #[test]
@@ -209,4 +210,47 @@ fn java_nested_package_passes_maven_file_flag() {
         target.runner_args,
         vec!["-f", "services/api/pom.xml", "-Dtest=UserTest"]
     );
+}
+
+#[test]
+fn kotlin_tasks_require_an_unambiguous_build_declaration() {
+    use crate::codebase::{test_discovery::KotlinTasks, ts_source::VisiblePathSnapshot};
+    use std::path::Path;
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/kotlin-orchard"),
+    );
+    let sources = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let mut tasks = KotlinTasks::default();
+    for (package, set, expected, warn) in [
+        ("grove", "commonTest", "jvmTest", false),
+        ("mill", "commonTest", "desktopTest", false),
+        ("shed", "commonTest", "test", true),
+        ("basket", "commonTest", "test", true),
+        ("press", "commonTest", "test", true),
+        ("crate", "commonTest", "test", true),
+        ("crate", "desktopTest", "desktopTest", false),
+        ("basket", "desktopTest", "desktopTest", false),
+    ] {
+        let class = if set == "desktopTest" {
+            "PlumTest"
+        } else {
+            "PearTest"
+        };
+        let file = format!("{package}/src/{set}/kotlin/{class}.kt");
+        let mut target = target_for(TestRunner::Kotlin, Some(package), false, None, &file);
+        let warning = tasks.resolve(&root, &sources, &file, &mut target);
+        assert_eq!(warning.is_some(), warn, "{file}");
+        assert_eq!(target.base_command, ["gradle", "-p", package, expected]);
+    }
+
+    let absolute = super::slash(root.join("mill").to_str().unwrap());
+    for package in [absolute.as_str(), "grove/../mill"] {
+        let file = "mill/src/commonTest/kotlin/PearTest.kt";
+        let mut target = target_for(TestRunner::Kotlin, Some(package), false, None, file);
+        assert!(tasks.resolve(&root, &sources, file, &mut target).is_none());
+        assert_eq!(
+            target.base_command,
+            ["gradle", "-p", package, "desktopTest"]
+        );
+    }
 }

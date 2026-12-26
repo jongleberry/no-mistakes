@@ -4,12 +4,35 @@ use super::resolve_helpers::{
     TargetPair,
 };
 use super::types::{CSharpCallKind, CSharpInvocation, CSharpLocalKind};
-use crate::codebase::dependencies::graph::ResolvedCallTarget;
-use std::path::PathBuf;
+type Resolution = Result<TargetPair, &'static str>;
 
 impl FileResolveCtx<'_> {
-    pub(super) fn resolve(&self, inv: &CSharpInvocation) -> TargetPair {
+    pub(super) fn binding_type(&self, inv: &CSharpInvocation, name: &str) -> Option<&str> {
+        let local = lookup_local(
+            &self.file.invocations,
+            self.locals_index,
+            inv.block_id,
+            name,
+            inv.start_byte,
+        )?;
+        match &local.kind {
+            CSharpLocalKind::Value { type_name } => type_name.as_deref(),
+            CSharpLocalKind::LocalFn { .. } => None,
+        }
+    }
+
+    pub(super) fn resolve(&self, inv: &CSharpInvocation) -> Resolution {
+        if inv
+            .arguments
+            .iter()
+            .any(|arg| self.argument_type(inv, arg) == Some("dynamic"))
+        {
+            return Err("dynamic argument requires runtime overload resolution");
+        }
         match &inv.kind {
+            CSharpCallKind::Base { owner, member } => {
+                self.resolve_member(inv, &[], Some(owner), false, member)
+            }
             CSharpCallKind::Bare { name } => self.resolve_bare(inv, name),
             CSharpCallKind::Member {
                 receiver_chain,
@@ -23,21 +46,27 @@ impl FileResolveCtx<'_> {
                 *is_this,
                 member,
             ),
+            CSharpCallKind::Assign { name } => {
+                let ty = self
+                    .binding_type(inv, name)
+                    .ok_or("unknown assignment type")?;
+                self.resolve_construct(inv, ty)
+            }
             CSharpCallKind::Construct { type_name } => self.resolve_construct(inv, type_name),
-            CSharpCallKind::Unknown => (ResolvedCallTarget::Unknown, None),
+            CSharpCallKind::Unknown => Err("no unique declaration in scope"),
         }
     }
 
-    fn resolve_bare(&self, inv: &CSharpInvocation, name: &str) -> TargetPair {
+    fn resolve_bare(&self, inv: &CSharpInvocation, name: &str) -> Resolution {
         let invs = &self.file.invocations;
         if let Some(local) =
             lookup_local(invs, self.locals_index, inv.block_id, name, inv.start_byte)
         {
             return match &local.kind {
                 CSharpLocalKind::LocalFn { canonical_scope } => {
-                    self.repo_target(&self.file.path, canonical_scope)
+                    Ok(self.repo_target(&self.file.path, canonical_scope))
                 }
-                CSharpLocalKind::Value { .. } => (ResolvedCallTarget::Unknown, None),
+                CSharpLocalKind::Value { .. } => Err("delegate target depends on a runtime value"),
             };
         }
         if let Some(owner) = &inv.owner_type {
@@ -45,9 +74,9 @@ impl FileResolveCtx<'_> {
                 || format!("{owner}.{name}"),
                 |ns| format!("{ns}.{owner}.{name}"),
             );
-            match self.lookup_repo_decl(&fq, inv.type_arity) {
-                RepoDeclLookup::Found(found) => return found,
-                RepoDeclLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None),
+            match self.lookup_repo_decl(&fq, inv) {
+                RepoDeclLookup::Found(found) => return Ok(found),
+                RepoDeclLookup::Unknown(reason) => return Err(reason),
                 RepoDeclLookup::NotFound => {}
             }
         }
@@ -62,7 +91,7 @@ impl FileResolveCtx<'_> {
         let mut static_targets: Vec<String> = Vec::new();
         for su in &visible_statics {
             let Some(expanded) = self.expand_alias(call_ns, &su.target) else {
-                return (ResolvedCallTarget::Unknown, None);
+                return Err("no unique declaration in scope");
             };
             let target_fq = format!("{expanded}.{name}");
             if !static_targets.contains(&target_fq) {
@@ -71,22 +100,22 @@ impl FileResolveCtx<'_> {
         }
         let mut matched: Vec<TargetPair> = Vec::new();
         for target_fq in &static_targets {
-            match self.lookup_repo_decl(target_fq, inv.type_arity) {
+            match self.lookup_repo_decl(target_fq, inv) {
                 RepoDeclLookup::Found(found) => matched.push(found),
-                RepoDeclLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None),
+                RepoDeclLookup::Unknown(reason) => return Err(reason),
                 RepoDeclLookup::NotFound => {}
             }
         }
         match matched.as_slice() {
-            [only] => return only.clone(),
+            [only] => return Ok(only.clone()),
             [] => {
                 if let [only_fq] = static_targets.as_slice() {
-                    return split_external_target(only_fq);
+                    return Ok(split_external_target(only_fq));
                 }
             }
-            _ => return (ResolvedCallTarget::Unknown, None),
+            _ => return Err("no unique declaration in scope"),
         }
-        (ResolvedCallTarget::Unknown, None)
+        Err("no unique declaration in scope")
     }
 
     fn resolve_member(
@@ -96,7 +125,7 @@ impl FileResolveCtx<'_> {
         created: Option<&str>,
         is_this: bool,
         member: &str,
-    ) -> TargetPair {
+    ) -> Resolution {
         let invs = &self.file.invocations;
         let call_ns = inv.namespace.as_deref();
         let owner_type = if is_this && chain.is_empty() {
@@ -133,46 +162,38 @@ impl FileResolveCtx<'_> {
             None
         };
         let Some(owner) = owner_type else {
-            return (ResolvedCallTarget::Unknown, None);
+            return Err("no unique declaration in scope");
         };
+        if owner == "dynamic" {
+            return Err("dynamic receiver requires runtime dispatch");
+        }
         let Some(resolved_type) = self.resolve_type_fq(inv, &owner) else {
-            return (ResolvedCallTarget::Unknown, None);
+            return Err("no unique declaration in scope");
         };
         let fq_member = format!("{resolved_type}.{member}");
-        match self.lookup_repo_decl(&fq_member, inv.type_arity) {
-            RepoDeclLookup::Found(found) => return found,
-            RepoDeclLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None),
+        match self.lookup_repo_decl(&fq_member, inv) {
+            RepoDeclLookup::Found(found) => return Ok(found),
+            RepoDeclLookup::Unknown(reason) => return Err(reason),
             RepoDeclLookup::NotFound => {}
+        }
+        if member == "Invoke"
+            && matches!(
+                resolved_type.split('<').next().unwrap_or_default(),
+                "System.Action"
+                    | "System.Func"
+                    | "System.Predicate"
+                    | "System.Converter"
+                    | "System.Comparison"
+            )
+        {
+            return Err("delegate target depends on a runtime value");
+        }
+        if self.visible_type(&resolved_type) {
+            return Err("no unique declaration in scope");
         }
         if resolved_type.contains('.') {
-            return split_external_target(&fq_member);
+            return Ok(split_external_target(&fq_member));
         }
-        (ResolvedCallTarget::Unknown, None)
-    }
-
-    fn resolve_construct(&self, inv: &CSharpInvocation, type_name: &str) -> TargetPair {
-        let Some(expanded) = self.expand_alias(inv.namespace.as_deref(), type_name) else {
-            return (ResolvedCallTarget::Unknown, None);
-        };
-        let Some(fq) = self.resolve_type_fq(inv, &expanded) else {
-            return (ResolvedCallTarget::Unknown, None);
-        };
-        match self.lookup_repo_decl(&format!("{fq}..ctor"), 0) {
-            RepoDeclLookup::Found(found) => return found,
-            RepoDeclLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None),
-            RepoDeclLookup::NotFound => {}
-        }
-        if let Some(files) = self.types_by_fq.get(&fq) {
-            let visible: Vec<&PathBuf> = files.iter().filter(|f| self.is_visible(f)).collect();
-            return match visible.as_slice() {
-                [only] => self.repo_target(only, &fq),
-                [] if fq.contains('.') => split_external_target(&fq),
-                _ => (ResolvedCallTarget::Unknown, None),
-            };
-        }
-        if fq.contains('.') {
-            return split_external_target(&fq);
-        }
-        (ResolvedCallTarget::Unknown, None)
+        Err("no unique declaration in scope")
     }
 }

@@ -110,3 +110,26 @@ fn fixture_edges_deduplicate_per_reader_and_scope_exact_superseding() {
     assert!(computed.contains(&root.join("tests/computed_only.rs")));
     assert!(!computed.contains(&root.join("tests/both.rs")));
 }
+
+#[test]
+fn literal_fragment_fixture_edges_deduplicate_overlapping_paths() {
+    let root = fixture_root("../literal-resource");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let (_, edges) = collect(&root, &files, &sources, &PathInterner::new(), true);
+    let fragment = root.join("tests/data/rows.rs");
+    let mut targets: Vec<_> = edges
+        .iter()
+        .filter(|(src, _, kind)| *kind == EdgeKind::Resource && file_arc(src).as_ref() == fragment)
+        .map(|(_, dst, _)| file_arc(dst).to_path_buf())
+        .collect();
+    targets.sort();
+    assert_eq!(
+        targets,
+        [
+            root.join("fixtures/group/a.txt"),
+            root.join("fixtures/group/b.txt")
+        ]
+    );
+}

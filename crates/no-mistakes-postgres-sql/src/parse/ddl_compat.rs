@@ -11,7 +11,9 @@ mod analyze;
 mod comment;
 pub(crate) use comment::{comment_function_signature, relation_object_comment};
 mod materialized_view;
+mod merge_default;
 pub(crate) use materialized_view::suffix_start as data_suffix;
+pub(crate) use merge_default::{is_default_values, prepare_merge_defaults};
 mod metadata;
 mod sequence;
 mod set_schema;
@@ -50,6 +52,9 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
             .iter()
             .filter(|token| !matches!(token.token, Token::Whitespace(_)));
         let candidate = match (head.next(), head.next()) {
+            (Some(first), Some(_)) if word(first, "MERGE") || word(first, "WITH") => {
+                head.any(|t| word(t, "DEFAULT"))
+            }
             (Some(first), Some(_)) if word(first, "ANALYZE") => true,
             (Some(first), Some(second)) if set_schema::is_candidate(first, second) => true,
             (Some(first), Some(second)) if word(first, "COMMENT") => word(second, "ON"),
@@ -96,6 +101,7 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
             continue;
         }
         let replacement = analyze::rewrite(&code)
+            .or_else(|| merge_default::rewrite(&code))
             .or_else(|| set_schema::rewrite(&code))
             .or_else(|| trigger::rewrite(&code))
             .or_else(|| normalize_inherited_alter_table(&code))

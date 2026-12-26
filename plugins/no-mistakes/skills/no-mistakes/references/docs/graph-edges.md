@@ -1,5 +1,7 @@
 <!-- Copied from docs/graph-edges.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
 
+<!-- cspell:ignore writeln eprint -->
+
 # Graph Edges
 
 Rust call edges connect a caller to a declaration identified by its source
@@ -482,7 +484,11 @@ calling file to adjacent manual mocks of the resolved module. This includes
 Optional calls can also load a mock, so they retain these dependencies.
 Jest project mappings determine the module before candidate lookup. If both
 `__mocks__/clock.ts` and `__mocks__/clock.js` are visible, both are possible
-dependencies. Changing either can select the test. These edges do not claim
+dependencies. Changing either can select the test. For non-JS/TS targets such
+as JSON modules (`./data.json`), only the exact adjacent filename
+(`__mocks__/data.json`) is a candidate, matching Jest and Vitest. When a JS/TS
+module shares a stem with a JSON module, mock calls without an extension keep JS/TS
+resolution precedence. These edges do not claim
 which implementation runs or suppress calls to the real module. Explicit
 factories and ordinary imports alone add no manual mock edge. Test plans
 also trace deleted manual mocks back to their consumers without treating
@@ -1227,8 +1233,8 @@ Some names can be neither linked nor ruled out:
   from that package;
 - a name written after `::`, in a path or a `use`, that starts in a dependency,
   when no path the file writes reaches a file of another package that declares
-  it: inside `println!`, or through a crate that is not listed, also through a
-  local re-export.
+  it, for example inside an opaque `dbg!` argument or through an unlisted
+  crate or a local re-export of that crate.
 
 Where a match by module name, the file's own or one it writes, would have
 linked one, the graph draws no edge and reports `unplaced-rust-name` with the
@@ -1358,7 +1364,9 @@ These forms need a compiler, so they add no edge of their own:
   file from the type, the type is not imported by the file, and no module name
   the file writes leads there;
 - a name inside the arguments of a macro other than the standard assertion,
-  `vec!`, `matches!` and `format!` macros, and a name inside a `macro_rules!` body;
+  `vec!`, `matches!`, `format!`, `format_args!`, `write!`, `writeln!`, `print!`,
+  `println!`, `eprint!`, `eprintln!`, `panic!`, `todo!`, `unimplemented!` and
+  `unreachable!` macros, and a name inside a `macro_rules!` body;
 - an item that a macro or a derive generates;
 - a `macro_rules!` macro used through textual scope instead of a path;
 - a constant matched by its bare name in a pattern, which looks the same as a
@@ -1429,6 +1437,15 @@ unchanged. Filters, early exits, mutation, escaping, and unused rows remain outs
 this proof; see the [rule](../rules/coverage-producer-assertion-owner.md).
 
 ## Import target classification
+
+For type-only imports from a workspace package with `typesVersions` and no
+`exports`, the installed TypeScript version selects the first matching map.
+When the compiler version is unknown, traversal reports the gap and omits
+unconfirmed edges. Test planning follows possible declarations so it can
+select readers of either declaration. `resolve-check` reports `unknown` when
+the compiler version could change the declaration. Reverse symbol queries mark possible
+readers as uncertain. An initial `"*"` range in JavaScript key order selects its map without a compiler version.
+
 
 During the canonical import pass, `DepGraph` records an `ImportTarget` per
 `(importer, specifier)` pair so rules can distinguish resolved project files

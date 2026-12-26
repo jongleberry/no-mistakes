@@ -63,3 +63,36 @@ fn unregistered_nested_package_json_is_ignored() {
     assert!(plan["warnings"].as_array().unwrap().is_empty());
     assert!(plan["selected_tests"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn plans_trace_package_readers_without_baseline() {
+    for framework in [None, Some("vitest")] {
+        assert_package_reader(framework);
+    }
+}
+
+fn assert_package_reader(framework: Option<&str>) {
+    let root = fixture("emberfin-manifest");
+    let mut args = vec!["tests", "plan"];
+    args.extend(framework);
+    args.extend([
+        "--changed-file",
+        "package.json",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    let output = run(&args);
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    assert!(has_no_baseline_warning(&plan));
+    assert_eq!(plan["incomplete"][0]["kind"], "dependency-baseline-missing");
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan}");
+    assert_eq!(selected[0]["test_file"], "glimmer.test.ts");
+    assert_eq!(
+        selected[0]["reasons"][0]["via"],
+        serde_json::json!(["asset"])
+    );
+}

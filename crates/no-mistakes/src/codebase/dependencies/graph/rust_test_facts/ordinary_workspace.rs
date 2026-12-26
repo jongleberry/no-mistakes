@@ -170,6 +170,8 @@ pub(crate) fn ordinary_workspace(
                     .filter(|p| rust_inventory.contains(*p))
                     .cloned(),
                 build_script,
+                legacy_edition: pkg.legacy,
+                target_editions: pkg.target_editions.clone(),
                 dep_aliases,
                 build_dep_aliases,
                 dep_packages,

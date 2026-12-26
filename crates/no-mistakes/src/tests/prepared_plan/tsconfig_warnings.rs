@@ -91,7 +91,14 @@ impl PreparedTestPlanRequest {
                 diagnostics
             }
         };
-        self.warnings_for(diagnostics)
+        let mut warnings = self.warnings_for(diagnostics);
+        if let Some(prepared) = prepared.filter(|_| javascript_dependency_framework(framework)) {
+            warnings.extend(super::super::impact::version_warnings(
+                &self.root,
+                &prepared.graph,
+            ));
+        }
+        warnings
     }
 
     fn warnings_for(&self, diagnostics: Vec<TsConfigDiagnostic>) -> Vec<Warning> {

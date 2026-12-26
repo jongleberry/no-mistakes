@@ -1,0 +1,1 @@
+{"name":"quay","typesVersions":{"*":{"jetty":["modern/jetty/","legacy/jetty"],"dock":["modern/dock/"]}}}

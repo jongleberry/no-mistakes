@@ -64,5 +64,44 @@ pub(super) fn extend(
                 },
             );
         }
+        let state = no_mistakes_invocation::RepoPath::resolve_os_path(root, &file);
+        for (test, reader) in super::configured_plan::storage_consumers(graph, &state, &starts) {
+            if !filter.is_match(root, test)
+                || selected.get(test).is_some_and(|selection| {
+                    selection
+                        .reasons
+                        .iter()
+                        .any(|reason| reason.changed_file == file)
+                })
+            {
+                continue;
+            }
+            let test_file = plan::relative_path(root, test);
+            let reason = ImpactReason {
+                changed_file: file.clone(),
+                path: vec![
+                    file.clone(),
+                    plan::relative_path(root, reader),
+                    test_file.clone(),
+                ],
+                via: vec![
+                    "playwright-storage-state".into(),
+                    "possible-playwright-project-dependency".into(),
+                ],
+                via_details: vec![None; 2],
+            };
+            plan::merge_selected_by_test_file(
+                root,
+                selected,
+                &SelectedTest {
+                    kind: None,
+                    native_scope: Default::default(),
+                    test_file,
+                    confidence: Confidence::Low,
+                    reasons: vec![reason],
+                    targets: vec![],
+                },
+            );
+        }
     }
 }

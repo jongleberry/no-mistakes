@@ -141,7 +141,7 @@ pub(super) fn candidates<'a>(
 type Key<'a> = (Option<&'a str>, Option<&'a str>);
 type Seed<'a> = (Option<&'a str>, Option<&'a str>, bool);
 
-fn expand_dependents<'a>(
+pub(super) fn expand_dependents<'a>(
     graph: &'a DepGraph,
     file: &'a PathBuf,
     origins: &BTreeSet<Key<'a>>,

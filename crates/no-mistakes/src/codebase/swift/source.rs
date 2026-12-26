@@ -44,7 +44,8 @@ pub(super) fn parse_swift_file_with_sources(
     let tree = parse_tree(&source);
     http::collect(&tree, &source, &mut file);
     if include_invocations {
-        file.invocations = invocations::extract_swift_invocations(&tree, &source);
+        file.invocations =
+            invocations::extract_swift_invocations(&tree, &source, file.target.as_deref());
     }
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&tree, &source, &mut file, test_target);

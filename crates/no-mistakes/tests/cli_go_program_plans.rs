@@ -82,6 +82,41 @@ fn go_program_in_another_module_adds_the_tests_of_that_module() {
 }
 
 #[test]
+fn go_full_suite_fallback_asks_only_the_module_of_the_changed_file() {
+    let root = fixture("go-program-tests");
+    let selected = |changed, full_suite| -> Vec<String> {
+        let output = run(&[
+            "tests",
+            "plan",
+            "go",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--global-config-fallback",
+            full_suite,
+            "--format",
+            "paths",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        stdout(&output).lines().map(str::to_owned).collect()
+    };
+    // The program of `bare` uses `shared`, and `bare` has no test.
+    for full_suite in ["false", "true"] {
+        assert_eq!(
+            selected("shared/shared.go", full_suite),
+            ["shared/shared_test.go"],
+            "{full_suite}"
+        );
+    }
+    assert!(selected("bare/cmd/server/main.go", "false").is_empty());
+    let every_test = selected("bare/cmd/server/main.go", "true");
+    for test in ["library/cart/cart_test.go", "program/e2e/run_test.go"] {
+        assert!(every_test.iter().any(|path| path == test), "{every_test:?}");
+    }
+}
+
+#[test]
 fn go_type_that_fits_an_interface_is_no_user_of_the_program() {
     assert_eq!(
         selected("contract/cmd/server/main.go"),
@@ -96,7 +131,7 @@ fn go_plan_stays_narrow_with_an_outside_test_or_without_a_program() {
             "outside/cart/cart.go",
             vec!["outside/api/api_test.go", "outside/cart/cart_test.go"],
         ),
-        // `service` imports `store`. 0.117.0 saw no test here and ran the module.
+        // `service` imports `store`.
         (
             "layered/internal/store/store.go",
             vec!["layered/internal/service/service_test.go"],

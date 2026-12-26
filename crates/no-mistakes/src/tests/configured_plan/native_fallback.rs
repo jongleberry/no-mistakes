@@ -105,9 +105,9 @@ pub(super) fn native_fallback_selection(
         };
     }
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
-    let mut module_tests = ModuleTests::new(scope, owners);
+    let mut module_tests = ModuleTests::new(scope, |file| scoped_tests(scope, file, owners));
     for (trigger_file, extra) in &triggers {
-        let fallback_tests = module_tests.of([trigger_file].into_iter().chain(extra));
+        let fallback_tests = module_tests.of(trigger_file, extra);
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -123,6 +123,8 @@ pub(super) fn native_fallback_selection(
                 .or_insert(candidate);
         }
     }
+    let full_suite = module_tests.full_suite;
+    owners.full_suite |= full_suite;
     if native_candidates.is_empty() {
         return NativeFallbackResult {
             fallback: None,
@@ -156,7 +158,7 @@ mod targets;
 mod unknown_users;
 use by_module::ModuleTests;
 use scope::is_native_source_or_project_change;
-use scope::native_fallback_tests;
+use scope::scoped_tests;
 pub(super) use scope::untraced_deleted_file_warning;
 use scope::untraced_native_changes;
 pub(in crate::tests) use scope::UNTRACED_DELETED_FILE_WARNING;

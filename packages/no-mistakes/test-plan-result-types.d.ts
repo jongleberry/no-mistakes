@@ -134,6 +134,9 @@ export interface TestPlanWarning {
    * tests that depend on the page are selected, because it could link to a
    * changed file.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
+   * `go-module-not-in-go-work` names a Go module whose test command fails,
+   * because the root `go.work` (its `file`) does not list the module.
+   * `go-work-unreadable` gives the error for a root `go.work` that is invalid.
    * `unknown-changed-file` names a changed file that is neither on disk nor
    * known to Git: an earlier commit deleted it, or the path is misspelled.
    * `untraced-deleted-file` names a deleted native source or helper file whose

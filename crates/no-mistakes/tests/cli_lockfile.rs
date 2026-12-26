@@ -147,6 +147,7 @@ fn lockfile_diff_subcommand_invalid_base_is_rejected() {
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("base ref `nonexistent-branch-xyzzy` does not exist"));
+    assert!(output.stdout.is_empty());
 }
 
 #[test]
@@ -346,7 +347,7 @@ fn lockfile_diff_head_reads_from_git() {
     );
 }
 
-// Covers the continue branch when detect_manager returns None for an unknown filename.
+// Reject unknown explicit lockfile paths before manager detection.
 #[test]
 fn lockfile_diff_rejects_mistyped_path() {
     let dir = committed_repo("lockfile-diff-pnpm-short");

@@ -1,1 +1,1 @@
-{"compilerOptions":{"useDefineForClassFields":false}}
+{"extends":"./tsconfig.base","compilerOptions":{"useDefineForClassFields":false}}

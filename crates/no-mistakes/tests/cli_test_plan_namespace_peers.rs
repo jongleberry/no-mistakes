@@ -62,6 +62,16 @@ fn kotlin_package_peer_needs_no_import() {
 }
 
 #[test]
+fn php_alias_references_select_only_consumers() {
+    assert_peers(
+        "php-alias",
+        "php",
+        "src/Pear.php",
+        ["tests/HiddenTest.php", "tests/KnownTest.php"],
+    );
+}
+
+#[test]
 fn php_namespace_peer_needs_no_import() {
     assert_peers(
         "php-namespace-peers",

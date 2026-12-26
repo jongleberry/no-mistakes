@@ -122,7 +122,7 @@ fn files_without_relative_candidates_are_left_untouched() {
             postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
                 embedded_sql: vec![(
                     options(),
-                    EmbeddedSqlFileFacts {
+                    Arc::new(EmbeddedSqlFileFacts {
                         forwarded_sql_slots: Default::default(),
                         lock_helper_summaries: Default::default(),
                         imported_lock_helpers: Default::default(),
@@ -164,7 +164,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                         explain_write_rollback: Vec::new(),
                         composed_builders: Vec::new(),
                         unread_executor_lines: Vec::new(),
-                    },
+                    }),
                 )],
                 ..Default::default()
             }
@@ -201,8 +201,8 @@ fn unproven_member_queries_without_relative_candidates_use_the_warning_line() {
         CheckFileFacts {
             postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
                 embedded_sql: vec![
-                    (options(), embedded_facts(&path, spans.clone())),
-                    (other, embedded_facts(&path, vec![(10, 20)])),
+                    (options(), embedded_facts(&path, spans.clone()).into()),
+                    (other, embedded_facts(&path, vec![(10, 20)]).into()),
                 ],
                 ..Default::default()
             }
@@ -306,7 +306,7 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
         path.clone(),
         CheckFileFacts {
             postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
-                embedded_sql: vec![(options(), facts)],
+                embedded_sql: vec![(options(), facts.into())],
                 ..Default::default()
             }
             .into_payload(),

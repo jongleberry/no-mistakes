@@ -35,7 +35,7 @@ pub(super) fn is_formatter(call: &CallExpression<'_>, semantic: &Semantic<'_>) -
     }
 }
 
-pub(super) fn primitive(annotation: Option<&TSTypeAnnotation<'_>>) -> bool {
+fn primitive(annotation: Option<&TSTypeAnnotation<'_>>) -> bool {
     matches!(
         annotation.map(|a| &a.type_annotation),
         Some(TSType::TSStringKeyword(_) | TSType::TSNumberKeyword(_) | TSType::TSBooleanKeyword(_))

@@ -39,7 +39,7 @@ impl CallbackParamFinder<'_, '_> {
                 _ => continue,
             };
             let symbols = super::super::patterns::collect_param_symbols(params, self.semantic);
-            if self.value_receiver(&member.object) {
+            if self.plain_value(&member.object) {
                 self.value_params.extend(symbols.iter().copied());
             }
             self.track_symbols(&member.object, symbols);

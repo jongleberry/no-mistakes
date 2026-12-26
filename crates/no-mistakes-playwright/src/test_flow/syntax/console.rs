@@ -8,6 +8,7 @@ impl Syntax<'_, '_> {
     /// without the plain-value restriction used for binding helper parameters.
     pub(super) fn logged_value(&self, expr: &Expression<'_>) -> Result<Value, LowerError> {
         let mut elements = Vec::new();
+        let mut facts = ContainerFacts::default();
         match expr.get_inner_expression() {
             Expression::ArrayExpression(array) => {
                 for item in &array.elements {
@@ -19,6 +20,13 @@ impl Syntax<'_, '_> {
                 }
             }
             Expression::ObjectExpression(object) => {
+                if object
+                    .properties
+                    .iter()
+                    .any(|item| matches!(item, ObjectPropertyKind::SpreadProperty(_)))
+                {
+                    facts = crate::test_flow::containers::collect(self, expr, Trial::Absent);
+                }
                 for item in &object.properties {
                     let (key, value) = match item {
                         ObjectPropertyKind::SpreadProperty(spread) => {
@@ -52,10 +60,8 @@ impl Syntax<'_, '_> {
                 });
             }
         }
-        Ok(Value::Container(Box::new(ContainerFacts {
-            elements: Some(elements),
-            ..Default::default()
-        })))
+        facts.elements = Some(elements);
+        Ok(Value::Container(Box::new(facts)))
     }
 }
 

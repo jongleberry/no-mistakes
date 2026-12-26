@@ -1,5 +1,4 @@
-use super::helpers::MAX_DEPTH;
-use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
+use super::{helpers::MAX_DEPTH, Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
 use crate::test_flow::{ContainerFacts, Statement, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
@@ -121,10 +120,12 @@ impl<'a> Frame<'a> {
             return Ok(Runtime::Sequence(values.into()));
         }
         let trial = super::trial::resolve_trial(&self.bindings, container.trial);
-        if self.references_tracked(&container.references)
-            || container.getter_may_act(&self.bindings)
-        {
-            return Ok(Runtime::ContainerWithFixture { trial });
+        let tracked = self.references_tracked(&container.references);
+        if tracked || container.getter_may_act(&self.bindings) {
+            return Ok(Runtime::ContainerWithFixture {
+                trial,
+                getter_only: !tracked,
+            });
         }
         Ok(Runtime::Options {
             trial,

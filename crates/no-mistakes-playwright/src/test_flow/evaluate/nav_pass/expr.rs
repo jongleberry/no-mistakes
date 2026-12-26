@@ -61,8 +61,12 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             Value::ConsoleLog(method, args) => {
                 let (args, nav) = self.expand_args(frame, args, false, line)?;
-                check_unknown_args(&args.evaluated)
-                    .inspect_err(|_| self.note_call(Some(method)))?;
+                super::super::check_logged(
+                    &args.evaluated,
+                    |value| matches!(value, NavValue::ContainerWithFixture { getter_only: true }),
+                    check_unknown_args,
+                )
+                .inspect_err(|_| self.note_call(Some(method)))?;
                 if args
                     .evaluated
                     .iter()

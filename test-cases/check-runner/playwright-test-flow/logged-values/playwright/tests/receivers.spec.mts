@@ -179,3 +179,237 @@ test('mapped page object with value method name', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('element index', async ({ page }) => {
+  const run = (items: Garden[]) => items[0].find();
+  const pending = run(gardens);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('element generic', async ({ page }) => {
+  const run = (items: Array<Garden>) => items[0].trim();
+  const pending = run(gardens);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('element at', async ({ page }) => {
+  const run = (items: Garden[]) => items.at(0)!.find();
+  const pending = run(gardens);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('element nested', async ({ page }) => {
+  const run = (items: Garden[][]) => items[0][0].find();
+  const pending = run([gardens]);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('element local literal', async ({ page }) => {
+  const run = (items: Garden) => [items][0].find();
+  const pending = run(new Garden(sessionPage));
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('element array from', async ({ page }) => {
+  const run = (items: Garden[]) => Array.from(items)[0].find();
+  const pending = run(gardens);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('element element mapper', async ({ page }) => {
+  const run = (items: Garden[]) => items.map(item => item.find());
+  const pending = run(gardens);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread getter literal', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.log({ ...{ get started() { return act(sessionPage); } } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread getter nested', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.info([{ ...{ get started() { return act(sessionPage); } } }]);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread getter choice', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.log({ ...(enabled ? { get started() { return act(sessionPage); } } : {}) });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread getter bound', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  const source = { get started() { return act(sessionPage); } }; console.log({ ...source });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread getter outside log', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  const result = { ...{ get started() { return act(sessionPage); } } };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread getter inert', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.log({ get started() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('spread getter method', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.log({ ...{ start() { return act(sessionPage); } } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+class Report {
+  constructor(readonly page: Page) {}
+  toJSON() { this.page.reload(); return {}; }
+  toString() { this.page.reload(); return 'report'; }
+  valueOf() { this.page.reload(); return 1; }
+  get data() { this.page.reload(); return 1; }
+}
+
+test('conversion json', async ({ page }) => {
+  const run = (item: Report) => JSON.stringify(item);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion pretty', async ({ page }) => {
+  const run = (item: Report) => JSON.stringify(item, null, 2);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion nested', async ({ page }) => {
+  const run = (item: Report) => JSON.stringify({ item });
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion array', async ({ page }) => {
+  const run = (item: Report) => JSON.stringify([item]);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion string', async ({ page }) => {
+  const run = (item: Report) => String(item);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion number', async ({ page }) => {
+  const run = (item: Report) => Number(item);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion values', async ({ page }) => {
+  const run = (item: Report) => Object.values(item);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion entries', async ({ page }) => {
+  const run = (item: Report) => Object.entries(item);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion clone', async ({ page }) => {
+  const run = (item: Report) => structuredClone(item);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('conversion parse', async ({ page }) => {
+  const run = (item: Report) => JSON.parse(item as unknown as string);
+  await run(new Report(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('plain typed collection', async ({ page }) => {
+  const run = (items: string[]) => items[0].trim();
+  const text = run([' Garden ']);
+  await text;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('serialize ordinary record', async ({ page }) => {
+  const run = (row: { title: string }) => JSON.stringify(row);
+  const text = run({ title: 'Garden' });
+  await text;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('log a getter without reading it', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  const source = { get started() { return act(sessionPage); } };
+  console.info(source, [source], { source });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

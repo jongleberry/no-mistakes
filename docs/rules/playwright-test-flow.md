@@ -132,13 +132,22 @@ too. Plain string interpolation, storing `{ act }` and logging the function
 stay clean.
 
 A getter runs on access, including through a local alias, destructuring
-or a spread. A getter that calls `act(sessionPage)` makes the flow
+or a spread. For example, `console.log({ ...source })` reads enumerable
+getters, while `console.log(source)` leaves them alone.
+A getter that calls `act(sessionPage)` makes the flow
 `incomplete` when read. Returning the function itself stays clean.
 
 An operation named `find` or `trim` on a page object can navigate, even
 when the test awaits its result later. The rule checks the receiver before
 treating such a method as synchronous. For example, `(s: string) => s.trim()`
-is an ordinary formatter.
+is an ordinary formatter. An array can contain page objects, so the rule
+also checks the element type before trusting `items[0].find()`.
+
+Serialization and conversion can call user code. For example,
+`JSON.stringify(report)` may call `report.toJSON()` and `String(report)`
+may call `report.toString()`. When a callback passes a tracked parameter
+to such a conversion without evidence of plain data, the flow is
+`incomplete`. Serializing an ordinary string stays clean.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

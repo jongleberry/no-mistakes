@@ -1,0 +1,87 @@
+use super::{builtins, CallbackParamFinder};
+use oxc_ast::ast::{Argument, CallExpression, Expression};
+
+impl CallbackParamFinder<'_, '_> {
+    // Knowing a receiver is an array says nothing about the methods of its
+    // elements. Only carry value provenance through reads of plain data.
+    pub(super) fn value_receiver(&self, expr: &Expression<'_>) -> bool {
+        match expr.get_inner_expression() {
+            Expression::ArrayExpression(_) => true,
+            Expression::CallExpression(call) if array_result(call, self.semantic) => true,
+            _ => self.plain_value(expr),
+        }
+    }
+
+    pub(super) fn plain_value(&self, expression: &Expression<'_>) -> bool {
+        let mut expr = expression.get_inner_expression();
+        loop {
+            expr = match expr {
+                Expression::Identifier(id) => return self.ident_in(id, &self.value_params),
+                Expression::StaticMemberExpression(member) => &member.object,
+                Expression::ComputedMemberExpression(member) => &member.object,
+                Expression::CallExpression(call) if maps_state_read(call) => return true,
+                Expression::CallExpression(call) => &call.callee,
+                _ => return false,
+            }
+            .get_inner_expression();
+        }
+    }
+
+    // Serialization, coercion, iteration and copying can execute toJSON,
+    // valueOf, iterators or getters even without an explicit callback.
+    pub(super) fn builtin_may_invoke_user_code(&self, call: &CallExpression<'_>) -> bool {
+        if !builtins::is_sync_builtin_call(call, self.semantic)
+            || call.callee.is_specific_id("Boolean")
+            || call.callee.is_specific_member_access("Object", "keys")
+            || call.callee.is_specific_member_access("Array", "isArray")
+            || (call.callee.is_specific_member_access("Object", "freeze")
+                && matches!(
+                    call.arguments.first(),
+                    Some(Argument::ObjectExpression(_) | Argument::ArrayExpression(_))
+                ))
+        {
+            return false;
+        }
+        call.arguments.iter().any(|arg| {
+            let value = match arg {
+                Argument::SpreadElement(spread) => &spread.argument,
+                _ => {
+                    let Some(value) = arg.as_expression() else {
+                        return false;
+                    };
+                    value
+                }
+            };
+            self.expr_tracks_handle(value)
+                && !self.plain_value(value)
+                && !matches!(value.get_inner_expression(), Expression::CallExpression(inner)
+                    if builtins::is_sync_builtin_call(inner, self.semantic))
+        })
+    }
+}
+
+fn array_result(call: &CallExpression<'_>, semantic: &oxc_semantic::Semantic<'_>) -> bool {
+    builtins::is_sync_builtin_call(call, semantic)
+        && matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
+            if matches!(member.property.name.as_str(), "of" | "from" | "values" | "entries" | "keys"))
+}
+
+fn maps_state_read(call: &CallExpression<'_>) -> bool {
+    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+        return false;
+    };
+    if member.property.name != "map"
+        || !matches!(
+            member.object.get_inner_expression(),
+            Expression::ArrayExpression(_)
+        )
+    {
+        return false;
+    }
+    let Some(Argument::ArrowFunctionExpression(mapper)) = call.arguments.first() else {
+        return false;
+    };
+    matches!(mapper.body.as_expression(), Some(Expression::CallExpression(read))
+        if matches!(read.callee.get_inner_expression(), Expression::StaticMemberExpression(method)
+            if crate::test_flow::containers::is_state_read(method.property.name.as_str())))
+}

@@ -3,6 +3,7 @@ pub(in crate::test_flow) use builtins::{console_method, is_sync_builtin_call};
 mod collections;
 mod formatter;
 mod methods;
+mod provenance;
 mod tracks;
 use super::patterns::{
     collect_assignment_symbols, collect_binding_symbols, collect_for_of_head_symbols,
@@ -165,6 +166,9 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
             return;
         }
         self.record_event_method(call);
+        if self.builtin_may_invoke_user_code(call) {
+            self.kind = CallbackKind::ImmediateOp;
+        }
         let is_console = console_method(call, self.semantic).is_some();
         let unawaited_async = self.await_depth > 0 || (self.is_async && !is_console);
         let receiver_callback_pending = self.track_receiver_callback_args(call);

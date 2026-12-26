@@ -51,6 +51,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 super::members::computed_key(member),
                 false,
             ),
+            AstKind::SpreadElement(spread) => self.read_spread(&spread.argument),
             AstKind::TaggedTemplateExpression(tagged) => {
                 self.record_target(&tagged.tag);
                 for substitution in &tagged.quasi.expressions {
@@ -80,6 +81,26 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
             }
             _ => {}
+        }
+    }
+
+    // Copying enumerable properties reads getters but does not call stored methods.
+    fn read_spread(&mut self, value: &Expression<'ast>) {
+        match value.get_inner_expression() {
+            Expression::ConditionalExpression(choice) => {
+                self.read_spread(&choice.consequent);
+                self.read_spread(&choice.alternate);
+            }
+            Expression::LogicalExpression(choice) => {
+                self.read_spread(&choice.left);
+                self.read_spread(&choice.right);
+            }
+            Expression::SequenceExpression(seq) => {
+                if let Some(last) = seq.expressions.last() {
+                    self.read_spread(last);
+                }
+            }
+            other => self.literal_member(other, None, false),
         }
     }
 

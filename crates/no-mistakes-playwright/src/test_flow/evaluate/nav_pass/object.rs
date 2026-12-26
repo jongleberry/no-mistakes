@@ -36,7 +36,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 (value, nav)
             }
-            NavValue::ContainerWithFixture => {
+            NavValue::ContainerWithFixture { .. } => {
                 return Err(
                     "could not resolve a member of a container holding a Playwright fixture",
                 );

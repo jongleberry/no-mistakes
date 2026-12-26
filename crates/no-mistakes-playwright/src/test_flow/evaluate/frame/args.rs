@@ -13,8 +13,20 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let args = self.expand_args(args, false, line, modules, effects)?;
-        super::super::calls::unknown(&args.evaluated)
-            .inspect_err(|_| effects.note_call(Some(method)))?;
+        super::super::check_logged(
+            &args.evaluated,
+            |value| {
+                matches!(
+                    value,
+                    Runtime::ContainerWithFixture {
+                        getter_only: true,
+                        ..
+                    }
+                )
+            },
+            |items| super::super::calls::unknown(items).map(|_| ()),
+        )
+        .inspect_err(|_| effects.note_call(Some(method)))?;
         if args
             .evaluated
             .iter()

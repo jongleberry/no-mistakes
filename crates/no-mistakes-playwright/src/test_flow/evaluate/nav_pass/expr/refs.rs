@@ -78,7 +78,7 @@ impl NavFrame<'_> {
 }
 
 pub(in super::super) fn is_fixture_container(value: &NavValue<'_>) -> bool {
-    matches!(value, NavValue::ContainerWithFixture)
+    matches!(value, NavValue::ContainerWithFixture { .. })
         || matches!(value, NavValue::Sequence(items) if items.iter().any(carries_fixture))
         || matches!(value, NavValue::Record(record) if record.any(carries_fixture))
 }
@@ -93,7 +93,7 @@ pub(in super::super) fn carries_fixture(value: &NavValue<'_>) -> bool {
             | NavValue::FrameLocator(_)
             | NavValue::Context
             | NavValue::Object(_)
-            | NavValue::ContainerWithFixture
+            | NavValue::ContainerWithFixture { .. }
     ) || matches!(value, NavValue::Record(record) if record.any(carries_fixture))
         || matches!(value, NavValue::Sequence(items) if items.iter().any(carries_fixture))
 }

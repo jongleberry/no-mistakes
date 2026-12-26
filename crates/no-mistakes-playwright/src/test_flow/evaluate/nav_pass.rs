@@ -45,7 +45,7 @@ enum NavValue<'a> {
     Number(f64),
     Template(Vec<TemplateSegment>),
     UnknownEvent,
-    ContainerWithFixture,
+    ContainerWithFixture { getter_only: bool },
     Record(Rc<Record<NavValue<'a>>>),
     Sequence(Rc<[NavValue<'a>]>),
 }

@@ -112,7 +112,6 @@ pub(super) fn candidates<'a>(
         );
     }
     super::possible_consumers::expand_shared(
-        graph,
         &index,
         &[&readers_by_project, &affected],
         &mut possible,

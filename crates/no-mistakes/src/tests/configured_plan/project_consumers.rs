@@ -1,11 +1,17 @@
 use crate::codebase::dependencies::graph::DepGraph;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 
 type Name<'a> = Option<&'a str>;
+type Key<'a> = (Name<'a>, Name<'a>);
+type Owners<'a> = BTreeMap<&'a PathBuf, Vec<(Key<'a>, bool)>>;
 
 #[derive(Default)]
 pub(in crate::tests) struct ProjectConsumers<'a> {
     configs: BTreeMap<Name<'a>, Config<'a>>,
+    pub(super) tests: BTreeMap<Key<'a>, BTreeSet<&'a PathBuf>>,
+    pub(super) owners: Owners<'a>,
+    pub(super) readers: BTreeMap<&'a std::path::Path, BTreeSet<&'a PathBuf>>,
 }
 
 #[derive(Default)]
@@ -19,9 +25,26 @@ struct Config<'a> {
 impl<'a> ProjectConsumers<'a> {
     pub(in crate::tests) fn new(graph: &'a DepGraph) -> Self {
         let mut index = Self::default();
+        // A standalone reader can share specs without declaring setup projects.
+        for (owner, state) in graph.storage_state_projects() {
+            let key = (owner.config.as_deref(), state.project.as_deref());
+            index.tests.entry(key).or_default().extend(&owner.tests);
+            index
+                .readers
+                .entry(&state.file)
+                .or_default()
+                .extend(&owner.tests);
+        }
         for (owner, setup) in graph.playwright_setup_projects() {
             let config = index.configs.entry(owner.config.as_deref()).or_default();
             let name = setup.name.as_deref();
+            let key = (owner.config.as_deref(), name);
+            for path in &owner.tests {
+                index.tests.entry(key).or_default().insert(path);
+                let uncertain = !setup.certain
+                    || !owner.matches_setup(&super::relative_path(graph.root(), path));
+                index.owners.entry(path).or_default().push((key, uncertain));
+            }
             if owner.scope.is_none() && !setup.certain {
                 config.fallback_labels.insert(name);
             }

@@ -42,14 +42,14 @@ pub(super) fn merge_property(
         }
         _ => {}
     }
-    let value = shared::expression_value(value, &ctx.bindings);
+    let value = unwrap_ts_wrappers(shared::expression_value(value, &ctx.bindings));
     match name {
         Some("name") => {
             options.name = shared::optional_string(value, ctx.source);
             options.name_unresolved = options.name.is_none();
         }
         Some("dependencies") => {
-            options.dependencies = Some(match unwrap_ts_wrappers(value) {
+            options.dependencies = Some(match value {
                 Expression::ArrayExpression(array) => array
                     .elements
                     .iter()

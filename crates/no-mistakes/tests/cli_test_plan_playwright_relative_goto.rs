@@ -41,7 +41,12 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         actual.sort();
         assert_eq!(actual, expected, "{plan}");
         assert_eq!(plan["fallback_triggered"], false);
-        for spec in ["specs/override.spec.ts", "specs/extended.spec.ts"] {
+        for spec in [
+            "specs/override.spec.ts",
+            "specs/extended.spec.ts",
+            "specs/unknown.spec.ts",
+            "specs/spread.spec.ts",
+        ] {
             assert!(
                 plan["warnings"].as_array().unwrap().iter().any(|warning| {
                     warning["type"] == "playwright-navigation-unresolved" && warning["file"] == spec

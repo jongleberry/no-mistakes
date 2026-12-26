@@ -14,18 +14,13 @@ impl Evaluator<'_> {
         match kind {
             TestCall::Skip => Values::one(Value::Undefined),
             TestCall::Extend => {
-                let properties = self.fixture_properties(arguments.get(0));
-                self.has_base_override |= properties.iter().any(|(name, _)| {
-                    *name == ANY_MEMBER || self.texts[*name as usize] == "baseURL"
-                });
+                self.fixture_properties(arguments.get(0));
                 let parent = Values::one(Value::Test(TestCall::Run, test));
                 self.add(Cell::Parents(site), &parent);
                 Values::one(Value::Test(TestCall::Run, Some(site)))
             }
             TestCall::UseOptions => {
                 for (name, value) in self.fixture_properties(arguments.get(0)) {
-                    self.has_base_override |=
-                        name == ANY_MEMBER || self.texts[name as usize] == "baseURL";
                     let values = self.eval(value.0, value.1);
                     self.add(Cell::Option(name), &values);
                 }
@@ -47,27 +42,42 @@ impl Evaluator<'_> {
 
     /// The fixtures or options that these objects define, also through a spread.
     pub(super) fn fixture_properties(&mut self, objects: Values) -> Vec<(TextId, Site)> {
+        // Fixture options from different scopes share one evaluation. Only
+        // trust the project base if every reachable options object rules out
+        // an override, including properties copied in through spreads.
+        self.has_base_override |= objects.is_empty();
         let mut objects: Vec<_> = objects.iter().collect();
         let mut found = Vec::new();
         let mut next = 0;
         while let Some(&object) = objects.get(next) {
             next += 1;
             let Value::Object(object) = object else {
+                self.has_base_override = true;
                 continue;
             };
             for &(key, value) in self.properties(object) {
                 let value = (object.0, value);
                 match key {
-                    Key::Named(name) => found.push((self.text_id(object.0, name), value)),
-                    Key::Computed => found.push((ANY_MEMBER, value)),
+                    Key::Named(name) => {
+                        self.has_base_override |= self.facts(object.0).text(name) == "baseURL";
+                        found.push((self.text_id(object.0, name), value));
+                    }
+                    Key::Computed => {
+                        self.has_base_override = true;
+                        found.push((ANY_MEMBER, value));
+                    }
                     Key::Spread => {
-                        for spread in self.eval(value.0, value.1).iter() {
+                        let spreads = self.eval(value.0, value.1);
+                        self.has_base_override |= spreads.is_empty();
+                        for spread in spreads.iter() {
                             if !objects.contains(&spread) {
                                 objects.push(spread);
                             }
                         }
                     }
-                    Key::Getter(_) | Key::Setter(_) => {}
+                    Key::Getter(name) | Key::Setter(name) => {
+                        self.has_base_override |= self.facts(object.0).text(name) == "baseURL";
+                    }
                 }
             }
         }

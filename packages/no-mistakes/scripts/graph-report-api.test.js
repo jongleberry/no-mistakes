@@ -580,8 +580,10 @@ test("compiled Playwright reports agree on imported visits", { skip: !compiled }
   const { tests } = await api.playwrightTests({ root });
   const check = await api.check({ root });
   assert.equal(routes.length, 8);
-  assert.equal(edges.length, 10);
-  assert.equal(tests.length, 8);
+  assert.equal(edges.length, 13);
+  assert.equal(tests.length, 10);
+  assert.deepEqual(tests.find((t) => t.name === "tour").routes, ["/field", "/stored"]);
+  assert.deepEqual(tests.find((t) => t.name === "partial").routes, ["/stored"]);
   for (const { route, covered } of routes) {
     const expected = route !== "/uncertain";
     assert.equal(covered, expected, route);

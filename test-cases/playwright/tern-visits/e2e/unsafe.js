@@ -1,0 +1,15 @@
+const console = {
+  log() {
+    throw new Error("stop");
+  },
+};
+
+export async function shadowLog(page) {
+  console.log("opening");
+  await page.goto("/uncertain");
+}
+
+export async function resetPage(page) {
+  var page = null;
+  await page.goto("/uncertain");
+}

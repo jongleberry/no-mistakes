@@ -18,7 +18,7 @@ pub(super) struct Demand<'a> {
 }
 
 pub(super) struct PreparedProgramFacts<'a> {
-    pub visit_targets: Vec<no_mistakes_playwright::playwright_urls::visits::Target>,
+    pub visit_targets: Vec<no_mistakes_playwright::playwright_urls::visits::Candidate<'a>>,
     pub ts: TsFileFacts,
     pub semantic: Option<SemanticBuilderReturn<'a>>,
     pub test_reliability: Vec<Location>,

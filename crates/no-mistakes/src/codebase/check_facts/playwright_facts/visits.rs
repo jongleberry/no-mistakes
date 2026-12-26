@@ -1,6 +1,8 @@
 use super::super::{CheckFileFacts, PlaywrightFactPlan};
 use crate::codebase::ts_source::FileIdMap;
-use no_mistakes_playwright::playwright_urls::visits::{calls, construction_only, Target, Visit};
+use no_mistakes_playwright::playwright_urls::visits::{
+    calls, construction_only, Candidate, Target, Visit,
+};
 use no_mistakes_playwright::test_calls::TestOccurrence;
 use std::path::Path;
 use std::sync::Arc;
@@ -33,12 +35,13 @@ impl Visits {
         source: &str,
         prepared: (
             Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
-            Vec<Target>,
+            Vec<Candidate<'_>>,
         ),
     ) -> Option<Box<Self>> {
         let plan = plan?;
-        let (semantic, mut targets) = prepared;
+        let (semantic, candidates) = prepared;
         let built = &semantic?.semantic;
+        let mut targets: Vec<_> = candidates.into_iter().map(|c| c.resolve(built)).collect();
         let scope = built.scoping();
         for target in &mut targets {
             if !scope
@@ -49,7 +52,8 @@ impl Visits {
                         && (target.method.is_none() || construction_only(built, id))
                 })
             {
-                target.url = None;
+                target.urls.clear();
+                target.uncertain = true;
             }
         }
         let calls = semantic
@@ -77,7 +81,8 @@ impl Visits {
                 let Some((target, unique)) = resolve(files, resolver, spec, visit) else {
                     continue;
                 };
-                if let Some(url) = target.url.as_ref().filter(|_| unique && visit.certain) {
+                let certain = unique && visit.certain;
+                for url in target.urls.iter().filter(|_| certain) {
                     urls.push(TestOccurrence {
                         value: url.clone(),
                         line: call.line,
@@ -86,7 +91,10 @@ impl Visits {
                         test_name: call.test_name.clone(),
                         describe_path: call.describe_path.clone(),
                     });
-                } else if call.status != no_mistakes_playwright::test_calls::TestStatus::Skipped {
+                }
+                if (!certain || target.uncertain)
+                    && call.status != no_mistakes_playwright::test_calls::TestStatus::Skipped
+                {
                     uncertain.push((call.line, visit.export.clone()));
                 }
             }

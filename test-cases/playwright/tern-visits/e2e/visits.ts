@@ -114,3 +114,13 @@ export class Derived extends Base {
     await this.page.goto("/uncertain");
   }
 }
+
+export async function tour(page: Page) {
+  await page.goto("/stored");
+  await page.goto("/field");
+}
+
+export async function partial(page: Page) {
+  await page.goto("/stored");
+  if (process.env.OPEN) await page.goto("/uncertain");
+}

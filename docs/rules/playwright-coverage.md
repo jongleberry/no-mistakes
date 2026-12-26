@@ -11,7 +11,9 @@ A test inside `test.describe` can await a re-exported helper or call
 such as `this.page = page` identifies the browser page. Extra statements such
 as an assertion after the visit preserve that evidence. A reassigned receiver,
 a conditional visit or a computed destination leaves coverage unproven. The
-rule identifies uncertain navigation at the call site.
+rule identifies uncertain navigation at the call site. If a helper opens
+two pages in sequence, both visits belong to its caller. A later conditional
+visit leaves the earlier proven visit intact.
 
 A spec visiting `/orders` through an unresolved `testMatch` alone leaves
 coverage uncertain. The finding identifies the candidate file. If a sibling

@@ -1,3 +1,5 @@
+import { resetPage, shadowLog } from "./unsafe";
+import { tour, partial } from "./visits";
 import { test } from "@playwright/test";
 import {
   Aviary,
@@ -107,4 +109,17 @@ test("method replaced on instance", async ({ page }) => {
 
 test("ambiguous export", async ({ page }) => {
   await maybe(page);
+});
+
+test("tour", async ({ page }) => {
+  await tour(page);
+});
+test("partial", async ({ page }) => {
+  await partial(page);
+});
+test("overwritten", async ({ page }) => {
+  await resetPage(page);
+});
+test("local console", async ({ page }) => {
+  await shadowLog(page);
 });

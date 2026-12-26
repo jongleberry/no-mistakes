@@ -1,19 +1,46 @@
 use super::{awaited, Target};
-use oxc_ast::ast::{
-    Argument, BindingPattern, ClassElement, Declaration, Expression, Function,
-    MethodDefinitionKind, Program, PropertyKey, Statement,
-};
+use oxc_ast::ast::{Argument, BindingPattern, Expression, Function, Statement};
+use oxc_semantic::Semantic;
 
-/// Only publish a literal navigation on the supplied page. In particular,
-/// a nested function, a branch or a different receiver proves nothing.
-fn destination(function: &Function<'_>, field: Option<&str>) -> Option<String> {
-    if function.generator || function.params.rest.is_some() {
-        return None;
+/// Retain the function only until the shared semantic pass populates its
+/// references. The linked facts own just the names and destinations.
+pub struct Candidate<'a> {
+    export: String,
+    method: Option<String>,
+    function: &'a Function<'a>,
+    field: Option<&'a str>,
+    count: usize,
+}
+
+impl Candidate<'_> {
+    pub fn resolve(self, semantic: &Semantic<'_>) -> Target {
+        let mut urls = Vec::new();
+        if self.method.is_none() || self.field.is_some() {
+            collect(self.function, self.field, semantic, &mut urls);
+        }
+        Target {
+            export: self.export,
+            method: self.method,
+            uncertain: urls.len() != self.count,
+            urls,
+        }
     }
+}
 
-    for statement in &function.body.as_ref()?.statements {
-        if let Some(url) = literal(statement, function, field) {
-            return Some(url);
+fn collect(
+    function: &Function<'_>,
+    field: Option<&str>,
+    semantic: &Semantic<'_>,
+    urls: &mut Vec<String>,
+) {
+    if function.generator || function.params.rest.is_some() {
+        return;
+    }
+    let Some(body) = &function.body else { return };
+    for statement in &body.statements {
+        if let Some(url) = literal(statement, function, field, semantic) {
+            urls.push(url);
+            continue;
         }
         // No branch, early exit or receiver write before the navigation.
         match statement {
@@ -25,16 +52,18 @@ fn destination(function: &Function<'_>, field: Option<&str>) -> Option<String> {
             Statement::ExpressionStatement(expr) => {
                 let call = match &expr.expression {
                     Expression::CallExpression(call) => call.as_ref(),
-                    _ => awaited(statement)?,
+                    _ => match awaited(statement) {
+                        Some(call) => call,
+                        None => break,
+                    },
                 };
-                if !simple_call(call, function, field) {
-                    return None;
+                if !simple_call(call, function, field, semantic) {
+                    break;
                 }
             }
             _ => break,
         }
     }
-    None
 }
 
 // A call on this could swap out the page before the visit. Only cross
@@ -43,6 +72,7 @@ fn simple_call(
     call: &oxc_ast::ast::CallExpression<'_>,
     function: &Function<'_>,
     field: Option<&str>,
+    semantic: &Semantic<'_>,
 ) -> bool {
     let Expression::StaticMemberExpression(member) = &call.callee else {
         return false;
@@ -53,7 +83,12 @@ fn simple_call(
     let page = field.is_none()
         && matches!(function.params.items.first().map(|p| &p.pattern),
         Some(BindingPattern::BindingIdentifier(id)) if id.name == owner.name);
-    (owner.name == "console" || page)
+    let logging = owner.name == "console"
+        && owner
+            .reference_id
+            .get()
+            .is_some_and(|r| semantic.scoping().get_reference(r).symbol_id().is_none());
+    (logging || page)
         && call
             .arguments
             .iter()
@@ -64,6 +99,7 @@ fn literal(
     statement: &Statement<'_>,
     function: &Function<'_>,
     field: Option<&str>,
+    semantic: &Semantic<'_>,
 ) -> Option<String> {
     let call = awaited(statement)?;
     let Expression::StaticMemberExpression(member) = &call.callee else {
@@ -73,12 +109,15 @@ fn literal(
         return None;
     }
     match (&member.object, field) {
-        (Expression::Identifier(receiver), None) => {
+        (Expression::Identifier(_), None) => {
             let BindingPattern::BindingIdentifier(page) = &function.params.items.first()?.pattern
             else {
                 return None;
             };
-            if receiver.name != page.name {
+            let id = page.symbol_id.get()?;
+            if !semantic.scoping().symbol_redeclarations(id).is_empty()
+                || super::symbol(semantic, &member.object) != Some(id)
+            {
                 return None;
             }
         }
@@ -94,71 +133,5 @@ fn literal(
     Some(crate::ast::js_literal(url).into_owned())
 }
 
-#[derive(Default)]
-struct Navigation(bool);
-
-impl<'a> oxc_ast_visit::Visit<'a> for Navigation {
-    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
-        if matches!(&call.callee, Expression::StaticMemberExpression(m) if m.property.name == "goto")
-        {
-            self.0 = true;
-        } else {
-            oxc_ast_visit::walk::walk_call_expression(self, call);
-        }
-    }
-}
-
-fn has_navigation(function: &Function<'_>) -> bool {
-    use oxc_ast_visit::Visit;
-    let mut navigation = Navigation::default();
-    if let Some(body) = &function.body {
-        navigation.visit_function_body(body);
-    }
-    navigation.0
-}
-
-pub fn targets(program: &Program<'_>) -> Vec<Target> {
-    let mut found = Vec::new();
-    for statement in &program.body {
-        let Statement::ExportDeclaration(export) = statement else {
-            continue;
-        };
-        match &export.declaration {
-            Declaration::FunctionDeclaration(function) => {
-                let Some(name) = &function.id else { continue };
-                if has_navigation(function) {
-                    found.push(Target {
-                        export: name.name.to_string(),
-                        method: None,
-                        url: destination(function, None),
-                    });
-                }
-            }
-            Declaration::ClassDeclaration(class) => {
-                let Some(name) = &class.id else { continue };
-
-                for item in &class.body.body {
-                    let ClassElement::MethodDefinition(method) = item else {
-                        continue;
-                    };
-                    if method.r#static || method.kind != MethodDefinitionKind::Method {
-                        continue;
-                    }
-                    let PropertyKey::StaticIdentifier(key) = &method.key else {
-                        continue;
-                    };
-                    if has_navigation(&method.value) {
-                        found.push(Target {
-                            export: name.name.to_string(),
-                            method: Some(key.name.to_string()),
-                            url: super::classes::page_field(class, key.name.as_str())
-                                .and_then(|field| destination(&method.value, Some(field))),
-                        });
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    found
-}
+mod candidates;
+pub use candidates::targets;

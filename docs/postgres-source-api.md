@@ -371,15 +371,15 @@ HAVING, GROUP BY, ORDER BY, LIMIT or OFFSET. Set operations own separate ordered
 branch scopes and expose their operator and quantifier. Names preserve quoted
 identifier identity and schema qualification; relation aliases hide their
 underlying table names. Joined-group aliases hide the individual participants.
-In FROM, `unnest(array)` and `pg_catalog.unnest(array)` have kind `unnest` and
-lateral visibility with or without `LATERAL`. Only unqualified `unnest` expands
-several arrays. A call to `pg_catalog.unnest` with multiple arguments has kind
-`unsupported` and leaves coverage incomplete. The facts retain a
-`withOrdinality` flag, and the declared relation and column aliases. Each
-array argument is visited before the alias becomes visible, so a nested
-SELECT owns its reads and the surrounding join can bind the output columns.
-Unsupported expressions and functions in other schemas leave coverage
-incomplete. The parser reports diagnostics for `ROWS FROM` instead of
+In FROM, unqualified `unnest` and single-argument `pg_catalog.unnest` have kind
+`unnest` and lateral visibility whether or not the query spells out `LATERAL`.
+Only the unqualified name expands several arrays; a qualified
+`pg_catalog.unnest` call with more than one argument is unsupported and leaves
+coverage incomplete. The facts retain a `withOrdinality` flag, and the declared
+relation and column aliases. Each array argument is visited before the alias
+becomes visible, so a nested SELECT owns its reads and the surrounding join can
+bind the output columns. Unsupported expressions and functions in other schemas
+leave coverage incomplete. The parser reports diagnostics for `ROWS FROM` instead of
 producing query facts.
 
 Derived tables expose their child scope, lateral status, and declared column

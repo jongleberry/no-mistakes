@@ -1,5 +1,3 @@
-// Lightweight single-file query commands (issue #417).
-
 export interface QueryFileOptions {
   /** The TS/JS file to query (relative to `root` or absolute). */
   file: string;
@@ -28,6 +26,7 @@ export type QueryIncompleteReason =
   | "computed-created-require"
   | "incomplete-cjs-exports"
   | "computed-import"
+  | "unknown-types-version"
   | "unread-include"
   | "unresolved-glob"
   | "build-output-imports-skipped";
@@ -152,8 +151,8 @@ export interface ResolveCheckFilesOptions {
 }
 
 /**
- * `unknown` is only for a `url` row whose target is not in the project; the file may or may not exist.
- * `ignored` is a target that Git ignores; it does not fail the check.
+ * `unknown` covers an unconfirmed URL target or a compiler-dependent declaration.
+ * `ignored` identifies a Git-ignored target and does not fail the check.
  */
 export type ImportResolutionStatus = "resolved" | "unresolved" | "external" | "unknown" | "ignored";
 

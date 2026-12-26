@@ -230,11 +230,14 @@ that Cargo cannot judge in an unlisted package, changed or not, counts for the
 listed packages that depend on it. With no listed dependent it adds nothing
 unless the planner selects the whole configured suite.
 
-A changed `.rs` file in an unlisted package can select the whole configured
-suite even when Cargo can judge it. A test can start a binary of that package
-or any of its dependents without declaring a dependency. A dependency override
-can also hide dependents. Either case selects the suite. Otherwise a change
-that Cargo can judge adds no extra tests. For files Cargo cannot judge, a
+In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
+the whole configured suite if no test traces it, regardless of its extension.
+A deleted `.rs` file that no test traces also selects the whole suite.
+
+Even when Cargo can judge a changed `.rs` file in an unlisted package, the
+planner selects the whole suite if a dependency override can hide dependents
+or if the package or any of its dependents has a binary. A test can start
+that binary without declaring a dependency. For files Cargo cannot judge, a
 dependency override or an untraced fixture selects the suite even if the file
 did not change.
 

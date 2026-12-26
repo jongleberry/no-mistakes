@@ -194,6 +194,7 @@ impl IndexedWorkspaceMap {
 
 include!("indexed_root.rs");
 include!("indexed_candidates.rs");
+include!("indexed_prefix_candidates.rs");
 
 include!("indexed_created_require.rs");
 include!("indexed_package_types.rs");

@@ -119,3 +119,66 @@ fn unreadable_configured_caller_matches_dead_exports_napi() {
     );
     assert_eq!(dead, napi_dead);
 }
+
+#[test]
+fn rust_dead_exports_scope_matches_cli_napi_and_analyze_project() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rust-dead-exports-scope/fixture");
+    let root_str = root.display().to_string();
+    let cli_call = |file: &str, names: &[&str]| {
+        dead_json(DeadExportsArgs {
+            file: PathBuf::from(file),
+            names: names.iter().map(|n| n.to_string()).collect(),
+            root: Some(root.clone()),
+            tsconfig: None,
+            format: Some(Format::Json),
+            json: true,
+        })
+    };
+    let napi_call = |file: &str, names: &[&str]| {
+        crate::queries::dead_exports_json_impl(json!({
+            "root": &root_str,
+            "file": file,
+            "names": names,
+        }))
+    };
+    let batch_call = |file: &str, names: &[&str]| {
+        crate::analyze_project::analyze_project_json_impl(json!({
+            "root": &root_str,
+            "reports": [{ "type": "deadExports", "file": file, "names": names }],
+        }))
+    };
+    for (file, missing) in [
+        ("palette/src/documented.rs", "shad"),
+        ("palette/src/plain.rs", "shad"),
+        ("palette/src/private_use.rs", "Helper"),
+        ("palette/src/empty_types.rs", "missing"),
+    ] {
+        let expected = format!("{file} exports no `{missing}`");
+        let cli_err = cli_call(file, &[missing]).unwrap_err().to_string();
+        let napi_err = napi_call(file, &[missing]).unwrap_err().reason;
+        let batch_err = batch_call(file, &[missing]).unwrap_err().reason;
+        assert_eq!(cli_err, expected, "{file} cli");
+        assert_eq!(napi_err, expected, "{file} napi");
+        assert!(batch_err.contains(&expected), "{file} batch: {batch_err}");
+    }
+    for (file, names) in [
+        ("palette/src/documented.rs", &["shade"][..]),
+        ("palette/src/plain.rs", &["shade"][..]),
+        ("palette/src/private_use.rs", &["build"][..]),
+        ("palette/src/pub_use.rs", &["Helper"][..]),
+        ("palette/src/attr.rs", &["shad"][..]),
+        ("palette/src/tone.rs", &["Warm"][..]),
+        ("palette/src/tone.rs", &["Tone"][..]),
+        ("palette/src/tone.rs", &[][..]),
+        ("palette/src/paint.rs", &["apply"][..]),
+        ("palette/src/paint.rs", &["Paint"][..]),
+        ("palette/src/paint.rs", &[][..]),
+    ] {
+        let cli = parse(cli_call(file, names).unwrap());
+        let napi = parse(napi_call(file, names).unwrap());
+        let batch = parse(batch_call(file, names).unwrap())["reports"][0]["result"].clone();
+        assert_eq!(cli, napi, "{file} {names:?} cli vs napi");
+        assert_eq!(cli, batch, "{file} {names:?} cli vs batch");
+    }
+}

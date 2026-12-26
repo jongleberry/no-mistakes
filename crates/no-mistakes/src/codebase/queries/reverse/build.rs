@@ -17,6 +17,7 @@ pub(crate) fn collect_target_import_facts(
         &files,
         crate::codebase::ts_source::facts::TsFactPlan {
             imports: true,
+            erased_imports: true,
             resources: true,
             ..Default::default()
         },

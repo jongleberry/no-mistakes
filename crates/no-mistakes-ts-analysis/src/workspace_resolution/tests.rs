@@ -469,3 +469,31 @@ fn ordered_imports_keep_the_last_block_or_error_and_redirect_with_the_load_kind(
         );
     }
 }
+
+#[test]
+fn indexed_root_self_references_respect_ancestor_manifests() {
+    let root = WorkspacePackage {
+        name: "@x/root".into(),
+        dir: "/repo".into(),
+        entry: None,
+        exports: Some(serde_json::json!("./index.mts")),
+        imports: None,
+    };
+    let workspace = WorkspaceMap::default()
+        .with_root_package(Some(root))
+        .with_manifest_dirs([PathBuf::from("/repo/nested")]);
+    let indexed = IndexedWorkspaceMap::new(workspace, Default::default(), Default::default());
+    for (name, path, expected) in [
+        ("@x/root", "/repo/src/app.mts", true),
+        ("@x/root", "/repo/nested/app.mts", false),
+        ("@x/root", "/outside/app.mts", false),
+        ("@x/other", "/repo/src/app.mts", false),
+    ] {
+        let importer = Path::new(path);
+        assert_eq!(indexed.recognizes_specifier_from(name, importer), expected);
+        assert_eq!(
+            indexed.workspace.recognizes_specifier_from(name, importer),
+            expected
+        );
+    }
+}

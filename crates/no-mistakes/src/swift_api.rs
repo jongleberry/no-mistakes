@@ -96,6 +96,17 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
 }
 
 impl SwiftReport {
+    /// Reject a query path that does not exist and is not known to Git.
+    pub fn validate_query_file(&self, file: &str) -> Result<()> {
+        let path = normalize_path(&self.root.join(file));
+        let unknown =
+            crate::codebase::missing_paths::unknown_paths(&self.root, [path.clone()], None)?;
+        if unknown.contains(&path) {
+            return Err(crate::codebase::missing_paths::not_a_file(Path::new(file)));
+        }
+        Ok(())
+    }
+
     /// Non-fatal diagnostics recorded while loading configured Swift/Xcode inputs.
     pub fn warnings(&self) -> &[SwiftWarning] {
         &self.warnings

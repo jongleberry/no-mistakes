@@ -73,6 +73,41 @@ fn analyze_project_dispatches_all_domain_report_types() {
     }
 }
 
+#[test]
+fn analyze_project_swift_queries_reject_mistyped_files() {
+    let root = fixture_root("swift-test-plan");
+    for report_type in ["swiftImporters", "swiftTestTargets"] {
+        let error = analyze_project_json_impl(json!({
+            "root": root,
+            "reports": [{"type": report_type, "file": "swift-clients/core/Sources/None.swift"}]
+        }))
+        .unwrap_err();
+        assert!(error.reason.contains("not a file"), "{error}");
+        let clean = analyze_project_json_impl(json!({
+            "root": root,
+            "reports": [{"type": report_type, "file": "swift-clients/core/Sources/ExampleAPI/Endpoint.swift"}]
+        }));
+        assert!(clean.is_ok(), "{report_type}: {clean:?}");
+    }
+}
+
+#[test]
+fn analyze_project_infra_queries_reject_mistyped_inputs() {
+    let root = fixture_root("terraform-basic");
+    for (report_type, field, value) in [
+        ("infraOutputs", "moduleDir", "infra/modules/missing"),
+        ("infraTestFor", "tfFile", "infra/envs/prod/missing.tf"),
+        ("infraResourceRefs", "address", "aws_route53_record.typo"),
+    ] {
+        let error = analyze_project_json_impl(json!({
+            "root": root,
+            "reports": [{"type": report_type, field: value}]
+        }))
+        .unwrap_err();
+        assert!(error.reason.contains(value), "{error}");
+    }
+}
+
 fn scoped_project() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

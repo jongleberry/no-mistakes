@@ -479,6 +479,9 @@ fn forbidden_calls_rust_call_identity_json_matches_snapshot() {
         "syntax",
         "spelling",
         "missing",
+        "missing-target-file",
+        "missing-target-symbol",
+        "shadow",
         "outside",
     ]
     .map(|name| {

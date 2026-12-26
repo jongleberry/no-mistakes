@@ -42,6 +42,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "missing-target-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: cannot resolve Rust function target `src/missing.rs#forbidden`; check its declaration and tests.rust.packages"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing-target-symbol": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: cannot resolve Rust function target `src/forbidden.rs#absent`; check its declaration and tests.rust.packages"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "mixed": {
     "exitCode": 1,
     "report": {
@@ -110,6 +146,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "shadow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shadow.rs",
+          "import": "Ok",
+          "line": 6,
+          "message": "forbidden call: repository function `src/shadow.rs#Ok`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Ok();",
+          "target": "repository function `src/shadow.rs#Ok`"
+        },
+        {
+          "file": "src/shadow.rs",
+          "import": "Some",
+          "line": 7,
+          "message": "forbidden call: repository function `src/forbidden.rs#forbidden`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Some();",
+          "target": "repository function `src/forbidden.rs#forbidden`"
+        },
+        {
+          "file": "src/shadow.rs",
+          "import": "Vec::new",
+          "line": 8,
+          "message": "forbidden call: repository function `src/shadow.rs#Vec::new`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Vec::new();",
+          "target": "repository function `src/shadow.rs#Vec::new`"
+        },
+        {
+          "file": "src/shadow.rs",
+          "import": "local::send",
+          "line": 11,
+          "message": "forbidden call: repository function `local/src/lib.rs#send`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "local::send();",
+          "target": "repository function `local/src/lib.rs#send`"
+        },
+        {
+          "file": "src/shadow.rs",
+          "import": "patched::send",
+          "line": 12,
+          "message": "forbidden call: unknown call (Rust call has ambiguous candidate declarations); use a concrete receiver or a direct path to a configured workspace declaration",
+          "rule": "forbidden-calls",
+          "sourceLine": "patched::send();",
+          "target": "unknown call (Rust call has ambiguous candidate declarations)"
+        },
+        {
+          "file": "src/shadow.rs",
+          "import": "serde_json::to_string",
+          "line": 10,
+          "message": "forbidden call: repository function `src/shadow.rs#serde_json::to_string`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "serde_json::to_string();",
+          "target": "repository function `src/shadow.rs#serde_json::to_string`"
+        },
+        {
+          "file": "src/shadow.rs",
+          "import": "std::run",
+          "line": 9,
+          "message": "forbidden call: repository function `src/shadow.rs#std::run`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "std::run();",
+          "target": "repository function `src/shadow.rs#std::run`"
+        }
+      ],
       "warnings": []
     }
   },

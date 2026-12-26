@@ -4,3 +4,12 @@ version = "0.1.0"
 edition = "2021"
 
 [workspace]
+members = ["local", "patched"]
+
+[dependencies]
+serde_json = "1"
+local = { path = "local" }
+patched = "1"
+
+[patch.crates-io]
+patched = { path = "patched" }

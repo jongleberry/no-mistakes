@@ -14,6 +14,17 @@ pub fn suppressed_entry() {
 
 pub fn unknown_entry(value: &dyn DynamicCall) {
     value.run();
+    let _ = std::process::Command::new("echo");
+    let _ = core::mem::size_of::<usize>();
+    let _ = alloc::string::String::new();
+    let _ = proc_macro::TokenStream::new();
+    let _ = serde_json::to_string(&42);
+    let _: Result<(), ()> = Ok(());
+    let _: Result<(), ()> = Err(());
+    let _ = Some(42);
+    let _: Vec<u8> = Vec::new();
+    let _ = Box::new(42);
+    let _ = String::new();
 }
 
 pub trait DynamicCall {
@@ -23,3 +34,7 @@ pub trait DynamicCall {
 pub fn same_name_entry() {
     clean::forbidden();
 }
+
+extern crate alloc;
+extern crate proc_macro;
+mod shadow;

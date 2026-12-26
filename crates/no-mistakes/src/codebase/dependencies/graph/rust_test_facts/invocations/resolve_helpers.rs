@@ -80,19 +80,12 @@ pub(super) fn lookup_use<'a>(
     })
 }
 
-pub(super) fn is_external_crate_head(
-    head: &str,
-    parsed: Option<&RustFileInvocations>,
-    mod_path: &[String],
-) -> bool {
-    if matches!(head, "std" | "core" | "alloc" | "proc_macro") {
-        return true;
+pub(super) fn is_prelude_call(head: &str, rest: &[String]) -> bool {
+    match rest {
+        [] => matches!(head, "Ok" | "Err" | "Some"),
+        [_] => matches!(head, "Vec" | "String" | "Box" | "Option" | "Result"),
+        _ => false,
     }
-    parsed.is_some_and(|p| {
-        p.uses
-            .iter()
-            .any(|u| u.mod_path == mod_path && u.segments.first().map(String::as_str) == Some(head))
-    })
 }
 
 /// Shared head-of-path decision for a `use` binding, used by both the item

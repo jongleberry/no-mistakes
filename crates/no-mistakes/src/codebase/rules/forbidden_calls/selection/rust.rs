@@ -34,6 +34,7 @@ pub(super) fn check(
     })?;
     nodes.retain(|node| node.as_file().is_some_and(is_rust));
     validate_roots(input, &files, &nodes)?;
+    validate_targets(input)?;
     let traversal = match options.traversal {
         Traversal::Direct => CallTraversal::Direct,
         Traversal::Transitive => CallTraversal::Transitive,
@@ -148,6 +149,31 @@ fn validate_roots(input: &ApplicationCheck<'_>, files: &[PathBuf], nodes: &[Node
                 .is_err()
         {
             anyhow::bail!("{RULE_ID}: cannot resolve Rust function root `{}#{}`; check its declaration and tests.rust.packages",
+                function.file, function.symbol);
+        }
+    }
+    Ok(())
+}
+
+fn validate_targets(input: &ApplicationCheck<'_>) -> Result<()> {
+    use super::super::config::Target;
+    use crate::codebase::dependencies::graph::CallRoot;
+    for target in &input.options.targets {
+        let Target::Function(selector) = target else {
+            continue;
+        };
+        let function = &selector.function;
+        let file = crate::config::resolve(input.root, Path::new(&function.file));
+        if !is_rust(&file)
+            || input
+                .graph
+                .expand_call_roots(&[CallRoot::Function {
+                    file,
+                    symbol: function.symbol.clone(),
+                }])
+                .is_empty()
+        {
+            anyhow::bail!("{RULE_ID}: cannot resolve Rust function target `{}#{}`; check its declaration and tests.rust.packages",
                 function.file, function.symbol);
         }
     }

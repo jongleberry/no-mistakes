@@ -8,7 +8,10 @@ List caller and target packages under `tests.rust.packages`. Set `rust: true`
 on each Rust application. Use a repository-relative declaration file and a
 file-local symbol, including inline modules and the implementing type where
 applicable, such as `ledger::Book::send`. Imported aliases use the original
-declaration. Keep JS and TS selectors in separate applications.
+declaration. If a Rust target cannot be resolved, check the file, the full
+symbol scope and the target package in `tests.rust.packages`. The check
+reports an incomplete result even with `unknownCalls: ignore`.
+Keep JS and TS selectors in separate applications.
 
 ```yaml
 # .no-mistakes.yml

@@ -120,6 +120,7 @@ impl WalkCtx<'_> {
             constrained: node
                 .named_children(&mut node.walk())
                 .any(|n| n.kind() == "type_parameter_constraints_clause"),
+            in_interface: super::access::in_interface(node),
             runtime_dispatch: super::parse_arguments::runtime_dispatch(node, self.source),
             parent_decl_idx: self.caller_decl_idx,
         });

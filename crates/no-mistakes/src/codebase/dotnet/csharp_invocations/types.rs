@@ -16,6 +16,7 @@ pub(crate) struct CSharpCallableDecl {
     pub is_ctor: bool,
     pub access: super::access::Access,
     pub constrained: bool,
+    pub in_interface: bool,
     pub runtime_dispatch: bool,
     pub parent_decl_idx: Option<usize>,
 }

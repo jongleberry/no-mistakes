@@ -11,22 +11,15 @@ pub(crate) enum Access {
     Protected,
     ProtectedInternal,
     PrivateProtected,
-    Interface,
-    StaticInterface,
+}
+
+pub(super) fn in_interface(node: Node<'_>) -> bool {
+    node.parent()
+        .and_then(|p| p.parent())
+        .is_some_and(|p| p.kind() == "interface_declaration")
 }
 
 pub(super) fn accessibility(node: Node<'_>, source: &str) -> Access {
-    if node
-        .parent()
-        .and_then(|p| p.parent())
-        .is_some_and(|p| p.kind() == "interface_declaration")
-    {
-        return if is_static(node, source) {
-            Access::StaticInterface
-        } else {
-            Access::Interface
-        };
-    }
     let mut cursor = node.walk();
     let mut protected = false;
     let mut access = None;
@@ -46,6 +39,7 @@ pub(super) fn accessibility(node: Node<'_>, source: &str) -> Access {
         (true, Some(Access::Private)) => Access::PrivateProtected,
         (true, Some(Access::Internal)) => Access::ProtectedInternal,
         (true, _) => Access::Protected,
+        (false, None) if in_interface(node) => Access::Public,
         (false, other) => other.unwrap_or(Access::Private),
     }
 }
@@ -58,12 +52,12 @@ impl FileResolveCtx<'_> {
         inv: &CSharpInvocation,
     ) -> Option<bool> {
         let base = matches!(inv.kind, CSharpCallKind::Base { .. });
-        match decl.access {
-            Access::Public => return Some(true),
-            // A base list can start with an implemented interface. That
-            // interface never supplies the target of a base expression.
-            Access::Interface | Access::StaticInterface => return (!base).then_some(true),
-            _ => {}
+        // An implemented interface cannot supply a base implementation.
+        if base && decl.in_interface {
+            return None;
+        }
+        if decl.access == Access::Public {
+            return Some(true);
         }
         let same_project = self.file.project == self.facts.files.get(path)?.project;
         let same_owner = same_project
@@ -93,7 +87,7 @@ impl FileResolveCtx<'_> {
     }
 }
 
-fn is_static(node: Node<'_>, source: &str) -> bool {
+pub(super) fn is_static(node: Node<'_>, source: &str) -> bool {
     let mut cursor = node.walk();
     let found = node
         .named_children(&mut cursor)

@@ -32,7 +32,8 @@ public class Warehouse : Freight
 
 public interface IReceipt
 {
-    public static void Print() {}
+    private static void Print(int value) {}
+    public static void Print(long value) {}
 }
 
 public class Batch
@@ -42,7 +43,7 @@ public class Batch
 
     public static Batch Build(System.Random random)
     {
-        IReceipt.Print();
+        IReceipt.Print(1);
         random.Next();
         return new();
     }

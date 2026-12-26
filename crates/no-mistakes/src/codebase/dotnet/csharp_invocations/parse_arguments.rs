@@ -84,6 +84,9 @@ fn construction_type(node: Node<'_>, source: &str) -> Option<String> {
 }
 
 pub(super) fn runtime_dispatch(node: Node<'_>, source: &str) -> bool {
+    if super::access::in_interface(node) && !super::access::is_static(node, source) {
+        return true;
+    }
     let mut cursor = node.walk();
     let dispatch = node.named_children(&mut cursor).any(|n| {
         n.kind() == "modifier"

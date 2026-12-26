@@ -75,9 +75,7 @@ impl FileResolveCtx<'_> {
                 best
             }
         };
-        if decl.access == super::access::Access::Interface
-            || decl.runtime_dispatch && !matches!(inv.kind, CSharpCallKind::Base { .. })
-        {
+        if decl.runtime_dispatch && !matches!(inv.kind, CSharpCallKind::Base { .. }) {
             return RepoDeclLookup::Unknown(
                 "interface or virtual dispatch depends on the runtime receiver",
             );

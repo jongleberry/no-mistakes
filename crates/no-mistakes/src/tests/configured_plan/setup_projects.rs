@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 
 // A setup project can have downstream projects of its own. Follow only
 // dependency names from the same config, even when package names repeat.
-pub(super) fn candidates(
+pub(super) fn candidates<'a>(
     root: &Path,
     graph: &DepGraph,
     discovered: &DiscoveredTests,
-    changed: &[PathBuf],
+    changed: impl Iterator<Item = &'a PathBuf>,
     tests: &HashSet<PathBuf>,
 ) -> Vec<SelectedTest> {
     if graph.playwright_setup_projects().next().is_none() {

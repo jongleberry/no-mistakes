@@ -292,6 +292,37 @@ fn changed_playwright_storage_state_selects_only_the_consuming_project() {
 }
 
 #[test]
+fn changed_playwright_storage_state_deletion_reaches_downstream_projects() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("lark-projects"));
+    let root = copy.path();
+    std::fs::remove_file(root.join("feather/common.json")).unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--diff",
+        root.join("delete-common.diff").to_str().unwrap(),
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|test| {
+                test["test_file"] == "feather/e2e/robin.spec.ts"
+                    && test["targets"][0]["project"] == "robin"
+            }),
+        "{plan}"
+    );
+}
+
+#[test]
 fn changed_playwright_storage_state_preserves_root_inheritance() {
     let root = fixture("lark-projects");
     let output = run(&[

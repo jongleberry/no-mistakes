@@ -80,3 +80,18 @@ export async function tryOnlyFinalizeCatchExternalCall() {
     await send();
   }
 }
+
+export async function finalizeCatchSwallowsRejection() {
+  await using query = await beginTransaction();
+  await finalize(query).catch(() => {});
+  await send();
+}
+
+export async function finalizeThenTwoArgsSwallowsRejection() {
+  await using query = await beginTransaction();
+  await finalize(query).then(
+    () => {},
+    () => {},
+  );
+  await send();
+}

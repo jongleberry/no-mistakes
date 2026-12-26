@@ -2493,6 +2493,28 @@
         "messageId": "externalCall",
         "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
         "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 87,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-partial-path.ts",
+        "line": 87,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 96,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-partial-path.ts",
+        "line": 96,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
       }
     ],
     "kind": "invalid",

@@ -255,8 +255,9 @@ argument before the returned promise resolves.
   call (`finalize?.(tx)`), or a spread argument at or before
   `transactionArgument` leaves the held transaction open.
 - Calling the helper on only one branch leaves the hold live on the other
-  branch, and a `try`/`catch` around the helper call keeps the transaction held
-  on the `catch` path in case the helper rejects before committing.
+  branch; a `try`/`catch`, `.catch(...)`, or two-argument `.then(..., onRejected)`
+  around the helper call also keeps the transaction held in case the helper
+  rejects before committing.
 - Do not list a helper that commits or rolls back on only some paths: this
   single-file rule does not read the helper's file, so listing a helper
   declares that every returning path ends that transaction.

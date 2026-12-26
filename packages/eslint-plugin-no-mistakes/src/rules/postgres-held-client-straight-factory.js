@@ -108,17 +108,28 @@ function matchingEndIds(node, holds, ctx) {
   const outerCall = awaited ? unwrap(expr.argument) : expr;
   if (!outerCall || outerCall.type !== "CallExpression" || outerCall.optional) return null;
   const args = [];
+  let catchesRejection = false;
   let current = outerCall;
   while (current && current.type === "CallExpression" && !current.optional) {
     args.push(...(current.arguments ?? []));
     const directIds = directEndIds(current, holds, awaited, ctx);
     if (directIds) return { ids: directIds, call: outerCall, args, isHelper: false };
-    const helperIds = endHelperIds(current, holds, awaited, ctx);
-    if (helperIds) return { ids: helperIds, call: outerCall, args, isHelper: true };
+    if (!catchesRejection) {
+      const helperIds = endHelperIds(current, holds, awaited, ctx);
+      if (helperIds) return { ids: helperIds, call: outerCall, args, isHelper: true };
+    }
     if (!awaited) return null;
     const callee = unwrap(current.callee);
     if (callee?.type !== "MemberExpression" || callee.optional) return null;
-    if (!PROMISE_CHAIN_METHODS.has(propName(callee))) return null;
+    const method = propName(callee);
+    if (!PROMISE_CHAIN_METHODS.has(method)) return null;
+    if (
+      method === "catch" ||
+      (method === "then" &&
+        (current.arguments ?? []).some((arg, i) => i >= 1 || arg.type === "SpreadElement"))
+    ) {
+      catchesRejection = true;
+    }
     current = unwrap(callee.object);
   }
   return null;

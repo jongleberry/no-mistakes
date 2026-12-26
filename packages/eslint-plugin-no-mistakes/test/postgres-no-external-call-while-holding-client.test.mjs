@@ -256,7 +256,7 @@ it("keeps partial paths, unawaited forms, other transactions, and shadowed bindi
       "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client",
     );
     const expected = {
-      "factory-imported-end-helper-partial-path.ts": 9,
+      "factory-imported-end-helper-partial-path.ts": 11,
       "factory-imported-end-helper-unawaited-forms.ts": 5,
       "factory-imported-end-helper-other-tx.ts": 8,
       "factory-imported-end-helper-partial-path-clean.ts": 0,

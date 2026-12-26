@@ -67,3 +67,9 @@ export async function tryFinalizeFinallyFallthrough() {
   }
   await send();
 }
+
+export async function finalizeFinallyPropagatesRejection() {
+  await using query = await beginTransaction();
+  await closeTx(query).finally(() => {});
+  await send();
+}

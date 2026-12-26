@@ -8,29 +8,24 @@ use std::path::{Path, PathBuf};
 /// cannot contribute a canonical edge. Keep the evidence in the plan.
 pub(in crate::tests) fn storage_consumers<'a>(
     graph: &'a DepGraph,
+    index: &super::ProjectConsumers<'a>,
     file: &Path,
     starts: &[NodeId],
 ) -> BTreeMap<&'a PathBuf, &'a PathBuf> {
     let readers: BTreeSet<_> = starts.iter().filter_map(NodeId::as_file).collect();
     let origins = reader_owners(graph, file, |path| readers.contains(path));
-    let labels = graph
-        .playwright_setup_projects()
-        .filter(|(owner, setup)| owner.scope.is_none() && !setup.certain)
-        .map(|(owner, setup)| (owner.config.as_deref(), setup.name.as_deref()))
-        .collect();
     let mut possible = AffectedProjects::default();
     for (key, reader) in origins {
         expand_dependents(
-            graph,
+            index,
             reader,
             &BTreeSet::from([key]),
-            &labels,
             vec![(key.0, key.1, true)],
             &mut AffectedProjects::default(),
             &mut possible,
         );
     }
-    expand_shared(graph, &labels, &[], &mut possible);
+    expand_shared(graph, index, &[], &mut possible);
     let mut consumers = BTreeMap::new();
     for (owner, setup) in graph.playwright_setup_projects() {
         let key = (owner.config.as_deref(), setup.name.as_deref());
@@ -70,7 +65,7 @@ fn reader_owners<'a>(
 /// Follow proven continuations too, but leave their reasons to graph traversal.
 pub(super) fn expand_shared<'a>(
     graph: &'a DepGraph,
-    labels: &BTreeSet<Key<'a>>,
+    index: &super::ProjectConsumers<'a>,
     starts: &[&AffectedProjects<'a>],
     possible: &mut AffectedProjects<'a>,
 ) {
@@ -124,10 +119,9 @@ pub(super) fn expand_shared<'a>(
         let mut proven = AffectedProjects::default();
         let mut inferred = AffectedProjects::default();
         expand_dependents(
-            graph,
+            index,
             file,
             &BTreeSet::new(),
-            labels,
             pending,
             &mut proven,
             &mut inferred,

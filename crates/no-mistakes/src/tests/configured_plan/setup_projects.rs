@@ -49,13 +49,7 @@ pub(super) fn candidates<'a>(
             }
         }
     }
-    // Directory fallback preserves a display label even when an opaque
-    // override could change the runner name. It cannot exclude a consumer.
-    let fallback_labels = graph
-        .playwright_setup_projects()
-        .filter(|(owner, setup)| owner.scope.is_none() && !setup.certain)
-        .map(|(owner, setup)| (owner.config.as_deref(), setup.name.as_deref()))
-        .collect::<BTreeSet<_>>();
+    let index = super::ProjectConsumers::new(graph);
     let mut storage = BTreeMap::new();
     for (project, state) in graph.storage_state_projects() {
         storage.entry(&state.file).or_insert_with(Vec::new).push((
@@ -109,10 +103,9 @@ pub(super) fn candidates<'a>(
             }
         }
         expand_dependents(
-            graph,
+            &index,
             file,
             &origins,
-            &fallback_labels,
             pending,
             &mut affected,
             &mut possible,
@@ -120,7 +113,7 @@ pub(super) fn candidates<'a>(
     }
     super::possible_consumers::expand_shared(
         graph,
-        &fallback_labels,
+        &index,
         &[&readers_by_project, &affected],
         &mut possible,
     );
@@ -145,10 +138,9 @@ type Key<'a> = (Option<&'a str>, Option<&'a str>);
 type Seed<'a> = (Option<&'a str>, Option<&'a str>, bool);
 
 pub(super) fn expand_dependents<'a>(
-    graph: &'a DepGraph,
+    index: &super::ProjectConsumers<'a>,
     file: &'a PathBuf,
     origins: &BTreeSet<Key<'a>>,
-    fallback_labels: &BTreeSet<Key<'a>>,
     mut pending: Vec<Seed<'a>>,
     affected: &mut AffectedProjects<'a>,
     possible: &mut AffectedProjects<'a>,
@@ -158,20 +150,7 @@ pub(super) fn expand_dependents<'a>(
         if !seen.insert((config, name, uncertain)) {
             continue;
         }
-        for (owner, setup) in graph.playwright_setup_projects() {
-            if owner.config.as_deref() != config || setup.dependencies.is_empty() {
-                continue;
-            }
-            // A computed name may satisfy any dependency in this config.
-            let literal = name.is_some() && setup.dependencies.iter().any(|d| d.as_deref() == name);
-            if name.is_some()
-                && !literal
-                && !setup.dependencies.contains(&None)
-                && !fallback_labels.contains(&(config, name))
-            {
-                continue;
-            }
-            let project = setup.name.as_deref();
+        for (project, confirmed) in index.consumers(config, name) {
             // One file can belong to both endpoints. Only a sole
             // named origin would necessarily close a cycle on return.
             if project.is_some()
@@ -179,7 +158,7 @@ pub(super) fn expand_dependents<'a>(
             {
                 continue;
             }
-            let inferred = uncertain || !literal || !setup.certain;
+            let inferred = uncertain || !confirmed;
             let owners = if inferred {
                 &mut *possible
             } else {

@@ -1,9 +1,18 @@
 use super::expressions::UNREADABLE_PART;
-use super::{Arguments, Evaluator, Site, Value};
+use super::{Arguments, Evaluator, Site, Value, Values};
 use crate::navigation::ir::entries;
 use crate::playwright_urls::callee::is_candidate_url;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+
+// Computed field writes can also contribute strings to a page slot, but a
+// string cannot answer goto. An opaque helper-created page can.
+pub(super) fn uses_project_page(values: &Values) -> bool {
+    values.contains(Value::Page)
+        && values
+            .iter()
+            .all(|value| matches!(value, Value::Page | Value::Text(_)))
+}
 
 /// What the code reachable from one spec opens.
 #[derive(Debug, Default, PartialEq, Eq)]

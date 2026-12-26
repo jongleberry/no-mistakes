@@ -57,12 +57,22 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        let suite = project_test(call, &self.test_bindings, self.scope)
+            && crate::ast::expression_path(&call.callee)
+                .is_some_and(|path| path.iter().skip(1).any(|name| name == "describe"));
+        let start = self.urls.len();
+        let inherited = self.has_base_override;
         // An imported fixture may register the callback under any local name.
         // Establish the receiver before the status visitor looks for "test".
         let outer = self.project_page.clone();
         if let Some(index) = playwright_tests::callback_argument_index(call) {
-            self.project_page =
-                project_base::bound_page(call, &self.test_bindings, self.scope, index);
+            // A step or helper may close over the outer page. The symbol
+            // check at goto rejects any shadowing parameter in that callback.
+            if let Some(page) =
+                project_base::bound_page(call, &self.test_bindings, self.scope, index)
+            {
+                self.project_page = Some(page);
+            }
         }
         self.collect_call_urls(call);
         if !self.visit_test_callback_call(call)
@@ -72,6 +82,14 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
             walk::walk_call_expression(self, call);
         }
         self.project_page = outer;
+        if suite {
+            if self.has_base_override {
+                self.urls
+                    .extract_if(start.., |raw| crate::url::relative_goto(&raw.value))
+                    .for_each(drop);
+            }
+            self.has_base_override = inherited;
+        }
     }
 
     fn visit_if_statement(&mut self, statement: &IfStatement<'a>) {

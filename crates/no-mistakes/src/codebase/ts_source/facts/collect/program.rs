@@ -18,13 +18,10 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
 ) -> TsFileFacts {
     let (parse_error, stored_source) = source_state;
-    let collect_mount = plan.next_mount && parse_error.is_none();
-    let next_mount = mount::prepared(path, collect_mount, program, source);
-    let inert_module_body = plan.module_initialization
-        && parse_error.is_none()
-        && module_initialization::is_inert(program);
-    let playwright_navigation = parse_error
-        .is_none()
+    let parsed = parse_error.is_none();
+    let inert_module_body =
+        plan.module_initialization && parsed && module_initialization::is_inert(program);
+    let playwright_navigation = parsed
         .then(|| domain::collect_playwright_navigation(plan, program, source))
         .flatten();
     let needs_semantic = semantic.is_none();
@@ -35,18 +32,17 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         plan.query_chunk_proofs,
         needs_semantic,
         build_queue_semantic || (needs_semantic && (plan.trpc_calls || plan.trpc_router)),
-        parse_error.is_none() && context.json_key_uses.is_some(),
+        parsed && context.json_key_uses.is_some(),
     );
     let semantic = semantic.or(additional_semantic.as_ref());
     let cross_module = super::super::cross_module::collect(plan, source, program, semantic);
-    if parse_error.is_none() {
+    if parsed {
         context.record_plan_observations(path, source, program, semantic);
     }
     let compare_imports =
         program.source_type.is_typescript() && context.vitest_diff_files.contains(path);
     let full = plan.module_bindings || plan.call_arguments || compare_imports;
-    let (module_bindings, module_reads) =
-        modules::collect(program, semantic, plan, full, parse_error.is_none());
+    let (module_bindings, module_reads) = modules::collect(program, semantic, plan, full, parsed);
     let import_facts = if plan.needs_import_facts() {
         let forwarders = modules::forwarders(module_bindings.as_deref(), program, semantic);
         crate::diagnostics::hot_files::with_file(path, || {
@@ -190,7 +186,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
         playwright_navigation,
-        next_mount,
+        next_mount: mount::prepared(path, plan.next_mount && parsed, program, source),
         call_demand: Default::default(),
     };
     facts.apply_call_demand(plan, context.injected_require);

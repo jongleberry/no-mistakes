@@ -68,6 +68,8 @@ pub(super) enum Cell {
     Items(Site),
     /// The test objects an `extend` or `mergeTests` call starts from.
     Parents(Site),
+    /// An extension can replace the page base for its descendants.
+    PageOverride(Site),
     Fixture(Option<Site>, TextId),
     /// Values `test.use` sets for a fixture.
     Option(TextId),

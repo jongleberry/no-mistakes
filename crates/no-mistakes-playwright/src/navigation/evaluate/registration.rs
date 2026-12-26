@@ -67,13 +67,18 @@ impl Evaluator<'_> {
         match kind {
             TestCall::Skip => Values::one(Value::Undefined),
             TestCall::Extend => {
-                self.fixture_properties(arguments.get(0));
+                let (_, overrides) = self.fixture_properties(arguments.get(0));
+                if overrides {
+                    self.add(Cell::PageOverride(site), &Values::one(Value::Unknown));
+                }
                 let parent = Values::one(Value::Test(TestCall::Run, test));
                 self.add(Cell::Parents(site), &parent);
                 Values::one(Value::Test(TestCall::Run, Some(site)))
             }
             TestCall::UseOptions => {
-                for (name, value) in self.fixture_properties(arguments.get(0)) {
+                let (properties, overrides) = self.fixture_properties(arguments.get(0));
+                self.has_base_override |= overrides;
+                for (name, value) in properties {
                     let name = name.map_or(ANY_MEMBER, |name| self.text_id(value.0, name));
                     let values = self.eval(value.0, value.1);
                     self.add(Cell::Option(name), &values);
@@ -95,37 +100,33 @@ impl Evaluator<'_> {
     }
 
     /// The fixtures or options that these objects define, also through a spread.
-    fn fixture_properties(&mut self, objects: Values) -> Vec<(Option<Text>, Site)> {
-        // Fixture options from different scopes share one evaluation. Only
-        // trust the project base if every reachable options object rules out
-        // an override, including properties copied in through spreads.
-        self.has_base_override |= objects.is_empty();
+    fn fixture_properties(&mut self, objects: Values) -> (Vec<(Option<Text>, Site)>, bool) {
+        let mut overrides = objects.is_empty();
         let mut objects: Vec<_> = objects.iter().collect();
         let mut found = Vec::new();
         let mut next = 0;
         while let Some(&object) = objects.get(next) {
             next += 1;
             let Value::Object(object) = object else {
-                self.has_base_override = true;
+                overrides = true;
                 continue;
             };
             for &(key, value) in self.properties(object) {
                 let value = (object.0, value);
                 match key {
                     Key::Named(name) => {
-                        self.has_base_override |=
-                            overrides_project_page(self.facts(object.0).text(name));
+                        overrides |= overrides_project_page(self.facts(object.0).text(name));
                         // Keep extended fixtures lazy. Only test.use needs
                         // evaluator-wide text ids for its option cells.
                         found.push((Some(name), value));
                     }
                     Key::Computed => {
-                        self.has_base_override = true;
+                        overrides = true;
                         found.push((None, value));
                     }
                     Key::Spread => {
                         let spreads = self.eval(value.0, value.1);
-                        self.has_base_override |= spreads.is_empty();
+                        overrides |= spreads.is_empty();
                         for spread in spreads.iter() {
                             if !objects.contains(&spread) {
                                 objects.push(spread);
@@ -133,13 +134,12 @@ impl Evaluator<'_> {
                         }
                     }
                     Key::Getter(name) | Key::Setter(name) => {
-                        self.has_base_override |=
-                            overrides_project_page(self.facts(object.0).text(name));
+                        overrides |= overrides_project_page(self.facts(object.0).text(name));
                     }
                 }
             }
         }
-        found
+        (found, overrides)
     }
 
     pub(super) fn test_member(&self, call: TestCall, test: Option<Site>, name: TextId) -> Values {

@@ -31,7 +31,10 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "app/photo/tools/page.tsx",
             vec![
                 "specs/clean-extend.spec.ts",
+                "specs/fixture-neighbors.spec.ts",
                 "specs/independent-page.spec.ts",
+                "specs/steps.spec.ts",
+                "specs/suites.spec.ts",
                 "specs/unrelated.spec.ts",
             ],
         ),
@@ -90,7 +93,17 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/namespace.spec.ts",
             "specs/package-extend.spec.ts",
             "specs/merged.spec.ts",
-        ] {
+        ]
+        .into_iter()
+        .chain(
+            [
+                "specs/fixture-neighbors.spec.ts",
+                "specs/steps.spec.ts",
+                "specs/suites.spec.ts",
+            ]
+            .into_iter()
+            .filter(|spec| !actual.contains(spec)),
+        ) {
             assert!(
                 plan["warnings"].as_array().unwrap().iter().any(|warning| {
                     warning["type"] == "playwright-navigation-unresolved" && warning["file"] == spec

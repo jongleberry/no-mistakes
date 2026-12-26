@@ -15,6 +15,11 @@ impl Evaluator<'_> {
                 return values;
             };
             let mut declared = Values::default();
+            if &*evaluator.texts[key.name as usize] == "page"
+                && !evaluator.cell(Cell::PageOverride(level)).is_empty()
+            {
+                values.insert(Value::Unknown);
+            }
             if !key.overridden || options.is_known() {
                 for definition in evaluator.definitions(level).iter() {
                     if let Value::Object(object) = definition {

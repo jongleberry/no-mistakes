@@ -111,8 +111,7 @@ impl Evaluator<'_> {
             // turns out to be `undefined` can be one that other code sets.
             let given =
                 url.is_some_and(|url| !matches!(self.expression(file, *url), Expr::Undefined));
-            // A union with a manually created page can change the effective base.
-            let project_page = matches!(self.eval(file, receiver), Values::One(Value::Page));
+            let project_page = super::navigations::uses_project_page(&self.eval(file, receiver));
             self.record_navigation(site, open && given, project_page, &arguments);
         }
         if open {

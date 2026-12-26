@@ -52,7 +52,8 @@ impl Assigned {
     }
 
     fn note_escapes(&mut self, callee: &Expression<'_>, expressions: &[&Expression<'_>]) {
-        if let Expression::Identifier(callee) = unwrap_ts_wrappers(callee) {
+        let callee = unwrap_ts_wrappers(callee);
+        if let Expression::Identifier(callee) = callee {
             for expression in expressions {
                 for root in Self::argument_roots(expression) {
                     self.pending_escapes
@@ -61,7 +62,22 @@ impl Assigned {
             }
             return;
         }
-        let object = match unwrap_ts_wrappers(callee) {
+        // A function literal invoked in place is code the file itself
+        // contains: its body may mutate what it receives exactly as a
+        // declared callee's may, and no name resolution can connect its
+        // parameters to the arguments, so the arguments escape unproven.
+        if matches!(
+            callee,
+            Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_)
+        ) {
+            for expression in expressions {
+                for root in Self::argument_roots(expression) {
+                    self.pending_mutations.push((self.current, root));
+                }
+            }
+            return;
+        }
+        let object = match callee {
             Expression::StaticMemberExpression(member) => Some(&member.object),
             Expression::ComputedMemberExpression(member) => Some(&member.object),
             _ => None,

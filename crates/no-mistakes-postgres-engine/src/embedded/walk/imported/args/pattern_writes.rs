@@ -86,6 +86,12 @@ pub(in crate::embedded::walk) fn contains_mutation(
                 Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
                     self.found = true;
                 }
+                // A function literal invoked in place is code the file
+                // itself contains exactly as a declared callee is, and no
+                // parameter connects to the argument it may mutate.
+                Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => {
+                    self.found = true;
+                }
                 Expression::Identifier(callee)
                     if self
                         .visitor

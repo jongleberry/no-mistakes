@@ -85,10 +85,6 @@ impl DepGraph {
         known_files: &crate::fx::PathSet,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
     ) {
-        use crate::integration_tests::test_config::jest::mapper::{
-            apply_compiled_mapper, resolve_path_with_extensions,
-        };
-
         // Walk each source once per project. Propagate each mapped target
         // back to all its importers, including cycles and shared setup chains.
         let mut pending = tests.to_vec();
@@ -116,47 +112,48 @@ impl DepGraph {
             let Some(targets) = self.import_targets.get(&source) else {
                 continue;
             };
+            for specifier in &targets.manual_mocks {
+                if let Some(mock) = mapped_jest_path(mapper, specifier, known_files)
+                    .and_then(|target| unique_mock(&target, |path| known_files.contains(path)))
+                {
+                    follow(&mock);
+                    mappings.push((source.clone(), mock, EdgeKind::Resource));
+                }
+            }
             for (specifier, records) in &targets.records {
                 for record in records.by_kind.values().filter(|r| r.dependency_eligible) {
                     if let ImportTarget::File(path) = &record.target {
                         follow(path);
                     }
                 }
-                for mapped in apply_compiled_mapper(mapper, specifier) {
-                    if let Some(resolved) =
-                        resolve_path_with_extensions(Path::new(&mapped), |candidate| {
-                            known_files.contains(candidate)
-                        })
-                    {
-                        follow(&resolved);
-                        mappings.push((source.clone(), resolved));
-                        break;
-                    }
+                if let Some(resolved) = mapped_jest_path(mapper, specifier, known_files) {
+                    follow(&resolved);
+                    mappings.push((source.clone(), resolved, EdgeKind::Import));
                 }
             }
         }
-        let mut reachable: FxHashMap<PathBuf, crate::fx::PathSet> = fx_map();
-        while let Some((source, target)) = mappings.pop() {
+        let mut reachable: FxHashMap<PathBuf, FxHashSet<(PathBuf, EdgeKind)>> = fx_map();
+        while let Some((source, target, kind)) = mappings.pop() {
             if reachable
                 .entry(source.clone())
                 .or_default()
-                .insert(target.clone())
+                .insert((target.clone(), kind))
             {
                 mappings.extend(
                     parents
                         .get(&source)
                         .into_iter()
                         .flatten()
-                        .map(|parent| (parent.clone(), target.clone())),
+                        .map(|parent| (parent.clone(), target.clone(), kind)),
                 );
             }
         }
         for test in tests {
-            for target in reachable.remove(test).into_iter().flatten() {
+            for (target, kind) in reachable.remove(test).into_iter().flatten() {
                 edges.push(CanonicalEdge::new(
                     NodeId::file(test),
                     NodeId::file(target),
-                    EdgeKind::Import,
+                    kind,
                 ));
             }
         }

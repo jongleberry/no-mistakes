@@ -38,7 +38,13 @@ fn collect_symbol_edges_for_core(
     );
     let resolve = |specifier: &str, kind, path: &Path| {
         import_target_with_graph_files(
-            specifier, kind, path, resolver, workspace, graph_files, interner,
+            specifier,
+            kind,
+            path,
+            resolver,
+            workspace,
+            graph_files,
+            interner,
         )
     };
     let files = graph_files.indexable();
@@ -54,17 +60,17 @@ fn collect_test_edges_for_core(
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
 ) -> Vec<Edge> {
-    if !edge_inputs.plan.tests {
-        return Vec::new();
+    let mut edges = Vec::new();
+    if edge_inputs.plan.tests {
+        edges = collect_test_edges(
+            edge_inputs.root,
+            edge_inputs.graph_files.indexable(),
+            edge_inputs
+                .config_options
+                .and_then(|options| options.test_filter.as_ref()),
+            &edge_inputs.interner,
+        );
     }
-    let mut edges = collect_test_edges(
-        edge_inputs.root,
-        edge_inputs.graph_files.indexable(),
-        edge_inputs
-            .config_options
-            .and_then(|options| options.test_filter.as_ref()),
-        &edge_inputs.interner,
-    );
     if let Some(facts) = facts.filter(|_| edge_inputs.plan.resources) {
         edges.extend(manual_mock_edges(edge_inputs, facts, resolver));
     }
@@ -79,5 +85,10 @@ fn collect_asset_edges_for_core(
     if !edge_inputs.plan.assets {
         return Vec::new();
     }
-    collect_asset_edges(parsed_imports, resolver, edge_inputs.graph_files, &edge_inputs.interner)
+    collect_asset_edges(
+        parsed_imports,
+        resolver,
+        edge_inputs.graph_files,
+        &edge_inputs.interner,
+    )
 }

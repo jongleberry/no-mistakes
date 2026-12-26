@@ -23,9 +23,7 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
     })
 }
 
-use crate::integration_tests::test_config::jest::mapper::{
-    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
-};
+use crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping;
 
 pub(super) struct ClosureScope<'a> {
     pub(super) jest: Vec<Vec<CompiledModuleNameMapping>>,
@@ -121,19 +119,12 @@ pub(super) fn extract_resolved_targets(
     jest: &[Vec<CompiledModuleNameMapping>],
 ) -> Vec<PathBuf> {
     let mut targets = Vec::new();
+    let mapped_targets = |specifier: &str| paths::jest_targets(specifier, jest, lookup);
     let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
         if imp.computed {
             return;
         }
-        targets.extend(jest.iter().filter_map(|mapper| {
-            apply_compiled_mapper(mapper, &imp.specifier)
-                .into_iter()
-                .find_map(|mapped| {
-                    resolve_path_with_extensions(Path::new(&mapped), |p| {
-                        lookup.visible_path(p).is_some()
-                    })
-                })
-        }));
+        targets.extend(mapped_targets(&imp.specifier));
         let classification =
             resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
         push_classification_targets(&classification, lookup, &mut targets);
@@ -169,8 +160,11 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
-    targets
-        .extend(lookup.manual_mock_targets(facts, |specifier| resolver.resolve(specifier, path)));
+    targets.extend(lookup.manual_mock_targets(facts, |specifier| {
+        let mut paths = mapped_targets(specifier);
+        paths.extend(resolver.resolve(specifier, path));
+        paths
+    }));
     targets.extend(paths::module_url_scripts(
         path, facts, resolver, workspace, lookup,
     ));

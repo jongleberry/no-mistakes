@@ -9,6 +9,30 @@ use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::{Path, PathBuf};
 
+pub(super) fn jest_targets(
+    specifier: &str,
+    projects: &[Vec<
+        crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping,
+    >],
+    lookup: &GraphFiles,
+) -> Vec<PathBuf> {
+    use crate::integration_tests::test_config::jest::mapper::{
+        apply_compiled_mapper, resolve_path_with_extensions,
+    };
+    projects
+        .iter()
+        .filter_map(|mapper| {
+            apply_compiled_mapper(mapper, specifier)
+                .into_iter()
+                .find_map(|mapped| {
+                    resolve_path_with_extensions(Path::new(&mapped), |candidate| {
+                        lookup.visible_path(candidate).is_some()
+                    })
+                })
+        })
+        .collect()
+}
+
 pub(super) fn existing_relative_asset(importer: &Path, specifier: &str) -> Option<PathBuf> {
     let path_part = specifier.split(['?', '#']).next().unwrap_or(specifier);
     if !(path_part.starts_with("./") || path_part.starts_with("../")) {

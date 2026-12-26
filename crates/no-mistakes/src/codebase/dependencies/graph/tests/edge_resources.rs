@@ -22,6 +22,34 @@ mod resolution;
 #[path = "../edge_resources_tests/resolution_globs.rs"]
 mod resolution_globs;
 
+#[test]
+fn resource_only_graph_retains_manual_mock_edges_without_test_correspondence() {
+    let saved = fixture("manual-mock-impact");
+    let fixture = crate::test_support::materialize_saved_fixture(&saved);
+    let root = fixture.path().canonicalize().unwrap();
+    let config = TsConfig {
+        dir: root.clone(),
+        paths: Vec::new(),
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let allowed = [EdgeKind::Resource].into();
+    let plan = GraphBuildPlan::from_allowed(Some(&allowed));
+    assert!(!plan.tests);
+    let graph = DepGraph::build_with_plan(&root, &config, plan).unwrap();
+    let file = |name: &str| {
+        NodeId::file(no_mistakes_invocation::RepoPath::resolve_os_path(
+            &root, name,
+        ))
+    };
+    let owner = file("manual-vitest.test.ts");
+    let mock = file("__mocks__/clock.ts");
+    assert_eq!(
+        graph.dependencies_of_node(&owner).unwrap(),
+        vec![(mock, EdgeKind::Resource)]
+    );
+}
+
 fn collect_resource_edges(
     root: &Path,
     files: &[PathBuf],

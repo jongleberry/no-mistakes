@@ -15,33 +15,53 @@ impl DepGraph {
 
 impl GraphFiles {
     fn adjacent_manual_mocks<'a>(&'a self, target: &Path) -> impl Iterator<Item = PathBuf> + 'a {
-        let base = target
-            .parent()
-            .zip(target.file_name())
-            .map(|(dir, name)| dir.join("__mocks__").join(name));
-        crate::codebase::ts_source::TS_JS_EXTENSIONS
-            .iter()
-            .filter_map(move |extension| base.as_ref().map(|path| path.with_extension(extension)))
-            .filter(|path| self.contains_visible(path))
+        adjacent_mock_paths(target).filter(|path| self.contains_visible(path))
     }
 
     /// Keep the scoped test closure and canonical test graph on the same mock candidates.
-    pub fn manual_mock_targets(
+    pub fn manual_mock_targets<T: IntoIterator<Item = PathBuf>>(
         &self,
         file: &crate::codebase::ts_source::facts::TsFileFacts,
-        resolve: impl Fn(&str) -> Option<PathBuf>,
+        resolve: impl Fn(&str) -> T,
     ) -> Vec<PathBuf> {
         file.manual_mock_specifiers
             .iter()
-            .filter_map(|specifier| resolve(specifier))
-            .filter_map(|target| {
-                // Runner-specific extension precedence cannot be inferred from inventory order.
-                let mut candidates = self.adjacent_manual_mocks(&target);
-                let only = candidates.next()?;
-                candidates.next().is_none().then_some(only)
-            })
+            .flat_map(|specifier| resolve(specifier))
+            .filter_map(|target| unique_mock(&target, |path| self.contains_visible(path)))
             .collect()
     }
+}
+
+fn mapped_jest_path(
+    mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
+    specifier: &str,
+    known: &crate::fx::PathSet,
+) -> Option<PathBuf> {
+    use crate::integration_tests::test_config::jest::mapper::{
+        apply_compiled_mapper, resolve_path_with_extensions,
+    };
+    apply_compiled_mapper(mapper, specifier)
+        .into_iter()
+        .find_map(|mapped| {
+            resolve_path_with_extensions(Path::new(&mapped), |path| known.contains(path))
+        })
+}
+
+fn adjacent_mock_paths(target: &Path) -> impl Iterator<Item = PathBuf> + 'static {
+    let base = target
+        .parent()
+        .zip(target.file_name())
+        .map(|(dir, name)| dir.join("__mocks__").join(name));
+    crate::codebase::ts_source::TS_JS_EXTENSIONS
+        .iter()
+        .filter_map(move |extension| base.as_ref().map(|path| path.with_extension(extension)))
+}
+
+fn unique_mock(target: &Path, visible: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    // Runner-specific extension precedence cannot be inferred from inventory order.
+    let mut candidates = adjacent_mock_paths(target).filter(|path| visible(path));
+    let only = candidates.next()?;
+    candidates.next().is_none().then_some(only)
 }
 
 fn manual_mock_edges(

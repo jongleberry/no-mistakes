@@ -321,3 +321,55 @@ test(
     assert.equal(report.fallbackTriggered, true);
   },
 );
+
+test(
+  "testsPlan forwards diffStdin and diffCommand with CLI parity",
+  { skip: !compiled },
+  async () => {
+    const { testsPlan } = require("../index.js");
+    const { camelizeValue } = require("../planning-artifact-inputs");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    const diffCommand =
+      "node ../../fixtures/node-api/planning-parity/print-diff.cjs reports/planning.patch";
+
+    const fromFile = await testsPlan({ root, framework: "vitest", diffFile });
+    const fromCommand = await testsPlan({ root, framework: "vitest", diffCommand });
+    assert.deepEqual(fromCommand, fromFile);
+
+    const { stdout: cliCommandOut } = await execute(cli, [
+      "tests",
+      "plan",
+      "vitest",
+      "--root",
+      root,
+      "--diff-command",
+      diffCommand,
+      "--format",
+      "json",
+    ]);
+    assert.deepEqual(fromCommand, camelizeValue(JSON.parse(cliCommandOut)));
+
+    const patch = await readFile(diffFile);
+    const stdinNodeOut = execFileSync(
+      process.execPath,
+      [join(fixture, "plan-diff-stdin.cjs"), root],
+      { input: patch, encoding: "utf8", timeout: 15_000 },
+    );
+    const fromStdin = JSON.parse(stdinNodeOut);
+    assert.deepEqual(fromStdin, fromFile);
+
+    const cliStdinOut = execFileSync(
+      cli,
+      ["tests", "plan", "vitest", "--root", root, "--diff-stdin", "--format", "json"],
+      { input: patch, encoding: "utf8", timeout: 15_000 },
+    );
+    assert.deepEqual(fromStdin, camelizeValue(JSON.parse(cliStdinOut)));
+
+    await assert.rejects(
+      testsPlan({ root, framework: "vitest", diffStdin: true, diffCommand }),
+      /mutually exclusive/,
+    );
+  },
+);

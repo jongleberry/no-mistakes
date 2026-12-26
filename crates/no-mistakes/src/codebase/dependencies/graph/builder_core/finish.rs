@@ -152,6 +152,7 @@
             resource_diagnostics,
             playwright_navigations,
             import_targets,
+            backend_route_files: collect_backend_route_files(&edge_inputs, &session),
             root_mock_boundaries: fx_map(),
         };
         if plan.mock_boundaries {

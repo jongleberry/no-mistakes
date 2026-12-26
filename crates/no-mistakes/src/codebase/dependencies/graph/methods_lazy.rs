@@ -175,6 +175,10 @@ impl DepGraph {
             })
     }
 
+    pub(crate) fn is_backend_route_file(&self, path: &Path) -> bool {
+        self.backend_route_files.contains(path)
+    }
+
     fn append_canonical_edges(&mut self, edges: Vec<Edge>) {
         if edges.is_empty() {
             return;

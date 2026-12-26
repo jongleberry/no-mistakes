@@ -78,6 +78,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         skipped_http_helpers: Vec::new(),
         browser_setting_warnings: Vec::new(),
         import_targets: fx_map(),
+        backend_route_files: crate::fx::fx_set(),
         root_mock_boundaries: fx_map(),
         rust_test_facts: Default::default(),
         dotnet_configured_projects: Vec::new(),

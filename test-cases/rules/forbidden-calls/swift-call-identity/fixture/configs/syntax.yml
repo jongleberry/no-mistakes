@@ -1,0 +1,14 @@
+version: 2
+tests:
+  swift:
+    packages: [Mail, Recovery]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      swift: true
+      roots:
+        - file: Recovery/Sources/Recovery/Broken.swift
+      unanalyzable: advise
+      targets:
+        - function: { file: Mail/Sources/Delivery/Mailer.swift, symbol: "Mailer.send(to:)" }

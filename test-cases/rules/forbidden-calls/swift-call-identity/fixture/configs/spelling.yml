@@ -1,0 +1,13 @@
+version: 2
+tests:
+  swift:
+    packages: [Mail]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      swift: true
+      roots:
+        - function: { file: Mail/Sources/Desk/Entry.swift, symbol: run }
+      traversal: direct
+      targets: [{ terminal: send }]

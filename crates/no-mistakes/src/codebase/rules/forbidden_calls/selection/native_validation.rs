@@ -1,4 +1,6 @@
 use super::{ApplicationCheck, NodeId, Path, PathBuf, Result, RULE_ID};
+use crate::codebase::swift::is_swift_manifest_file;
+use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 
 pub(super) struct Language {
@@ -19,6 +21,15 @@ impl Language {
                 extension: "cs",
                 setting: "tests.dotnet.projects or tests.dotnet.solutions",
             })
+        } else if input.options.swift {
+            if tests.swift.packages.is_empty() {
+                anyhow::bail!("{RULE_ID}: configure tests.swift.packages to resolve Swift calls");
+            }
+            Ok(Self {
+                name: "Swift",
+                extension: "swift",
+                setting: "tests.swift.packages",
+            })
         } else {
             if tests.rust.packages.is_empty() {
                 anyhow::bail!("{RULE_ID}: configure tests.rust.packages to resolve Rust calls");
@@ -33,6 +44,7 @@ impl Language {
 
     pub(super) fn matches(&self, path: &Path) -> bool {
         path.extension().is_some_and(|ext| ext == self.extension)
+            && (self.extension != "swift" || !is_swift_manifest_file(path))
     }
     pub(super) fn validate_roots(
         &self,
@@ -41,7 +53,6 @@ impl Language {
         nodes: &[NodeId],
     ) -> Result<()> {
         use super::super::config::Root;
-        use crate::codebase::ts_resolver::normalize_path;
         let (language, setting) = (self.name, self.setting);
         if input.options.csharp {
             for file in files.iter().filter(|path| self.matches(path)) {
@@ -69,6 +80,15 @@ impl Language {
                         );
                     }
                 }
+            }
+        } else if input.options.swift {
+            // A package-wide glob includes Package.swift, which is not a target source.
+            let mut sources = files.iter().filter(|path| self.matches(path)).peekable();
+            if sources.peek().is_none() {
+                anyhow::bail!("{RULE_ID}: Swift roots matched no Swift package sources");
+            }
+            for file in sources {
+                validate_swift_root(input, file)?;
             }
         } else {
             let packages = input
@@ -121,8 +141,12 @@ impl Language {
                 continue;
             };
             let function = &selector.function;
-            let file = crate::config::resolve(input.root, Path::new(&function.file));
+            let file = normalize_path(&crate::config::resolve(
+                input.root,
+                Path::new(&function.file),
+            ));
             if !self.matches(&file)
+                || (input.options.swift && !input.graph.swift_package_files.contains(&file))
                 || input
                     .graph
                     .expand_call_roots(&[CallRoot::Function {
@@ -137,4 +161,29 @@ impl Language {
         }
         Ok(())
     }
+}
+
+// A Swift file can be under a configured directory but excluded from every
+// target. Its declarations may exist in the graph without any resolved calls.
+fn validate_swift_root(input: &ApplicationCheck<'_>, file: &Path) -> Result<()> {
+    if input.graph.swift_package_files.contains(file) {
+        return Ok(());
+    }
+    if let Some((manifest, reason)) = input
+        .graph
+        .parse_errors()
+        .filter(|(path, _)| {
+            is_swift_manifest_file(path) && path.parent().is_some_and(|root| file.starts_with(root))
+        })
+        .max_by_key(|(path, _)| (path.components().count(), *path))
+    {
+        anyhow::bail!(
+            "{RULE_ID}: {}: {reason}",
+            relative_slash_path(input.root, manifest)
+        );
+    }
+    anyhow::bail!(
+        "{RULE_ID}: Swift root `{}` is outside configured Swift package targets",
+        relative_slash_path(input.root, file)
+    )
 }

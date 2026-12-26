@@ -3,8 +3,8 @@
 # Feature Parity
 
 [`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
-Rust and C# function targets in the CLI and async Node checks. JavaScript and
-TypeScript retain their spelling, argument and runner selectors.
+Rust, C# and Swift function targets in the CLI and async Node checks.
+JavaScript and TypeScript retain their spelling, argument and runner selectors.
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 

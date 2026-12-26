@@ -9,6 +9,8 @@ pub struct GraphBuildPlan {
     pub rust_calls: bool,
     /// Collect C# identities independently of Rust and Swift.
     pub csharp_calls: bool,
+    /// Collect Swift identities independently of Rust and C#.
+    pub swift_calls: bool,
     /// Traversal scope for `native_calls` (`None` defaults to `Direct`).
     pub native_call_traversal: Option<CallTraversal>,
     /// Opt-in callable ReactRender edges for navigation checks.
@@ -114,9 +116,7 @@ impl GraphBuildPlan {
         }
     }
     /// Full test-impact graph without conservative route-import reachability.
-    /// Playwright selector analysis still uses route-import edges internally,
-    /// but generic test impact must retain ordinary call-scope pruning so an
-    /// import in a never-called loader does not select unrelated tests.
+    /// Only Playwright selectors use route imports, so generic impact prunes uncalled loaders.
     pub fn test_impact() -> Self {
         Self {
             route_imports: false,
@@ -131,7 +131,7 @@ impl GraphBuildPlan {
             assertion_owners: allowed.contains(&EdgeKind::AssertionOwner),
             builtin_receivers: false,
             calls: allowed.contains(&EdgeKind::Call) || allowed.contains(&EdgeKind::AssertionOwner),
-            native_calls: false, rust_calls: false, csharp_calls: false, native_call_traversal: None,
+            native_calls: false, rust_calls: false, csharp_calls: false, swift_calls: false, native_call_traversal: None,
             jsx_renders: false,
             mock_boundaries: false,
             effect_selectors: false,

@@ -88,6 +88,17 @@ test("effects alternatives expose a named optional public evidence type", () => 
   );
 });
 
+test("Swift forbidden-call options expose declaration selectors and dispatch policy", () => {
+  const declarations = readFileSync(join(packageRoot, "forbidden-call-types.d.ts"), "utf8");
+  assert.match(declarations, /export interface ForbiddenCallSwiftOptions \{\s+swift: true;/);
+  assert.match(declarations, /roots: ForbiddenCallSwiftRoot\[\];/);
+  assert.match(declarations, /targets\?: ForbiddenCallSwiftFunction\[\];/);
+  assert.match(declarations, /function: \{ file: string; symbol: string \};/);
+  assert.match(declarations, /invocations\?: \("call" \| "construct"\)\[\];/);
+  assert.match(declarations, /unknownCalls\?: "finding" \| "ignore";/);
+  assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
+});
+
 test("forbidden-call predicates export bounded literal and unknown-policy declarations", () => {
   const declarations = readFileSync(join(packageRoot, "forbidden-call-types.d.ts"), "utf8");
   for (const name of [

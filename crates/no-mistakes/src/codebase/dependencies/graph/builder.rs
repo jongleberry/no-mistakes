@@ -38,6 +38,8 @@ pub struct DepGraph {
     name_gaps: Vec<NameGap>,
     version_gaps: Vec<crate::codebase::workspace_resolution::VersionGap>,
     native_unknowns: NativeUnknowns,
+    /// SwiftPM target members, excluding Xcode-only and unassigned sources.
+    pub(crate) swift_package_files: FxHashSet<PathBuf>,
     pub(crate) csharp_files: FxHashMap<PathBuf, Option<PathBuf>>,
     native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,
     parse_errors: HashMap<PathBuf, String>,

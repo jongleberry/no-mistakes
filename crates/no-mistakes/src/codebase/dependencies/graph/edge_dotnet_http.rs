@@ -1,6 +1,10 @@
 impl GraphBuildPlan {
     fn needs_native_calls(self) -> bool {
-        self.native_calls || self.rust_calls || self.csharp_calls
+        self.needs_swift_calls() || self.rust_calls || self.csharp_calls
+    }
+
+    fn needs_swift_calls(self) -> bool {
+        self.native_calls || self.swift_calls
     }
 
     fn needs_csharp_calls(self) -> bool {
@@ -12,7 +16,7 @@ impl GraphBuildPlan {
     }
 
     pub(crate) fn needs_swift_facts(self) -> bool {
-        self.swift || self.http || self.routes || self.native_calls
+        self.swift || self.http || self.routes || self.needs_swift_calls()
     }
 }
 
@@ -37,7 +41,7 @@ fn prepare_native_graph_facts(
         && (!config.swift_packages.is_empty() || !config.swift_xcode.is_empty())
         && !inputs
             .swift_facts
-            .is_some_and(|f| !p.native_calls || f.invocations_collected);
+            .is_some_and(|f| !p.needs_swift_calls() || f.invocations_collected);
     if !need_dotnet && !need_swift {
         return (None, None);
     }
@@ -59,7 +63,7 @@ fn prepare_native_graph_facts(
             config.swift_toolchain_version.as_deref(),
             &config.swift_xcode,
             sources,
-            p.native_calls,
+            p.needs_swift_calls(),
         )
     });
     (dotnet, swift)
@@ -94,7 +98,7 @@ fn prepare_swift_http_facts(
     let needed = inputs.plan.needs_swift_facts();
     let satisfied = inputs
         .swift_facts
-        .is_some_and(|facts| !inputs.plan.native_calls || facts.invocations_collected);
+        .is_some_and(|facts| !inputs.plan.needs_swift_calls() || facts.invocations_collected);
     if !needed || satisfied || (config.swift_packages.is_empty() && config.swift_xcode.is_empty()) {
         return None;
     }
@@ -105,6 +109,6 @@ fn prepare_swift_http_facts(
         config.swift_toolchain_version.as_deref(),
         &config.swift_xcode,
         Some(sources),
-        inputs.plan.native_calls,
+        inputs.plan.needs_swift_calls(),
     ))
 }

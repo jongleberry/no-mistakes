@@ -1,0 +1,14 @@
+version: 2
+tests:
+  swift:
+    packages: [Mail]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      swift: true
+      roots:
+        - function: { file: Mail/Sources/Desk/Entry.swift, symbol: create }
+      invocations: [construct]
+      targets:
+        - function: { file: Mail/Sources/Delivery/Mailer.swift, symbol: Mailer.init }

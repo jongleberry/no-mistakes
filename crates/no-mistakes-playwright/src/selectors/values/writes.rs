@@ -10,6 +10,8 @@ use oxc_syntax::node::NodeId;
 use oxc_syntax::operator::{AssignmentOperator, UnaryOperator};
 use oxc_syntax::symbol::SymbolId;
 
+mod escapes;
+
 /// How one name is written to anywhere in its file.
 pub(super) struct Writes<'a> {
     /// One entry for each write to the name itself.
@@ -45,10 +47,7 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
     let mut later = Vec::new();
     for reference in semantic.symbol_references(symbol) {
         let node = reference.node_id();
-        writes.escaped |= !matches!(
-            semantic.nodes().parent_kind(node),
-            AstKind::StaticMemberExpression(_) | AstKind::ComputedMemberExpression(_)
-        );
+        writes.escaped |= !reference.is_type() && escapes::object(semantic, node);
         if reference.is_write() {
             // Where a function declaration stands says nothing of when it runs.
             let (hoisted, placed): (Vec<NodeId>, Vec<NodeId>) = reads

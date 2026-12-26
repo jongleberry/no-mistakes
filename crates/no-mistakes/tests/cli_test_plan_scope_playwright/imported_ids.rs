@@ -25,6 +25,7 @@ fn imported_playwright_selector_uses_the_local_binding_and_configured_attribute(
         edges,
         [
             ("member writes", "pw-direct"),
+            ("member writes", "pw-direct"),
             ("pw selectors", "pw-direct"),
             ("pw selectors", "pw-imported"),
             ("shadowed binding", "pw-direct"),

@@ -320,10 +320,11 @@ jobs:
               const { readFileSync } = require("node:fs");
               const { createHash } = require("node:crypto");
               const cli = require("./node_modules/no-mistakes/package.json");
-              const { cliPath } = require("./node_modules/no-mistakes/scripts/native-package").resolveNativePackage();
-              const native = require(join(dirname(cliPath), "..", "package.json"));
+              const { cliPath, addonPath } = require("./node_modules/no-mistakes/scripts/native-package").resolveNativePackage();
+              const nativePath = cliPath || addonPath;
+              const native = require(join(dirname(nativePath), "..", "package.json"));
               console.log("Pinned packages:", cli.name + "@" + cli.version, native.name + "@" + native.version);
-              console.log("Pinned binary SHA256:", createHash("sha256").update(readFileSync(cliPath)).digest("hex"));
+              console.log("Pinned binary SHA256:", createHash("sha256").update(readFileSync(nativePath)).digest("hex"));
               '
               command=(node_modules/.bin/no-mistakes --timeout 0 --lock-timeout 0 check --root . --format json --include-sql-verdicts)
               printf 'Pinned command: %s > %s\n' "${command[*]}" "$pinned"

@@ -87,22 +87,32 @@ function resolveNativePackage({
   }
   let unusableCli = false;
   try {
-    const cliPath = resolve(`${name}/bin/no-mistakes${platform === "win32" ? ".exe" : ""}`);
     const addonPath = resolve(name);
-    if (isUsableCli(cliPath, platform)) return { name, cliPath, addonPath };
-    unusableCli = true;
+    let cliPath;
+    try {
+      const candidate = resolve(`${name}/bin/no-mistakes${platform === "win32" ? ".exe" : ""}`);
+      if (isUsableCli(candidate, platform)) cliPath = candidate;
+      else unusableCli = true;
+    } catch {
+      // Single-binary npm platform packages ship only bin/no-mistakes.node.
+    }
+    if (!unusableCli) return { name, cliPath, addonPath };
   } catch {
     // The package may still be available as the repository's sibling staging package.
   }
   const local = resolveLocalPackage(name);
   if (local) {
-    const cliPath = join(local, "bin", `no-mistakes${platform === "win32" ? ".exe" : ""}`);
     const addonPath = join(local, "bin", "no-mistakes.node");
-    if (!localArtifactExists(cliPath) || !localArtifactExists(addonPath)) {
+    if (!localArtifactExists(addonPath)) {
       throw new Error(missingPackageMessage(name, { staged: true }));
     }
-    if (!isUsableCli(cliPath, platform)) {
-      throw new Error(missingPackageMessage(name, { staged: true, unusableCli: true }));
+    const candidate = join(local, "bin", `no-mistakes${platform === "win32" ? ".exe" : ""}`);
+    let cliPath;
+    if (localArtifactExists(candidate)) {
+      if (!isUsableCli(candidate, platform)) {
+        throw new Error(missingPackageMessage(name, { staged: true, unusableCli: true }));
+      }
+      cliPath = candidate;
     }
     return { name, cliPath, addonPath };
   }

@@ -30,6 +30,9 @@ impl ProjectTestFilter {
     }
 
     pub fn includes(&self, rel_path: &str) -> bool {
+        if super::snapshot_files::is_snapshot_path(rel_path) {
+            return false;
+        }
         self.include.is_match(rel_path)
             || self
                 .possible
@@ -40,6 +43,9 @@ impl ProjectTestFilter {
     /// Whether this exclusion says that the file is no test. For a file that the
     /// project only possibly owns, it does not.
     pub(crate) fn rules_out(&self, rel_path: &str) -> bool {
+        if super::snapshot_files::is_snapshot_path(rel_path) {
+            return false;
+        }
         self.include.is_match(rel_path) && self.excludes(rel_path)
     }
 
@@ -67,7 +73,7 @@ impl ProjectTestFilter {
 }
 
 pub fn fallback_test_path(rel_path: &str) -> bool {
-    if rel_path.ends_with(".snap") && rel_path.split('/').any(|part| part == "__snapshots__") {
+    if super::snapshot_files::is_snapshot_path(rel_path) {
         return false;
     }
     rel_path

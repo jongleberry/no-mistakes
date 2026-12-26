@@ -87,6 +87,9 @@ fn discover_from_projects_from_files(
     let mut project_scoped_paths = BTreeSet::new();
     for path in files {
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
+        if crate::codebase::testing_analysis::snapshot_files::is_snapshot_path(&rel) {
+            continue;
+        }
         let mut matched = Vec::new();
         for (index, (project, filter)) in compiled.iter().enumerate() {
             if !filter.includes(&rel) {

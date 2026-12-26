@@ -7,6 +7,8 @@ pub struct GraphBuildPlan {
     pub native_calls: bool,
     /// Collect Rust identities without activating Swift or .NET analysis.
     pub rust_calls: bool,
+    /// Collect C# identities independently of Rust and Swift.
+    pub csharp_calls: bool,
     /// Traversal scope for `native_calls` (`None` defaults to `Direct`).
     pub native_call_traversal: Option<CallTraversal>,
     /// Opt-in callable ReactRender edges for navigation checks.

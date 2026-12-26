@@ -1,0 +1,21 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+  jest:
+    configs: [jest.config.json]
+  bun:
+    configs: bunfig.toml
+  node:
+    projects:
+      unit:
+        include: ["node/*.test.mjs"]
+        exclude: ["node/skipped.test.mjs"]
+  playwright:
+    configs: playwright.config.ts
+  impact:
+    alwaysIncludeTests:
+      - "vitest/skipped.test.ts"
+      - "jest/skipped.test.ts"
+      - "bun/skipped.test.ts"
+      - "node/skipped.test.mjs"
+      - "e2e/skipped.spec.ts"

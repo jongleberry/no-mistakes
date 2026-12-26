@@ -55,16 +55,31 @@ fn check_snapshot_owner(source: &str, frameworks: &[Option<crate::tests::TestFra
                 &root, unrelated,
             )];
             let unrelated_plan = generate_plan(&args).unwrap();
-            if framework.is_none() && unrelated == "other/reader.test.ts.snap" {
-                assert!(unrelated_plan
-                    .selected_tests
-                    .iter()
-                    .all(|test| test.test_file != "reader.test.ts"));
-            } else {
-                assert!(unrelated_plan.selected_tests.is_empty());
-            }
+            assert!(
+                unrelated_plan.selected_tests.is_empty(),
+                "{framework:?} {unrelated}: {:?}",
+                unrelated_plan.selected_tests
+            );
+            assert_eq!(
+                unrelated_plan.unaccounted_changed_files,
+                [unrelated],
+                "{framework:?} {unrelated}"
+            );
         }
     }
+
+    let unrelated_impact = crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
+        entrypoints: vec!["other/reader.test.ts.snap".to_owned()],
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        root: root.clone(),
+        config: None,
+        tsconfig: None,
+        format: None,
+        json: true,
+    })
+    .unwrap();
+    assert!(unrelated_impact.selected_tests.is_empty());
 
     let impact = crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
         entrypoints: vec![snapshot.to_owned()],
@@ -100,3 +115,5 @@ fn check_snapshot_owner(source: &str, frameworks: &[Option<crate::tests::TestFra
         }
     }
 }
+
+include!("snapshot_files_tests.rs");

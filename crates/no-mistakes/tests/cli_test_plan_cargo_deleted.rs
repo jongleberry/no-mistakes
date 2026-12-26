@@ -240,3 +240,57 @@ fn deleted_unreferenced_file_and_unknown_path_do_not_trigger_fallback() {
         "{typo:#}"
     );
 }
+
+#[test]
+fn deleted_rs_included_by_another_crate_selects_reader_owner_and_dependents() {
+    let dir = materialize_git_fixture();
+    let rel = "crates/meadow/src/shared.rs";
+    std::fs::remove_file(dir.path().join(rel)).unwrap();
+
+    let plan = plan_json(dir.path(), &["--changed-file", rel]);
+    let targets = target_projects(&plan);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(targets.contains(&("notes", "check")), "{plan:#}");
+    assert!(targets.contains(&("meadow", "--lib")), "{plan:#}");
+    assert!(targets.contains(&("bakery", "bake")), "{plan:#}");
+    assert!(!targets.iter().any(|(pkg, _)| *pkg == "breeze"), "{plan:#}");
+}
+
+#[test]
+fn deleted_include_in_unlisted_package_is_bounded_by_configured_dependents() {
+    let dir = materialize_git_fixture();
+    for rel in ["crates/notes/src/data.txt", "crates/notes/tests/sample.txt"] {
+        std::fs::remove_file(dir.path().join(rel)).unwrap();
+        let plan = plan_json(
+            dir.path(),
+            &["--config", "breeze-only.yml", "--changed-file", rel],
+        );
+        assert_eq!(plan["fallback_triggered"], false, "{rel}: {plan:#}");
+        assert_eq!(
+            plan["selected_tests"],
+            serde_json::json!([]),
+            "{rel}: {plan:#}"
+        );
+        git(dir.path(), &["checkout", "--", rel]);
+    }
+
+    std::fs::remove_file(dir.path().join("crates/meadow/src/note.txt")).unwrap();
+    let dep_plan = plan_json(
+        dir.path(),
+        &[
+            "--config",
+            "bakery-only.yml",
+            "--changed-file",
+            "crates/meadow/src/note.txt",
+        ],
+    );
+    let targets = target_projects(&dep_plan);
+    assert_eq!(dep_plan["fallback_triggered"], true, "{dep_plan:#}");
+    assert!(targets.contains(&("bakery", "bake")), "{dep_plan:#}");
+    assert!(
+        !targets
+            .iter()
+            .any(|(pkg, _)| *pkg == "breeze" || *pkg == "notes"),
+        "{dep_plan:#}"
+    );
+}

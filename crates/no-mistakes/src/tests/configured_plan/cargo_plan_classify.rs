@@ -1,6 +1,7 @@
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::plan::relative_path;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::fx::{fx_set, PathSet};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -8,6 +9,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct CargoTriggerContext<'a> {
     pub(super) root: &'a Path,
     pub(super) facts: &'a RustTestFacts,
+    pub(super) graph: &'a DepGraph,
     pub(super) view: &'a CargoPlanView,
     pub(super) traced: &'a HashSet<String>,
     pub(super) binary: &'a HashSet<String>,
@@ -58,6 +60,7 @@ pub(super) fn classify_cargo_trigger(
         return;
     }
 
+    let is_rs = path.extension().is_some_and(|ext| ext == "rs");
     if deleted
         && super::cargo_plan::deleted::classify_deleted_include(
             ctx,
@@ -66,6 +69,7 @@ pub(super) fn classify_cargo_trigger(
             full_suite_reasons,
             pkg_triggers,
         )
+        && !is_rs
     {
         return;
     }
@@ -99,10 +103,7 @@ pub(super) fn classify_cargo_trigger(
     } else if ctx.untraced_fixture(&rel) {
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
         Some((msg.clone(), msg, true))
-    } else if path.extension().is_some_and(|ext| ext == "rs")
-        && (deleted || owner.is_some())
-        && !traced.contains(&rel)
-    {
+    } else if is_rs && (deleted || owner.is_some()) && !traced.contains(&rel) {
         let (pkg, global) = ctx.untraced(path, &rel);
         let self_only =
             !deleted || super::cargo_plan::deleted::deleted_rs_self_only(owner.as_deref(), path);

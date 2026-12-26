@@ -66,6 +66,7 @@ pub(super) fn cargo_fallback_selection(
     let ctx = CargoTriggerContext {
         root,
         facts,
+        graph,
         view,
         traced: &traced.files,
         binary: &traced.binary,

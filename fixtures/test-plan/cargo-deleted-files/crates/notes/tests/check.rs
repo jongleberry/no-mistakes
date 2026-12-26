@@ -11,3 +11,9 @@ fn reads_manifest_and_include() {
     assert_eq!(sample, "sample\n");
     assert_eq!(included_value(), 2);
 }
+
+#[test]
+fn reads_meadow_source() {
+    let src = include_str!("../../meadow/src/shared.rs");
+    assert!(!src.is_empty());
+}

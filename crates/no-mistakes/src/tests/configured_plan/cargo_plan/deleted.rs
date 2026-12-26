@@ -1,7 +1,9 @@
-use super::super::cargo_plan_classify::{owner_pkg_dir, record_pkg_trigger, CargoTriggerContext};
+use super::super::cargo_plan_classify::{record_pkg_trigger, CargoTriggerContext};
 use crate::tests::changed_files::ChangedFiles;
 use crate::tests::plan::relative_path;
-use std::collections::{BTreeMap, HashSet};
+use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 /// Combines diff-reported deletions with explicitly named manual paths that
@@ -40,7 +42,9 @@ pub(in crate::tests::configured_plan) fn cargo_deleted_files(
 }
 
 /// Records fallback triggers for packages whose Rust files still statically
-/// include a deleted file via `include_str!`, `include_bytes!`, or `include!`.
+/// include a deleted file via `include_str!`, `include_bytes!`, or `include!`,
+/// querying canonical `DepGraph` edges and bounding unlisted readers by their
+/// configured transitive dependents.
 pub(in crate::tests::configured_plan) fn classify_deleted_include(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,
@@ -48,22 +52,37 @@ pub(in crate::tests::configured_plan) fn classify_deleted_include(
     full_suite_reasons: &mut Vec<String>,
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 ) -> bool {
-    let Some(readers) = ctx.facts.missing_include_readers.get(path) else {
+    let Some(neighbors) = ctx.graph.dependents_of_node(&NodeId::file(path)) else {
         return false;
     };
-    let mut sorted: Vec<&PathBuf> = readers.iter().collect();
-    sorted.sort();
-    for reader in sorted {
+    let readers: BTreeSet<&Path> = neighbors
+        .iter()
+        .filter(|(_, kind)| matches!(kind, EdgeKind::Resource | EdgeKind::RustUse))
+        .filter_map(|(neighbor, _)| neighbor.as_file())
+        .filter(|reader| reader.extension().is_some_and(|ext| ext == "rs"))
+        .collect();
+    if readers.is_empty() {
+        return false;
+    }
+    let configured = &ctx.view.configured_packages;
+    for reader in readers {
         let reader_rel = relative_path(ctx.root, reader);
         let reason = format!("`{rel}` was deleted while still included by `{reader_rel}`");
-        match owner_pkg_dir(ctx.facts, ctx.view, reader) {
+        match unfiltered_owner_pkg_dir(ctx.facts, reader) {
+            Some(pkg) if is_pkg_tests_file(Some(&pkg), reader) => {
+                if configured.is_empty() || configured.contains(&pkg) {
+                    record_pkg_trigger(pkg_triggers, pkg.clone(), reason, vec![pkg]);
+                }
+            }
             Some(pkg) => {
-                let list = if is_pkg_tests_file(Some(&pkg), reader) {
-                    vec![pkg.clone()]
+                if !configured.is_empty() && ctx.facts.workspace_deps.dependency_overrides {
+                    full_suite_reasons.push(reason);
                 } else {
-                    ctx.facts.workspace_deps.transitive_dependents(&pkg)
-                };
-                record_pkg_trigger(pkg_triggers, pkg, reason, list);
+                    let deps = ctx.facts.workspace_deps.transitive_dependents(&pkg);
+                    if configured.is_empty() || deps.iter().any(|dep| configured.contains(dep)) {
+                        record_pkg_trigger(pkg_triggers, pkg, reason, deps);
+                    }
+                }
             }
             None => full_suite_reasons.push(reason),
         }
@@ -78,6 +97,15 @@ pub(in crate::tests::configured_plan) fn deleted_rs_self_only(
     path: &Path,
 ) -> bool {
     is_pkg_tests_file(owner, path)
+}
+
+fn unfiltered_owner_pkg_dir(facts: &RustTestFacts, path: &Path) -> Option<PathBuf> {
+    facts.owner(path).map(Path::to_path_buf).or_else(|| {
+        path.ancestors()
+            .skip(1)
+            .find(|a| facts.workspace_deps.packages.contains_key(*a))
+            .map(Path::to_path_buf)
+    })
 }
 
 fn is_pkg_tests_file(owner: Option<&Path>, path: &Path) -> bool {

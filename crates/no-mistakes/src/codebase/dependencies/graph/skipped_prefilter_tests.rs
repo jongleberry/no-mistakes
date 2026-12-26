@@ -196,4 +196,4 @@ fn active_dir_fast_path_skips_ordinary_files_outside_active_tsconfig_dirs() {
     assert!(active_rule.flatten().is_some_and(|r| r.base_url_in_skipped));
 }
 
-include!("skipped_prefilter_scope_tests.rs");
+include!("skipped_prefilter_paths_tests.rs");

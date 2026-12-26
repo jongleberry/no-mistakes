@@ -2,6 +2,7 @@ use super::state::ANY_MEMBER;
 use super::values::TestCall;
 use super::{Arguments, Cell, Evaluator, Site, TextId, Value, Values};
 use crate::navigation::ir::Key;
+use crate::navigation::ir::Text;
 
 impl Evaluator<'_> {
     pub(super) fn call_test(
@@ -21,6 +22,7 @@ impl Evaluator<'_> {
             }
             TestCall::UseOptions => {
                 for (name, value) in self.fixture_properties(arguments.get(0)) {
+                    let name = name.map_or(ANY_MEMBER, |name| self.text_id(value.0, name));
                     let values = self.eval(value.0, value.1);
                     self.add(Cell::Option(name), &values);
                 }
@@ -41,7 +43,7 @@ impl Evaluator<'_> {
     }
 
     /// The fixtures or options that these objects define, also through a spread.
-    pub(super) fn fixture_properties(&mut self, objects: Values) -> Vec<(TextId, Site)> {
+    fn fixture_properties(&mut self, objects: Values) -> Vec<(Option<Text>, Site)> {
         // Fixture options from different scopes share one evaluation. Only
         // trust the project base if every reachable options object rules out
         // an override, including properties copied in through spreads.
@@ -60,11 +62,13 @@ impl Evaluator<'_> {
                 match key {
                     Key::Named(name) => {
                         self.has_base_override |= self.facts(object.0).text(name) == "baseURL";
-                        found.push((self.text_id(object.0, name), value));
+                        // Keep extended fixtures lazy. Only test.use needs
+                        // evaluator-wide text ids for its option cells.
+                        found.push((Some(name), value));
                     }
                     Key::Computed => {
                         self.has_base_override = true;
-                        found.push((ANY_MEMBER, value));
+                        found.push((None, value));
                     }
                     Key::Spread => {
                         let spreads = self.eval(value.0, value.1);

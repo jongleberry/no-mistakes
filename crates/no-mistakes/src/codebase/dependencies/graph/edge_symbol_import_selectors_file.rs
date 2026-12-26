@@ -95,32 +95,38 @@ fn collect_symbol_import_selectors_file(
             continue;
         }
         if import.imported == "*" {
-            // A type namespace used only as `ns.Member` is resolved to its members.
-            if import.is_type_only
-                && import_namespace_members(file_facts, &import.source, &import.local).is_some()
-            {
-                continue;
-            }
-            if !import.is_type_only {
-                if let Some(members) = runtime_namespace_members(
-                    &inputs,
-                    file_facts,
-                    &import.source,
-                    &import.local,
-                    &target,
-                ) {
-                    let names: Vec<_> = members.iter().map(String::as_str).collect();
-                    push_dynamic_selectors(
-                        &inputs,
-                        &import.source,
-                        import.line as usize,
-                        &names,
-                        exported,
-                        &mut edges,
-                        &mut sites,
-                    );
+            // An ordinary import can also be erased. Keep its resolved type
+            // target instead of resolving the same package as a runtime load.
+            if type_only {
+                if let Some(members) = import_namespace_members(file_facts, &import.source, &import.local) {
+                    for name in members {
+                        let site = SelectorImportSite {
+                            line: import.line.max(1) as usize,
+                            specifier: import.source.clone(),
+                            reason: "unresolved named selector",
+                        };
+                        push_type_selector(&inputs, &target, name, site, exported, &mut edges, &mut sites);
+                    }
                     continue;
                 }
+            } else if let Some(members) = runtime_namespace_members(
+                &inputs,
+                file_facts,
+                &import.source,
+                &import.local,
+                &target,
+            ) {
+                let names: Vec<_> = members.iter().map(String::as_str).collect();
+                push_dynamic_selectors(
+                    &inputs,
+                    &import.source,
+                    import.line as usize,
+                    &names,
+                    exported,
+                    &mut edges,
+                    &mut sites,
+                );
+                continue;
             }
             selector_unknown(
                 &inputs,

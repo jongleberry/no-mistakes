@@ -1,14 +1,21 @@
 use super::{
     relative_path, trace_deleted_importer, HashMap, HashSet, PathBuf, Result, SelectedTest,
 };
-use crate::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::codebase::test_discovery::DiscoveredTests;
+use crate::tests::{prepared_plan::PreparedTestPlanRequest, TestFramework};
+
+pub(in crate::tests) enum HookScope<'a> {
+    Generic,
+    Playwright(&'a DiscoveredTests, &'a mut Vec<SelectedTest>),
+    Other,
+}
 
 /// Missing targets have no live edge. Start at their eligible importers and
 /// retain the deleted file as the first step of each selection reason.
 pub(in crate::tests) fn deleted_import_tests(
     prepared: &PreparedTestPlanRequest,
-    catalog: Option<&HashSet<PathBuf>>,
-    include_setup_edges: bool,
+    catalog: Option<(TestFramework, &HashSet<PathBuf>)>,
+    mut hooks: HookScope<'_>,
 ) -> Result<Vec<SelectedTest>> {
     let deleted = &prepared.collected.deleted;
     if deleted.is_empty() {
@@ -26,10 +33,11 @@ pub(in crate::tests) fn deleted_import_tests(
                 prepared.test_filter(),
                 &prepared.root,
                 &mut selected,
+                &mut hooks,
             );
         }
     }
-    if include_setup_edges {
+    if matches!(catalog, Some((TestFramework::Bun, _))) {
         use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId};
         for path in deleted {
             let relative = relative_path(&prepared.root, path);
@@ -45,6 +53,7 @@ pub(in crate::tests) fn deleted_import_tests(
                             prepared.test_filter(),
                             &prepared.root,
                             &mut selected,
+                            &mut hooks,
                         );
                     }
                 }
@@ -53,7 +62,7 @@ pub(in crate::tests) fn deleted_import_tests(
     }
     let mut tests: Vec<_> = selected
         .into_iter()
-        .filter(|(path, _)| catalog.is_none_or(|files| files.contains(path)))
+        .filter(|(path, _)| catalog.is_none_or(|(_, files)| files.contains(path)))
         .map(|(_, test)| test)
         .collect();
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
@@ -64,15 +73,20 @@ pub(in crate::tests) fn configured_deleted_imports(
     prepared: &PreparedTestPlanRequest,
     framework: crate::tests::TestFramework,
     catalog: &HashSet<PathBuf>,
+    discovered: &DiscoveredTests,
+    targeted: &mut Vec<SelectedTest>,
 ) -> Result<Vec<SelectedTest>> {
     if !crate::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
         return Ok(Vec::new());
     }
-    deleted_import_tests(
-        prepared,
-        Some(catalog),
-        framework == crate::tests::TestFramework::Bun,
-    )
+    // Possible owners of a hook can fall outside the discovered catalog.
+    // Route them through the same target and budget handling as edits.
+    let hooks = if framework == TestFramework::Playwright {
+        HookScope::Playwright(discovered, targeted)
+    } else {
+        HookScope::Other
+    };
+    deleted_import_tests(prepared, Some((framework, catalog)), hooks)
 }
 
 pub(in crate::tests) fn deleted_group_candidates(

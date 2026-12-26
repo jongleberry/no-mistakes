@@ -4,7 +4,7 @@ use super::{
     symbol_aware_start_nodes, Confidence, HashMap, HashSet, ImpactArgs, ImpactReason,
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
-use crate::tests::storage_candidates;
+use crate::tests::{setup_candidates::Trace, storage_candidates};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
 /// The caller owns the graph's discovery snapshot, facts, and canonical graph.
@@ -57,8 +57,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
                 |symbol| format!("{}#{}", relative_path(root, &normalized), symbol),
             );
 
-        // A dynamic resource call has no edge to traverse, but a directly
-        // changed consumer is still relevant to this impact query.
+        // A dynamic resource call has no edge but its consumer is still relevant.
         push_resource_diagnostics(graph, root, &normalized, &mut warnings, &mut warnings_seen);
 
         // Registry hints are file-level ("this file is registered in X"); a
@@ -108,6 +107,10 @@ pub(crate) fn generate_impact_plan_with_prepared(
         for start_node in start_nodes {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);
+            if symbol.is_some() {
+                let trace = Trace::from_node(&start_node, &path_parents, &rel_changed);
+                trace.merge(root, graph, test_filter, &mut selected_map);
+            }
 
             for (test_node, edge_path) in reachable_tests {
                 let test_path = match &test_node {

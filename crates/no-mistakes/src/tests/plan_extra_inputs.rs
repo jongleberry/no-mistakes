@@ -16,7 +16,10 @@ pub(crate) fn trace_deleted_files(
                 let NodeId::File(neighbor_path) = neighbor else {
                     continue;
                 };
-                trace_deleted_importer(neighbor_path, &rel_deleted, graph, test_filter, root, selected_map);
+                trace_deleted_importer(
+                    neighbor_path, &rel_deleted, graph, test_filter, root, selected_map,
+                    &mut deleted_imports::HookScope::Generic,
+                );
             }
         }
         let warn = Warning {
@@ -38,11 +41,12 @@ fn trace_deleted_importer(
     test_filter: &TestFileFilter,
     root: &Path,
     selected: &mut HashMap<PathBuf, SelectedTest>,
+    hooks: &mut deleted_imports::HookScope<'_>,
 ) {
     if test_filter.is_match(root, importer) {
         add_deleted_direct(importer, deleted, root, selected);
     }
-    add_deleted_transitive(importer, deleted, graph, test_filter, root, selected);
+    add_deleted_transitive(importer, deleted, graph, test_filter, root, selected, hooks);
 }
 
 fn owner_widened_neighbor_allowed(
@@ -114,13 +118,20 @@ fn add_deleted_transitive(
     test_filter: &TestFileFilter,
     root: &Path,
     selected_map: &mut HashMap<PathBuf, SelectedTest>,
+    hooks: &mut deleted_imports::HookScope<'_>,
 ) {
-    let (reachable, parents) = bfs_path_find(
-        graph,
-        &NodeId::file(neighbor_path),
-        test_filter,
-        root,
-    );
+    let start = NodeId::file(neighbor_path);
+    let (reachable, parents) = bfs_path_find(graph, &start, test_filter, root);
+    let trace = crate::tests::setup_candidates::Trace::from_node(&start, &parents, rel_deleted).deleted();
+    match hooks {
+        deleted_imports::HookScope::Generic => {
+            trace.merge(root, graph, test_filter, selected_map);
+        }
+        deleted_imports::HookScope::Playwright(discovered, targeted) => {
+            targeted.extend(trace.candidates(root, graph, Some(discovered), None));
+        }
+        deleted_imports::HookScope::Other => {}
+    }
     for (test_node, edge_path) in reachable {
         let NodeId::File(test_path) = &test_node else {
             continue;

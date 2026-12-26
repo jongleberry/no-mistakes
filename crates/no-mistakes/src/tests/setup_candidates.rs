@@ -4,15 +4,15 @@ use super::{
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::codebase::test_discovery::{playwright_fallback_target, DiscoveredTests};
 use crate::codebase::test_filter::TestFileFilter;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 use std::path::Path;
 
 /// A directory fallback can produce candidates beyond the normal catalog.
 /// Include those paths in the implicit budget only. Explicit limits stand.
-pub(super) fn budget(
+pub(super) fn budget<'a>(
     root: &Path,
     discovered: &DiscoveredTests,
-    candidates: &[SelectedTest],
+    candidates: impl Iterator<Item = &'a SelectedTest>,
     limit: usize,
     explicit: bool,
 ) -> usize {
@@ -20,7 +20,6 @@ pub(super) fn budget(
         return limit;
     }
     let extra = candidates
-        .iter()
         .filter(|test| {
             let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, &test.test_file);
             !discovered.targets_by_path.contains_key(&path)
@@ -46,83 +45,78 @@ pub(super) fn candidates(
     if hooks.is_empty() {
         return Vec::new();
     }
-    let changed = plan::relative_path(root, file);
     let start = NodeId::file(file);
-    let (reachable, parents) = if graph.dependents_of_node(&start).is_some() {
-        bfs_path_find_set(graph, &start, &hooks)
-    } else {
-        Default::default()
-    };
-    let mut inputs = BTreeMap::new();
-    if hooks.contains(file) {
-        inputs.insert(file.to_owned(), (vec![changed.clone()], vec![]));
-    }
-    for (node, edges) in reachable {
-        let Some(path) = node.as_file() else { continue };
-        let mut chain = vec![plan::slash_node_name(&node, root)];
-        let mut current = &node;
-        while let Some((parent, _)) = parents.get(current) {
-            chain.push(plan::slash_node_name(parent, root));
-            current = parent;
-        }
-        chain.reverse();
-        let via = edges
-            .iter()
-            .map(|kind| plan::impact_reason_label(*kind).to_owned())
-            .collect();
-        inputs.insert(path.to_owned(), (chain, via));
-    }
-    let mut selected = vec![];
-    for project in graph.possible_playwright_hooks() {
-        for (hook, _) in &project.setups {
-            let Some((chain, via)) = inputs.get(hook) else {
-                continue;
-            };
-            for test in graph.unconfirmed_hook_tests(project) {
-                if !project.any_folder_tests.contains(test)
-                    && filter.is_some_and(|f| !f.is_match(root, test))
-                {
+    let (_, parents) = bfs_path_find_set(graph, &start, &hooks);
+    Trace::from_node(&start, &parents, &plan::relative_path(root, file))
+        .candidates(root, graph, discovered, filter)
+}
+
+mod trace;
+pub(super) use trace::Trace;
+
+impl Trace<'_> {
+    pub(super) fn candidates(
+        &self,
+        root: &Path,
+        graph: &DepGraph,
+        discovered: Option<&DiscoveredTests>,
+        filter: Option<&TestFileFilter>,
+    ) -> Vec<SelectedTest> {
+        let inputs = self.inputs(root, graph);
+        let mut selected = vec![];
+        for project in graph.possible_playwright_hooks() {
+            for (hook, _) in &project.setups {
+                let Some((chain, via)) = inputs.get(hook) else {
                     continue;
-                }
-                let test_file = plan::relative_path(root, test);
-                let mut targets = discovered
-                    .and_then(|d| d.targets_by_path.get(test))
-                    .into_iter()
-                    .flatten()
-                    .filter(|t| t.config == project.config && t.project == project.runner_project)
-                    .cloned()
-                    .collect::<Vec<_>>();
-                if discovered.is_some() && targets.is_empty() {
-                    // Discovery omits unreadable directories. Only emit this
-                    // target when the saved matcher can still own the path.
-                    if !project.any_folder_tests.contains(test) {
+                };
+                for test in graph.unconfirmed_hook_tests(project) {
+                    if !project.any_folder_tests.contains(test)
+                        && filter.is_some_and(|f| !f.is_match(root, test))
+                    {
                         continue;
                     }
-                    targets.push(playwright_fallback_target(
-                        project.config.as_deref(),
-                        project.runner_project.as_deref(),
-                        &test_file,
-                    ));
+                    let test_file = plan::relative_path(root, test);
+                    let mut targets = discovered
+                        .and_then(|d| d.targets_by_path.get(test))
+                        .into_iter()
+                        .flatten()
+                        .filter(|t| {
+                            t.config == project.config && t.project == project.runner_project
+                        })
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    if discovered.is_some() && targets.is_empty() {
+                        // Discovery omits unreadable directories. Only emit this
+                        // target when the saved matcher can still own the path.
+                        if !project.any_folder_tests.contains(test) {
+                            continue;
+                        }
+                        targets.push(playwright_fallback_target(
+                            project.config.as_deref(),
+                            project.runner_project.as_deref(),
+                            &test_file,
+                        ));
+                    }
+                    let mut path = chain.clone();
+                    path.push(test_file.clone());
+                    let mut via = via.clone();
+                    via.push("playwright-setup".into());
+                    selected.push(SelectedTest {
+                        kind: None,
+                        native_scope: Default::default(),
+                        test_file,
+                        confidence: Confidence::Low,
+                        reasons: vec![ImpactReason {
+                            changed_file: self.changed.to_owned(),
+                            path,
+                            via_details: vec![None; via.len()],
+                            via,
+                        }],
+                        targets,
+                    });
                 }
-                let mut path = chain.clone();
-                path.push(test_file.clone());
-                let mut via = via.clone();
-                via.push("playwright-setup".into());
-                selected.push(SelectedTest {
-                    kind: None,
-                    native_scope: Default::default(),
-                    test_file,
-                    confidence: Confidence::Low,
-                    reasons: vec![ImpactReason {
-                        changed_file: changed.clone(),
-                        path,
-                        via_details: vec![None; via.len()],
-                        via,
-                    }],
-                    targets,
-                });
             }
         }
+        selected
     }
-    selected
 }

@@ -1,0 +1,7 @@
+lockfileVersion: '9.0'
+
+packages:
+  pipit-plumage@1.0.1:
+    resolution: {integrity: sha512-new}
+  pipit-feathers@1.0.1:
+    resolution: {integrity: sha512-new}

@@ -38,7 +38,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             .iter()
             .map(|test| test["test_file"].as_str().unwrap())
             .collect();
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, expected, "{plan}");
         assert_eq!(plan["fallback_triggered"], false);
         for spec in [

@@ -1,5 +1,5 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { dirname, basename, join, normalize, relative, sep, isAbsolute } from "node:path";
+import { dirname, basename, join, normalize, relative, isAbsolute } from "node:path";
 
 // #[test] attributes rustc does not compile into the library or the binary.
 // Name a path only after its module is cfg-off for every shard, or after
@@ -366,7 +366,7 @@ function libraryShardCoverage(root, options = {}) {
       // Counts alone miss a foreign module replacing an unlinked local one.
       const path = relativeSrc(file);
       if (
-        (path.startsWith(".." + sep) || isAbsolute(path)) &&
+        (path.startsWith("../") || isAbsolute(path)) &&
         tokens.some((token) => token.kind === "attr" && isTestAttr(token.value))
       ) {
         foreignTestFiles.push(file);

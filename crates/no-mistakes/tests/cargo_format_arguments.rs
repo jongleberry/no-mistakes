@@ -90,6 +90,7 @@ fn qualified_paths_can_reach_a_custom_macro_even_with_an_exact_reader() {
         "output-dependency",
         "output-block",
         "output-glob",
+        "output-root",
     ] {
         let root = cargo_workspace_fixture().with_file_name(fixture);
         let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);

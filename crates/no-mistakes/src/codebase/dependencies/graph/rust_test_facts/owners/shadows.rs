@@ -9,24 +9,18 @@ pub(super) struct Target<'a> {
 
 impl<'a> Target<'a> {
     pub(super) fn record(&mut self, file: &'a Path, source: &syntax::Parsed) {
-        // A crate-root extern alias is visible to absolute paths in child modules.
-        for &name in ROOTS {
-            if source
-                .bindings
+        // Absolute paths in Rust 2015 can resolve through a module or import
+        // in another file. Included fragments can also share lexical bindings.
+        for candidate in syntax::macros::possible_shadows(source) {
+            if let Some(&name) = FORMATTING
                 .iter()
-                .any(|b| b.name == name && b.path.import.is_none())
+                .chain(ROOTS)
+                .find(|&&name| candidate == name)
             {
                 self.definitions.insert(name);
             }
         }
         for &name in FORMATTING.iter().chain(ROOTS) {
-            if source
-                .macro_defs
-                .iter()
-                .any(|definition| definition == name)
-            {
-                self.definitions.insert(name);
-            }
             if let Some(&line) = source.macro_names.get(name) {
                 self.calls.push((file, name, line));
             }
@@ -36,14 +30,16 @@ impl<'a> Target<'a> {
     pub(super) fn finish(
         mut self,
         manifest: Option<&toml::Value>,
+        legacy_glob: bool,
         shadowed: &mut FxHashMap<&'a Path, usize>,
     ) {
         if self.calls.iter().any(|(_, name, _)| ROOTS.contains(name)) {
             let deps = manifest.map(super::super::manifests::workspace_deps::dep_entries);
             for &name in ROOTS {
-                if deps
-                    .as_ref()
-                    .is_none_or(|deps| deps.iter().any(|(key, _)| *key == name))
+                if legacy_glob
+                    || deps
+                        .as_ref()
+                        .is_none_or(|deps| deps.iter().any(|(key, _)| *key == name))
                 {
                     self.definitions.insert(name);
                 }

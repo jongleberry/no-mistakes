@@ -175,14 +175,7 @@ impl Parse for Matches {
 pub(super) fn check_shadowing(parsed: &mut Parsed) {
     super::includes_fixtures::check_item_include(parsed);
     formatting::check_glob_roots(parsed);
-    let bindings = parsed
-        .bindings
-        .iter()
-        .chain(parsed.blocks.iter().flat_map(|b| &b.bindings));
-    let shadowed = bindings
-        .map(|b| &b.name)
-        .chain(&parsed.macro_defs)
-        .chain(formatting::module_names(parsed))
+    let shadowed = possible_shadows(parsed)
         .filter_map(|name| parsed.macro_names.get(name).copied())
         .min();
     if let Some(line) = shadowed {
@@ -191,4 +184,14 @@ pub(super) fn check_shadowing(parsed: &mut Parsed) {
         let kind = conditions::Kind::UnjudgeableMacro;
         parsed.why.note(kind, Some(line));
     }
+}
+
+pub(in super::super) fn possible_shadows(parsed: &Parsed) -> impl Iterator<Item = &String> {
+    parsed
+        .bindings
+        .iter()
+        .chain(parsed.blocks.iter().flat_map(|b| &b.bindings))
+        .map(|b| &b.name)
+        .chain(&parsed.macro_defs)
+        .chain(formatting::module_names(parsed))
 }

@@ -29,6 +29,7 @@ fn project(config: Option<&str>, include: &str) -> ConfigProject {
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
+        playwright_dependencies: Vec::new(),
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
         declared_deadlines: Default::default(),

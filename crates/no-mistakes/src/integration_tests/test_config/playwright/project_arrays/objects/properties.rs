@@ -47,6 +47,21 @@ pub(super) fn merge_property(
     let value = shared::expression_value(value, &ctx.bindings);
     match name {
         Some("name") => options.name = shared::optional_string(value, ctx.source),
+        Some("dependencies") => {
+            options.dependencies = Some(match value {
+                Expression::ArrayExpression(array) => array
+                    .elements
+                    .iter()
+                    .map(|item| {
+                        shared::optional_string(
+                            shared::expression_value(item.as_expression()?, &ctx.bindings),
+                            ctx.source,
+                        )
+                    })
+                    .collect(),
+                _ => vec![None],
+            });
+        }
         Some("testDir") => {
             // A later spread or declaration can replace an unreadable directory.
             options.directory_accessor = None;

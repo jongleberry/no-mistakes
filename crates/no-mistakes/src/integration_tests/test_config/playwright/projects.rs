@@ -52,6 +52,7 @@ impl ParsedPlaywrightConfig {
                     policy_name: project.policy_name,
                     runner_project_arg: project.runner_project_arg,
                     playwright_storage_state: project.storage_state,
+                    playwright_dependencies: project.dependencies,
                     scope,
                     include,
                     exclude,

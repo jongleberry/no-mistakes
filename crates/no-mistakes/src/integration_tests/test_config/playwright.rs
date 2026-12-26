@@ -27,6 +27,7 @@ pub(crate) struct Options {
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
     list_entry: project_arrays::Entry,
     storage_state: BrowserSetting,
+    dependencies: Option<Vec<Option<String>>>,
     pub(crate) base_url: Option<BrowserSetting>,
     pub(crate) test_id_attribute: Option<BrowserSetting>,
     pub(crate) browser_use: Option<(BrowserSetting, BrowserSetting)>,
@@ -127,11 +128,7 @@ fn merge_project(
     let has_project = project.is_some();
     let project = project.unwrap_or_default();
     let runner_project_arg = project.name.clone();
-    let mut deadlines = if has_project {
-        project.deadlines.clone()
-    } else {
-        root.deadlines.clone()
-    };
+    let mut deadlines = if has_project { &project } else { root }.deadlines.clone();
     if has_project {
         let path = root
             .deadlines
@@ -157,6 +154,7 @@ fn merge_project(
     PlaywrightProject {
         policy_name: project.name.or_else(|| root.name.clone()),
         runner_project_arg,
+        dependencies: project.dependencies.unwrap_or_default(),
         storage_state: patterns::storage_state(&project.storage_state, &root.storage_state),
         deadlines,
         config_dir: config_dir.to_path_buf(),

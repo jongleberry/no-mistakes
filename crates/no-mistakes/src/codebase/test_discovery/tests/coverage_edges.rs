@@ -35,6 +35,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
         jest: None,
         directory_fallback: None,
         playwright_storage_state: None,
+        playwright_dependencies: Vec::new(),
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
         vitest_concurrent: false,

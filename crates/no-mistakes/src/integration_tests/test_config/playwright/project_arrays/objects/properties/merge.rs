@@ -15,6 +15,9 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays::object
         base.browser_use = next.browser_use;
         base.storage_state = next.storage_state;
     }
+    if next.dependencies.is_some() {
+        base.dependencies = next.dependencies;
+    }
     if next.name.is_some() {
         base.name = next.name;
     }

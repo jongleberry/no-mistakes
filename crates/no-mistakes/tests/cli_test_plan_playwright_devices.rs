@@ -2,6 +2,72 @@
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
+#[test]
+fn changed_playwright_setup_project_follows_chains_in_its_config_only() {
+    let root = fixture("tern-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "beach/e2e/nest.setup.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let mut selected = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    selected.sort_unstable();
+    assert_eq!(
+        selected,
+        [
+            "beach/e2e/gull.spec.ts",
+            "beach/e2e/ibis.spec.ts",
+            "beach/e2e/nest.setup.ts",
+            "beach/e2e/tern.spec.ts",
+        ]
+    );
+}
+
+#[test]
+fn changed_playwright_setup_project_selects_its_dependents_only() {
+    let root = fixture("lark-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "feather/e2e/seed.spec.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 2, "{plan}");
+    assert!(tests
+        .iter()
+        .any(|test| test["test_file"] == "feather/e2e/seed.spec.ts"));
+    let robin = tests
+        .iter()
+        .find(|test| test["test_file"] == "feather/e2e/robin.spec.ts")
+        .unwrap();
+    assert_eq!(robin["targets"][0]["project"], "robin");
+    assert_eq!(
+        robin["reasons"][0]["via"],
+        json!(["playwright-project-dependency"])
+    );
+}
+
 // This spec opens an absolute URL, so it reaches the page only through the root `baseURL`.
 const SPEC: &str = "e2e/cart.spec.ts";
 

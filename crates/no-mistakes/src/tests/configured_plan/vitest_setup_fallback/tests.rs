@@ -24,6 +24,7 @@ fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
+        playwright_dependencies: Vec::new(),
         vitest_setup: vec![setup],
         module_name_mapper: Vec::new(),
     }

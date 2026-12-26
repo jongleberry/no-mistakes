@@ -77,34 +77,7 @@ pub(super) fn decode_into(
             assign::decode_assignment(walker, node, quoting, word, cmd_dynamic);
         }
         "simple_expansion" | "expansion" => {
-            let raw = split_leading_trivia(raw, quoting, word, &['$']);
-            let at = word.text.len();
-            let simple = is_simple_expansion(raw);
-            let variadic = walker.quoted_variadics
-                && quoting == Some('"')
-                && (raw == "$@"
-                    || (node.kind() == "expansion" && is_braced_variadic(raw, &word.text[..at])));
-            word.text.push_str(raw);
-            if simple || node.kind() == "expansion" || quoting == Some('"') {
-                word.parameter_expansions.push((at, raw.len()));
-            }
-            word.quotes.expansion(quoting);
-            if quoting.is_none() {
-                word.expansion_may_split = true;
-                if simple {
-                    word.bare_expansion = word.bare_expansion.or(Some((at, raw.len())));
-                }
-                if node.kind() == "expansion" {
-                    *cmd_dynamic = true;
-                }
-            } else {
-                word.expansion_may_split |= variadic;
-                word.quoted_expansion = word.quoted_expansion.or(Some((at, raw.len())));
-                if node.kind() == "expansion" && !simple {
-                    *cmd_dynamic = true;
-                }
-            }
-            walker.walk_nested(node);
+            decode_expansion(walker, node, raw, quoting, word, cmd_dynamic);
         }
         "command_substitution" => {
             let raw = split_leading_trivia(raw, quoting, word, &['$', '`']);
@@ -133,6 +106,40 @@ pub(super) fn decode_into(
             walker.walk_nested(node);
         }
     }
+}
+
+fn decode_expansion(
+    walker: &mut Walker<'_>,
+    node: Node<'_>,
+    raw: &str,
+    quoting: Option<char>,
+    word: &mut Word,
+    cmd_dynamic: &mut bool,
+) {
+    let raw = split_leading_trivia(raw, quoting, word, &['$']);
+    let at = word.text.len();
+    let simple = is_simple_expansion(raw);
+    let braced = node.kind() == "expansion";
+    let variadic = walker.quoted_variadics
+        && quoting == Some('"')
+        && (raw == "$@" || (braced && is_braced_variadic(raw, &word.text[..at])));
+    word.text.push_str(raw);
+    if simple || braced || quoting == Some('"') {
+        word.parameter_expansions.push((at, raw.len()));
+    }
+    word.quotes.expansion(quoting);
+    if quoting.is_none() {
+        word.expansion_may_split = true;
+        if simple {
+            word.bare_expansion = word.bare_expansion.or(Some((at, raw.len())));
+        }
+        *cmd_dynamic |= braced;
+    } else {
+        word.expansion_may_split |= variadic;
+        word.quoted_expansion = word.quoted_expansion.or(Some((at, raw.len())));
+        *cmd_dynamic |= braced && !simple;
+    }
+    walker.walk_nested(node);
 }
 
 fn push_dynamic_expansion(

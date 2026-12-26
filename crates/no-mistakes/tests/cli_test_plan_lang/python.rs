@@ -6,6 +6,8 @@ use std::path::Path;
 
 #[path = "python_scope.rs"]
 mod scope;
+#[path = "python_templates.rs"]
+mod templates;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.
@@ -416,82 +418,5 @@ fn ignored_changed_python_tests_include_their_helpers() {
     ] {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
-    }
-}
-
-#[test]
-fn jinja_loaders_are_scoped_to_their_own_template_directories() {
-    let root = fixture("python-template-loader");
-    assert_traced(
-        &root,
-        DEFAULT,
-        "tests/pages/card.html",
-        &["tests/test_card.py"],
-    );
-    assert_traced(
-        &root,
-        DEFAULT,
-        "tests/other/card.html",
-        &["tests/test_other.py"],
-    );
-}
-
-#[test]
-fn jinja_loaders_are_scoped_after_module_initialization() {
-    let root = fixture("python-template-loader");
-    assert_traced(&root, DEFAULT, "tests/late/card.html", &["tests/test_late.py"]);
-}
-
-#[test]
-fn jinja_loaders_are_scoped_after_resolving_parent_components() {
-    let root = fixture("python-template-loader");
-    assert_traced(&root, DEFAULT, "pages/card.html", &["tests/test_resolved.py"]);
-}
-
-#[test]
-fn jinja_loaders_are_scoped_in_imported_fixtures() {
-    let root = fixture("python-template-loader");
-    assert_traced(&root, DEFAULT, "support/pages/card.html", &["tests/test_shared.py"]);
-}
-
-#[test]
-fn jinja_loaders_are_scoped_across_conditional_assignments() {
-    let root = fixture("python-template-loader");
-    for file in ["tests/first/card.html", "tests/second/card.html"] {
-        assert_traced(&root, DEFAULT, file, &["tests/test_branch.py"]);
-    }
-}
-
-#[test]
-fn jinja_loaders_are_scoped_to_class_attributes_despite_local_shadowing() {
-    let root = fixture("python-template-loader");
-    assert_traced(&root, DEFAULT, "tests/attr/card.html", &["tests/test_attr.py"]);
-}
-
-#[test]
-fn jinja_loaders_are_scoped_for_annotated_assignments() {
-    let root = fixture("python-template-loader");
-    assert_traced(&root, DEFAULT, "tests/typed/card.html", &["tests/test_typed.py"]);
-}
-
-#[test]
-fn jinja_loaders_are_scoped_to_list_and_tuple_inputs() {
-    let root = fixture("python-template-loader");
-    for file in ["tests/sequence/card.html", "tests/tuple/card.html"] {
-        assert_traced(&root, DEFAULT, file, &["tests/test_sequence.py"]);
-    }
-}
-
-#[test]
-fn jinja_loaders_are_scoped_to_assigned_instance_attributes() {
-    let root = fixture("python-template-loader");
-    assert_traced(&root, DEFAULT, "tests/instance/card.html", &["tests/test_instance.py"]);
-}
-
-#[test]
-fn jinja_loaders_are_scoped_before_reassigning_the_directory() {
-    let root = fixture("python-template-loader");
-    for file in ["tests/reassigned/card.html", "tests/annotated/card.html"] {
-        assert_traced(&root, DEFAULT, file, &["tests/test_reassigned.py"]);
     }
 }

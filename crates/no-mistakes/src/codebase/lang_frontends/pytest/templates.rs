@@ -4,6 +4,7 @@ use super::Fixtures;
 use crate::codebase::ts_resolver::normalize_path;
 use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
 use ruff_python_ast::{Expr, ModModule, Stmt};
+mod branches;
 mod paths;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -88,26 +89,8 @@ impl<'a> Visitor<'a> for Loader {
                 }
                 return;
             }
-            Stmt::If(branch) => {
-                self.visit_expr(&branch.test);
-                let initial = self.scope.clone();
-                self.visit_body(&branch.body);
-                let mut merged = self.scope.clone();
-                let mut has_else = false;
-                for clause in &branch.elif_else_clauses {
-                    self.scope = initial.clone();
-                    if let Some(test) = &clause.test {
-                        self.visit_expr(test);
-                    } else {
-                        has_else = true;
-                    }
-                    self.visit_body(&clause.body);
-                    merged.merge(self.scope.clone());
-                }
-                if !has_else {
-                    merged.merge(initial);
-                }
-                self.scope = merged;
+            Stmt::If(_) | Stmt::Try(_) | Stmt::Match(_) | Stmt::For(_) | Stmt::While(_) => {
+                self.branches(stmt);
                 return;
             }
             Stmt::ClassDef(_) | Stmt::FunctionDef(_) => {

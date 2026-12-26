@@ -29,7 +29,7 @@ pub(crate) fn language_dead_rows(
     let Some(view) = load::prepare_file(file, root, config)? else {
         return Ok(None);
     };
-    Ok(Some(build_dead_rows(&view, names)))
+    build_dead_rows(&view, names).map(Some)
 }
 
 pub(crate) fn language_dead_rows_with_prepared(
@@ -40,10 +40,15 @@ pub(crate) fn language_dead_rows_with_prepared(
     let Some(view) = load::prepare_file_with_prepared(file, prepared)? else {
         return Ok(None);
     };
-    Ok(Some(build_dead_rows(&view, names)))
+    build_dead_rows(&view, names).map(Some)
 }
 
-fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
+fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows> {
+    if !names.is_empty() && !view.unread_files().contains(&view.abs_file) {
+        if let Some(name) = names.iter().find(|name| !view.declarations.contains(name)) {
+            anyhow::bail!("{} exports no `{name}`", view.rel_file);
+        }
+    }
     let mut wanted = if names.is_empty() {
         view.declarations.clone()
     } else {
@@ -65,9 +70,9 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
             }
         })
         .collect();
-    DeadExportRows {
+    Ok(DeadExportRows {
         file: view.rel_file.clone(),
         rows,
         diagnostics: unread.diagnostics(),
-    }
+    })
 }

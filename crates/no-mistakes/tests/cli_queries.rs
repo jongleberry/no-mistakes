@@ -112,7 +112,7 @@ fn dead_exports_exits_non_zero_when_dead() {
 }
 
 #[test]
-fn dead_exports_marks_a_removed_positional_name_dead() {
+fn dead_exports_rejects_an_unknown_positional_name() {
     let root = fixture("queries");
     let output = run(&[
         "dead-exports",
@@ -123,17 +123,9 @@ fn dead_exports_marks_a_removed_positional_name_dead() {
         "--json",
     ]);
 
-    assert_eq!(output.status.code(), Some(1));
-    let value = json(&output);
-    assert_eq!(value["anyDead"], true);
-    assert_eq!(
-        value["results"],
-        serde_json::json!([{
-            "name": "removed",
-            "referenced": false,
-            "importerCount": 0,
-        }])
-    );
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("util.ts exports no `removed`"));
 }
 
 #[test]
@@ -269,4 +261,26 @@ fn human_output_is_readable() {
         "human",
     ]);
     assert!(stdout(&output).contains("dead: DEAD"));
+}
+
+#[test]
+fn dead_exports_distinguishes_a_rust_typo_from_an_unused_declaration() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/lang-frontends/non-ts-symbols");
+    let query = |name| {
+        run(&[
+            "dead-exports",
+            "rustpkg/src/greeter.rs",
+            name,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+    };
+    let valid = query("unused_greeting");
+    assert_eq!(valid.status.code(), Some(1), "{valid:?}");
+    assert_eq!(json(&valid)["anyDead"], true);
+    let typo = query("unused_greetin");
+    assert_eq!(typo.status.code(), Some(2), "{typo:?}");
+    assert!(String::from_utf8_lossy(&typo.stderr).contains("exports no `unused_greetin`"));
 }

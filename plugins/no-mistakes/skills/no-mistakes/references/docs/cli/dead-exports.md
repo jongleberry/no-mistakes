@@ -8,11 +8,14 @@ no-mistakes dead-exports src/utils.mts --format json
 no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 ```
 
-With no names, every export of the file is checked. With names, only those are
-checked (the name need not still be an export, so this works before _and_ after a
-deletion). Each result reports `referenced` and an `importerCount`; the command
-exits non-zero when any checked export is dead, which is convenient in CI and
-agent loops.
+With no names, every export of the file is checked. A name the file is known
+not to export gives ``FILE exports no `NAME` `` and exit 2. Node `deadExports`
+rejects the same input. An explicit import can still identify a removed export.
+When a wildcard re-export or incomplete CommonJS definition leaves a name
+unresolved, a result with `uncertain: true` does not count toward `anyDead`.
+
+For a known export, `referenced` and `importerCount` describe its consumers.
+Exit 1 means at least one checked export is dead.
 
 References are counted from import edges, including re-export barrels (named and
 `export *`), namespace imports (`import * as ns`), default imports, `import()`,

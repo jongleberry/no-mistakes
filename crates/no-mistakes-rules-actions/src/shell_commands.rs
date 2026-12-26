@@ -56,9 +56,7 @@ pub struct Command {
 impl Command {
     /// `echo` and `printf` print their arguments instead of running them.
     pub fn prints_arguments(&self) -> bool {
-        self.words
-            .first()
-            .is_some_and(|word| matches!(word.base_name(), "echo" | "printf"))
+        stdin::printed_command(&self.words).is_some()
     }
 }
 

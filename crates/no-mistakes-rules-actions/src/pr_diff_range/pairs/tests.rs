@@ -278,3 +278,30 @@ fn nested_revision_flags() {
     assert_eq!(findings.len(), 3, "{findings:?}");
     assert!(unknown.is_empty());
 }
+
+#[test]
+fn ignores_printed_revision_flags_in_direct_and_nested_commands() {
+    let (findings, unknown) = check(
+        "revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n",
+        include_str!("../../../fixtures/printed-flags/ignored.yml"),
+    );
+    assert!(findings.is_empty(), "{findings:#?}");
+    assert!(unknown.is_empty(), "{unknown:#?}");
+}
+
+#[test]
+fn reports_executed_revision_flags_including_pipes_and_eval() {
+    let opts = compile_yaml("revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n");
+    let (findings, unknown) = check_source_with_options(
+        WF,
+        include_str!("../../../fixtures/printed-flags/executed.yml"),
+        &opts,
+    );
+    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(
+        lines,
+        vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 29],
+        "{findings:#?}"
+    );
+    assert!(unknown.is_empty(), "{unknown:#?}");
+}

@@ -1,0 +1,32 @@
+on: pull_request
+jobs:
+  ignored:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: printf '%s %s %s %s\n' --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: /usr/bin/echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: /usr/bin/printf '%s %s %s %s\n' --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: command echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: builtin printf '%s %s %s %s\n' --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: env FOO=1 echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: bash -c 'echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'
+      - run: sh -c "printf '%s %s %s %s\n' --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}"
+      - run: eval 'echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'
+      - run: eval echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: ssh host 'echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'
+      - run: ssh host echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: bash -c "sh -c 'echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'"
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | cat
+      - run: echo 'echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
+      - run: printf 'echo --base %s --head %s\n' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: printf -v MSG 'check --base %s --head %s\n' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: |
+          sh <<'EOF'
+          echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+          EOF
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} >> "$GITHUB_STEP_SUMMARY"
+      - run: echo | sh
+      - run: echo -n | sh
+      - run: command -v echo
+      - run: printf 'echo 50%! --base %s --head %s\n' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh

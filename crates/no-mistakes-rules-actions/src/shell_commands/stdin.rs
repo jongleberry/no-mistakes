@@ -1,10 +1,40 @@
 //! Text fed to a shell on standard input: here-documents, here-strings and
 //! `echo` or `printf` output.
 
+mod format;
+
 use super::consumer::feeds_shell;
 use super::{read, word, Place, Script, Text, Word};
 use crate::gh_api_shell::redirect_words::command_words;
+use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use tree_sitter::Node;
+
+pub(super) enum Printer {
+    Echo,
+    Printf,
+}
+
+/// Unwrap leading shell wrappers and identify `echo` or `printf`.
+pub(super) fn printed_command(words: &[Word]) -> Option<(Printer, &[Word])> {
+    let wrapped: Vec<_> = words
+        .iter()
+        .map(|word| WrapperWord {
+            text: word.text(),
+            dynamic: !word.literal,
+            may_split: word.splits,
+        })
+        .collect();
+    let WrapperOutcome::Command(command) = read_wrappers(&wrapped) else {
+        return None;
+    };
+    let first = words.get(command.command_index)?;
+    let printer = match first.base_name() {
+        "echo" => Printer::Echo,
+        "printf" => Printer::Printf,
+        _ => return None,
+    };
+    Some((printer, &words[command.command_index + 1..]))
+}
 
 pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, script: &mut Script) {
     let Some(statement) = redirect.parent() else {
@@ -64,26 +94,17 @@ pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, scr
             continue;
         }
         let words = words(source, *stage);
-        let prints = words
-            .first()
-            .is_some_and(|word| matches!(word.base_name(), "echo" | "printf"));
-        for word in words.iter().skip(1).filter(|_| prints) {
-            run(line_breaks(&word.value), place, script);
+        let Some((printer, args)) = printed_command(&words) else {
+            continue;
+        };
+        let output = match printer {
+            Printer::Echo => format::echo_stdout(args),
+            Printer::Printf => format::printf_stdout(args),
+        };
+        if let Some(text) = output {
+            run(text, place, script);
         }
     }
-}
-
-/// `printf` turns a written `\n` into a line break.
-fn line_breaks(source: &Text) -> Text {
-    let mut out = Text::default();
-    let mut start = 0;
-    for (at, _) in source.text.match_indices("\\n") {
-        out.push_from(source, start..at);
-        out.push('\n', source.offset(at));
-        start = at + 2;
-    }
-    out.push_from(source, start..source.text.len());
-    out
 }
 
 fn run(source: Text, place: Place, script: &mut Script) {

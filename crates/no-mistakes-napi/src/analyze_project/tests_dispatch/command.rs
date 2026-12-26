@@ -102,8 +102,9 @@ fn analyze_project_infra_queries_reject_mistyped_inputs() {
         let error = analyze_project_json_impl(json!({
             "root": root,
             "reports": [{"type": report_type, field: value}]
-        })).unwrap_err();
-        assert!(error.reason.contains("invalid") || error.reason.contains("unknown"), "{error}");
+        }))
+        .unwrap_err();
+        assert!(error.reason.contains(value), "{error}");
     }
 }
 

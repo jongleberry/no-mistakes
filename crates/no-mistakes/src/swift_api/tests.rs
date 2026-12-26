@@ -66,9 +66,11 @@ fn importers_unknown_file_is_empty() {
 }
 
 #[test]
-fn swift_query_rejects_mistyped_file_but_allows_git_known_deletion() {
+fn swift_query_rejects_mistyped_file_but_allows_existing_file() {
     let report = report();
-    assert!(report.validate_query_file("swift-clients/core/Sources/None.swift").is_err());
+    assert!(report
+        .validate_query_file("swift-clients/core/Sources/None.swift")
+        .is_err());
     assert!(report.validate_query_file(ENDPOINT).is_ok());
 }
 

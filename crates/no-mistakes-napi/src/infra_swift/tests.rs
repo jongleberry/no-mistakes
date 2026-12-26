@@ -64,8 +64,12 @@ fn infra_queries_reject_mistyped_paths_and_undeclared_addresses() {
     assert!(infra_outputs_json_impl(crate::options::test_json_arg(missing_dir)).is_err());
     let missing_address = json!({"root": root, "address": "aws_route53_record.typo"});
     assert!(infra_resource_refs_json_impl(crate::options::test_json_arg(missing_address)).is_err());
-    let declared_unreferenced = json!({"root": root, "address": "aws_route53_record.foo"});
-    assert!(infra_resource_refs_json_impl(crate::options::test_json_arg(declared_unreferenced)).is_ok());
+    let declared_unreferenced = json!({"root": root, "address": "aws_lb.web"});
+    assert_eq!(
+        infra_resource_refs_json_impl(crate::options::test_json_arg(declared_unreferenced))
+            .unwrap(),
+        "[]"
+    );
 }
 
 #[test]
@@ -128,7 +132,8 @@ fn swift_queries_reject_mistyped_paths_but_accept_valid_unmatched_paths() {
         let missing = json!({"root": root, "file": "swift-clients/core/Sources/None.swift"});
         let error = function(crate::options::test_json_arg(missing)).unwrap_err();
         assert!(error.reason.contains("not a file"), "{error}");
-        let clean = json!({"root": root, "file": "swift-clients/core/Sources/ExampleAPI/Endpoint.swift"});
+        let clean =
+            json!({"root": root, "file": "swift-clients/core/Sources/ExampleAPI/Endpoint.swift"});
         assert!(function(crate::options::test_json_arg(clean)).is_ok());
     }
 }

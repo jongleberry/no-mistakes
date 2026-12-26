@@ -50,7 +50,9 @@ pub(crate) fn infra_resource_refs_json_impl(options: serde_json::Value) -> napi:
         .clone()
         .ok_or_else(|| napi::Error::from_reason("address is required".to_string()))?;
     let report = infra_report(&options)?;
-    report.validate_resource_address(&address).map_err(to_napi_error)?;
+    report
+        .validate_resource_address(&address)
+        .map_err(to_napi_error)?;
     to_pretty(&report.resource_refs(&address))
 }
 
@@ -62,7 +64,9 @@ pub(crate) fn infra_outputs_json_impl(options: serde_json::Value) -> napi::Resul
         .clone()
         .ok_or_else(|| napi::Error::from_reason("moduleDir is required".to_string()))?;
     let report = infra_report(&options)?;
-    report.validate_module_dir(&module_dir).map_err(to_napi_error)?;
+    report
+        .validate_module_dir(&module_dir)
+        .map_err(to_napi_error)?;
     to_pretty(&report.outputs(&module_dir))
 }
 

@@ -60,9 +60,12 @@ impl InfraReport {
 
     pub fn validate_test_file(&self, tf_file: &str) -> Result<()> {
         let path = normalize_path(&self.root.join(tf_file));
-        let unknown = crate::codebase::missing_paths::unknown_paths(&self.root, [path.clone()], None)?;
+        let unknown =
+            crate::codebase::missing_paths::unknown_paths(&self.root, [path.clone()], None)?;
         if unknown.contains(&path) {
-            anyhow::bail!("not a file: {tf_file}");
+            return Err(crate::codebase::missing_paths::not_a_file(Path::new(
+                tf_file,
+            )));
         }
         Ok(())
     }

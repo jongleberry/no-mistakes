@@ -11,6 +11,7 @@ pub(in super::super) struct Compiled {
     scripts: PathSet,
     /// A resource may belong to a different package from every script reading it.
     build_inputs: FxHashMap<PathBuf, PathSet>,
+    fixture_suffixes: FxHashMap<PathBuf, PathSet>,
     /// A compiled reader may supply resources to several packages' scripts.
     build_readers: FxHashMap<PathBuf, Vec<PathBuf>>,
     incomplete: PathSet,
@@ -33,8 +34,16 @@ impl super::super::RustTestFacts {
         &'a self,
         path: &'a Path,
     ) -> impl Iterator<Item = &'a PathBuf> {
+        let suffixes = path.ancestors().filter_map(move |dir| {
+            let suffix = path.strip_prefix(dir).ok()?;
+            (suffix.starts_with("fixtures") || suffix.starts_with("test-cases")).then_some(suffix)
+        });
+        let readers = suffixes
+            .flat_map(Path::ancestors)
+            .filter_map(|suffix| self.compiled.fixture_suffixes.get(suffix));
         path.ancestors()
             .filter_map(|input| self.compiled.build_inputs.get(input))
+            .chain(readers)
             .flatten()
     }
 }
@@ -46,17 +55,28 @@ impl Compiled {
         meta: &RustPackageMeta,
         modules: &Modules<'_>,
         failed: &PathSet,
+        build: Option<super::super::owners::build::BuildFiles>,
     ) {
         // An excluded script can mount visible modules. Check only its existence,
         // leaving the tree incomplete unless the default script is known absent.
-        let Some(script) = meta.build_script.as_ref().filter(|s| {
-            meta.explicit_build
-                || modules.files.contains(*s)
-                || !matches!(s.try_exists(), Ok(false))
-        }) else {
+        let Some(script) = meta.build_script.as_ref() else {
             return;
         };
-        let mut files = built(script, modules, Target::Build);
+        if !meta.explicit_build
+            && !modules.files.contains(script)
+            && matches!(script.try_exists(), Ok(false))
+        {
+            return;
+        }
+        self.scripts.insert(dir.to_owned());
+        let Some(build) = build else {
+            self.incomplete.insert(dir.to_owned());
+            return;
+        };
+        if build.incomplete {
+            self.incomplete.insert(dir.to_owned());
+        }
+        let mut files = build.files;
         let mut resources = fx_set();
         for file in &files {
             let source = modules.inventory.get(file.as_path());
@@ -72,21 +92,24 @@ impl Compiled {
                 }
                 continue;
             };
-            if parsed.unjudgeable_include
-                || modules.unresolved_includes.contains(file)
-                || modules.unresolved_modules.contains(file)
-                || parsed.unresolved_fixture_read
-            {
+            if parsed.unjudgeable_include || parsed.unresolved_fixture_read {
                 self.incomplete.insert(dir.to_owned());
             }
             for spec in &parsed.fixture_refs {
-                if let Some(path) = fixture_path(file, owner, spec) {
+                let spec = spec.strip_prefix("computed:").unwrap_or(spec);
+                // Deleted files are absent from the resource index. Retain the
+                // same repository-relative suffix for the change lookup.
+                if let Some(suffix) = spec.strip_prefix("repo:") {
+                    self.fixture_suffixes
+                        .entry(suffix.into())
+                        .or_default()
+                        .insert(dir.to_owned());
+                } else if let Some(path) = fixture_path(file, owner, spec) {
                     resources.insert(path);
                 }
             }
         }
         files.extend(resources);
-        self.scripts.insert(dir.to_owned());
         for input in files {
             self.build_inputs
                 .entry(input)
@@ -120,9 +143,9 @@ impl Compiled {
         let disabled = disabled.map(|t| (t.entry.as_path(), t.flag));
         for (entry, flag) in disabled.chain(seeds.iter().map(|(entry, flag, _)| (*entry, *flag))) {
             match flag {
-                "--lib" | "--bin" => self.product.extend(built(entry, modules, Target::Product)),
+                "--lib" | "--bin" => self.product.extend(built(entry, modules, false)),
                 "--test" => {
-                    for file in built(entry, modules, Target::Test) {
+                    for file in built(entry, modules, true) {
                         let entries = self.tests.entry(file).or_default();
                         entries.insert(entry.to_path_buf());
                     }
@@ -133,15 +156,8 @@ impl Compiled {
     }
 }
 
-enum Target {
-    Build,
-    Product,
-    Test,
-}
-
 /// The files `entry` compiles, with or without what only `cfg(test)` adds.
-fn built(entry: &Path, modules: &Modules<'_>, target: Target) -> PathSet {
-    let with_tests = matches!(target, Target::Test);
+fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
     let mut files = fx_set();
     let mut queue = vec![entry];
     while let Some(file) = queue.pop() {
@@ -149,16 +165,6 @@ fn built(entry: &Path, modules: &Modules<'_>, target: Target) -> PathSet {
         if (!with_tests && parsed.is_some_and(|p| p.test_only)) || !files.insert(file.to_path_buf())
         {
             continue;
-        }
-        if matches!(target, Target::Build) {
-            queue.extend(
-                modules
-                    .extra_module_files
-                    .get(file)
-                    .into_iter()
-                    .flatten()
-                    .copied(),
-            );
         }
         let children = modules.child_file_links(file).iter();
         queue.extend(
@@ -174,18 +180,6 @@ fn built(entry: &Path, modules: &Modules<'_>, target: Target) -> PathSet {
         );
     }
     files
-}
-
-impl super::super::WorkspaceDepGraph {
-    pub(in super::super) fn add_build_roots(&self, roots: &mut PathSet, plan_mode: bool) {
-        if plan_mode {
-            roots.extend(
-                self.packages
-                    .values()
-                    .filter_map(|p| p.build_script.clone()),
-            );
-        }
-    }
 }
 
 pub(super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {

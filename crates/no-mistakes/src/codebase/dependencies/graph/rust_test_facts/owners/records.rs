@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(in super::super) struct TargetOwners {
+    pub(in super::super) builds: FxHashMap<PathBuf, super::build::BuildFiles>,
     pub(in super::super) files: FxHashMap<PathBuf, Vec<PathBuf>>,
     /// Uncertain files that several packages compile.
     shared: BTreeSet<PathBuf>,
@@ -87,5 +88,27 @@ impl RustTestFacts {
             let packages = owners.files.get(file)?;
             Some((file.as_path(), packages.as_slice()))
         })
+    }
+}
+
+pub(in super::super) fn find_owner<'a>(
+    path: &'a Path,
+    target_owners: &'a TargetOwners,
+    crates: &FxHashMap<PathBuf, super::Package>,
+) -> Option<&'a Path> {
+    if let Some(owners) = target_owners.files.get(path) {
+        return match owners.as_slice() {
+            [owner] => Some(owner),
+            _ => None,
+        };
+    }
+    path.ancestors()
+        .find(|ancestor| crates.contains_key(*ancestor))
+}
+
+pub(in super::super) fn record_owner(owners: &mut TargetOwners, file: PathBuf, owner: &Path) {
+    let recorded = owners.files.entry(file).or_default();
+    if !recorded.iter().any(|existing| existing == owner) {
+        recorded.push(owner.to_path_buf());
     }
 }

@@ -10,9 +10,8 @@ mod fixtures;
 pub(super) use super::literal_includes::FixtureInventory;
 mod libtest;
 mod targets;
-use targets::{inferred_target_name, target_for_node};
-
 pub use targets::RustTestModuleTarget;
+use targets::{inferred_target_name, target_for_node};
 
 struct TargetWalkOut<'a> {
     harness_containers: &'a mut PathSet,
@@ -80,8 +79,9 @@ fn collect_test_module_targets(
     modules: &Modules<'_>,
 ) {
     for (dir, meta) in &facts.workspace_deps.packages {
+        let build = facts.target_owners.builds.remove(dir);
         let compiled = &mut facts.compiled;
-        compiled.record_build(dir, meta, modules, &facts.failed);
+        compiled.record_build(dir, meta, modules, &facts.failed, build);
         let mut seeds: Vec<(&Path, &'static str, String)> = Vec::new();
         let mut declared_tests = fx_set();
         for target in &meta.targets {

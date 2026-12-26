@@ -221,3 +221,25 @@ fn cargo_script_read_in_another_package_selects_the_reader() {
         "{plan:#}"
     );
 }
+
+#[test]
+fn cargo_script_deleted_resource_retains_its_reader() {
+    let root = cargo_workspace_fixture().with_file_name("script-shared");
+    let plan = plan_cargo_in(&root, &["--changes", "deleted-resource.json"]);
+    assert!(
+        selected_files(&plan).contains(&"kite/src/lib.rs")
+            && selected_files(&plan).contains(&"cove/reader/src/lib.rs"),
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn cargo_script_shared_root_keeps_library_module_resolution() {
+    let root = cargo_workspace_fixture().with_file_name("script-shared");
+    let plan = plan_cargo_in(&root, &["--changed-file", "dune/src/build/helper.rs"]);
+    assert!(
+        selected_files(&plan).contains(&"kite/src/lib.rs"),
+        "{plan:#}"
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+}

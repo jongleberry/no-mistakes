@@ -1,0 +1,8 @@
+[package]
+name = "kite"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+reader = { path = "../cove/reader" }
+dune = { path = "../dune" }

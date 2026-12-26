@@ -12,7 +12,7 @@ pub(in super::super) struct DeclaredFile<'a> {
     /// Whether only a `cfg_attr` names it.
     pub(super) conditional: bool,
     /// Whether only tests compile it.
-    pub(super) test_only: bool,
+    pub(in super::super) test_only: bool,
 }
 
 /// Every file `declaration` may stand for: the one read without a `cfg_attr`,

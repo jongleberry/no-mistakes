@@ -42,9 +42,6 @@ pub(super) struct Modules<'a> {
     pub(super) globs: Vec<included::PlacedGlob<'a>>,
     included_imports: included::IncludedImports<'a>,
     included_globs: included::IncludedGlobs<'a>,
-    /// Block-local and relocated modules add files outside ordinary name resolution.
-    pub(super) extra_module_files: FxHashMap<&'a Path, Vec<&'a Path>>,
-    pub(super) unresolved_modules: PathSet,
     pub(super) unresolved_includes: PathSet,
     include_links: Vec<(Module<'a>, &'a Path)>,
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
@@ -79,8 +76,6 @@ impl<'a> Modules<'a> {
             globs: Vec::new(),
             included_imports: fx_map(),
             included_globs: fx_map(),
-            extra_module_files: fx_map(),
-            unresolved_modules: PathSet::default(),
             unresolved_includes: PathSet::default(),
             include_links: Vec::new(),
             includes_by_module: fx_map(),

@@ -1,4 +1,3 @@
-use super::super::syntax::unexpanded::Target;
 use super::files::DeclaredFile;
 use super::{declared_files, Attachment, Module, Modules, ParsedFile};
 use crate::codebase::ts_resolver::normalize_path;
@@ -36,47 +35,14 @@ impl<'a> Modules<'a> {
             let Some((owner, source)) = self.inventory.get(file).copied() else {
                 continue;
             };
-            let extra = source
-                .unexpanded
-                .written
-                .iter()
-                .filter_map(|item| match &item.target {
-                    Target::Module(module)
-                        if plan_mode && item.within.is_none() && !item.quoted =>
-                    {
-                        Some((module, true))
-                    }
-                    _ => None,
-                });
-            for (declaration, extra_file) in source.modules.iter().map(|m| (m, false)).chain(extra)
-            {
+            for declaration in &source.modules {
                 let parent = Module {
                     file,
                     inline: declaration.scope.clone(),
                 };
                 let files = self.files;
-                let children = declared_files(file, declaration, files, directory_owned, plan_mode);
-                // A visible default cannot account for an excluded cfg_attr path.
-                let expected = 1 + declaration
-                    .conditional_paths
-                    .iter()
-                    .filter(|(_, test)| !test)
-                    .count();
-                if plan_mode
-                    && !declaration.test_only
-                    && children.iter().filter(|child| !child.test_only).count() < expected
-                {
-                    self.unresolved_modules.insert(file.to_path_buf());
-                }
-                for child in children {
-                    if extra_file {
-                        self.extra_module_files
-                            .entry(file)
-                            .or_default()
-                            .push(child.file);
-                    } else {
-                        self.record_child_link(parent.clone(), &declaration.name, &child);
-                    }
+                for child in declared_files(file, declaration, files, directory_owned, plan_mode) {
+                    self.record_child_link(parent.clone(), &declaration.name, &child);
                     let owns_directory = self.roots.contains(child.file) || child.by_path;
                     pending.push((child.file, owns_directory));
                 }

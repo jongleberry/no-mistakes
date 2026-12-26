@@ -1,0 +1,3 @@
+[workspace]
+members = ["cove", "cove/reader", "dune", "kite"]
+resolver = "2"

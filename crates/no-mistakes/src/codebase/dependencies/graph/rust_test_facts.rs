@@ -86,7 +86,6 @@ pub(super) fn collect(
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
     let workspace_deps = prep.dependencies(root, sources);
-    workspace_deps.add_build_roots(&mut prep.roots, plan_mode);
     let parsed = owners::owned_files(
         owners::OwnershipInput {
             files,

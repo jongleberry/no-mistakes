@@ -92,6 +92,10 @@ mod evaluation_tests;
 #[cfg(test)]
 mod extraction_tests;
 #[cfg(test)]
+mod mutation_escape_tests;
+#[cfg(test)]
 mod next_config_tests;
+#[cfg(test)]
+mod spread_order_tests;
 #[cfg(test)]
 mod tests;

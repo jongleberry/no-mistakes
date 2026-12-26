@@ -26,6 +26,16 @@ fn try_resolve_matching(
     if accepts(&path) {
         return Some(path);
     }
+    // Workspace exports may name the JavaScript emitted by an unbuilt package.
+    // Keep the literal target first, as for relative imports.
+    if let Some(extension) = path.extension().and_then(|ext| ext.to_str()) {
+        for suffix in crate::ts_resolver::emitted_source_candidates(extension) {
+            let source = path.with_extension(&suffix[1..]);
+            if accepts(&source) {
+                return Some(source);
+            }
+        }
+    }
     // Try appending TS extensions if no extension present.
     for ext in &[".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx"] {
         let mut candidate = path.as_os_str().to_os_string();

@@ -39,15 +39,9 @@ fn members(
         let span = nodes.kind(node).span();
         let member = nodes.parent_id(node);
         let name = match nodes.kind(member) {
-            // In `typeof ns.Member.Part` the innermost qualified name selects
-            // the export. A bare `typeof ns` still escapes through the fallback.
+            // Both `ns.Member.Part` and `typeof ns.Member.Part` select Member.
+            // A bare `typeof ns` still escapes through the fallback.
             AstKind::TSQualifiedName(value) if !values_only => {
-                let owner = nodes
-                    .ancestor_kinds(member)
-                    .find(|kind| !matches!(kind, AstKind::TSQualifiedName(_)));
-                if !matches!(owner, Some(AstKind::TSTypeQuery(_))) {
-                    return None;
-                }
                 members.push(value.right.name.to_string());
                 continue;
             }

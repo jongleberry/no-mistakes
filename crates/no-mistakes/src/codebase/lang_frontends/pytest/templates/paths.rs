@@ -14,6 +14,16 @@ impl Loader {
 
     pub(super) fn paths_for(&self, expr: &Expr) -> BTreeSet<PathBuf> {
         match expr {
+            Expr::List(list) => list
+                .elts
+                .iter()
+                .flat_map(|item| self.paths_for(item))
+                .collect(),
+            Expr::Tuple(tuple) => tuple
+                .elts
+                .iter()
+                .flat_map(|item| self.paths_for(item))
+                .collect(),
             Expr::Call(call) => {
                 if let Expr::Attribute(attr) = call.func.as_ref() {
                     if attr.attr.as_str() == "resolve" {
@@ -56,7 +66,8 @@ impl Loader {
                 .filter_map(|p| p.parent().map(Path::to_owned))
                 .collect(),
             Expr::Attribute(attr) if matches!(attr.value.as_ref(),Expr::Name(n) if n.id.as_str()=="self") => {
-                self.attributes
+                self.scope
+                    .attributes
                     .get(attr.attr.as_str())
                     .cloned()
                     .unwrap_or_default()

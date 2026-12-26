@@ -13,13 +13,13 @@ type Paths = BTreeMap<String, BTreeSet<PathBuf>>;
 struct Bindings {
     imports: BTreeMap<String, String>,
     paths: Paths,
+    attributes: Paths,
 }
 
 #[derive(Default)]
 struct Loader {
     scope: Bindings,
     enclosing: Option<Bindings>,
-    attributes: Paths,
     file: PathBuf,
     roots: BTreeSet<PathBuf>,
 }
@@ -108,20 +108,18 @@ impl<'a> Visitor<'a> for Loader {
             Stmt::ClassDef(_) | Stmt::FunctionDef(_) => {
                 let saved = self.scope.clone();
                 let outer = self.enclosing.take();
-                let attributes = self.attributes.clone();
                 if let Some(parent) = &outer {
                     // Method locals inherit globals, not the class namespace.
-                    self.attributes = saved.paths.clone();
                     self.scope = parent.clone();
+                    self.scope.attributes = saved.paths.clone();
                 }
                 if matches!(stmt, Stmt::ClassDef(_)) {
                     self.enclosing = Some(self.scope.clone());
-                    self.attributes.clear();
+                    self.scope.attributes.clear();
                 }
                 walk_stmt(self, stmt);
                 self.scope = saved;
                 self.enclosing = outer;
-                self.attributes = attributes;
                 return;
             }
             _ => {}
@@ -149,6 +147,9 @@ impl<'a> Visitor<'a> for Loader {
 impl Bindings {
     fn merge(&mut self, other: Self) {
         self.imports.extend(other.imports);
+        for (key, values) in other.attributes {
+            self.attributes.entry(key).or_default().extend(values);
+        }
         for (key, values) in other.paths {
             self.paths.entry(key).or_default().extend(values);
         }
@@ -160,6 +161,10 @@ impl Loader {
         if let Expr::Name(name) = target {
             self.scope.imports.remove(name.id.as_str());
             self.scope.paths.insert(name.id.to_string(), paths);
+        } else if let Expr::Attribute(attr) = target {
+            if matches!(attr.value.as_ref(), Expr::Name(n) if n.id.as_str() == "self") {
+                self.scope.attributes.insert(attr.attr.to_string(), paths);
+            }
         }
     }
 }

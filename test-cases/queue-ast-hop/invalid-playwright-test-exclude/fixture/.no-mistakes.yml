@@ -1,0 +1,6 @@
+queues:
+  requiredJobOptions: [attempts]
+tests:
+  playwright:
+    testInclude: ["src/**"]
+    testExclude: ["src/[mail.ts"]

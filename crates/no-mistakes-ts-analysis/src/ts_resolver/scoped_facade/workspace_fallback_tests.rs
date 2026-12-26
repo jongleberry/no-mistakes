@@ -181,4 +181,4 @@ fn type_import_classification_is_cached_separately_and_uses_types_conditions() {
 }
 
 include!("workspace_fallback_tests/candidates.rs");
-include!("workspace_fallback_tests/prefix_paths.rs");
+include!("workspace_fallback_tests/prefix_paths_tests.rs");

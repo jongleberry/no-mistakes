@@ -19,16 +19,18 @@ pub(super) fn resolve_references(
 ) -> Vec<CanonicalOrderKey> {
     order
         .iter()
-        .map(|key| CanonicalOrderKey {
-            expression: source
+        .map(|key| {
+            let expression = source
                 .order_aliases
                 .get(&key.expression.to_ascii_lowercase())
                 .cloned()
                 .or_else(|| positional(&key.expression, source))
-                .or_else(|| qualify::qualify_expression(&key.expression, source))
-                .unwrap_or_else(|| key.expression.clone()),
-            ascending: key.ascending,
-            nulls_first: key.nulls_first,
+                .unwrap_or_else(|| key.expression.clone());
+            CanonicalOrderKey {
+                expression: qualify::qualify_expression(&expression, source).unwrap_or(expression),
+                ascending: key.ascending,
+                nulls_first: key.nulls_first,
+            }
         })
         .collect()
 }

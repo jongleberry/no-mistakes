@@ -153,12 +153,16 @@ fn normalizes_expected_expressions_and_preserves_quoted_column_case() {
     });
     let catalog = SchemaCatalog::from_json(&users_schema.to_string()).unwrap();
 
-    let mixed_projection =
-        "INSERT INTO users (email, original_email) SELECT lower(email), s.email FROM unnest($1::text[]) AS s(email) ORDER BY lower(email) ON CONFLICT (email) DO NOTHING";
-    assert!(
-        findings_for_sql("q.ts", 1, mixed_projection, &catalog, true).is_empty(),
-        "expected and actual lower(email) must normalize identically"
-    );
+    for mixed_projection in [
+        "INSERT INTO users (email, original_email) SELECT lower(email), s.email FROM unnest($1::text[]) AS s(email) ORDER BY lower(email) ON CONFLICT (email) DO NOTHING",
+        "INSERT INTO users (email, original_email) SELECT lower(email) AS normalized, s.email FROM unnest($1::text[]) AS s(email) ORDER BY normalized ON CONFLICT (email) DO NOTHING",
+        "INSERT INTO users (email, original_email) SELECT lower(email), s.email FROM unnest($1::text[]) AS s(email) ORDER BY 1 ON CONFLICT (email) DO NOTHING",
+    ] {
+        assert!(
+            findings_for_sql("q.ts", 1, mixed_projection, &catalog, true).is_empty(),
+            "{mixed_projection}: expected and actual must normalize identically"
+        );
+    }
 
     let quoted_alias =
         "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"Id\") ORDER BY \"Id\" ON CONFLICT (id) DO NOTHING";

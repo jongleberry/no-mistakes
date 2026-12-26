@@ -76,6 +76,6 @@ true, treat empty lists and zero counts as known results, not proof of absence.
 Human output prints the same warnings. `--format paths` retains the path list
 without diagnostics; use JSON before making decisions that depend on absence.
 
-Each importer uses its covering TypeScript configuration. A nested project
-can therefore resolve a bare name through its own `baseUrl`. An explicit
-`--tsconfig` still selects one configuration for all callers.
+A nested project's `baseUrl` can resolve a bare name for its callers.
+Ordinary `paths` aliases stay scoped to root and workspace projects.
+An explicit `--tsconfig` selects one configuration for all callers.

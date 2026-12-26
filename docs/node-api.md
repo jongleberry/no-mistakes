@@ -176,6 +176,6 @@ returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
 entries for SQL that cannot be parsed.
 
-The `importers()` report uses the covering TypeScript config for each caller.
+The `importers()` report resolves bare names with the caller’s covering `baseUrl`.
 A tracked JSON module in a fixtures folder can appear in `dependencies()`
 when an import selects it, just as `dependents()` can find its readers.

@@ -17,6 +17,6 @@ importer.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/importers.md)
 
-Each importer uses its covering TypeScript configuration. A nested project
-can therefore resolve a bare name through its own `baseUrl`. An explicit
-`--tsconfig` still selects one configuration for all callers.
+A nested project's `baseUrl` can resolve a bare name for its callers.
+Ordinary `paths` aliases stay scoped to root and workspace projects.
+An explicit `--tsconfig` selects one configuration for all callers.

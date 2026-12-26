@@ -15,8 +15,8 @@ impl TsConfigCatalog {
             .build()
     }
 
-    /// Reverse queries already have a workspace projection. Reuse it while
-    /// assigning importers to the same covering configs as traversal.
+    /// Keep ordinary reverse aliases scoped to root and workspace projects.
+    /// A nested base URL can resolve bare names without enabling runner aliases.
     #[doc(hidden)]
     pub fn covering_with_workspace(
         root: &Path,
@@ -26,7 +26,13 @@ impl TsConfigCatalog {
     ) -> Self {
         CatalogBuilder::new(root, &[], visible_paths, Some(sources), Some(workspace))
             .with_visible_covering_ownership()
-            .build()
+            .build_projected(|owner| {
+                if owner.rooted {
+                    return true;
+                }
+                owner.config.paths.clear();
+                owner.config.base_url.is_some()
+            })
     }
 
     /// Source-independent form of [`Self::from_visible_and_sources_covering`].

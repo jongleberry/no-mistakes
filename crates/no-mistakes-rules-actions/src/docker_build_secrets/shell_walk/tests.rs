@@ -222,3 +222,98 @@ fn computed_prefix_and_wrapper_secret_values_are_reported_while_test_values_pass
         assert_eq!(secret_hits, expected, "{script}: {:?}", out.findings);
     }
 }
+
+#[test]
+fn dynamic_env_unset_routes_bare_secret_build_arg_through_unanalyzable() {
+    let opts = compile_options(&Options {
+        secret_names: vec!["NPM_TOKEN".to_owned()],
+        ..Options::default()
+    })
+    .unwrap();
+    let loader = |_: &str| ActionScriptRef::Missing;
+    let wf = "on: push\njobs:\n  b:\n    steps:\n      - run: |\n          env -u \"$DROP\" docker build --build-arg NPM_TOKEN .\n";
+    let report = check_workflow_yaml(
+        ".github/workflows/ci.yml",
+        wf,
+        false,
+        Unanalyzable::Report,
+        &opts,
+        &loader,
+    );
+    assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+    assert_eq!(report.findings[0].target.as_deref(), Some("b"));
+    assert!(
+        report.findings[0]
+            .message
+            .contains("dynamic `env` option that may unset it"),
+        "{}",
+        report.findings[0].message
+    );
+    assert!(report.advisories.is_empty());
+
+    let advise = check_workflow_yaml(
+        ".github/workflows/ci.yml",
+        wf,
+        false,
+        Unanalyzable::Advise,
+        &opts,
+        &loader,
+    );
+    assert!(advise.findings.is_empty(), "{:?}", advise.findings);
+    assert_eq!(advise.advisories.len(), 1, "{:?}", advise.advisories);
+    assert_eq!(advise.advisories[0].target.as_deref(), Some("b"));
+    assert!(
+        advise.advisories[0]
+            .message
+            .contains("dynamic `env` option that may unset it"),
+        "{}",
+        advise.advisories[0].message
+    );
+
+    let ignore = check_workflow_yaml(
+        ".github/workflows/ci.yml",
+        wf,
+        false,
+        Unanalyzable::Ignore,
+        &opts,
+        &loader,
+    );
+    assert!(ignore.findings.is_empty(), "{:?}", ignore.findings);
+    assert!(ignore.advisories.is_empty(), "{:?}", ignore.advisories);
+
+    for clean in [
+        "env -u \"$DROP\" docker build --build-arg PUBLIC_URL .",
+        "env -i -u \"$DROP\" docker build --build-arg NPM_TOKEN .",
+        "env -u \"$DROP\" -u NPM_TOKEN docker build --build-arg NPM_TOKEN .",
+    ] {
+        let wf = format!("on: push\njobs:\n  b:\n    steps:\n      - run: |\n          {clean}\n");
+        let out = check_workflow_yaml(
+            ".github/workflows/ci.yml",
+            &wf,
+            false,
+            Unanalyzable::Report,
+            &opts,
+            &loader,
+        );
+        assert!(out.findings.is_empty(), "{clean}: {:?}", out.findings);
+        assert!(out.advisories.is_empty(), "{clean}: {:?}", out.advisories);
+    }
+
+    let leak_wf = "on: push\njobs:\n  b:\n    steps:\n      - run: |\n          env -u \"$DROP\" NPM_TOKEN=\"$SECRET\" docker build --build-arg NPM_TOKEN .\n";
+    let leak = check_workflow_yaml(
+        ".github/workflows/ci.yml",
+        leak_wf,
+        false,
+        Unanalyzable::Report,
+        &opts,
+        &loader,
+    );
+    assert_eq!(leak.findings.len(), 1, "{:?}", leak.findings);
+    assert!(
+        leak.findings[0]
+            .message
+            .contains("passes secret `NPM_TOKEN`"),
+        "{}",
+        leak.findings[0].message
+    );
+}

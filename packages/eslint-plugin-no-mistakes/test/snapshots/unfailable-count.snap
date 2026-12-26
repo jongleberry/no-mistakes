@@ -1,0 +1,35 @@
+[
+  {
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 50,
+        "endLine": 8,
+        "file": "count-block.test.ts",
+        "line": 8,
+        "message": "[advisory] Testing Library 'getByText' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
+        "messageId": "throwing-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 48,
+        "endLine": 14,
+        "file": "count-block.test.ts",
+        "line": 14,
+        "message": "[advisory] Testing Library 'getByText' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
+        "messageId": "throwing-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "count-block.test.ts",
+    "output": "import { expect, test } from \"vitest\";\nimport { screen } from \"@testing-library/react\";\n\ntest(\"finch\", () => {\n  {\n    expect.assertions(1);\n  }\n  expect(screen.getByText(\"Finch\")).toBeDefined();\n});\n\ntest(\"wren\", () => {\n  if (screen) expect.hasAssertions();\n  [\"Wren\"].forEach((name) => {\n    expect(screen.getByText(name)).toBeTruthy();\n  });\n});\n\ntest(\"lark\", () => {\n  screen.getByText(\"Lark\");\n});\n"
+  },
+  {
+    "findings": [],
+    "name": "count-block-clean.test.ts",
+    "output": "import { expect, test } from \"vitest\";\nimport { screen } from \"@testing-library/react\";\n\ntest(\"finch\", () => {\n  {\n    expect.assertions(1);\n  }\n  expect(screen.getByText(\"Finch\")).toHaveTextContent(\"Finch\");\n});\n\ntest(\"wren\", () => {\n  if (screen) expect.hasAssertions();\n  [\"Wren\"].forEach((name) => {\n    expect(screen.getByText(name)).toHaveTextContent(\"Wren\");\n  });\n});\n\ntest(\"lark\", () => {\n  screen.getByText(\"Lark\");\n});\n"
+  }
+]

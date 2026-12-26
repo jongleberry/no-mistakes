@@ -169,7 +169,12 @@ fn ignored_changed_test_sets(
     for framework in ignored {
         let runner = ignored_runner(*framework);
         let set = match prepared.discover_runner_tests(runner) {
-            Ok(discovered) => discovered.tests.into_iter().collect(),
+            // A changed `conftest.py` is a changed test file here, not a trigger.
+            Ok(discovered) => discovered
+                .tests
+                .into_iter()
+                .chain(discovered.support)
+                .collect(),
             Err(_) => changed_files
                 .iter()
                 .filter(|path| {

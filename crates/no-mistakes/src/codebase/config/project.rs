@@ -30,6 +30,41 @@ impl InferredRoots {
         }
     }
 
+    pub fn from_visible_for_projects<'a>(
+        workspace_root: &Path,
+        visible_paths: &[PathBuf],
+        projects: impl Iterator<Item = &'a crate::config::v2::schema::Project>,
+        sources: &crate::codebase::ts_source::SourceStore,
+    ) -> Self {
+        let mut inferred = Self::default();
+        for project in projects.filter(|project| project.root.is_none()) {
+            match project.type_ {
+                Some(ProjectType::Nextjs) if inferred.nextjs.is_none() => {
+                    inferred.nextjs = Some(super::infer_nextjs_root_from_visible(
+                        workspace_root,
+                        visible_paths,
+                    ));
+                }
+                Some(ProjectType::Remix) if inferred.remix.is_none() => {
+                    inferred.remix = Some(Self::remix_from_sources(
+                        workspace_root,
+                        visible_paths,
+                        sources,
+                    ));
+                }
+                Some(ProjectType::Vitejs) if inferred.vitejs.is_none() => {
+                    inferred.vitejs = Some(Self::vitejs_from_sources(
+                        workspace_root,
+                        visible_paths,
+                        sources,
+                    ));
+                }
+                _ => {}
+            }
+        }
+        inferred
+    }
+
     pub fn nextjs_root(&mut self, workspace_root: &Path) -> Option<PathBuf> {
         self.nextjs
             .get_or_insert_with(|| infer_nextjs_root(workspace_root))

@@ -278,6 +278,16 @@ fn supports_repo_unanalyzable_custom_message_and_scalar_workflow_call() {
         .iter()
         .all(|f| f.message.starts_with("Bind workflow_call inputs and secrets explicitly. ")));
 
+    cfg.unanalyzable = Some(crate::config::v2::Unanalyzable::Advise);
+    let advised = super::super::prepare::diagnostics_with_files(&root, &cfg, false).unwrap();
+    assert_eq!(advised.findings.len(), 7);
+    assert_eq!(advised.advisories.len(), 4);
+    assert!(advised
+        .findings
+        .iter()
+        .chain(&advised.advisories)
+        .all(|f| f.message.starts_with("Bind workflow_call inputs and secrets explicitly. ")));
+
     let scalar_callee = "on: workflow_call\njobs:\n  ok:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n";
     let typed_callee = r#"
 on:

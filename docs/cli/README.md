@@ -40,13 +40,26 @@ The CLI reports relationships, policy findings and test impact from repository s
 | [`impacted-checks`](impacted-checks.md) | Minimal local validation commands for changed files. |
 | [`planning-impact`](planning-impact.md) | npm-package CI artifacts from one prepared analysis. |
 | [`infra`](infra.md) | Terraform/OpenTofu resource, module, and output relationships. |
-| [`postgres`](postgres.md) | PostgreSQL catalog generation and lock inventory. |
+| [`postgres`](postgres.md) | PostgreSQL source parsing, catalog generation and lock inventory. |
 | [`postgres catalog`](postgres-catalog.md) | Generate independent PostgreSQL schema catalogs. |
 | [`postgres lock-inventory`](postgres-lock-inventory.md) | Inventory configured PostgreSQL lock sites against a shrinking baseline. |
+| [`postgres parse-sql`](postgres-parse-sql.md) | Parse PostgreSQL sources into statement facts and diagnostics. |
 | [`dynamodb`](dynamodb.md) | DynamoDB static access analysis and related utilities. |
 | [`dynamodb analyze`](dynamodb-analyze.md) | Extract static AWS SDK DynamoDB access facts for Rust and TypeScript. |
 | [`dynamodb budgets`](dynamodb-budgets.md) | Evaluate sanitized DynamoDB metrics against cost and contention budgets. |
 | [`swift`](swift.md) | Swift package importers and covering test targets. |
+
+An empty result is an answer: nothing depends on this file. A misspelled path
+must not give the same answer, so a query fails on a path that is neither on
+disk nor known to Git when full Git history is available. A file deleted in an
+earlier commit does not stop `dependents`, `dependencies`, `related`, or
+`import-usages`: those commands warn and keep the results of the other files.
+When Git history is shallow or Git cannot read the repository, they emit the
+neutral warning (`not on disk and not known to Git: deleted earlier or
+misspelled`) and keep the results of the other files. Changed-file lists
+(`ci impact`, `impacted-checks`, `tests plan`) always warn and keep the results
+of the other files. A deleted file that Git still knows is valid input for all
+of them.
 
 The [graph overview](graph.md) explains the direction of dependency paths.
 

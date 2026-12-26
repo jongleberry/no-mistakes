@@ -6,6 +6,8 @@ pub fn parse() -> u8 {
     helper()
 }
 
+pub mod plain_child;
+
 #[cfg(test)]
 #[path = "parser_tests.rs"]
 mod tests;

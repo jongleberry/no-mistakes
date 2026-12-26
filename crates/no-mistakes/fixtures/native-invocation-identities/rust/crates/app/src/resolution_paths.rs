@@ -2,7 +2,6 @@ use config::config;
 use config::*;
 use serde_json::{self, Value};
 use gizmo::gizmo;
-use serde_json::*;
 use self as this_module;
 use self::transitive_private_user::*;
 use self::transitive_public_user::*;
@@ -160,6 +159,7 @@ pub fn calls_private_named_reexport() {
 }
 
 pub fn calls_external_glob(text: &str) -> Option<Value> {
+    use serde_json::*;
     let value: Value = from_str(text).ok()?;
     Some(value)
 }

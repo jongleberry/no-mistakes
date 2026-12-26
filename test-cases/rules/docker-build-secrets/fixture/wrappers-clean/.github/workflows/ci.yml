@@ -25,3 +25,6 @@ jobs:
       - run: sudo --user="$APP_USER" docker build .
       - run: NPM_TOKEN=test docker build --build-arg NPM_TOKEN .
       - run: env NPM_TOKEN=test docker build --build-arg NPM_TOKEN .
+      - run: env -u "$DROP" docker build --build-arg PUBLIC_URL .
+      - run: env -i -u "$DROP" docker build --build-arg NPM_TOKEN .
+      - run: env -u "$DROP" -u NPM_TOKEN docker build --build-arg NPM_TOKEN .

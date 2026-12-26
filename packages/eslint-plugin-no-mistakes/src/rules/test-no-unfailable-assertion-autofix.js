@@ -2,7 +2,9 @@
 
 const { existsSync, readFileSync, statSync } = require("node:fs");
 const { dirname, join, resolve } = require("node:path");
-const { memberName, unwrap } = require("./test-message-expect");
+const { findContainingFunction } = require("./async-ast");
+const { unwrap } = require("./test-message-expect");
+const { hasAssertionCountCheck } = require("./test-no-unfailable-assertion-count");
 const { immutableConstDef } = require("./test-no-unfailable-assertion-assertions");
 
 const BLOCK_PARENTS = new Set(["Program", "BlockStatement", "StaticBlock", "SwitchCase"]);
@@ -112,29 +114,6 @@ function hasJestDomInSetupFiles(filename) {
   }
 }
 
-function enclosingFunction(node) {
-  for (let current = node.parent; current; current = current.parent) {
-    if (
-      current.type === "FunctionDeclaration" ||
-      current.type === "FunctionExpression" ||
-      current.type === "ArrowFunctionExpression"
-    ) {
-      return current;
-    }
-  }
-  return null;
-}
-
-function hasAssertionCountCheck(fn) {
-  if (fn?.body?.type !== "BlockStatement") return false;
-  return fn.body.body.some((stmt) => {
-    const expr = stmt.type === "ExpressionStatement" ? unwrap(stmt.expression) : null;
-    if (expr?.type !== "CallExpression") return false;
-    const method = memberName(unwrap(expr.callee));
-    return method === "assertions" || method === "hasAssertions";
-  });
-}
-
 function isAwaitedQueryVar(node, context) {
   if (node.type !== "Identifier") return false;
   const decl = immutableConstDef(node, context);
@@ -156,7 +135,7 @@ function createThrowingQueryFix(node, assertion, query, context, cache) {
     (directAwait && unwrap(actualUnwrapped.argument).type === "CallExpression");
   const isAwaitedValue =
     directAwait || (!directCall && isAwaitedQueryVar(actualUnwrapped, context));
-  const ownerFn = enclosingFunction(node);
+  const ownerFn = findContainingFunction(node);
   const inAsync = Boolean(ownerFn?.async && node.range[0] >= ownerFn.body.range[0]);
 
   if (cache.fileOrSetup === null) {
@@ -194,7 +173,7 @@ function createThrowingQueryFix(node, assertion, query, context, cache) {
       );
   }
 
-  if (!inStatement || !directCall || hasAssertionCountCheck(ownerFn)) return null;
+  if (!inStatement || !directCall || hasAssertionCountCheck(node, context, cache)) return null;
   if (isFind) {
     if (directAwait) return (fixer) => fixer.replaceText(outerExpr, awaitedActual);
     if (!outerAwait && !inAsync) return null;

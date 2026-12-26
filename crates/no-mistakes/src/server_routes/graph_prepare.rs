@@ -3,6 +3,16 @@ pub fn prepare_analysis(
     root: &Path,
     tsconfig_path: Option<&Path>,
 ) -> anyhow::Result<PreparedServerAnalysis> {
+    prepare_analysis_with_config(root, tsconfig_path, None)
+}
+
+/// Prepare server routes with the supplied configuration path or automatic discovery.
+#[doc(hidden)]
+pub fn prepare_analysis_with_config(
+    root: &Path,
+    tsconfig_path: Option<&Path>,
+    config_path: Option<&Path>,
+) -> anyhow::Result<PreparedServerAnalysis> {
     let root = root.canonicalize().unwrap_or(root.to_path_buf());
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
@@ -17,7 +27,7 @@ pub fn prepare_analysis(
     let sources = snapshot.source_store_for(&root);
     let tsconfig = resolve_tsconfig(&root, tsconfig_path, &visible_paths, &sources)?;
     let config = Some(crate::config::v2::load_v2_config_from_source_store(
-        &root, None, &visible_paths, &sources,
+        &root, config_path, &visible_paths, &sources,
     )?);
     let extra_skip = config
         .as_ref()

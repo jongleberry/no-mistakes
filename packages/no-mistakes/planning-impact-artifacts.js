@@ -15,6 +15,7 @@ const {
   completeResult,
   isReservedArtifactPath,
   invocationOptions,
+  rejectUnknownOptions,
 } = require("./planning-impact-artifacts-inputs");
 const { basename, isAbsolute, posix, resolve, win32 } = require("node:path");
 const { TextDecoder } = require("node:util");
@@ -39,6 +40,7 @@ async function writePlanningImpactArtifacts(
   renameNoReplace,
   acquireOutputLock = async () => async () => {},
 ) {
+  rejectUnknownOptions(options);
   const outputKey = await canonicalOutputKey(resolve(options.outputDirectory));
   return serializeOutputUpdate(outputKey, async () => {
     const releaseOutputLock = await acquireOutputLock(outputKey);

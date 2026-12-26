@@ -1,37 +1,15 @@
 "use strict";
 
-const path = require("node:path");
 const {
-  holdByName,
   identName,
   importBinding,
   propName,
   unwrap,
 } = require("./postgres-held-client-straight-facts");
-
-const SCRIPT_EXTENSIONS = /\.(?:[cm]?[tj]sx?)$/;
-
-function stripExt(value) {
-  return value.replace(SCRIPT_EXTENSIONS, "").replace(/\/index$/, "");
-}
-
-function normalizePosix(value) {
-  return String(value || "").replace(/\\/g, "/");
-}
-
-function matchesModule(specifier, configured, filename) {
-  if (!specifier || !configured) return false;
-  if (specifier === configured) return true;
-  const cleanConfigured = configured.replace(/^\.\//, "");
-  if (specifier.startsWith("./") || specifier.startsWith("../")) {
-    if (!filename) return stripExt(specifier.replace(/^\.\//, "")) === stripExt(cleanConfigured);
-    const dir = path.posix.dirname(normalizePosix(filename));
-    const resolved = stripExt(path.posix.normalize(path.posix.join(dir, specifier)));
-    const target = stripExt(cleanConfigured);
-    return resolved === target || resolved.endsWith(`/${target}`);
-  }
-  return false;
-}
+const {
+  holdsForIdentifier,
+  matchConfiguredCallee,
+} = require("./postgres-held-client-configured-callee");
 
 function matchFactoryCall(init, imports, env, context) {
   if (!env.transactionFactories?.length) return null;
@@ -39,30 +17,7 @@ function matchFactoryCall(init, imports, env, context) {
   if (awaited?.type !== "AwaitExpression") return null;
   const call = unwrap(awaited.argument);
   if (!call || call.type !== "CallExpression" || call.optional) return null;
-  const callee = unwrap(call.callee);
-  let source = null;
-  let exported = null;
-  if (callee?.type === "Identifier") {
-    const binding = importBinding(callee, imports, context);
-    if (!binding) return null;
-    source = binding.source;
-    exported = binding.imported;
-  } else if (callee?.type === "MemberExpression" && !callee.optional) {
-    const member = propName(callee);
-    const binding = importBinding(callee.object, imports, context);
-    if (!member || !binding || (binding.kind !== "namespace" && binding.kind !== "default")) {
-      return null;
-    }
-    source = binding.source;
-    exported = member;
-  } else {
-    return null;
-  }
-  return (
-    env.transactionFactories.find(
-      (entry) => entry.export === exported && matchesModule(source, entry.module, context.filename),
-    ) ?? null
-  );
+  return matchConfiguredCallee(call, env.transactionFactories, imports, context);
 }
 
 function matchCheckoutHelperCall(init, localPools, imports, locals, env, context, external) {
@@ -98,49 +53,84 @@ function isSymbolProp(member, symName) {
 
 const PROMISE_CHAIN_METHODS = new Set(["then", "catch", "finally"]);
 
-function directEndIds(call, holds, awaited) {
+function directEndIds(call, holds, awaited, ctx) {
   const callee = unwrap(call.callee);
   if (callee?.type !== "MemberExpression" || callee.optional) return null;
-  const receiver = identName(callee.object);
-  if (!receiver) return null;
+  const matched = holdsForIdentifier(holds, callee.object, ctx?.context);
+  if (!matched.length) return null;
   const ids = new Set();
   const member = propName(callee);
   if (member === "release") {
-    const hold = holdByName(holds, receiver);
-    if (hold) ids.add(hold.id);
+    for (const hold of matched) ids.add(hold.id);
     return ids.size ? ids : null;
   }
   if (isSymbolProp(callee, "dispose") || (awaited && isSymbolProp(callee, "asyncDispose"))) {
-    for (const hold of holds) {
-      if (hold.name === receiver && hold.factory) ids.add(hold.id);
+    for (const hold of matched) {
+      if (hold.factory) ids.add(hold.id);
     }
     return ids.size ? ids : null;
   }
   if (awaited && member) {
-    for (const hold of holds) {
-      if (hold.name === receiver && hold.factory?.endMethods?.has(member)) ids.add(hold.id);
+    for (const hold of matched) {
+      if (hold.factory?.endMethods?.has(member)) ids.add(hold.id);
     }
     return ids.size ? ids : null;
   }
   return null;
 }
 
-function matchingEndIds(node, holds) {
+function endHelperIds(call, holds, awaited, ctx) {
+  if (!awaited || !ctx?.env.transactionEndHelpers?.length) return null;
+  const entry = matchConfiguredCallee(
+    call,
+    ctx.env.transactionEndHelpers,
+    ctx.imports,
+    ctx.context,
+    { exactRelative: true },
+  );
+  if (!entry) return null;
+  const argIndex = entry.transactionArgument ?? 0;
+  const callArgs = call.arguments ?? [];
+  if (argIndex >= callArgs.length) return null;
+  for (let index = 0; index <= argIndex; index += 1) {
+    if (callArgs[index]?.type === "SpreadElement") return null;
+  }
+  const ids = new Set();
+  for (const hold of holdsForIdentifier(holds, callArgs[argIndex], ctx.context)) {
+    if (hold.factory || hold.isTx) ids.add(hold.id);
+  }
+  return ids.size ? ids : null;
+}
+
+function matchingEndIds(node, holds, ctx) {
   const value = unwrap(node);
   const expr = value?.type === "ExpressionStatement" ? unwrap(value.expression) : value;
   const awaited = expr?.type === "AwaitExpression";
   const outerCall = awaited ? unwrap(expr.argument) : expr;
   if (!outerCall || outerCall.type !== "CallExpression" || outerCall.optional) return null;
   const args = [];
+  let catchesRejection = false;
   let current = outerCall;
   while (current && current.type === "CallExpression" && !current.optional) {
     args.push(...(current.arguments ?? []));
-    const ids = directEndIds(current, holds, awaited);
-    if (ids) return { ids, call: outerCall, args };
+    const directIds = directEndIds(current, holds, awaited, ctx);
+    if (directIds) return { ids: directIds, call: outerCall, args, isHelper: false };
+    if (!catchesRejection) {
+      const helperIds = endHelperIds(current, holds, awaited, ctx);
+      if (helperIds) return { ids: helperIds, call: outerCall, args, isHelper: true };
+    }
     if (!awaited) return null;
     const callee = unwrap(current.callee);
     if (callee?.type !== "MemberExpression" || callee.optional) return null;
-    if (!PROMISE_CHAIN_METHODS.has(propName(callee))) return null;
+    const method = propName(callee);
+    if (!PROMISE_CHAIN_METHODS.has(method)) return null;
+    if (
+      method === "catch" ||
+      (method === "then" &&
+        (current.arguments ?? []).some((arg, i) => i >= 1 || arg.type === "SpreadElement"))
+    ) {
+      catchesRejection = true;
+    }
     current = unwrap(callee.object);
   }
   return null;
@@ -170,13 +160,13 @@ function matchTransactionHelperCall(call, localPools, env) {
   }
   if (!fn) return null;
   const firstParam = fn.params?.[0];
-  const clientName =
+  const clientParam =
     firstParam?.type === "Identifier"
-      ? firstParam.name
+      ? firstParam
       : firstParam?.type === "AssignmentPattern" && firstParam.left?.type === "Identifier"
-        ? firstParam.left.name
-        : "tx";
-  return { fn, pool, clientName };
+        ? firstParam.left
+        : null;
+  return { fn, pool, clientName: clientParam ? clientParam.name : "tx", clientParam };
 }
 
 function unionFactoryHolds(left, right) {

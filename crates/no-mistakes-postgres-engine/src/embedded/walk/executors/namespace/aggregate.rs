@@ -7,11 +7,18 @@ use std::rc::Rc;
 mod call_objects;
 
 type ReceiverFields = FxHashMap<String, Vec<Origin>>;
-pub(super) type AggregateReceivers = FxHashMap<u32, FxHashMap<String, Rc<ReceiverFields>>>;
+pub(super) struct AggregateObject {
+    fields: ReceiverFields,
+    directly_changed: bool,
+}
+pub(super) type AggregateReceivers = FxHashMap<u32, FxHashMap<String, Rc<AggregateObject>>>;
 
 pub(super) fn is_plain_object(object: &ObjectExpression<'_>) -> bool {
     object.properties.iter().all(|property| {
-        matches!(property, ObjectPropertyKind::ObjectProperty(prop) if !prop.key.is_computed())
+        matches!(
+            property,
+            ObjectPropertyKind::ObjectProperty(prop) if !prop.key.is_computed()
+        ) || matches!(property, ObjectPropertyKind::SpreadProperty(_))
     })
 }
 
@@ -19,35 +26,83 @@ impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn bind_aggregate_receivers(
         &mut self,
         name: &str,
+        declared: u32,
         initializer: &Expression<'_>,
     ) {
-        let fields = match unwrap_ts_wrappers(initializer) {
+        let object = match unwrap_ts_wrappers(initializer) {
             Expression::ObjectExpression(object) => {
-                let fields = object
-                    .properties
-                    .iter()
-                    .filter_map(|property| {
-                        let ObjectPropertyKind::ObjectProperty(property) = property else {
-                            return None;
-                        };
-                        let key = static_property_key_name(&property.key)?;
-                        let origins = self.receiver_origins(&property.value);
-                        (!origins.is_empty()).then(|| (key.to_string(), origins))
+                let mut fields = ReceiverFields::default();
+                let mut spread_origins = Vec::new();
+                let mut directly_changed = self
+                    .inventory_helpers
+                    .object_changes
+                    .directly_changed(declared);
+                for property in &object.properties {
+                    match property {
+                        ObjectPropertyKind::ObjectProperty(property) => {
+                            if let Some(key) = static_property_key_name(&property.key) {
+                                let origins = self.receiver_origins(&property.value);
+                                if origins.is_empty() {
+                                    fields.remove(key.as_ref());
+                                } else {
+                                    fields.insert(key.to_string(), origins);
+                                }
+                            }
+                        }
+                        ObjectPropertyKind::SpreadProperty(spread) => {
+                            let arg =
+                                crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(
+                                    &spread.argument,
+                                );
+                            if let Expression::Identifier(binding) = arg {
+                                if let Some(inner) =
+                                    self.aggregate_object(binding.name.as_str()).cloned()
+                                {
+                                    directly_changed |= inner.directly_changed;
+                                    for (key, origins) in &inner.fields {
+                                        if key.is_empty() {
+                                            for origin in origins {
+                                                if !spread_origins.contains(origin) {
+                                                    spread_origins.push(origin.clone());
+                                                }
+                                            }
+                                        } else {
+                                            fields.insert(key.clone(), origins.clone());
+                                        }
+                                    }
+                                    continue;
+                                }
+                            }
+                            for origin in self.receiver_origins(&spread.argument) {
+                                if !spread_origins.contains(&origin) {
+                                    spread_origins.push(origin);
+                                }
+                            }
+                        }
+                        ObjectPropertyKind::MethodProperty(_) => {}
+                    }
+                }
+                if !spread_origins.is_empty() {
+                    fields.insert(String::new(), spread_origins);
+                }
+                (!fields.is_empty()).then(|| {
+                    Rc::new(AggregateObject {
+                        fields,
+                        directly_changed,
                     })
-                    .collect::<ReceiverFields>();
-                (!fields.is_empty()).then(|| Rc::new(fields))
+                })
             }
             Expression::Identifier(binding) => {
-                self.aggregate_fields(binding.name.as_str()).cloned()
+                self.aggregate_object(binding.name.as_str()).cloned()
             }
             _ => None,
         };
-        if let Some((scope, fields)) = self.capture_scope(name).zip(fields) {
+        if let Some((scope, object)) = self.capture_scope(name).zip(object) {
             self.member_query_proof
                 .aggregate_receivers
                 .entry(scope)
                 .or_default()
-                .insert(name.to_string(), fields);
+                .insert(name.to_string(), object);
         }
     }
 
@@ -58,12 +113,13 @@ impl ScopeVisitor<'_> {
         let Expression::Identifier(binding) = unwrap_ts_wrappers(member.object()) else {
             return &[];
         };
+        let Some(object) = self.aggregate_object(binding.name.as_str()) else {
+            return &[];
+        };
         member
             .static_property_name()
-            .and_then(|name| {
-                self.aggregate_fields(binding.name.as_str())?
-                    .get(name.as_str()?)
-            })
+            .and_then(|name| object.fields.get(name.as_str()?))
+            .or_else(|| object.fields.get(""))
             .map_or(&[], Vec::as_slice)
     }
 
@@ -74,11 +130,11 @@ impl ScopeVisitor<'_> {
         let Expression::Identifier(binding) = unwrap_ts_wrappers(receiver) else {
             return Vec::new();
         };
-        let Some(fields) = self.aggregate_fields(binding.name.as_str()) else {
+        let Some(object) = self.aggregate_object(binding.name.as_str()) else {
             return Vec::new();
         };
         let mut out = Vec::new();
-        for origins in fields.values() {
+        for origins in object.fields.values() {
             for origin in origins {
                 if !out.contains(origin) {
                     out.push(origin.clone());
@@ -88,10 +144,52 @@ impl ScopeVisitor<'_> {
         out
     }
 
-    fn aggregate_fields(&self, name: &str) -> Option<&Rc<ReceiverFields>> {
+    fn aggregate_object(&self, name: &str) -> Option<&Rc<AggregateObject>> {
         self.member_query_proof
             .aggregate_receivers
             .get(&self.capture_scope(name)?)?
             .get(name)
+    }
+
+    pub(super) fn is_opened_transaction_origin(&self, origin: &Origin, offset: u32) -> bool {
+        let Origin::Binding(scope_id, name) = origin else {
+            return false;
+        };
+        if *scope_id == 0 || self.capture_scope(name.as_str()) != Some(*scope_id) {
+            return false;
+        }
+        self.scoped
+            .transactions
+            .get(name.as_str())
+            .is_some_and(|spans| {
+                spans.iter().any(|span| {
+                    span.start <= offset
+                        && offset < span.end
+                        && (self.scoped.transaction_callbacks.contains(&span.start)
+                            || !self.scoped.transaction_parameters.contains(&span.start))
+                })
+            })
+    }
+
+    pub(super) fn all_opened_transaction_origins(
+        &self,
+        expr: &Expression<'_>,
+        offset: u32,
+    ) -> bool {
+        let arg = crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(expr);
+        let Expression::Identifier(binding) = arg else {
+            return false;
+        };
+        if self
+            .aggregate_object(binding.name.as_str())
+            .is_none_or(|object| object.directly_changed)
+        {
+            return false;
+        }
+        let origins = self.aggregate_all_origins(arg);
+        !origins.is_empty()
+            && origins
+                .iter()
+                .all(|origin| self.is_opened_transaction_origin(origin, offset))
     }
 }

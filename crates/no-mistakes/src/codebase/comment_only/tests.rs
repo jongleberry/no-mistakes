@@ -262,6 +262,20 @@ fn test_js_shebang_after_comment_is_not_stripped() {
 }
 
 #[test]
+fn javascript_line_terminators_end_comments_and_shebangs() {
+    for end in ['\r', '\n', '\u{2028}', '\u{2029}'] {
+        for header in ["// heading", "#!/usr/bin/env node"] {
+            let code = format!("{header}{end}export const active = true;");
+            let comments = format!("{header}{end}// placeholder");
+            assert_eq!(classify_content(&code, "js"), ContentKind::HasContent);
+            assert_eq!(classify_content(&comments, "js"), ContentKind::CommentsOnly);
+        }
+    }
+    let rust = "// heading\u{2028}still a comment";
+    assert_eq!(classify_content(rust, "rs"), ContentKind::CommentsOnly);
+}
+
+#[test]
 fn test_rs_inner_attribute_is_content() {
     let src = "#![allow(dead_code)]\n// comment\n";
     assert_eq!(classify_content(src, "rs"), ContentKind::HasContent);

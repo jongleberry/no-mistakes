@@ -40,8 +40,15 @@ impl Database {
         let _guard = CREATE_DATABASE
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        run_psql(&admin, &["-c", &format!("CREATE DATABASE {name} TEMPLATE template0")]);
-        Some(Self { admin, name, url: url.into() })
+        run_psql(
+            &admin,
+            &["-c", &format!("CREATE DATABASE {name} TEMPLATE template0")],
+        );
+        Some(Self {
+            admin,
+            name,
+            url: url.into(),
+        })
     }
 
     pub fn url(&self) -> &str {
@@ -115,7 +122,9 @@ fn scratch_database_name(prefix: Option<&str>, label: &str) -> String {
     let name = format!("{prefix}{separator}{}_{label}", std::process::id());
     assert!(
         name.len() <= 63
-            && name.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'),
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'),
         "temporary database names must contain up to 63 lowercase letters, digits, or underscores"
     );
     name
@@ -124,7 +133,10 @@ fn scratch_database_name(prefix: Option<&str>, label: &str) -> String {
 #[test]
 fn scratch_database_names_use_the_reserved_namespace() {
     let pid = std::process::id();
-    assert_eq!(scratch_database_name(None, "sample"), format!("nm_test_{pid}_sample"));
+    assert_eq!(
+        scratch_database_name(None, "sample"),
+        format!("nm_test_{pid}_sample")
+    );
     assert_eq!(
         scratch_database_name(Some("nm_test_ci"), "sample"),
         format!("nm_test_ci_{pid}_sample")
@@ -155,7 +167,10 @@ fn scratch_database_collision_keeps_the_existing_database() {
         return;
     };
     assert!(std::panic::catch_unwind(|| Database::create("scratch_collision")).is_err());
-    assert_eq!(database.query("SELECT current_database()"), format!("{}\n", database.name));
+    assert_eq!(
+        database.query("SELECT current_database()"),
+        format!("{}\n", database.name)
+    );
 }
 
 impl Drop for Database {

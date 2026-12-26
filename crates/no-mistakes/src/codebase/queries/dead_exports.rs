@@ -1,18 +1,19 @@
-use super::render::{render, resolve_format, to_json, Report};
+use super::render::{render, resolve_format, to_json};
 use super::reverse::{
     build_reverse_analysis, direct_importer_paths, export_importer_paths, find_export,
 };
-use super::shared::{rel_str, resolve_target};
+use super::shared::{rel_str, resolve_target_with_config};
 use crate::cli::Format;
 use crate::codebase::ts_symbols::Export;
 use anyhow::Result;
 use is_terminal::IsTerminal;
 use serde::Serialize;
-use std::io::{self, Write};
+use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 mod language;
+mod render;
 use language::language_dead_report;
 pub use language::language_report_with_prepared;
 
@@ -82,13 +83,21 @@ impl DeadExportsReport {
     }
 }
 
-fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
+fn compute_with_config(
+    args: &DeadExportsArgs,
+    config: Option<&std::path::Path>,
+) -> Result<DeadExportsReport> {
     if let Some(rows) =
         super::lang_refs::language_dead_rows(&args.file, &args.names, args.root.as_deref(), None)?
     {
         return Ok(language_dead_report(rows));
     }
-    let target = resolve_target(&args.file, args.root.as_deref(), args.tsconfig.as_deref())?;
+    let target = resolve_target_with_config(
+        &args.file,
+        args.root.as_deref(),
+        args.tsconfig.as_deref(),
+        config,
+    )?;
     let analysis = build_reverse_analysis(&target)?;
     let symbols = analysis.symbols(&target)?;
     // Each entry pairs the display name with the matching export (when one
@@ -117,14 +126,25 @@ fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
                     direct_importer_paths(&analysis.index, &target.abs_file, name, &target.root)
                 }
             };
-            DeadResult {
+            // A removed export can still have explicit importers. A wildcard
+            // importer alone cannot establish that a requested name existed.
+            if export.is_none()
+                && importers.is_empty()
+                && !crate::codebase::dependencies::may_export(&symbols, &target.abs_file, name)
+            {
+                anyhow::bail!(
+                    "{} exports no `{name}`",
+                    rel_str(&target.abs_file, &target.root)
+                );
+            }
+            Ok(DeadResult {
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
-                uncertain: false,
-            }
+                uncertain: export.is_none() && importers.is_empty(),
+            })
         })
-        .collect();
+        .collect::<Result<_>>()?;
 
     let any_dead = results.iter().any(DeadResult::dead);
     let mut diagnostics = analysis.diagnostics;
@@ -139,40 +159,8 @@ fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     })
 }
 
-impl Report for DeadExportsReport {
-    fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
-        writeln!(w, "{}", self.file)?;
-        self.diagnostics.write_human(w)?;
-        for result in &self.results {
-            let line = if result.referenced {
-                format!("  {}: referenced ({})", result.name, result.importer_count)
-            } else if result.uncertain {
-                format!(
-                    "  {}: no known use, but one cannot be ruled out",
-                    result.name
-                )
-            } else if self.diagnostics.is_partial() {
-                format!("  {}: no known importers (partial analysis)", result.name)
-            } else {
-                format!("  {}: DEAD", result.name)
-            };
-            writeln!(w, "{line}")?;
-        }
-        Ok(())
-    }
-
-    fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
-        for result in &self.results {
-            if result.dead() {
-                writeln!(w, "{}", result.name)?;
-            }
-        }
-        Ok(())
-    }
-}
-
 pub fn run(args: DeadExportsArgs) -> Result<ExitCode> {
-    let report = compute(&args)?;
+    let report = compute_with_config(&args, None)?;
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     let stdout = io::stdout();
     let mut out = stdout.lock();
@@ -181,7 +169,14 @@ pub fn run(args: DeadExportsArgs) -> Result<ExitCode> {
 }
 
 pub fn run_json(args: DeadExportsArgs) -> Result<String> {
-    to_json(&compute(&args)?)
+    run_json_with_config(args, None)
+}
+
+pub fn run_json_with_config(
+    args: DeadExportsArgs,
+    config: Option<&std::path::Path>,
+) -> Result<String> {
+    to_json(&compute_with_config(&args, config)?)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

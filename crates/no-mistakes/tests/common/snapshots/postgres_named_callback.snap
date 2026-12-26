@@ -197,6 +197,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/callbacks.ts",
+          "line": 346,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, async function () {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 353,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, async function () {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
           "line": 43,
           "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
@@ -448,6 +464,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/callbacks.ts:33: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await beginTransaction({ query: tx }, lockCallback);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 346,
+          "message": "src/callbacks.ts:346: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, async function () {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 353,
+          "message": "src/callbacks.ts:353: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, async function () {",
           "target": "unanalyzable"
         },
         {

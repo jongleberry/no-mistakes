@@ -9,12 +9,18 @@ no-mistakes flow src/api/users.mts#handler --direction dependents --depth 1 --fo
 
 Targets use the same `file#symbol` syntax as dependency graph commands. The
 report includes the target node, visited nodes, and canonical dependency edges.
+A file or export that does not exist is an error with exit code 2. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
 
 Key options: `--root`, `--config`, `--tsconfig`, `--direction` (default
 `both`), `--depth` (default `2`), repeatable `--relationship`, `--format`
 (default `human`), and `--json`.
 
 The Node API exports `TraversalDirection` for this selector.
+
+Flow uses [dependency config selection](dependencies.md) for each importer.
+Use `--tsconfig <FILE>` to force one config across the traversal. Node callers
+can set `tsconfig` on `flow()` or at the top level of `analyzeProject()`.
 
 Use `--direction deps` to inspect what a file or symbol consumes,
 `--direction dependents` to inspect callers, and `--direction both` for a small

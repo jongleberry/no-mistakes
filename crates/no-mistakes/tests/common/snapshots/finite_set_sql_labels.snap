@@ -1,0 +1,80 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "complete": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "conflicting": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mists.sql",
+          "line": 8,
+          "message": "`wind` is unanalyzable: cannot determine the complete enum label list. Provide one declaration with literal labels.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "CREATE TYPE wind AS ENUM ('haze');",
+          "target": "wind"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identifier": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mists.sql",
+          "line": 11,
+          "message": "`snow` is unanalyzable: cannot determine the complete enum label list. Provide one declaration with literal labels.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "CREATE TYPE snow AS ENUM ('haze', fog);",
+          "target": "snow"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unresolved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mists.sql",
+          "line": 4,
+          "message": "`rain` is unanalyzable: cannot determine the complete enum label list. Provide one declaration with literal labels.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "CREATE TYPE rain AS ENUM ('haze', {{rain_label}});",
+          "target": "rain"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

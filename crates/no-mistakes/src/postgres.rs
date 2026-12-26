@@ -1,4 +1,5 @@
 mod lock_inventory;
+mod parse_sql;
 use anyhow::Result;
 use clap::{Args, Subcommand};
 use no_mistakes::postgres_catalog::{
@@ -15,6 +16,8 @@ pub struct PostgresArgs {
 }
 #[derive(Subcommand)]
 enum PostgresCommand {
+    /// Read a SQL source object or array from JSON stdin and emit PostgreSQL facts as JSON.
+    ParseSql,
     /// Inventory PostgreSQL locks and maintain a shrinking baseline.
     LockInventory(lock_inventory::LockInventoryArgs),
     /// Generate a schema catalog from a live PostgreSQL schema.
@@ -42,6 +45,7 @@ enum PostgresCommand {
 pub fn run(args: PostgresArgs) -> Result<ExitCode> {
     let (connection_env, schema, coverage, search_path_schemas, current_database, format, output) =
         match args.command {
+            PostgresCommand::ParseSql => return parse_sql::run(),
             PostgresCommand::LockInventory(args) => return lock_inventory::run(args),
             PostgresCommand::Catalog {
                 connection_env,

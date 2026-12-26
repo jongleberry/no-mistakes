@@ -25,7 +25,9 @@ pub(in crate::codebase::rules) fn runner_projects(
                 TestRunner::Vitest => &mut loaded.vitest,
                 _ => &mut loaded.playwright,
             };
-            slot.get_or_insert_with(|| Arc::new(NamedProjects::load(root, config, runner, visible)));
+            slot.get_or_insert_with(|| {
+                Arc::new(NamedProjects::load(root, config, runner, visible))
+            });
         }
     }
     loaded
@@ -37,15 +39,35 @@ pub(super) fn load<'a>(
     rule: &'a RuleDef,
     snapshot: &VisiblePathSnapshot,
 ) -> Vec<TestTarget<'a>> {
+    load_with(config, rule, |runner| {
+        NamedProjects::load(root, config, runner, &snapshot.paths_for(root))
+    })
+}
+
+pub(super) fn load_from_files<'a>(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &'a RuleDef,
+    visible: &[PathBuf],
+) -> Vec<TestTarget<'a>> {
+    load_with(config, rule, |runner| {
+        NamedProjects::load(root, config, runner, visible)
+    })
+}
+
+fn load_with<'a>(
+    config: &NoMistakesConfig,
+    rule: &'a RuleDef,
+    load: impl Fn(TestRunner) -> NamedProjects,
+) -> Vec<TestTarget<'a>> {
     selected_runners(rule)
         .map(|(runner, _, names)| TestTarget {
             runner,
             names,
             allow_fallback: names.iter().any(|name| configured(config, runner, name)),
-            projects: prepared(config, runner).cloned().unwrap_or_else(|| {
-                let visible = snapshot.paths_for(root);
-                Arc::new(NamedProjects::load(root, config, runner, &visible))
-            }),
+            projects: prepared(config, runner)
+                .cloned()
+                .unwrap_or_else(|| Arc::new(load(runner))),
         })
         .collect()
 }

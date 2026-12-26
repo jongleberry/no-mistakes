@@ -9,7 +9,12 @@ pub(super) enum RootKind {
     Vitejs,
 }
 type RootCell = Arc<OnceLock<Option<PathBuf>>>;
-pub(super) type InferredRootSlots = OnceLock<DashMap<(PathBuf, RootKind), RootCell>>;
+#[derive(Default)]
+pub(super) struct InferredRootCache {
+    pub(super) slots: DashMap<(PathBuf, RootKind), RootCell>,
+    errors: DashMap<PathBuf, String>,
+}
+pub(super) type InferredRootSlots = OnceLock<InferredRootCache>;
 
 impl SourceStore {
     pub(crate) fn inferred_roots_for_projects<'a>(
@@ -32,11 +37,57 @@ impl SourceStore {
         inferred
     }
 
+    pub(crate) fn record_inferred_root_error(&self, path: &Path, error: &std::io::Error) {
+        let normalized = crate::codebase::ts_resolver::normalize_path(path);
+        self.inferred_roots
+            .get_or_init(Default::default)
+            .errors
+            .insert(normalized, error.to_string());
+    }
+
+    pub(crate) fn inferred_root_errors(&self) -> Vec<(PathBuf, String)> {
+        let mut errors: Vec<_> = self
+            .inferred_roots
+            .get()
+            .into_iter()
+            .flat_map(|cache| cache.errors.iter())
+            .map(|entry| (entry.key().clone(), entry.value().clone()))
+            .collect();
+        errors.sort_by(|a, b| a.0.cmp(&b.0));
+        errors
+    }
+
+    #[doc(hidden)]
+    pub fn inferred_root_failures(
+        &self,
+        root: &Path,
+    ) -> Vec<crate::codebase::check_outcome::CheckFailure> {
+        let normalized_root = crate::codebase::ts_resolver::normalize_path(root);
+        self.inferred_root_errors()
+            .into_iter()
+            .map(
+                |(path, error)| crate::codebase::check_outcome::CheckFailure {
+                    consumer: "project-root-inference".to_string(),
+                    file: Some(
+                        path.strip_prefix(&normalized_root)
+                            .unwrap_or(&path)
+                            .to_path_buf(),
+                    ),
+                    property: None,
+                    message: format!(
+                        "could not read Vite config for project root inference: {error}"
+                    ),
+                },
+            )
+            .collect()
+    }
+
     fn inferred_root(&self, root: &Path, kind: RootKind) -> Option<PathBuf> {
         let root = crate::codebase::ts_resolver::normalize_path(root);
         let slot = self
             .inferred_roots
-            .get_or_init(DashMap::new)
+            .get_or_init(Default::default)
+            .slots
             .entry((root.clone(), kind))
             .or_insert_with(|| Arc::new(OnceLock::new()))
             .clone();

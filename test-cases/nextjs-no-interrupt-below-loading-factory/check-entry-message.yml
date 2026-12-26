@@ -1,0 +1,10 @@
+projects:
+  web:
+    type: nextjs
+    root: web
+rules:
+  - rule: nextjs-no-interrupt-below-loading
+    projects: [web]
+    message: Move interrupt above loading.
+    options:
+      interruptHelpers: [requireSession]

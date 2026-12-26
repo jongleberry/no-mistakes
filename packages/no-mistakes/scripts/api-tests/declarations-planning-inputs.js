@@ -23,7 +23,11 @@ test("planning inputs enforce Git revision pairs and expose both patch forms", (
 }, 20_000);
 
 test("test plan declarations require current results but accept saved legacy plan documents", () => {
-  const declarations = ["test-types.d.ts", "test-plan-document-types.d.ts"]
+  const declarations = [
+    "test-types.d.ts",
+    "test-plan-result-types.d.ts",
+    "test-plan-document-types.d.ts",
+  ]
     .map((file) => readFileSync(join(packageRoot, file), "utf8"))
     .join("\n");
 
@@ -35,9 +39,9 @@ test("test plan declarations require current results but accept saved legacy pla
     /export type SelectedTestKind = "support";/,
     /export interface SelectedTest \{[^}]*kind\?: SelectedTestKind;/,
     /export type SavedTestPlan = Omit<TestPlan, "changedFiles"> & \{\s*changedFiles\?: string\[\];/,
-    /planJson\?: SavedTestPlan \| string;/,
+    /\| \{ plan\?: never; planJson\?: SavedTestPlan \| string \}/,
     /export interface WhyStep \{[^}]*fallbackReason\?: string;/,
-    /export interface TestsWhyOptions \{[\s\S]*framework\?: "cargo";[\s\S]*plan\?: string;\n  planJson\?: SavedTestPlan \| string;/,
+    /export type TestsWhyOptions = SavedPlanInput & \{[\s\S]*framework\?: "cargo";/,
     /export interface TestsPlanOptionsBase \{/,
     /environment\?: string;/,
     /export type UnresolvedTestConfig = "warn" \| "error";/,

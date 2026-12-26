@@ -156,6 +156,50 @@ fn dependency_only_manifest_is_causal_before_the_safety_sample() {
 }
 
 #[test]
+fn resolution_changes_warn_and_respect_global_fallback() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/quarry-resolution");
+    for (edit, path) in [
+        ("exports.json", "pods/fog/package.json"),
+        ("workspaces.json", "package.json"),
+    ] {
+        let fixture = materialize_saved_fixture(&source);
+        let root = fixture.path().canonicalize().unwrap();
+        git_init(&root);
+        git_commit_all(&root, "base");
+        let manifest = root.join(path);
+        let generate = |fallback| {
+            crate::tests::plan::generate_plan(&plan_args(
+                &root,
+                vec![manifest.clone()],
+                Some("HEAD"),
+                fallback,
+            ))
+            .unwrap()
+        };
+        assert!(generate(false).warnings.is_empty());
+        std::fs::copy(root.join("changes").join(edit), &manifest).unwrap();
+        let plan = generate(false);
+        assert!(!plan.fallback_triggered);
+        if edit == "exports.json" {
+            assert!(plan
+                .selected_tests
+                .iter()
+                .any(|test| test.test_file == "src/hue.test.ts"));
+        }
+        assert!(plan.warnings.iter().any(|warning| {
+            warning.r#type == "package-resolution-changed" && warning.file == path
+        }));
+        let expanded = generate(true);
+        assert!(expanded.fallback_triggered);
+        assert!(expanded
+            .selected_tests
+            .iter()
+            .any(|test| test.test_file == "src/hue.test.ts"));
+    }
+}
+
+#[test]
 fn manifest_and_lockfile_changes_merge_reasons_for_the_same_package() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/package-manifest-plan/fixture");

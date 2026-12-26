@@ -1,12 +1,13 @@
 "use strict";
 
 const {
-  holdByName,
+  connectPoolName,
   identName,
   isFactoryCall,
   isPoolNew,
   unwrap,
 } = require("./postgres-held-client-straight-facts");
+const { bindingVariable, holdsForIdentifier } = require("./postgres-held-client-configured-callee");
 const {
   factoryHoldsOnly,
   matchCheckoutHelperCall,
@@ -89,6 +90,18 @@ function scanTry(stmt, pools, ctx, base, outerExits, scanList) {
   return { holds: after, fellThrough };
 }
 
+function matchCheckout(init, localPools, ctx) {
+  return matchCheckoutHelperCall(
+    init,
+    localPools,
+    ctx.imports,
+    ctx.locals,
+    ctx.env,
+    ctx.context,
+    ctx.external,
+  );
+}
+
 function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, scanNested, txOnly) {
   let current = holds;
   const binding =
@@ -106,41 +119,31 @@ function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, s
     if (!binding || !name) continue;
     if (
       isPoolNew(declarator.init, ctx.imports, ctx.env, ctx.context) ||
-      isFactoryCall(declarator.init, ctx.imports, ctx.locals, ctx.env, ctx.context)
+      isFactoryCall(declarator.init, ctx.imports, ctx.locals, ctx.env, ctx.context) ||
+      localPools.has(identName(declarator.init))
     ) {
       localPools.set(name, true);
-    } else if (localPools.has(identName(declarator.init))) {
-      localPools.set(name, true);
     }
+    const variable = bindingVariable(declarator.id, ctx.context);
     const factory = matchFactoryCall(declarator.init, ctx.imports, ctx.env, ctx.context);
     if (factory) {
-      current.push({ name, pool: null, id: ctx.nextId(), factory, scopeId: scoped ? scopeId : 0 });
+      const id = ctx.nextId();
+      current.push({ name, pool: null, id, factory, scopeId: scoped ? scopeId : 0, variable });
       continue;
     }
-    const alias = holdByName(current, identName(declarator.init));
+    const aliases = holdsForIdentifier(current, declarator.init, ctx.context);
     if (txOnly) {
-      if (alias && (alias.factory || alias.isTx)) current.push({ ...alias, name });
+      for (const a of aliases) if (a.factory || a.isTx) current.push({ ...a, name, variable });
       continue;
     }
-    const helperCheckout = matchCheckoutHelperCall(
-      declarator.init,
-      localPools,
-      ctx.imports,
-      ctx.locals,
-      ctx.env,
-      ctx.context,
-      ctx.external,
-    );
-    if (helperCheckout) {
-      current.push({ name, pool: helperCheckout.pool, id: ctx.nextId() });
+    const checkout = matchCheckout(declarator.init, localPools, ctx);
+    if (checkout) {
+      current.push({ name, pool: checkout.pool, id: ctx.nextId(), variable });
       continue;
     }
-    const pool = require("./postgres-held-client-straight-facts").connectPoolName(
-      declarator.init,
-      localPools,
-    );
-    if (pool) current.push({ name, pool, id: ctx.nextId() });
-    else if (alias) current.push({ ...alias, name });
+    const pool = connectPoolName(declarator.init, localPools);
+    if (pool) current.push({ name, pool, id: ctx.nextId(), variable });
+    else for (const a of aliases) current.push({ ...a, name, variable });
   }
   return current;
 }
@@ -150,34 +153,29 @@ function scanAssignment(stmt, holds, localPools, ctx, txOnly) {
   if (expr?.type !== "AssignmentExpression") return null;
   const assigned = identName(expr.left);
   if (!assigned) return null;
-  for (let index = holds.length - 1; index >= 0; index -= 1) {
-    if (holds[index].name === assigned) holds.splice(index, 1);
+  const variable = bindingVariable(expr.left, ctx.context);
+  for (let i = holds.length - 1; i >= 0; i -= 1) {
+    const h = holds[i];
+    if (variable ? h.variable === variable : h.name === assigned && !h.variable) {
+      holds.splice(i, 1);
+    }
   }
   localPools.delete(assigned);
-  if (expr.operator === "=") {
-    const factory = matchFactoryCall(expr.right, ctx.imports, ctx.env, ctx.context);
-    if (factory) holds.push({ name: assigned, pool: null, id: ctx.nextId(), factory, scopeId: 0 });
-    const helperCheckout =
-      !factory &&
-      !txOnly &&
-      matchCheckoutHelperCall(
-        expr.right,
-        localPools,
-        ctx.imports,
-        ctx.locals,
-        ctx.env,
-        ctx.context,
-        ctx.external,
-      );
-    if (helperCheckout) holds.push({ name: assigned, pool: helperCheckout.pool, id: ctx.nextId() });
+  if (expr.operator !== "=") return assigned;
+  const factory = matchFactoryCall(expr.right, ctx.imports, ctx.env, ctx.context);
+  if (factory) {
+    holds.push({ name: assigned, pool: null, id: ctx.nextId(), factory, scopeId: 0, variable });
+  } else if (!txOnly) {
+    const checkout = matchCheckout(expr.right, localPools, ctx);
+    if (checkout) holds.push({ name: assigned, pool: checkout.pool, id: ctx.nextId(), variable });
   }
   return assigned;
 }
 
-function afterBarrier(stmt, holds) {
+function afterBarrier(stmt, holds, ctx) {
   if (!PRESERVE_TX_BARRIER.has(stmt.type)) return [];
   const next = factoryHoldsOnly(holds);
-  dropEndedInSubtree(stmt, next);
+  dropEndedInSubtree(stmt, next, ctx);
   return next;
 }
 

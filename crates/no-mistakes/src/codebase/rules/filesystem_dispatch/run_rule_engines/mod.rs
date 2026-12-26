@@ -165,6 +165,7 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
         config,
         files,
         sources,
+        facts,
         defer_suppression,
         session,
         snapshot,

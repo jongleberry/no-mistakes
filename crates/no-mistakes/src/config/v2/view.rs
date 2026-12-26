@@ -106,6 +106,11 @@ impl<'a> ConfigView<'a> {
         &self.config.filesystem.skip_directories
     }
 
+    /// Whether imports into tracked build-output folders are followed.
+    pub fn follow_build_output(&self) -> bool {
+        self.config.filesystem.follow_build_output
+    }
+
     /// Rules enabled for a named project.
     pub fn project_rules(&self, project: &str) -> Vec<&str> {
         if !self.config.projects.contains_key(project) {

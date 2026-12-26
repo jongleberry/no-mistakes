@@ -68,10 +68,7 @@ impl Mappings {
                         .rules
                         .iter()
                         .any(|next| next.follows(rule.phase, &browser));
-                    return Some((
-                        rule.phase,
-                        (!possible_match && !chained).then_some(target),
-                    ));
+                    return Some((rule.phase, (!possible_match && !chained).then_some(target)));
                 }
             }
         }

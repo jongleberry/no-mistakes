@@ -5,6 +5,33 @@ use std::path::{Path, PathBuf};
 
 type ProjectKey<'a> = (Option<&'a str>, Option<&'a str>);
 
+pub(super) fn direct_owners<'a>(
+    root: &Path,
+    graph: &'a crate::codebase::dependencies::graph::DepGraph,
+    discovered: &DiscoveredTests,
+    file: &Path,
+) -> Vec<(Option<&'a str>, Option<&'a str>, bool)> {
+    let Some(targets) = discovered.targets_by_path.get(file) else {
+        return Vec::new();
+    };
+    let keys: BTreeSet<_> = targets
+        .iter()
+        .map(|target| (&target.config, &target.project))
+        .collect();
+    let relative = relative_path(root, file);
+    graph
+        .playwright_setup_projects()
+        .filter(|(owner, setup)| keys.contains(&(&owner.config, &setup.name)))
+        .map(|(owner, setup)| {
+            (
+                owner.config.as_deref(),
+                setup.name.as_deref(),
+                !owner.matches_setup(&relative),
+            )
+        })
+        .collect()
+}
+
 // Deleted specs have no discovery target. Match their former path against
 // the retained directory, inclusion and ignore patterns.
 pub(super) fn deleted_owners<'a>(

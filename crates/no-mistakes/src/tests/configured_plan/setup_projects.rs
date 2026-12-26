@@ -80,13 +80,7 @@ pub(super) fn candidates<'a>(
     let mut affected = AffectedProjects::default();
     let mut possible = AffectedProjects::default();
     for (file, removed) in changed {
-        let mut pending = discovered
-            .targets_by_path
-            .get(file)
-            .into_iter()
-            .flatten()
-            .map(|target| (target.config.as_deref(), target.project.as_deref(), false))
-            .collect::<Vec<_>>();
+        let mut pending = super::project_candidates::direct_owners(root, graph, discovered, file);
         if removed {
             pending.extend(super::project_candidates::deleted_owners(root, graph, file));
         }
@@ -145,7 +139,7 @@ pub(super) fn candidates<'a>(
                 {
                     continue;
                 }
-                let inferred = uncertain || !literal;
+                let inferred = uncertain || !literal || !setup.certain;
                 let owners = if inferred {
                     &mut possible
                 } else {

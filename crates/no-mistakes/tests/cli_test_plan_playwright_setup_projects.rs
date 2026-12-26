@@ -309,34 +309,33 @@ fn changed_playwright_storage_and_helper_seeds_are_combined() {
 }
 
 #[test]
-fn changed_playwright_setup_helper_reaches_consumers_with_uncertain_matchers() {
+fn changed_playwright_setup_retains_uncertain_matchers_for_tests_and_helpers() {
     let root = fixture("siskin-projects");
-    let output = run(&[
-        "tests",
-        "plan",
-        "playwright",
-        "--changed-file",
-        "label.ts",
-        "--root",
-        root.to_str().unwrap(),
-        "--format",
-        "json",
-    ]);
-    assert!(output.status.success(), "{output:?}");
-    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let selected = plan["selected_tests"].as_array().unwrap();
-    assert!(
-        selected
-            .iter()
-            .any(|test| test["test_file"] == "grove/pine.spec.ts"),
-        "{plan}"
-    );
-    assert!(
-        !selected
-            .iter()
-            .any(|test| test["test_file"] == "hill/fir.spec.ts"),
-        "{plan}"
-    );
+    for changed in ["start/seed.spec.ts", "label.ts"] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            changed,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 2, "{plan}");
+        let pine = &selected[0];
+        assert_eq!(pine["test_file"], "grove/pine.spec.ts");
+        assert_eq!(pine["confidence"], "low");
+        assert_eq!(
+            pine["reasons"][0]["via"],
+            json!(["possible-playwright-project-dependency"])
+        );
+        assert_eq!(selected[1]["test_file"], "start/seed.spec.ts");
+    }
 }
 
 #[test]

@@ -44,7 +44,9 @@ fn classifies_supported_dependency_maps_without_hiding_mixed_configuration() {
     );
     assert_eq!(
         classify_change(&base, &fixture("mixed.json")),
-        Ok(PackageManifestChange::Broad)
+        Ok(PackageManifestChange::Resolution {
+            previous_name: Some("fixture".to_owned()),
+        })
     );
     assert_eq!(
         classify_change(&base, &fixture("package-manager.json")),

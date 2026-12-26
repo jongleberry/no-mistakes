@@ -1,4 +1,4 @@
-use super::extract_import_facts_from_program_with_source;
+use super::super::extract_import_facts_from_program_with_source;
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;

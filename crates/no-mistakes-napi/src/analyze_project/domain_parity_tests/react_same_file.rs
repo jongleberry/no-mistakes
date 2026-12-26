@@ -119,7 +119,7 @@ fn default_exported_helper_fetch_matches_standalone_and_batch() {
     });
     let output =
         analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
-    assert_eq!(report_results(&output), [standalone.clone()]);
+    assert_eq!(report_results(&output), std::slice::from_ref(&standalone));
     let pairs: Vec<_> = standalone
         .as_array()
         .unwrap()

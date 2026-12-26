@@ -420,8 +420,6 @@ mod namespace_locals;
 #[path = "tests/namespace_uses.rs"]
 mod namespace_uses;
 #[cfg(test)]
-#[path = "tests/non_loader_require.rs"]
-mod non_loader_require;
 #[path = "tests/object_spread_regressions.rs"]
 mod object_spread_regressions;
 #[path = "tests/static_block_regressions.rs"]

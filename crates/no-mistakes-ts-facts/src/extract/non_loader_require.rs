@@ -104,3 +104,7 @@ fn is_require_key(key: &PropertyKey<'_>) -> bool {
     matches!(key, PropertyKey::StaticIdentifier(id) if id.name == "require")
         || matches!(key, PropertyKey::StringLiteral(lit) if lit.value == "require")
 }
+
+#[cfg(test)]
+#[path = "non_loader_require_tests.rs"]
+mod tests;

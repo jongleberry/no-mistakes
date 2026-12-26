@@ -12,8 +12,8 @@ pub(super) enum Body<'a> {
 }
 
 impl Body<'_> {
-    fn is_setup(&self) -> bool {
-        matches!(self, Self::Function(f, _) if matches!(f.name.as_str(), "setup_method" | "setUp"))
+    fn is_setup(&self, names: &super::super::names::Names) -> bool {
+        matches!(self, Self::Function(f, _) if matches!(f.name.as_str(), "setup_method" | "setUp") || names.declared(f).is_some_and(|declaration| declaration.autouse == Some(true)))
     }
 }
 
@@ -28,8 +28,10 @@ impl<'a> Loader<'a> {
             })
             .collect();
         if !self.in_class {
-            self.functions
-                .insert(function.name.to_string(), (function, defaults.clone()));
+            self.functions.insert(
+                function.name.to_string(),
+                (function, defaults.clone(), self.frames.len()),
+            );
         }
         self.deferred.push(Body::Function(function, defaults));
     }
@@ -40,7 +42,7 @@ impl<'a> Loader<'a> {
         if self.calls >= 256 {
             return;
         }
-        let Some((function, defaults)) = self.functions.remove(name) else {
+        let Some((function, defaults, depth)) = self.functions.remove(name) else {
             return;
         };
         self.calls += 1;
@@ -60,13 +62,18 @@ impl<'a> Loader<'a> {
             }
         }
         let saved = self.scope.clone();
+        // Resolve arguments in the caller, then enter the defining namespace.
+        if let Some(enclosing) = self.frames.get(depth) {
+            self.scope = enclosing.clone();
+        }
         let deferred = std::mem::take(&mut self.deferred);
         let class = std::mem::take(&mut self.in_class);
         self.run_body(Body::Function(function, parameters));
         self.in_class = class;
         self.deferred = deferred;
         self.scope = saved;
-        self.functions.insert(name.to_owned(), (function, defaults));
+        self.functions
+            .insert(name.to_owned(), (function, defaults, depth));
     }
 
     pub(super) fn execute(&mut self, body: &'a [Stmt]) {
@@ -83,10 +90,12 @@ impl<'a> Loader<'a> {
             Body::Function(function, defaults) => {
                 let outer = std::mem::take(&mut self.returns);
                 let functions = self.functions.clone();
+                self.frames.push(self.scope.clone());
                 self.scope.paths.extend(defaults);
                 self.execute(&function.body);
                 self.scope
                     .merge(std::mem::replace(&mut self.returns, outer));
+                self.frames.pop();
                 self.functions = functions;
             }
             Body::Class {
@@ -95,9 +104,9 @@ impl<'a> Loader<'a> {
             } => {
                 // Set up each class independently. Only instance attributes survive
                 // setup, never its local bindings or a sibling test's assignments.
-                methods.sort_by_key(|method| !method.is_setup());
+                methods.sort_by_key(|method| !method.is_setup(&self.names));
                 for method in methods {
-                    let setup = method.is_setup();
+                    let setup = method.is_setup(&self.names);
                     let saved = self.scope.clone();
                     self.scope.attributes = attributes.clone();
                     self.run_body(method);

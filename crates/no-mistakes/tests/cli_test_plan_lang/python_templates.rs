@@ -278,3 +278,24 @@ fn jinja_loaders_are_scoped_to_conditional_expressions() {
         assert_traced(&root, DEFAULT, &file, &["tests/test_arguments.py"]);
     }
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_globals_autouse_and_configured_packages() {
+    let root = fixture("python-template-loader");
+    for dir in ["lexical", "autouse"] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_lexical.py"]);
+    }
+    assert_traced(
+        &root,
+        "split.yml",
+        "src/app/templates/card.html",
+        &["tests/test_lexical.py"],
+    );
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/other/card.html",
+        &["tests/test_other.py"],
+    );
+}

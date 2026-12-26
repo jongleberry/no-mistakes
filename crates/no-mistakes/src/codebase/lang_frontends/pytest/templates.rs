@@ -23,7 +23,9 @@ struct Bindings {
 #[derive(Default)]
 struct Loader<'a> {
     scope: Bindings,
-    functions: BTreeMap<String, (&'a ruff_python_ast::StmtFunctionDef, Paths)>,
+    functions: BTreeMap<String, (&'a ruff_python_ast::StmtFunctionDef, Paths, usize)>,
+    frames: Vec<Bindings>,
+    names: super::names::Names,
     calls: usize,
     returns: Bindings,
     classes: BTreeMap<String, usize>,
@@ -40,6 +42,7 @@ struct Loader<'a> {
 pub(super) fn directories(path: &Path, module: &ModModule) -> BTreeSet<PathBuf> {
     let mut loader = Loader {
         file: path.to_owned(),
+        names: super::names::Names::read(&module.body),
         ..Default::default()
     };
     loader.execute(&module.body);
@@ -97,10 +100,12 @@ impl<'a> Visitor<'a> for Loader<'a> {
                 let outer = std::mem::replace(&mut self.in_class, true);
                 let saved = self.scope.clone();
                 self.scope.attributes.clear();
+                self.frames.push(saved.clone());
                 let first = self.deferred.len();
                 walk_stmt(self, stmt);
                 let methods = self.deferred.split_off(first);
                 let attributes = std::mem::take(&mut self.scope.attributes);
+                self.frames.pop();
                 self.in_class = outer;
                 self.defer_class(class, attributes, methods);
                 self.scope = saved;
@@ -177,8 +182,11 @@ pub(in crate::codebase::lang_frontends) fn users(
     let packages: BTreeSet<_> = packages.iter().map(PathBuf::as_path).collect();
     for (file, fixture) in fixtures {
         for dir in &fixture.templates {
-            let owning = file.ancestors().find(|parent| packages.contains(parent));
-            if owning.is_some_and(|pkg| dir.starts_with(pkg) && dir != pkg) {
+            if dir
+                .ancestors()
+                .skip(1)
+                .any(|parent| packages.contains(parent))
+            {
                 by_root.entry(dir.clone()).or_default().push(file.clone());
             }
         }

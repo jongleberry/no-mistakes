@@ -33,7 +33,7 @@ impl<'ast> Choice<'ast> {
 /// The branches that a configuration needs. Two conditions with the same text
 /// count as the same condition.
 #[derive(Clone, Default)]
-pub(super) struct Choices<'ast>(Vec<Choice<'ast>>);
+pub(in super::super) struct Choices<'ast>(Vec<Choice<'ast>>);
 
 impl<'ast> Choices<'ast> {
     pub(super) fn is_empty(&self) -> bool {

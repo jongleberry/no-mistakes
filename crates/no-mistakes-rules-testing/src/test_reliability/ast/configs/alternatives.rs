@@ -36,16 +36,8 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    /// The highest retry count that `value` can have with no enclosing choices.
-    pub(in super::super) fn retry_count_unconstrained(
-        &self,
-        value: &'ast Expression<'ast>,
-    ) -> RetryEval {
-        self.retry_count_under(value, &Choices::default())
-    }
-
     /// The highest retry count that `value` can have under `choices`.
-    pub(super) fn retry_count_under(
+    pub(in super::super) fn retry_count_under(
         &self,
         value: &'ast Expression<'ast>,
         choices: &Choices<'ast>,

@@ -90,8 +90,9 @@ impl<'ast> Collector<'_, 'ast> {
         shape: &'static str,
         property: ConfigProperty<'ast>,
         project: Option<&str>,
+        choices: &configs::Choices<'ast>,
     ) {
-        let found = match property.value.map(|v| self.retry_count_unconstrained(v)) {
+        let found = match property.value.map(|v| self.retry_count_under(v, choices)) {
             Some(configs::RetryEval::Known(count)) => Shape::Retry(shape, Some(count)),
             Some(configs::RetryEval::Unanalyzable) => {
                 Shape::UnreadRetry(shape, super::Position::Condition)

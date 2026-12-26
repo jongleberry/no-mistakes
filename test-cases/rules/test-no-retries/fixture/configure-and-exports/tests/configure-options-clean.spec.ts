@@ -21,3 +21,7 @@ const unaryRetries = +(ci ? 1 : 0);
 const numberRetries = Number(ci ? 1 : 0);
 test.describe.configure(ci ? { retries: 0 } : { retries: unaryRetries });
 test.describe.configure(ci ? { retries: 0 } : { retries: numberRetries });
+
+if (ci) {
+  test.describe.configure({ mode: ci ? "parallel" : "serial", retries: ci ? 0 : 2 });
+}

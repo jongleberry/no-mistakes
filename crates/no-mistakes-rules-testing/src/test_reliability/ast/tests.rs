@@ -104,52 +104,20 @@ fn nan_and_infinity_conditions_do_not_produce_false_positives() {
         let mut source = String::from("import { test } from \"@playwright/test\";\n");
         let _ = writeln!(source, "test.describe.configure({{ mode: {expr} }});");
         let (locations, _) = collect_playwright(&source);
-        match expected {
-            None => assert!(
-                locations.is_empty(),
-                "expected clean for `{expr}`, got {} locations",
-                locations.len()
-            ),
-            Some("serial") => assert!(
-                matches!(
-                    locations.as_slice(),
-                    [Location {
-                        shape: Shape::Serial("Playwright describe serial mode"),
-                        ..
-                    }]
-                ),
-                "expected Serial for `{expr}`, got {} locations",
-                locations.len()
-            ),
-            Some("unread") => assert!(
-                matches!(
-                    locations.as_slice(),
-                    [Location {
-                        shape: Shape::UnreadSerial("Playwright describe serial mode"),
-                        ..
-                    }]
-                ),
-                "expected UnreadSerial for `{expr}`, got {} locations",
-                locations.len()
-            ),
-            Some(other) => unreachable!("unexpected expectation {other}"),
-        }
+        let kind = match locations.as_slice() {
+            [] => None,
+            [Location {
+                shape: Shape::Serial("Playwright describe serial mode"),
+                ..
+            }] => Some("serial"),
+            [Location {
+                shape: Shape::UnreadSerial("Playwright describe serial mode"),
+                ..
+            }] => Some("unread"),
+            _ => panic!("unexpected locations for `{expr}`: {}", locations.len()),
+        };
+        assert_eq!(kind, expected, "{expr}");
     }
-}
-
-fn collect_full(source: &str) -> Vec<Location> {
-    let path = Path::new("spec.ts");
-    let allocator = Allocator::default();
-    let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
-    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
-    let built = oxc_semantic::SemanticBuilder::new()
-        .with_build_nodes(true)
-        .build(&parsed.program);
-    let demand = SourceDemand {
-        playwright_tests: true,
-        ..Default::default()
-    };
-    super::collect(demand, source, &parsed.program, &built.semantic)
 }
 
 #[test]
@@ -162,29 +130,24 @@ declare function chooseMode(): boolean;
 const other = flag ? customA : customB;
 other.describe.configure({ mode: \"serial\" }); test.describe.configure({ mode: chooseMode() ? \"serial\" : \"parallel\" });
 ";
-    let locations = collect_full(source);
-    assert_eq!(locations.len(), 2, "expected both call locations");
-    assert!(locations.iter().any(|loc| matches!(
-        loc.shape,
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let locations = collect_demand(source, "spec.ts", pw);
+    assert_eq!(locations.len(), 2);
+    assert!(locations.iter().any(|l| matches!(
+        l.shape,
         Shape::Serial("Playwright describe serial mode")
-    ) && !loc.playwright_candidates.is_empty()));
-    assert!(locations.iter().any(|loc| matches!(
-        loc.shape,
+    ) && !l.playwright_candidates.is_empty()));
+    assert!(locations.iter().any(|l| matches!(
+        l.shape,
         Shape::UnreadSerial("Playwright describe serial mode")
-    ) && loc.playwright_candidates.is_empty()));
+    ) && l.playwright_candidates.is_empty()));
 
-    let same_call = "\
-import { test } from \"@playwright/test\";
-declare const flag: boolean;
-declare function chooseMode(): boolean;
-test.describe.configure(flag ? { mode: \"serial\" } : { mode: chooseMode() ? \"serial\" : \"parallel\" });
-";
-    let same_call_locations = collect_full(same_call);
-    assert_eq!(
-        same_call_locations.len(),
-        1,
-        "expected dedup within one call"
-    );
+    let same_call = "import { test } from \"@playwright/test\";\ndeclare const flag: boolean;\ndeclare function chooseMode(): boolean;\ntest.describe.configure(flag ? { mode: \"serial\" } : { mode: chooseMode() ? \"serial\" : \"parallel\" });\n";
+    let same_call_locations = collect_demand(same_call, "spec.ts", pw);
+    assert_eq!(same_call_locations.len(), 1);
     assert!(matches!(
         same_call_locations[0].shape,
         Shape::Serial("Playwright describe serial mode")
@@ -222,14 +185,11 @@ fn object_assign_and_unclassified_writes_do_not_report_stale_retries() {
         assert!(
             !locations
                 .iter()
-                .any(|loc| matches!(loc.shape, Shape::Retry(..))),
-            "unexpected Retry finding for `{body}`"
-        );
-        assert!(
-            locations
-                .iter()
-                .any(|loc| matches!(loc.shape, Shape::UnreadRetry(..))),
-            "expected UnreadRetry for `{body}`"
+                .any(|l| matches!(l.shape, Shape::Retry(..)))
+                && locations
+                    .iter()
+                    .any(|l| matches!(l.shape, Shape::UnreadRetry(..))),
+            "{body}"
         );
     }
 
@@ -496,5 +456,43 @@ fn helper_call_mutation_and_readonly_calls() {
         ("import { defineConfig } from \"vitest/config\"; const ci = Boolean(process.env.CI); const base = { test: { retry: ci ? 2 : 0 } }; if (ci) base.test = { retry: 0 }; export default defineConfig(base);", "vitest.config.ts", vt_cfg, (false, true)),
     ] {
         assert_eq!(flags(src, path, d), want, "{src}");
+    }
+}
+
+#[test]
+fn enclosing_call_guards_suppress_impossible_branches() {
+    let probe = |body: &str, is_pw: bool| {
+        let mut d = SourceDemand::default();
+        let head = if is_pw {
+            d.playwright_tests = true;
+            "{ test } from \"@playwright/test\""
+        } else {
+            d.standard_tests = true;
+            "{ jest } from \"@jest/globals\""
+        };
+        let src = format!("import {head};\nconst ci = Boolean(process.env.CI);\n{body}\n");
+        let locs = collect_demand(&src, "spec.ts", d);
+        (
+            locs.iter().any(|l| matches!(l.shape, Shape::Serial(_))),
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::UnreadSerial(_))),
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))),
+        )
+    };
+    for (body, is_pw, want) in [
+        ("if (ci) { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); }", true, (false, false, false)),
+        ("if (ci) { test.describe(\"suite\", () => { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\", retries: ci ? 0 : 2 }); }); }", true, (false, false, false)),
+        ("ci && test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" });", true, (false, false, false)),
+        ("if (ci) { test.describe.configure({ mode: ci ? \"serial\" : \"parallel\" }); }", true, (true, false, false)),
+        ("declare function choose(): boolean; if (choose()) { test.describe.configure({ mode: choose() ? \"parallel\" : \"serial\" }); }", true, (false, true, false)),
+        ("if (ci) { if (!ci) { test.describe.serial(\"dead\", () => {}); } }", true, (false, false, false)),
+        ("if (ci) { jest.retryTimes(ci ? 0 : 2); }", false, (false, false, false)),
+        ("if (ci) { try { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); } finally {} }", true, (false, false, false)),
+        ("if (ci) { (test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" })); }", true, (false, false, false)),
+        ("declare function choose(): boolean; if (choose()) { test.describe.serial(\"maybe\", () => {}); }", true, (false, true, false)),
+        ("declare function wrap(fn: () => void): void; if (ci) { wrap(() => { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); }); }", true, (true, false, false)),
+    ] {
+        assert_eq!(probe(body, is_pw), want, "{body}");
     }
 }

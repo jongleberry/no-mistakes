@@ -18,14 +18,17 @@ pub(super) enum BranchOutcome {
     Uncomparable,
 }
 
-pub(super) enum ChoicesFeasibility {
+pub(in super::super) enum ChoicesFeasibility {
     Feasible,
     Impossible,
     Uncomparable,
 }
 
 impl<'ast> Collector<'_, 'ast> {
-    pub(super) fn choices_feasibility(&self, choices: &Choices<'ast>) -> ChoicesFeasibility {
+    pub(in super::super) fn choices_feasibility(
+        &self,
+        choices: &Choices<'ast>,
+    ) -> ChoicesFeasibility {
         let mut seen = Choices::default();
         let mut saw_uncomparable = false;
         for choice in choices.iter() {

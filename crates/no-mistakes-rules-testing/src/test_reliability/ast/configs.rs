@@ -1,7 +1,6 @@
 use super::{bindings::Runner, Collector, Shape, SourceDemand};
 use crate::test_reliability::Position;
-use no_mistakes_ts_facts::ast::js_literal;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use no_mistakes_ts_facts::{ast::js_literal, syntax_helpers::unwrap_ts_wrappers};
 use oxc_ast::ast::{Argument, Expression, Program};
 use oxc_span::GetSpan;
 
@@ -25,7 +24,9 @@ mod returns;
 mod unread;
 
 pub(super) use alternatives::{RetryEval, SerialMatch};
+pub(super) use choices::Choices;
 pub(super) use combinations::Configs;
+pub(super) use condition::ChoicesFeasibility;
 pub(super) use constants::ReadConstants;
 pub use exported_lists::{collect_exported_project_lists, has_local_project_list_exports};
 pub(super) use functions::LocalFunction;
@@ -115,12 +116,17 @@ impl<'ast> Collector<'_, 'ast> {
         );
     }
 
-    pub(super) fn playwright_configure_options(&mut self, argument: &'ast Argument<'ast>) {
+    pub(super) fn playwright_configure_options(
+        &mut self,
+        argument: &'ast Argument<'ast>,
+        choices: &Choices<'ast>,
+    ) {
         let configs = match argument.as_expression() {
             Some(expression) => self.configs(expression, Runner::Playwright),
             None => Configs::unread_part(unread::Unread::at(argument.span())),
         }
-        .standing(Position::Configure);
+        .standing(Position::Configure)
+        .within_choices(choices);
         for config in &configs.0 {
             self.playwright_retry_options(config, None);
             self.serial_setting(

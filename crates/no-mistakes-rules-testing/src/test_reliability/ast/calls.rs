@@ -1,6 +1,6 @@
 use super::super::playwright_provenance::{ImportRef, WrapperCall};
 use super::bindings::Runner::{Bun, Jest, Playwright};
-use super::configs::RetryEval;
+use super::configs::{Choices, ChoicesFeasibility, RetryEval};
 use super::playwright_bindings::ValueTrace;
 use super::{literal_object, property, Collector, Origin, Shape};
 use crate::test_reliability::Position;
@@ -38,8 +38,9 @@ impl<'ast> Collector<'_, 'ast> {
                 .test_call(call)
                 .filter(|(_, origin, _)| self.demand.includes(*origin))
             {
+                let choices = self.call_enclosing_choices(node.id());
                 let start = self.locations.len();
-                self.record_call(call, kind);
+                self.record_call(call, kind, &choices);
                 super::drop_repeated_unverified(&mut self.locations, start);
                 if let Some(pending) = pending {
                     for location in &mut self.locations[start..] {
@@ -143,7 +144,12 @@ impl<'ast> Collector<'_, 'ast> {
         Some((kind, Origin::Playwright, pending))
     }
 
-    fn record_call(&mut self, call: &'ast CallExpression<'ast>, kind: TestCall) {
+    fn record_call(
+        &mut self,
+        call: &'ast CallExpression<'ast>,
+        kind: TestCall,
+        choices: &Choices<'ast>,
+    ) {
         match kind {
             TestCall::RetryOptions(label) => {
                 for argument in call.arguments.iter().skip(1) {
@@ -152,26 +158,34 @@ impl<'ast> Collector<'_, 'ast> {
                         .and_then(literal_object)
                         .and_then(|object| property(object, "retry"))
                     {
-                        self.property_retry(label, retry, None);
+                        self.property_retry(label, retry, None, choices);
                     }
                 }
             }
             TestCall::PlaywrightConfigure => {
                 if let Some(argument) = call.arguments.first() {
-                    self.playwright_configure_options(argument);
+                    self.playwright_configure_options(argument, choices);
                 }
             }
-            TestCall::PlaywrightSerial => self.record(
-                Shape::Serial("Playwright test.describe.serial"),
-                call.callee.span(),
-                None,
-            ),
+            TestCall::PlaywrightSerial => match self.choices_feasibility(choices) {
+                ChoicesFeasibility::Impossible => {}
+                ChoicesFeasibility::Uncomparable => self.record(
+                    Shape::UnreadSerial("Playwright test.describe.serial"),
+                    call.callee.span(),
+                    None,
+                ),
+                ChoicesFeasibility::Feasible => self.record(
+                    Shape::Serial("Playwright test.describe.serial"),
+                    call.callee.span(),
+                    None,
+                ),
+            },
             TestCall::JestRetry => {
                 let shape = match call
                     .arguments
                     .first()
                     .and_then(|arg| arg.as_expression())
-                    .map(|expr| self.retry_count_unconstrained(expr))
+                    .map(|expr| self.retry_count_under(expr, choices))
                 {
                     Some(RetryEval::Known(count)) => Shape::Retry("Jest retryTimes", Some(count)),
                     Some(RetryEval::Unanalyzable) => {

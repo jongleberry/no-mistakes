@@ -19,7 +19,7 @@ mod shell_docker;
 mod shell_invoke;
 mod shell_walk;
 
-pub use no_mistakes_actions_engine::ids::DOCKER_BUILD_SECRETS as RULE_ID;
+pub const RULE_ID: &str = no_mistakes_actions_engine::ids::DOCKER_BUILD_SECRETS;
 
 pub use action_step::{check_workflow_yaml, ActionScriptRef};
 pub use dockerfile::{check_dockerfile_document, check_dockerfile_source};

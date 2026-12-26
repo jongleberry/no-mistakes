@@ -141,7 +141,11 @@ impl Dialect for PostgresSourceDialect {
         &self,
         parser: &mut Parser,
     ) -> Option<Result<sqlparser::ast::Statement, ParserError>> {
-        ddl::parse(parser).or_else(|| table_ddl::parse(parser))
+        ddl::parse(parser)
+            .or_else(|| table_ddl::parse(parser))
+            .or_else(|| create::parse(parser))
+            .or_else(|| utility::parse(parser))
+            .or_else(|| grant::parse(parser))
     }
 
     fn parse_column_option(
@@ -172,9 +176,13 @@ impl Dialect for PostgresSourceDialect {
     }
 }
 
+mod create;
 mod ddl;
 mod generated;
+mod grant;
+mod routine;
 mod table_ddl;
+mod utility;
 pub(crate) use generated::dialect_for;
 pub(super) use table_ddl::alter_ddl;
 

@@ -12,6 +12,7 @@ mod create_compat;
 mod fallback;
 mod pg_ast;
 pub(super) mod pg_ident;
+pub(crate) use pg_ident::{attribute, col_id};
 mod query_compat;
 mod recover;
 pub(crate) use recover::failure::{

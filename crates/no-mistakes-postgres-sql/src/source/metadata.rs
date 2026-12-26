@@ -1,4 +1,5 @@
 //! Metadata grammar borrows the same prepared parser and source locations.
+mod domain;
 mod literal;
 use super::{
     expressions::{identifier, name},
@@ -13,6 +14,9 @@ use sqlparser::{ast::Statement, keywords::Keyword, parser::Parser, tokenizer::To
 
 pub(super) fn starts(parser: &Parser<'_>) -> bool {
     let is = |at, expected| matches!(parser.peek_nth_token(at).token, Token::Word(word) if word.quote_style.is_none() && word.keyword == expected);
+    if is(0, Keyword::DROP) && is(1, Keyword::DOMAIN) {
+        return true;
+    }
     if !is(0, Keyword::ALTER) || !is(1, Keyword::INDEX) {
         return is(0, Keyword::COMMENT);
     }
@@ -35,6 +39,8 @@ pub(super) fn collect(
 ) -> Result<PostgresSqlStatementKind, String> {
     let result = if parser.parse_keyword(Keyword::COMMENT) {
         comment(parser, locations)
+    } else if parser.parse_keyword(Keyword::DROP) {
+        domain::collect(parser).map_err(|error| error.to_string())
     } else {
         alter_index(parser)
     };

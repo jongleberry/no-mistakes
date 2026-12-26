@@ -21,7 +21,9 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Option<Result<Statement, ParserE
     let rewritten = if alter {
         crate::parse::normalize_inherited_alter_table(&code)?
     } else if let Some(end) = crate::parse::ddl_compat::data_suffix(&code) {
-        code[..end].to_vec()
+        super::create::storage(&code[..end]).unwrap_or_else(|| code[..end].to_vec())
+    } else if let Some(view) = super::create::storage(&code) {
+        view
     } else {
         crate::parse::ddl_compat::rewrite_table_like(&code)?
     };

@@ -4,6 +4,13 @@
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
+The CLI and Node [PostgreSQL source parser](postgres-source-api.md) share
+statement recovery and typed view, function and DROP facts. PostgreSQL 18
+domain, sequence, composite type, materialized view and privilege commands
+without a dedicated fact retain the original SQL as `other`. See the
+[grammar survey](../fixtures/postgres-facts/source/pg18-survey/README.md)
+for the individual inputs and earlier diagnostics.
+
 TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
 the same graph in CLI and Node requests.

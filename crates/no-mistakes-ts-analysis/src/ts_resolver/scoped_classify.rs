@@ -29,7 +29,7 @@ impl ScopedImportResolver<'_> {
                     conditions,
                 );
                 return ImportClassification {
-                    resolver_target: self.resolve(specifier, importing_file),
+                    resolver_target: self.resolve_for_load(specifier, importing_file, kind),
                     workspace_recognized: workspace_target.is_some()
                         || workspace.recognizes_specifier_from(specifier, importing_file),
                     workspace_target,

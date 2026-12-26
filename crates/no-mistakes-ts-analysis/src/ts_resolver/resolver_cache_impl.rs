@@ -29,7 +29,7 @@ impl ImportResolver<'_> {
     ) -> ImportClassification {
         let load = crate::workspace_resolution::WorkspaceLoadKind::from(kind);
         let classify = || {
-            let resolver_target = self.resolve(specifier, importing_file);
+            let resolver_target = self.resolve_for_load(specifier, importing_file, kind);
             let workspace_target = workspace.resolve_specifier_from_file_visible_for_load(
                 specifier,
                 importing_file,

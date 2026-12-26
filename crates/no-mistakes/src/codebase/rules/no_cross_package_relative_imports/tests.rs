@@ -438,3 +438,53 @@ fn import_meta_glob_aliases_are_unknown_only_when_no_tsconfig_path_names_them() 
         ]
     );
 }
+
+#[test]
+fn unanalyzable_cross_package_diagnostics_include_entry_message() {
+    use crate::codebase::analysis_session::AnalysisSession;
+    use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+    use crate::codebase::dependencies::graph::{ts_fact_plan_and_context_for_plan, DepGraph};
+    use crate::codebase::rules::try_canonical_graph_plan;
+    use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+    use crate::codebase::ts_source::discover_files;
+    use crate::config::v2::load_v2_config;
+
+    let root = normalize_path(&crate::test_support::rule_fixture_root(RULE_ID));
+    for (config_name, expect_finding) in [
+        ("computed-rule-report.yml", true),
+        ("computed-default.yml", false),
+    ] {
+        let mut config = load_v2_config(&root, Some(&root.join(config_name))).unwrap();
+        config.rules[0].message = Some("Use package exports.".to_owned());
+        let plan = try_canonical_graph_plan(&config).unwrap().unwrap();
+        let (graph_plan, graph_context) = ts_fact_plan_and_context_for_plan(&root, plan);
+        let facts = collect_check_facts(
+            &root,
+            discover_files(&root, &[]),
+            CheckFactPlan {
+                graph: graph_plan,
+                graph_context,
+                ..Default::default()
+            },
+        );
+        let graph = DepGraph::build(&root, &TsConfig::default()).unwrap();
+        let session = AnalysisSession::disabled();
+        let workspace = session.workspace(&root);
+        let diagnostics =
+            super::check(&root, &config, &facts, &graph, &workspace, &session).unwrap();
+        let (items, other) = if expect_finding {
+            (&diagnostics.findings, &diagnostics.advisories)
+        } else {
+            (&diagnostics.advisories, &diagnostics.findings)
+        };
+        assert_eq!(items.len(), 1, "{items:?}");
+        assert!(other.is_empty(), "{other:?}");
+        assert!(
+            items[0]
+                .message
+                .starts_with("Use package exports. Unanalyzable import:"),
+            "{}",
+            items[0].message
+        );
+    }
+}

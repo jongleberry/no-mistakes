@@ -183,3 +183,6 @@ pub(super) fn unproven(component: Component, wrapper: &str) -> RuleFinding {
         uncovered_lines: Vec::new(),
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

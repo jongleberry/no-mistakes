@@ -5,9 +5,11 @@ use no_mistakes::config::v2::NoMistakesConfig;
 use std::collections::BTreeSet;
 use std::path::Path;
 
+type UnprefixedAdvisories = BTreeSet<(String, String, usize, String)>;
+
 fn apply_advisory(
     messages: &EntryMessages<'_>,
-    unprefixed: &BTreeSet<(String, String, usize, String)>,
+    unprefixed: &UnprefixedAdvisories,
     rule: &str,
     file: &str,
     line: Option<usize>,
@@ -21,6 +23,43 @@ fn apply_advisory(
         messages.apply_unprefixed(rule, file, text);
     } else {
         messages.apply(rule, file, text);
+    }
+}
+
+fn apply_suppressed(
+    messages: &EntryMessages<'_>,
+    unprefixed: &UnprefixedAdvisories,
+    suppressed: &mut [no_mistakes::codebase::rules::SuppressedFinding],
+) {
+    for finding in suppressed {
+        if finding.domain == "integration" {
+            messages.apply_unprefixed(&finding.rule, &finding.file, &mut finding.reason);
+        } else if finding.domain == "advisories" {
+            apply_advisory(
+                messages,
+                unprefixed,
+                &finding.rule,
+                &finding.file,
+                finding.line,
+                &mut finding.reason,
+            );
+        } else {
+            messages.apply(&finding.rule, &finding.file, &mut finding.reason);
+        }
+    }
+}
+
+fn apply_baseline_ratchet(
+    messages: &EntryMessages<'_>,
+    unprefixed: &UnprefixedAdvisories,
+    report: &mut no_mistakes::check_ratchet::BaselineReport,
+) {
+    let sites = report.new.iter_mut().chain(&mut report.baselined);
+    for site in sites.chain(&mut report.exempted) {
+        let file = site.diagnostic_file.as_ref().unwrap_or(&site.file);
+        if let (Some(rule), Some(text)) = (site.kind.strip_prefix("advisory:"), &mut site.message) {
+            apply_advisory(messages, unprefixed, rule, file, site.line, text);
+        }
     }
 }
 
@@ -56,32 +95,9 @@ impl CheckResults {
                 &mut finding.message,
             );
         }
-        for finding in &mut self.suppressed {
-            if finding.domain == "integration" {
-                messages.apply_unprefixed(&finding.rule, &finding.file, &mut finding.reason);
-            } else if finding.domain == "advisories" {
-                apply_advisory(
-                    &messages,
-                    unprefixed,
-                    &finding.rule,
-                    &finding.file,
-                    finding.line,
-                    &mut finding.reason,
-                );
-            } else {
-                messages.apply(&finding.rule, &finding.file, &mut finding.reason);
-            }
-        }
+        apply_suppressed(&messages, unprefixed, &mut self.suppressed);
         if let Some(report) = &mut self.baseline_ratchet {
-            let sites = report.new.iter_mut().chain(&mut report.baselined);
-            for site in sites.chain(&mut report.exempted) {
-                let file = site.diagnostic_file.as_ref().unwrap_or(&site.file);
-                if let (Some(rule), Some(text)) =
-                    (site.kind.strip_prefix("advisory:"), &mut site.message)
-                {
-                    apply_advisory(&messages, unprefixed, rule, file, site.line, text);
-                }
-            }
+            apply_baseline_ratchet(&messages, unprefixed, report);
         }
         Ok(())
     }

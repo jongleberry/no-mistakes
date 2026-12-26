@@ -32,18 +32,9 @@ pub(super) fn check_script(env: &ScanEnv<'_>, script: &str, diagnostics: &mut An
     parser
         .set_language(&tree_sitter_bash::LANGUAGE.into())
         .expect("tree-sitter-bash grammar");
-    let Some(tree) = parser.parse(&masked, None) else {
-        if find_gh_api_line(script).is_some() {
-            let f = unanalyzable_finding(
-                env.rel,
-                env.base_line,
-                "failed to parse shell script",
-                env.messages.rule_message,
-            );
-            diagnostics.unanalyzable(env.policy, f);
-        }
-        return;
-    };
+    let tree = parser
+        .parse(&masked, None)
+        .expect("tree-sitter-bash parser returns a tree");
     let root = tree.root_node();
     if root.has_error() {
         if find_gh_api_line(script).is_some() {

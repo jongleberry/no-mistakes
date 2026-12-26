@@ -1,0 +1,304 @@
+[
+  {
+    "eslint": [],
+    "filename": "e2e/valid.spec.ts"
+  },
+  {
+    "eslint": [
+      {
+        "column": 17,
+        "endColumn": 21,
+        "endLine": 6,
+        "file": "e2e/invalid.spec.ts",
+        "line": 6,
+        "message": "`twig` is generated once by `randomSuffix()` at module/describe scope, but `beforeAll` can re-run in the same worker process with module state preserved — the hoisted value is reused unchanged on re-entry and collides with itself. Move the `randomSuffix()` call to the first statement inside this `beforeAll` instead.",
+        "messageId": "hoisted",
+        "ruleId": "no-mistakes/playwright-no-hoisted-unique-token",
+        "severity": 2
+      },
+      {
+        "column": 23,
+        "endColumn": 37,
+        "endLine": 10,
+        "file": "e2e/invalid.spec.ts",
+        "line": 10,
+        "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-test-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 3,
+        "endLine": 13,
+        "file": "e2e/invalid.spec.ts",
+        "line": 11,
+        "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+        "messageId": "missingAction",
+        "ruleId": "no-mistakes/playwright-require-interaction",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 27,
+        "endLine": 12,
+        "file": "e2e/invalid.spec.ts",
+        "line": 12,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 3,
+        "endLine": 16,
+        "file": "e2e/invalid.spec.ts",
+        "line": 14,
+        "message": "This Playwright test only asserts element absence (toBeHidden()). First assert positive UI state (such as a container, heading, menu, or sibling item being visible) before asserting absence; toHaveURL alone does not prove the UI rendered.",
+        "messageId": "absenceOnlyAssertions",
+        "ruleId": "no-mistakes/playwright-no-absence-only-assertions",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 24,
+        "endLine": 18,
+        "file": "e2e/invalid.spec.ts",
+        "line": 18,
+        "message": "Use the shared `page` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
+        "messageId": "noBrowserNewPage",
+        "ruleId": "no-mistakes/playwright-no-browser-new-page",
+        "severity": 2
+      },
+      {
+        "column": 20,
+        "endColumn": 28,
+        "endLine": 20,
+        "file": "e2e/invalid.spec.ts",
+        "line": 20,
+        "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+        "messageId": "portable",
+        "ruleId": "no-mistakes/playwright-no-meta-chord",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 32,
+        "endLine": 21,
+        "file": "e2e/invalid.spec.ts",
+        "line": 21,
+        "message": "Use this Playwright locator in an assertion or action, or remove it.",
+        "messageId": "discarded",
+        "ruleId": "no-mistakes/playwright-no-voided-locator",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 88,
+        "endLine": 22,
+        "file": "e2e/invalid.spec.ts",
+        "line": 22,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 18,
+        "endColumn": 51,
+        "endLine": 25,
+        "file": "e2e/invalid.spec.ts",
+        "line": 25,
+        "message": "Prefer a semantic locator such as getByRole(), getByLabel(), or getByText().",
+        "messageId": "semantic",
+        "ruleId": "no-mistakes/playwright-selector-priority",
+        "severity": 2
+      },
+      {
+        "column": 24,
+        "endColumn": 41,
+        "endLine": 27,
+        "file": "e2e/invalid.spec.ts",
+        "line": 27,
+        "message": "Prefer getByTestId('owl') for exact test ID selectors.",
+        "messageId": "prefer",
+        "ruleId": "no-mistakes/playwright-prefer-get-by-test-id",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 49,
+        "endLine": 30,
+        "file": "e2e/invalid.spec.ts",
+        "line": 30,
+        "message": "A failed Playwright state check is turned into a boolean. Seed the state, then assert with expect(locator).toBeVisible() or expect(locator).toBeHidden().",
+        "messageId": "swallowed",
+        "ruleId": "no-mistakes/playwright-no-swallowed-visibility",
+        "severity": 2
+      },
+      {
+        "column": 21,
+        "endColumn": 44,
+        "endLine": 34,
+        "file": "e2e/invalid.spec.ts",
+        "line": 34,
+        "message": "This file awaits a cursor-paginated request/response but drives scrolling with a raw scrollTo/scroll/scrollBy call — a single synthetic scroll can land before a deferred IntersectionObserver mounts and be lost forever, stalling the wait for its full timeout. Use a helper that scrolls repeatedly until the request fires instead of a single raw call.",
+        "messageId": "rawScroll",
+        "ruleId": "no-mistakes/playwright-no-raw-scroll-pagination",
+        "severity": 2
+      }
+    ],
+    "filename": "e2e/invalid.spec.ts"
+  },
+  {
+    "eslint": [],
+    "filename": "e2e/valid.tsx"
+  },
+  {
+    "eslint": [
+      {
+        "column": 8,
+        "endColumn": 14,
+        "endLine": 5,
+        "file": "e2e/invalid.tsx",
+        "line": 5,
+        "message": "Interactive elements should have a test ID.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-interactive-test-id",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 36,
+        "endLine": 6,
+        "file": "e2e/invalid.tsx",
+        "line": 6,
+        "message": "Test ID prop passthrough must have a literal default.",
+        "messageId": "default",
+        "ruleId": "no-mistakes/playwright-defaults",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 36,
+        "endLine": 6,
+        "file": "e2e/invalid.tsx",
+        "line": 6,
+        "message": "Use a literal test ID, a static template, or a prop with a literal default.",
+        "messageId": "literal",
+        "ruleId": "no-mistakes/playwright-literals",
+        "severity": 2
+      },
+      {
+        "column": 13,
+        "endColumn": 78,
+        "endLine": 7,
+        "file": "e2e/invalid.tsx",
+        "line": 7,
+        "message": "Cannot tell whether this JSX spread or namespaced name sets a non-canonical test ID. Write the test ID as a static attribute.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/playwright-consistent-attribute",
+        "severity": 2
+      },
+      {
+        "column": 11,
+        "endColumn": 40,
+        "endLine": 8,
+        "file": "e2e/invalid.tsx",
+        "line": 8,
+        "message": "Test ID 'MoonDust' does not match ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$.",
+        "messageId": "naming",
+        "ruleId": "no-mistakes/playwright-naming-convention",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 39,
+        "endLine": 9,
+        "file": "e2e/invalid.tsx",
+        "line": 9,
+        "message": "Test ID must not be empty.",
+        "messageId": "empty",
+        "ruleId": "no-mistakes/playwright-no-empty",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 39,
+        "endLine": 9,
+        "file": "e2e/invalid.tsx",
+        "line": 9,
+        "message": "Test ID '' does not match ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$.",
+        "messageId": "naming",
+        "ruleId": "no-mistakes/playwright-naming-convention",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 26,
+        "endLine": 11,
+        "file": "e2e/invalid.tsx",
+        "line": 11,
+        "message": "Test ID 'pond' is already used in this file.",
+        "messageId": "duplicate",
+        "ruleId": "no-mistakes/playwright-unique",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 34,
+        "endLine": 12,
+        "file": "e2e/invalid.tsx",
+        "line": 12,
+        "message": "Use a literal test ID, a static template, or a prop with a literal default.",
+        "messageId": "literal",
+        "ruleId": "no-mistakes/playwright-literals",
+        "severity": 2
+      },
+      {
+        "column": 42,
+        "endColumn": 52,
+        "endLine": 16,
+        "file": "e2e/invalid.tsx",
+        "line": 16,
+        "message": "Exported component 'FernTile' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      },
+      {
+        "column": 43,
+        "endColumn": 49,
+        "endLine": 16,
+        "file": "e2e/invalid.tsx",
+        "line": 16,
+        "message": "Interactive elements should have a test ID.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-interactive-test-id",
+        "severity": 2
+      }
+    ],
+    "filename": "e2e/invalid.tsx"
+  },
+  {
+    "eslint": [],
+    "filename": "e2e/shadow-valid.spec.ts"
+  },
+  {
+    "eslint": [
+      {
+        "column": 5,
+        "endColumn": 4,
+        "endLine": 12,
+        "file": "e2e/shadow-invalid.spec.ts",
+        "line": 10,
+        "message": "A failed Playwright state check is turned into a boolean. Seed the state, then assert with expect(locator).toBeVisible() or expect(locator).toBeHidden().",
+        "messageId": "swallowed",
+        "ruleId": "no-mistakes/playwright-no-swallowed-visibility",
+        "severity": 2
+      }
+    ],
+    "filename": "e2e/shadow-invalid.spec.ts"
+  }
+]

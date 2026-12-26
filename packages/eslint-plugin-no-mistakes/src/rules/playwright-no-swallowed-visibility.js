@@ -3,6 +3,7 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { traverse, unwrapSequence } = require("./async-ast");
+const { stableVariable } = require("./async-target-bindings");
 const { memberPropertyName } = require("./logical-call");
 
 const DEFAULT_METHODS = ["isVisible", "isHidden", "isEnabled", "isChecked"];
@@ -75,13 +76,9 @@ function shieldedByNestedTry(node, outerBlock) {
   return false;
 }
 
-function stateNames(context, block, methods) {
-  const names = new Set();
+function stateDeclarations(context, block, methods) {
+  const declarations = new Set();
   traverse(context, block, (node) => {
-    if (node.type === "AssignmentExpression" && node.left.type === "Identifier") {
-      names.delete(node.left.name);
-      return;
-    }
     if (
       node.type !== "VariableDeclarator" ||
       node.id.type !== "Identifier" ||
@@ -91,24 +88,25 @@ function stateNames(context, block, methods) {
     }
     const awaited = unwrapSequence(node.init);
     if (awaited?.type === "AwaitExpression" && isStateCall(awaited.argument, methods)) {
-      names.add(node.id.name);
+      declarations.add(node);
     }
   });
-  return names;
+  return declarations;
 }
 
-function returnsAwaitedState(node, methods, names) {
+function returnsAwaitedState(context, node, methods, declarations) {
   const returned = unwrapSequence(node.argument);
   if (returned?.type === "AwaitExpression") return isStateCall(returned.argument, methods);
-  return returned?.type === "Identifier" && names.has(returned.name);
+  if (returned?.type !== "Identifier") return false;
+  return declarations.has(stableVariable(returned, context)?.defs[0].node);
 }
 
 function tryReturnsAwaitedState(context, block, methods) {
-  const names = stateNames(context, block, methods);
+  const declarations = stateDeclarations(context, block, methods);
   let found = false;
   traverse(context, block, (node) => {
     if (node.type !== "ReturnStatement" || shieldedByNestedTry(node, block)) return;
-    if (returnsAwaitedState(node, methods, names)) found = true;
+    if (returnsAwaitedState(context, node, methods, declarations)) found = true;
   });
   return found;
 }

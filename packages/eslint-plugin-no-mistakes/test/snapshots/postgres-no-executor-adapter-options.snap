@@ -353,17 +353,6 @@
         "messageId": "passed",
         "ruleId": "no-mistakes/postgres-no-executor-adapter",
         "severity": 2
-      },
-      {
-        "column": 23,
-        "endColumn": 27,
-        "endLine": 75,
-        "file": "test-cases/eslint-snippets/fixture/executor-target/options.ts",
-        "line": 75,
-        "message": "This call passes read into a helper. Name the executor inside the helper (`read(sql`…`)`, or `const exec = read; exec(sql`…`)`) instead of passing it. Analysis does not follow an executor passed as a value, so this call is not a judged rewrite. Write the SQL as an argument of that executor. Analysis cannot check SQL that only reaches the executor through a passed function.",
-        "messageId": "passed",
-        "ruleId": "no-mistakes/postgres-no-executor-adapter",
-        "severity": 2
       }
     ],
     "kind": "invalid",
@@ -906,35 +895,27 @@
         "messageId": "passed",
         "ruleId": "no-mistakes/postgres-no-executor-adapter",
         "severity": 2
-      },
+      }
+    ],
+    "kind": "invalid",
+    "options": [
       {
-        "column": 20,
-        "endColumn": 24,
-        "endLine": 73,
-        "file": "test-cases/eslint-snippets/fixture/executor-target/options.ts",
-        "line": 73,
-        "message": "This call passes read into a helper. Name the executor inside the helper (`read(sql`…`)`, or `const exec = read; exec(sql`…`)`) instead of passing it. Analysis does not follow an executor passed as a value, so this call is not a judged rewrite. Write the SQL as an argument of that executor. Analysis cannot check SQL that only reaches the executor through a passed function.",
-        "messageId": "passed",
-        "ruleId": "no-mistakes/postgres-no-executor-adapter",
-        "severity": 2
-      },
-      {
-        "column": 18,
-        "endColumn": 22,
-        "endLine": 74,
-        "file": "test-cases/eslint-snippets/fixture/executor-target/options.ts",
-        "line": 74,
-        "message": "This call passes read into a helper. Name the executor inside the helper (`read(sql`…`)`, or `const exec = read; exec(sql`…`)`) instead of passing it. Analysis does not follow an executor passed as a value, so this call is not a judged rewrite. Write the SQL as an argument of that executor. Analysis cannot check SQL that only reaches the executor through a passed function.",
-        "messageId": "passed",
-        "ruleId": "no-mistakes/postgres-no-executor-adapter",
-        "severity": 2
-      },
+        "executorTypeNames": [
+          "QueryExecutor"
+        ],
+        "importSpecifier": "@example/db"
+      }
+    ]
+  },
+  {
+    "file": "test-cases/eslint-snippets/fixture/executor-target/options-intersections.ts",
+    "findings": [
       {
         "column": 23,
         "endColumn": 27,
-        "endLine": 75,
-        "file": "test-cases/eslint-snippets/fixture/executor-target/options.ts",
-        "line": 75,
+        "endLine": 9,
+        "file": "test-cases/eslint-snippets/fixture/executor-target/options-intersections.ts",
+        "line": 9,
         "message": "This call passes read into a helper. Name the executor inside the helper (`read(sql`…`)`, or `const exec = read; exec(sql`…`)`) instead of passing it. Analysis does not follow an executor passed as a value, so this call is not a judged rewrite. Write the SQL as an argument of that executor. Analysis cannot check SQL that only reaches the executor through a passed function.",
         "messageId": "passed",
         "ruleId": "no-mistakes/postgres-no-executor-adapter",

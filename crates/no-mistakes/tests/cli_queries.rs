@@ -266,23 +266,23 @@ fn human_output_is_readable() {
 #[test]
 fn dead_exports_distinguishes_a_rust_typo_from_an_unused_declaration() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/lang-frontends/non-ts-symbols");
+        .join("../../test-cases/codebase-analysis/rust-generated-exports/fixture");
     let query = |name| {
         run(&[
             "dead-exports",
-            "rustpkg/src/greeter.rs",
+            "palette/src/literal.rs",
             name,
             "--root",
             root.to_str().unwrap(),
             "--json",
         ])
     };
-    let valid = query("unused_greeting");
+    let valid = query("shade");
     assert_eq!(valid.status.code(), Some(1), "{valid:?}");
     assert_eq!(json(&valid)["anyDead"], true);
-    let typo = query("unused_greetin");
+    let typo = query("shad");
     assert_eq!(typo.status.code(), Some(2), "{typo:?}");
-    assert!(String::from_utf8_lossy(&typo.stderr).contains("exports no `unused_greetin`"));
+    assert!(String::from_utf8_lossy(&typo.stderr).contains("exports no `shad`"));
 }
 
 #[test]
@@ -348,6 +348,9 @@ fn dead_exports_preserves_macro_generated_methods() {
     let generated = query("palette/src/generated.rs");
     assert_eq!(generated.status.code(), Some(0), "{generated:?}");
     assert_eq!(json(&generated)["results"][0]["uncertain"], true);
+    let nested = query("palette/src/nested.rs");
+    assert_eq!(nested.status.code(), Some(0), "{nested:?}");
+    assert_eq!(json(&nested)["results"][0]["uncertain"], true);
     let literal = query("palette/src/literal.rs");
     assert_eq!(literal.status.code(), Some(1), "{literal:?}");
     assert_eq!(json(&literal)["anyDead"], true);

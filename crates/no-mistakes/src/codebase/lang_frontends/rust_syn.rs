@@ -183,7 +183,6 @@ fn exports_indexed(item: &Item) -> bool {
         Item::Impl(i) => {
             i.trait_.is_none() && i.attrs.is_empty() && i.items.iter().all(impls::impl_indexed)
         }
-        Item::Macro(i) => i.attrs.is_empty() && i.mac.path.is_ident("macro_rules"),
         Item::Mod(i) => {
             i.attrs.is_empty()
                 && i.content

@@ -45,3 +45,21 @@ pub(crate) fn actions() -> &'static ActionsRules {
 #[cfg(test)]
 #[path = "../../../../no-mistakes-cli/src/registration/mod.rs"]
 pub(crate) mod registration;
+
+/// Dispatch through the installed adapter with the caller's prepared sources.
+macro_rules! action_diagnostics {
+    ($field:ident) => {
+        pub fn diagnostics_with_files_and_sources(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+            files: &[std::path::PathBuf],
+            sources: &crate::codebase::ts_source::SourceStore,
+            defer_suppression: bool,
+        ) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
+            use crate::codebase::rules::{github_actions_host::NoMistakesActionsHost, rule_set};
+            let host = NoMistakesActionsHost::new(root, config, sources);
+            (rule_set::actions().$field.diagnostics)(&host, files, defer_suppression)
+        }
+    };
+}
+pub(crate) use action_diagnostics;

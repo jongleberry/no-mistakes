@@ -9,6 +9,9 @@ use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+include!("../prepared_plan/tsconfig_warnings_tests.rs");
+
 impl TestPlan {
     pub(crate) fn unaccounted_warning(&self) -> Option<String> {
         (!self.unaccounted_changed_files.is_empty()).then(|| {
@@ -74,6 +77,12 @@ pub(super) fn apply(
         .cloned()
         .collect();
 
+    if !enabled
+        && !args.direct_test_owner
+        && crate::tests::prepared_plan::javascript_dependency_framework(args.framework)
+    {
+        prepared.warn_unaccounted_tsconfigs(plan);
+    }
     let Some(framework) = args.framework else {
         return Ok(());
     };

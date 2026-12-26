@@ -162,7 +162,9 @@ impl<'ast> Collector<'_, 'ast> {
     ) {
         for setting in config.settings(name) {
             let value = setting.property.value;
-            if value.is_some_and(|value| self.matches_static_alternative(value, &serial)) {
+            if value.is_some_and(|value| {
+                self.matches_static_alternative(value, &config.choices, &serial)
+            }) {
                 let shape = if setting.certain {
                     Shape::Serial(target)
                 } else {

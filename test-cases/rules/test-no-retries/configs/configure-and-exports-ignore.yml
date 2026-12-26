@@ -7,6 +7,8 @@ tests:
       - playwright/cjs-clean.config.cjs
       - playwright/serial-const.config.ts
       - playwright/serial-const-clean.config.ts
+      - playwright/serial-const-choice.config.ts
+      - playwright/serial-const-choice-clean.config.ts
     testExclude:
       - tests/excluded-configure.spec.ts
   vitest:

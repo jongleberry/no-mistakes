@@ -37,6 +37,14 @@ assertion_line: 156
           "target": "unanalyzable"
         },
         {
+          "file": "playwright/serial-const-choice.config.ts",
+          "line": 8,
+          "message": "Playwright fullyParallel: false limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "ci ? { fullyParallel: parallelChain } : { fullyParallel: true },",
+          "target": "Playwright fullyParallel: false"
+        },
+        {
           "file": "playwright/serial-const.config.ts",
           "line": 11,
           "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
@@ -217,6 +225,14 @@ assertion_line: 156
       "react": [],
       "rules": [
         {
+          "file": "playwright/serial-const-choice.config.ts",
+          "line": 8,
+          "message": "Playwright fullyParallel: false limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "ci ? { fullyParallel: parallelChain } : { fullyParallel: true },",
+          "target": "Playwright fullyParallel: false"
+        },
+        {
           "file": "playwright/serial-const.config.ts",
           "line": 11,
           "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
@@ -307,6 +323,14 @@ assertion_line: 156
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "playwright/serial-const-choice.config.ts",
+          "line": 8,
+          "message": "Playwright fullyParallel: false limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "ci ? { fullyParallel: parallelChain } : { fullyParallel: true },",
+          "target": "Playwright fullyParallel: false"
+        },
         {
           "file": "playwright/serial-const.config.ts",
           "line": 11,

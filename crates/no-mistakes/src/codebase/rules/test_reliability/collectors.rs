@@ -29,36 +29,35 @@ pub(super) fn collect_native(
     native::collect(path, &source)
 }
 
-pub(super) fn rule_settings(
-    rule_id: &str,
-    rule: &RuleDef,
-) -> Result<(
-    u64,
-    Allowlist,
-    Vec<Vec<String>>,
-    GlobMatcher,
-    Vec<options::FixtureExportEntry>,
-)> {
+pub(super) struct RuleSettings {
+    pub(super) max_retries: u64,
+    pub(super) allowlist: Allowlist,
+    pub(super) test_commands: Vec<Vec<String>>,
+    pub(super) factory_files: GlobMatcher,
+    pub(super) fixtures: Vec<options::FixtureExportEntry>,
+}
+
+pub(super) fn rule_settings(rule_id: &str, rule: &RuleDef) -> Result<RuleSettings> {
     if rule_id == TEST_NO_RETRIES {
         let options: RetryOptions = rule.try_rule_options()?;
         options::validate_test_commands(&options.test_commands)?;
         let factory_files = options.factory_files()?;
-        Ok((
-            options.max_retries,
-            Allowlist::compile(rule_id, options.allowlist)?,
-            options.test_commands,
+        Ok(RuleSettings {
+            max_retries: options.max_retries,
+            allowlist: Allowlist::compile(rule_id, options.allowlist)?,
+            test_commands: options.test_commands,
             factory_files,
-            options.fixtures,
-        ))
+            fixtures: options.fixtures,
+        })
     } else {
         let options: SerialOptions = rule.try_rule_options()?;
-        Ok((
-            0,
-            Allowlist::compile(rule_id, options.allowlist)?,
-            Vec::new(),
-            GlobMatcher::new(&[], rule_id)?,
-            options.fixtures,
-        ))
+        Ok(RuleSettings {
+            max_retries: 0,
+            allowlist: Allowlist::compile(rule_id, options.allowlist)?,
+            test_commands: Vec::new(),
+            factory_files: GlobMatcher::new(&[], rule_id)?,
+            fixtures: options.fixtures,
+        })
     }
 }
 

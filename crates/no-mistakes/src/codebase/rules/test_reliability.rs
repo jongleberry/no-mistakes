@@ -23,7 +23,7 @@ mod scope;
 mod tests;
 mod unread;
 
-use collectors::{check_file, rule_settings};
+use collectors::{check_file, rule_settings, RuleSettings};
 use findings::RuleContext;
 pub use scope::required_files;
 use unread::Unread;
@@ -90,8 +90,13 @@ fn run_application(
     paths: &scope::ConfigPaths,
     inputs: &Inputs<'_>,
 ) -> Result<AnalysisDiagnostics> {
-    let (max_retries, allowlist, test_commands, factory_files, fixtures) =
-        rule_settings(rule_id, rule)?;
+    let RuleSettings {
+        max_retries,
+        allowlist,
+        test_commands,
+        factory_files,
+        fixtures,
+    } = rule_settings(rule_id, rule)?;
     let fixtures = options::compile_fixtures(rule_id, fixtures)?;
     let audit = super::allow_audit::ExceptionAudit::new_files(
         inputs.root,

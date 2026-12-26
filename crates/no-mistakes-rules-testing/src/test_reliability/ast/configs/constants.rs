@@ -1,4 +1,5 @@
 use super::super::{bindings::Runner, retry_count, Collector};
+use super::choices::Choices;
 use super::combinations::Configs;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
@@ -88,16 +89,26 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    /// Whether any static branch of `value` (following local `const`s) satisfies `predicate`.
+    /// Whether any static branch of `value` (following local `const`s under
+    /// `choices`) satisfies `predicate`.
     pub(super) fn matches_static_alternative(
         &self,
         value: &'ast Expression<'ast>,
+        choices: &Choices<'ast>,
         predicate: &impl Fn(&Expression<'_>) -> bool,
     ) -> bool {
-        match unwrap_ts_wrappers(self.resolve_const(value)) {
+        let mut value = unwrap_ts_wrappers(self.resolve_const(value));
+        loop {
+            let branched = unwrap_ts_wrappers(choices.branch(value));
+            if std::ptr::eq(branched, value) {
+                break;
+            }
+            value = unwrap_ts_wrappers(self.resolve_const(branched));
+        }
+        match value {
             Expression::ConditionalExpression(branch) => {
-                self.matches_static_alternative(&branch.consequent, predicate)
-                    || self.matches_static_alternative(&branch.alternate, predicate)
+                self.matches_static_alternative(&branch.consequent, choices, predicate)
+                    || self.matches_static_alternative(&branch.alternate, choices, predicate)
             }
             leaf => predicate(leaf),
         }

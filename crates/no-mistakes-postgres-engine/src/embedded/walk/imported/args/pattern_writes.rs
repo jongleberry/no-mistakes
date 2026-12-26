@@ -25,7 +25,13 @@ fn binding_writey(
         Pattern::AssignmentPattern(default) => {
             scan(&default.right) || binding_writey(&default.left, visitor)
         }
-        Pattern::ObjectPattern(object) => pattern_writey(object, visitor),
+        Pattern::ObjectPattern(object) => {
+            pattern_writey(object, visitor)
+                || object
+                    .rest
+                    .as_ref()
+                    .is_some_and(|rest| binding_writey(&rest.argument, visitor))
+        }
         Pattern::ArrayPattern(array) => {
             array
                 .elements
@@ -34,6 +40,10 @@ fn binding_writey(
                     Some(binding) => binding_writey(binding, visitor),
                     None => false,
                 })
+                || array
+                    .rest
+                    .as_ref()
+                    .is_some_and(|rest| binding_writey(&rest.argument, visitor))
         }
         Pattern::BindingIdentifier(_) => false,
     }
@@ -88,15 +98,22 @@ pub(in crate::embedded::walk) fn contains_mutation(
         }
 
         fn visit_new_expression(&mut self, expression: &oxc_ast::ast::NewExpression<'a>) {
-            // A constructor is the same kind of bare callee: its body may
-            // mutate what it is given exactly as a function's may.
-            if let Expression::Identifier(callee) = unwrap_ts_wrappers(&expression.callee) {
-                if self
-                    .visitor
-                    .declares_locally(callee.name.as_str(), expression.span.start)
+            // A constructor is the same kind of callee: its body may mutate
+            // what it is given exactly as a function's may, a bare one when
+            // the file declares it, a member one exactly as a member-callee
+            // call — no local proof either way exists for it.
+            match unwrap_ts_wrappers(&expression.callee) {
+                Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
+                    self.found = true;
+                }
+                Expression::Identifier(callee)
+                    if self
+                        .visitor
+                        .declares_locally(callee.name.as_str(), expression.span.start) =>
                 {
                     self.found = true;
                 }
+                _ => {}
             }
             walk::walk_new_expression(self, expression);
         }

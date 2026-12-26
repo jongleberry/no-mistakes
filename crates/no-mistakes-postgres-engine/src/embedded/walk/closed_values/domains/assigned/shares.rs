@@ -42,6 +42,15 @@ pub(super) fn collect_shared(expression: &Expression<'_>, out: &mut Vec<String>)
                 }
             }
         }
+        Expression::StaticMemberExpression(member) => {
+            // A member-valued copy shares the object behind the member,
+            // which the root's own edges connect: what a write through the
+            // copy reaches is what the root holds there.
+            collect_shared(&member.object, out);
+        }
+        Expression::ComputedMemberExpression(member) => {
+            collect_shared(&member.object, out);
+        }
         Expression::ConditionalExpression(conditional) => {
             collect_shared(&conditional.consequent, out);
             collect_shared(&conditional.alternate, out);

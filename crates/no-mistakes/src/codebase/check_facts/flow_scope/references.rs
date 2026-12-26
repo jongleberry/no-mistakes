@@ -156,7 +156,9 @@ fn statements(body: &[Statement], emit: &mut Emit<'_>, callees: &mut Vec<SymbolI
 fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
     match v {
         Value::Import(reference) => import(reference, Role::Assertion, emit),
-        Value::Member(owner, _) | Value::Spread(owner) => value(owner, emit, callees),
+        Value::Member(owner, _) | Value::Spread(owner) | Value::Await(owner) => {
+            value(owner, emit, callees)
+        }
         Value::PromiseAll(elements, _) => elements.iter().for_each(|el| value(el, emit, callees)),
         Value::Container(container) => {
             let fields = container.record.iter().flatten().map(|(_, f)| f);

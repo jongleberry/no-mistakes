@@ -79,6 +79,16 @@ impl NavFrame<'_> {
                 .is_some_and(is_pending_or_awaited_callback)
         })
     }
+
+    pub(in crate::test_flow::evaluate::nav_pass) fn check_test_return(
+        &self,
+        value: &NavValue<'_>,
+    ) -> Result<(), &'static str> {
+        if self.helper.is_none() && self.object.is_none() && is_pending_or_awaited_callback(value) {
+            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+        }
+        Ok(())
+    }
 }
 
 pub(in crate::test_flow::evaluate::nav_pass) fn is_fixture_container(value: &NavValue<'_>) -> bool {

@@ -75,6 +75,7 @@ impl<'a> Frame<'a> {
                 let result = self
                     .value(value, Some(line), modules, effects)
                     .map_err(|reason| (line, reason))?;
+                self.check_test_return(&result).map_err(|r| (line, r))?;
                 Ok(RunFlow::Return(result))
             }
             Statement::ReturnVoid => Ok(RunFlow::Return(Runtime::Other)),

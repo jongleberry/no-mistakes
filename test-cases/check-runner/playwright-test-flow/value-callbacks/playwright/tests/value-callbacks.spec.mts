@@ -461,3 +461,32 @@ test('const-bound formatter result in new RegExp stays clean', async ({ page }) 
   await expect(page.getByRole('heading')).toHaveText(pattern);
   await page.getByRole('button').click();
 });
+
+test('const-bound click callback pending promise returned by test stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const pending = clickAction(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+  return pending;
+});
+
+test('const-bound click callback pending promise returned inside branch stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const pending = clickAction(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+  if (labels.length > 0) {
+    return pending;
+  }
+});
+
+test('const-bound formatter with plain return value stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  console.log(labels.map(normalizeLabel));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+  return 'done';
+});

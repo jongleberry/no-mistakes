@@ -57,4 +57,11 @@ impl Frame<'_> {
                 .is_some_and(is_pending_or_awaited_callback)
         })
     }
+
+    pub(super) fn check_test_return(&self, value: &Runtime<'_>) -> Result<(), &'static str> {
+        if self.helper.is_none() && self.object.is_none() && is_pending_or_awaited_callback(value) {
+            return Err(super::super::handles::INLINE_CALLBACK);
+        }
+        Ok(())
+    }
 }

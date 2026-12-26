@@ -35,9 +35,8 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 Statement::Return(line, value) => {
                     let line = frame.call_line.unwrap_or(*line);
-                    let (val, nav) = self
-                        .eval_value(frame, value, line)
-                        .map_err(|reason| (line, reason))?;
+                    let (val, nav) = self.eval_value(frame, value, line).map_err(|r| (line, r))?;
+                    frame.check_test_return(&val).map_err(|r| (line, r))?;
                     BlockOutcome::exit(nav, ReturnValue::Value(val))
                 }
                 Statement::Throw(line, value) => {

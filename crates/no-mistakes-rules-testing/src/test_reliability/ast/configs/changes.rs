@@ -1,79 +1,110 @@
 use super::super::Collector;
-use super::member_path::{is_transparent_wrapper, MemberPath};
+use super::constants::{ConstWrites, SymbolWrites};
+use super::member_path::{is_transparent_wrapper, is_unconditional_in_scope, MemberPath};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_ast::AstKind;
-use oxc_semantic::NodeId;
+use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
-
-fn is_unconditional_in_scope<'a>(
-    mut parents: impl Iterator<Item = AstKind<'a>>,
-    same_scope: bool,
-    write_span: Span,
-    use_span: Span,
-) -> bool {
-    if !same_scope || write_span.end > use_span.start {
-        return false;
-    }
-    let Some(first) = parents.find(|kind| !is_transparent_wrapper(*kind)) else {
-        return false;
-    };
-    if !matches!(first, AstKind::ExpressionStatement(_)) {
-        return false;
-    }
-    for parent in parents {
-        match parent {
-            AstKind::BlockStatement(_) => continue,
-            AstKind::Program(_) | AstKind::FunctionBody(_) => return true,
-            _ => return false,
-        }
-    }
-    false
-}
+use rustc_hash::FxHashSet;
 
 impl<'ast> Collector<'_, 'ast> {
-    /// Whether the file changes the object or list that a constant holds, as in
-    /// `config.retries = 2`, `projects.push(...)` or `Object.assign(config, ...)`.
-    /// A change through another function is not followed.
     pub(super) fn is_changed(&self, name: &IdentifierReference<'ast>) -> bool {
         self.bindings
             .symbol(name)
             .is_some_and(|symbol| self.is_symbol_changed(symbol))
     }
 
-    pub(super) fn is_symbol_changed(&self, symbol: oxc_semantic::SymbolId) -> bool {
-        self.read_constants.cached_changed(symbol, || {
-            let scope = self.bindings.semantic.scoping();
-            let mut uses = scope.get_resolved_references(symbol);
-            uses.any(|reference| self.changes(reference.node_id()).is_some())
-        })
+    pub(super) fn is_symbol_changed(&self, symbol: SymbolId) -> bool {
+        self.symbol_writes(symbol).any_write
     }
 
-    /// Returns `None` if no reference writes `name`'s binding, or `Some(invalidated)`
-    /// containing the top-level properties unconditionally overwritten or deleted
-    /// in the same scope before `name.span`.
-    pub(super) fn const_writes(&self, name: &IdentifierReference<'ast>) -> Option<Vec<&'ast str>> {
-        let symbol = self.bindings.symbol(name)?;
-        let scope = self.bindings.semantic.scoping();
-        let symbol_scope = scope.symbol_scope_id(symbol);
-        let mut saw_write = false;
+    pub(super) fn const_writes(&self, name: &IdentifierReference<'ast>) -> ConstWrites<'ast> {
+        let Some(symbol) = self.bindings.symbol(name) else {
+            return ConstWrites::None;
+        };
+        let writes = self.symbol_writes(symbol);
+        if !writes.any_write {
+            return ConstWrites::None;
+        }
+        if writes.alias_mutated {
+            return ConstWrites::AliasedMutation;
+        }
         let mut invalidated = Vec::new();
-        for reference in scope.get_resolved_references(symbol) {
-            let same_scope = reference.scope_id() == symbol_scope;
-            if let Some(Some(prop)) = self.const_write(reference.node_id(), same_scope, name.span) {
-                saw_write = true;
-                if !invalidated.contains(&prop) {
-                    invalidated.push(prop);
-                }
-            } else if self.changes(reference.node_id()).is_some() {
-                saw_write = true;
+        for (write_end, prop) in writes.direct_writes {
+            if write_end <= name.span.start && !invalidated.contains(&prop) {
+                invalidated.push(prop);
             }
         }
-        saw_write.then_some(invalidated)
+        ConstWrites::Direct(invalidated)
     }
 
-    /// Whether the file changes what `value` reads from: `base` in `base.test`.
+    fn symbol_writes(&self, symbol: SymbolId) -> SymbolWrites<'ast> {
+        let mut visiting = FxHashSet::default();
+        self.symbol_writes_inner(symbol, &mut visiting).0
+    }
+
+    fn merge_alias_writes(
+        &self,
+        alias: SymbolId,
+        visiting: &mut FxHashSet<SymbolId>,
+        result: &mut SymbolWrites<'ast>,
+        hit_cycle: &mut bool,
+    ) {
+        let (alias_writes, cycle) = self.symbol_writes_inner(alias, visiting);
+        *hit_cycle |= cycle;
+        if alias_writes.any_write {
+            result.any_write = true;
+            result.alias_mutated = true;
+        }
+    }
+
+    fn symbol_writes_inner(
+        &self,
+        symbol: SymbolId,
+        visiting: &mut FxHashSet<SymbolId>,
+    ) -> (SymbolWrites<'ast>, bool) {
+        if let Some(cached) = self.read_constants.get_symbol_writes(symbol) {
+            return (cached, false);
+        }
+        if !visiting.insert(symbol) {
+            return (SymbolWrites::default(), true);
+        }
+        let scope = self.bindings.semantic.scoping();
+        let symbol_scope = scope.symbol_scope_id(symbol);
+        let mut result = SymbolWrites::default();
+        let mut hit_cycle = false;
+        for reference in scope.get_resolved_references(symbol) {
+            if let Some((write_end, prop)) =
+                self.classify_write(reference.node_id(), reference.scope_id() == symbol_scope)
+            {
+                result.any_write = true;
+                if let Some(p) = prop {
+                    result.direct_writes.push((write_end, p));
+                }
+            }
+            if let Some(alias_sym) = self.alias_target(reference.node_id()) {
+                self.merge_alias_writes(alias_sym, visiting, &mut result, &mut hit_cycle);
+            }
+        }
+        if let Some(Expression::Identifier(src)) = self
+            .bindings
+            .any_var_initializer(symbol)
+            .map(unwrap_ts_wrappers)
+        {
+            if let Some(src_sym) = self.bindings.symbol(src) {
+                self.merge_alias_writes(src_sym, visiting, &mut result, &mut hit_cycle);
+            }
+        }
+        visiting.remove(&symbol);
+        if !hit_cycle {
+            self.read_constants
+                .insert_symbol_writes(symbol, result.clone());
+        }
+        (result, hit_cycle)
+    }
+
     pub(super) fn reads_changed(&self, value: &Expression<'ast>) -> bool {
         let mut value = unwrap_ts_wrappers(value);
         while let Some(member) = value.as_member_expression() {
@@ -82,15 +113,11 @@ impl<'ast> Collector<'_, 'ast> {
         matches!(value, Expression::Identifier(name) if self.is_changed(name))
     }
 
-    /// Returns `Some(Some(prop))` only for an unconditional direct (`depth == 1`)
-    /// overwrite or delete of `prop` in the same scope before `use_span`,
-    /// `Some(None)` for any other write, or `None` if `reference` is not a write.
-    fn const_write(
+    fn classify_write(
         &self,
         reference: NodeId,
         same_scope: bool,
-        use_span: Span,
-    ) -> Option<Option<&'ast str>> {
+    ) -> Option<(u32, Option<&'ast str>)> {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
         let mut path = MemberPath::new();
@@ -101,23 +128,8 @@ impl<'ast> Collector<'_, 'ast> {
                 continue;
             }
             let (write_span, direct_prop) = self.write_target(parent, span, &path)?;
-            let invalidated = direct_prop
-                .filter(|_| is_unconditional_in_scope(parents, same_scope, write_span, use_span));
-            return Some(invalidated);
-        }
-        None
-    }
-
-    fn changes(&self, reference: NodeId) -> Option<(Span, Option<&'ast str>)> {
-        let nodes = self.bindings.semantic.nodes();
-        let mut span = nodes.kind(reference).span();
-        let mut path = MemberPath::new();
-        for parent in nodes.ancestor_kinds(reference) {
-            if is_transparent_wrapper(parent) || path.step(parent, span) {
-                span = parent.span();
-                continue;
-            }
-            return self.write_target(parent, span, &path);
+            let prop = direct_prop.filter(|_| is_unconditional_in_scope(parents, same_scope));
+            return Some((write_span.end, prop));
         }
         None
     }

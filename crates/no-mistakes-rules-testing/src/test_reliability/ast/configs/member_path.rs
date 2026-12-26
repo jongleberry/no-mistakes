@@ -1,6 +1,8 @@
+use super::super::Collector;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression};
 use oxc_ast::AstKind;
+use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 
 /// The list methods that change the list itself.
@@ -81,5 +83,61 @@ impl<'ast> MemberPath<'ast> {
 
     pub(super) fn has_member(&self) -> bool {
         self.depth > 0
+    }
+}
+
+pub(super) fn is_unconditional_in_scope<'a>(
+    mut parents: impl Iterator<Item = AstKind<'a>>,
+    same_scope: bool,
+) -> bool {
+    if !same_scope {
+        return false;
+    }
+    let Some(first) = parents.find(|kind| !is_transparent_wrapper(*kind)) else {
+        return false;
+    };
+    if !matches!(first, AstKind::ExpressionStatement(_)) {
+        return false;
+    }
+    for parent in parents {
+        match parent {
+            AstKind::BlockStatement(_) => continue,
+            AstKind::Program(_) | AstKind::FunctionBody(_) => return true,
+            _ => return false,
+        }
+    }
+    false
+}
+
+impl<'ast> Collector<'_, 'ast> {
+    pub(super) fn alias_target(&self, reference: NodeId) -> Option<SymbolId> {
+        let nodes = self.bindings.semantic.nodes();
+        let mut span = nodes.kind(reference).span();
+        for parent in nodes.ancestor_kinds(reference) {
+            if is_transparent_wrapper(parent) {
+                span = parent.span();
+                continue;
+            }
+            return match parent {
+                AstKind::VariableDeclarator(decl)
+                    if decl.init.as_ref().is_some_and(|i| i.span() == span) =>
+                {
+                    if let BindingPattern::BindingIdentifier(bid) = &decl.id {
+                        bid.symbol_id.get()
+                    } else {
+                        None
+                    }
+                }
+                AstKind::AssignmentExpression(assign) if assign.right.span() == span => {
+                    if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assign.left {
+                        self.bindings.symbol(ident)
+                    } else {
+                        None
+                    }
+                }
+                _ => None,
+            };
+        }
+        None
     }
 }

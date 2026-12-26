@@ -52,3 +52,13 @@ const envAndFalse = Boolean(process.env.CI) && false;
 test.describe.configure({ mode: envAndFalse ? "serial" : "parallel" });
 let letFalse = false;
 test.describe.configure({ mode: letFalse ? "serial" : "parallel" });
+
+const aliasedOpts = { retries: 2 };
+const optsAlias = aliasedOpts;
+optsAlias.retries = 0;
+test.describe.configure(aliasedOpts);
+
+const reverseOpts = { retries: 2 };
+const reverseAlias = reverseOpts;
+reverseOpts.retries = 0;
+test.describe.configure(reverseAlias);

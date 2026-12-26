@@ -126,7 +126,8 @@ impl TestFileFilter {
     pub(crate) fn is_snapshot_owner(&self, root: &Path, path: &Path) -> bool {
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         let vitest_configured = self.suites.iter().any(|s| s.runner == TestRunner::Vitest);
-        (!vitest_configured && fallback_test_path(&rel) && self.is_match_rel(&rel))
+        self.always_includes(&rel)
+            || (!vitest_configured && fallback_test_path(&rel) && self.is_match_rel(&rel))
             || self.suites.iter().any(|suite| {
                 matches!(suite.runner, TestRunner::Jest | TestRunner::Vitest)
                     && suite.filter.is_match(&rel)
@@ -138,13 +139,14 @@ impl TestFileFilter {
         self.configured_suite_match(&rel) == Some(true)
     }
 
-    pub fn is_match_rel(&self, rel_path: &str) -> bool {
-        // Opt-in stub/mock tests are always surfaced, bypassing suite excludes.
-        if self
-            .always_include
+    fn always_includes(&self, path: &str) -> bool {
+        self.always_include
             .as_ref()
-            .is_some_and(|set| set.is_match(rel_path))
-        {
+            .is_some_and(|set| set.is_match(path))
+    }
+
+    pub fn is_match_rel(&self, rel_path: &str) -> bool {
+        if self.always_includes(rel_path) {
             return true;
         }
         if let Some(is_match) = self.configured_suite_match(rel_path) {
@@ -176,10 +178,7 @@ impl TestFileFilter {
     }
 }
 
-/// Compile an opt-in glob list into a [`GlobSet`]. Returns `None` when the list
-/// is empty (the unconfigured default) or when every pattern is malformed.
-/// Malformed patterns are skipped so a single bad glob does not silently
-/// disable the valid ones, and a panic is never possible.
+/// Ignore malformed globs and leave the override unset if none are valid.
 fn compile_optional_globset(patterns: &[String]) -> Option<GlobSet> {
     if patterns.is_empty() {
         return None;

@@ -1,4 +1,5 @@
 use sqlparser::{
+    ast::SqlOption,
     keywords::Keyword,
     parser::{Parser, ParserError},
     tokenizer::Token,
@@ -71,19 +72,28 @@ fn parse_action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
 }
 
 fn parse_options(parser: &mut Parser<'_>) -> Result<(), ParserError> {
-    parser.expect_token(&Token::LParen)?;
-    parser.parse_comma_separated(|parser| {
-        parser.parse_identifier()?;
-        parser.expect_token(&Token::Eq)?;
-        parser.parse_expr().map(|_| ())
+    parser.parse_parenthesized(|parser| {
+        parser.parse_comma_separated(|parser| match parser.parse_sql_option()? {
+            SqlOption::Ident(key) | SqlOption::KeyValue { key, .. } if key.0.len() <= 2 => Ok(()),
+            _ => Err(ParserError::ParserError(
+                "expected storage option name or namespace.name".into(),
+            )),
+        })
     })?;
-    parser.expect_token(&Token::RParen).map(|_| ())
+    Ok(())
 }
 
 fn parse_names(parser: &mut Parser<'_>) -> Result<(), ParserError> {
-    parser.expect_token(&Token::LParen)?;
-    parser.parse_comma_separated(|parser| parser.parse_identifier())?;
-    parser.expect_token(&Token::RParen).map(|_| ())
+    parser.parse_parenthesized(|parser| {
+        parser.parse_comma_separated(|parser| {
+            parser.parse_identifier()?;
+            if parser.consume_token(&Token::Period) {
+                parser.parse_identifier()?;
+            }
+            Ok(())
+        })
+    })?;
+    Ok(())
 }
 fn alter_column(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     let _ = parser.parse_keyword(Keyword::COLUMN);

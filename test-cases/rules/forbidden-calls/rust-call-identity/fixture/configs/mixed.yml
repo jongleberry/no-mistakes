@@ -1,0 +1,20 @@
+version: 2
+tests:
+  rust:
+    packages: [.]
+rules:
+  - rule: forbidden-calls
+    name: ledger
+    scope: repository
+    options:
+      rust: true
+      roots: [{ file: src/lib.rs }]
+      unknownCalls: ignore
+      targets: [{ function: { file: src/forbidden.rs, symbol: forbidden } }]
+  - rule: forbidden-calls
+    name: timers
+    scope: repository
+    options:
+      roots: [{ glob: "src/**/*" }]
+      unanalyzable: advise
+      targets: [{ global: setTimeout }]

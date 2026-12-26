@@ -152,7 +152,13 @@ fn emit_java_qualified_subject_edges(
 ) {
     for (file, subject) in files_with_subjects(facts, symbols) {
         for name in subject.references.iter().filter(|name| name.contains('.')) {
-            let Some(targets) = facts.files_by_module.get(name) else {
+            // A nested type or static import owner may live in an enclosing
+            // type's file. Prefer the longest known qualified module.
+            let mut owners = std::iter::successors(Some(name.as_str()), |owner| {
+                owner.rsplit_once('.').map(|(outer, _)| outer)
+            })
+            .take_while(|owner| owner.contains('.'));
+            let Some(targets) = owners.find_map(|owner| facts.files_by_module.get(owner)) else {
                 continue;
             };
             let local: std::collections::BTreeSet<_> = targets

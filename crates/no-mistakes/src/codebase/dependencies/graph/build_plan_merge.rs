@@ -46,9 +46,10 @@ impl GraphBuildPlan {
         self.builtin_receivers |= other.builtin_receivers;
         self.calls |= other.calls;
         let left_traversal =
-            effective_native_traversal(self.native_calls, self.native_call_traversal);
+            effective_native_traversal(self.native_calls || self.rust_calls, self.native_call_traversal);
         let right_traversal =
-            effective_native_traversal(other.native_calls, other.native_call_traversal);
+            effective_native_traversal(other.native_calls || other.rust_calls, other.native_call_traversal);
+        self.rust_calls |= other.rust_calls;
         self.native_calls |= other.native_calls;
         self.native_call_traversal = merge_native_traversal(left_traversal, right_traversal);
         self.mock_boundaries |= other.mock_boundaries;

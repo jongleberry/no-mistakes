@@ -7,4 +7,16 @@ impl super::ScopedImportResolver<'_> {
         }
         self.resolver_for(importing_file).matches_alias(specifier)
     }
+
+    pub fn matches_only_catchall_paths_alias(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+    ) -> bool {
+        if let Some(resolver) = self.fixed_resolver_for(importing_file) {
+            return resolver.matches_only_catchall_alias(specifier);
+        }
+        self.resolver_for(importing_file)
+            .matches_only_catchall_alias(specifier)
+    }
 }

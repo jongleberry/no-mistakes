@@ -33,6 +33,7 @@ fn collect_remaining_edges(
     maps: EdgeMaps<'_>,
 ) -> Result<Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>> {
     let EdgeMaps {
+        supplemental_references,
         forward,
         resource_edge_details,
         selector_import_sites,
@@ -154,7 +155,7 @@ fn collect_remaining_edges(
     crate::invocation::check_timeout()?;
     crate::perf_trace::trace("graph.language_frontends", || {
         if edge_inputs.plan.collects_language_frontends() {
-            merge_language_frontend_edges(edge_inputs, session, sources, forward);
+            merge_language_frontend_edges(edge_inputs, session, sources, forward, supplemental_references);
         }
     });
     crate::invocation::check_timeout()?;

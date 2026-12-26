@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "baseUrl": "./shared",
+    "paths": { "@parent": ["./parent.ts"] }
+  }
+}

@@ -8,6 +8,7 @@ impl GraphBuildPlan {
             builtin_receivers: false,
             calls: allowed.contains(&EdgeKind::Call) || allowed.contains(&EdgeKind::AssertionOwner),
             native_calls: false,
+            rust_calls: false,
             native_call_traversal: None,
             jsx_renders: false,
             mock_boundaries: false,

@@ -140,9 +140,12 @@ fn a_ref_pointing_to_a_blob_cannot_be_used_as_a_tree() {
         blob.trim(),
     ]);
     let error = String::from_utf8_lossy(&head_discovery.stderr);
-    assert!(!head_discovery.status.success(), "{error}");
-    assert!(error.contains("could not list"), "{error}");
-    assert!(error.contains(blob.trim()), "{error}");
+    assert_eq!(head_discovery.status.code(), Some(2), "{error}");
+    assert!(
+        error.contains(&invalid.replacen("base ref", "head ref", 1)),
+        "{error}"
+    );
+    assert!(head_discovery.stdout.is_empty());
 
     let output = run(&[
         "lockfile",

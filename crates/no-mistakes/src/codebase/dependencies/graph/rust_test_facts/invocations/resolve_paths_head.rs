@@ -135,8 +135,10 @@ impl RustCallIndex<'_> {
         }
         match target {
             TypeLookup::Found(_) => HeadExpansion::Expand,
-            TypeLookup::Missing | TypeLookup::External => HeadExpansion::Skip,
-            TypeLookup::Undecided => HeadExpansion::Undecided,
+            TypeLookup::Missing => HeadExpansion::Skip,
+            // Cargo identifies the external crate, but cannot tell us whether
+            // its same-named export occupies the type namespace.
+            TypeLookup::External | TypeLookup::Undecided => HeadExpansion::Undecided,
         }
     }
 

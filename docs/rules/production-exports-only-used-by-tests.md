@@ -7,6 +7,11 @@ tests or test helpers. This catches production APIs retained only to support tes
 move test setup into helpers or test the public production behavior instead.
 Exports with no consumers are ignored; this is not an unused-export check.
 
+Next.js consumes App Router generators even when only tests import them directly.
+For example, a route handler can export `generateStaticParams`, a sitemap can
+export `generateSitemaps` and an image module can export `generateImageMetadata`.
+Removing those exports would prevent Next.js from discovering them.
+
 ## What it catches
 
 Covers TypeScript/JavaScript module exports and, when configured `productionRoots`

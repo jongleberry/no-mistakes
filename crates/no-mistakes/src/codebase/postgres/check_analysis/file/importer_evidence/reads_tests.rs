@@ -156,3 +156,23 @@ export function run(name: string) {
         hazards.len()
     );
 }
+
+#[test]
+fn only_indexed_strings_can_be_passed_as_values() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/sql-closed-values/issue-8565/imported-names.mts"
+    ));
+    assert!(is_only_read(source, "names", true));
+    assert!(!is_only_read(source, "names", false));
+    for unsafe_use in [
+        "function f(i: string) { const key = names[i]; log(key) }",
+        "function f(i: number) { i++; const key = names[i]; log(key) }",
+        "function f(i: number) { const key = names[i]; key() }",
+        "function f(i: number) { const key = names[i]; log(names, key) }",
+        "function f(i: number) { const key = names[i]; return key }",
+    ] {
+        let text = format!("import {{ names }} from './lists.mts';\n{unsafe_use}");
+        assert!(!is_only_read(&text, "names", true), "{unsafe_use}");
+    }
+}

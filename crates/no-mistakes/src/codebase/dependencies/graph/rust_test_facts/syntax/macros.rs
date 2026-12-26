@@ -181,14 +181,7 @@ pub(super) fn check_shadowing(parsed: &mut Parsed) {
     let shadowed = bindings
         .map(|b| &b.name)
         .chain(&parsed.macro_defs)
-        .chain(
-            parsed
-                .modules
-                .iter()
-                .map(|m| &m.name)
-                .chain(parsed.inline_modules.iter().map(|(_, n)| n))
-                .filter(|n| matches!(n.as_str(), "std" | "core")),
-        )
+        .chain(formatting::module_names(parsed))
         .filter_map(|name| parsed.macro_names.get(name).copied())
         .min();
     if let Some(line) = shadowed {

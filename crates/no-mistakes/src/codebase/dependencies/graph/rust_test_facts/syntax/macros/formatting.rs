@@ -49,3 +49,21 @@ pub(in super::super) fn record_imports(meta: &Meta, definitions: &mut Vec<String
         definitions.extend(FORMATTING.iter().map(|name| name.to_string()));
     }
 }
+
+// Block-local modules live with the block's type names, separately from
+// file-level inline modules and declarations with a source file.
+pub(super) fn module_names(parsed: &super::Parsed) -> impl Iterator<Item = &String> {
+    let local = parsed.blocks.iter().flat_map(|block| &block.type_names);
+    parsed
+        .modules
+        .iter()
+        .map(|module| &module.name)
+        .chain(
+            parsed
+                .inline_modules
+                .iter()
+                .chain(local)
+                .map(|(_, name)| name),
+        )
+        .filter(|name| matches!(name.as_str(), "std" | "core"))
+}

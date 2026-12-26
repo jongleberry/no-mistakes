@@ -4,7 +4,8 @@ use crate::codebase::test_filter::TestFileFilter;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-/// The storage read is possible, so the graph itself must start at the reader.
+/// Proven reads already participate in graph traversal. Both kinds of reader
+/// can have consumers whose dependency list is not statically known.
 pub(super) fn extend(
     root: &Path,
     graph: &DepGraph,
@@ -14,22 +15,39 @@ pub(super) fn extend(
     if graph.playwright_setup_projects().next().is_none() {
         return;
     }
-    let mut seeds = BTreeMap::new();
+    let states = graph
+        .storage_state_projects()
+        .map(|(_, state)| plan::relative_path(root, &state.file))
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut seeds = BTreeMap::<_, (Vec<_>, Vec<_>)>::new();
     for (test, selection) in selected.iter() {
         for reason in &selection.reasons {
+            if !states.contains(&reason.changed_file) {
+                continue;
+            }
             if reason.via == ["playwright-storage-state"] {
                 seeds
                     .entry(reason.changed_file.clone())
-                    .or_insert_with(Vec::new)
+                    .or_default()
+                    .0
+                    .push(NodeId::file(test));
+            } else if reason.via == ["resource"] {
+                seeds
+                    .entry(reason.changed_file.clone())
+                    .or_default()
+                    .1
                     .push(NodeId::file(test));
             }
         }
     }
-    for (file, mut starts) in seeds {
+    for (file, (mut starts, confirmed)) in seeds {
         starts.sort();
         starts.dedup();
         let mut bridges = BTreeMap::new();
-        trace(root, graph, filter, selected, &file, &starts, &bridges);
+        if !starts.is_empty() {
+            trace(root, graph, filter, selected, &file, &starts, &bridges);
+        }
+        starts.extend(confirmed);
         let state = no_mistakes_invocation::RepoPath::resolve_os_path(root, &file);
         for (test, reader) in super::configured_plan::storage_consumers(graph, &state, &starts) {
             if !filter.is_match(root, test)

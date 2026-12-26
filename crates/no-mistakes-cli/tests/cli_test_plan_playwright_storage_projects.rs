@@ -186,6 +186,7 @@ fn changed_playwright_setup_overlapping_configs_keep_confirmed_edges() {
 #[test]
 fn changed_playwright_setup_opaque_storage_reader_reaches_possible_dependents() {
     check_consumers("opaque.yml", "state.json", "low");
+    check_consumers("possible.yml", "state.json", "low");
 }
 
 fn check_consumers(config: &str, path: &str, confidence: &str) {
@@ -210,6 +211,10 @@ fn check_consumers(config: &str, path: &str, confidence: &str) {
         assert_eq!(selected.len(), 2, "{plan}");
         assert_eq!(selected[1]["test_file"], "start/seed.spec.ts");
         let bay = &selected[0];
+        if config == "possible.yml" {
+            assert_eq!(selected[1]["confidence"], "high");
+            assert_eq!(selected[1]["reasons"][0]["via"], json!(["resource"]));
+        }
         assert_eq!(bay["test_file"], "coast/bay.spec.ts");
         assert_eq!(bay["confidence"], confidence);
         let via = if confidence == "high" {

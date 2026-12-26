@@ -485,3 +485,6 @@ fn shadowed_workspace_entries_use_the_selected_project_and_helper_mocks() {
         assert_eq!(results["helper"]["exitCode"], 0, "{results}");
     }
 }
+
+#[path = "cli_check_rules_test_no_live_repository_scan_calls.rs"]
+mod runtime_calls;

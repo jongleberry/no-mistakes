@@ -3,6 +3,8 @@
 pub(crate) struct TestRuntimeEdges {
     pub(crate) uncertain: FxHashSet<PathBuf>,
     pub(crate) uncertain_helpers: FxHashSet<PathBuf>,
+    // Importer and spelling identify the loaded export even when paths converge.
+    pub(crate) call_entries: FxHashMap<PathBuf, FxHashMap<String, FileNode>>,
     // Direct import() checks start at the loaded entry. A missing value records
     // a shadowed load whose alias policy could not be determined.
     dynamic: FxHashMap<PathBuf, FxHashMap<String, Option<FileNode>>>,
@@ -11,6 +13,32 @@ pub(crate) struct TestRuntimeEdges {
 }
 
 impl DepGraph {
+    // Group test roots by the same full-mock cuts used by the import walk.
+    pub(crate) fn mocked_runtime_entries(
+        &self,
+        file: &Path,
+        runtime: &TestRuntimeEdges,
+    ) -> Vec<PathBuf> {
+        let mut entries = Vec::new();
+        if let Some(boundaries) = self.root_mock_boundaries.get(file) {
+            for (target, name) in &boundaries.specifiers {
+                if boundaries.blocked.contains(target) {
+                    entries.extend(runtime.entries_for(target, name).map(Path::to_owned));
+                }
+            }
+            entries.sort();
+            entries.dedup();
+        }
+        entries
+    }
+
+    pub(crate) fn call_site_indices(&self, file: &Path) -> std::ops::Range<usize> {
+        self.call_sites_by_file
+            .get(file)
+            .cloned()
+            .unwrap_or_default()
+    }
+
     pub(crate) fn test_runtime_overlay(&self) -> &TestRuntimeEdges {
         self.test_runtime
             .get_or_init(|| self.project_test_runtime(|_, _, _| Some(true)))
@@ -22,6 +50,7 @@ impl DepGraph {
     ) -> TestRuntimeEdges {
         let mut uncertain = fx_set();
         let mut uncertain_helpers = fx_set();
+        let mut call_entries: FxHashMap<PathBuf, FxHashMap<String, FileNode>> = fx_map();
         let mut dynamic: FxHashMap<PathBuf, FxHashMap<String, Option<FileNode>>> = fx_map();
         // The rules supply their setup roots and follow only load edges.
         let mut edges = Vec::new();
@@ -66,6 +95,12 @@ impl DepGraph {
                                 continue;
                             }
                         }
+                        if kind == EdgeKind::Import {
+                            call_entries
+                                .entry(path.clone())
+                                .or_default()
+                                .insert(specifier.clone(), entry.clone());
+                        }
                         edges.push(CanonicalEdge::new(
                             NodeId::file(path),
                             NodeId::File(entry.clone()),
@@ -83,6 +118,7 @@ impl DepGraph {
             uncertain,
             uncertain_helpers,
             dynamic,
+            call_entries,
             overlay: crate::edge_index::SetupEdgeOverlay::from_setup_edges(
                 &self.edges,
                 edges,

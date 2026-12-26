@@ -8,6 +8,16 @@ impl DepGraph {
         traversal: CallTraversal,
         max_depth: Option<usize>,
     ) -> FxHashSet<NodeId> {
+        self.call_source_nodes_with_rows(roots, traversal, max_depth, &fx_map())
+    }
+
+    pub(crate) fn call_source_nodes_with_rows(
+        &self,
+        roots: &[NodeId],
+        traversal: CallTraversal,
+        max_depth: Option<usize>,
+        rows: &FxHashMap<NodeId, Vec<(NodeId, EdgeKind)>>,
+    ) -> FxHashSet<NodeId> {
         let mut nodes: FxHashSet<NodeId> = roots.iter().cloned().collect();
         let cap = max_depth.unwrap_or(usize::MAX);
         if traversal != CallTraversal::Transitive || cap <= 1 || nodes.is_empty() {
@@ -26,7 +36,11 @@ impl DepGraph {
                 continue;
             }
             expanded += 1;
-            let Some(neighbors) = edges.forward_neighbors(&node) else {
+            let Some(neighbors) = rows
+                .get(&node)
+                .map(|row| DepNeighbors::from_slice(row))
+                .or_else(|| edges.forward_neighbors(&node))
+            else {
                 continue;
             };
             for (neighbor, kind) in neighbors {

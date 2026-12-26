@@ -65,3 +65,19 @@ fn lumora_plans_follow_possible_edges_until_the_child_settles_them() {
         );
     }
 }
+
+#[test]
+fn lumora_symbol_impact_follows_a_possible_suffix_reader() {
+    let plan = report(
+        &[
+            "tests",
+            "impact",
+            "--symbols",
+            "shimmer.css.js#default",
+            "--format",
+            "json",
+        ],
+        0,
+    );
+    assert_eq!(plan["selected_tests"][0]["test_file"], "prism.test.ts");
+}

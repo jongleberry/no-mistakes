@@ -4,17 +4,35 @@ use std::path::Path;
 
 impl DepGraph {
     /// A symbol-only walk cannot reach uncertain file-level imports. Widen
-    /// only if the requested file is a possible declaration for a reader.
+    /// only if the requested file is a candidate for a reader.
     pub fn test_symbol_starts(&self, file: &Path, symbol: &str) -> Vec<NodeId> {
         let mut starts = vec![NodeId::symbol(file, symbol.to_owned())];
-        if self
-            .version_gaps()
-            .iter()
-            .any(|gap| gap.candidates.iter().any(|p| p == file))
+        let owner = NodeId::file(file);
+        let possible = self.dependents_of_node(&owner).is_some_and(|neighbors| {
+            neighbors.iter().any(|(reader, _)| {
+                reader
+                    .as_file()
+                    .is_some_and(|path| self.has_possible_import(path, file))
+            })
+        });
+        if possible
+            || self
+                .version_gaps()
+                .iter()
+                .any(|gap| gap.candidates.iter().any(|p| p == file))
         {
-            starts.push(NodeId::file(file));
+            starts.push(owner);
         }
         starts
+    }
+
+    fn has_possible_import(&self, reader: &Path, target: &Path) -> bool {
+        self.import_targets.get(reader).is_some_and(|imports| {
+            imports
+                .possible_edges
+                .iter()
+                .any(|(_, to, _)| to.as_file() == Some(target))
+        })
     }
 
     pub(super) fn visible_version_gaps(
@@ -57,8 +75,8 @@ impl DepGraph {
                 ));
             }
         }
-        for targets in self.import_targets.values_mut() {
-            edges.append(&mut targets.possible_edges);
+        for targets in self.import_targets.values() {
+            edges.extend(targets.possible_edges.iter().cloned());
         }
         self.append_canonical_edges(edges);
     }

@@ -1,9 +1,9 @@
 use crate::ast;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 
-pub(crate) mod registration;
 mod call_context_index;
 mod hook;
+pub(crate) mod registration;
 use crate::facts::occurrence;
 pub use call_context_index::{build_call_context_index, CallContext};
 pub use hook::{hook_callback, HookKind};

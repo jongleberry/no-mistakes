@@ -319,7 +319,28 @@ fn reports_unmodeled_shell_fed_formatting_as_unanalyzable() {
     );
     assert!(findings.is_empty(), "{findings:#?}");
     let lines: Vec<_> = unknown.iter().map(|item| item.line).collect();
-    assert_eq!(lines, vec![6, 7, 8, 9, 10, 11, 12], "{unknown:#?}");
+    assert_eq!(
+        lines,
+        vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        "{unknown:#?}"
+    );
+}
+
+#[test]
+fn reports_executed_printer_output_across_substitutions_groups_redirects_and_xargs() {
+    let opts = compile_yaml("revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n");
+    let (findings, unknown) = check_source_with_options(
+        WF,
+        include_str!("../../../fixtures/printed-flags/consumed-printers.yml"),
+        &opts,
+    );
+    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(
+        lines,
+        vec![6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19],
+        "{findings:#?}"
+    );
+    assert!(unknown.is_empty(), "{unknown:#?}");
 }
 
 #[test]

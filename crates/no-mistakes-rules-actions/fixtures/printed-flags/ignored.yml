@@ -33,3 +33,11 @@ jobs:
       - run: echo 'echo ok\ncheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
       - run: echo -e 'echo ok\\ncheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
       - run: printf 'echo ok\\ncheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
+      - run: echo "$(echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})"
+      - run: cat <(echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | xargs echo
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | xargs
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" >/dev/null | sh
+      - run: eval "$(echo echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})"
+      - run: bash <(echo "echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}")
+      - run: echo --base HEAD^1 --head HEAD | xargs tool

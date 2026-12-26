@@ -14,6 +14,7 @@ enum Spec {
 
 pub(super) fn echo_stdout(args: &[Word]) -> Option<Stdout> {
     let mut interpret_escapes = false;
+    let mut trailing_newline = true;
     let skip = args
         .iter()
         .take_while(|word| {
@@ -24,10 +25,11 @@ pub(super) fn echo_stdout(args: &[Word]) -> Option<Stdout> {
                 return false;
             }
             for byte in flags.bytes() {
-                if byte == b'e' {
-                    interpret_escapes = true;
-                } else if byte == b'E' {
-                    interpret_escapes = false;
+                match byte {
+                    b'n' => trailing_newline = false,
+                    b'e' => interpret_escapes = true,
+                    b'E' => interpret_escapes = false,
+                    _ => {}
                 }
             }
             true
@@ -37,12 +39,22 @@ pub(super) fn echo_stdout(args: &[Word]) -> Option<Stdout> {
     if rest.is_empty() {
         return None;
     }
-    let joined = Text::join(rest.iter().map(|word| &word.value));
+    let mut joined = Text::join(rest.iter().map(|word| &word.value));
     if !interpret_escapes {
+        if trailing_newline {
+            let off = joined.at.last().copied().unwrap_or(0);
+            joined.push('\n', off);
+        }
         return Some(Stdout::Parsed(joined));
     }
     Some(match expand_escapes(&joined) {
-        Some(text) => Stdout::Parsed(text),
+        Some(mut text) => {
+            if trailing_newline {
+                let off = text.at.last().copied().unwrap_or(0);
+                text.push('\n', off);
+            }
+            Stdout::Parsed(text)
+        }
         None => Stdout::Unread(joined),
     })
 }

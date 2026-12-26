@@ -10,3 +10,7 @@ jobs:
       - run: echo -e 'echo ok\ccheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
       - run: printf 'echo ok\ccheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
       - run: printf "$FORMAT" check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | sh
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | xargs -I{} tool {}
+      - run: tool $(echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | cat)
+      - run: eval "$(printf '%d; tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 0)"
+      - run: bash <(printf '%d; tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 0)

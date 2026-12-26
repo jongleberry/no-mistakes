@@ -1,12 +1,15 @@
-//! Text fed to a shell on standard input: here-documents, here-strings and
-//! `echo` or `printf` output.
+//! Text fed to a shell on standard input: here-documents, here-strings,
+//! process substitutions, and `echo` or `printf` output.
 
 mod format;
+mod stage;
 
-use super::consumer::feeds_shell;
+use super::consumer::{feeds_shell, pipeline_consumer, Consumer, XargsTarget};
+use super::nested::{is_shell, shell_script};
 use super::{read, word, Place, Script, Text, Unread, Word};
 use crate::gh_api_shell::redirect_words::command_words;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
+pub(super) use stage::{contains_printer, stage_stdout, substitution_stdout, StageOutput};
 use tree_sitter::Node;
 
 pub(super) enum Printer {
@@ -93,29 +96,67 @@ pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, scr
 pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, script: &mut Script) {
     let stages: Vec<_> = pipeline.named_children(&mut pipeline.walk()).collect();
     for (index, stage) in stages.iter().enumerate() {
-        let fed = stages[index + 1..]
-            .iter()
-            .any(|later| feeds_shell(source, *later, 0));
-        if stage.kind() != "command" || !fed {
-            continue;
-        }
-        let words = words(source, *stage);
-        let Some((printer, args)) = printed_command(&words) else {
+        let Some(consumer) = pipeline_consumer(source, &stages[index + 1..]) else {
             continue;
         };
-        let output = match printer {
-            Printer::Echo => format::echo_stdout(args),
-            Printer::Printf => format::printf_stdout(args),
-        };
-        match output {
-            Some(format::Stdout::Parsed(text)) => run(text, place, script),
-            Some(format::Stdout::Unread(text)) => script.unread.push(Unread {
+        let output = stage_stdout(source, *stage, place.depth);
+        match (consumer, output) {
+            (Consumer::Shell, StageOutput::Parsed(text)) => run(text, place, script),
+            (Consumer::Xargs(XargsTarget::Append(mut cmd)), StageOutput::Parsed(text)) => {
+                cmd.push(' ', cmd.offset(cmd.text.len()));
+                cmd.push_text(&text.newlines_to_spaces());
+                run(cmd, place, script);
+            }
+            (Consumer::Xargs(XargsTarget::Unread), StageOutput::Parsed(text)) => {
+                script.unread.push(Unread {
+                    value: text,
+                    parent: place.parent,
+                });
+            }
+            (_, StageOutput::Unread(text)) => script.unread.push(Unread {
                 value: text,
                 parent: place.parent,
             }),
-            None => {}
+            (_, StageOutput::None) if contains_printer(source, *stage) => {
+                script.unread.push(Unread {
+                    value: source.slice(stage.byte_range()),
+                    parent: place.parent,
+                });
+            }
+            (_, StageOutput::Suppressed | StageOutput::None) => {}
         }
     }
+}
+
+pub(super) fn process_substitutions(
+    source: &Text,
+    nodes: &[Node<'_>],
+    words: &[Word],
+    depth: usize,
+) -> Vec<StageOutput> {
+    let Some((head, rest)) = command_head(words) else {
+        return Vec::new();
+    };
+    let executes_file = matches!(head.base_name(), "source" | ".")
+        || (is_shell(head.base_name()) && shell_script(rest).is_none());
+    if !executes_file {
+        return Vec::new();
+    }
+    let mut outputs = Vec::new();
+    for &node in nodes {
+        if node.kind() != "process_substitution"
+            || !source.text[node.byte_range()].starts_with("<(")
+        {
+            continue;
+        }
+        let output = stage_stdout(source, node, depth);
+        if matches!(output, StageOutput::None) && contains_printer(source, node) {
+            outputs.push(StageOutput::Unread(source.slice(node.byte_range())));
+        } else {
+            outputs.push(output);
+        }
+    }
+    outputs
 }
 
 fn run(source: Text, place: Place, script: &mut Script) {

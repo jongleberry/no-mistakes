@@ -46,6 +46,26 @@ impl Text {
         self.at.extend_from_slice(&source.at[range]);
     }
 
+    pub(super) fn push_text(&mut self, other: &Text) {
+        self.text.push_str(&other.text);
+        self.at.extend_from_slice(&other.at);
+    }
+
+    pub(super) fn trim_end_newlines(&mut self) {
+        let len = self.text.trim_end_matches('\n').len();
+        self.text.truncate(len);
+        self.at.truncate(len);
+    }
+
+    /// Flatten newlines to spaces for `xargs` argument lists while keeping offsets.
+    pub(super) fn newlines_to_spaces(&self) -> Self {
+        let text = self.text.replace('\n', " ");
+        Self {
+            text,
+            at: self.at.clone(),
+        }
+    }
+
     /// Unescape `source[range]` with one of the quoting styles.
     pub(super) fn push_unescaped(
         &mut self,

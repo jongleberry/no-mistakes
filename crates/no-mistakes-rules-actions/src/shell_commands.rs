@@ -6,7 +6,6 @@
 
 use crate::gh_api_shell::redirect_words::command_words;
 use std::ops::Range;
-use tree_sitter::{Node, Parser, Tree};
 
 mod consumer;
 mod nested;
@@ -14,10 +13,12 @@ mod run_steps;
 mod stdin;
 pub(crate) mod steps;
 mod text;
+mod walk;
 mod word;
 
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
+use walk::{read, tree, walk};
 
 /// One decoded argument.
 pub struct Word {
@@ -114,72 +115,4 @@ struct Place {
     parent: Option<usize>,
     depth: usize,
     arrays: bool,
-}
-
-fn tree(source: &str) -> Option<Tree> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_bash::LANGUAGE.into())
-        .expect("tree-sitter-bash grammar");
-    let tree = parser.parse(source, None)?;
-    (!tree.root_node().has_error()).then_some(tree)
-}
-
-/// Read text that a command runs, keeping it for text matching when that fails.
-fn read(source: Text, place: Place, script: &mut Script) {
-    match tree(&source.text).filter(|_| place.depth <= 8) {
-        Some(tree) => walk(&source, tree.root_node(), place, script),
-        None => script.unread.push(Unread {
-            value: source,
-            parent: place.parent,
-        }),
-    }
-}
-
-fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
-    let mut pending = vec![root];
-    while let Some(node) = pending.pop() {
-        match node.kind() {
-            "comment" if place.depth == 0 => script.comments.push(node.byte_range()),
-            "command" | "array" if place.arrays || node.kind() == "command" => {
-                let nodes: Vec<_> = if node.kind() == "command" {
-                    command_words(node)
-                } else {
-                    node.named_children(&mut node.walk()).collect()
-                };
-                let words = nodes
-                    .into_iter()
-                    .map(|child| word::decode(source, child))
-                    .collect();
-                push(node, words, place, script);
-            }
-            "heredoc_redirect" | "herestring_redirect" => {
-                stdin::read_redirect(source, node, place, script);
-            }
-            "pipeline" => stdin::read_pipeline(source, node, place, script),
-            _ => {}
-        }
-        let start = pending.len();
-        pending.extend(node.named_children(&mut node.walk()));
-        pending[start..].reverse();
-    }
-}
-
-fn push(node: Node<'_>, words: Vec<Word>, place: Place, script: &mut Script) {
-    let command = Command {
-        words,
-        range: (place.depth == 0).then(|| node.byte_range()),
-        parent: place.parent,
-    };
-    let inner = nested::scripts(&command);
-    let index = script.commands.len();
-    script.commands.push(command);
-    for source in inner {
-        let inner_place = Place {
-            parent: Some(index),
-            depth: place.depth + 1,
-            ..place
-        };
-        read(source, inner_place, script);
-    }
 }

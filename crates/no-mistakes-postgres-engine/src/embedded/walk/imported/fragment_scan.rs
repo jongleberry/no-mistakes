@@ -1,6 +1,5 @@
 //! The fragment-shaped export scan: what an importer must not bind.
 
-use super::super::names::binding_name;
 use crate::embedded::helpers::ExportedConstant;
 use crate::embedded::tags::fragments::holds_fragment;
 use crate::embedded::walk::resolve::compose::tag_shadowed;
@@ -28,12 +27,6 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
             continue;
         };
         for declarator in &declaration.declarations {
-            let Some(name) = binding_name(&declarator.id) else {
-                continue;
-            };
-            if visitor.exported_constants.contains_key(name) {
-                continue;
-            }
             let shaped = declarator
                 .init
                 .as_ref()
@@ -47,19 +40,26 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
                 .as_ref()
                 .map(|init| byte_offset_to_line(visitor.source, init.span().start as usize))
                 .unwrap_or(1);
-            visitor.exported_constants.insert(
-                name.to_string(),
-                ExportedConstant {
-                    fragment: true,
-                    sql: RecoveredSql {
-                        invocations: Default::default(),
-                        origins: Vec::new(),
-                        sql: String::new(),
-                        line,
-                        positions: Vec::new(),
+            // A destructuring pattern shares the initializer's shape with every
+            // name it binds: any one of them may be the fragment.
+            for name in pattern_names(&declarator.id) {
+                if visitor.exported_constants.contains_key(name) {
+                    continue;
+                }
+                visitor.exported_constants.insert(
+                    name.to_string(),
+                    ExportedConstant {
+                        fragment: true,
+                        sql: RecoveredSql {
+                            invocations: Default::default(),
+                            origins: Vec::new(),
+                            sql: String::new(),
+                            line,
+                            positions: Vec::new(),
+                        },
                     },
-                },
-            );
+                );
+            }
         }
     }
 }
@@ -101,6 +101,9 @@ pub(super) fn may_be_fragment(
         Expression::ConditionalExpression(conditional) => {
             may_be_fragment(visitor, &conditional.consequent)
                 || may_be_fragment(visitor, &conditional.alternate)
+        }
+        Expression::LogicalExpression(logical) => {
+            may_be_fragment(visitor, &logical.left) || may_be_fragment(visitor, &logical.right)
         }
         _ => false,
     }
@@ -155,4 +158,34 @@ fn sql_statement_typed(
         &reference.type_name,
         TSTypeName::IdentifierReference(identifier) if bindings.contains(identifier.name.as_str())
     )
+}
+
+/// Every name a binding pattern introduces: itself for an identifier, or each
+/// bound leaf of an object or array pattern, rest elements included.
+fn pattern_names<'a>(pattern: &'a oxc_ast::ast::BindingPattern<'_>) -> Vec<&'a str> {
+    use oxc_ast::ast::BindingPattern;
+    match pattern {
+        BindingPattern::BindingIdentifier(ident) => vec![ident.name.as_str()],
+        BindingPattern::ObjectPattern(object) => {
+            let mut names = Vec::new();
+            for property in &object.properties {
+                names.extend(pattern_names(&property.value));
+            }
+            if let Some(rest) = &object.rest {
+                names.extend(pattern_names(&rest.argument));
+            }
+            names
+        }
+        BindingPattern::ArrayPattern(array) => {
+            let mut names = Vec::new();
+            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
+                names.extend(pattern_names(element));
+            }
+            if let Some(rest) = &array.rest {
+                names.extend(pattern_names(&rest.argument));
+            }
+            names
+        }
+        BindingPattern::AssignmentPattern(assignment) => pattern_names(&assignment.left),
+    }
 }

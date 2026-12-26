@@ -76,7 +76,7 @@ Key flags:
   For a directory `main` change, check the importing file’s effective
   `paths` and `baseUrl`, including inherited settings and nested overrides.
   Compare directory imports with imports by package name. A resolved root
-  export can shield the latter from a change to `main` alone. Check configured
+  export must exist at both revisions to shield the latter. Check configured
   triggers separately. They still match the changed manifest.
   For pnpm, inspect `selected_tests[].reasons[].path[0]` for the changed
   peer when only a resolved peer suffix differs and a workspace directly

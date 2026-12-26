@@ -323,14 +323,7 @@ fn exported_main_change_preserves_configured_triggers() {
     let manifest = "sealed/package.json";
     std::fs::copy(root.join("sealed-switch.json"), root.join(manifest)).unwrap();
 
-    for (config, expected) in [
-        ("control.yml", &["direct.test.ts"][..]),
-        ("project.yml", &["direct.test.ts", "other.test.ts"]),
-        (
-            "full.yml",
-            &["direct.test.ts", "other.test.ts", "sealed.test.ts"],
-        ),
-    ] {
+    let check = |config: &str, expected: &[&str]| {
         let (code, plan) = run_json(&[
             "tests",
             "plan",
@@ -347,5 +340,28 @@ fn exported_main_change_preserves_configured_triggers() {
         ]);
         assert_eq!(code, 0, "{config}: {plan}");
         assert_eq!(planned_tests(&plan), expected, "{config}: {plan}");
-    }
+    };
+    check("control.yml", &["direct.test.ts"]);
+    check("project.yml", &["direct.test.ts", "other.test.ts"]);
+    check(
+        "full.yml",
+        &["direct.test.ts", "other.test.ts", "sealed.test.ts"],
+    );
+
+    // The working tree now supplies an export missing from the baseline.
+    // Its package-name consumers could previously have depended on main.
+    git(root, &["rm", "--cached", "sealed/entry.js"]);
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Tester",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "unbuilt export",
+        ],
+    );
+    check("control.yml", &["direct.test.ts", "sealed.test.ts"]);
 }

@@ -114,8 +114,11 @@ pub(super) fn classify_change(before: &str, after: &str) -> Result<PackageManife
 }
 
 /// An unbuilt export can still fall back to main. Only exclude named consumers
-/// when the prepared workspace actually selected the exported file.
-pub(super) fn uses_root_export(package: &crate::codebase::workspaces::WorkspacePackage) -> bool {
+/// when the selected export is available at both compared revisions.
+pub(super) fn uses_root_export(
+    package: &crate::codebase::workspaces::WorkspacePackage,
+    revisions: &super::RevisionSources,
+) -> bool {
     use crate::codebase::ts_resolver::normalize_path;
     use crate::codebase::workspace_resolution::exports_to_entry_path;
 
@@ -124,6 +127,9 @@ pub(super) fn uses_root_export(package: &crate::codebase::workspaces::WorkspaceP
         .as_ref()
         .and_then(exports_to_entry_path)
         .is_some_and(|target| {
-            package.entry.as_ref() == Some(&normalize_path(&package.dir.join(target)))
+            let export = normalize_path(&package.dir.join(target));
+            package.entry.as_ref() == Some(&export)
+                && revisions.read_base(&export).is_some()
+                && revisions.read_after(&export).is_some()
         })
 }

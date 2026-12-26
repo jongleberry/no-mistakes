@@ -66,6 +66,8 @@ pub(super) fn collect<'a>(
         .unwrap_or_default();
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
+        || (plan.request.dynamic_imports
+            && (source.contains("mock") || source.contains("Mock") || source.contains("\\u")))
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)

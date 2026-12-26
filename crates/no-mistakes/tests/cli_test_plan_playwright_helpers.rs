@@ -1,17 +1,24 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common::{run, stdout};
 
-#[test]
-fn imported_visits_keep_the_calling_test_and_skip_policy() {
+fn visits(fixture: &str) -> impl Fn(&[&str]) -> serde_json::Value {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/playwright/tern-helper");
-    let query = |args: &[&str]| {
+        .join("../../test-cases/playwright")
+        .join(fixture);
+    move |args: &[&str]| {
         let mut cmd = args.to_vec();
         cmd.extend(["--root", root.to_str().unwrap(), "--json"]);
         let output = run(&cmd);
-        assert!(output.status.success(), "{output:?}");
+        if args != ["check"] {
+            assert!(output.status.success(), "{output:?}");
+        }
         serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
-    };
+    }
+}
+
+#[test]
+fn imported_visits_keep_the_calling_test_and_skip_policy() {
+    let query = visits("tern-helper");
     let edges = query(&["playwright", "edges"]);
     let edges = edges["edges"].as_array().unwrap();
     assert_eq!(edges.len(), 3, "{edges:?}");
@@ -29,7 +36,38 @@ fn imported_visits_keep_the_calling_test_and_skip_policy() {
         related["tests"],
         serde_json::json!(["e2e/object.spec.ts", "e2e/tern.spec.ts"])
     );
-    assert_eq!(query(&["check"])["rules"], serde_json::json!([]));
+    let rules = query(&["check"])["rules"].clone();
+    insta::assert_snapshot!(serde_json::to_string_pretty(&rules).unwrap());
+}
+
+#[test]
+fn imported_visits_across_barrels_and_suites() {
+    let query = visits("tern-visits");
+    let edges = query(&["playwright", "edges"]);
+    let inventory = query(&["playwright", "tests"]);
+    let tests = inventory["tests"].as_array().unwrap();
+    let edges = edges["edges"].as_array().unwrap();
+    assert_eq!(tests.len(), 5, "{tests:?}");
+    assert_eq!(edges.len(), 5, "{edges:?}");
+    for name in ["stored", "field", "assigned", "nested"] {
+        let route = format!("/{name}");
+        let test = tests.iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(test["routes"], serde_json::json!([route]));
+        assert!(edges
+            .iter()
+            .any(|e| e["testName"] == name && e["route"] == route));
+        let related = query(&["playwright", "related", &format!("app/{name}/page.tsx")]);
+        assert_eq!(related["tests"], serde_json::json!(["e2e/visits.spec.ts"]));
+    }
+    let combined = tests.iter().find(|t| t["name"] == "combined").unwrap();
+    assert_eq!(combined["describePath"], serde_json::json!(["suite"]));
+    assert_eq!(combined["routes"], serde_json::json!(["/assigned"]));
+    assert_eq!(
+        query(&["playwright", "related", "app/uncertain/page.tsx"])["tests"],
+        serde_json::json!([])
+    );
+    let rules = query(&["check"])["rules"].clone();
+    insta::assert_snapshot!(serde_json::to_string_pretty(&rules).unwrap());
 }
 
 #[test]

@@ -60,7 +60,7 @@ pub(super) fn check_selection_with_facts(
             (snapshot, session),
         )
     }?;
-    let report = crate::playwright::rule_findings::findings_from_report_with_effort(
+    let mut report = crate::playwright::rule_findings::findings_from_report_with_effort(
         &analysis,
         selection.unique_test_ids,
         selection.unique_html_ids,
@@ -82,6 +82,11 @@ pub(super) fn check_selection_with_facts(
             },
         },
     );
+    if selection.cover_routes && selection.coverage {
+        let diagnostics = uncertain_visits(root, facts, settings, coverage_effort.unanalyzable);
+        report.findings.extend(diagnostics.findings);
+        report.advisories.extend(diagnostics.advisories);
+    }
     let mut advisories = filter_rule_findings(root, config, report.advisories)?;
     // On the config file, which the path filters of the rule do not select.
     advisories.extend(empty_roots::advisories(
@@ -91,4 +96,44 @@ pub(super) fn check_selection_with_facts(
         findings: filter_rule_findings(root, config, report.findings)?,
         advisories,
     })
+}
+
+fn uncertain_visits(
+    root: &Path,
+    facts: &CheckFactMap,
+    settings: &config::Settings,
+    policy: crate::config::v2::Unanalyzable,
+) -> no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics {
+    use crate::codebase::rules::RuleFinding;
+    use no_mistakes_playwright::facts::paths::relative_string;
+    use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+
+    let mut diagnostics = AnalysisDiagnostics::default();
+    let Some((tests, _)) = facts.playwright_test_selection(settings) else {
+        return diagnostics;
+    };
+    for test in tests.iter() {
+        let Some(prepared) = facts.ts.get(&test.path).and_then(|f| f.playwright.as_ref()) else {
+            continue;
+        };
+        for (line, name) in &prepared.uncertain_visits {
+            let message = format!(
+                "Navigation through `{name}` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver."
+            );
+            diagnostics.unanalyzable(
+                policy,
+                RuleFinding {
+                    rule: super::PLAYWRIGHT_COVERAGE.into(),
+                    file: relative_string(root, &test.path),
+                    line: *line as usize,
+                    target: Some(name.clone()),
+                    message,
+                    import: None,
+                    causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
+                },
+            );
+        }
+    }
+    diagnostics
 }

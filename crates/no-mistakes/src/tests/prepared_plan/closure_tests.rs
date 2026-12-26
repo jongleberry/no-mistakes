@@ -259,3 +259,90 @@ fn generic_plan_repository_graph_parses_each_playwright_page_object_once() {
     }
     assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
 }
+
+#[test]
+fn skipped_import_plans_follow_only_reachable_files_in_both_scopes() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/fern-skipped-imports");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "init");
+    for (config, expected, imports) in [
+        (None, vec!["app/grove.test.ts"], 2),
+        (
+            Some("enabled.yml"),
+            vec!["app/canopy.test.ts", "app/grove.test.ts"],
+            6,
+        ),
+        (Some("excluded.yml"), vec![], 1),
+    ] {
+        let mut args = framework_args(&root, TestFramework::Vitest);
+        args.changed_file = vec![root.join("app/leaf.ts")];
+        args.config = config.map(|file| root.join(file));
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let selected: Vec<_> = plan
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect();
+        assert_eq!(selected, expected, "{config:?}");
+        assert_eq!(
+            plan.inventory.unwrap().sources.imports,
+            imports,
+            "{config:?}"
+        );
+        assert_eq!(
+            plan.warnings
+                .iter()
+                .filter(|w| w.r#type == "build-output-imports-skipped")
+                .count(),
+            usize::from(config.is_none()),
+            "{config:?}"
+        );
+    }
+}
+
+#[test]
+fn skipped_import_jest_plan_prefers_first_mapped_target() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/jest-skipped-imports"),
+    );
+    let mut args = framework_args(&root, TestFramework::Jest);
+    args.changed_file = vec![root.join("seed.ts")];
+    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    assert_eq!(plan.selected_tests.len(), 1);
+    assert_eq!(plan.selected_tests[0].test_file, "mapped.test.ts");
+}
+
+#[test]
+fn skipped_import_jest_impact_respects_mapper_and_exclusions() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/jest-skipped-imports"),
+    );
+    for (file, expected) in [
+        ("leaf.ts", vec!["fixtures.test.ts"]),
+        ("seed.ts", vec!["mapped.test.ts"]),
+        ("fallback.ts", vec![]),
+    ] {
+        let plan = crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
+            entrypoints: vec![file.into()],
+            entrypoint_symbols: Vec::new(),
+            include_symbols: false,
+            root: root.clone(),
+            config: None,
+            tsconfig: None,
+            format: None,
+            json: true,
+        })
+        .unwrap();
+        let selected: Vec<_> = plan
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect();
+        assert_eq!(selected, expected, "{file}");
+    }
+}

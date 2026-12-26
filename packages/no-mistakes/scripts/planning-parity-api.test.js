@@ -394,6 +394,62 @@ test(
   },
 );
 
+test(
+  "Node testsPlan warns on deleted tsconfig and matches environment warning rules",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const deleted = await cjs.testsPlan({
+      root: join(repository, "fixtures/test-plan/lilac-tsconfig-deleted"),
+      framework: "vitest",
+      changedFiles: ["tsconfig.json"],
+    });
+    assert.deepEqual(
+      await esm.testsPlan({
+        root: join(repository, "fixtures/test-plan/lilac-tsconfig-deleted"),
+        framework: "vitest",
+        changedFiles: ["tsconfig.json"],
+      }),
+      deleted,
+    );
+    assert.ok(
+      deleted.warnings.some(
+        (warning) =>
+          warning.type === "typescript-config-unaccounted" && warning.file === "tsconfig.json",
+      ),
+    );
+    const deletedClean = await cjs.testsPlan({
+      root: join(repository, "fixtures/test-plan/lilac-tsconfig-deleted-clean"),
+      framework: "vitest",
+      changedFiles: ["data.json"],
+    });
+    assert.ok(
+      deletedClean.warnings.every((warning) => warning.type !== "typescript-config-unaccounted"),
+    );
+
+    const envPlan = await cjs.testsPlan({
+      root: join(repository, "fixtures/test-plan/lilac-runtime"),
+      framework: "vitest",
+      changedFiles: [".env"],
+    });
+    assert.ok(
+      envPlan.warnings.some(
+        (warning) => warning.type === "runner-environment-unaccounted" && warning.file === ".env",
+      ),
+    );
+    const envClean = await cjs.testsPlan({
+      root: join(repository, "fixtures/test-plan/lilac-runtime-clean"),
+      framework: "vitest",
+      changedFiles: [".env.example"],
+    });
+    assert.deepEqual(envClean.unaccountedChangedFiles, [".env.example"]);
+    assert.ok(
+      envClean.warnings.every((warning) => warning.type !== "runner-environment-unaccounted"),
+    );
+  },
+);
+
 test("only impact honors a suite-excluded snapshot override", { skip: !compiled }, async () => {
   const { testsImpact, testsPlan } = require("../index.js");
   const { camelizeValue } = require("../planning-artifact-inputs");
@@ -425,3 +481,55 @@ test("only impact honors a suite-excluded snapshot override", { skip: !compiled 
     );
   }
 });
+
+test(
+  "testsPlan forwards diffStdin and diffCommand with CLI parity",
+  { skip: !compiled },
+  async () => {
+    const { testsPlan } = require("../index.js");
+    const { camelizeValue } = require("../planning-artifact-inputs");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    const diffCommand =
+      "node ../../fixtures/node-api/planning-parity/print-diff.cjs reports/planning.patch";
+
+    const fromFile = await testsPlan({ root, framework: "vitest", diffFile });
+    const fromCommand = await testsPlan({ root, framework: "vitest", diffCommand });
+    assert.deepEqual(fromCommand, fromFile);
+
+    const { stdout: cliCommandOut } = await execute(cli, [
+      "tests",
+      "plan",
+      "vitest",
+      "--root",
+      root,
+      "--diff-command",
+      diffCommand,
+      "--format",
+      "json",
+    ]);
+    assert.deepEqual(fromCommand, camelizeValue(JSON.parse(cliCommandOut)));
+
+    const patch = await readFile(diffFile);
+    const stdinNodeOut = execFileSync(
+      process.execPath,
+      [join(fixture, "plan-diff-stdin.cjs"), root],
+      { input: patch, encoding: "utf8", timeout: 15_000 },
+    );
+    const fromStdin = JSON.parse(stdinNodeOut);
+    assert.deepEqual(fromStdin, fromFile);
+
+    const cliStdinOut = execFileSync(
+      cli,
+      ["tests", "plan", "vitest", "--root", root, "--diff-stdin", "--format", "json"],
+      { input: patch, encoding: "utf8", timeout: 15_000 },
+    );
+    assert.deepEqual(fromStdin, camelizeValue(JSON.parse(cliStdinOut)));
+
+    await assert.rejects(
+      testsPlan({ root, framework: "vitest", diffStdin: true, diffCommand }),
+      /mutually exclusive/,
+    );
+  },
+);

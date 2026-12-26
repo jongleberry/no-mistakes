@@ -4,6 +4,7 @@ use super::{
     Extends, Options,
 };
 use anyhow::Result;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{ObjectMethodProperty, ObjectProperty};
 use oxc_span::GetSpan;
 
@@ -103,6 +104,8 @@ fn apply_accessor(
     ctx: &Ctx<'_, '_>,
 ) {
     match name {
+        Some("alias") if ctx.is_test_object => options.test_aliases = RuntimeAliases::Unknown,
+        Some("resolve") if !ctx.is_test_object => options.aliases = RuntimeAliases::Unknown,
         Some("sequence") if !nested_test => options.concurrent = Some(true),
         Some("testTimeout") if !nested_test => {
             options.deadlines.case = Some(deadlines::unknown(
@@ -119,6 +122,7 @@ fn apply_accessor(
             ));
         }
         Some("test") => {
+            options.test_aliases = RuntimeAliases::Unknown;
             options.concurrent = Some(true);
             options.nested_test_scope = true;
             deadlines::obscure(
@@ -178,6 +182,7 @@ fn replace_test_object(
         }
         _ => {
             clear_replaced_test_fields(options);
+            options.test_aliases = RuntimeAliases::Unknown;
             options.incomplete_projects = true;
             options.concurrent = Some(true);
             options.nested_test_scope = true;

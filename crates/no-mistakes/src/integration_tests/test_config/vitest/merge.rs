@@ -31,18 +31,18 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             Some(Extends::Unknown { .. }) => Some(true),
             _ => root.concurrent,
         });
+    let moves_with_config = project.moves_with_config();
+    let inherit = |local, parent: &RuntimeAliases| match project.extends {
+        Some(Extends::True) => super::options::combined_aliases(local, parent.clone()),
+        Some(Extends::Unknown { .. }) => RuntimeAliases::Unknown,
+        _ => local,
+    };
     Options {
-        test_aliases: match &project.test_aliases {
-            RuntimeAliases::Absent => root.test_aliases.clone(),
-            other => other.clone(),
-        },
-        aliases: match &project.aliases {
-            RuntimeAliases::Absent => root.aliases.clone(),
-            other => other.clone(),
-        },
+        test_aliases: inherit(project.test_aliases, &root.test_aliases),
+        aliases: inherit(project.aliases, &root.aliases),
         hidden_fields: root.hidden_fields || project.hidden_fields,
         hidden_root: project.hidden_root,
-        moved_root: root.can_hide_root() && project.moves_with_config(),
+        moved_root: root.can_hide_root() && moves_with_config,
         replaced_fields: root.replaced_fields || project.replaced_fields,
         unread_include: project.unread_include
             || (root.unread_include && project.include.is_none()),
@@ -50,7 +50,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         unread_exclude: project.unread_exclude || root.unread_exclude,
         include_sources: Vec::new(),
         exclude_sources: Vec::new(),
-        unread_root: project.unread_root || (root.unread_root && project.moves_with_config()),
+        unread_root: project.unread_root || (root.unread_root && moves_with_config),
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),

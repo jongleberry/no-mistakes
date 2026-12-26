@@ -341,6 +341,10 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
                 "registration",
                 "test-alias",
                 "merge",
+                "inherited",
+                "independent",
+                "require",
+                "getter",
                 "test-unknown",
             ][..],
         ),
@@ -357,6 +361,10 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
                 "overlap",
                 "test-alias",
                 "merge",
+                "inherited",
+                "independent",
+                "require",
+                "getter",
                 "test-unknown",
             ][..],
         ),
@@ -376,6 +384,17 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         );
         assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
         assert_eq!(result["test-alias"]["exitCode"], 0, "{result}");
+        assert_eq!(result["inherited"]["exitCode"], 0, "{result}");
+        for case in ["independent", "require"] {
+            assert_eq!(
+                result[case]["report"]["rules"][0]["file"], "packages/sprig/index.js",
+                "{result}"
+            );
+        }
+        assert_eq!(
+            result["getter"]["report"]["rules"][0]["target"], "unanalyzable",
+            "{result}"
+        );
         assert_eq!(result["merge"]["exitCode"], 0, "{result}");
         assert_eq!(
             result["test-unknown"]["report"]["rules"][0]["target"], "unanalyzable",

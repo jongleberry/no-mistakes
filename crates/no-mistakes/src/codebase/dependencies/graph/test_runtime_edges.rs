@@ -9,12 +9,12 @@ pub(crate) struct TestRuntimeEdges {
 impl DepGraph {
     pub(crate) fn test_runtime_overlay(&self) -> &TestRuntimeEdges {
         self.test_runtime
-            .get_or_init(|| self.project_test_runtime(|_, _| Some(true)))
+            .get_or_init(|| self.project_test_runtime(|_, _, _| Some(true)))
     }
 
     pub(crate) fn project_test_runtime(
         &self,
-        load: impl Fn(&str, &Path) -> Option<bool>,
+        load: impl Fn(&str, &Path, EdgeKind) -> Option<bool>,
     ) -> TestRuntimeEdges {
         let mut uncertain = fx_set();
         // The rules supply their setup roots and follow only load edges.
@@ -38,7 +38,7 @@ impl DepGraph {
                         if record.graph_edges & import_edge_bit(kind) == 0 {
                             continue;
                         }
-                        match load(specifier, entry) {
+                        match load(specifier, entry, kind) {
                             Some(true) => {}
                             Some(false) => continue,
                             None => {

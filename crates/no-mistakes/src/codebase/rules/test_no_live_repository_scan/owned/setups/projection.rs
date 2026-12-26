@@ -23,7 +23,9 @@ impl ConfiguredSetups {
         {
             let mut setups = self;
             if !setups.known {
-                setups.runtime = Some(std::sync::Arc::new(graph.project_test_runtime(|_, _| None)));
+                setups.runtime = Some(std::sync::Arc::new(
+                    graph.project_test_runtime(|_, _, _| None),
+                ));
             }
             return vec![(setups, roots, files)];
         }

@@ -32,7 +32,7 @@ mod observer;
 mod postgres_annotations;
 #[path = "core_analysis/postgres_bounds.rs"]
 mod postgres_bounds;
-#[path = "../../no-mistakes/benches/core_analysis/postgres_scopes.rs"]
+#[path = "../../no-mistakes-cli/benches/core_analysis/postgres_scopes.rs"]
 mod postgres_scopes;
 // Moving a bench between QUERY and QUERY_INDEXES requires updating the shard
 // constant and the CodSpeed matrix in .github/workflows/benchmarks.yml.
@@ -50,7 +50,7 @@ mod resolver_catalog;
 mod shard;
 #[path = "core_analysis/sql_fetch.rs"]
 mod sql_fetch;
-#[path = "../../no-mistakes/benches/core_analysis/sql_source_positions.rs"]
+#[path = "../../no-mistakes-cli/benches/core_analysis/sql_source_positions.rs"]
 mod sql_source_positions;
 #[path = "core_analysis/stage_imports.rs"]
 mod stage_imports;

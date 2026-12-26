@@ -1,0 +1,425 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "case_mismatched_guard": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Skipped MSBuild import `$([MSBuild]::GetPathOfFileAbove('absent.props', '$(MSBuildThisFileDirectory)..'))` because no matching ancestor file was found in the file inventory"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "conditional_missing_import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Skipped MSBuild import `$([MSBuild]::GetPathOfFileAbove('absent.props', '$(MSBuildThisFileDirectory)..'))` because no matching ancestor file was found in the file inventory"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "directory_build_props": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "directory_packages_props": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "explicit_sdk_import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Skipped MSBuild import `dependencies.targets` because SDK `Custom.Sdk` import contents cannot be inspected statically"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "guarded_missing_import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "literal_getpath_filename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'From.LiteralGetPath' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'From.LiteralGetPath' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "From.LiteralGetPath"
+        },
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'From.ProjectDirConcat' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'From.ProjectDirConcat' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "From.ProjectDirConcat"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "non_ascii_condition": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Skipped MSBuild import `$([MSBuild]::GetPathOfFileAbove('absent.props', '$(MSBuildThisFileDirectory)..'))` because no matching ancestor file was found in the file inventory"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "package_version_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "packages_props_disabled": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "reached_via_route": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/BrokenApp/BrokenApp.csproj, src/CleanApp/CleanApp.csproj"
+        },
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/BrokenApp/BrokenApp.csproj",
+          "message": "Skipped MSBuild import `$(UnknownSharedDir)/deps.props` because its MSBuild path expression could not be resolved statically"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "reassigned_get_path_above": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reassigned_import_property": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "separate_global_remove": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unrelated_broken_project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "forbidden-dependencies",
+          "line": 23,
+          "message": "stale forbidden-dependencies exceptions[0].allowedFiles entry `src/CleanApp/Unused.cs` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/CleanApp/Unused.cs",
+          "target": "src/CleanApp/Unused.cs"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/BrokenApp/BrokenApp.csproj, src/CleanApp/CleanApp.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unresolvable_import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Skipped MSBuild import `$(UnknownSharedDir)/deps.props` because its MSBuild path expression could not be resolved statically"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unresolved_property": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Static MSBuild analysis could not resolve PackageReference Include `$(ForbiddenPkg)`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

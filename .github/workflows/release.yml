@@ -133,7 +133,7 @@ jobs:
             `$1${version}$2`,
           );
           updated = updated.replace(
-            /(no-mistakes-[a-z0-9-]+\s*=\s*\{\s*version\s*=\s*"=)[^"]+("\s*,\s*path\s*=\s*"crates\/[^"]+"\s*\})/g,
+            /(no-mistakes-[a-z0-9-]+\s*=\s*\{\s*version\s*=\s*"=)[^"]+("\s*,\s*path\s*=\s*"crates\/[^"]+")/g,
             `$1${version}$2`,
           );
           if (updated === original) {

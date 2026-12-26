@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+expression: "queues_check(\"class-workers-clean\")"
+---
+{
+  "findings": [],
+  "diagnostics": []
+}

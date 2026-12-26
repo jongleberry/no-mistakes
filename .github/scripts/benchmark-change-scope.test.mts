@@ -90,7 +90,7 @@ test("change discovery preserves both sides of fixture renames", () => {
 });
 
 test("only a modified regular release validation guard is unrelated to benchmarks", () => {
-  const guard = "crates/no-mistakes/tests/release_validate_cache.rs";
+  const guard = "crates/no-mistakes-cli/tests/release_validate_cache.rs";
   assert.deepEqual(benchmarkChangeScope(modified([guard])), { changed: false, scope: "none" });
   for (const status of ["A", "D", "T"]) {
     assert.deepEqual(benchmarkChangeScope([{ status, path: guard }]), {
@@ -99,7 +99,7 @@ test("only a modified regular release validation guard is unrelated to benchmark
     });
   }
   assert.deepEqual(benchmarkChangeScope([{ path: guard }]), { changed: true, scope: "all" });
-  assert.deepEqual(benchmarkChangeScope(modified(["crates/no-mistakes/tests/other.rs"])), {
+  assert.deepEqual(benchmarkChangeScope(modified(["crates/no-mistakes-cli/tests/other.rs"])), {
     changed: true,
     scope: "all",
   });
@@ -114,14 +114,14 @@ test("only a modified regular release validation guard is unrelated to benchmark
   assert.deepEqual(
     benchmarkChangeScope([
       { status: "D", path: guard },
-      { status: "A", path: "crates/no-mistakes/tests/renamed.rs" },
+      { status: "A", path: "crates/no-mistakes-cli/tests/renamed.rs" },
     ]),
     { changed: true, scope: "all" },
   );
 });
 
 test("CLI reads NUL-delimited statuses and fails closed on malformed input", () => {
-  const guard = "crates/no-mistakes/tests/release_validate_cache.rs";
+  const guard = "crates/no-mistakes-cli/tests/release_validate_cache.rs";
   const run = (input) =>
     spawnSync(process.execPath, [selector], {
       input,

@@ -1,0 +1,71 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "external": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "mail.ts",
+          "line": 10,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await external.add(\"invoice\", {});",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "mail.ts",
+          "job": "welcome",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await bare.add(\"welcome\", {});"
+        },
+        {
+          "file": "mail.ts",
+          "job": "welcome",
+          "kind": "missing-job-option",
+          "line": 9,
+          "message": "job options missing attempts",
+          "queueFile": "mail.ts",
+          "queueName": "known-bare",
+          "sourceLine": "await bareKnown.add(\"welcome\", {});"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

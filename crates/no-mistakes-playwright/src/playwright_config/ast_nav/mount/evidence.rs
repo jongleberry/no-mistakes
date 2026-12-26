@@ -6,11 +6,13 @@ use super::super::{binding_identifier_name, lookup, Property};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod factories;
+mod local_writes;
 mod results;
 mod selections;
 pub(super) struct Evidence<'b, 'a> {
     program: &'a oxc_ast::ast::Program<'a>,
     active: BTreeSet<u32>,
+    changes: local_writes::Writes,
     bindings: &'b BTreeMap<String, &'a Expression<'a>>,
     written: &'b BTreeSet<String>,
     locals: BTreeMap<String, Option<u32>>,
@@ -27,6 +29,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
         Self {
             program,
             active: BTreeSet::new(),
+            changes: Default::default(),
             bindings,
             written,
             locals: BTreeMap::new(),
@@ -70,6 +73,9 @@ impl<'b, 'a> Evidence<'b, 'a> {
         let mut pending = vec![value];
         let mut selections = BTreeSet::new();
         while let Some(value) = pending.pop() {
+            if let Some(start) = self.changed(value) {
+                return Some(start);
+            }
             match value.get_inner_expression() {
                 Expression::ObjectExpression(object) => {
                     if !matches!(lookup(object, self.bindings, "basePath"), Property::Absent) {
@@ -134,27 +140,23 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
             self.bind(id.name.as_str(), &assignment.right);
         } else if let Some(member) = assignment.left.as_member_expression() {
-            if let Expression::Identifier(id) = member.object().get_inner_expression() {
-                if member
-                    .static_property_name()
-                    .and_then(|key| key.as_str())
-                    .is_none_or(|key| key == "basePath")
-                {
-                    self.write(id.name.as_str(), member.span().start);
-                }
-            }
+            self.record_write(
+                member.object(),
+                member.static_property_name().and_then(|key| key.as_str()),
+                member.span().start,
+            );
         }
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if crate::property_writes::mutates(call, "basePath") {
-            if let Some(Expression::Identifier(target)) = call
+            if let Some(target) = call
                 .arguments
                 .first()
                 .and_then(|arg| arg.as_expression())
                 .map(Expression::get_inner_expression)
             {
-                self.write(target.name.as_str(), call.span.start);
+                self.record_write(target, Some("basePath"), call.span.start);
             }
         }
         oxc_ast_visit::walk::walk_call_expression(self, call);

@@ -32,6 +32,7 @@ impl<'a> Evidence<'_, 'a> {
         }
         let mut child = Evidence::new(self.program, &bindings, self.written);
         child.locals.clone_from(&self.locals);
+        child.changes.clone_from(&self.changes);
         child.active.clone_from(&self.active);
         child.active.insert(body.span.start);
         child.visit_function_body(body);

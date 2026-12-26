@@ -180,4 +180,5 @@ impl Evaluator<'_> {
     }
 }
 
+#[path = "automatic_fixtures.rs"]
 mod automatic;

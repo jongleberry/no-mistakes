@@ -1,0 +1,74 @@
+use super::{BTreeSet, Evidence, Expression};
+
+#[derive(Clone, Default)]
+pub(super) struct Writes(Vec<(String, Vec<Option<String>>, u32)>);
+
+impl Evidence<'_, '_> {
+    // Resolve local aliases on both sides. A computed component can overlap
+    // any sibling, but two different literal components cannot.
+    fn path(&self, value: &Expression<'_>) -> Option<(String, Vec<Option<String>>)> {
+        let mut value = value;
+        let mut keys = Vec::new();
+        let mut seen = BTreeSet::new();
+        loop {
+            let inner = value.get_inner_expression();
+            if let Some(member) = inner.as_member_expression() {
+                keys.push(
+                    member
+                        .static_property_name()
+                        .and_then(|key| key.as_str())
+                        .map(str::to_owned),
+                );
+                value = member.object();
+                continue;
+            }
+            let Expression::Identifier(id) = inner else {
+                return None;
+            };
+            let name = id.name.as_str();
+            if !seen.insert(name) {
+                return None;
+            }
+            if let Some(next) = self
+                .bindings
+                .get(name)
+                .map(|expr| expr.get_inner_expression())
+            {
+                if matches!(next, Expression::Identifier(_))
+                    || next.as_member_expression().is_some()
+                {
+                    value = next;
+                    continue;
+                }
+            }
+            keys.reverse();
+            return Some((name.to_owned(), keys));
+        }
+    }
+
+    pub(super) fn record_write(&mut self, object: &Expression<'_>, key: Option<&str>, start: u32) {
+        if let Some((name, mut path)) = self.path(object) {
+            if path.is_empty() && key.is_none_or(|key| key == "basePath") {
+                self.write(&name, start);
+            }
+            path.push(key.map(str::to_owned));
+            self.changes.0.push((name, path, start));
+        }
+    }
+
+    pub(in super::super) fn changed(&self, value: &Expression<'_>) -> Option<u32> {
+        if self.changes.0.is_empty() {
+            return None;
+        }
+        let (name, mut path) = self.path(value)?;
+        path.push(Some("basePath".into()));
+        self.changes.0.iter().find_map(|(root, written, start)| {
+            (root == &name
+                && written
+                    .iter()
+                    .zip(&path)
+                    .all(|(a, b)| a.is_none() || b.is_none() || a == b))
+            .then_some(*start)
+        })
+    }
+}

@@ -169,13 +169,22 @@ fn verbatim_emit_preserves_ordinary_imports_and_respects_overrides() {
 
 #[test]
 fn implicit_emit_uses_require_runtime_modules() {
-    for (file, count) in [("emit/classic.tsx", 2), ("emit/decorated.ts", 1)] {
+    for (file, count) in [
+        ("emit/classic.tsx", 2),
+        ("emit/decorated.ts", 1),
+        ("emit/namespaced.ts", 1),
+        ("emit/automatic/pragma.tsx", 2),
+    ] {
         let (code, rows) = check(file);
         assert_eq!(code, Some(1), "{file}");
         assert_eq!(rows.len(), count);
         assert!(rows.iter().all(|row| row.1 == "unresolved"), "{rows:?}");
     }
-    for file in ["emit/ordinary.ts", "emit/automatic/view.tsx"] {
+    for file in [
+        "emit/ordinary.ts",
+        "emit/automatic/view.tsx",
+        "emit/automatic/comment.tsx",
+    ] {
         let (code, rows) = check(file);
         assert_eq!(code, Some(0), "{file}");
         assert_eq!(rows[0].1, "resolved");

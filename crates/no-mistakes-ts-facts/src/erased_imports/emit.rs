@@ -13,6 +13,42 @@ pub struct EmitOptions {
 }
 
 impl EmitOptions {
+    /// TypeScript recognizes JSX pragmas in leading block comments. Use the
+    /// parser's spans so strings and comments after code cannot set the mode.
+    pub(super) fn pragmas(program: &oxc_ast::ast::Program<'_>) -> Option<Box<Self>> {
+        use oxc_span::GetSpan;
+        let start = program
+            .directives
+            .first()
+            .map(GetSpan::span)
+            .or_else(|| program.body.first().map(GetSpan::span))?
+            .start;
+        let mut overrides = None;
+        for comment in program.comments.iter().take_while(|c| c.span.end <= start) {
+            if !comment.is_block() {
+                continue;
+            }
+            let text = comment.content_span().source_text(program.source_text);
+            let mut words = text.split_whitespace().filter(|w| *w != "*");
+            while let Some(word) = words.next() {
+                let key = word.trim_start_matches('*');
+                if !matches!(key, "@jsx" | "@jsxFrag" | "@jsxRuntime") {
+                    continue;
+                }
+                let Some(value) = words.next() else { break };
+                let options = overrides.get_or_insert_with(Box::<Self>::default);
+                match key {
+                    "@jsx" => options.factory = Some(value.into()),
+                    "@jsxFrag" => options.fragment = Some(value.into()),
+                    _ if value == "classic" => options.jsx = Some("react".into()),
+                    _ if value == "automatic" => options.jsx = Some("react-jsx".into()),
+                    _ => {}
+                }
+            }
+        }
+        overrides
+    }
+
     pub fn overlay(&mut self, later: Self) {
         self.verbatim = later.verbatim.or(self.verbatim);
         self.experimental = later.experimental.or(self.experimental);

@@ -90,9 +90,12 @@ fn derived_resolve_check_matches_standalone_where_an_alias_has_no_file() {
             .join("../../test-cases/codebase-analysis/resolve-check-alias-fallthrough/fixture"),
     );
     let files = [
+        "emit/automatic/pragma.tsx",
         "emit/classic.tsx",
         "emit/decorated.ts",
+        "emit/namespaced.ts",
         "src/ambient.d.ts",
+        "emit/automatic/comment.tsx",
         "emit/ordinary.ts",
         "emit/automatic/view.tsx",
         "src/correct.ts",
@@ -122,8 +125,10 @@ fn derived_resolve_check_matches_standalone_where_an_alias_has_no_file() {
     let value: Value = serde_json::from_str(&output).unwrap();
     let derived = &value["reports"][1]["result"];
     let unresolved = json!([
+        "emit/automatic/pragma.tsx",
         "emit/classic.tsx",
         "emit/decorated.ts",
+        "emit/namespaced.ts",
         "src/ambient.d.ts",
         "src/missing.ts",
         "src/shape-values.ts",

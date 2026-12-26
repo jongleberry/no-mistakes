@@ -25,6 +25,7 @@ pub struct Candidates {
 
 #[derive(Debug, Clone, Default)]
 struct Implicit {
+    pragmas: Option<Box<EmitOptions>>,
     jsx: bool,
     fragment: bool,
     metadata: BTreeSet<String>,
@@ -35,6 +36,14 @@ impl Candidates {
         if emit.verbatim == Some(true) {
             return false;
         }
+        let mut overridden;
+        let emit = if let Some(pragmas) = &self.implicit.pragmas {
+            overridden = emit.clone();
+            overridden.overlay((**pragmas).clone());
+            &overridden
+        } else {
+            emit
+        };
         self.modules.get(specifier).is_some_and(|names| {
             names.iter().all(|name| {
                 !(self.implicit.jsx && emit.factory_uses(name, self.implicit.fragment)
@@ -90,6 +99,9 @@ pub fn collect(program: &Program<'_>) -> Candidates {
         Implicit::default(),
     );
     unused.visit_program(program);
+    if unused.1.jsx {
+        unused.1.pragmas = EmitOptions::pragmas(program);
+    }
     imported.retain(|specifier, names| {
         !names.is_empty()
             && !loaded.contains(specifier)

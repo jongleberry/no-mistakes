@@ -1,12 +1,20 @@
 use super::{BTreeSet, Evidence, Expression};
+use oxc_span::GetSpan;
+
+#[derive(Clone, PartialEq)]
+struct Root {
+    name: String,
+    initializer: Option<u32>,
+}
 
 #[derive(Clone, Default)]
-pub(super) struct Writes(Vec<(String, Vec<Option<String>>, u32)>);
+pub(super) struct Writes(Vec<(Root, Vec<Option<String>>, u32)>);
 
 impl Evidence<'_, '_> {
     // Resolve local aliases on both sides. A computed component can overlap
     // any sibling, but two different literal components cannot.
-    fn path(&self, value: &Expression<'_>) -> Option<(String, Vec<Option<String>>)> {
+    fn path(&self, value: &Expression<'_>) -> Option<(Root, Vec<Option<String>>)> {
+        let bindings = self.visible_bindings();
         let mut value = value;
         let mut keys = Vec::new();
         let mut seen = BTreeSet::new();
@@ -29,11 +37,7 @@ impl Evidence<'_, '_> {
             if !seen.insert(name) {
                 return None;
             }
-            if let Some(next) = self
-                .bindings
-                .get(name)
-                .map(|expr| expr.get_inner_expression())
-            {
+            if let Some(next) = bindings.get(name).map(|expr| expr.get_inner_expression()) {
                 if matches!(next, Expression::Identifier(_))
                     || next.as_member_expression().is_some()
                 {
@@ -42,17 +46,23 @@ impl Evidence<'_, '_> {
                 }
             }
             keys.reverse();
-            return Some((name.to_owned(), keys));
+            return Some((
+                Root {
+                    name: name.to_owned(),
+                    initializer: bindings.get(name).map(|value| value.span().start),
+                },
+                keys,
+            ));
         }
     }
 
     pub(super) fn record_write(&mut self, object: &Expression<'_>, key: Option<&str>, start: u32) {
-        if let Some((name, mut path)) = self.path(object) {
+        if let Some((root, mut path)) = self.path(object) {
             if path.is_empty() && key.is_none_or(|key| key == "basePath") {
-                self.write(&name, start);
+                self.write(&root.name, start);
             }
             path.push(key.map(str::to_owned));
-            self.changes.0.push((name, path, start));
+            self.changes.0.push((root, path, start));
         }
     }
 

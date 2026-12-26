@@ -8,6 +8,12 @@ pub(super) struct Frame<'a> {
 }
 
 impl<'a> Evidence<'_, 'a> {
+    pub(super) fn visible_bindings(&self) -> &BTreeMap<String, &'a Expression<'a>> {
+        self.scopes
+            .last()
+            .map_or(self.bindings, |frame| &frame.bindings)
+    }
+
     /// Resolve declarations once per block, restoring shadowed locals on exit.
     pub(super) fn enter_block(&mut self, statements: &'a [Statement<'a>]) {
         let (mut bindings, mut written) = match self.scopes.last() {

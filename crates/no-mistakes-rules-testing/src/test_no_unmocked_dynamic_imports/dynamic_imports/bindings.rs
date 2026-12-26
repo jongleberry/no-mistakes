@@ -63,10 +63,10 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
             | AstKind::ImportDefaultSpecifier(_)
             | AstKind::ImportNamespaceSpecifier(_) => {
                 let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(node) else {
-                    break;
+                    return uncertain(receiver);
                 };
                 if import.import_kind.is_type() {
-                    break;
+                    return uncertain(receiver);
                 }
                 let module = no_mistakes_ts_facts::ast::js_literal(&import.source);
                 let imported = match (semantic.nodes().kind(node), key) {
@@ -84,7 +84,13 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                     return uncertain(receiver);
                 }
                 let Some(mut value) = decl.init.as_ref().map(unwrap_ts_wrappers) else {
-                    break;
+                    if matches!(semantic.nodes().parent_kind(node), AstKind::VariableDeclaration(var) if var.declare)
+                        && scopes.symbol_name(id) == receiver
+                        && key.is_none()
+                    {
+                        return Origin::Framework;
+                    }
+                    return uncertain(receiver);
                 };
                 if let BindingPattern::ObjectPattern(object) = &decl.id {
                     let Some(name) = object.properties.iter().find_map(|property| {
@@ -118,9 +124,9 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                 }
                 let Expression::Identifier(alias) = value else {
                     if matches!(value, Expression::ObjectExpression(object)
-                        if key.is_none() && stand_in::is_stub(object))
+                        if key.is_none() && stand_in::is_stub(semantic, id, object))
                     {
-                        break;
+                        return Origin::Local;
                     }
                     return uncertain(receiver);
                 };
@@ -136,7 +142,7 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
             _ => return uncertain(receiver),
         }
     }
-    Origin::Local
+    uncertain(receiver)
 }
 
 fn module_origin(module: String, imported: String, receiver: &str) -> Origin {

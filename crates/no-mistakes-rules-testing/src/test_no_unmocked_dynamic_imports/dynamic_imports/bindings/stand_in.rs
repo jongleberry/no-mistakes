@@ -26,7 +26,17 @@ pub(super) fn unused_helper(semantic: &Semantic<'_>, id: SymbolId) -> bool {
 
 /// Only reject simple, self-contained stubs. Spreads, references and
 /// executable bodies can forward a registration to the real runner.
-pub(super) fn is_stub(object: &ObjectExpression<'_>) -> bool {
+pub(super) fn is_stub(
+    semantic: &Semantic<'_>,
+    id: SymbolId,
+    object: &ObjectExpression<'_>,
+) -> bool {
+    // The registration itself must be the only use. Any other reference
+    // can hand the object to a mutator or replace one of its methods.
+    if semantic.scoping().get_resolved_reference_ids(id).len() != 1 || object.properties.is_empty()
+    {
+        return false;
+    }
     object.properties.iter().all(|property| {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return false;

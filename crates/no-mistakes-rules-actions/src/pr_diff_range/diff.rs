@@ -43,17 +43,48 @@ const VALUE_FLAGS: &[&str] = &[
 pub(super) struct Script<'a> {
     pub source: &'a str,
     pub commands: Vec<Vec<Word>>,
+    pub nested: Vec<Vec<Word>>,
     pub exprs: Vec<String>,
 }
 
 impl<'a> Script<'a> {
     pub(super) fn new(source: &'a str, bourne: bool) -> Self {
         let (text, exprs) = super::exprs::extract(source);
-        let commands = crate::shell_commands::steps::step_commands(&text, bourne)
-            .map(|parsed| parsed.calls.into_iter().map(|(_, words)| words).collect())
-            .unwrap_or_else(|| fallback(&text));
+        let mut commands = Vec::new();
+        let mut nested = Vec::new();
+        if let Some(parsed) = bourne
+            .then(|| crate::shell_commands::parse_inventory(&text, false))
+            .flatten()
+        {
+            let breaks: Vec<_> = text.match_indices('\n').map(|(i, _)| i).collect();
+            for command in parsed.commands {
+                if command.words.is_empty() {
+                    continue;
+                }
+                let target = if command.range.is_some() {
+                    &mut commands
+                } else {
+                    &mut nested
+                };
+                target.push(
+                    command
+                        .words
+                        .into_iter()
+                        .map(|word| Word {
+                            line: breaks.partition_point(|&i| i < word.offset) + 1,
+                            text: word.value.text,
+                            dynamic: !word.literal,
+                            unquoted_brace: false,
+                        })
+                        .collect(),
+                );
+            }
+        } else {
+            commands = fallback(&text);
+        }
         Self {
             source,
+            nested,
             commands,
             exprs,
         }

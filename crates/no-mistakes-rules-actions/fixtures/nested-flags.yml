@@ -1,0 +1,9 @@
+on: pull_request
+jobs:
+  orchard:
+    steps:
+      - run: |
+          bash -c "check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}"
+          eval 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'
+          ssh orchard 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'
+          echo "check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}"

@@ -76,6 +76,10 @@ pub struct Script {
 
 /// `None` when the grammar cannot read the script itself.
 pub fn parse_script(source: &str) -> Option<Script> {
+    parse_inventory(source, true)
+}
+
+pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
     let mut script = Script {
         commands: Vec::new(),
         comments: Vec::new(),
@@ -85,6 +89,7 @@ pub fn parse_script(source: &str) -> Option<Script> {
     let place = Place {
         parent: None,
         depth: 0,
+        arrays,
     };
     walk(&Text::whole(source), tree.root_node(), place, &mut script);
     Some(script)
@@ -95,6 +100,7 @@ pub fn parse_script(source: &str) -> Option<Script> {
 struct Place {
     parent: Option<usize>,
     depth: usize,
+    arrays: bool,
 }
 
 fn tree(source: &str) -> Option<Tree> {
@@ -122,7 +128,7 @@ fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
     while let Some(node) = pending.pop() {
         match node.kind() {
             "comment" if place.depth == 0 => script.comments.push(node.byte_range()),
-            "command" | "array" => {
+            "command" | "array" if place.arrays || node.kind() == "command" => {
                 let nodes: Vec<_> = if node.kind() == "command" {
                     command_words(node)
                 } else {
@@ -159,6 +165,7 @@ fn push(node: Node<'_>, words: Vec<Word>, place: Place, script: &mut Script) {
         let inner_place = Place {
             parent: Some(index),
             depth: place.depth + 1,
+            ..place
         };
         read(source, inner_place, script);
     }

@@ -160,7 +160,7 @@ pub(super) fn check_flag_pairs(
     {
         return;
     }
-    for command in &script.commands {
+    for command in script.commands.iter().chain(&script.nested) {
         for pair in pairs {
             let CompiledRevisionPair::Flag { base, head } = pair else {
                 continue;

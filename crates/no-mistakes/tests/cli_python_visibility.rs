@@ -65,7 +65,7 @@ fn python_visibility_follows_only_the_imported_status() {
     );
     assert_eq!(
         paths("dependents", "shop/orders.py"),
-        "chosen.py\nfacade.py\nfiltered.py\nnested.py\nread.py\nreexports.py\nshop/__init__.py\nshop/inside.py\nshop/views.py\nstar.py\ntest_orders.py\n"
+        "chosen.py\nfacade.py\nfiltered.py\nglobals.py\nknown.py\nnested.py\nread.py\nreexports.py\nshop/__init__.py\nshop/inside.py\nshop/views.py\nstar.py\ntest_orders.py\nuse_known.py\n"
     );
     assert_eq!(
         paths("dependents", "src/harbor/flags.py"),
@@ -92,6 +92,16 @@ fn python_visibility_warns_about_unparsed_production_bindings() {
         .unwrap();
     assert!(output.status.success(), "{output:?}");
     let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    for file in ["choice.py", "retry.py", "modes.py"] {
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["file"] == file && w["type"] == "python-import-unresolved"),
+            "{file}: {plan}"
+        );
+    }
     assert!(
         plan["warnings"]
             .as_array()
@@ -130,6 +140,7 @@ fn python_visibility_call_sites_follow_reexported_aliases() {
     assert!(output.status.success(), "{output:?}");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     let sites = report["callSites"].as_array().unwrap();
+    assert!(sites.iter().any(|site| site["file"] == "globals.py"));
     assert!(
         sites
             .iter()

@@ -86,15 +86,12 @@ fn parse_python_file(
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
     });
     let dir = package_root.as_deref();
-    let scope = tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source));
+    let mut scope = tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source));
     let module = python_module(package.as_deref(), package_root.as_deref(), path);
-    let (mut imports, absolute) =
-        extract_python_imports(&text, path, package.as_deref(), package_root.as_deref());
-    if let Some(scope) = &scope {
-        imports.extend(scope.prefixes());
-        imports.sort();
-        imports.dedup();
-    }
+    let (imports, absolute) = match &mut scope {
+        Some(scope) => scope.imports(),
+        None => extract_python_imports(&text, path, package.as_deref(), dir),
+    };
     let queue_enqueues = extract_celery_enqueues(&text, &imports);
     let queue_workers = extract_celery_workers(&text, module.as_deref());
     let declaration_lines = named_declarations(&symbols, python_decl_re());

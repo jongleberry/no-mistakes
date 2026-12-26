@@ -4,6 +4,7 @@ use super::Names;
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_text_size::Ranged;
 include!("python_expressions.rs");
+include!("python_branches.rs");
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtImportFrom};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -48,18 +49,12 @@ impl Names {
         reader.file.newlines = Vec::new();
         reader.file
     }
-
-    pub(in super::super) fn prefixes(&self) -> impl Iterator<Item = String> + '_ {
-        self.prefixes
-            .iter()
-            .filter(|prefix| self.lines.keys().any(|(module, _)| module == *prefix))
-            .cloned()
-    }
 }
 
 impl Reader<'_> {
     fn bind(&mut self, name: &str, module: Option<String>) {
         if self.scopes.len() == 1 {
+            self.file.uncertain.remove(name);
             self.file.bindings.remove(name);
             self.file.declared.remove(name);
             self.file
@@ -95,12 +90,20 @@ impl Reader<'_> {
                 self.file.relative.insert(module.clone());
             }
         }
+        if import.module.is_some() {
+            self.file.import(module.clone(), None, import.level == 0);
+        }
         for alias in &import.names {
             let name = alias.name.as_str();
             if name == "*" {
                 self.file.stars.push(module.clone());
                 continue;
             }
+            self.file.import(
+                format!("{module}.{name}"),
+                alias.asname.as_ref(),
+                import.level == 0,
+            );
             let local = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
             self.bind(local, Some(format!("{module}.{name}")));
             let binding = (module.clone(), name.to_owned());
@@ -125,6 +128,10 @@ impl<'a> Visitor<'a> for Reader<'a> {
             self.file.exports.statement(stmt);
         }
         match stmt {
+            Stmt::Try(block) => self.try_block(block),
+            Stmt::Match(block) => self.match_block(block),
+            Stmt::If(branch) => self.conditional(branch),
+            Stmt::Global(global) => self.global(global),
             Stmt::ClassDef(class) => {
                 for decorator in &class.decorator_list {
                     self.visit_decorator(decorator);
@@ -162,6 +169,8 @@ impl<'a> Visitor<'a> for Reader<'a> {
                 for alias in &import.names {
                     let name = alias.name.as_str();
                     let local = alias.asname.as_ref().map_or(name, |a| a.as_str());
+                    self.file
+                        .import(name.to_owned(), alias.asname.as_ref(), true);
                     self.bind(local, Some(name.to_owned()));
                     if alias.asname.is_none() {
                         if let Some((top, _)) = name.split_once('.') {
@@ -181,17 +190,7 @@ impl<'a> Visitor<'a> for Reader<'a> {
     }
 
     fn visit_pattern(&mut self, pattern: &'a ruff_python_ast::Pattern) {
-        use ruff_python_ast::Pattern;
-        ruff_python_ast::visitor::walk_pattern(self, pattern);
-        let capture = match pattern {
-            Pattern::MatchAs(p) => p.name.as_ref(),
-            Pattern::MatchStar(p) => p.name.as_ref(),
-            Pattern::MatchMapping(p) => p.find_rest(),
-            _ => None,
-        };
-        if let Some(name) = capture {
-            self.bind(name.as_str(), None);
-        }
+        self.pattern(pattern);
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {

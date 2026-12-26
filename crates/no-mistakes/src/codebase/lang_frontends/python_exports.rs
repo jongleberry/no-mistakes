@@ -5,7 +5,7 @@ use ruff_python_ast::{Expr, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-#[derive(Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(super) enum Exports {
     #[default]
     Public,
@@ -75,6 +75,9 @@ pub(super) fn gaps(
 ) {
     let mut reported = BTreeSet::new();
     for (path, scope) in names {
+        for name in &scope.uncertain {
+            gaps.push((path.clone(), format!("Conditional imports do not establish a single binding for `{name}`. No reference was inferred from that binding.")));
+        }
         for star in &scope.stars {
             let Some(target) = modules.get(path).and_then(|imports| imports.get(star)) else {
                 continue;

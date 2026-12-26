@@ -10,14 +10,17 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    imports: BTreeSet<String>,
+    absolute: BTreeSet<String>,
     exports: exports::Exports,
+    uncertain: BTreeSet<String>,
     bindings: BTreeMap<String, (String, String)>,
     stars: Vec<String>,
     // Position of the last explicit binding among the star imports.
     bound: BTreeMap<String, usize>,
     declared: BTreeSet<String>,
     lines: BTreeMap<(String, String), u32>,
-    loads: Vec<(String, std::ops::Range<usize>, u32)>,
+    loads: Vec<(String, Vec<String>, u32)>,
     newlines: Vec<usize>,
     prefixes: BTreeSet<String>,
     relative: BTreeSet<String>,
@@ -27,7 +30,7 @@ impl Names {
     fn star_load(&mut self, name: &str, start: usize, offset: usize) {
         let line = self.newlines.partition_point(|end| *end < offset) + 1;
         self.loads
-            .push((name.to_owned(), start..self.stars.len(), line as u32));
+            .push((name.to_owned(), self.stars[start..].to_vec(), line as u32));
     }
 
     fn record(&mut self, binding: (String, String), offset: usize) {
@@ -54,7 +57,7 @@ pub(super) fn link(
         let loads = scope
             .loads
             .iter()
-            .map(|(name, range, line)| (name, &scope.stars[range.clone()], *line, true));
+            .map(|(name, range, line)| (name, range.as_slice(), *line, true));
         for (name, providers, line, star) in imports.chain(loads) {
             // Keep the existing reference surface (type-like names).
             if !facts.files[source].references.contains(name) {
@@ -117,13 +120,17 @@ fn declaration(
                 if !seen.insert((target, name)) {
                     continue;
                 }
+                if next.uncertain.contains("*") || next.uncertain.contains(name) {
+                    return None;
+                }
                 let start = next.bound.get(name).copied().unwrap_or_default();
                 if next.bound.contains_key(name) {
                     pending.push(Step::Explicit(target, name));
                 }
                 if !name.starts_with('_') {
                     pending.extend(
-                        next.stars[start..]
+                        next.stars
+                            .get(start..)?
                             .iter()
                             .map(|star| Step::Import(target, star, name, true)),
                     );

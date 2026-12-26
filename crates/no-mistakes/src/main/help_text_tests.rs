@@ -1,8 +1,5 @@
-use super::Cli;
-use clap::CommandFactory;
-
 fn help_text(args: &[&str]) -> String {
-    let command = Cli::command()
+    let command = super::cli_command()
         .color(clap::ColorChoice::Never)
         .term_width(200);
     let command_args = std::iter::once("no-mistakes").chain(args.iter().copied());

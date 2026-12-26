@@ -120,7 +120,14 @@ fn collect_item_declaration(
         }
         Item::Use(item) if is_public(&item.vis) => {
             let mut prefix = Vec::new();
-            collect_use_exports(&item.tree, &mut prefix, module, out, re_exports);
+            collect_use_exports(
+                &item.tree,
+                &mut prefix,
+                module,
+                item.leading_colon.is_some(),
+                out,
+                re_exports,
+            );
         }
         Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
             if let Some(ident) = &item.ident {

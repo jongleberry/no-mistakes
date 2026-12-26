@@ -84,7 +84,7 @@ impl<'a> Collector<'a> {
         let Some(argument) = call.arguments.get(1) else {
             return;
         };
-        let Argument::ObjectExpression(object) = argument else {
+        let Some(object) = super::patterns::fetch_options(argument) else {
             self.unknown(call.span.start);
             return;
         };

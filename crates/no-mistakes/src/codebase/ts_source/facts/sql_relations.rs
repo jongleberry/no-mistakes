@@ -2,21 +2,20 @@
 //! already parsed.
 use super::{TsFactContext, TsFactPlan};
 use no_mistakes_postgres_engine::template_relations::{
-    template_relations_from_program, ParseFailure, TemplateRelationFacts,
+    template_relations_with_options, ParseFailure, TemplateRelationFacts, TemplateRelationOptions,
 };
-use no_mistakes_postgres_engine::TrustedSqlTag;
 use oxc_ast::ast::Program;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-/// Each file with the distinct tag lists the requests naming it trust.
-pub type SqlRelationTargets = BTreeMap<PathBuf, Vec<Vec<TrustedSqlTag>>>;
+/// Each file with the distinct tag and executor option sets naming it.
+pub type SqlRelationTargets = BTreeMap<PathBuf, Vec<TemplateRelationOptions>>;
 
-/// What one file says under one tag list.
+/// What one file says under one option set.
 #[derive(Debug, Clone)]
 pub(crate) struct SqlRelationFact {
-    pub(crate) tags: Vec<TrustedSqlTag>,
+    pub(crate) target: TemplateRelationOptions,
     pub(crate) facts: TemplateRelationFacts,
 }
 
@@ -38,9 +37,9 @@ pub(crate) fn for_plan(
     let failure = parse_error.map(|_| ParseFailure {
         offset: no_mistakes_ts_facts::ast::current_diagnostic_offset(),
     });
-    let facts = wanted.iter().map(|tags| SqlRelationFact {
-        tags: tags.clone(),
-        facts: template_relations_from_program(path, program, source, tags, failure),
+    let facts = wanted.iter().map(|target| SqlRelationFact {
+        target: target.clone(),
+        facts: template_relations_with_options(path, program, source, target, failure),
     });
     Some(Arc::new(facts.collect()))
 }
@@ -58,18 +57,18 @@ pub(crate) fn merge_targets(
         return;
     }
     let targets = Arc::make_mut(&mut into.sql_relation_targets);
-    for (path, tag_lists) in sql_relation_targets {
-        for tags in tag_lists {
-            add_target(targets, path, tags);
+    for (path, target_lists) in sql_relation_targets {
+        for target in target_lists {
+            add_target(targets, path, target);
         }
     }
 }
 
-/// Record that one request reads `path` with `tags`.
-pub fn add_target(targets: &mut SqlRelationTargets, path: &Path, tags: &[TrustedSqlTag]) {
+/// Record that one request reads `path` with `target`.
+pub fn add_target(targets: &mut SqlRelationTargets, path: &Path, target: &TemplateRelationOptions) {
     let lists = targets.entry(path.to_path_buf()).or_default();
-    if !lists.iter().any(|list| list == tags) {
-        lists.push(tags.to_vec());
+    if !lists.iter().any(|list| list == target) {
+        lists.push(target.clone());
     }
 }
 

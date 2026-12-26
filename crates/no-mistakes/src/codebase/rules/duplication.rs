@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 mod bash_tokens;
 mod languages;
 mod prepare;
-use prepare::{prepare_file, Input, PreparedFile};
+use prepare::{prepare_file, Input, Pass, PreparedFile};
 mod rust_tokens;
 mod suppression;
 mod tree_sitter_parser;
@@ -48,13 +48,13 @@ pub(super) fn add_demands(
     Ok(())
 }
 
-super::quality_metrics::metric_rule!(RULE_ID, evaluate_application);
+super::quality_metrics::metric_rule!(RULE_ID, evaluate_application, Pass::new);
 
 fn evaluate_application(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
-    facts: Option<&CheckFactMap>,
+    pass: &Pass<'_>,
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
     rule: &RuleDef,
@@ -100,7 +100,7 @@ fn evaluate_application(
 
     let prepared: Vec<PreparedFile<'_>> = selected
         .par_iter()
-        .map(|path| prepare_file(root, path, facts, sources))
+        .map(|path| prepare_file(root, path, pass, sources))
         .collect();
 
     let mut output = AnalysisDiagnostics::default();

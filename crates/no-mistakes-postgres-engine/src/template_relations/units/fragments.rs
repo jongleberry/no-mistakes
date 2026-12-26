@@ -6,6 +6,7 @@ use no_mistakes_postgres_sql::template_relations::{render_template, TemplateHole
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast;
 use oxc_span::{GetSpan, Span};
+use std::collections::HashSet;
 
 /// Nesting beyond this is unread.
 pub(super) const MAX_DEPTH: usize = 16;
@@ -59,6 +60,26 @@ impl<'a> Bindings<'_, 'a> {
         expression: &'a ast::Expression<'a>,
         depth: usize,
     ) -> bool {
+        self.is_fragment_inner(expression, None, depth)
+    }
+
+    /// Like `is_fragment`, except a local builder handed to a helper or
+    /// otherwise exposed outside template/append/executor uses returns `false`.
+    pub(super) fn is_contained_fragment(
+        &self,
+        expression: &'a ast::Expression<'a>,
+        executor_call_starts: &HashSet<u32>,
+        depth: usize,
+    ) -> bool {
+        self.is_fragment_inner(expression, Some(executor_call_starts), depth)
+    }
+
+    fn is_fragment_inner(
+        &self,
+        expression: &'a ast::Expression<'a>,
+        executor_call_starts: Option<&HashSet<u32>>,
+        depth: usize,
+    ) -> bool {
         if depth > MAX_DEPTH {
             return false;
         }
@@ -68,23 +89,25 @@ impl<'a> Bindings<'_, 'a> {
             }
             ast::Expression::StringLiteral(literal) => literal.value.is_empty(),
             ast::Expression::ConditionalExpression(choice) => {
-                self.is_fragment(&choice.consequent, depth + 1)
-                    && self.is_fragment(&choice.alternate, depth + 1)
+                self.is_fragment_inner(&choice.consequent, executor_call_starts, depth + 1)
+                    && self.is_fragment_inner(&choice.alternate, executor_call_starts, depth + 1)
             }
             ast::Expression::LogicalExpression(logical) => {
-                self.is_fragment(&logical.right, depth + 1)
+                self.is_fragment_inner(&logical.right, executor_call_starts, depth + 1)
                     && (logical.operator == ast::LogicalOperator::And
-                        || self.is_fragment(&logical.left, depth + 1))
+                        || self.is_fragment_inner(&logical.left, executor_call_starts, depth + 1))
             }
             ast::Expression::Identifier(name) => self
                 .symbol(name)
+                .filter(|&symbol| {
+                    executor_call_starts.is_none_or(|starts| self.not_handed_out(symbol, starts))
+                })
                 .and_then(|symbol| self.initializer(symbol))
-                .is_some_and(|init| self.is_fragment(init, depth + 1)),
-            ast::Expression::CallExpression(call) => {
-                matches!(call.callee.without_parentheses(), ast::Expression::StaticMemberExpression(member)
-                    if member.property.name == "append"
-                        && self.is_fragment(&member.object, depth + 1))
-            }
+                .is_some_and(|init| self.is_fragment_inner(init, executor_call_starts, depth + 1)),
+            ast::Expression::CallExpression(call) => super::receivers::appended_to(call)
+                .is_some_and(|receiver| {
+                    self.is_fragment_inner(receiver, executor_call_starts, depth + 1)
+                }),
             _ => false,
         }
     }

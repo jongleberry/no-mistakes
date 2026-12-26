@@ -11,8 +11,10 @@ fn unique_constraint_definitions_distinguish_ordinary_and_deferred_constraints()
 
     let complete_ordinary = database.catalog("unique_defs_ordinary", None);
     let complete_deferred = database.catalog("unique_defs_deferred", None);
-    let ordinary = &complete_ordinary["tables"]["accounts"]["uniqueConstraints"]["accounts_email_key"];
-    let deferred = &complete_deferred["tables"]["accounts"]["uniqueConstraints"]["accounts_email_key"];
+    let ordinary =
+        &complete_ordinary["tables"]["accounts"]["uniqueConstraints"]["accounts_email_key"];
+    let deferred =
+        &complete_deferred["tables"]["accounts"]["uniqueConstraints"]["accounts_email_key"];
     assert_eq!(ordinary["columns"], json!(["email"]));
     assert_eq!(deferred["columns"], json!(["email"]));
 
@@ -192,7 +194,10 @@ fn row_security_policy_details_match_pg_policies() {
     assert!(out.status.success());
     let loaded = load_catalog(dir.path(), "complete.json");
     let loaded_rls = loaded.relation_row_security("records").unwrap();
-    assert_eq!(loaded_rls.policies["\"Mixed.Policy\""], PolicyCommand::Update);
+    assert_eq!(
+        loaded_rls.policies["\"Mixed.Policy\""],
+        PolicyCommand::Update
+    );
     let details = loaded_rls.policy_details.as_ref().unwrap();
     assert_eq!(
         details["omitted_predicates"],
@@ -215,5 +220,7 @@ fn row_security_policy_details_match_pg_policies() {
     // Ordering-only catalogs must not include rowSecurity.
     let ordering = database.catalog("rls_details_demo", Some("ordering"));
     assert!(ordering["tables"]["records"].get("rowSecurity").is_none());
-    assert!(ordering["tables"]["no_policies"].get("rowSecurity").is_none());
+    assert!(ordering["tables"]["no_policies"]
+        .get("rowSecurity")
+        .is_none());
 }

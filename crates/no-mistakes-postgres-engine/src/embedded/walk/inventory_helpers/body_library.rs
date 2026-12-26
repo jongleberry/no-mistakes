@@ -1,7 +1,8 @@
 //! A call into the configured library, inside a helper body.
 
-use super::body::BodyWalker;
-use super::library_callback::{is_opener, mark_unread_opener, try_callback};
+use super::body::{BodyWalker, ScopeBinding};
+use super::library_built::built;
+use super::library_callback::{inline_executors, is_non_callback_value, is_opener, try_callback};
 use super::library_copy::{copied, holds_copy};
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -24,6 +25,32 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             walker.visit_quiet(expr);
         } else {
             walker.visit_argument(arg);
+        }
+    }
+}
+
+fn mark_unread_opener<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
+    let has_callback = call.arguments.len() == 2
+        && !call.arguments[1]
+            .as_expression()
+            .map(unwrap_ts_wrappers)
+            .is_some_and(is_non_callback_value);
+    for expr in call.arguments.iter().filter_map(Argument::as_expression) {
+        if let Some(built) = built(walker, expr).cloned() {
+            walker.mark_built_unresolved(&built, call.span);
+        } else if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {
+            for prop in &obj.properties {
+                if let ObjectPropertyKind::SpreadProperty(spread) = prop {
+                    if let Some(inner) = built(walker, &spread.argument).cloned() {
+                        walker.mark_built_unresolved(&inner, call.span);
+                    }
+                }
+            }
+        }
+        if has_callback {
+            for binding in inline_executors(walker, expr) {
+                walker.mark_unresolved(binding, call.span);
+            }
         }
     }
 }
@@ -73,8 +100,8 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         .ctx
         .sql_names
         .open(&passed, |name| match walker.lookup_binding(name) {
-            Some(super::body::ScopeBinding::Tracked(_)) => true,
-            Some(super::body::ScopeBinding::Options(built)) => built.executors().next().is_some(),
+            Some(ScopeBinding::Tracked(_)) => true,
+            Some(ScopeBinding::Options(built)) => built.all_executors().next().is_some(),
             _ => false,
         });
     if !open.possible && open.names.is_empty() {

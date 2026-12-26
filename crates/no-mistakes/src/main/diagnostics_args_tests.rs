@@ -1,4 +1,5 @@
 use super::*;
+use clap::Parser;
 use clap::{error::ErrorKind, CommandFactory};
 
 #[test]

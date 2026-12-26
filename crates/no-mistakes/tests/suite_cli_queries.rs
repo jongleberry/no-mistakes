@@ -30,6 +30,8 @@ mod cli_computed_created_require;
 mod cli_computed_import;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
+#[path = "cli_dart_visibility.rs"]
+mod cli_dart_visibility;
 #[path = "cli_deleted_import_priority.rs"]
 mod cli_deleted_import_priority;
 #[path = "cli_diagnostic_resources.rs"]
@@ -169,6 +171,8 @@ mod cli_test_plan_playwright_http_wrappers;
 mod cli_test_plan_playwright_page_objects;
 #[path = "cli_test_plan_playwright_route_scope.rs"]
 mod cli_test_plan_playwright_route_scope;
+#[path = "cli_test_plan_unread_backend.rs"]
+mod cli_test_plan_unread_backend;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
 #[path = "cli_workspace_tsconfig_config_use.rs"]

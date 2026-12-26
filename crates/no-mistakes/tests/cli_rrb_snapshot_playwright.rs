@@ -122,6 +122,18 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
 }
 
 #[test]
+fn playwright_merged_registrar_matches_snapshot() {
+    assert_saved_fixture(
+        "playwright_merged_registrar",
+        &[c(
+            "merged",
+            "playwright-test-flow/tern-merge",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn playwright_test_flow_json_matches_snapshot() {
     super::check_json_snapshot::assert_saved_fixture_checked(
         "playwright_test_flow",

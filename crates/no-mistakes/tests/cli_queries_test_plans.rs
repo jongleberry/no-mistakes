@@ -28,6 +28,8 @@ mod cli_test_plan_bun_followups;
 mod cli_test_plan_lang;
 #[path = "cli_test_plan_deleted_helpers.rs"]
 mod cli_test_plan_deleted_helpers;
+#[path = "cli_test_plan_cargo_targets.rs"]
+mod cli_test_plan_cargo_targets;
 #[path = "cli_test_plan_cargo.rs"]
 mod cli_test_plan_cargo;
 #[path = "cli_test_plan_project_discovery.rs"]

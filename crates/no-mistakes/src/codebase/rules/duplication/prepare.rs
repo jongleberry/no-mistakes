@@ -2,7 +2,42 @@ use super::{suppression::DirectiveRanges, CheckFactMap, DuplicationLanguage, Sou
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_metrics::duplication::SourceToken;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+type Tokens = Result<Arc<[SourceToken]>, String>;
+
+/// OXC facts belong to the caller's single parse. Tree-sitter projections
+/// belong only to this group of duplication applications.
+pub(super) struct Pass<'a> {
+    facts: Option<&'a CheckFactMap>,
+    slots: dashmap::DashMap<PathBuf, Arc<OnceLock<Tokens>>>,
+}
+
+impl<'a> Pass<'a> {
+    pub(super) fn new(facts: Option<&'a CheckFactMap>) -> Self {
+        Self {
+            facts,
+            slots: dashmap::DashMap::new(),
+        }
+    }
+
+    pub(super) fn tokens(
+        &self,
+        sources: &SourceStore,
+        path: &Path,
+        language: DuplicationLanguage,
+    ) -> Tokens {
+        // Each normalized path has one language. Release the map guard before parsing.
+        let slot = Arc::clone(self.slots.entry(path.to_owned()).or_default().value());
+        slot.get_or_init(|| {
+            let source = sources
+                .read_source_path(path)
+                .map_err(|error| format!("failed to read source: {error}"))?;
+            super::collect_tree_sitter_tokens(language, &source).map(Arc::from)
+        })
+        .clone()
+    }
+}
 
 pub(super) enum TokenSlice<'a> {
     Borrowed(&'a [SourceToken]),
@@ -33,7 +68,7 @@ pub(super) enum PreparedFile<'a> {
 pub(super) fn prepare_file<'a>(
     root: &Path,
     path: &Path,
-    facts: Option<&'a CheckFactMap>,
+    pass: &Pass<'a>,
     sources: &SourceStore,
 ) -> PreparedFile<'a> {
     let Some(language) = DuplicationLanguage::from_path(path) else {
@@ -41,16 +76,15 @@ pub(super) fn prepare_file<'a>(
     };
     let suppressed = DirectiveRanges::for_file(sources, path);
     let tokens = match language {
-        DuplicationLanguage::JsTs => match facts
+        DuplicationLanguage::JsTs => match pass
+            .facts
             .and_then(|facts| facts.ts.get(path))
             .and_then(|facts| facts.complexity.duplication.as_deref())
         {
             Some(tokens) => Ok(TokenSlice::Borrowed(tokens)),
             None => Err("prepared tokens are unavailable".to_owned()),
         },
-        _ => sources
-            .duplication_tokens(path, language)
-            .map(TokenSlice::Owned),
+        _ => pass.tokens(sources, path, language).map(TokenSlice::Owned),
     };
     match tokens {
         Ok(tokens) => PreparedFile::Ready(

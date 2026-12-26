@@ -107,9 +107,13 @@ pub(super) fn check(root: &Path) -> Value {
     run_json(&mut command)
 }
 
-pub(super) fn flow_dependencies(root: &Path, file: &str) -> Value {
+pub(super) fn flow_dependencies(root: &Path, file: &str, tsconfig: Option<&str>) -> Value {
     let mut command = cli_command();
-    command.args(["flow", file, "--root"]).arg(root).args([
+    command.args(["flow", file, "--root"]).arg(root);
+    if let Some(config) = tsconfig {
+        command.args(["--tsconfig", config]);
+    }
+    command.args([
         "--direction",
         "deps",
         "--depth",

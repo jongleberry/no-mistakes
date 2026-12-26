@@ -143,6 +143,10 @@ fn repository_applications_merge_with_narrow_and_skipped_directive_scopes() {
             },
             repository.clone(),
             RuleDef {
+                rule: "server-route-client-boundary".into(),
+                ..repository.clone()
+            },
+            RuleDef {
                 enabled: false,
                 selector_skipped: true,
                 ..repository
@@ -154,12 +158,29 @@ fn repository_applications_merge_with_narrow_and_skipped_directive_scopes() {
     exclusions
         .applications
         .insert("postgres-no-offset", BTreeSet::from([2]));
-    let scopes =
-        super::scopes::comment_scopes(&root, &config, &paths, &[], true, None, &exclusions)
-            .unwrap();
+    let mut inventory_selections = 0;
+    let scopes = super::scopes::comment_scopes(
+        &root,
+        &config,
+        &paths,
+        &[],
+        |root, config, rule, files| {
+            if rule.include.is_empty() {
+                inventory_selections += 1;
+            }
+            crate::codebase::rules::selected_rule_files(root, config, rule, files)
+        },
+        None,
+        &exclusions,
+    )
+    .unwrap();
+    assert_eq!(inventory_selections, 1);
 
     for path in &paths {
         assert!(scopes[path].enabled.contains("postgres-no-offset"));
+        assert!(scopes[path]
+            .enabled
+            .contains("server-route-client-boundary"));
         assert!(scopes[path].selector_skipped.contains("postgres-no-offset"));
     }
     assert!(scopes[&paths[0]]

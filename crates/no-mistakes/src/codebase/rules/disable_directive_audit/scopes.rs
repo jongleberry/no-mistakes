@@ -22,7 +22,7 @@ pub(super) fn comment_scopes<'a>(
     config: &'a NoMistakesConfig,
     files: &[PathBuf],
     audit_candidates: &[PathBuf],
-    audit_hygiene: bool,
+    mut select_files: impl FnMut(&Path, &NoMistakesConfig, &RuleDef, &[PathBuf]) -> Result<Vec<PathBuf>>,
     session: Option<&AnalysisSession>,
     exclusions: &SelectorExclusions<'_>,
 ) -> Result<BTreeMap<PathBuf, FileCommentScope<'a>>> {
@@ -32,14 +32,13 @@ pub(super) fn comment_scopes<'a>(
             projects: config.projects.keys().cloned().collect(),
             ..RuleDef::default()
         };
-        return Ok(
-            super::super::selected_rule_files(root, config, &scope, files)?
-                .into_iter()
-                .map(|file| (file, FileCommentScope::default()))
-                .collect(),
-        );
+        return Ok(select_files(root, config, &scope, files)?
+            .into_iter()
+            .map(|file| (file, FileCommentScope::default()))
+            .collect());
     }
 
+    let audit_hygiene = config.audits_disable_directives();
     let mut scopes: BTreeMap<_, FileCommentScope<'_>> = BTreeMap::new();
     let mut audit_only_files = BTreeSet::new();
     let mut patch_scope = super::super::coverage_patch::PatchScope::new(files);
@@ -66,7 +65,7 @@ pub(super) fn comment_scopes<'a>(
             )?);
         }
         let enabled = audit_hygiene && rule.enabled && known_rule(id) && config.rule_configured(id);
-        let select = || super::super::selected_rule_files(root, config, &selected_rule, files);
+        let mut select = || select_files(root, config, &selected_rule, files);
         if repository::unrestricted(&selected_rule) {
             let scope = repository.select(select)?;
             scope.record(id, enabled, selector_skipped);

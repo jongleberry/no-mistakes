@@ -391,3 +391,34 @@ fn executor_intersections_distinguish_passing_the_receiver_from_its_function() {
     assert_eq!(sites, [("function-only.ts", 12)]);
     assert_eq!(gaps, [("full-intersection.ts", 13), ("full-plain.ts", 13)]);
 }
+
+#[test]
+fn only_the_literal_list_has_three_proven_lock_alternatives() {
+    let report = run(&options(&fixture("predicate-controls"), ".no-mistakes.yml")).unwrap();
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.file.as_str(), s.category.as_str()))
+        .collect();
+    assert_eq!(locks, [("src/literal.ts", "for-share"); 3]);
+    let gaps: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|gap| gap.file.as_str())
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            "src/conditional.ts",
+            "src/destructure.ts",
+            "src/expression.ts",
+            "src/getter.ts",
+            "src/mixed.ts",
+            "src/multiple.ts",
+            "src/nested.ts",
+            "src/optional.ts",
+            "src/positive.ts",
+            "src/splice.ts",
+        ]
+    );
+}

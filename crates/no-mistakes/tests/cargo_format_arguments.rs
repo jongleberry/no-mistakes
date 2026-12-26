@@ -91,6 +91,7 @@ fn qualified_paths_can_reach_a_custom_macro_even_with_an_exact_reader() {
         "output-block",
         "output-glob",
         "output-root",
+        "output-root-glob",
         "output-include-glob",
         "output-library",
     ] {

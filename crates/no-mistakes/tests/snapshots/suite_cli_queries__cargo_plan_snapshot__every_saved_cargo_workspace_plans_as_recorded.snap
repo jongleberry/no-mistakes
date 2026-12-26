@@ -2714,6 +2714,30 @@ output-root tests/render/child.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test render
   reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-root-glob Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-root-glob src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` requires dependent crate rebuild
+output-root-glob tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-root-glob tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-root-glob tests/render/child.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-root-glob tests/render/imports.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render/imports.rs` did not trace to any specific Cargo test
 patched Cargo.toml
   --manifest-path consumer/Cargo.toml -p consumer --bench custom
   --manifest-path consumer/Cargo.toml -p consumer --bench fast

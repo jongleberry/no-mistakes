@@ -44,8 +44,10 @@ impl<'a> Target<'a> {
         shadowed: &mut FxHashMap<&'a Path, usize>,
     ) {
         if self.calls.iter().any(|(_, name, _)| ROOTS.contains(name)) {
+            // A glob in an included fragment may bind the Rust 2015 crate root
+            // for child modules outside the fragment.
             let legacy_glob =
-                self.globs.contains(target) && package.is_some_and(|p| p.legacy(|| Some(target)));
+                !self.globs.is_empty() && package.is_some_and(|p| p.legacy(|| Some(target)));
             let deps = manifest.map(super::super::manifests::workspace_deps::dep_entries);
             for &name in ROOTS {
                 if package.is_some_and(|p| p.library_name == name)

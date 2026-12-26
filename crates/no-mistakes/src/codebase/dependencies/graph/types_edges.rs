@@ -51,7 +51,8 @@ pub enum EdgeKind {
     QueueEnqueue,
     /// QueueJob virtual node → worker/processor file.
     QueueWorker,
-    /// Playwright test ↔ frontend page file.
+    /// Playwright spec → visited page and the Next config whose rule routed it.
+    /// Registered integration sources link only to their declared pages.
     RouteTest,
     /// Next.js App Router page → inherited layout/template/error file.
     Layout,

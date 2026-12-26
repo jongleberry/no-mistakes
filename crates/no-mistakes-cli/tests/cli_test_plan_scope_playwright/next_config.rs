@@ -1,5 +1,95 @@
 use super::{materialize, run_plan};
 
+fn change_plan(case: &str, changed: &str) -> serde_json::Value {
+    let fixture = materialize("../test-cases/playwright", case);
+    let root = fixture.path().to_str().unwrap();
+    run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root,
+        "--changed-file",
+        changed,
+        "--format",
+        "json",
+    ])
+}
+
+#[test]
+fn next_config_only_selects_specs_using_a_literal_redirect_or_rewrite() {
+    for (case, expected) in [
+        (
+            "larch-mappings",
+            &["specs/aliases.spec.ts", "specs/notes.spec.ts"][..],
+        ),
+        (
+            "larch-server",
+            &["specs/market.spec.ts", "specs/old.spec.ts"],
+        ),
+        ("larch-export", &[]),
+    ] {
+        let report = change_plan(case, "next.config.ts");
+        assert_eq!(report["fallback_triggered"], false, "{case}: {report}");
+        let selected = report["selected_tests"].as_array().unwrap();
+        let files: Vec<_> = selected
+            .iter()
+            .map(|spec| spec["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, expected, "{case}: {report}");
+        if expected.is_empty() {
+            assert_eq!(
+                report["unaccounted_changed_files"],
+                serde_json::json!(["next.config.ts"])
+            );
+            continue;
+        }
+        assert!(
+            report.get("unaccounted_changed_files").is_none(),
+            "{report}"
+        );
+        for spec in selected {
+            assert_eq!(
+                spec["reasons"],
+                serde_json::json!([{
+                    "changed_file": "next.config.ts",
+                    "path": ["next.config.ts", spec["test_file"]],
+                    "via": ["route"]
+                }])
+            );
+        }
+        assert_eq!(report["groups"][1]["type"], "coverage");
+        assert_eq!(report["groups"][1]["selected"], serde_json::json!(expected));
+    }
+}
+
+#[test]
+fn destination_changes_include_direct_visits_and_only_served_aliases() {
+    for (case, expected) in [
+        (
+            "larch-server",
+            &[
+                "specs/direct.spec.ts",
+                "specs/market.spec.ts",
+                "specs/old.spec.ts",
+            ][..],
+        ),
+        (
+            "larch-export",
+            &["specs/direct.spec.ts", "specs/old.spec.ts"],
+        ),
+    ] {
+        let report = change_plan(case, "app/orchard/page.tsx");
+        let specs: Vec<_> = report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(specs, expected, "{case}: {report}");
+    }
+}
+
 #[test]
 fn aliases_fold_case_without_changing_page_paths() {
     let fixture = materialize("../test-cases/playwright", "larch-case");
@@ -70,6 +160,7 @@ fn standalone_graph_maps_the_same_aliases() {
     let deps = graph.deps_of(&[spec], None, None);
     let paths: Vec<_> = deps.iter().filter_map(|dep| dep.node.as_file()).collect();
     assert!(paths.contains(&root.join("app/trees/[id]/page.tsx").as_path()));
+    assert!(paths.contains(&root.join("next.config.ts").as_path()));
     assert!(!paths.contains(&root.join("app/past/page.tsx").as_path()));
 }
 
@@ -91,11 +182,15 @@ fn next_config_local_paths_reach_the_destination_page() {
         .iter()
         .filter(|edge| edge["kind"] == "route")
         .collect();
-    assert_eq!(routes.len(), 7);
+    assert_eq!(routes.len(), 8);
     assert!(routes
         .iter()
         .any(|edge| edge["testFile"] == "integration/list.test.ts"));
     for edge in routes {
+        if edge["testFile"] == "integration/past.test.ts" {
+            assert_eq!(edge["route"], "/past");
+            continue;
+        }
         if edge["url"] == "/notes/6" {
             assert_eq!(edge["route"], "/notes/:id");
             continue;
@@ -272,5 +367,37 @@ fn partial_alias_warns_without_selecting_a_spec_on_config_change() {
                     && warning["file"] == "specs/partial.spec.ts"
             ),
         "{plan}"
+    );
+}
+
+#[test]
+fn integration_visits_do_not_depend_on_browser_redirects() {
+    let fixture = materialize("../test-cases/playwright", "larch-mappings");
+    let root = fixture.path().to_str().unwrap();
+    let dependents = |changed: &str| {
+        let report = run_plan(&[
+            "dependents",
+            "--root",
+            root,
+            changed,
+            "--relationship",
+            "route",
+            "--format",
+            "json",
+        ]);
+        report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["path"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        dependents("next.config.ts"),
+        ["specs/aliases.spec.ts", "specs/notes.spec.ts"]
+    );
+    assert_eq!(
+        dependents("app/past/page.tsx"),
+        ["integration/past.test.ts"]
     );
 }

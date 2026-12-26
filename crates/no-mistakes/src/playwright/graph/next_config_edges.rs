@@ -7,7 +7,7 @@ pub(super) fn dependencies(
     index: &RouteIndex,
     visits: &[PlaywrightEdge],
     navigations: &mut PlaywrightNavigations,
-    interner: &PathInterner,
+    (interner, files): (&PathInterner, &super::HashSet<super::PathBuf>),
 ) -> Vec<Edge> {
     let Some(path) = &index.next_config else {
         return Vec::new();
@@ -17,13 +17,18 @@ pub(super) fn dependencies(
             .config_warnings
             .insert(path.clone(), message.clone());
     }
+    if !files.contains(path) {
+        return Vec::new();
+    }
     let node = NodeId::file_in(interner, path);
     let dependency = |spec: &Path| {
-        (
-            NodeId::file_in(interner, spec),
-            node.clone(),
-            EdgeKind::RouteTest,
-        )
+        files.contains(spec).then(|| {
+            (
+                NodeId::file_in(interner, spec),
+                node.clone(),
+                EdgeKind::RouteTest,
+            )
+        })
     };
     let pages = visits.iter().filter_map(|visit| {
         let PlaywrightEdge::Route { test_file, url, .. } = visit else {
@@ -31,13 +36,14 @@ pub(super) fn dependencies(
         };
         index
             .uses_config(url)
-            .then(|| dependency(&RepoPath::resolve_os_path(root, test_file.as_str())))
+            .then(|| RepoPath::resolve_os_path(root, test_file.as_str()))
+            .and_then(|spec| dependency(&spec))
     });
     let opened = navigations
         .opened
         .iter()
         .filter(|(_, url)| index.uses_config(url))
-        .map(|(spec, _)| dependency(spec));
+        .filter_map(|(spec, _)| dependency(spec));
     pages.chain(opened).collect()
 }
 

@@ -21,6 +21,8 @@ and `images` can coexist with these rules. An earlier pattern that could match
 the source or a second rule that could remap the destination prevents automatic
 resolution of that alias. Redirects run before rewrites. Use explicit project
 `rewrites` for patterns or complex configs. Declared mappings take precedence.
+An async `headers()` method and a literal `output: 'standalone'` preserve local
+mappings. Static export and an unresolved output mode disable inference.
 
 For a route builder, use a local `const` arrow with a template expression
 body. Interpolate its parameters directly and pass string literals at the

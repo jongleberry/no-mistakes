@@ -151,9 +151,6 @@ fn collect_playwright_route_edges_for_settings(
         })
         .flatten()
         .collect();
-    if let Ok(integration) = integration_routes::edges(root, settings, &routes, facts) {
-        test_edges.extend(integration);
-    }
     let mut navigations = Default::default();
     if let (Some(facts), Some(imports)) = (facts, scope.imports) {
         let specs = playwright_navigations::Navigations {
@@ -170,8 +167,12 @@ fn collect_playwright_route_edges_for_settings(
         navigations = reached.1;
     }
 
-    let config_edges =
-        config::dependencies(root, &route_idx, &test_edges, &mut navigations, interner);
+    let graph = (interner, &all_file_set);
+    let config_edges = config::dependencies(root, &route_idx, &test_edges, &mut navigations, graph);
+    // Registered integration sources visit canonical pages directly.
+    if let Ok(integration) = integration_routes::edges(root, settings, &routes, facts) {
+        test_edges.extend(integration);
+    }
     let opened: Vec<_> = test_edges
         .into_par_iter()
         .filter_map(|edge| {

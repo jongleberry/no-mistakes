@@ -81,6 +81,7 @@ fn invalid_only_and_exhaustive_variants_have_distinct_verdicts() {
             first_append_offset: None,
             variants_truncated: false,
             poisoned_member: false,
+            poisoned_member_position: None,
             closed_domain: true,
             type_annotation: false,
         })

@@ -40,6 +40,7 @@ const RUST_NAPI_BINDING_FILES = [
 ];
 
 const RAW_NATIVE_EXPORTS = {
+  runCli: "runCli",
   testsComment: "testsCommentMarkdown",
   testsGraphMermaid: "testsGraphMermaid",
   version: "version",
@@ -74,6 +75,7 @@ function declarationExportNames() {
     "index-dynamodb.d.ts",
     "index-postgres-lock-inventory.d.ts",
     "index-queues.d.ts",
+    "index-server.d.ts",
     "index-react.d.ts",
     "invocation-types.d.ts",
     "diagnostics-collector.d.ts",

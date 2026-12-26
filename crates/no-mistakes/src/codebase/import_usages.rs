@@ -6,7 +6,7 @@ use crate::codebase::ts_source::facts::{
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
-use model::{import_usage, ImportUsageFile, ImportUsagesReport};
+use model::{import_usage, ImportUsageFile, ImportUsageWarning, ImportUsagesReport};
 use rayon::prelude::*;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -18,6 +18,7 @@ pub(crate) mod paths;
 pub struct PreparedImportUsages {
     graph_files: GraphFiles,
     roots: Vec<String>,
+    warnings: Vec<ImportUsageWarning>,
 }
 
 impl PreparedImportUsages {
@@ -61,6 +62,12 @@ pub fn run(args: ImportUsagesArgs) -> Result<()> {
     let _diagnostics = crate::diagnostics::LegacyDiagnosticsGuard::new(args.timings, false);
     let mut timings = crate::codebase::timing::PhaseTimings::start();
     let report = collect_with_timings(&args, Some(&mut timings))?;
+    for warning in &report.warnings {
+        crate::diagnostics::print_stderr(format_args!(
+            "warning: {}: {}",
+            warning.path, warning.message
+        ));
+    }
     let format = output::resolve_format(args.json, args.format, io::stdout().is_terminal());
     output::write_report(&report, format, &mut io::stdout().lock())?;
     timings.mark("output");
@@ -85,10 +92,11 @@ pub fn prepare_file_universe(
     cwd: &Path,
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> Result<PreparedImportUsages> {
-    let files = paths::resolve_files_with_session(session, args, root, cwd)?;
+    let (files, warnings) = paths::resolve_files_with_session(session, args, root, cwd)?;
     Ok(PreparedImportUsages {
         graph_files: GraphFiles::from_files(files),
         roots: paths::roots_for_output(args, root),
+        warnings,
     })
 }
 
@@ -97,7 +105,10 @@ pub fn collect_with_facts(
     prepared: &PreparedImportUsages,
     facts: &dyn TsFactLookup,
 ) -> Result<ImportUsagesReport> {
-    collect_from_facts(root, prepared.roots.clone(), &prepared.graph_files, facts)
+    let mut report =
+        collect_from_facts(root, prepared.roots.clone(), &prepared.graph_files, facts)?;
+    report.warnings = prepared.warnings.clone();
+    Ok(report)
 }
 
 fn collect_with_timings(
@@ -157,7 +168,11 @@ pub fn collect_from_facts(
         })
         .collect();
     files.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok(ImportUsagesReport { roots, files })
+    Ok(ImportUsagesReport {
+        roots,
+        files,
+        warnings: Vec::new(),
+    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

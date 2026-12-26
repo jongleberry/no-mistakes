@@ -3,7 +3,11 @@ use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 
 fn report(args: &[&str]) -> Value {
-    let root = fixture("playwright-relative-goto");
+    report_for("playwright-relative-goto", args)
+}
+
+fn report_for(case: &str, args: &[&str]) -> Value {
+    let root = fixture(case);
     let mut full = args.to_vec();
     full.extend_from_slice(&["--root", root.to_str().unwrap()]);
     let output = run(&full);
@@ -21,8 +25,20 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             vec!["specs/absolute.spec.ts", "specs/relative.spec.ts"],
         ),
         ("app/cart/page.tsx", vec!["specs/relative.spec.ts"]),
+        ("app/42/page.tsx", vec!["specs/root.spec.ts"]),
+        (
+            "app/photo/tools/page.tsx",
+            vec!["specs/clean-extend.spec.ts", "specs/unrelated.spec.ts"],
+        ),
         ("app/café/page.tsx", vec!["specs/unicode.spec.ts"]),
     ] {
+        let covered = coverage["routes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["file"] == page)
+            .unwrap();
+        assert_eq!(covered["tests"], serde_json::json!(expected), "{coverage}");
         let plan = report(&[
             "tests",
             "plan",
@@ -48,6 +64,10 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/spread.spec.ts",
             "specs/context.spec.ts",
             "specs/browser.spec.ts",
+            "specs/imported.spec.ts",
+            "specs/package.spec.ts",
+            "specs/package-extend.spec.ts",
+            "specs/merged.spec.ts",
         ] {
             assert!(
                 plan["warnings"].as_array().unwrap().iter().any(|warning| {
@@ -57,4 +77,24 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             );
         }
     }
+}
+
+#[test]
+fn absolute_navigation_can_reach_a_page_under_a_next_mount() {
+    let report = |args: &[&str]| report_for("playwright-app-mount", args);
+    let coverage = report(&["playwright", "check", "--json"]);
+    assert_eq!(coverage["summary"]["coveredRoutes"], 1, "{coverage}");
+    let plan = report(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "app/guide/page.tsx",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "specs/mount.spec.ts",
+        "{plan}"
+    );
 }

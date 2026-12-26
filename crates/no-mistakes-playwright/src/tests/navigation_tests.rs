@@ -176,6 +176,8 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     ("after-return", &["/settings"], &[]),
     ("blank-page", &[], &[]),
     ("not-a-navigation", &[], &[]),
+    // A readable path that needs the discovering project's base.
+    ("unread-relative", &["./settings"], &[]),
     // Navigations without a readable URL.
     // A missing variable selects the default path of the helper.
     (
@@ -183,7 +185,6 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
         &["/home"],
         &["helpers/navigation.ts:12"],
     ),
-    ("unread-relative", &["./settings"], &[]),
     ("unread-host", &[], &["specs/unread-host.spec.ts:4"]),
     (
         "unread-package-constant",

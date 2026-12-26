@@ -58,7 +58,12 @@ impl Evaluator<'_> {
     pub(super) fn import(&mut self, file: FileId, specifier: TextId, name: TextId) -> Values {
         match self.resolve(file, specifier) {
             Some(module) => self.export(module, name),
-            None => Values::one(Value::Unknown),
+            None => {
+                // An external test fixture can supply a different base through
+                // use, extend or a merge, even if the spec aliases its import.
+                self.has_base_override |= self.texts[name as usize] == "test";
+                Values::one(Value::Unknown)
+            }
         }
     }
 

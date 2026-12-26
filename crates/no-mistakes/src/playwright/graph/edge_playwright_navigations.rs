@@ -122,7 +122,7 @@ impl Navigations<'_> {
                     let opened: Vec<_> = urls
                         .iter()
                         .flat_map(|url| {
-                            let paths = navigation_paths(url, &base_urls);
+                            let paths = self.context.route_index.navigation_paths(url, &base_urls);
                             if paths.is_empty() {
                                 return test_file.unread_origin_path(url).into_iter().collect();
                             }
@@ -163,7 +163,13 @@ impl Navigations<'_> {
             }
             let bases = test_file.base_urls();
             for (url, file, line) in found.partial {
-                let Some(url) = navigation_paths(&url, &bases).into_iter().next() else {
+                let Some(url) = self
+                    .context
+                    .route_index
+                    .navigation_paths(&url, &bases)
+                    .into_iter()
+                    .next()
+                else {
                     continue;
                 };
                 let pages = unlinked

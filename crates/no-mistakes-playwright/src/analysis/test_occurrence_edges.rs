@@ -130,7 +130,7 @@ fn route_edges(
         context.test_policy.allows(raw.status) && raw.scope != TestOccurrenceScope::TeardownHook
     });
     for (raw_url, url) in allowed.flat_map(|raw| {
-        let paths = navigation_paths(&raw.value, &base_urls);
+        let paths = context.route_index.navigation_paths(&raw.value, &base_urls);
         if paths.is_empty() {
             on_unknown_origin(raw);
         }

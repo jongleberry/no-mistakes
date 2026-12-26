@@ -322,7 +322,7 @@ fn extract_for_test(
                 .into_iter()
                 .filter(|occ| policy.allows(occ.status))
                 .filter(|occ| occ.scope != TestOccurrenceScope::TeardownHook)
-                .filter_map(|occ| normalize_route_url(&occ.value, &route_config.base_urls))
+                .flat_map(|occ| no_mistakes::playwright::url::navigation_paths(&occ.value, &route_config.base_urls))
                 .collect();
             urls.sort();
             urls.dedup();
@@ -409,17 +409,6 @@ fn extract_for_test(
         out
     })
     .unwrap_or_default()
-}
-
-/// Map a Playwright-test URL to the rooted form (`/path`) the diff scanner
-/// records on the source side. Rooted references pass through unchanged; an
-/// absolute `http(s)://host/path` URL is only kept when `host` matches one
-/// of the project's playwright `baseURL` entries, so an unrelated external
-/// site that happens to share the same path does not get conflated with the
-/// app's own routes. Delegates to the existing playwright analyzer helper
-/// so the two normalizations cannot drift.
-fn normalize_route_url(raw: &str, base_urls: &[String]) -> Option<String> {
-    no_mistakes::playwright::url::normalize_url(raw, base_urls)
 }
 
 fn merge_string_dependents(per_test: Vec<(PathBuf, Vec<String>)>) -> HashMap<String, Vec<PathBuf>> {

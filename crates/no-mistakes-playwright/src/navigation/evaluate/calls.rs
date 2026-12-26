@@ -87,7 +87,11 @@ impl Evaluator<'_> {
                     values.extend(&self.call_test(site, kind, test, &arguments));
                 }
                 Value::MergeTests => {
-                    self.add(Cell::Parents(site), &arguments.from(0));
+                    let parents = arguments.from(0);
+                    self.has_base_override |= parents
+                        .iter()
+                        .any(|value| !matches!(value, Value::Test(..)));
+                    self.add(Cell::Parents(site), &parents);
                     values.insert(Value::Test(TestCall::Run, Some(site)));
                 }
                 Value::Use(test, name) => {

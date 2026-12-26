@@ -80,10 +80,11 @@ fn an_unread_base_url_answers_its_written_origin_in_any_spelling() {
         key: "baseURL",
         file: "playwright.config.ts".into(),
         line: 1,
-        written_urls: vec!["https://shop.example.com".into()],
+        written_urls: vec!["https://shop.example.com/photo/".into()],
     };
     for (url, path) in [
         ("https://shop.example.com/login", Some("/login")),
+        ("https://shop.example.com/photo/42", Some("/photo/42")),
         ("https://shop.example.com:443/login", Some("/login")),
         ("https://Shop.example.com/login", Some("/login")),
         ("http://localhost:${port}/login", Some("/login")),

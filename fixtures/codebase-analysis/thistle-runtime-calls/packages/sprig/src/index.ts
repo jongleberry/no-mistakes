@@ -6,3 +6,5 @@ class Base { static list() { return readdirSync(process.cwd()); } }
 export class Child extends Base {}
 // The source and runtime function must have distinct callable IDs.
 export function scan(root, paths) { return readdirSync(paths.dir ?? root); }
+export function run(cb: () => unknown) { return cb(); }
+export function ignore(cb: () => unknown) { return cb(); }

@@ -13,6 +13,7 @@ include!("import_targets_dynamic.rs");
 
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
+    runtime_callbacks: FxHashMap<(u32, NodeId), Vec<ResolvedCallSite>>,
     runtime_members: FxHashMap<String, FxHashMap<String, NodeId>>,
     // Lazy runner mappings need the emitted load after the resolver is gone.
     static_require: bool,

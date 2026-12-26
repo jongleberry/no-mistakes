@@ -5,3 +5,5 @@ export class Scanner { static read() { return readdirSync(process.cwd()); } }
 class Base { static list() { return readdirSync(process.cwd()); } }
 export class Child extends Base {}
 export function scan(root, paths) { return readdirSync(paths.dir ?? root); }
+export function run(cb) { return cb(); }
+export function ignore() { return []; }

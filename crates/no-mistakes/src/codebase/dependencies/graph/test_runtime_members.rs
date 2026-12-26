@@ -6,7 +6,10 @@ fn index_runtime_members(
     exports: &FxHashMap<(PathBuf, String), ExportedCallableResolution>,
     indexes: &CallableResolutionIndexes,
     facts: &dyn TsFactLookup,
+    inputs: &GraphEdgeBuildInputs<'_>,
+    resolver: &dyn ImportResolution,
 ) {
+    let mut requests = Vec::new();
     for site in sites {
         for candidate in site.targets() {
             let KnownCallTargetRef::ModuleExport {
@@ -17,9 +20,7 @@ fn index_runtime_members(
             else {
                 continue;
             };
-            let Some((class, member)) = export_path.split_once('.') else {
-                continue;
-            };
+
             let Some(file) = imports.get_mut(&site.file) else {
                 continue;
             };
@@ -31,24 +32,68 @@ fn index_runtime_members(
             }) else {
                 continue;
             };
-            let Some(ExportedCallableResolution::Callable(path, _, Some(id))) =
-                exports.get(&(entry.to_path_buf(), class.to_owned()))
+            let parts = export_path.split_once('.');
+            let name = parts.map_or(export_path, |(class, _)| class);
+            let Some(ExportedCallableResolution::Callable(path, scope, Some(id))) =
+                exports.get(&(entry.to_path_buf(), name.to_owned()))
             else {
                 continue;
             };
-            let Some(index) = indexes.file(facts, path) else {
-                continue;
+            let target = if let Some((_, member)) = parts {
+                let Some((scope, method)) = indexes
+                    .file(facts, path)
+                    .and_then(|index| index.imported_static_member(*id, member))
+                else {
+                    continue;
+                };
+                let node = NodeId::callable(path, scope, method);
+                file.runtime_members
+                    .entry(specifier.to_owned())
+                    .or_default()
+                    .insert(export_path.to_owned(), node.clone());
+                node
+            } else {
+                NodeId::callable(path, scope.clone(), *id)
             };
-            let Some((scope, method)) = index.imported_static_member(*id, member) else {
-                continue;
-            };
-            file.runtime_members
-                .entry(specifier.to_owned())
+            requests.push((site, target));
+        }
+    }
+    if requests.is_empty() {
+        return;
+    }
+    // Keep argument inputs isolated by occurrence. Only calls in the selected
+    // body can consume them, and a runner alias or mock may skip them entirely.
+    let mut pending = fx_map();
+    for site in sites.iter().filter(|site| site.target_node.is_none()) {
+        pending
+            .entry(site_source_node(site))
+            .or_insert_with(Vec::new)
+            .push(site);
+    }
+    for (site, target) in requests {
+        let Some(body) = pending.get(&target) else {
+            continue;
+        };
+        let mut projection = CallPass::default();
+        projection.sites.push(ResolvedCallSite {
+            target_node: Some(target.clone()),
+            target: ResolvedCallTarget::Unknown,
+            ..site.clone()
+        });
+        projection.sites.extend(body.iter().copied().cloned());
+        refine_value_calls(inputs, facts, resolver, indexes, &mut projection);
+        let callbacks = projection
+            .sites
+            .into_iter()
+            .skip(1)
+            .filter(|call| call.target_nodes().next().is_some())
+            .collect::<Vec<_>>();
+        if !callbacks.is_empty() {
+            imports
+                .entry(site.file.clone())
                 .or_default()
-                .insert(
-                    export_path.to_owned(),
-                    NodeId::callable(path, scope, method),
-                );
+                .runtime_callbacks
+                .insert((site.offset, target), callbacks);
         }
     }
 }

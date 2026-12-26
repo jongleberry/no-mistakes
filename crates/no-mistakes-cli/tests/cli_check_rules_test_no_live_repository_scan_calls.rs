@@ -16,6 +16,8 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         "barrel",
         "scanner",
         "inherited",
+        "callback",
+        "ignored",
         "default",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
@@ -35,6 +37,7 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         ("scanner", "packages/sprig/index.js", 4),
         ("inherited", "packages/sprig/index.js", 5),
         ("barrel", "sweep.ts", 2),
+        ("callback", "sweep.ts", 2),
     ] {
         let rows = results[case]["report"]["rules"].as_array().unwrap();
         assert_eq!(rows.len(), 1, "{results}");
@@ -46,7 +49,7 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         serde_json::json!([])
     );
     assert_eq!(results["default"]["exitCode"], 0);
-    for case in ["mocked", "mixed", "alias", "uncalled", "quiet"] {
+    for case in ["mocked", "mixed", "alias", "uncalled", "quiet", "ignored"] {
         assert_eq!(results[case]["exitCode"], 0, "{results}");
     }
 }

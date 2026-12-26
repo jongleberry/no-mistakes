@@ -74,6 +74,11 @@ impl TestRuntimeEdges {
                     targets.sort();
                     targets.dedup();
                     retained.extend(targets.iter().map(edge));
+                    if loaded.contains(&site.file) {
+                        for target in &targets {
+                            add_runtime_callbacks(graph, site, target, &mut retained, &mut sites);
+                        }
+                    }
                     // Ownership checks compare parameter IDs with the exact callee.
                     sites.insert(
                         index,
@@ -127,5 +132,43 @@ impl TestRuntimeCalls {
             None,
             crate::edge_index::TraversalEdges::new(&graph.edges, Some(&self.overlay)),
         )
+    }
+}
+
+fn add_runtime_callbacks(
+    graph: &DepGraph,
+    outer: &ResolvedCallSite,
+    target: &NodeId,
+    retained: &mut FxHashSet<CanonicalEdge<NodeId, EdgeKind>>,
+    sites: &mut FxHashMap<usize, Vec<ResolvedCallSite>>,
+) {
+    let Some(callbacks) = graph
+        .import_targets
+        .get(&outer.file)
+        .and_then(|file| file.runtime_callbacks.get(&(outer.offset, target.clone())))
+    else {
+        return;
+    };
+    for call in callbacks {
+        let Some(indices) = graph.call_sites_by_file.get(&call.file) else {
+            continue;
+        };
+        let Some(index) = indices.clone().find(|&i| {
+            let base = &graph.resolved_call_sites[i];
+            base.offset == call.offset && base.source_callee == call.source_callee
+        }) else {
+            continue;
+        };
+        for node in call.target_nodes() {
+            retained.insert(CanonicalEdge::new(
+                target.clone(),
+                node.clone(),
+                EdgeKind::Call,
+            ));
+            sites.entry(index).or_default().push(ResolvedCallSite {
+                target_node: Some(node.clone()),
+                ..call.clone()
+            });
+        }
     }
 }

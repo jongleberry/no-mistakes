@@ -3,19 +3,23 @@
 use super::super::super::options::CompiledOptions;
 use super::super::super::policy::finding;
 use super::built::{BuildCertainty, BuiltImages};
-use super::{docker, env, nested_step_definitely_runs, shell_env};
+use super::{docker, env, execution_scope, nested_step_definitely_runs, shell_env};
 use crate::script_expressions::StepRun;
-use crate::shell_commands::{parse_script, Command, RunStep};
+use crate::shell_commands::{parse_script, RunStep};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rustc_hash::FxHashMap;
 
+mod certainty;
 mod collect_builds;
 mod lines;
+mod local_images;
 mod use_image;
 
+use certainty::command_definitely_runs;
 pub(super) use collect_builds::collect_builds;
+use local_images::{insert_built, remove_built};
 
 pub(super) struct ScanContext<'a> {
     pub document: &'a Document,
@@ -77,7 +81,13 @@ pub(super) fn scan_step(
         } else {
             BuildCertainty::SameStep(step.step_node)
         };
+        let remote = execution_scope::nested_under_ssh(&script.commands, command);
         for fact in docker::facts(command, &step.text, effective) {
+            let fact = if remote {
+                execution_scope::fact_with_unknown_target(fact)
+            } else {
+                fact
+            };
             complete &= apply_fact(
                 context,
                 fact,
@@ -97,23 +107,6 @@ pub(super) fn scan_step(
         &mut visit,
     );
     complete
-}
-
-fn command_definitely_runs(commands: &[Command], command: &Command) -> bool {
-    if !command.definitely_runs {
-        return false;
-    }
-    let mut parent = command.parent;
-    while let Some(index) = parent {
-        let Some(command) = commands.get(index) else {
-            return false;
-        };
-        if !command.definitely_runs {
-            return false;
-        }
-        parent = command.parent;
-    }
-    true
 }
 
 fn apply_fact(
@@ -139,6 +132,10 @@ fn apply_fact(
             insert_built(&tags, &target, env, built, certainty);
             true
         }
+        docker::Fact::Removed { references, target } => {
+            remove_built(&references, &target, env, built, certainty);
+            true
+        }
         docker::Fact::Unknown { option, offset } => {
             unanalyzable(
                 context,
@@ -154,24 +151,6 @@ fn apply_fact(
             false
         }
         docker::Fact::Use(image) => use_image::apply(context, image, step, env, diagnostics, built),
-    }
-}
-
-pub(super) fn insert_built(
-    tags: &[docker::Reference],
-    target: &docker::DockerTarget,
-    env: &FxHashMap<String, String>,
-    built: &mut BuiltImages,
-    certainty: BuildCertainty,
-) {
-    for tag in tags {
-        if let Ok(resolved) = env::resolve_shell(&tag.text, env) {
-            if !resolved.contains("${{") {
-                if let Some(key) = docker::built_image_key(target, &resolved) {
-                    built.insert(key, certainty);
-                }
-            }
-        }
     }
 }
 

@@ -1,0 +1,182 @@
+// no-mistakes-disable-file test-correspondence: child module of workflow/run/tests/builds.rs
+use super::super::scan;
+
+#[test]
+fn empty_assignments_replace_inherited_values_and_reach_child_shells() {
+    let source = concat!(
+        "env:\n  PREFIX: ghcr.io/acme/\n  CHILD_PREFIX: ghcr.io/acme/\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          PREFIX=\n",
+        "          docker run \"${PREFIX}redis:7\"\n",
+        "          CHILD_PREFIX= bash -c 'docker run \"${CHILD_PREFIX}alpine:3\"'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:7")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("alpine:3")));
+}
+
+#[test]
+fn background_assignments_do_not_update_the_calling_shell() {
+    let source = concat!(
+        "env:\n  IMAGE: redis:7\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          IMAGE=ghcr.io/acme/runner:1 & wait\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn removed_tags_no_longer_exempt_later_uses() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:7 .\n",
+        "          docker image rm redis:7\n",
+        "          docker run redis:7\n",
+        "          docker build -t redis:8 .\n",
+        "          if [ \"$REMOVE\" = yes ]; then docker image rm redis:8; fi\n",
+        "          docker run redis:8\n",
+        "          docker build -t redis:10 .\n",
+        "          docker rmi redis:10\n",
+        "          docker run redis:10\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 3, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:7")));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("unanalyzable") && finding.message.contains("redis:8")
+    }));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:10")));
+}
+
+#[test]
+fn ssh_builds_do_not_exempt_local_uses() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          ssh build-host 'docker build -t redis:9 .'\n",
+        "          ssh build-host 'docker run redis:remote-use'\n",
+        "          docker run redis:9\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:9")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:remote-use")));
+}
+
+#[test]
+fn removal_option_forms_are_scanned_or_reported() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:11 .\n",
+        "          docker image rm --force redis:11\n",
+        "          docker run redis:11\n",
+        "          docker image rm --force=false --no-prune redis:12\n",
+        "          docker image rm -- redis:13\n",
+        "          docker image rm --help redis:14\n",
+        "          docker image rm --unknown redis:15\n",
+        "          docker image rm -q redis:16\n",
+        "          docker image rm\n",
+    );
+    let diagnostics = scan(source);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:11")));
+    assert_eq!(
+        diagnostics
+            .findings
+            .iter()
+            .filter(|finding| finding.target.as_deref() == Some("unanalyzable"))
+            .count(),
+        2,
+        "{:?}",
+        diagnostics.findings
+    );
+}
+
+#[test]
+fn unreadable_removals_make_local_presence_uncertain() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:20 .\n",
+        "          docker image rm \"$UNKNOWN_REMOVAL\"\n",
+        "          docker run redis:20\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn parallel_removals_make_sibling_and_later_uses_uncertain() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: docker build -t local.test/premove:1 .\n",
+        "      - parallel:\n",
+        "          - run: docker image rm local.test/premove:1\n",
+        "          - run: docker run local.test/premove:1\n",
+        "      - run: docker run local.test/premove:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}
+
+#[test]
+fn conditional_step_removals_apply_inside_their_step_only() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: docker build -t redis:21 .\n",
+        "      - if: ${{ github.event_name == 'push' }}\n",
+        "        run: |\n",
+        "          docker image rm redis:21\n",
+        "          docker run redis:21\n",
+        "      - run: docker run redis:21\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:21")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}

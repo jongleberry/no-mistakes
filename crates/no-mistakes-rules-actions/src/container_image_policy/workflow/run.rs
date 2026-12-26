@@ -4,6 +4,7 @@ mod action_builds;
 mod built;
 mod docker;
 mod env;
+mod execution_scope;
 mod judge;
 mod parallel;
 mod shell_env;

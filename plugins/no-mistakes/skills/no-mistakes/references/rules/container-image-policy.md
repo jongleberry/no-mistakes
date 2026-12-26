@@ -74,7 +74,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   to that nested script, and an assignment outside it invalidates the inherited
   value rather than being used as a literal inside it. An assignment value
   that is a workflow expression keeps the original expression, so an exact
-  `allowedExpressions` entry still applies. Literal shell values are also
+  `allowedExpressions` entry still applies. An empty unquoted assignment is a
+  real empty value. An assignment in a background command cannot update the
+  calling shell and conservatively invalidates the inherited binding. Literal
+  shell values are also
   resolved in option positions before the image operand is chosen, including a
   separate `--pull` value; an unquoted expansion whose resolved value does not
   keep exactly one shell word follows `options.unanalyzable`.
@@ -99,7 +102,11 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   because either both commands run or neither does. A write inside any other
   conditional branch, loop, or uncalled function, or a write in an earlier
   step with a workflow `if`, makes the use `unanalyzable` when the image would
-  otherwise violate the policy. Inside a `parallel` group, a build in a
+  otherwise violate the policy. `docker image rm` and `docker rmi` remove a
+  matching local-image exemption when they definitely run; a conditional or
+  unreadable removal makes the presence uncertain. A command nested under
+  `ssh` runs on the remote host, so its builds never exempt a local use.
+  Inside a `parallel` group, a build in a
   sibling branch may finish first but cannot be assumed to do so, so it makes
   the use `unanalyzable`; the group's implicit wait makes a completed build
   available to later steps. The exemption applies only when the build and

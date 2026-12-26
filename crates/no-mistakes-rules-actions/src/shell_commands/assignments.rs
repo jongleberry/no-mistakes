@@ -74,25 +74,29 @@ fn read_mode(
     if name.is_empty() || !name.chars().all(is_name_part) {
         return None;
     }
-    let value_node = node.child_by_field_name("value")?;
-    let mut value = word::decode(source, value_node);
-    value.literal &= value_node.kind() != "array" && !raw_name.contains('[');
-    let operator = &source.text[name_node.end_byte()..value_node.start_byte()];
-    let resolvable = value.literal
-        && (prefix || unconditional(node))
-        && raw_name == name
-        && !operator.contains("+=");
-    let value_span = if value.text().is_empty() {
-        let at = source.offset(value_node.start_byte());
+    let value_node = node.child_by_field_name("value");
+    let mut value = value_node.map(|value| word::decode(source, value));
+    if let (Some(value), Some(node)) = (value.as_mut(), value_node) {
+        value.literal &= node.kind() != "array" && !raw_name.contains('[');
+    }
+    let value_end = value_node.map_or(node.end_byte(), |value| value.start_byte());
+    let operator = &source.text[name_node.end_byte()..value_end];
+    let literal = value.as_ref().is_none_or(|value| value.literal);
+    let resolvable =
+        literal && (prefix || unconditional(node)) && raw_name == name && !operator.contains("+=");
+    let text = value.as_ref().map_or("", |value| value.text());
+    let value_span = if text.is_empty() {
+        let at = source.offset(value_end);
         at..at
     } else {
+        let value = value.as_ref().expect("non-empty assignment value");
         let start = value.value.offset(0);
-        let end = value.value.offset(value.text().len() - 1) + 1;
+        let end = value.value.offset(text.len() - 1) + 1;
         start..end
     };
     Some(Assignment {
         name: name.to_owned(),
-        value: value.text().to_owned(),
+        value: text.to_owned(),
         offset: source.offset(node.start_byte()),
         value_span,
         parent,
@@ -112,6 +116,9 @@ fn persistent_assignment_builtin(source: &Text, command: Node<'_>) -> bool {
 
 fn unconditional(mut node: Node<'_>) -> bool {
     while let Some(parent) = node.parent() {
+        if node.next_sibling().is_some_and(|next| next.kind() == "&") {
+            return false;
+        }
         match parent.kind() {
             "program" | "redirected_statement" => {}
             "list" if after_shell_operator(parent, node) => return false,

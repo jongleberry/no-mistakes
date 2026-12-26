@@ -8,6 +8,7 @@ use rustc_hash::FxHashMap;
 mod build;
 mod globals;
 mod operands;
+mod remove;
 mod target;
 
 pub(super) use target::DockerTarget;
@@ -40,6 +41,10 @@ pub(super) enum Fact {
         tags: Vec<Reference>,
         target: DockerTarget,
         uncertain_output: bool,
+    },
+    Removed {
+        references: Vec<Reference>,
+        target: DockerTarget,
     },
     Unknown {
         option: String,
@@ -89,10 +94,9 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
     };
     let mut index = globals.index;
     let target = globals.target;
-    if matches!(
-        words.get(index).map(Word::text),
-        Some("container" | "image")
-    ) {
+    let keyword = words.get(index).map(Word::text);
+    let image_keyword = keyword == Some("image");
+    if matches!(keyword, Some("container" | "image")) {
         index += 1;
     }
     if words.get(index).is_some_and(|word| !word.literal) {
@@ -103,6 +107,10 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
         Some("pull") => operands::pull_fact(words, index + 1, script, env, target),
         Some("build") => build::docker_build(words, index + 1, script, target, env),
         Some("tag") => build::tag_fact(words, index + 1, script, target),
+        Some("rm" | "rmi" | "remove") if image_keyword => {
+            remove::remove_fact(words, index + 1, script, target)
+        }
+        Some("rmi") => remove::remove_fact(words, index + 1, script, target),
         Some("buildx") if words.get(index + 1).map(Word::text) == Some("build") => {
             build::buildx_build(words, index + 2, script, target, env)
         }

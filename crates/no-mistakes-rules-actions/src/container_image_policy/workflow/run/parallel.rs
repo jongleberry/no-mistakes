@@ -17,11 +17,22 @@ pub(super) fn scan_group(
         .iter()
         .map(|event| potential_builds(context, event))
         .collect();
+    let removals: Vec<_> = possible.iter().map(|(_, removal)| *removal).collect();
     let mut after = base.clone();
+    if removals.iter().any(|removal| *removal) {
+        after.invalidate_all();
+    }
     let mut complete = true;
     for (index, event) in events.iter().enumerate() {
         let mut branch = base.clone();
-        for (other, builds) in possible.iter().enumerate() {
+        if removals
+            .iter()
+            .enumerate()
+            .any(|(other, removal)| *removal && other != index)
+        {
+            branch.invalidate_all();
+        }
+        for (other, (builds, _)) in possible.iter().enumerate() {
             if other != index {
                 branch.merge(builds);
             }
@@ -32,16 +43,19 @@ pub(super) fn scan_group(
     (complete, after)
 }
 
-fn potential_builds(context: &judge::ScanContext<'_>, event: &Event) -> BuiltImages {
+fn potential_builds(context: &judge::ScanContext<'_>, event: &Event) -> (BuiltImages, bool) {
     let mut built = BuiltImages::default();
-    match event {
-        Event::Build(action_build) => insert_action_build(
-            context.document,
-            action_build,
-            &mut built,
-            BuildCertainty::Uncertain,
-        ),
+    let removal = match event {
+        Event::Build(action_build) => {
+            insert_action_build(
+                context.document,
+                action_build,
+                &mut built,
+                BuildCertainty::Uncertain,
+            );
+            false
+        }
         Event::Run(step) => judge::collect_builds(context, step, &mut built),
-    }
-    built
+    };
+    (built, removal)
 }

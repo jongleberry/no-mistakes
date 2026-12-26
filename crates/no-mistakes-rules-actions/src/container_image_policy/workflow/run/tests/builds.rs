@@ -378,3 +378,5 @@ fn parallel_run_step_alias_traversal_is_bounded() {
                 .contains("run-step traversal exceeded its budget")
     }));
 }
+
+mod edge;

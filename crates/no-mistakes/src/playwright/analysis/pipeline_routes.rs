@@ -12,9 +12,11 @@ pub(crate) fn mapped_index(
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,
     routes: &[routes::Route],
+    snapshot: &VisiblePathSnapshot,
 ) -> super::context::RouteIndex {
     let mut index = super::routes_index::route_index(root, routes);
-    if let Some(entries) = app_mappings(root, settings, facts) {
+    if let Some((package, entries)) = app_mappings(root, settings, facts) {
+        let classifier = snapshot.classifier_for(root);
         for (source, (destination, redirect)) in entries {
             // Array rewrites run after static pages but before dynamic
             // routes. Redirects run before either.
@@ -22,7 +24,11 @@ pub(crate) fn mapped_index(
                 .matching(source)
                 .iter()
                 .any(|target| target.pattern.as_str() == source);
-            if *redirect || !exact_page {
+            let public = package.join("public").join(source.trim_start_matches('/'));
+            let asset = classifier
+                .classification_for(&public)
+                .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file);
+            if *redirect || !(exact_page || asset) {
                 index.mappings.insert(source.clone(), destination.clone());
             }
         }
@@ -34,7 +40,10 @@ fn app_mappings<'a>(
     root: &Path,
     settings: &Settings,
     facts: Option<&'a dyn TsFactLookup>,
-) -> Option<&'a no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings> {
+) -> Option<(
+    PathBuf,
+    &'a no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings,
+)> {
     let facts = facts.filter(|_| settings.rewrites.is_empty())?;
     let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let parent = app.parent().filter(|_| app.ends_with("app"))?;
@@ -44,9 +53,17 @@ fn app_mappings<'a>(
         .unwrap_or(parent);
     let mut configs = crate::codebase::config::NEXT_CONFIG_NAMES
         .iter()
-        .filter_map(|name| facts.next_mappings(&package.join(name)));
+        .filter_map(|name| {
+            facts
+                .get_ts_facts(&package.join(name))?
+                .next_mappings
+                .as_deref()
+        });
     let entries = configs.next()?;
-    configs.next().is_none().then_some(entries)
+    configs
+        .next()
+        .is_none()
+        .then_some((package.to_owned(), entries))
 }
 
 pub(crate) fn shared_playwright_routes(
@@ -59,7 +76,7 @@ pub(crate) fn shared_playwright_routes(
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let compute_routes = || {
         let mut routes = routes::collect_routes_from_snapshot(&route_root, snapshot);
-        if let Some(entries) = app_mappings(root, settings, facts) {
+        if let Some((_, entries)) = app_mappings(root, settings, facts) {
             // A redirect that owns an entire literal page leaves no URL
             // through which a browser could exercise that page.
             routes.retain(|route| !matches!(entries.get(&route.pattern), Some((_, true))));

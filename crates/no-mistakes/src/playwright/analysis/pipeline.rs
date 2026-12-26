@@ -127,7 +127,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         app_selectors: app_selector_setup.app_selectors,
         app_selector_occurrences: app_selector_setup.app_selector_occurrences,
     };
-    let route_idx = mapped_index(root, settings, facts, &setup.routes);
+    let route_idx = mapped_index(root, settings, facts, &setup.routes, snapshot);
     let app_selector_targets = app_selector_targets(root, &setup.app_selectors);
     let selector_idx = selector_index(&app_selector_targets);
     let direct_context = TestAnalysisContext {

@@ -7,3 +7,7 @@ test('redirect', async ({ page }) => {
 test('rewrite', async ({ page }) => {
   await page.goto('/grove?view=map');
 });
+
+test('public asset', async ({ page }) => {
+  await page.goto('/help');
+});

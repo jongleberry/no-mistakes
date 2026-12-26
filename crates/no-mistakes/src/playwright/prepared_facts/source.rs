@@ -63,17 +63,6 @@ pub(super) fn collect(
         targets.dedup();
     }
     SourceFacts {
-        next_mappings: path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .filter(|name| crate::codebase::config::NEXT_CONFIG_NAMES.contains(name))
-            .map(|_| {
-                Box::new(
-                    no_mistakes_playwright::nextjs_redirect_destinations::mappings::collect(
-                        program,
-                    ),
-                )
-            }),
         selectors,
         text_targets,
         integration_routes,

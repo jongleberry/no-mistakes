@@ -185,7 +185,6 @@ pub(crate) fn collect_with_postgres(
         playwright_app_selectors: playwright_source.selectors,
         playwright_app_text_targets: playwright_source.text_targets,
         playwright_static_exports: playwright_source.static_exports.take(),
-        next_mappings: playwright_source.next_mappings.take(),
         integration_route_occurrences: playwright_source.integration_routes,
         parse_error: None,
         legacy_symbol_parse_error: None,

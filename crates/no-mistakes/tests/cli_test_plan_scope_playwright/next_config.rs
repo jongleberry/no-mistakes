@@ -1,6 +1,27 @@
 use super::{materialize, run_plan};
 
 #[test]
+fn standalone_graph_maps_the_same_aliases() {
+    use no_mistakes::codebase::dependencies::{DepGraph, NodeId, TsConfig};
+    let fixture = materialize("../test-cases/playwright", "larch-mappings");
+    let root = fixture.path();
+    let graph = DepGraph::build(root, &TsConfig::default()).unwrap();
+    let spec = NodeId::file(root.join("specs/aliases.spec.ts"));
+    let deps = graph.deps_of(&[spec], None, None);
+    let paths: Vec<_> = deps.iter().filter_map(|dep| dep.node.as_file()).collect();
+    assert!(paths.contains(&root.join("app/trees/[id]/page.tsx").as_path()));
+    assert!(!paths.contains(&root.join("app/past/page.tsx").as_path()));
+}
+
+#[test]
+fn redirected_only_page_leaves_no_coverage_obligation() {
+    let fixture = materialize("../test-cases/playwright", "larch-endpoint");
+    let root = fixture.path().to_str().unwrap();
+    let report = run_plan(&["playwright", "check", "--root", root, "--json"]);
+    assert_eq!(report["summary"]["totalRoutes"], 0);
+}
+
+#[test]
 fn next_config_local_paths_reach_the_destination_page() {
     let fixture = materialize("../test-cases/playwright", "larch-mappings");
     let root = fixture.path().to_str().unwrap();

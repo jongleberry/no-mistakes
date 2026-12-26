@@ -94,6 +94,7 @@ fn finish_selector_edges_for_settings(
         settings,
         inputs.facts,
         &routes,
+        inputs.snapshot,
     );
     let app_selector_targets = crate::playwright::analysis::selectors_index::app_selector_targets(
         root,

@@ -5,9 +5,6 @@
 /// analyze the whole app). See `crates/AGENTS.md`'s "Duplicate full-repo work
 /// across independent call paths" section for the pattern this backs.
 pub trait TsFactLookup: Sync {
-    fn next_mappings(&self, _path: &Path) -> Option<&no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings> {
-        None
-    }
     fn companion_import_plans(
         &self,
     ) -> &[Arc<crate::codebase::check_facts::PreparedCompanionImportPlan>] {

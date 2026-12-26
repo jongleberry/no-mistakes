@@ -3,7 +3,7 @@ use crate::codebase::check_facts::PlaywrightOccurrenceKey;
 use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId, TsFactLookup};
 use crate::codebase::playwright_hooks::{PlaywrightGraphScope, PlaywrightRouteEdges};
 use crate::codebase::ts_source::VisiblePathSnapshot;
-use crate::playwright::analysis::{test_file, types::Edge as PlaywrightEdge};
+use crate::playwright::analysis::{pipeline_routes, test_file, types::Edge as PlaywrightEdge};
 use crate::playwright::{
     config::{load_settings_from_visible, Settings},
     integration_routes,
@@ -87,9 +87,7 @@ fn collect_playwright_route_edges_for_settings(
 ) -> PlaywrightRouteEdges {
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
     let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
-    let routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
-        root, settings, facts, snapshot,
-    );
+    let routes = pipeline_routes::shared_playwright_routes(root, settings, facts, snapshot);
     if routes.is_empty() {
         return PlaywrightRouteEdges::default();
     }
@@ -102,8 +100,7 @@ fn collect_playwright_route_edges_for_settings(
     ) else {
         return PlaywrightRouteEdges::default();
     };
-    let route_idx =
-        crate::playwright::analysis::pipeline_routes::mapped_index(root, settings, facts, &routes);
+    let route_idx = pipeline_routes::mapped_index(root, settings, facts, &routes, snapshot);
     let selector_regexes = crate::playwright::selectors::compile_selector_regexes_with_html_ids(
         &settings.selector_attributes,
         &settings.component_selector_attributes,

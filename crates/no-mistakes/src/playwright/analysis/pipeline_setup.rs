@@ -38,7 +38,10 @@ pub(crate) fn collect_playwright_routes(
     } else {
         Arc::new(Vec::new())
     };
-    if require_routes && routes.is_empty() {
+    if require_routes
+        && routes.is_empty()
+        && !super::pipeline_routes::may_have_routes(root, settings, snapshot)
+    {
         let route_display = route_root.strip_prefix(root).unwrap_or(&route_root);
         anyhow::bail!(
             "no Next.js page routes found under {}",

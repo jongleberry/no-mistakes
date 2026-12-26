@@ -2,6 +2,7 @@ use super::state::ANY_MEMBER;
 use super::values::TestCall;
 use super::{Arguments, Cell, Evaluator, Site, TextId, Value, Values};
 use crate::navigation::ir::{entries, Expr, Key, Text};
+use crate::playwright_urls::overrides_project_page;
 
 impl Evaluator<'_> {
     /// Follow opaque registration bindings through local aliases. A receiver
@@ -112,7 +113,8 @@ impl Evaluator<'_> {
                 let value = (object.0, value);
                 match key {
                     Key::Named(name) => {
-                        self.has_base_override |= self.facts(object.0).text(name) == "baseURL";
+                        self.has_base_override |=
+                            overrides_project_page(self.facts(object.0).text(name));
                         // Keep extended fixtures lazy. Only test.use needs
                         // evaluator-wide text ids for its option cells.
                         found.push((Some(name), value));
@@ -131,7 +133,8 @@ impl Evaluator<'_> {
                         }
                     }
                     Key::Getter(name) | Key::Setter(name) => {
-                        self.has_base_override |= self.facts(object.0).text(name) == "baseURL";
+                        self.has_base_override |=
+                            overrides_project_page(self.facts(object.0).text(name));
                     }
                 }
             }

@@ -123,9 +123,9 @@ pub(super) fn may_override_base(call: &CallExpression<'_>, bindings: &[String]) 
         return true;
     };
     options.properties.iter().any(|entry| match entry {
-        ObjectPropertyKind::ObjectProperty(property) => {
-            static_property_key_name(&property.key).is_none_or(|name| name == "baseURL")
-        }
+        ObjectPropertyKind::ObjectProperty(property) => static_property_key_name(&property.key)
+            .as_deref()
+            .is_none_or(crate::playwright_urls::overrides_project_page),
         _ => true,
     })
 }

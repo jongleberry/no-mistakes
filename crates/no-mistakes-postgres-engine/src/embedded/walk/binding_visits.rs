@@ -60,6 +60,10 @@ impl<'a> ScopeVisitor<'a> {
         if let Some(ast::Expression::Identifier(id)) = object.map(unwrap_ts_wrappers) {
             self.invalidate_record_object(id.name.as_str());
             self.invalidate_inventory_object(id.name.as_str());
+            // A member write replaces part of the object, so what a holder
+            // recorded for it no longer describes the value at any use.
+            self.literal_objects
+                .poison_holder(&self.scopes, id.name.as_str());
         }
         if let Some(path) = path {
             self.revoke_parameter_property(path, member);
@@ -120,6 +124,7 @@ impl<'a> ScopeVisitor<'a> {
         &mut self,
         declaration: &oxc_ast::ast::VariableDeclarator<'a>,
     ) {
+        super::imported::args::holders::note_visited_holder(self, declaration);
         super::stable_binds::remember_const(self, declaration);
         let tracked_closed = matches!(&declaration.id,ast::BindingPattern::BindingIdentifier(name) if self.literal_objects.closed.has(&self.scopes,name.name.as_str()));
         let init = declaration.init.as_ref();
@@ -187,4 +192,5 @@ impl<'a> ScopeVisitor<'a> {
 }
 
 mod assignment_walk;
+mod benign_reassignment;
 mod query_key;

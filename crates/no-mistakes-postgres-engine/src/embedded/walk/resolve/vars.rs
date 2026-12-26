@@ -43,11 +43,6 @@ pub(super) fn record_declarator(
             invalidate_vars(&declarator.id, visitor);
         } else {
             visitor.bind_param(&declarator.id, false);
-            if let (BindingPattern::ObjectPattern(pattern), Some(init)) =
-                (&declarator.id, &declarator.init)
-            {
-                super::super::imported::args::holders::note_destructured(visitor, pattern, init);
-            }
         }
         return;
     };
@@ -171,21 +166,9 @@ pub(super) fn record_declarator(
         );
         visitor.note_text_const(init, scope_index, init_name, joined);
         note_fragment_const(visitor, init, scope_index, init_name);
-        super::super::imported::args::holders::note_var_holder(
-            visitor,
-            init,
-            scope_index,
-            init_name,
-        );
-    } else if !is_var {
-        // A `let` starts from its initializer; each later assignment merges
-        // into the record, so a conditional reassignment of another import
-        // cannot bind in silence either.
-        super::super::imported::args::holders::note_var_holder(
-            visitor,
-            init,
-            scope_index,
-            init_name,
-        );
     }
+    // What a binding holds is captured at the declarator's actual visit, not
+    // in this pre-scan: only then have the statements before it run, so a
+    // mutation between the declaration and a copy or destructuring of it is
+    // already poisoning what the value read here would otherwise miss.
 }

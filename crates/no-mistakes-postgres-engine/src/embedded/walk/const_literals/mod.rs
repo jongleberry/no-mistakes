@@ -28,6 +28,9 @@ pub(super) struct LiteralObjects {
     /// `(copy, source)` pairs for `const copy = source`: one object behind
     /// both names, so a mutation through either reaches every alias.
     pub(in crate::embedded::walk) holder_aliases: Vec<(String, String)>,
+    /// `let` bindings a holder is recorded for: rebindable, so a read inside
+    /// a nested function cannot know which replacement the invocation sees.
+    pub(in crate::embedded::walk) mutable_holders: HashSet<String>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
     /// What `spliced_template` put in each hole, to map the lines of its text.

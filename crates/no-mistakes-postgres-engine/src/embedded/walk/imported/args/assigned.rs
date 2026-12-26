@@ -70,9 +70,12 @@ pub(in crate::embedded::walk) fn merge_assigned(
     let Some(scope_index) = scope_index else {
         return;
     };
-    let Some(existing) = visitor.literal_objects.holder(&visitor.scopes, name) else {
-        return;
-    };
+    // No record and an unreadable one both flatten to `None` here: the
+    // match decides from the replacement either way.
+    let existing = visitor
+        .literal_objects
+        .holder(&visitor.scopes, name)
+        .flatten();
     // A logical or arithmetic assignment keeps the old value or takes one the
     // operator builds; a nested function's assignment may never run at all.
     let overwrite = plain_assign
@@ -117,6 +120,19 @@ pub(in crate::embedded::walk) fn merge_assigned(
                 name,
                 Holder::Arg(merge_arms(current, SiteArg::Hidden)),
             );
+        }
+        // A fragment-shaped replacement introduces a record even where the
+        // binding had none — including one a plain overwrite just ended. In a
+        // branch the old value may still be the one, so it merges as hidden.
+        (None, Some(Some(new))) => {
+            let installed = if overwrite {
+                new
+            } else {
+                merge_arms(new, SiteArg::Hidden)
+            };
+            visitor
+                .literal_objects
+                .note_holder(scope_index, name, Holder::Arg(installed));
         }
         (None, _) => {}
     }

@@ -47,6 +47,23 @@ impl LiteralObjects {
             }
         }
     }
+    /// A rebinding of the name leaves what it holds unproven: the record is
+    /// unreadable until a later replacement classifies it again. Unlike a
+    /// mutation this reaches only the binding itself, never its aliases.
+    pub(in crate::embedded::walk) fn invalidate_holder(
+        &mut self,
+        scopes: &[HashMap<String, BindingState>],
+        name: &str,
+    ) {
+        for (frame, scope) in self.holders.iter_mut().zip(scopes).rev() {
+            if scope.contains_key(name) {
+                if let Some(entry) = frame.get_mut(name) {
+                    *entry = Holder::Unreadable;
+                }
+                return;
+            }
+        }
+    }
     pub(in crate::embedded::walk) fn holder_entry<'a>(
         &'a self,
         scopes: &'a [HashMap<String, BindingState>],

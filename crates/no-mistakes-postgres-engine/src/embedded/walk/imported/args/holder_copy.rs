@@ -1,9 +1,10 @@
 //! The recording of what a declared variable holds for a helper call.
 
 use super::holders::const_holder;
+use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
 
 /// What the declared variable holds, and when it copies another variable the
 /// alias of the two names: one object behind both, so a mutation through
@@ -34,4 +35,52 @@ pub(in crate::embedded::walk) fn note_var_holder(
     visitor
         .literal_objects
         .note_holder(scope_index, name, holder);
+}
+
+/// The holder capture at the declarator's actual visit. Lexical declarations
+/// are pre-scanned for their names, but what they hold is only known once the
+/// statements before them have run: a copy or destructuring of a variable
+/// mutated since its own declaration must already read it as unreadable.
+pub(in crate::embedded::walk) fn note_visited_holder(
+    visitor: &mut ScopeVisitor<'_>,
+    declarator: &VariableDeclarator<'_>,
+) {
+    if visitor.declaring_var {
+        return;
+    }
+    let scope_index = visitor.scopes.len() - 1;
+    if let (BindingPattern::ObjectPattern(pattern), Some(init)) = (&declarator.id, &declarator.init)
+    {
+        super::assigned::note_destructured(visitor, pattern, init);
+        return;
+    }
+    let (BindingPattern::BindingIdentifier(ident), Some(init)) = (&declarator.id, &declarator.init)
+    else {
+        return;
+    };
+    note_var_holder(visitor, init, scope_index, ident.name.as_str());
+    if !visitor.declaring_const {
+        visitor
+            .literal_objects
+            .mutable_holders
+            .insert(ident.name.to_string());
+    }
+}
+
+/// What a holder read sees. A mutable binding captured across a function
+/// boundary may be replaced before the nested function runs, so the value at
+/// the declaration is not the value at the read: only the unproven reading is
+/// honest there.
+pub(in crate::embedded::walk) fn captured_read(
+    visitor: &ScopeVisitor<'_>,
+    name: &str,
+    held: Option<SiteArg>,
+) -> Option<SiteArg> {
+    if held.is_some()
+        && visitor.literal_objects.mutable_holders.contains(name)
+        && visitor.append_crosses_function(name)
+    {
+        return Some(SiteArg::Hidden);
+    }
+    held
 }

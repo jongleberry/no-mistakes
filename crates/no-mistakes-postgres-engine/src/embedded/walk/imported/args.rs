@@ -158,7 +158,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
                 .literal_objects
                 .holder(&visitor.scopes, ident.name.as_str())
             {
-                return held;
+                return holders::captured_read(visitor, ident.name.as_str(), held);
             }
             // An import's export is the completion's to read: a proven scalar
             // binds, a fragment is read, anything else refuses the text.

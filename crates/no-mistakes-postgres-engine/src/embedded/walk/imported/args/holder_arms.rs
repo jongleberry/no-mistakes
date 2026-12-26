@@ -89,9 +89,13 @@ pub(in crate::embedded::walk) fn destructured_holder(
     let Expression::Identifier(ident) = unwrap_ts_wrappers(init) else {
         return None;
     };
-    let arg = visitor
+    let holder = visitor
         .literal_objects
-        .holder(&visitor.scopes, ident.name.as_str())??;
+        .holder(&visitor.scopes, ident.name.as_str())?;
+    // A recorded but unreadable object leaves every property of it unproven.
+    let Some(arg) = holder else {
+        return Some(Holder::Unreadable);
+    };
     let props = match &arg {
         SiteArg::Object(props) | SiteArg::OpenObject(props) => props,
         _ => return None,

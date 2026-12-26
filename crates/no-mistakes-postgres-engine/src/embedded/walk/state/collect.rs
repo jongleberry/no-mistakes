@@ -141,6 +141,7 @@ pub(crate) fn collect_calls<'a>(
             || !(source.contains("Set") || source.contains("\\u"))
             || super::super::guarded_sql::intrinsic_safe(program),
         declaring_const: false,
+        declaring_var: false,
         declaring_plain_const: false,
         clause_unions: crate::fx::fx_set(),
         exported_constants: Default::default(),

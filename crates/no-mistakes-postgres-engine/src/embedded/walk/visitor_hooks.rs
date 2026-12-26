@@ -10,6 +10,8 @@ impl<'a> ScopeVisitor<'a> {
     ) {
         let previous = self.declaring_const;
         let previous_plain = self.declaring_plain_const;
+        let previous_var = self.declaring_var;
+        self.declaring_var = declaration.kind == ast::VariableDeclarationKind::Var;
         self.declaring_plain_const = declaration.kind == ast::VariableDeclarationKind::Const;
         self.declaring_const = declaration.kind == ast::VariableDeclarationKind::Const
             || (self.executor_options.track_transaction_helpers
@@ -52,6 +54,7 @@ impl<'a> ScopeVisitor<'a> {
         walk::walk_variable_declaration(self, declaration);
         self.member_query_proof.immutable_choice = previous_choice;
         self.declaring_const = previous;
+        self.declaring_var = previous_var;
         self.declaring_plain_const = previous_plain;
     }
 

@@ -43,7 +43,7 @@ pub(crate) fn tests_audit_json_impl(options: serde_json::Value) -> napi::Result<
 }
 
 fn load_audit_artifact<T: serde::de::DeserializeOwned>(json: Option<serde_json::Value>, path: Option<String>, field: &str) -> AnyhowResult<T> {
-    let (value, artifact, file_error) = match (json, path) {
+    let (value, artifact, file) = match (json, path) {
         (Some(value), None) => {
             let value = match value {
                 serde_json::Value::String(raw) => serde_json::from_str(&raw)
@@ -55,21 +55,19 @@ fn load_audit_artifact<T: serde::de::DeserializeOwned>(json: Option<serde_json::
         (None, Some(path)) => {
             let content = std::fs::read_to_string(&path)
                 .with_context(|| format!("Failed to read audit artifact {path}"))?;
-            // Decode native files directly to keep the location if camelCase recovery fails.
-            let error = match serde_json::from_str::<T>(&content) {
-                Ok(artifact) => return Ok(artifact),
-                Err(error) => error,
-            };
             let message = format!("Invalid audit artifact {path}");
             let value = serde_json::from_str(&content).with_context(|| message.clone())?;
-            (value, format!("{field} file"), Some((error, message)))
+            (value, format!("{field} file"), Some((content, message)))
         }
         _ => bail!("Exactly one of {field} and {field}Json is required"),
     };
     let value = decamelize_audit_artifact(value)
         .with_context(|| format!("Invalid {artifact} fields; regenerate a schema_version 1 artifact"))?;
-    if let Some((error, message)) = file_error {
-        return serde_json::from_value(value).map_err(|_| error).context(message);
+    if let Some((content, message)) = file {
+        // Replay only for diagnostics. Native decoding can ignore optional camelCase fields.
+        return serde_json::from_value(value)
+            .map_err(|error| serde_json::from_str::<T>(&content).err().unwrap_or(error))
+            .context(message);
     }
     serde_json::from_value(value)
         .with_context(|| format!("Invalid {artifact} artifact shape; regenerate a schema_version 1 artifact"))

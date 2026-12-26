@@ -45,6 +45,10 @@ impl<'e, 'a> Read<'e, 'a> {
                     ChainElement::StaticMemberExpression(member) => {
                         (&member.object, member.property.name.as_str().into())
                     }
+                    ChainElement::ComputedMemberExpression(member) => match &member.expression {
+                        Expression::StringLiteral(key) => (&member.object, js_literal(key)),
+                        _ => return None,
+                    },
                     _ => return None,
                 },
                 _ => return None,

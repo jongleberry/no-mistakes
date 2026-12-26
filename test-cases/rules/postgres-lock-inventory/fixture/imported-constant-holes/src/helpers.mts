@@ -113,3 +113,21 @@ export function byRelation(id: string) {
 export function quietByRelation(id: string) {
   return sql`SELECT id FROM ${TABLES.members} WHERE id = ${id}`;
 }
+// Spreading an imported object may overwrite what was written before it, so
+// the property is not the fragment it looks like — nor is it plain.
+export function byOverwrittenSpread() {
+  const options = { filter: sql`active FOR UPDATE`, ...LIMITS };
+  return sql`SELECT id FROM members WHERE ${options.filter}`;
+}
+export function quietByOverwrittenSpread() {
+  const options = { filter: sql`active`, ...LIMITS };
+  return sql`SELECT id FROM members WHERE ${options.filter}`;
+}
+// A member read on an object spread from an import is not known either way.
+export function bySpreadSettings() {
+  const settings = { ...LIMITS };
+  if (settings.page) {
+    return sql`SELECT id FROM members FOR UPDATE`;
+  }
+  return sql`SELECT id FROM members`;
+}

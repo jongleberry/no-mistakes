@@ -1,4 +1,5 @@
 use super::{declarations, BTreeMap, BTreeSet, Expression, Program};
+use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{
     ArrowFunctionBody, CallExpression, FormalParameters, FunctionBody, ObjectPropertyKind,
     Statement,
@@ -11,11 +12,12 @@ pub(super) fn parameters<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     call: &'a CallExpression<'a>,
     arguments: &[Option<&'a Expression<'a>>],
+    written: &MountWrites,
     locals: Option<&BTreeMap<String, &'a oxc_ast::ast::Function<'a>>>,
 ) -> Option<&'a FormalParameters<'a>> {
     let use_defaults = |params: &FormalParameters<'_>| {
         params.items.iter().enumerate().any(|(index, param)| {
-            param.initializer.is_some() && supplied(arguments, index, bindings).is_none()
+            param.initializer.is_some() && supplied(arguments, index, bindings, written).is_none()
         })
     };
     let mut callee = call.callee.get_inner_expression();
@@ -98,20 +100,22 @@ fn supplied<'a>(
     arguments: &[Option<&'a Expression<'a>>],
     index: usize,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
 ) -> Option<&'a Expression<'a>> {
     let arg = arguments.get(index).copied().flatten()?;
-    super::patterns::supplied(arg, bindings)
+    super::patterns::supplied(arg, bindings, Some(written))
 }
 
 pub(super) fn bind_arguments<'a>(
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     params: &'a FormalParameters<'a>,
     arguments: &[Option<&'a Expression<'a>>],
+    written: &MountWrites,
 ) {
     let caller = bindings.clone();
     for (index, param) in params.items.iter().enumerate() {
         // Arguments use caller scope. Defaults can refer to earlier parameters.
-        let value = supplied(arguments, index, &caller).or_else(|| {
+        let value = supplied(arguments, index, &caller, written).or_else(|| {
             param
                 .initializer
                 .as_deref()

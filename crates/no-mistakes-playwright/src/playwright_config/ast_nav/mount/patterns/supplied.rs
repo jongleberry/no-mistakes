@@ -6,6 +6,7 @@ use oxc_span::GetSpan;
 pub(in super::super) fn supplied<'a>(
     value: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: Option<&crate::playwright_config::writes::MountWrites>,
 ) -> Option<&'a Expression<'a>> {
     let original = resolve(value, bindings);
     let mut inner = original;
@@ -31,11 +32,18 @@ pub(in super::super) fn supplied<'a>(
             let Some(key) = name else {
                 return Some(original);
             };
-            keys.push(key);
+            keys.push(Some(key));
             inner = resolve(member.object(), bindings);
             continue;
         }
-        let Some(key) = keys.pop() else {
+        // A later assignment can supply a member absent from its initializer.
+        // Leave the expression intact for ordinary path-sensitive evaluation.
+        if !keys.is_empty()
+            && written.is_some_and(|writes| writes.changed_initializer(inner.span().start, &keys))
+        {
+            return Some(original);
+        }
+        let Some(Some(key)) = keys.pop() else {
             return (!inner.is_undefined() && !inner.is_void()).then_some(original);
         };
         let selected = match inner {

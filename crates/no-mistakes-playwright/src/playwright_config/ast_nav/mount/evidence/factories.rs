@@ -38,6 +38,7 @@ impl<'a> Evidence<'_, 'a> {
                 self.bindings,
                 call,
                 &args.values,
+                self.written,
                 Some(&self.functions),
             );
             if args.uncertain(factory) {
@@ -48,7 +49,12 @@ impl<'a> Evidence<'_, 'a> {
                     return None;
                 }
                 let mut bindings = self.bindings.clone();
-                super::super::calls::bind_arguments(&mut bindings, params, &args.values);
+                super::super::calls::bind_arguments(
+                    &mut bindings,
+                    params,
+                    &args.values,
+                    self.written,
+                );
                 let mut child = Evidence::new(self.program, &bindings, self.written);
                 child.active.clone_from(&self.active);
                 child.active.insert(call.span.end);

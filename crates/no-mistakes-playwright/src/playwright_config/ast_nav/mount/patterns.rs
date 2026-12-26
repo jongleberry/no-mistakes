@@ -144,7 +144,7 @@ fn selected<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<(&'a BindingPattern<'a>, &'a Expression<'a>)> {
     if let BindingPattern::AssignmentPattern(default) = pattern {
-        let supplied = value.and_then(|expr| supplied(expr, bindings));
+        let supplied = value.and_then(|expr| supplied(expr, bindings, None));
         return Some((&default.left, supplied.unwrap_or(&default.right)));
     }
     Some((pattern, value?))

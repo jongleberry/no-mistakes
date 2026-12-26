@@ -8,6 +8,7 @@ use oxc_ast_visit::Visit;
 mod commonjs;
 mod declarations;
 mod evidence;
+mod members;
 use evidence::Evidence;
 
 pub fn mount_bindings<'a>(program: &'a Program<'a>) -> BTreeMap<String, &'a Expression<'a>> {
@@ -89,6 +90,7 @@ pub fn mount_object<'a>(
     let (mut value, mut shadowed) =
         declarations::initial(program, bindings, written, evidence, declared)?;
     let mut seen = BTreeSet::new();
+    let mut selections = BTreeSet::new();
     loop {
         let inner = value.get_inner_expression();
         value = match inner {
@@ -108,6 +110,15 @@ pub fn mount_object<'a>(
             Expression::CallExpression(call) if evidence::object_assign(call) => {
                 *evidence = Evidence::new(program, bindings, written).result(inner);
                 return None;
+            }
+            Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_)
+                if !shadowed =>
+            {
+                use oxc_span::GetSpan;
+                if !selections.insert(inner.span().end) {
+                    return None;
+                }
+                members::selected(inner, bindings, written, evidence)?
             }
             Expression::AwaitExpression(wait) => &wait.argument,
             Expression::CallExpression(call) => match call.arguments.first() {

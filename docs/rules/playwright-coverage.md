@@ -19,6 +19,11 @@ Playwright coverage.
 
 ## Why and when
 
+A direct visit to a photo URL can render a standalone page. Following a link
+in the feed can render that photo in an intercepted slot instead. The URL
+alone cannot prove that the test exercised the slot, so the rule treats
+coverage of that file as unanalyzable.
+
 Use this rule on a Next.js or Playwright surface so it helps prevent
 shipping a new App Router page or stable selector that no test navigates to
 or asserts. It only covers candidates the analyzer can resolve statically

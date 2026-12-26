@@ -1,0 +1,14 @@
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      include: ['src/**/*.mts']
+      importSpecifier: '@app/db'
+      executorFactoryNames: [beginTransaction, transaction]
+      executorTypeNames: [TransactionQuery]
+      trustedSqlTags:
+        - module: '@app/db'
+          name: sql
+      libraryFunctions:
+        - { name: cursorRows, statementArgument: 0 }
+        - { name: one, statementArgument: 1 }

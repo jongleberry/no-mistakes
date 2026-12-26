@@ -14,7 +14,7 @@ use sqlparser::{
     parser::Parser,
     tokenizer::{Token, TokenWithSpan},
 };
-mod atomic;
+pub(super) mod atomic;
 pub(crate) use atomic::atomic_body_end;
 pub(super) use atomic::catalog_atomic_end;
 mod atomic_child;

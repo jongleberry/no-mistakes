@@ -44,6 +44,7 @@ pub(super) fn extract_rust_syn(
     let mut capture_lines = Default::default();
     let mut members = RustMembers {
         impl_members,
+        exports_complete: file.attrs.is_empty() && file.items.iter().all(exports_indexed),
         ..Default::default()
     };
     let (references, path_modules, paths, type_paths) = refs::collect_references(
@@ -120,7 +121,14 @@ fn collect_item_declaration(
         }
         Item::Use(item) if is_public(&item.vis) => {
             let mut prefix = Vec::new();
-            collect_use_exports(&item.tree, &mut prefix, module, out, re_exports);
+            collect_use_exports(
+                &item.tree,
+                &mut prefix,
+                module,
+                item.leading_colon.is_some(),
+                out,
+                re_exports,
+            );
         }
         Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
             if let Some(ident) = &item.ident {
@@ -165,5 +173,29 @@ pub(super) fn template_index(path: &Path) -> Option<usize> {
         "format" | "format_args" | "print" | "println" | "eprint" | "eprintln" | "panic"
         | "todo" | "unimplemented" | "unreachable" => Some(0),
         _ => None,
+    }
+}
+
+// Only reject unknown names for syntax covered by collect_item_declaration.
+// Attributes and item macros may generate additional exports.
+fn exports_indexed(item: &Item) -> bool {
+    match item {
+        Item::Fn(i) => i.attrs.is_empty(),
+        Item::Struct(i) => i.attrs.is_empty(),
+        Item::Enum(i) => i.attrs.is_empty(),
+        Item::Trait(i) => i.attrs.is_empty(),
+        Item::Type(i) => i.attrs.is_empty(),
+        Item::Const(i) => i.attrs.is_empty(),
+        Item::Static(i) => i.attrs.is_empty(),
+        Item::Impl(i) => {
+            i.trait_.is_none() && i.attrs.is_empty() && i.items.iter().all(impls::impl_indexed)
+        }
+        Item::Mod(i) => {
+            i.attrs.is_empty()
+                && i.content
+                    .as_ref()
+                    .is_none_or(|(_, items)| items.iter().all(exports_indexed))
+        }
+        _ => false,
     }
 }

@@ -1423,6 +1423,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "bin/run-env-unset-bash",
+          "line": 2,
+          "message": "bin/run-env-unset-bash:2: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "bin/run-env-unset-python",
+          "line": 2,
+          "message": "bin/run-env-unset-python:2: cannot verify gh api arguments (runs `gh api` in a `python3` script, which this shell parser cannot check for unquoted path characters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
           "file": "bin/run-gh-api",
           "line": 2,
           "message": "bin/run-gh-api:2: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",

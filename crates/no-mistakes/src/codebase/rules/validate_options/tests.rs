@@ -273,6 +273,12 @@ fn every_registered_rule_is_accepted_or_rejected_for_entry_message() {
         .unwrap_err()
         .to_string();
     let messages = EntryMessages::new(&root, &config).unwrap();
+    for id in crate::codebase::rules::entry_messages::self_prefixed::SELF_PREFIXED_RULES {
+        assert!(
+            registered.contains(id),
+            "SELF_PREFIXED_RULES contains unknown rule `{id}`"
+        );
+    }
     let mut rejected = Vec::new();
     for id in registered {
         if stderr.contains(&format!("rule `{id}` does not support `message`")) {
@@ -280,7 +286,7 @@ fn every_registered_rule_is_accepted_or_rejected_for_entry_message() {
             continue;
         }
         let mut text = "generated text".to_owned();
-        messages.apply(id, "web/src/orders.ts", &mut text);
+        messages.apply_unprefixed(id, "web/src/orders.ts", &mut text);
         assert_eq!(text, "Entry text: generated text", "{id}");
     }
     assert_eq!(

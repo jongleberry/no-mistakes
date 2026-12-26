@@ -39,19 +39,28 @@ impl SharedTraversalContext {
             &root_visible_paths,
         );
         // Keep visible runtime inputs that source discovery intentionally
-        // skips (for example `fixtures/schema.sql`). They are not added to
-        // the parse/import universe, only to resource-edge resolution.
+        // skips (for example `fixtures/schema.sql`) for resource-edge
+        // resolution. Skipped TS/JS files also become import candidates below
+        // and join the parse/import universe only when imported.
         let graph_resource_candidates = dataset
             .visible_paths()
             .paths_for(&root)
             .as_ref()
             .clone();
-        let graph_files =
+        let mut graph_files =
             graph::GraphFiles::from_files_with_resource_candidates_excluding_indexable(
                 graph_all_files,
                 graph_resource_candidates,
                 &excluded_configs,
             );
+        graph_files.set_deferred_skipped_candidates(
+            &root,
+            std::sync::Arc::clone(&root_visible_paths),
+            config.filesystem.skip_directories.clone(),
+            config.filesystem.follow_build_output,
+        );
+        // Discovery stops early once time is up.
+        crate::invocation::check_timeout()?;
         let tsconfig = session
             .tsconfig(&root, tsconfig_path)
             .map(|config| (*config).clone())

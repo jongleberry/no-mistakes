@@ -115,6 +115,12 @@ hint at that call. Either configure the wrapper or add a literal
 
 ## Why and when
 
+For an intercepting route, exercise a link from the owning layout and assert
+on the intercepted content. URL-only coverage cannot distinguish the slot
+from the canonical page. Use `options.unanalyzable` for that diagnostic.
+Configure `route-consistency` with `frontendRoot` to include client route
+references in test plans.
+
 Use this rule on a Next.js or Playwright surface so it helps prevent
 shipping a new App Router page or stable selector that no test navigates to
 or asserts. It only covers candidates the analyzer can resolve statically

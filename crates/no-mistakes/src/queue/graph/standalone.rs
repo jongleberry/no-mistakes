@@ -20,6 +20,7 @@ pub(super) fn analyze_project(
         snapshot,
         build_report,
     )
+    .map(|(report, _)| report)
 }
 
 #[doc(hidden)]
@@ -39,6 +40,7 @@ pub fn analyze_project_indexed_with_config(
         snapshot,
         build_prepared_report,
     )
+    .map(|(report, config)| report.with_topic_clusters(&config))
 }
 
 fn analyze_project_inner<T>(
@@ -54,7 +56,7 @@ fn analyze_project_inner<T>(
         &HashMap<PathBuf, FileFacts>,
         &ConfiguredTestScope,
     ) -> T,
-) -> anyhow::Result<T> {
+) -> anyhow::Result<(T, std::sync::Arc<super::NoMistakesConfig>)> {
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
     session.insert_visible_paths(root, std::sync::Arc::new(snapshot));
@@ -137,7 +139,7 @@ fn analyze_project_inner<T>(
     );
     let lang = crate::queue::lang::language_queue_sites(root, &session, &config, filter.as_ref())?;
     let test_scope = ConfiguredTestScope::from_session(root, &config, &visible_paths, &session);
-    Ok(resolve_queue_relationships_with_resolver(
+    let report = resolve_queue_relationships_with_resolver(
         root,
         &facts,
         &resolver,
@@ -147,5 +149,6 @@ fn analyze_project_inner<T>(
             workers.extend(lang.workers);
             builder(root, producers, workers, facts, &test_scope)
         },
-    ))
+    );
+    Ok((report, config))
 }

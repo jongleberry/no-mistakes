@@ -93,13 +93,16 @@ impl<'a> ScopeVisitor<'a> {
         walk::walk_await_expression(self, awaited);
     }
     pub(super) fn walk_closed_new(&mut self, expression: &ast::NewExpression<'a>) {
+        let thrown = std::mem::replace(&mut self.member_query_proof.in_thrown_new, false);
         let reads = self.literal_objects.read_spans.len();
         let members = self.literal_objects.member_uses.len();
         self.exempt_closed_set_input(expression);
         walk::walk_new_expression(self, expression);
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
-        self.revoke_namespace_arguments(&expression.callee, &expression.arguments, &[]);
+        if !thrown {
+            self.revoke_namespace_arguments(&expression.callee, &expression.arguments, &[]);
+        }
     }
     pub(super) fn walk_runtime_export(&mut self, declaration: &ast::ExportNamedDeclaration<'a>) {
         super::closed_values::imported_record::walk_runtime_export(self, declaration);
@@ -125,13 +128,10 @@ impl<'a> ScopeVisitor<'a> {
         self.use_closed_computed_member(member);
         let reads = self.literal_objects.read_spans.len();
         self.exempt_literal_read(&member.object);
-        self.with_builder_receiver(
-            &member.object,
-            matches!(unwrap_ts_wrappers(&member.expression), ast::Expression::StringLiteral(name) if matches!(name.value.as_str(), Some("text" | "sql" | "values"))),
-            |visitor| {
-                walk::walk_computed_member_expression(visitor, member);
-            },
-        );
+        let key = matches!(unwrap_ts_wrappers(&member.expression), ast::Expression::StringLiteral(name) if matches!(name.value.as_str(), Some("text" | "sql" | "values")));
+        self.with_builder_receiver(&member.object, key, |v| {
+            walk::walk_computed_member_expression(v, member);
+        });
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
     }
@@ -153,13 +153,10 @@ impl<'a> ScopeVisitor<'a> {
         self.use_closed_static_member(member);
         let reads = self.literal_objects.read_spans.len();
         self.exempt_literal_read(&member.object);
-        self.with_builder_receiver(
-            &member.object,
-            matches!(member.property.name.as_str(), "text" | "sql" | "values"),
-            |visitor| {
-                walk::walk_static_member_expression(visitor, member);
-            },
-        );
+        let key = matches!(member.property.name.as_str(), "text" | "sql" | "values");
+        self.with_builder_receiver(&member.object, key, |v| {
+            walk::walk_static_member_expression(v, member);
+        });
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
     }

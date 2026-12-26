@@ -127,7 +127,11 @@ fn scan_target(
     };
     match result {
         Ok(diagnostics) => diagnostics,
-        Err(finding) => {
+        Err(mut finding) => {
+            finding.message = no_mistakes_rule_kernel::config::rules::entry_message::with_message(
+                message,
+                finding.message,
+            );
             let mut diagnostics = AnalysisDiagnostics::default();
             diagnostics.unanalyzable(unanalyzable, *finding);
             diagnostics

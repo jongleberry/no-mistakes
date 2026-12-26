@@ -103,7 +103,12 @@ fn compare_quota_default(path: &str, state: &SchemaState, database: &Database) {
     let replayed = ["accounts", "customers"]
         .into_iter()
         .find_map(|name| state.relation(SCHEMA, name))
-        .and_then(|relation| relation.columns.iter().find(|column| column.name == "quota"))
+        .and_then(|relation| {
+            relation
+                .columns
+                .iter()
+                .find(|column| column.name == "quota")
+        })
         .and_then(|column| column.default_expression.as_deref())
         .unwrap_or_default();
     let live = database.query(

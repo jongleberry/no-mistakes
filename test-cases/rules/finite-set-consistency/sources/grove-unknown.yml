@@ -1,0 +1,22 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: trees, file: src/grove.ts, kind: ts-array-literal, target: TREES }
+        - { name: nested, file: src/grove.ts, kind: ts-const-object-property, target: X, property: a, minSize: 2 }
+        - { name: wrongShape, file: src/grove.ts, kind: ts-const-array-property, target: X, property: a }
+        - { name: computed, file: src/grove.ts, kind: ts-const-object-property, target: COMPUTED, property: a }
+        - { name: list, file: src/grove.ts, kind: ts-const-array-property, target: LIST, property: a }
+        - { name: values, file: src/grove.ts, kind: ts-const-object-values, target: VALUES }
+        - { name: mix, file: src/grove.ts, kind: ts-array-literal, target: MIX }
+        - { name: shadow, file: src/shadow.ts, kind: ts-array-literal, target: SHADOW }
+      comparisons:
+        - { left: nested, right: trees }
+        - { left: wrongShape, right: trees }
+        - { left: computed, right: trees }
+        - { left: list, right: trees }
+        - { left: values, right: trees }
+        - { left: mix, right: trees }
+        - { left: shadow, right: trees }

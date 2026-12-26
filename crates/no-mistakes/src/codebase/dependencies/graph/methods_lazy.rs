@@ -164,6 +164,17 @@ impl DepGraph {
         self.traversal_edges().forward_keys()
     }
 
+    /// File targets of `ProcessSpawn` or `UnreadableLaunch` edges.
+    pub(crate) fn spawned_files(&self) -> impl Iterator<Item = &Path> {
+        self.traversal_edges()
+            .iter_edges()
+            .filter_map(|(_, to, kind)| {
+                matches!(kind, EdgeKind::ProcessSpawn | EdgeKind::UnreadableLaunch)
+                    .then(|| to.as_file())
+                    .flatten()
+            })
+    }
+
     fn append_canonical_edges(&mut self, edges: Vec<Edge>) {
         if edges.is_empty() {
             return;

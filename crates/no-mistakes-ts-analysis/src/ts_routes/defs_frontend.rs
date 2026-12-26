@@ -65,7 +65,7 @@ pub fn path_to_route_pattern(relative: &Path) -> String {
             _ => continue,
         };
 
-        let seg = strip_intercepting_prefix(seg);
+        let seg = strip_intercepting_prefix(seg, &mut segments);
         if should_skip_segment(seg) {
             continue;
         }
@@ -100,9 +100,14 @@ fn should_skip_segment(seg: &str) -> bool {
     (seg.starts_with('(') && seg.ends_with(')')) || seg.starts_with('@') || seg.starts_with('_')
 }
 
-fn strip_intercepting_prefix(seg: &str) -> &str {
-    for prefix in ["(..)(..)", "(...)", "(..)", "(.)"] {
+pub(crate) fn strip_intercepting_prefix<'a>(seg: &'a str, segments: &mut Vec<String>) -> &'a str {
+    if let Some(rest) = seg.strip_prefix("(...)") {
+        segments.clear();
+        return rest;
+    }
+    for (prefix, levels) in [("(..)(..)", 2), ("(..)", 1), ("(.)", 0)] {
         if let Some(rest) = seg.strip_prefix(prefix) {
+            segments.truncate(segments.len().saturating_sub(levels));
             return rest;
         }
     }

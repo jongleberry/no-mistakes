@@ -40,6 +40,7 @@ const RUST_NAPI_BINDING_FILES = [
 ];
 
 const RAW_NATIVE_EXPORTS = {
+  runCli: "runCli",
   testsComment: "testsCommentMarkdown",
   testsGraphMermaid: "testsGraphMermaid",
   version: "version",

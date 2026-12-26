@@ -44,8 +44,18 @@ impl Bindings<'_, '_> {
         match self.imports.get(&symbol) {
             Some((Runner::Vitest, Some(name))) => registers(name).then_some(false),
             Some(_) => None,
-            // `const it = test.extend(fixtures)`
-            None => self.vitest_registration(self.constant_initializer(identifier)?),
+            None => {
+                let declaration = self.constant_declaration(identifier)?;
+                let initializer = declaration.init.as_ref()?;
+                let Some(name) = super::super::configs::bound_name(&declaration.id, symbol)? else {
+                    return self.vitest_registration(initializer);
+                };
+                // A destructured property belongs to the runner only on its namespace.
+                let Expression::Identifier(namespace) = unwrap_ts_wrappers(initializer) else {
+                    return None;
+                };
+                (registers(&name) && self.is_vitest_namespace(namespace)).then_some(false)
+            }
         }
     }
 

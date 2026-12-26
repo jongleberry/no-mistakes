@@ -117,7 +117,11 @@ pub(crate) fn check(
                     ));
                 }
                 if policy == Unanalyzable::Report {
-                    findings.push(diagnostic.finding(rule_id, &rel));
+                    let mut item = diagnostic.finding(rule_id, &rel);
+                    if super::entry_messages::applies_entry_message_itself(rule_id) {
+                        item.message = rule.with_message(item.message);
+                    }
+                    findings.push(item);
                 }
             }
         }

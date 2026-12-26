@@ -148,6 +148,10 @@ pub struct NoMistakesConfig {
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FilesystemConfig {
     pub skip_directories: Vec<String>,
+    /// Follow imports into tracked build-output folders (`build`, `coverage`,
+    /// `dist`, `target`). `fixtures` is always followed.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub follow_build_output: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]

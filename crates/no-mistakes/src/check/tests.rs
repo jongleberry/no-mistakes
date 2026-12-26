@@ -86,7 +86,7 @@ fn incomplete_fact_extraction_fails_without_ordinary_findings() {
 
 #[test]
 fn check_baseline_write_requires_the_flag() {
-    use crate::{Cli, Command};
+    use crate::cli_entry::{Cli, Command};
     use clap::Parser;
 
     let default = Cli::try_parse_from(["no-mistakes", "check"]).unwrap();

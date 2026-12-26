@@ -2,12 +2,16 @@ use super::super::http_evidence::{unquote_any_string, NativeHttpCallFact};
 use tree_sitter::{Node, Parser};
 
 pub(crate) fn extract_http_call_facts(source: &str) -> Vec<NativeHttpCallFact> {
+    parse(source).1
+}
+
+pub(super) fn parse(source: &str) -> (Option<tree_sitter::Tree>, Vec<NativeHttpCallFact>) {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_dart::LANGUAGE.into())
         .expect("compatible Dart grammar");
     let Some(tree) = parser.parse(source, None) else {
-        return Vec::new();
+        return (None, Vec::new());
     };
     let mut calls = Vec::new();
     if tree.root_node().has_error() {
@@ -22,13 +26,13 @@ pub(crate) fn extract_http_call_facts(source: &str) -> Vec<NativeHttpCallFact> {
             }
             calls.sort();
             calls.dedup();
-            return calls;
+            return (Some(tree), calls);
         }
     }
     visit(tree.root_node(), source, &mut calls);
     calls.sort();
     calls.dedup();
-    calls
+    (Some(tree), calls)
 }
 
 fn visit(node: Node<'_>, source: &str, out: &mut Vec<NativeHttpCallFact>) {

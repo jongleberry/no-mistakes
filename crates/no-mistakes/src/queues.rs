@@ -1,9 +1,7 @@
 use super::common_graph_args::GraphCommandArgs;
 use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
-use no_mistakes::cli::{
-    resolve_root, root_scoped_edge_depth, with_root_relative_spellings, Format,
-};
+use no_mistakes::cli::{resolve_root, root_scoped_edge_depth, Format};
 use no_mistakes::queue::{
     analyze_project_indexed_with_config, analyze_project_with_config, CheckFinding,
     RelatedDirection,
@@ -83,8 +81,9 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
                 )
             })?;
             render::print_unmatched_globs_stderr(&report);
+            let spellings = report.resolve_roots(&root, files)?;
             let depth = root_scoped_edge_depth(files, args.common.depth);
-            let edges = report.edge_view(&with_root_relative_spellings(&root, files), depth);
+            let edges = report.edge_view(&spellings, depth);
             render::print_edges(&edges, format)?;
             Ok(ExitCode::SUCCESS)
         }
@@ -98,10 +97,8 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
                 )
             })?;
             render::print_unmatched_globs_stderr(&report);
-            let edges = report.related(
-                &with_root_relative_spellings(&root, files),
-                (*direction).into(),
-            );
+            let spellings = report.resolve_roots(&root, files)?;
+            let edges = report.related(&spellings, (*direction).into());
             render::print_related(files, &edges, format)?;
             Ok(ExitCode::SUCCESS)
         }

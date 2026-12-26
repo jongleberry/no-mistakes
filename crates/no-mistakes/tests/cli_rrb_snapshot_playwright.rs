@@ -23,6 +23,18 @@ fn chained_playwright_ids_keep_members_after_accessors() {
 }
 
 #[test]
+fn intercepted_route_coverage_matches_snapshot() {
+    assert_saved_fixture(
+        "intercepted_route_coverage",
+        &[case(
+            "modal",
+            "test-cases/playwright/intercept-depth",
+            "routes.yml",
+        )],
+    );
+}
+
+#[test]
 fn playwright_coverage_json_matches_snapshot() {
     let dir = "playwright-coverage/fixture/effort-low";
     assert_saved_fixture(
@@ -130,6 +142,18 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
                 ".no-mistakes.yml",
             ),
         ],
+    );
+}
+
+#[test]
+fn playwright_merged_registrar_matches_snapshot() {
+    assert_saved_fixture(
+        "playwright_merged_registrar",
+        &[c(
+            "merged",
+            "playwright-test-flow/tern-merge",
+            ".no-mistakes.yml",
+        )],
     );
 }
 

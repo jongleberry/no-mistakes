@@ -14,7 +14,9 @@ no-mistakes server routes /api/users --format human
 
 Use this to confirm static route ownership without starting the server. An
 argument is a route or a file. A file may be root-relative, start with `./` or
-`../`, or be absolute. The reported `route` and `rawPath` values keep their
+`../`, or be absolute. A file that does not exist (and is not a route filter
+or deleted file known to Git) is an error with exit code 2. See
+[paths that do not exist](README.md#paths-that-do-not-exist). The reported `route` and `rawPath` values keep their
 existing normalization for optional and repeating parameters. In `server edges`
 and `server contracts`, client matching uses the complete route pattern for
 optional and repeating parameters (`:name?`, `:name*`, `:name+`), while the

@@ -1,9 +1,13 @@
 # Rule Applications
 
-Configured rules are reusable applications, not a single ESLint-style map.
+List each policy where it applies. Use `repository: <id>` for a repository
+check or `rule: <id>` with a project or test selector for a narrower check.
+Repeat an ID for different policies. Give entries distinct names if named.
 
 ```yaml
 rules:
+  - repository: github-actions-pinned-hash
+    exclude: ["fixtures/**"]
   - name: web-public-api
     rule: unique-exports
     projects: [web]
@@ -11,6 +15,10 @@ rules:
     exclude: ["src/generated/**"]
     message: Keep exports unique so agents can trace symbols.
 ```
+
+In both the main file and `.no-mistakes/rules/` fragments, `repository: <id>`
+sets both `rule: <id>` and `scope: repository`. Omit those two keys when using
+the shorthand. All other fields work the same way.
 
 Common fields: `name`, `rule`, `message`, `enabled`, `projects`, `tests`,
 `scope`, `include`, `exclude`, `severity`, `reportUnusedAllowEntries`, and
@@ -56,13 +64,18 @@ instead of `: `.
   record which one reported it, the different messages are all shown, in
   config order. If one of those entries has no message, none is added.
 - Suppressions and current-format baselines match the rule's own text, so
-  changing `message` does not bring back a baselined finding. Older-format
-  baselines (0.117.0 or earlier) compare the finding text, so any entry with a
-  `message` can show new and stale rows after upgrading — including where
-  `message` used to replace the rule's text (and previously collapsed findings
-  on one line separate into distinct rows), where only the separator or
-  placement changed, or where the rule previously ignored `message`. Review them
-  and run `no-mistakes check --write-baseline --allow-growth`.
+  changing `message` does not bring back a baselined finding. Where a
+  replacing `message` previously collapsed several findings on one line into a
+  single row (such as `workflow-topology-policy`, which can also show stale
+  joined targets), current-format baselines can gain new rows after upgrading
+  and need review and `no-mistakes check --write-baseline --allow-growth`.
+  Older-format baselines (0.117.0 or earlier) compare the finding text, so any
+  entry with a `message` can show new and stale rows after upgrading —
+  including where `message` used to replace the rule's text (and previously
+  collapsed findings on one line separate into distinct rows), where only the
+  separator or placement changed, or where the rule previously ignored
+  `message`. Review them and run
+  `no-mistakes check --write-baseline --allow-growth`.
 
 ### Targets
 

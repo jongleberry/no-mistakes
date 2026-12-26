@@ -2,7 +2,8 @@ use super::resolve::TargetPair;
 use super::resolve_helpers::lookup_use;
 use super::resolve_index::{Module, RustCallIndex};
 use super::resolve_state::ResolveState;
-use super::resolve_visibility::{ModuleLookupInput, RustVisibilityCheck};
+use super::resolve_target::{named_functions, same_target};
+use super::resolve_visibility::{ModuleLookup, ModuleLookupInput, RustVisibilityCheck};
 use super::types::{ResolveScope, RustFileInvocations, RustUseBinding};
 use std::path::Path;
 
@@ -62,18 +63,16 @@ impl<'a> RustCallIndex<'a> {
             })
     }
 
-    /// The named import of a module, and whether the viewer can use it.
-    pub(super) fn module_use(
+    /// The named import of a module in one block, and whether the viewer can use it.
+    pub(super) fn block_use(
         &self,
         input: ModuleLookupInput<'_>,
+        block: usize,
         name: &str,
     ) -> Option<(&'a RustUseBinding, RustVisibilityCheck)> {
         let parsed = self.files.get(input.file)?;
         let uses = self.uses_by_file.get(input.file)?;
-        let binding = self
-            .module_blocks(parsed, input.mod_path)
-            .into_iter()
-            .find_map(|block| lookup_use(parsed, uses, input.mod_path, block, name))?;
+        let binding = lookup_use(parsed, uses, input.mod_path, block, name)?;
         let check = if input.gated {
             let owner = (input.file, input.mod_path);
             self.visible_from(input.viewer, owner, &binding.visibility)
@@ -81,6 +80,21 @@ impl<'a> RustCallIndex<'a> {
             RustVisibilityCheck::Visible
         };
         Some((binding, check))
+    }
+
+    /// Every named import matching `name` across all `#[cfg]` blocks of a module.
+    pub(super) fn module_uses(
+        &self,
+        input: ModuleLookupInput<'_>,
+        name: &str,
+    ) -> Vec<(&'a RustUseBinding, RustVisibilityCheck)> {
+        let Some(parsed) = self.files.get(input.file) else {
+            return Vec::new();
+        };
+        self.module_blocks(parsed, input.mod_path)
+            .into_iter()
+            .filter_map(|block| self.block_use(input, block, name))
+            .collect()
     }
 
     /// Resolve a written path from a module.
@@ -101,4 +115,32 @@ impl<'a> RustCallIndex<'a> {
         let lookup = state.glob_query(|state| self.lookup_in_module(input, segments, depth, state));
         self.target_of(scope.file, lookup)
     }
+}
+
+pub(super) fn merge_module_lookups(mut lookups: Vec<ModuleLookup>) -> ModuleLookup {
+    if lookups
+        .iter()
+        .all(|lookup| matches!(lookup, ModuleLookup::Empty))
+    {
+        return ModuleLookup::Empty;
+    }
+    let all_agree = lookups
+        .iter()
+        .all(|lookup| matches!(lookup, ModuleLookup::Found(_)))
+        && lookups.windows(2).all(|pair| match (&pair[0], &pair[1]) {
+            (ModuleLookup::Found(left), ModuleLookup::Found(right)) => same_target(left, right),
+            _ => false,
+        });
+    if all_agree {
+        return lookups.pop().unwrap_or(ModuleLookup::Empty);
+    }
+    let candidates = lookups
+        .into_iter()
+        .flat_map(|lookup| match lookup {
+            ModuleLookup::Found(pair) => named_functions(&pair),
+            ModuleLookup::Undecided(candidates) => candidates,
+            ModuleLookup::Empty => Vec::new(),
+        })
+        .collect();
+    ModuleLookup::Undecided(candidates)
 }

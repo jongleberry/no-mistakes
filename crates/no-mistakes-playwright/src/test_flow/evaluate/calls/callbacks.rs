@@ -35,10 +35,20 @@ pub(in crate::test_flow::evaluate) fn is_pending_call(
     target: &Runtime<'_>,
     args: &[Runtime<'_>],
 ) -> bool {
-    callback_kind(target) == CallbackKind::PendingOp
+    callback_kind(target) >= CallbackKind::PendingOp
         || args
             .iter()
-            .any(|arg| callback_kind(arg) == CallbackKind::PendingOp)
+            .any(|arg| callback_kind(arg) >= CallbackKind::PendingOp)
+}
+
+pub(in crate::test_flow::evaluate) fn is_immediate_call(
+    target: &Runtime<'_>,
+    args: &[Runtime<'_>],
+) -> bool {
+    callback_kind(target) >= CallbackKind::PendingOp
+        || args
+            .iter()
+            .any(|arg| callback_kind(arg) == CallbackKind::ImmediateOp)
 }
 
 pub(super) fn is_awaited_callback_call(target: &Runtime<'_>, args: &[Runtime<'_>]) -> bool {
@@ -56,7 +66,7 @@ pub(super) fn fallback_result<'a>(
     helper: &Option<std::sync::Arc<str>>,
     effects: &mut crate::test_flow::evaluate::Effects,
 ) -> Result<Runtime<'a>, &'static str> {
-    if awaited && is_awaited_callback_call(target, args) {
+    if (awaited && is_awaited_callback_call(target, args)) || is_immediate_call(target, args) {
         return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
     }
     if awaited && super::values::any_opaque(args) {

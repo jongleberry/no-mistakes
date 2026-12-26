@@ -134,10 +134,13 @@ impl CallbackParamFinder<'_, '_> {
             return false;
         };
         let name = member.property.name.as_str();
-        let returns_primitive = crate::test_flow::containers::is_state_read(name)
-            || (!self.expr_is_constructed(&member.object)
-                && super::EVENT_VALUE_METHODS.contains(&name));
-        !returns_primitive && self.expr_matches(&member.object, mode)
+        if crate::test_flow::containers::is_state_read(name) {
+            return false;
+        }
+        if super::EVENT_VALUE_METHODS.contains(&name) {
+            return self.expr_matches(&member.object, TrackMode::Constructed);
+        }
+        self.expr_matches(&member.object, mode)
     }
 
     fn nested_matches(&self, expr: &Expression<'_>, mode: TrackMode) -> bool {

@@ -23,6 +23,9 @@ impl<'a> Frame<'a> {
                 matches!(value, Runtime::Page(_))
             })?
         else {
+            if super::super::calls::is_immediate_call(&target, &args.evaluated) {
+                return Err(super::super::handles::INLINE_CALLBACK);
+            }
             return Ok(
                 if super::super::calls::is_pending_call(&target, &args.evaluated) {
                     Runtime::PendingCallback

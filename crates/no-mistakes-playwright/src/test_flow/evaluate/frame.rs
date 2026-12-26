@@ -127,7 +127,7 @@ impl<'a> Frame<'a> {
         }
         if !awaited
             && values.iter().any(|v| {
-                super::calls::callback_kind(v) == crate::test_flow::CallbackKind::PendingOp
+                super::calls::callback_kind(v) >= crate::test_flow::CallbackKind::PendingOp
             })
         {
             return Ok(Runtime::PendingCallback);

@@ -138,6 +138,7 @@ pub enum CallbackKind {
     Safe,
     Awaited,
     PendingOp,
+    ImmediateOp,
 }
 
 #[derive(Clone, Copy, Default)]

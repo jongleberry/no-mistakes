@@ -61,7 +61,7 @@ impl<'a> NavPass<'a, '_, '_> {
         if !awaited
             && values
                 .iter()
-                .any(|v| callback_kind(v) == CallbackKind::PendingOp)
+                .any(|v| callback_kind(v) >= CallbackKind::PendingOp)
         {
             return Ok((NavValue::PendingCallback, nav));
         }

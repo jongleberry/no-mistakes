@@ -137,10 +137,10 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
         );
         let helpers = parse_incomplete_lines(&incomplete, "helpers.spec.mts");
         let expected_helpers = if config_name == ".no-mistakes.yml" {
-            vec![33, 40, 47, 70, 79, 90]
+            vec![33, 40, 47, 70, 79, 90, 111]
         } else {
             // Frame and NavPass report distinct reasons for ambiguous branching helper returns.
-            vec![33, 40, 40, 47, 70, 79, 90]
+            vec![33, 40, 47, 70, 79, 90, 111, 111]
         };
         assert_eq!(
             helpers,
@@ -162,7 +162,7 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
             constructed_containers,
             vec![
                 26, 34, 41, 48, 57, 68, 80, 96, 106, 117, 127, 148, 157, 166, 175, 184, 210, 219,
-                228
+                228, 245, 254, 262, 270, 278, 286, 295
             ],
             "{config_name}: expected constructed objects forwarded through containers, members, for-of, conditionals, captured/awaited/extracted PendingAssertion, and mapped/sliced tracked handles incomplete; clean twins clean, got: {incomplete:?}"
         );
@@ -175,7 +175,7 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
                 } else if file
                     .as_deref()
                     .is_some_and(|f| f.ends_with("helpers.spec.mts"))
-                    && msg.starts_with("test on line 40:")
+                    && msg.starts_with("test on line 111:")
                 {
                     msg.contains("which value the helper returns")
                         || msg.contains("consistent return value from the helper")

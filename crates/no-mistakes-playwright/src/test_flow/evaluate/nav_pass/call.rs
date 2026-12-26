@@ -2,8 +2,9 @@ use super::{
     args::is_tracked,
     expr::{
         bind_callback_kind, carries_fixture, check_unknown_args, expect_value,
-        is_awaited_callback_call, is_fixture_container, is_pending_or_awaited_callback,
-        nav_locator_chain, nav_user_action, page_listener_callback, pending_call_result,
+        is_awaited_callback_call, is_fixture_container, is_pending_call,
+        is_pending_or_awaited_callback, nav_locator_chain, nav_user_action, page_listener_callback,
+        pending_call_result,
     },
     NavCount, NavFrame, NavPass, NavValue,
 };
@@ -76,6 +77,7 @@ impl<'a> NavPass<'a, '_, '_> {
             return Err(UNTRACKED);
         }
         if page_listener_callback(&receiver, method, args)
+            || (method == "forEach" && is_pending_call(&receiver, args))
             || (awaited
                 && !matches!(receiver, NavValue::PendingAssertion)
                 && is_pending_or_awaited_callback(&receiver))
@@ -137,7 +139,7 @@ impl<'a> NavPass<'a, '_, '_> {
             receiver if is_fixture_container(&receiver) => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }
-            NavValue::PendingAssertion => self.eval_pending_assertion(method, args, awaited),
+            NavValue::PendingAssertion => self.eval_pending_assertion(method, args),
             receiver => {
                 if let NavValue::Record(ref record) = receiver {
                     record.escape();

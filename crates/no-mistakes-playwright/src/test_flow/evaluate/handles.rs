@@ -84,11 +84,6 @@ const UNTRACKED_ROUTES: &[(Handle, &[&str])] = &[
 
 const TRACKED_HANDLE_PRODUCERS: &[&str] = &["context"];
 
-/// Whether `method` is a Node/Playwright event listener registration method.
-pub(in crate::test_flow) fn is_listener(method: &str) -> bool {
-    LISTENERS.contains(&method)
-}
-
 /// Whether `method` is treated as handing out a Playwright handle. The table it
 /// reads also holds methods that return none, such as `exposeBinding`.
 pub(in crate::test_flow) fn is_handle_producer(method: &str) -> bool {

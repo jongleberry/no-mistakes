@@ -239,3 +239,76 @@ test('chained primitive status read on response callback stays clean', async ({ 
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+declare const pages: Page[];
+
+test('page-object callback parameter calling open deferred stays incomplete', async ({ page }) => {
+  const open = (s: CatalogPage) => s.open();
+  const pending = open(new CatalogPage(sessionPage));
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('page-object callback parameter calling open discarded stays incomplete', async ({ page }) => {
+  const open = (s: CatalogPage) => s.open();
+  open(new CatalogPage(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('discarded click callback invocation stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  act(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('discarded forEach invoking click callback stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  pages.forEach(act);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('discarded forEach invoking helper callback stays incomplete', async ({ page }) => {
+  const open = (p: Page) => visitRestricted(p);
+  pages.forEach(open);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('unawaited unused click callback binding stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const unused = act(sessionPage);
+  console.log(unused);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('unawaited discarded expect toPass stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  expect(() => act(sessionPage)).toPass();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('long chained sync value formatter stays clean and linear', async ({ page }) => {
+  const normalize = (s: string) =>
+    s
+      .trim().trim().trim().trim().trim().trim().trim().trim()
+      .trim().trim().trim().trim().trim().trim().trim().trim()
+      .trim().trim().trim().trim().trim().trim().trim().trim()
+      .trim().trim().toLowerCase();
+  await seed(labels.map(normalize));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

@@ -1,4 +1,5 @@
 mod builtins;
+mod methods;
 mod tracks;
 use super::patterns::{
     collect_assignment_symbols, collect_binding_symbols, collect_for_of_head_symbols,
@@ -17,34 +18,6 @@ const ROUTE_METHODS: &[&str] = &[
     "continue", "fulfill", "abort", "fallback", "fetch", "request",
 ];
 const EVENT_VALUE_METHODS: &[&str] = &["status", "ok", "method", "accept", "dismiss"];
-const PLAYWRIGHT_OP_METHODS: &[&str] = &[
-    "then",
-    "catch",
-    "finally",
-    "down",
-    "up",
-    "insertText",
-    "wheel",
-    "waitForURL",
-    "waitForResponse",
-    "waitForRequest",
-    "waitForLoadState",
-    "waitForFunction",
-    "waitForNavigation",
-    "waitFor",
-    "evaluate",
-    "evaluateHandle",
-    "goBack",
-    "goForward",
-    "setContent",
-    "dispatchEvent",
-    "focus",
-    "close",
-    "route",
-    "routeFromHAR",
-    "unroute",
-    "unrouteAll",
-];
 
 pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> CallbackParamUse {
     let (is_async, params, arrow_body, fn_body) = match expr.get_inner_expression() {
@@ -94,12 +67,6 @@ fn is_safe_callback_method(name: &str, constructed: bool) -> bool {
         || crate::test_flow::evaluate::handles::is_handle_producer(name)
 }
 
-fn is_playwright_op_method(name: &str) -> bool {
-    crate::test_flow::ACTIONS.contains(&name)
-        || crate::test_flow::evaluate::handles::is_listener(name)
-        || PLAYWRIGHT_OP_METHODS.contains(&name)
-}
-
 struct CallbackParamFinder<'a, 'ast> {
     semantic: &'a Semantic<'ast>,
     tracked: FxHashSet<SymbolId>,
@@ -123,7 +90,7 @@ impl CallbackParamFinder<'_, '_> {
                 || (may_be_async && !is_safe_callback_method(name, constructed)))
     }
 
-    fn callee_is_playwright_op(&self, call: &CallExpression<'_>) -> bool {
+    fn callee_is_immediate_op(&self, call: &CallExpression<'_>) -> bool {
         let callee = call.callee.get_inner_expression();
         let Expression::StaticMemberExpression(member) = callee else {
             return self.expr_tracks_handle(callee);
@@ -132,7 +99,7 @@ impl CallbackParamFinder<'_, '_> {
         let constructed = self.expr_is_constructed(&member.object);
         self.expr_tracks_handle(&member.object)
             && !is_safe_callback_method(name, constructed)
-            && (is_playwright_op_method(name) || constructed)
+            && (constructed || !methods::is_sync_value_method(name))
     }
 }
 
@@ -182,13 +149,12 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
             || (unawaited_async && tracked_non_builtin_arg)
         {
             self.found_unawaited = true;
-            self.kind = CallbackKind::PendingOp;
+            self.kind = CallbackKind::ImmediateOp;
         } else if !is_console {
-            if self.callee_is_playwright_op(call)
-                || tracked_non_builtin_arg
-                || receiver_callback_pending
-            {
-                self.kind = CallbackKind::PendingOp;
+            if self.callee_is_immediate_op(call) || receiver_callback_pending {
+                self.kind = CallbackKind::ImmediateOp;
+            } else if tracked_non_builtin_arg {
+                self.kind = self.kind.max(CallbackKind::PendingOp);
             } else if self.callee_may_navigate(call, true) {
                 self.kind = self.kind.max(CallbackKind::Awaited);
             }

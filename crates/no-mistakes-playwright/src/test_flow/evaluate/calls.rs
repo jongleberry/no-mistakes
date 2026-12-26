@@ -6,7 +6,8 @@ use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
 use callbacks::{bind_callback_kind, fallback_result, page_listener_callback};
 pub(super) use callbacks::{
-    callback_kind, has_awaited_callback, is_pending_call, is_pending_or_awaited_callback,
+    callback_kind, has_awaited_callback, is_immediate_call, is_pending_call,
+    is_pending_or_awaited_callback,
 };
 pub(super) use values::{
     carries_fixture, check_thrown, has_opaque, is_keyboard_action, is_mouse_action, is_opaque,
@@ -82,6 +83,7 @@ impl<'a> Frame<'a> {
             return Err(UNTRACKED);
         }
         if page_listener_callback(&receiver, method, args)
+            || (method == "forEach" && is_pending_call(&receiver, args))
             || (awaited
                 && !matches!(receiver, Runtime::PendingAssertion)
                 && is_pending_or_awaited_callback(&receiver))
@@ -169,7 +171,7 @@ impl<'a> Frame<'a> {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
             }
             Runtime::PendingAssertion => {
-                return self.call_pending_assertion(method, invocation, effects);
+                return self.call_pending_assertion(method, args, effects);
             }
             receiver => {
                 if let Runtime::Record(ref record) = receiver {

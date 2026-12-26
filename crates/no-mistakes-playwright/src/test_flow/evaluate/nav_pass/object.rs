@@ -94,6 +94,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 matches!(value, NavValue::Page(_))
             })?
         else {
+            if super::expr::is_immediate_call(&target, &args.evaluated) {
+                return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+            }
             let value = if super::expr::is_pending_call(&target, &args.evaluated) {
                 NavValue::PendingCallback
             } else {
@@ -176,18 +179,11 @@ impl<'a> NavPass<'a, '_, '_> {
         &mut self,
         method: &str,
         args: &[NavValue<'a>],
-        awaited: bool,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         super::expr::check_unknown_args(args)
             .inspect_err(|_| self.note_call(Some(&method.into())))?;
-        if matches!(method, "toThrow" | "toThrowError") {
+        if matches!(method, "toThrow" | "toThrowError" | "toPass") {
             return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
-        }
-        if method == "toPass" {
-            return Ok((
-                super::expr::pending_call_result(&NavValue::PendingCallback, args, awaited)?,
-                NavCount::Exact(0),
-            ));
         }
         Ok((NavValue::Other, NavCount::Exact(0)))
     }

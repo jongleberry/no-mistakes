@@ -104,20 +104,13 @@ impl<'a> Frame<'a> {
     pub(in crate::test_flow::evaluate) fn call_pending_assertion(
         &self,
         method: &str,
-        (args, awaited): (&[Runtime<'a>], bool),
+        args: &[Runtime<'a>],
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         crate::test_flow::evaluate::calls::unknown(args)
             .inspect_err(|_| effects.note_call(Some(&method.into())))?;
-        if matches!(method, "toThrow" | "toThrowError") {
+        if matches!(method, "toThrow" | "toThrowError" | "toPass") {
             return Err(super::super::handles::INLINE_CALLBACK);
-        }
-        if method == "toPass" {
-            return if awaited {
-                Err(super::super::handles::INLINE_CALLBACK)
-            } else {
-                Ok(Runtime::PendingCallback)
-            };
         }
         Ok(Runtime::Other)
     }

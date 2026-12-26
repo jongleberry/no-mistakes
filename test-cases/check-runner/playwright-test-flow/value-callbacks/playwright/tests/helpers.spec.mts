@@ -96,3 +96,21 @@ test('awaited record holding pending callback stays incomplete', async ({ page }
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+declare const pages: Page[];
+declare function visitRestricted(p: Page): Promise<void>;
+
+async function returnDeferredInBranch(page: Page) {
+  const pending = pages.map((p) => visitRestricted(p));
+  if (labels.length > 0) {
+    return pending;
+  }
+  return 'ok';
+}
+
+test('awaited branching helper returning deferred callback stays incomplete', async ({ page }) => {
+  await returnDeferredInBranch(page);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

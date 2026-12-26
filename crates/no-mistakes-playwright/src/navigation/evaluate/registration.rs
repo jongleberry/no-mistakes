@@ -24,7 +24,10 @@ impl Evaluator<'_> {
         let mut seen = no_mistakes_ts_facts::fx::fx_set();
         while let Some((file, expression)) = pending.pop() {
             match expression {
-                Expr::Member(object, name) if self.facts(file).text(name) == "test" => {
+                Expr::Member(object, name)
+                    if self.facts(file).text(name) == "test"
+                        || crate::test_calls::is_test_modifier(self.facts(file).text(name)) =>
+                {
                     pending.push((file, self.expression(file, object)));
                 }
                 Expr::Variable(variable) => {
@@ -134,11 +137,9 @@ impl Evaluator<'_> {
             }
             (TestCall::Run, "extend") => Value::Test(TestCall::Extend, test),
             (TestCall::Run, "use") => Value::Test(TestCall::UseOptions, test),
-            (
-                TestCall::Run,
-                "only" | "describe" | "step" | "beforeEach" | "beforeAll" | "serial" | "parallel"
-                | "fail" | "slow",
-            ) => Value::Test(TestCall::Run, test),
+            (TestCall::Run, name) if crate::test_calls::is_test_modifier(name) => {
+                Value::Test(TestCall::Run, test)
+            }
             // A package can add functions that also pass the fixtures on, such as
             // `const { Given } = createBdd(test)`.
             (TestCall::Run, _) if test.is_some() => {

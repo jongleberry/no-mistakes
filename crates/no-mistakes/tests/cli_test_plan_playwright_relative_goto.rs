@@ -70,6 +70,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/default.spec.ts",
             "specs/default-extend.spec.ts",
             "specs/aliased.spec.ts",
+            "specs/local-use.spec.ts",
+            "specs/external-only.spec.ts",
             "specs/namespace.spec.ts",
             "specs/package-extend.spec.ts",
             "specs/merged.spec.ts",

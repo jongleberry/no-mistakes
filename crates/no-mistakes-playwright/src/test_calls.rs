@@ -106,16 +106,24 @@ fn non_runnable_annotation_status(
     }
 }
 
+pub(crate) fn is_test_modifier(member: &str) -> bool {
+    is_registration_modifier(member)
+        || matches!(
+            member,
+            "afterEach" | "afterAll" | "step" | "beforeEach" | "beforeAll" | "fail"
+        )
+}
+
+fn is_registration_modifier(member: &str) -> bool {
+    matches!(
+        member,
+        "describe" | "only" | "skip" | "fixme" | "slow" | "serial" | "parallel"
+    )
+}
+
 fn is_playwright_test_path(parts: &[String]) -> bool {
     matches!(parts.first().map(String::as_str), Some("test"))
-        && (parts.len() == 1
-            || parts.iter().any(|part| part == "describe")
-            || parts.iter().any(|part| {
-                matches!(
-                    part.as_str(),
-                    "only" | "skip" | "fixme" | "slow" | "serial" | "parallel"
-                )
-            }))
+        && (parts.len() == 1 || parts.iter().any(|part| is_registration_modifier(part)))
 }
 
 fn is_non_runnable_path(parts: &[String]) -> bool {

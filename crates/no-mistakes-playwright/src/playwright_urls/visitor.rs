@@ -8,87 +8,8 @@ use std::collections::HashMap;
 mod calls;
 mod context;
 
-// File-local coverage cannot see fixtures supplied by another module. Only
-// trust the project base for a test binding supplied by Playwright itself.
-fn test_bindings(program: &Program<'_>) -> Vec<String> {
-    use oxc_ast::ast::{BindingPattern, Expression, ImportDeclarationSpecifier, Statement};
-
-    let mut bindings = Vec::new();
-    for statement in &program.body {
-        if let Statement::VariableDeclaration(declaration) = statement {
-            for variable in &declaration.declarations {
-                let (
-                    BindingPattern::BindingIdentifier(binding),
-                    Some(Expression::CallExpression(call)),
-                ) = (&variable.id, &variable.init)
-                else {
-                    continue;
-                };
-                if super::callee::callee_is_member_named(&call.callee, "extend")
-                    && project_test(call, &bindings)
-                    && !may_override_base(call, &bindings)
-                {
-                    bindings.push(binding.name.to_string());
-                }
-            }
-        }
-        let Statement::ImportDeclaration(import) = statement else {
-            continue;
-        };
-        if import.source.value != "@playwright/test" && import.source.value != "playwright/test" {
-            continue;
-        }
-        for specifier in import.specifiers.iter().flatten() {
-            match specifier {
-                ImportDeclarationSpecifier::ImportSpecifier(spec)
-                    if crate::ast::module_export_name(&spec.imported) == "test" =>
-                {
-                    bindings.push(spec.local.name.to_string());
-                }
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
-                    bindings.push(spec.local.name.to_string());
-                }
-                _ => {}
-            }
-        }
-    }
-    bindings
-}
-
-fn project_test(call: &CallExpression<'_>, bindings: &[String]) -> bool {
-    crate::ast::expression_path(&call.callee)
-        .is_some_and(|path| path.first().is_some_and(|name| bindings.contains(name)))
-}
-
-fn may_override_base(call: &CallExpression<'_>, bindings: &[String]) -> bool {
-    use super::callee::callee_is_member_named;
-    use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
-    use oxc_ast::ast::{Argument, ObjectPropertyKind};
-
-    if ["newPage", "newContext", "launchPersistentContext"]
-        .iter()
-        .any(|name| callee_is_member_named(&call.callee, name))
-    {
-        return true;
-    }
-    if !callee_is_member_named(&call.callee, "use")
-        && !callee_is_member_named(&call.callee, "extend")
-    {
-        return false;
-    }
-    if !project_test(call, bindings) {
-        return false;
-    }
-    let Some(Argument::ObjectExpression(options)) = call.arguments.first() else {
-        return true;
-    };
-    options.properties.iter().any(|entry| match entry {
-        ObjectPropertyKind::ObjectProperty(property) => {
-            static_property_key_name(&property.key).is_none_or(|name| name == "baseURL")
-        }
-        _ => true,
-    })
-}
+mod project_base;
+use project_base::{may_override_base, project_test, test_bindings};
 
 pub(super) struct UrlVisitor<'a, 'h> {
     pub source: &'a str,
@@ -106,6 +27,41 @@ pub(super) struct UrlVisitor<'a, 'h> {
 }
 
 impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
+    fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
+        use oxc_ast::ast::{BindingPattern, Expression};
+        if let BindingPattern::BindingIdentifier(binding) = &declaration.id {
+            let binds_test = match declaration
+                .init
+                .as_ref()
+                .map(Expression::get_inner_expression)
+            {
+                Some(Expression::Identifier(alias)) => self
+                    .test_bindings
+                    .iter()
+                    .any(|name| name == alias.name.as_str()),
+                Some(Expression::CallExpression(call))
+                    if super::callee::callee_is_member_named(&call.callee, "extend") =>
+                {
+                    project_test(call, &self.test_bindings)
+                        && !may_override_base(call, &self.test_bindings)
+                }
+                _ => false,
+            };
+            self.test_bindings
+                .retain(|name| name != binding.name.as_str());
+            if binds_test {
+                self.test_bindings.push(binding.name.to_string());
+            }
+        }
+        walk::walk_variable_declarator(self, declaration);
+    }
+
+    fn visit_block_statement(&mut self, block: &oxc_ast::ast::BlockStatement<'a>) {
+        let outer = self.test_bindings.clone();
+        walk::walk_block_statement(self, block);
+        self.test_bindings = outer;
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.collect_call_urls(call);
         if self.visit_test_callback_call(call) || self.visit_hook_callback_call(call) {

@@ -51,8 +51,7 @@ module.exports = rule(
     const options = executorOptionDefaults(context.options?.[0] ?? {});
     const mode = context.options?.[0]?.mode ?? "all";
     const suppressed = ruleSuppression(context, RULE_ID);
-    const source = context.sourceCode;
-    const filename = context.filename;
+    const { sourceCode: source, filename } = context;
     const targetFacts = targetFactsFor(context);
     const { reportAdapter, reportPassed } = createReporters(context, suppressed);
     let bindings = { scoped: [], queryMembers: false };
@@ -95,6 +94,7 @@ module.exports = rule(
         if (leaves) {
           const accepted =
             !nested && acceptedTarget(call, index, quoteNode, context, options, targetFacts, mode);
+          if (accepted === null) return;
           const adapter = {
             names: [...new Set(leaves.map((leaf) => leaf.name))],
             reason: "conditional selection",
@@ -146,6 +146,7 @@ module.exports = rule(
       }
       const accepted =
         !nested && acceptedTarget(call, index, quoteNode, context, options, targetFacts, mode);
+      if (accepted === null) return;
       if (
         passed.definite &&
         reportsOmittedOptional(

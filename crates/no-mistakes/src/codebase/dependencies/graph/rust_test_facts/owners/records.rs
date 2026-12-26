@@ -14,7 +14,15 @@ pub(in super::super) struct TargetOwners {
     shared_refs: Vec<(PathBuf, PathBuf, Vec<String>)>,
     /// Uncertain files that several packages compile.
     shared: BTreeSet<PathBuf>,
+    pub(in super::super) shared_includes: Vec<SharedIncludeRefs>,
     why: FxHashMap<PathBuf, (Kind, Option<usize>)>,
+}
+
+pub(in super::super) struct SharedIncludeRefs {
+    pub(in super::super) file: PathBuf,
+    pub(in super::super) owners: Vec<PathBuf>,
+    pub(in super::super) fixture_refs: Vec<String>,
+    pub(in super::super) includes: Vec<syntax::IncludeDecl>,
 }
 
 impl TargetOwners {
@@ -54,13 +62,24 @@ impl TargetOwners {
         parsed: Option<&syntax::Parsed>,
         sources: &SourceStore,
     ) {
-        let shared = self.files.get(file).is_some_and(|owners| owners.len() > 1);
+        let shared = self.files.get(file).filter(|owners| owners.len() > 1);
+        if let (Some(owners), Some(parsed)) = (
+            shared,
+            parsed.filter(|p| !p.fixture_refs.is_empty() || !p.includes.is_empty()),
+        ) {
+            self.shared_includes.push(SharedIncludeRefs {
+                file: file.to_path_buf(),
+                owners: owners.clone(),
+                fixture_refs: parsed.fixture_refs.clone(),
+                includes: parsed.includes.clone(),
+            });
+        }
         let uncertain = parsed.is_none_or(|parsed| {
             parsed.unresolved_fixture_read
                 || parsed.unjudgeable_test_macro
                 || parsed.unjudgeable_include
         });
-        if let Some(source) = parsed.filter(|p| shared && !p.fixture_refs.is_empty()) {
+        if let Some(source) = parsed.filter(|p| shared.is_some() && !p.fixture_refs.is_empty()) {
             for owner in &self.files[file] {
                 if self
                     .builds
@@ -75,7 +94,7 @@ impl TargetOwners {
                 }
             }
         }
-        if shared && uncertain {
+        if shared.is_some() && uncertain {
             self.shared.insert(file.to_path_buf());
             self.record(file, parsed, sources);
         }
@@ -113,6 +132,11 @@ impl RustTestFacts {
             let packages = owners.files.get(file)?;
             Some((file.as_path(), packages.as_slice()))
         })
+    }
+
+    /// Every package directory known to compile `path`.
+    pub fn owners_of<'a>(&'a self, path: &'a Path) -> Option<&'a [PathBuf]> {
+        self.target_owners.files.get(path).map(Vec::as_slice)
     }
 }
 

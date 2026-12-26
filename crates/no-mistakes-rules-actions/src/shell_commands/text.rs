@@ -46,6 +46,21 @@ impl Text {
         self.at.extend_from_slice(&source.at[range]);
     }
 
+    pub(super) fn push_text(&mut self, other: &Text) {
+        self.text.push_str(&other.text);
+        self.at.extend_from_slice(&other.at);
+    }
+
+    pub(super) fn trim_end_newlines(&mut self) {
+        let len = self.text.trim_end_matches('\n').len();
+        self.text.truncate(len);
+        self.at.truncate(len);
+    }
+
+    pub(super) fn has_ascii_whitespace(&self) -> bool {
+        self.text.bytes().any(|b| b.is_ascii_whitespace())
+    }
+
     /// Unescape `source[range]` with one of the quoting styles.
     pub(super) fn push_unescaped(
         &mut self,
@@ -69,5 +84,29 @@ impl Text {
             joined.push_from(part, 0..part.text.len());
         }
         joined
+    }
+}
+
+pub(super) fn push_split_words(text: &Text, words: &mut Vec<super::Word>) {
+    let mut push = |from: usize, to: usize| {
+        words.push(super::Word {
+            value: text.slice(from..to),
+            literal: false,
+            splits: true,
+            offset: text.offset(from),
+        });
+    };
+    let mut start = None;
+    for (index, ch) in text.text.char_indices() {
+        if ch.is_ascii_whitespace() {
+            if let Some(from) = start.take() {
+                push(from, index);
+            }
+        } else if start.is_none() {
+            start = Some(index);
+        }
+    }
+    if let Some(from) = start {
+        push(from, text.text.len());
     }
 }

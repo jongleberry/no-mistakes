@@ -26,6 +26,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         .then(|| domain::collect_playwright_navigation(plan, program, source))
         .flatten();
     let needs_semantic = semantic.is_none();
+    let next_mappings =
+        domain::next_mappings(path, program, plan.next_mappings && parse_error.is_none());
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
     let (additional_semantic, mapper_bindings_needed) = mapper::prepare(
@@ -116,6 +118,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         module_reads,
         operational_error: None,
         parse_error,
+        next_mappings,
         fatal_parse_error: false,
         source: stored_source.or_else(|| plan.source.then(|| Arc::<str>::from(source))),
         imports: import_facts.imports,

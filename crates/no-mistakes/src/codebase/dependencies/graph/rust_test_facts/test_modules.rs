@@ -9,6 +9,7 @@ pub(super) mod compiled;
 mod fixtures;
 pub(super) use super::literal_includes::FixtureInventory;
 mod libtest;
+mod missing_includes;
 mod targets;
 pub use targets::RustTestModuleTarget;
 use targets::{inferred_target_name, target_for_node};
@@ -69,6 +70,7 @@ pub(super) fn populate(
             facts.test_only_files.insert(file.clone());
         }
     }
+    missing_includes::emit(facts, modules, inventory.files, edges, interner);
     facts.computed_fixture_readers =
         fixtures::emit_special_rust_edges(facts, modules, inventory, edges, interner);
 }

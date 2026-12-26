@@ -12,7 +12,7 @@ pub(crate) fn finish_analysis(
     root: &Path,
     settings: &Settings,
     unique_selector_policy: UniqueSelectorPolicy,
-    setup: PlaywrightSetup,
+    mut setup: PlaywrightSetup,
     test_analysis: TestFileAnalysis,
     facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
     (snapshot, session): (
@@ -32,6 +32,13 @@ pub(crate) fn finish_analysis(
                 &setup.routes,
                 facts,
             )?);
+        super::pipeline_routes::retain_browser_routes(
+            root,
+            settings,
+            facts,
+            snapshot,
+            &mut setup.routes,
+        );
     }
     let fetch_idx = if setup.routes.is_empty() {
         Default::default()

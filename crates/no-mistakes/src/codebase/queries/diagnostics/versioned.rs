@@ -2,6 +2,14 @@ use super::{QueryDiagnostics, QueryIncompleteFile, Reason};
 use crate::codebase::queries::shared::{rel_str, ReversePrepared, Target};
 
 impl QueryDiagnostics {
+    pub(crate) fn warn_versioned_readers(&self) {
+        for gap in &self.incomplete_files {
+            if gap.reason == Reason::UnknownTypesVersion {
+                eprintln!("warning: {}: {}", gap.file, gap.message);
+            }
+        }
+    }
+
     pub(crate) fn has_versioned_reader(&self) -> bool {
         self.incomplete_files
             .iter()

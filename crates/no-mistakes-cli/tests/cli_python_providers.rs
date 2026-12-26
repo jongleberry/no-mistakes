@@ -1,0 +1,139 @@
+use super::{rules_path, Command};
+
+fn python_report(suite: &str, args: &[&str]) -> serde_json::Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(args)
+        .args(["--format", "json", "--root"])
+        .arg(rules_path("forbidden-dependencies", suite, ""))
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn python_visibility_keeps_resolvable_providers() {
+    let report = python_report(
+        "python-providers",
+        &["call-sites", "shop/orders.py", "Status"],
+    );
+    let sites = report["callSites"].as_array().unwrap();
+    for file in [
+        "stars.py",
+        "via_star.py",
+        "use_alias.py",
+        "use_child.py",
+        "use_cleanup.py",
+    ] {
+        assert!(
+            sites.iter().any(|site| site["file"] == file),
+            "{file}: {report}"
+        );
+    }
+    for file in ["use_optional.py", "use_breaks.py"] {
+        let result = python_report("python-providers", &["dependencies", file, "--depth", "1"]);
+        assert_eq!(result["files"].as_array().unwrap().len(), 1, "{result}");
+        assert_eq!(
+            result["files"][0]["via"],
+            serde_json::json!(["python-import"])
+        );
+    }
+}
+
+#[test]
+fn python_visibility_warns_only_for_unproven_providers() {
+    let plan = python_report(
+        "python-providers",
+        &[
+            "tests",
+            "plan",
+            "python",
+            "--changed-file",
+            "shop/orders.py",
+        ],
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    let mut files: Vec<_> = warnings
+        .iter()
+        .filter(|w| w["type"] == "python-import-unresolved")
+        .map(|w| w["file"].as_str().unwrap())
+        .collect();
+    files.sort_unstable();
+    assert_eq!(
+        files,
+        [
+            "breaks.py",
+            "conditional_star.py",
+            "conditional_write.py",
+            "decorated.py",
+            "fallback.py",
+            "filtered.py",
+            "filtered_call.py",
+            "maybe.py",
+            "maybe_call.py",
+            "optional.py",
+            "possible.py",
+            "precedence.py",
+            "reverse.py",
+            "star_call.py",
+            "stars.py",
+            "unknown.py"
+        ],
+        "{plan}"
+    );
+}
+
+#[test]
+fn python_visibility_skips_unreachable_imports() {
+    let report = python_report(
+        "python-unreachable",
+        &["dependencies", "dead.py", "--depth", "1"],
+    );
+    assert_eq!(report["files"], serde_json::json!([]));
+}
+
+#[test]
+fn python_visibility_distinguishes_same_named_targets_and_star_aliases() {
+    for (target, line, included, excluded) in [
+        ("shop/orders.py", 3, "restored.py", "overwritten.py"),
+        ("shop/users.py", 4, "overwritten.py", "restored.py"),
+    ] {
+        let report = python_report("python-providers", &["call-sites", target, "Status"]);
+        let sites = report["callSites"].as_array().unwrap();
+        assert!(
+            sites
+                .iter()
+                .any(|site| site["file"] == "both.py" && site["line"] == line),
+            "{report}"
+        );
+        assert!(
+            sites.iter().any(|site| site["file"] == included),
+            "{report}"
+        );
+        assert!(
+            !sites.iter().any(|site| site["file"] == excluded),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn python_visibility_drops_overwritten_or_unknown_providers() {
+    for (target, consumer) in [
+        ("shop/orders.py", "subject.py"),
+        ("hidden.py", "filtered.py"),
+    ] {
+        let report = python_report("python-providers", &["call-sites", target, "Status"]);
+        assert!(
+            !report["callSites"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|site| site["file"] == consumer),
+            "{report}"
+        );
+    }
+}
+
+#[path = "cli_python_calls.rs"]
+mod calls;

@@ -6,6 +6,7 @@ use super::cargo_plan_entries::entry_targets_for_path;
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::configured_plan_candidates::selected_from_paths;
 mod binaries;
+pub(super) mod deleted;
 mod traces;
 use crate::tests::SelectedTest;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
@@ -65,6 +66,7 @@ pub(super) fn cargo_fallback_selection(
     let ctx = CargoTriggerContext {
         root,
         facts,
+        graph,
         view,
         traced: &traced.files,
         binary: &traced.binary,

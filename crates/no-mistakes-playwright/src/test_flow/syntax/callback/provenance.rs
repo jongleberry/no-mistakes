@@ -77,8 +77,7 @@ impl CallbackParamFinder<'_, '_> {
     // valueOf, iterators or getters even without an explicit callback.
     pub(super) fn builtin_may_invoke_user_code(&self, call: &CallExpression<'_>) -> bool {
         if !builtins::is_sync_builtin_call(call, self.semantic)
-            || super::super::inert_predicate(&call.callee)
-            || call.callee.is_specific_member_access("Object", "keys")
+            || inert_predicate(&call.callee)
             || (call.callee.is_specific_member_access("Object", "freeze")
                 && matches!(
                     call.arguments.first(),
@@ -126,4 +125,25 @@ fn maps_state_read(call: &CallExpression<'_>) -> bool {
     matches!(mapper.body.as_expression(), Some(Expression::CallExpression(read))
         if matches!(read.callee.get_inner_expression(), Expression::StaticMemberExpression(method)
             if crate::test_flow::containers::is_state_read(method.property.name.as_str())))
+}
+
+pub(in crate::test_flow) fn inert_predicate(callee: &Expression<'_>) -> bool {
+    [
+        "getOwnPropertyNames",
+        "getOwnPropertySymbols",
+        "getOwnPropertyDescriptors",
+        "getPrototypeOf",
+        "isFrozen",
+        "isSealed",
+        "isExtensible",
+        "keys",
+    ]
+    .iter()
+    .any(|name| callee.is_specific_member_access("Object", name))
+        || callee.is_specific_id("Boolean")
+        || callee.is_specific_member_access("Array", "isArray")
+        || callee.is_specific_member_access("Object", "is")
+        || ["isNaN", "isFinite", "isInteger", "isSafeInteger"]
+            .iter()
+            .any(|name| callee.is_specific_member_access("Number", name))
 }

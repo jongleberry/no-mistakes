@@ -46,7 +46,6 @@ impl<'ast> References<'_, '_, 'ast> {
         {
             Conversion::Read
         } else if crate::test_flow::syntax::inert_predicate(callee)
-            || callee.is_specific_member_access("Object", "keys")
             || forwards_handle_call(call, self.syntax.semantic)
         {
             return;

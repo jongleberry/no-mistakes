@@ -98,31 +98,31 @@ impl<'ast> References<'_, '_, 'ast> {
 
     // Keep a mere value reference (e.g. Boolean(act)) distinct from a call.
     pub(super) fn record_target(&mut self, target: &Expression<'ast>) {
-        self.selected_target(target, None);
+        self.selected_target(target, Vec::new());
     }
 
     pub(super) fn selected_target<'a>(
         &mut self,
         target: &'a Expression<'ast>,
-        mut key: Option<&'a str>,
+        mut path: Vec<Option<&'a str>>,
     ) {
         let mut expr = target.get_inner_expression();
         loop {
             expr = match expr {
                 Expression::StaticMemberExpression(member) => {
-                    key = Some(member.property.name.as_str());
+                    path.push(Some(member.property.name.as_str()));
                     member.object.get_inner_expression()
                 }
                 Expression::ComputedMemberExpression(member) => {
-                    key = super::members::computed_key(member);
+                    path.push(super::members::computed_key(member));
                     member.object.get_inner_expression()
                 }
                 Expression::ConditionalExpression(choice) => {
-                    self.selected_target(&choice.consequent, key);
+                    self.selected_target(&choice.consequent, path.clone());
                     choice.alternate.get_inner_expression()
                 }
                 Expression::LogicalExpression(choice) => {
-                    self.selected_target(&choice.left, key);
+                    self.selected_target(&choice.left, path.clone());
                     choice.right.get_inner_expression()
                 }
                 Expression::CallExpression(call) => {
@@ -148,7 +148,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 Expression::ObjectExpression(_)
                 | Expression::ArrayExpression(_)
                 | Expression::ClassExpression(_) => {
-                    self.literal_member(expr, key, true);
+                    self.member_path(expr, &path, true);
                     return;
                 }
                 Expression::Identifier(id) => {

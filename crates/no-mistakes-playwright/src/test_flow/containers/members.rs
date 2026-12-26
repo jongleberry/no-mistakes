@@ -1,3 +1,4 @@
+mod writes;
 use super::References;
 use crate::test_flow::{syntax, CallbackKind, CallbackParamUse};
 use oxc_ast::ast::{
@@ -11,6 +12,11 @@ pub(super) fn computed_key<'a>(member: &'a ComputedMemberExpression<'_>) -> Opti
         Expression::StringLiteral(text) => text.value.as_str(),
         _ => None,
     }
+}
+
+fn selection<'a, 'b>(path: &'a [Option<&'b str>]) -> (Option<&'b str>, &'a [Option<&'b str>]) {
+    path.split_last()
+        .map_or((None, &[]), |(key, rest)| (*key, rest))
 }
 
 fn matches_key(key: &PropertyKey<'_>, name: Option<&str>) -> bool {
@@ -40,61 +46,36 @@ impl<'ast> References<'_, '_, 'ast> {
         key: Option<&str>,
         called: bool,
     ) {
+        self.member_path(receiver, &[key], called);
+    }
+
+    // Selection walks from the outer call towards the literal. Consume keys
+    // in reverse so only the selected leaf is considered invoked.
+    pub(super) fn member_path(
+        &mut self,
+        receiver: &Expression<'ast>,
+        path: &[Option<&str>],
+        called: bool,
+    ) {
         match receiver {
             Expression::ObjectExpression(object) => {
-                self.object_member(&object.properties, key, called);
+                self.object_member(&object.properties, path, called);
             }
-            Expression::ClassExpression(class) => self.class_member(&class.body.body, key, called),
-            Expression::ArrayExpression(array) if called => self.array_member(&array.elements, key),
+            Expression::ClassExpression(class) => self.class_member(&class.body.body, path, called),
+            Expression::ArrayExpression(array) if called => {
+                self.array_member(&array.elements, path);
+            }
             _ => {}
-        }
-    }
-
-    pub(super) fn check_write(&mut self, target: &oxc_ast::ast::SimpleAssignmentTarget<'ast>) {
-        if self.execution.deferred() {
-            return;
-        }
-        if let Some(member) = target.as_member_expression() {
-            self.setter(
-                member.object(),
-                member.static_property_name().and_then(|name| name.as_str()),
-            );
-        }
-    }
-
-    pub(super) fn setter(&mut self, receiver: &Expression<'ast>, key: Option<&str>) {
-        match receiver.get_inner_expression() {
-            Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    if let ObjectPropertyKind::MethodProperty(method) = property {
-                        if method.kind == ObjectMethodKind::Set && matches_key(&method.key, key) {
-                            self.method_target(&method.value);
-                        }
-                    }
-                }
-            }
-            Expression::ClassExpression(class) => {
-                for item in &class.body.body {
-                    if let ClassElement::MethodDefinition(method) = item {
-                        if method.r#static
-                            && method.kind == MethodDefinitionKind::Set
-                            && matches_key(&method.key, key)
-                        {
-                            self.method_target(&method.value);
-                        }
-                    }
-                }
-            }
-            _ => self.record_target(receiver),
         }
     }
 
     fn object_member(
         &mut self,
         properties: &[ObjectPropertyKind<'ast>],
-        key: Option<&str>,
+        path: &[Option<&str>],
         called: bool,
     ) {
+        let (key, rest) = selection(path);
         for item in properties {
             match item {
                 ObjectPropertyKind::MethodProperty(method)
@@ -105,19 +86,36 @@ impl<'ast> References<'_, '_, 'ast> {
                     self.method_target(&method.value);
                 }
                 ObjectPropertyKind::ObjectProperty(field)
+                    if !field.key.is_computed()
+                        && !field.shorthand
+                        && field.key.is_specific_static_name("__proto__") =>
+                {
+                    if called {
+                        self.selected_target(&field.value, path.to_vec());
+                    } else {
+                        self.member_path(field.value.get_inner_expression(), path, false);
+                    }
+                }
+                ObjectPropertyKind::ObjectProperty(field)
                     if called && matches_key(&field.key, key) =>
                 {
-                    self.record_target(&field.value);
+                    self.selected_target(&field.value, rest.to_vec());
                 }
                 ObjectPropertyKind::SpreadProperty(spread) if called => {
-                    self.selected_target(&spread.argument, key);
+                    self.selected_target(&spread.argument, path.to_vec());
                 }
                 _ => {}
             }
         }
     }
 
-    fn class_member(&mut self, elements: &[ClassElement<'ast>], key: Option<&str>, called: bool) {
+    fn class_member(
+        &mut self,
+        elements: &[ClassElement<'ast>],
+        path: &[Option<&str>],
+        called: bool,
+    ) {
+        let (key, rest) = selection(path);
         for item in elements {
             match item {
                 ClassElement::MethodDefinition(method)
@@ -132,7 +130,7 @@ impl<'ast> References<'_, '_, 'ast> {
                     if called && field.r#static && matches_key(&field.key, key) =>
                 {
                     if let Some(value) = &field.value {
-                        self.record_target(value);
+                        self.selected_target(value, rest.to_vec());
                     }
                 }
                 _ => {}
@@ -140,7 +138,8 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
-    fn array_member(&mut self, elements: &[ArrayExpressionElement<'ast>], key: Option<&str>) {
+    fn array_member(&mut self, elements: &[ArrayExpressionElement<'ast>], path: &[Option<&str>]) {
+        let (key, rest) = selection(path);
         // A named array method does not invoke the stored elements.
         let mut selected = match key {
             None => None,
@@ -157,7 +156,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 self.record_target(&spread.argument);
             } else if selected.is_none_or(|wanted| wanted == index) {
                 if let Some(expr) = item.as_expression() {
-                    self.record_target(expr);
+                    self.selected_target(expr, rest.to_vec());
                 }
             }
         }

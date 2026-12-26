@@ -190,11 +190,4 @@ impl Syntax<'_, '_> {
     }
 }
 
-pub(super) fn inert_predicate(callee: &Expression<'_>) -> bool {
-    callee.is_specific_id("Boolean")
-        || callee.is_specific_member_access("Array", "isArray")
-        || callee.is_specific_member_access("Object", "is")
-        || ["isNaN", "isFinite", "isInteger", "isSafeInteger"]
-            .iter()
-            .any(|name| callee.is_specific_member_access("Number", name))
-}
+pub(super) use callback::inert_predicate;

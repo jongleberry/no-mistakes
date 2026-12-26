@@ -195,3 +195,5 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
         self.mapper_depth -= usize::from(mapper);
     }
 }
+
+pub(in crate::test_flow) use provenance::inert_predicate;

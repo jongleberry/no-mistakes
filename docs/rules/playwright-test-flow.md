@@ -213,6 +213,10 @@ A sort comparator receives two elements and has no index parameter.
 Index formatting also stays clean for literal and unannotated arrays.
 Inherited `then` methods, rest-pattern defaults, and conversions of
 console timer or counter labels can all run user code.
+Primitive conversions can also use inherited hooks. Reading property
+names with `Object.getOwnPropertyNames` does not invoke those hooks.
+A call to `tools.read()` leaves a sibling `tools.reload` function
+deferred when the rule can follow the full path through a literal.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

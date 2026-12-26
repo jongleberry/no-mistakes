@@ -15,7 +15,7 @@ impl CargoPlanView {
         root: &Path,
         config: &NoMistakesConfig,
         impact: &ImpactGraph,
-        whole_files: &[PathBuf],
+        (whole_files, uncertain_files): (&[PathBuf], &[PathBuf]),
         selected: &mut HashMap<PathBuf, SelectedTest>,
         (warnings, seen): (&mut Vec<Warning>, &mut HashSet<WarningKey>),
     ) -> Option<String> {
@@ -23,12 +23,12 @@ impl CargoPlanView {
         let graph = &impact.graph;
         // An unrelated JS entrypoint must not trigger a fallback because a
         // build script in the same repository is opaque.
-        let (changed, deleted): (Vec<_>, Vec<_>) = whole_files
+        let (mut changed, deleted): (Vec<_>, Vec<_>) = whole_files
             .iter()
-            .filter(|file| cargo_input(graph, file))
+            .filter(|file| cargo_input(root, graph, file))
             .cloned()
             .partition(|file| impact.visible_files.contains(file));
-        if changed.is_empty() && deleted.is_empty() {
+        if changed.is_empty() && deleted.is_empty() && uncertain_files.is_empty() {
             return None;
         }
         let (changed_files, deleted_files) = (changed.as_slice(), deleted.as_slice());
@@ -56,12 +56,13 @@ impl CargoPlanView {
                     .or_insert(test);
             }
         }
+        changed.extend_from_slice(uncertain_files);
         let fallback = cargo_fallback_selection(CargoFallbackInputs {
             root,
             runner: config.tests.rust.runner,
             graph,
             view: &view,
-            changed_files,
+            changed_files: &changed,
             deleted_files,
             selected_map: &mut picks,
             // Both groups are already present and neither has a limit.
@@ -95,13 +96,22 @@ impl CargoPlanView {
     }
 }
 
-fn cargo_input(graph: &super::DepGraph, path: &Path) -> bool {
+fn cargo_input(root: &Path, graph: &super::DepGraph, path: &Path) -> bool {
     use no_mistakes::codebase::dependencies::graph::NodeId;
     path.extension().is_some_and(|ext| ext == "rs")
         || matches!(
             path.file_name().and_then(|name| name.to_str()),
             Some("Cargo.toml" | "Cargo.lock")
         )
+        || (!no_mistakes::codebase::dependencies::extract::is_indexable(path)
+            && (!graph
+                .rust_test_facts()
+                .unresolved_fixture_readers
+                .is_empty()
+                || path.strip_prefix(root).is_ok_and(|rel| {
+                    rel.iter()
+                        .any(|part| part == "fixtures" || part == "test-cases")
+                })))
         || graph
             .dependents_of_node(&NodeId::file(path))
             .is_some_and(|edges| {

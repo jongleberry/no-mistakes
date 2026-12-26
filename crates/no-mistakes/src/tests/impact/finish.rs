@@ -14,6 +14,7 @@ pub(super) fn finish(
         changed_files,
         deleted_files,
         whole_files,
+        uncertain_files,
     } = inputs;
     let (unread_page_tests, unread_pages) = crate::tests::unread_markdown::unread_page_tests(
         root,
@@ -38,7 +39,7 @@ pub(super) fn finish(
         root,
         config,
         impact_graph,
-        whole_files,
+        (whole_files, uncertain_files),
         &mut selected_map,
         (&mut warnings, &mut warnings_seen),
     ));
@@ -134,11 +135,12 @@ pub(super) struct Inputs {
     pub(super) changed_files: Vec<PathBuf>,
     pub(super) deleted_files: Vec<PathBuf>,
     pub(super) whole_files: Vec<PathBuf>,
+    pub(super) uncertain_files: Vec<PathBuf>,
 }
 
 impl Inputs {
-    /// Rust planning knows about unlisted workspace members. Impact must retain
-    /// the ordinary Rust package boundary for both exact paths and fallback.
+    /// Uncertain dependencies can widen the listed suite without opening
+    /// ordinary traversal to unlisted packages.
     pub(super) fn record(
         &mut self,
         root: &Path,
@@ -169,6 +171,8 @@ impl Inputs {
                 });
         if in_scope && whole {
             self.whole_files.push(file.to_owned());
+        } else if whole && impact.graph.rust_test_facts().condition(file).is_some() {
+            self.uncertain_files.push(file.to_owned());
         }
         in_scope
     }

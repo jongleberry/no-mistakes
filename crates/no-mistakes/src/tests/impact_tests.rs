@@ -292,3 +292,51 @@ fn cargo_impact_leaves_mixed_workspace_typescript_queries_scoped() {
         assert_eq!(plan.selected_tests[0].test_file, "web/frost.test.ts");
     }
 }
+
+#[test]
+fn cargo_impact_reports_untraced_computed_fixtures() {
+    for fixture in ["cargo-computed", "cargo-computed-clean"] {
+        let plan = cargo_impact(fixture, "fern/fixtures/input.json");
+        assert!(plan.fallback_triggered, "{plan:?}");
+        assert!(
+            plan.fallback_reason
+                .as_deref()
+                .is_some_and(|reason| reason.contains("fern/fixtures/input.json")),
+            "{plan:?}"
+        );
+        assert_eq!(plan.selected_tests.len(), 1, "{plan:?}");
+        assert_eq!(plan.selected_tests[0].test_file, "fern/tests/read.rs");
+    }
+}
+
+#[test]
+fn cargo_impact_follows_uncertain_unlisted_dependencies_only_to_listed_users() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/test-plan/cargo-workspace-plan/reader-scope");
+    let impact = |config| {
+        generate_impact_plan(&ImpactArgs {
+            root: root.clone(),
+            entrypoints: vec!["tool/src/lib.rs".into()],
+            entrypoint_symbols: Vec::new(),
+            include_symbols: false,
+            config,
+            tsconfig: None,
+            format: None,
+            json: true,
+        })
+        .unwrap()
+    };
+    let plan = impact(Some(root.join("dependent.yml")));
+    assert!(plan.fallback_triggered, "{plan:?}");
+    assert!(
+        plan.fallback_reason
+            .as_deref()
+            .is_some_and(|reason| reason.contains("tool/src/lib.rs")),
+        "{plan:?}"
+    );
+    assert_eq!(plan.selected_tests.len(), 1, "{plan:?}");
+    assert_eq!(plan.selected_tests[0].test_file, "client/tests/a.rs");
+    let unrelated = impact(None);
+    assert!(!unrelated.fallback_triggered, "{unrelated:?}");
+    assert!(unrelated.selected_tests.is_empty(), "{unrelated:?}");
+}

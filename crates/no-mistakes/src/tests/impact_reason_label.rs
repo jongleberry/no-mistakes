@@ -39,6 +39,7 @@ pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
         EdgeKind::Layout
         | EdgeKind::TestOf
         | EdgeKind::VitestSetup(_)
+        | EdgeKind::PlaywrightProjectDependency
         | EdgeKind::MarkdownLink
         | EdgeKind::CiInvocation
         | EdgeKind::HttpCall

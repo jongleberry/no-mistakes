@@ -56,8 +56,10 @@ pub(in crate::integration_tests) struct PlaywrightProject {
     pub(super) storage_state: Option<(Vec<String>, bool)>,
     pub(super) policy_name: Option<String>,
     pub(super) runner_project_arg: Option<String>,
+    pub(super) name_unresolved: bool,
     pub(super) config_dir: std::path::PathBuf,
     pub(super) test_dir: String,
+    pub(super) dependencies: Vec<Option<String>>,
     pub(super) test_match: Patterns,
     pub(super) test_ignore: Patterns,
     pub(super) directory_unknown: bool,
@@ -81,3 +83,22 @@ pub(super) fn literal_names(root: &oxc_ast::ast::ObjectExpression<'_>) -> bool {
         matches!(lookup(project, &bindings, "name"), Property::Value(name, _) if matches!(name.value, Expression::StringLiteral(_)))
     })
 }
+
+pub(super) const DEFAULT_TEST_MATCH: &[&str] = &[
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
+    "**/*.spec.js",
+    "**/*.spec.jsx",
+    "**/*.spec.mts",
+    "**/*.spec.cts",
+    "**/*.spec.mjs",
+    "**/*.spec.cjs",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.test.js",
+    "**/*.test.jsx",
+    "**/*.test.mts",
+    "**/*.test.cts",
+    "**/*.test.mjs",
+    "**/*.test.cjs",
+];

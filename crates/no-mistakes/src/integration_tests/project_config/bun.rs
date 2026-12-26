@@ -87,6 +87,9 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
+        playwright_patterns: None,
+        playwright_dependencies: Vec::new(),
+        playwright_name_unresolved: false,
         vitest_setup: setups,
         module_name_mapper: Vec::new(),
     }])

@@ -63,6 +63,7 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
                         shared::property_key_name(key).as_deref(),
                         None | Some(
                             "projects"
+                                | "dependencies"
                                 | "testDir"
                                 | "testMatch"
                                 | "testIgnore"

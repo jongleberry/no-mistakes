@@ -371,4 +371,23 @@ export async function load() {\n\
     let member_findings = extract(Path::new("app/member_alias.tsx"), member_alias).unwrap();
     assert_eq!(member_findings.len(), 4, "{member_findings:?}");
     assert!(member_findings.iter().all(|f| f.unanalyzable));
+
+    // 9. Escapes via array initializers, constructors, and exports invalidate summaries.
+    let escapes = "const arrOpts = { cache: 'force-cache' };\n\
+const holders = [arrOpts];\n\
+holders[0].cache = 'no-store';\n\
+const ctorOpts = { cache: 'force-cache' };\n\
+class Reset { constructor(o: RequestInit) { o.cache = 'no-store'; } }\n\
+new Reset(ctorOpts);\n\
+export const exported = { cache: 'force-cache' };\n\
+export async function load() {\n\
+  await fetch('/arr', arrOpts);\n\
+  await fetch('/arr-spread', { cache: 'force-cache', ...arrOpts });\n\
+  await fetch('/ctor', ctorOpts);\n\
+  await fetch('/ctor-spread', { cache: 'force-cache', ...ctorOpts });\n\
+  await fetch('/exp', exported);\n\
+}\n";
+    let escape_findings = extract(Path::new("app/escapes.tsx"), escapes).unwrap();
+    assert_eq!(escape_findings.len(), 2, "{escape_findings:?}");
+    assert!(escape_findings.iter().all(|f| f.unanalyzable));
 }

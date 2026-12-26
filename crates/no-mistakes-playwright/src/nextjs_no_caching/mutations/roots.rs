@@ -1,80 +1,5 @@
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, ChainElement, Expression, IdentifierReference};
 use oxc_semantic::{Scoping, SymbolId};
 use rustc_hash::{FxHashMap, FxHashSet};
-
-pub(super) struct MemberRoot<'a> {
-    pub(super) ident: &'a IdentifierReference<'a>,
-    pub(super) deep: bool,
-}
-
-pub(super) fn member_root<'a>(expr: &'a Expression<'a>) -> Option<MemberRoot<'a>> {
-    let mut depth = 0usize;
-    let mut cur = expr;
-    loop {
-        cur = unwrap_ts_wrappers(cur);
-        match cur {
-            Expression::Identifier(id) if depth > 0 => {
-                return Some(MemberRoot {
-                    ident: id,
-                    deep: depth >= 2,
-                });
-            }
-            Expression::StaticMemberExpression(m) => {
-                depth += 1;
-                cur = &m.object;
-            }
-            Expression::ComputedMemberExpression(m) => {
-                depth += 1;
-                cur = &m.object;
-            }
-            Expression::PrivateFieldExpression(m) => {
-                depth += 1;
-                cur = &m.object;
-            }
-            Expression::ChainExpression(c) => match &c.expression {
-                ChainElement::StaticMemberExpression(m) => {
-                    depth += 1;
-                    cur = &m.object;
-                }
-                ChainElement::ComputedMemberExpression(m) => {
-                    depth += 1;
-                    cur = &m.object;
-                }
-                ChainElement::PrivateFieldExpression(m) => {
-                    depth += 1;
-                    cur = &m.object;
-                }
-                ChainElement::TSNonNullExpression(e) => cur = &e.expression,
-                ChainElement::CallExpression(_) => return None,
-            },
-            _ => return None,
-        }
-    }
-}
-
-pub(super) fn root_ident<'a>(expr: &'a Expression<'a>) -> Option<&'a IdentifierReference<'a>> {
-    match unwrap_ts_wrappers(expr) {
-        Expression::Identifier(id) => Some(id),
-        other => member_root(other).map(|m| m.ident),
-    }
-}
-
-pub(super) fn symbol_for_ref(scoping: &Scoping, id: &IdentifierReference<'_>) -> Option<SymbolId> {
-    let reference = scoping.get_reference(id.reference_id.get()?);
-    reference.symbol_id()
-}
-
-pub(super) fn is_non_mutating_call(callee: &Expression<'_>) -> bool {
-    match callee {
-        Expression::Identifier(id) => id.name == "fetch",
-        Expression::StaticMemberExpression(m) => {
-            m.property.name == "freeze"
-                && matches!(unwrap_ts_wrappers(&m.object), Expression::Identifier(id) if id.name == "Object")
-        }
-        _ => false,
-    }
-}
 
 #[derive(Default)]
 pub(super) struct RefEdges {
@@ -104,33 +29,6 @@ impl RefEdges {
     pub(super) fn add_nested_ref(&mut self, owner: SymbolId, target: SymbolId) {
         Self::add(&mut self.nested_owners, target, owner);
         Self::add(&mut self.nested_targets, owner, target);
-    }
-
-    pub(super) fn add_rhs_ref(&mut self, scoping: &Scoping, lhs: SymbolId, rhs: &Expression<'_>) {
-        if let Expression::Identifier(id) = unwrap_ts_wrappers(rhs) {
-            if let Some(sym) = symbol_for_ref(scoping, id) {
-                self.add_alias(lhs, sym);
-            }
-        } else if let Some(member) = member_root(rhs) {
-            if let Some(owner) = symbol_for_ref(scoping, member.ident) {
-                self.add_nested_ref(owner, lhs);
-            }
-        }
-    }
-
-    pub(super) fn add_pattern_refs(
-        &mut self,
-        scoping: &Scoping,
-        pattern: &BindingPattern<'_>,
-        init: &Expression<'_>,
-    ) {
-        if let Some(owner) = root_ident(init).and_then(|id| symbol_for_ref(scoping, id)) {
-            for id in pattern.get_binding_identifiers() {
-                if let Some(sym) = id.symbol_id.get() {
-                    self.add_nested_ref(owner, sym);
-                }
-            }
-        }
     }
 
     pub(super) fn propagate(

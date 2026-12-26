@@ -1,196 +1,173 @@
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, AssignmentTargetMaybeDefault, AssignmentTargetProperty,
-    BindingPattern, CallExpression, Expression, ForInStatement, ForOfStatement,
-    IdentifierReference, ObjectExpression, ObjectPropertyKind, Program, SimpleAssignmentTarget,
-    UnaryExpression, UpdateExpression, VariableDeclarator,
-};
-use oxc_ast_visit::{walk, Visit};
-use oxc_semantic::{Scoping, SemanticBuilder, SymbolId};
+use oxc_ast::ast::{BindingPattern, CallExpression, Expression, Program};
+use oxc_ast::AstKind;
+use oxc_semantic::{AstNodes, NodeId, SemanticBuilder, SymbolId};
+use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
 use rustc_hash::FxHashSet;
 
 mod roots;
 
-use roots::{is_non_mutating_call, member_root, root_ident, symbol_for_ref, RefEdges};
+use roots::RefEdges;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LinkKind {
+    Direct,
+    Spread,
+    Nested,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UseKind {
+    Safe,
+    Shallow,
+    Deep,
+}
+
+/// Collect declaration `span.start` offsets for bindings whose object/array
+/// contents may be mutated or escape outside read-only `fetch` option uses.
 pub(super) fn collect_mutated_objects(program: &Program<'_>) -> FxHashSet<u32> {
-    let built = SemanticBuilder::new().build(program);
+    let built = SemanticBuilder::new().with_build_nodes(true).build(program);
+    let nodes = built.semantic.nodes();
     let scoping = built.semantic.scoping();
-    let mut collector = MutationCollector {
-        scoping,
-        shallow: FxHashSet::default(),
-        deep: FxHashSet::default(),
-        edges: RefEdges::default(),
+    let mut shallow = FxHashSet::default();
+    let mut deep = FxHashSet::default();
+    let mut edges = RefEdges::default();
+
+    for sym in scoping.symbol_ids() {
+        if is_exported(nodes, scoping.symbol_declaration(sym)) {
+            deep.insert(sym);
+        }
+        for reference in scoping.get_resolved_references(sym) {
+            match classify_use(nodes, reference.node_id(), sym, &mut edges) {
+                UseKind::Safe => {}
+                UseKind::Shallow => {
+                    shallow.insert(sym);
+                }
+                UseKind::Deep => {
+                    deep.insert(sym);
+                }
+            }
+        }
+    }
+    edges.propagate(scoping, shallow, deep)
+}
+
+fn is_exported(nodes: &AstNodes<'_>, decl_id: NodeId) -> bool {
+    let AstKind::VariableDeclarator(_) = nodes.kind(decl_id) else {
+        return false;
     };
-    collector.visit_program(program);
-    collector
-        .edges
-        .propagate(scoping, collector.shallow, collector.deep)
+    let parent_id = nodes.parent_id(decl_id);
+    matches!(nodes.kind(parent_id), AstKind::VariableDeclaration(_))
+        && matches!(
+            nodes.parent_kind(parent_id),
+            AstKind::ExportDeclaration(_) | AstKind::ExportNamedDeclaration(_)
+        )
 }
 
-struct MutationCollector<'s> {
-    scoping: &'s Scoping,
-    shallow: FxHashSet<SymbolId>,
-    deep: FxHashSet<SymbolId>,
-    edges: RefEdges,
-}
-
-impl MutationCollector<'_> {
-    fn mark_ref(&mut self, id: &IdentifierReference<'_>, deep: bool) {
-        let Some(sym) = symbol_for_ref(self.scoping, id) else {
-            return;
-        };
-        if deep {
-            self.deep.insert(sym);
+fn unwrap_wrapper_parents(nodes: &AstNodes<'_>, mut cur: NodeId) -> NodeId {
+    loop {
+        let parent_id = nodes.parent_id(cur);
+        if matches!(
+            nodes.kind(parent_id),
+            AstKind::TSAsExpression(_)
+                | AstKind::TSSatisfiesExpression(_)
+                | AstKind::TSNonNullExpression(_)
+                | AstKind::TSTypeAssertion(_)
+                | AstKind::TSInstantiationExpression(_)
+                | AstKind::ParenthesizedExpression(_)
+        ) {
+            cur = parent_id;
         } else {
-            self.shallow.insert(sym);
-        }
-    }
-    fn mark_member(&mut self, expr: &Expression<'_>) {
-        if let Some(root) = member_root(expr) {
-            self.mark_ref(root.ident, root.deep);
-        }
-    }
-    fn mark_member_object(&mut self, obj: &Expression<'_>) {
-        if let Some(root) = member_root(obj) {
-            self.mark_ref(root.ident, true);
-        } else if let Some(id) = root_ident(obj) {
-            self.mark_ref(id, false);
-        }
-    }
-    fn record_object_refs(&mut self, lhs: SymbolId, object: &ObjectExpression<'_>) {
-        for entry in &object.properties {
-            let (spread, expr) = match entry {
-                ObjectPropertyKind::SpreadProperty(s) => (true, &s.argument),
-                ObjectPropertyKind::ObjectProperty(p) => (false, &p.value),
-                ObjectPropertyKind::MethodProperty(_) => continue,
-            };
-            let Some(sym) = root_ident(expr).and_then(|id| symbol_for_ref(self.scoping, id)) else {
-                continue;
-            };
-            if spread {
-                self.edges.add_spread_copy(lhs, sym);
-            } else {
-                self.edges.add_nested_ref(lhs, sym);
-            }
-        }
-    }
-    fn visit_target(&mut self, target: &AssignmentTarget<'_>) {
-        if let Some(simple) = target.as_simple_assignment_target() {
-            self.visit_simple_target(simple);
-        } else if let AssignmentTarget::ObjectAssignmentTarget(obj) = target {
-            for prop in &obj.properties {
-                if let AssignmentTargetProperty::AssignmentTargetPropertyProperty(p) = prop {
-                    self.visit_maybe_default(&p.binding);
-                }
-            }
-            if let Some(rest) = &obj.rest {
-                self.visit_target(&rest.target);
-            }
-        } else if let AssignmentTarget::ArrayAssignmentTarget(arr) = target {
-            for element in &arr.elements {
-                if let Some(element) = element.as_assignment_target_maybe_default() {
-                    self.visit_maybe_default(element);
-                }
-            }
-            if let Some(rest) = &arr.rest {
-                self.visit_target(&rest.target);
-            }
-        }
-    }
-    fn visit_simple_target(&mut self, target: &SimpleAssignmentTarget<'_>) {
-        match target {
-            SimpleAssignmentTarget::StaticMemberExpression(m) => {
-                self.mark_member_object(&m.object);
-            }
-            SimpleAssignmentTarget::ComputedMemberExpression(m) => {
-                self.mark_member_object(&m.object);
-            }
-            SimpleAssignmentTarget::PrivateFieldExpression(m) => {
-                self.mark_member_object(&m.object);
-            }
-            SimpleAssignmentTarget::TSAsExpression(e) => self.mark_member(&e.expression),
-            SimpleAssignmentTarget::TSSatisfiesExpression(e) => self.mark_member(&e.expression),
-            SimpleAssignmentTarget::TSNonNullExpression(e) => self.mark_member(&e.expression),
-            SimpleAssignmentTarget::TSTypeAssertion(e) => self.mark_member(&e.expression),
-            SimpleAssignmentTarget::AssignmentTargetIdentifier(_) => {}
-        }
-    }
-    fn visit_maybe_default(&mut self, target: &AssignmentTargetMaybeDefault<'_>) {
-        match target {
-            AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(inner) => {
-                self.visit_target(&inner.binding);
-            }
-            other => {
-                if let Some(inner) = other.as_assignment_target() {
-                    self.visit_target(inner);
-                }
-            }
+            return cur;
         }
     }
 }
 
-impl<'a> Visit<'a> for MutationCollector<'_> {
-    fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-        if let Some(init) = &decl.init {
-            match (&decl.id, unwrap_ts_wrappers(init)) {
-                (BindingPattern::BindingIdentifier(lhs), Expression::ObjectExpression(obj)) => {
-                    if let Some(lhs_sym) = lhs.symbol_id.get() {
-                        self.record_object_refs(lhs_sym, obj);
-                    }
-                }
-                (BindingPattern::BindingIdentifier(lhs), _) => {
-                    if let Some(lhs_sym) = lhs.symbol_id.get() {
-                        self.edges.add_rhs_ref(self.scoping, lhs_sym, init);
-                    }
-                }
-                (pattern, _) => self.edges.add_pattern_refs(self.scoping, pattern, init),
+fn classify_use(
+    nodes: &AstNodes<'_>,
+    start: NodeId,
+    sym: SymbolId,
+    edges: &mut RefEdges,
+) -> UseKind {
+    let mut cur = start;
+    let mut link = LinkKind::Direct;
+    loop {
+        cur = unwrap_wrapper_parents(nodes, cur);
+        let parent_id = nodes.parent_id(cur);
+        let cur_span = nodes.kind(cur).span();
+        match nodes.kind(parent_id) {
+            AstKind::CallExpression(call) if is_fetch_options_arg(call, cur_span) => {
+                return UseKind::Safe;
             }
-        }
-        walk::walk_variable_declarator(self, decl);
-    }
-    fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
-        self.visit_target(&assign.left);
-        if let AssignmentTarget::AssignmentTargetIdentifier(lhs) = &assign.left {
-            if let Some(l) = symbol_for_ref(self.scoping, lhs) {
-                self.edges.add_rhs_ref(self.scoping, l, &assign.right);
+            AstKind::SpreadElement(_)
+                if matches!(nodes.parent_kind(parent_id), AstKind::ObjectExpression(_)) =>
+            {
+                link = match link {
+                    LinkKind::Direct => LinkKind::Spread,
+                    other => other,
+                };
+                cur = nodes.parent_id(parent_id);
             }
-        }
-        walk::walk_assignment_expression(self, assign);
-    }
-    fn visit_update_expression(&mut self, update: &UpdateExpression<'a>) {
-        self.visit_simple_target(&update.argument);
-        walk::walk_update_expression(self, update);
-    }
-    fn visit_unary_expression(&mut self, unary: &UnaryExpression<'a>) {
-        if unary.operator == UnaryOperator::Delete {
-            self.mark_member(&unary.argument);
-        }
-        walk::walk_unary_expression(self, unary);
-    }
-    fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
-        if let Some(target) = stmt.left.as_assignment_target() {
-            self.visit_target(target);
-        }
-        walk::walk_for_in_statement(self, stmt);
-    }
-    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
-        if let Some(target) = stmt.left.as_assignment_target() {
-            self.visit_target(target);
-        }
-        walk::walk_for_of_statement(self, stmt);
-    }
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let callee = unwrap_ts_wrappers(&call.callee);
-        self.mark_member(callee);
-        if !is_non_mutating_call(callee) {
-            for arg in &call.arguments {
-                if let Some(id) = arg.as_expression().and_then(root_ident) {
-                    self.mark_ref(id, true);
+            AstKind::ObjectProperty(prop)
+                if prop.value.span() == cur_span
+                    && matches!(nodes.parent_kind(parent_id), AstKind::ObjectExpression(_)) =>
+            {
+                link = LinkKind::Nested;
+                cur = nodes.parent_id(parent_id);
+            }
+            AstKind::VariableDeclarator(decl)
+                if decl.init.as_ref().is_some_and(|i| i.span() == cur_span) =>
+            {
+                let BindingPattern::BindingIdentifier(lhs) = &decl.id else {
+                    return UseKind::Deep;
+                };
+                let Some(lhs_sym) = lhs.symbol_id.get() else {
+                    return UseKind::Deep;
+                };
+                match link {
+                    LinkKind::Direct => edges.add_alias(lhs_sym, sym),
+                    LinkKind::Spread => edges.add_spread_copy(lhs_sym, sym),
+                    LinkKind::Nested => edges.add_nested_ref(lhs_sym, sym),
                 }
+                return UseKind::Safe;
             }
+            AstKind::StaticMemberExpression(m)
+                if link == LinkKind::Direct && m.object.span() == cur_span =>
+            {
+                return if is_shallow_member_write(nodes, parent_id) {
+                    UseKind::Shallow
+                } else {
+                    UseKind::Deep
+                };
+            }
+            AstKind::ComputedMemberExpression(m)
+                if link == LinkKind::Direct && m.object.span() == cur_span =>
+            {
+                return if is_shallow_member_write(nodes, parent_id) {
+                    UseKind::Shallow
+                } else {
+                    UseKind::Deep
+                };
+            }
+            _ => return UseKind::Deep,
         }
-        walk::walk_call_expression(self, call);
+    }
+}
+
+fn is_fetch_options_arg(call: &CallExpression<'_>, span: Span) -> bool {
+    matches!(&call.callee, Expression::Identifier(id) if id.name == "fetch")
+        && call.arguments.get(1).is_some_and(|arg| arg.span() == span)
+}
+
+fn is_shallow_member_write(nodes: &AstNodes<'_>, member_id: NodeId) -> bool {
+    let target_id = unwrap_wrapper_parents(nodes, member_id);
+    let target_span = nodes.kind(target_id).span();
+    match nodes.parent_kind(target_id) {
+        AstKind::AssignmentExpression(a) => a.left.span() == target_span,
+        AstKind::UpdateExpression(u) => u.argument.span() == target_span,
+        AstKind::UnaryExpression(u) => {
+            u.operator == UnaryOperator::Delete && u.argument.span() == target_span
+        }
+        _ => false,
     }
 }

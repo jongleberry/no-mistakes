@@ -102,21 +102,25 @@ fn explicit_replacement(path: &Path) -> bool {
 include!("version_probe.rs");
 
 impl TypeVersions {
-    pub fn add_consumer_chain(
+    pub fn add_consumer_chains<'a>(
         &mut self,
         root: &Path,
-        directory: &Path,
+        directories: impl Iterator<Item = &'a Path>,
         sources: &dyn crate::source_access::SourceAccess,
-        seen: &mut std::collections::HashSet<PathBuf>,
     ) {
         if self.packages.is_empty() {
             return;
         }
-        for dir in directory.ancestors() {
-            if !dir.starts_with(root) || !seen.insert(dir.to_owned()) {
-                break;
+        // A visited directory already accounts for every ancestor up to root,
+        // including missing installs. Sibling readers stop at the first join.
+        let mut seen = std::collections::HashSet::new();
+        for directory in directories {
+            for dir in directory.ancestors() {
+                if !dir.starts_with(root) || !seen.insert(dir) {
+                    break;
+                }
+                self.add_consumer(dir, sources);
             }
-            self.add_consumer(dir, sources);
         }
     }
 }

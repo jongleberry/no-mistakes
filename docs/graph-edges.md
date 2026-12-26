@@ -1444,9 +1444,15 @@ this proof; see the [rule](rules/coverage-producer-assertion-owner.md).
 ## Import target classification
 
 For type-only imports from a workspace package with `typesVersions` and no
-`exports`, the installed TypeScript version selects the first matching map.
+`exports`, the nearest TypeScript installation selects the first matching map. The search
+starts in the importing file’s directory and stops at the repository root. A
+nested project can therefore read a different declaration than its siblings
+even when they share a workspace package.
 When the compiler version is unknown, traversal reports the gap and omits
-unconfirmed edges. Test planning follows possible declarations so it can
+unconfirmed edges. Human, Markdown and paths traversal output names the reader
+on stderr. Paths output for reverse queries and `resolve-check`, and paths and
+commands output for test plans and impact, also keep warnings on stderr so
+scripts receive only the requested results on stdout. Test planning follows possible declarations so it can
 select readers of either declaration. `resolve-check` reports `unknown` when
 the compiler version could change the declaration. Reverse symbol queries mark possible
 readers as uncertain. An initial `"*"` range in JavaScript key order selects its map without a compiler version.

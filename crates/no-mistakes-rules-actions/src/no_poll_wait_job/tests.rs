@@ -6,7 +6,7 @@ fn polls() -> Vec<Vec<String>> {
 }
 
 fn lines(script: &str, skip_for: bool) -> Vec<usize> {
-    poll_loops(script, &polls(), skip_for)
+    poll_loops(script, &polls(), skip_for, true)
         .into_iter()
         .map(|hit| hit.line)
         .collect()
@@ -115,4 +115,10 @@ fn check_source(
         return Vec::new();
     };
     super::runs::check_parsed(rel, source, &value, action, polls, skip_for)
+}
+
+#[test]
+fn only_executed_process_substitutions_count_as_polls() {
+    let script = include_str!("../../fixtures/bash-tree-adapter/poll-loop.sh");
+    assert_eq!(lines(script, false), vec![1]);
 }

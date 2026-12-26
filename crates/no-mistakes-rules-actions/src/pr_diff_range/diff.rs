@@ -40,16 +40,62 @@ const VALUE_FLAGS: &[&str] = &[
     "--inter-hunk-context",
 ];
 
+pub(super) struct Script<'a> {
+    pub source: &'a str,
+    pub commands: Vec<Vec<Word>>,
+    pub exprs: Vec<String>,
+}
+
+impl<'a> Script<'a> {
+    pub(super) fn new(source: &'a str, bourne: bool) -> Self {
+        let (text, exprs) = super::exprs::extract(source);
+        let commands = crate::shell_commands::steps::step_commands(&text, bourne)
+            .map(|parsed| parsed.calls.into_iter().map(|(_, words)| words).collect())
+            .unwrap_or_else(|| fallback(&text));
+        Self {
+            source,
+            commands,
+            exprs,
+        }
+    }
+}
+
+// Only the fallback has substitution delimiters attached to its words.
+// The tree already supplies one argument per word, including quoted spaces.
+fn fallback(text: &str) -> Vec<Vec<Word>> {
+    commands(text)
+        .commands
+        .into_iter()
+        .filter_map(|command| {
+            let mut words: Vec<_> = command
+                .iter()
+                .flat_map(|word| {
+                    word.text.split_whitespace().map(|piece| Word {
+                        text: piece.trim_end_matches([')', '`']).to_string(),
+                        ..word.clone()
+                    })
+                })
+                .collect();
+            let first = &mut words.first_mut()?.text;
+            *first = first
+                .rsplit("$(")
+                .next()?
+                .trim_start_matches(['`', '('])
+                .to_string();
+            Some(words)
+        })
+        .collect()
+}
+
 pub(super) fn ranges(
-    text: &str,
-    exprs: &[String],
+    script: &Script<'_>,
     env: &BTreeMap<String, String>,
     checkout: CheckoutState,
 ) -> Vec<Range> {
-    commands(text)
+    script
         .commands
         .iter()
-        .filter_map(|command| range(command, exprs, env, checkout))
+        .filter_map(|command| range(command, &script.exprs, env, checkout))
         .collect()
 }
 
@@ -59,13 +105,7 @@ fn range(
     env: &BTreeMap<String, String>,
     checkout: CheckoutState,
 ) -> Option<Range> {
-    let mut words: Vec<&str> = command
-        .iter()
-        .flat_map(|word| word.text.split_whitespace())
-        .collect();
-    let first = words.first_mut()?;
-    *first = first.rsplit("$(").next().unwrap_or(first);
-    *first = first.trim_start_matches(['`', '(']);
+    let words: Vec<_> = command.iter().map(|word| word.text.as_str()).collect();
     let mut index = 0;
     while index < words.len() && is_leading(words[index]) {
         index += 1;
@@ -85,8 +125,7 @@ fn range(
         return None;
     }
     let mut positional = Vec::new();
-    for word in &words[index + 1..] {
-        let word = word.trim_end_matches([')', '`']);
+    for &word in &words[index + 1..] {
         if word == "--" {
             break;
         }

@@ -12,6 +12,7 @@ mod consumer;
 mod nested;
 mod run_steps;
 mod stdin;
+pub(crate) mod steps;
 mod text;
 mod word;
 

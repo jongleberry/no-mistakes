@@ -39,3 +39,8 @@ applies to subsequent calls on the returned app. For example,
 verbs at `/park/owls`. Mount named children with `route("/park", birds)`.
 Check `serverRoutes().diagnostics` for unresolved paths before relying
 on a missing endpoint.
+
+For Koa, use literal router prefixes and mount children with
+`parent.use("/east", birds.routes())`. For a relative default import of
+a local router facade, import `koa` in the same file, construct the router at module scope and pass both
+`birds.routes()` and `birds.allowedMethods()` to top-level `use` calls.

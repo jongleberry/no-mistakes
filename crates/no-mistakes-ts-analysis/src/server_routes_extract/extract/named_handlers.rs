@@ -1,3 +1,4 @@
+mod koa;
 use super::{helpers::binding_name, ServerRouteVisitor};
 use oxc_ast::ast::{
     ArrowFunctionBody, ExportDefaultDeclarationKind, Expression, FormalParameters, Statement,
@@ -19,6 +20,7 @@ enum HandlerBody<'a> {
 impl<'a> ServerRouteVisitor<'a> {
     pub(super) fn pre_collect_named_handlers(&mut self, program: &'a oxc_ast::ast::Program<'a>) {
         self.hono.collect_factories(program);
+        koa::collect_local_routers(program, &mut self.koa_router_names);
         let mut handlers: HashMap<String, HandlerShape<'a>> = HashMap::new();
         for statement in &program.body {
             self.collect_named_handler_bodies(statement, &mut handlers);

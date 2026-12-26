@@ -1,0 +1,4 @@
+queues:
+  requiredJobOptions: [removeOnFail]
+  unboundedJobRetention: true
+  factories: [createQueue]

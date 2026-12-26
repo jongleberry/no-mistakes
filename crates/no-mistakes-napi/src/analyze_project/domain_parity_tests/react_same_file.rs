@@ -24,7 +24,7 @@ fn react_reports_follow_components_of_the_same_file_both_ways() {
         "react-same-file-child",
         "reactCheck",
         crate::react_check_json_impl,
-        options.clone(),
+        options,
     );
     let failed: std::collections::BTreeSet<&str> = findings
         .as_array()
@@ -52,7 +52,7 @@ fn react_reports_follow_components_of_the_same_file_both_ways() {
         "react-same-file-child",
         "reactAnalyze",
         crate::react_analyze_json_impl,
-        options,
+        json!({ "targets": targets }),
     );
     let collision = components
         .as_array()

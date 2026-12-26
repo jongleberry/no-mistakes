@@ -32,6 +32,17 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
                 ));
             }
         }
+        if diagnostic.kind
+            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DeletedEntrypoint
+        {
+            if let Some(file) = &diagnostic.file {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}",
+                    file.display(),
+                    diagnostic.detail
+                ));
+            }
+        }
         if matches!(
             kind,
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete
@@ -52,7 +63,8 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
             continue;
         }
         let suffix = match kind {
-            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder => "",
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
                 " Go interface dependencies may be incomplete."
             }

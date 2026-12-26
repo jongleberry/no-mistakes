@@ -18,6 +18,7 @@ pub const RULE_ID: &str = "test-no-retries";
 pub use RULE_ID as TEST_NO_RETRIES;
 pub const PLAYWRIGHT_NO_SERIAL: &str = "playwright-no-serial";
 
+#[derive(Clone)]
 pub struct Location {
     pub shape: Shape,
     pub line: usize,
@@ -34,8 +35,29 @@ pub struct Location {
     pub settings_import: Option<SettingsImport>,
     /// The export of a factory module that `Shape::ReadFactory` stands for.
     pub factory: Option<Arc<str>>,
+    /// Entries resolved from an imported repository `const` project list.
+    pub resolved_projects: Option<Vec<ImportedLocation>>,
 }
 
+#[derive(Clone)]
+pub struct ImportedLocation {
+    pub file: PathBuf,
+    pub location: Location,
+}
+
+#[derive(Default)]
+pub struct ExportedProjectLists {
+    pub lists: rustc_hash::FxHashMap<String, ExportedProjectList>,
+    pub aliases: rustc_hash::FxHashMap<String, playwright_provenance::ImportRef>,
+    pub changed_imports: Vec<playwright_provenance::ImportRef>,
+}
+
+pub struct ExportedProjectList {
+    pub vitest: Vec<Location>,
+    pub playwright: Vec<Location>,
+}
+
+#[derive(Clone)]
 pub struct SettingsImport {
     pub import: playwright_provenance::ImportRef,
     /// The configuration takes what the import returns.
@@ -82,6 +104,7 @@ pub struct SourceDemand {
     pub standard_tests: bool,
     pub playwright_tests: bool,
     pub vitest_globals: bool,
+    pub retry_config: bool,
 }
 
 impl SourceDemand {
@@ -97,6 +120,7 @@ impl SourceDemand {
         self.standard_tests |= other.standard_tests;
         self.playwright_tests |= other.playwright_tests;
         self.vitest_globals |= other.vitest_globals;
+        self.retry_config |= other.retry_config;
     }
 
     pub fn includes(self, origin: Origin) -> bool {

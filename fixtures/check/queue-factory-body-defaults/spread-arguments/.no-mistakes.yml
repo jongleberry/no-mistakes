@@ -1,0 +1,4 @@
+queues:
+  requiredJobOptions: [attempts]
+  unboundedJobRetention: true
+  factories: [createQueue]

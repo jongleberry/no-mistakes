@@ -12,6 +12,7 @@ pub(crate) struct LangFileFacts {
     pub package: Option<String>,
     pub module: Option<String>,
     pub imports: Vec<String>,
+    pub import_lines: BTreeMap<String, u32>,
     pub resolved_imports: Vec<PathBuf>,
     /// Files found by following a used name to its declaration, without those
     /// in `resolved_imports`. Written module paths can lead to some of them too.
@@ -31,6 +32,8 @@ pub(crate) struct LangFileFacts {
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
 }
+pub(crate) use super::rust_members::RustMembers;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
     pub namespace: String,
@@ -80,6 +83,7 @@ pub(crate) struct LangFactMap {
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
+    pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
 
 impl LangFactMap {

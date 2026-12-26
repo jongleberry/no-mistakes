@@ -43,6 +43,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut warnings,
         analysis_warning_count,
     } = warnings::collect(root, facts, config, react_warning, &mut completed);
+    let task_advisories = advisories::take_from(&mut completed);
     let CompletedDomainChecks {
         mut react,
         mut queues,
@@ -84,8 +85,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         &sql_verdicts,
         config.baseline_ratchet.as_ref().map(|_| &mut advisory_sql),
     );
-    advisories.extend(std::mem::take(&mut rules.advisories));
-    advisories.extend(std::mem::take(&mut filesystem_rules.advisories));
+    advisories.extend(task_advisories);
     if config.baseline_ratchet.is_some() {
         advisory_sql.remember_metadata(
             advisories

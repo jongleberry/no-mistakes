@@ -1,4 +1,11 @@
 fn visit_call_expression_with_imports(collector: &mut ImportCollector, call: &CallExpression<'_>) {
+    if let Expression::StaticMemberExpression(member) =
+        crate::syntax_helpers::unwrap_ts_wrappers(&call.callee)
+    {
+        if member.property.name.as_str() == "goto" {
+            collector.has_goto_member = true;
+        }
+    }
     record_immediate_call(collector, &call.callee);
     collector.mark_call_namespace_head(&call.callee);
     if !record_require_import(collector, call) {

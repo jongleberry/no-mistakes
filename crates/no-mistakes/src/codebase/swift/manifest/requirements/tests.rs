@@ -1,4 +1,5 @@
-use super::is_static_package;
+use super::super::constants::{static_text, Constants};
+use super::{argument_values, is_static_package};
 use crate::codebase::swift::manifest::read::argument_list;
 use crate::codebase::swift::source::parse_tree;
 
@@ -37,6 +38,28 @@ fn versions_without_a_label_must_be_literals() {
         "traits: [extra]",
     ] {
         assert!(is_static_with(argument), "{argument}");
+    }
+}
+
+#[test]
+fn registry_ids_escapes_and_version_arrays_require_literal_values() {
+    let changes = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-versioned-plan/fixture/changes");
+    for (file, expected) in [
+        ("core-literal-requirements.swift", true),
+        ("core-computed-requirements.swift", false),
+    ] {
+        let source = std::fs::read_to_string(changes.join(file)).unwrap();
+        let tree = parse_tree(&source);
+        let calls = source.match_indices(".package(").map(|(start, _)| {
+            let args = argument_list(&tree, start + ".package".len()).unwrap();
+            is_static_package(args, &source)
+        });
+        assert_eq!(calls.collect::<Vec<_>>(), [expected; 3], "{file}");
+        let path = source.find("(path:").unwrap();
+        let args = argument_list(&tree, path).unwrap();
+        let value = argument_values(args, &source)[0].1;
+        assert_eq!(static_text(value, &source, &Constants::new()), None);
     }
 }
 

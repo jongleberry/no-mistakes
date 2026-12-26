@@ -4,7 +4,7 @@ use super::captures::{extract_literal_value, mark_captured_releases};
 use super::literal_calls::lower_literal_call;
 use super::package_io::record_assigned;
 use super::paths::{call_arg_names, lower_arg_effects, push_handoff, selector_call, selector_path};
-use super::receivers::lower_computed_call;
+use super::receivers::{lower_callee_effects, lower_computed_call};
 use super::types::{is_acquire_method, is_query_method, is_release_method};
 use super::GoCtx;
 use tree_sitter::Node;
@@ -42,6 +42,7 @@ pub(super) fn extract_assign(
             }
         }
         if kind == BindingKind::Pool {
+            lower_callee_effects(expr, ctx, out);
             lower_arg_effects(expr, ctx, out);
             if let Some(binding) = target {
                 out.push(StmtIr::OpaquePool { binding });
@@ -96,6 +97,7 @@ pub(super) fn extract_call_expr(
     ctx: &GoCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
+    lower_callee_effects(expr, ctx, out);
     lower_arg_effects(expr, ctx, out);
     lower_call(expr, target, kind, ctx, out);
 }

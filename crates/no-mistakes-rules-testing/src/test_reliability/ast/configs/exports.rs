@@ -102,7 +102,7 @@ impl<'ast> Collector<'_, 'ast> {
         Some(ProjectList::read(self, list, Runner::Vitest))
     }
 
-    fn commonjs_export(
+    pub(super) fn commonjs_export(
         &self,
         expression: &'ast Expression<'ast>,
     ) -> Option<&'ast Expression<'ast>> {

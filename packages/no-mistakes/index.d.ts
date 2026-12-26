@@ -34,18 +34,14 @@ import type {
   ResolveCheckFilesOptions,
   ResolveCheckResult,
   ResolveCheckBatchResult,
-  GraphEdge,
+  PlaywrightCheckOptions,
   PlaywrightOptions,
+  PlaywrightTestsOptions,
   PlaywrightCoverageReport,
   PlaywrightEdgesReport,
   PlaywrightRelatedReport,
   PlaywrightTestsReport,
   PlaywrightRelatedOptions,
-  ProjectOptions,
-  ServerRoute,
-  ServerRoutesReport,
-  ServerContractUnjudged,
-  ServerContractsReport,
   SignatureImpactResult,
   SymbolsListOptions,
   SymbolsOptions,
@@ -78,6 +74,7 @@ export * from "./index-complexity";
 export * from "./index-dynamodb";
 export * from "./index-postgres-lock-inventory";
 export * from "./index-queues";
+export * from "./index-server";
 export * from "./index-react";
 
 export function dependencies(
@@ -176,7 +173,7 @@ export function testsGraphMermaid(
   options: WithInvocationOptions<TestsPlanDocumentOptions>,
 ): Promise<string>;
 export function playwrightCheck(
-  options?: WithInvocationOptions<PlaywrightOptions>,
+  options?: WithInvocationOptions<PlaywrightCheckOptions>,
 ): Promise<PlaywrightCoverageReport>;
 export function playwrightEdges(
   options?: WithInvocationOptions<PlaywrightOptions>,
@@ -185,22 +182,9 @@ export function playwrightRelated(
   options: WithInvocationOptions<PlaywrightRelatedOptions>,
 ): Promise<PlaywrightRelatedReport>;
 export function playwrightTests(
-  options?: WithInvocationOptions<PlaywrightOptions>,
+  options?: WithInvocationOptions<PlaywrightTestsOptions>,
 ): Promise<PlaywrightTestsReport>;
-export function serverRoutes(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<WithInvocationResult<ServerRoutesReport>>;
-export function serverRouteList(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<ServerRoute[]>;
-export function serverRouteEdges(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<GraphEdge[]>;
-export function serverRouteRelated(
-  options: WithInvocationOptions<ProjectOptions>,
-): Promise<GraphEdge[]>;
-export function serverContracts(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<WithInvocationResult<ServerContractsReport>>;
+
+export function runCli(args: string[]): Promise<number>;
 
 export { changesDiff } from "./changes-types";

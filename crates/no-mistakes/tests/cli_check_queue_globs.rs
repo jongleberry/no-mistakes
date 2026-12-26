@@ -253,3 +253,152 @@ fn queue_directory_glob_check_json_snapshot() {
         assert_eq!(reports[case]["exitCode"], 1, "{case}");
     }
 }
+
+fn run(root: &std::path::Path, args: &[&str]) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0"])
+        .args(args)
+        .args(["--format", "json", "--root"])
+        .arg(root)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn queue_glob_that_does_not_compile_stops_the_run() {
+    for (name, line, option, glob) in [
+        ("typescript", 9, "workers[1]", "legacy/[*.ts"),
+        ("python", 6, "enqueues[0]", "api/[*.py"),
+    ] {
+        let root = fixture(&format!(
+            "test-cases/queue-ast-hop/invalid-glob-{name}/fixture"
+        ));
+        let expected = format!(
+            ".no-mistakes.yml:{line}: projects.jobs.queues.{option}: contains invalid glob `{glob}`"
+        );
+        for args in [
+            &["check"][..],
+            &["queues", "check"][..],
+            &["queues", "edges"][..],
+        ] {
+            let output = run(&root, args);
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            assert_eq!(output.status.code(), Some(2), "{name} {args:?}: {stderr}");
+            assert!(output.stdout.is_empty(), "{name} {args:?}");
+            assert!(stderr.contains(&expected), "{name} {args:?}: {stderr}");
+        }
+        for args in [&["check"][..], &["queues", "check"][..]] {
+            let args = [args, &["--config", "fixed.yml"][..]].concat();
+            let output = run(&root, &args);
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            assert_eq!(output.status.code(), Some(0), "{name} {args:?}: {stderr}");
+        }
+    }
+}
+
+fn run_raw(root: &std::path::Path, args: &[&str]) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0"])
+        .args(args)
+        .arg("--root")
+        .arg(root)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn playwright_test_glob_that_does_not_compile_stops_every_reader() {
+    for (name, line, option, glob, fixed_code) in [
+        ("include", 5, "testInclude[0]", "src/[mail.ts", 0),
+        ("exclude", 6, "testExclude[0]", "src/[mail.ts", 1),
+    ] {
+        let root = fixture(&format!(
+            "test-cases/queue-ast-hop/invalid-playwright-test-{name}/fixture"
+        ));
+        let expected = format!(
+            ".no-mistakes.yml:{line}: tests.playwright.{option}: contains invalid glob `{glob}`"
+        );
+        let mut first_stderr = None;
+        for args in [
+            &["check", "--format", "json"][..],
+            &["check", "--config", ".no-mistakes.yml", "--format", "json"][..],
+            &["queues", "check", "--format", "json"][..],
+            &[
+                "queues",
+                "check",
+                "--config",
+                ".no-mistakes.yml",
+                "--format",
+                "json",
+            ][..],
+            &["queues", "edges", "--format", "json"][..],
+            &["queues", "related", "src/mail.ts", "--format", "json"][..],
+            &["playwright", "check", "--json"][..],
+            &[
+                "playwright",
+                "check",
+                "--config",
+                ".no-mistakes.yml",
+                "--json",
+            ][..],
+            &[
+                "tests",
+                "plan",
+                "playwright",
+                "--changed-file",
+                "src/mail.ts",
+                "--format",
+                "json",
+            ][..],
+            &[
+                "tests",
+                "plan",
+                "playwright",
+                "--changed-file",
+                "src/mail.ts",
+                "--config",
+                ".no-mistakes.yml",
+                "--format",
+                "json",
+            ][..],
+            &["data-pw", "welcome", "--format", "json"][..],
+        ] {
+            let output = run_raw(&root, args);
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            assert_eq!(output.status.code(), Some(2), "{name} {args:?}: {stderr}");
+            assert!(output.stdout.is_empty(), "{name} {args:?}");
+            assert_eq!(
+                stderr.matches(&expected).count(),
+                1,
+                "{name} {args:?}: {stderr}"
+            );
+            assert_eq!(stderr.lines().count(), 1, "{name} {args:?}: {stderr}");
+            match &first_stderr {
+                Some(first) => assert_eq!(&stderr, first, "{name} {args:?}"),
+                None => first_stderr = Some(stderr),
+            }
+        }
+        let fixed = run(&root, &["queues", "check", "--config", "fixed.yml"]);
+        let stderr = String::from_utf8(fixed.stderr).unwrap();
+        assert_eq!(fixed.status.code(), Some(fixed_code), "{name}: {stderr}");
+        let findings: serde_json::Value = serde_json::from_slice(&fixed.stdout).unwrap();
+        if fixed_code == 0 {
+            assert_eq!(findings, serde_json::json!([]), "{name}");
+        } else {
+            let kinds: Vec<_> = findings
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|finding| (finding["kind"].as_str().unwrap(), finding["line"].as_u64()))
+                .collect();
+            assert_eq!(
+                kinds,
+                vec![
+                    ("missing-job-option", Some(3)),
+                    ("unmatched-producer", Some(3))
+                ],
+                "{name}: {findings}"
+            );
+        }
+    }
+}

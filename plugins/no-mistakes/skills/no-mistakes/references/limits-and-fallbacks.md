@@ -44,19 +44,23 @@ result. `dependencies` and `dependents` name it in `diagnostics` with kind
 `unreadable-source` (`unanalyzable-go-source` for a Go file, unless the query
 follows only HTTP, route or queue edges), and `tests plan`,
 `tests impact` and `impacted-checks` name it in `warnings` with type
-`unreadable-source` (`python-fixture-unanalyzable` for a Python plan). Save the
+`unreadable-source` (`python-fixture-unanalyzable` for a Python plan). Vitest,
+Playwright, Jest, Bun, Node, Swift, and .NET plans also emit
+`unreadable-source` when an unreadable backend or queue file could affect
+unselected tests through HTTP, route, queue, or process edges. Save the
 file as UTF-8, declare its encoding, or fix its permissions, then run the
 command again.
 
 An unread file is not named in these cases:
 
 - An unread Swift file is not reported as `unreadable-source` by `dependencies`,
-  `dependents`, or plans, and Swift and .NET plans name no unread sources
-  (including queue sources). An unread `Package.swift` is still named, as
+  `dependents`, or plans. An unread `Package.swift` is still named, as
   `swift-manifest-incomplete`.
-- A plan names only files of its own language and queue sources. A Vitest or
-  Playwright plan names none, although a test can reach a page through a backend
-  file. Check with `dependents` on the changed file.
+- A language plan names only files of its own language and queue sources.
+  Vitest, Playwright, Jest, Bun, Node, Swift, and .NET plans omit unreadable
+  backend and queue files that cannot change the plan (for example when no
+  unselected tests remain, no cross-language edge connects to that backend, or
+  the change does not reach it).
 - `check` rules that follow the graph, such as `forbidden-dependencies`, do not
   name it. They can miss a finding behind it.
 - A `Cargo.toml` that can be read but not parsed is not an `unreadable-source`.
@@ -158,15 +162,19 @@ Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
 
-A Rust method call (`store.read()`) adds no edge to the file that holds the
-`impl` block, and neither does a name inside most macro arguments. Before you
-treat an empty Rust `dependents` answer as complete, search for the method name
-with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
+A Rust method call (`store.read()`) does not always lead to the file that holds
+the `impl` block, and neither does a name inside most macro arguments. Before
+you treat an empty Rust `dependents` answer as complete, read its `diagnostics`
+for `unplaced-rust-name`, which names a file in another crate that may use one
+of these names, and search for the method name with `rg`. A name that leaves no
+such entry can still be missed. The full list is in
+[Rust names](docs/graph-edges.md#rust-names).
 
 A shared name does not link a Rust or Go file to a package it cannot use: Rust
 needs the package in its Cargo dependency closure, unless that closure cannot
-be proven, and Go needs an import. Two connected Rust crates can still be linked
-by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+be proven, and Go needs an import. Between two connected Rust crates a name
+links only along what the file writes: see
+[Names that repeat](docs/graph-edges.md#names-that-repeat). A Go folder with no `go.mod` at or
 above it, or whose nearest one names no module, is matched by the end of the
 import path, so it can be linked by an import that only shares that end.
 

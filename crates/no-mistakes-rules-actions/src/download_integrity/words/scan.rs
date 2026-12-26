@@ -14,6 +14,7 @@ mod separator;
 mod tests;
 mod word;
 pub(crate) use case_pattern::patterns as case_patterns;
+pub(super) use word::is_braced_variadic;
 
 struct Scan<'a> {
     chars: &'a [char],

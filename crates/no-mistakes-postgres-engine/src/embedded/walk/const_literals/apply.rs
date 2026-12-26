@@ -1,19 +1,16 @@
 use super::LiteralObjects;
-use crate::embedded::helpers::split::coordinate;
-use crate::embedded::helpers::unpublish::unpublish;
-use crate::embedded::placeholders::{
-    internal_placeholder, publish_placeholders, publish_placeholders_with_positions,
-};
 use crate::embedded::source_positions::replace;
 use crate::embedded::{
     EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlSourcePosition, EmbeddedSqlVariant, QueryArm,
     QueryStart,
 };
+mod rewrite;
+use rewrite::rewrite;
 
 struct Outcome {
     sql: String,
     placeholders: Vec<(u32, u32)>,
-    poisoned: bool,
+    poisoned_position: Option<(u32, u32)>,
     spliced: Vec<Spliced>,
 }
 
@@ -42,6 +39,7 @@ pub(super) fn apply_call(objects: &LiteralObjects, call: &mut EmbeddedSqlCall) {
         EmbeddedSqlKind::Inline => call.line,
         _ => call.declaration_line.unwrap_or(call.line),
     };
+    let already_dynamic = call.kind == EmbeddedSqlKind::Dynamic;
     let poisoned_self = apply_optional(
         objects,
         &mut call.sql_text,
@@ -49,8 +47,11 @@ pub(super) fn apply_call(objects: &LiteralObjects, call: &mut EmbeddedSqlCall) {
         &mut call.recovered_placeholder_positions,
         first_line,
     );
-    call.poisoned_member |= poisoned_self;
-    let mut poisoned = poisoned_self;
+    call.poisoned_member |= poisoned_self.is_some();
+    if let Some(pos) = poisoned_self.filter(|_| !already_dynamic) {
+        call.poisoned_member_position = earliest(call.poisoned_member_position, pos);
+    }
+    let mut poisoned = poisoned_self.is_some();
     for variant in &mut call.variants {
         poisoned |= apply_variant(objects, variant);
     }
@@ -78,6 +79,7 @@ fn sync_closed_singleton(call: &mut EmbeddedSqlCall) {
     call.sql_source_positions = variant.sql_source_positions.clone();
     call.sql_source_offsets = variant.sql_source_offsets.clone();
     call.recovered_placeholder_positions = variant.recovered_placeholder_positions.clone();
+    call.poisoned_member_position = variant.poisoned_member_position;
 }
 
 pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlVariant) -> bool {
@@ -88,6 +90,7 @@ pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlV
     ) else {
         return false;
     };
+    let already_truncated = variant.variants_truncated;
     variant.sql_text = outcome.sql;
     variant.sql_source_offsets.clear();
     move_positions(
@@ -96,9 +99,12 @@ pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlV
         variant.line,
     );
     variant.recovered_placeholder_positions = outcome.placeholders;
-    variant.variants_truncated |= outcome.poisoned;
-    variant.poisoned_member |= outcome.poisoned;
-    outcome.poisoned
+    variant.variants_truncated |= outcome.poisoned_position.is_some();
+    variant.poisoned_member |= outcome.poisoned_position.is_some();
+    if let Some(pos) = outcome.poisoned_position.filter(|_| !already_truncated) {
+        variant.poisoned_member_position = earliest(variant.poisoned_member_position, pos);
+    }
+    outcome.poisoned_position.is_some()
 }
 
 pub(super) fn apply_arm(objects: &LiteralObjects, arm: &mut QueryArm) {
@@ -120,72 +126,17 @@ pub(super) fn apply_optional(
     source_positions: &mut Vec<EmbeddedSqlSourcePosition>,
     placeholders: &mut Vec<(u32, u32)>,
     first_line: u32,
-) -> bool {
-    let Some(outcome) = sql
+) -> Option<(u32, u32)> {
+    let outcome = sql
         .as_deref()
-        .and_then(|text| rewrite(objects, text, placeholders))
-    else {
-        return false;
-    };
+        .and_then(|text| rewrite(objects, text, placeholders))?;
     *sql = Some(outcome.sql);
     *placeholders = outcome.placeholders;
     move_positions(&outcome.spliced, source_positions, first_line);
-    outcome.poisoned
+    outcome.poisoned_position
 }
-
-fn rewrite(objects: &LiteralObjects, text: &str, placeholders: &[(u32, u32)]) -> Option<Outcome> {
-    let literals = objects.literals.borrow();
-    if literals.is_empty() || !text.contains('\0') {
-        return None;
-    }
-    let unpublished = (!placeholders.is_empty())
-        .then(|| unpublish(text, placeholders))
-        .flatten();
-    let mut out = String::new();
-    let mut rest = unpublished.as_deref().unwrap_or(text);
-    let mut replaced = false;
-    let mut poisoned = false;
-    let mut spliced = Vec::new();
-    while let Some(start) = rest.find('\0') {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 1..];
-        let closed = after
-            .find('\0')
-            .map(|end| (end, &after[..end]))
-            .filter(|(_, id)| id.bytes().all(|byte| byte.is_ascii_digit()))
-            .and_then(|(end, id)| id.parse::<usize>().ok().map(|index| (end, index)))
-            .and_then(|(end, index)| literals.get(index).map(|splice| (end, splice)));
-        if let Some((end, splice)) = closed {
-            replaced = true;
-            let replacement = if objects.poisoned.contains(&splice.name) {
-                poisoned = true;
-                internal_placeholder(splice.placeholder as usize)
-            } else {
-                splice.literal.clone()
-            };
-            spliced.push(Spliced {
-                at: coordinate(&out, out.len()),
-                width: end as u32 + 2,
-                text: publish_placeholders(replacement.clone()),
-            });
-            out.push_str(&replacement);
-            rest = &after[end + 1..];
-            continue;
-        }
-        // A cooked `'\0'` escape is user SQL, not a splice marker.
-        out.push('\0');
-        rest = after;
-    }
-    replaced.then(|| {
-        out.push_str(rest);
-        let (sql, placeholders) = publish_placeholders_with_positions(out);
-        Outcome {
-            sql,
-            placeholders,
-            poisoned,
-            spliced,
-        }
-    })
+fn earliest(current: Option<(u32, u32)>, next: (u32, u32)) -> Option<(u32, u32)> {
+    Some(current.map_or(next, |prev| prev.min(next)))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

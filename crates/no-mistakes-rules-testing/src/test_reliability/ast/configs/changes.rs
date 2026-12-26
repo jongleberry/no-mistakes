@@ -24,11 +24,15 @@ impl<'ast> Collector<'_, 'ast> {
     /// `config.retries = 2`, `projects.push(...)` or `Object.assign(config, ...)`.
     /// A change through another function is not followed.
     pub(super) fn is_changed(&self, name: &IdentifierReference<'ast>) -> bool {
-        self.bindings.symbol(name).is_some_and(|symbol| {
-            let scope = self.bindings.semantic.scoping();
-            let mut uses = scope.get_resolved_references(symbol);
-            uses.any(|reference| self.changes(reference.node_id()))
-        })
+        self.bindings
+            .symbol(name)
+            .is_some_and(|symbol| self.is_symbol_changed(symbol))
+    }
+
+    pub(super) fn is_symbol_changed(&self, symbol: oxc_semantic::SymbolId) -> bool {
+        let scope = self.bindings.semantic.scoping();
+        let mut uses = scope.get_resolved_references(symbol);
+        uses.any(|reference| self.changes(reference.node_id()))
     }
 
     /// Whether the file changes what `value` reads from: `base` in `base.test`.

@@ -307,3 +307,26 @@ fn dead_exports_keeps_python_assignments_uncertain() {
     assert_eq!(function.status.code(), Some(1), "{function:?}");
     assert_eq!(json(&function)["anyDead"], true);
 }
+
+#[test]
+fn dead_exports_preserves_unindexed_rust_bindings() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-name-resolution");
+    let output = run(&[
+        "dead-exports",
+        "crates/shop/src/native/bindings.rs",
+        "Reading",
+        "drawer_count",
+        "open_port",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let report = json(&output);
+    assert_eq!(report["anyDead"], false);
+    assert_eq!(report["results"].as_array().unwrap().len(), 3);
+    for row in report["results"].as_array().unwrap() {
+        assert!(row["uncertain"] == true || row["referenced"] == true);
+    }
+}

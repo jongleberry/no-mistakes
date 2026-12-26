@@ -1,6 +1,5 @@
 //! Which declarations of a file no other file uses, and which of them unread code
 //! could still use.
-use super::kind::Frontend;
 use super::unread_uses::UnreadUses;
 use super::{load, view, PreparedLangContext};
 use crate::codebase::queries::diagnostics::QueryDiagnostics;
@@ -48,11 +47,9 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
     // Other frontends can omit bindings such as Python module assignments.
     // Imported Rust names may also come from a wildcard re-export.
     let declared: crate::fx::FxHashSet<_> = view.declarations.iter().collect();
-    if !names.is_empty()
-        && view.frontend() == Frontend::Rust
-        && view.imports.is_empty()
-        && !view.unread_files().contains(&view.abs_file)
-    {
+    let complete = matches!(&view.facts, view::Facts::Lang(facts, project, _)
+        if project(facts).rust_members.get(&view.abs_file).is_some_and(|m| m.exports_complete));
+    if complete {
         if let Some(name) = names.iter().find(|name| !declared.contains(*name)) {
             anyhow::bail!("{} exports no `{name}`", view.rel_file);
         }

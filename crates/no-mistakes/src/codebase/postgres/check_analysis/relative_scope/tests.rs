@@ -430,3 +430,53 @@ fn package_roots_are_cached_only_for_named_workspace_packages() {
     assert!(!cache.contains_key("../transaction"));
     assert!(remember_package_root(&mut cache, "@example/db", &workspace, None).is_none());
 }
+
+fn shared_profiles() -> (PathBuf, FileIdMap<CheckFileFacts>) {
+    use crate::codebase::postgres::extract_embedded_sql_from_source;
+    let path = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/conditional-export-trust/kit/bun.mts"),
+    );
+    let source = std::fs::read_to_string(&path).unwrap();
+    let writer = EmbeddedSqlOptions::configured("@example/db", &["write".into()]);
+    let reader = EmbeddedSqlOptions::configured("@example/db", &["read".into()])
+        .with_scoped_executors(&[], &["Reader".into()]);
+    let other = EmbeddedSqlOptions::configured("@example/db", &["other".into()])
+        .with_scoped_executors(&[], &["Reader".into()]);
+    let shared = Arc::new(extract_embedded_sql_from_source(&path, &source, &reader));
+    let exporter = Arc::new(extract_embedded_sql_from_source(&path, &source, &writer));
+    assert!(exporter.pending_relative.export_trust.is_some());
+    assert!(shared.pending_relative.export_trust.is_none());
+    assert_ne!(*shared.pending_relative.typed.module, Default::default());
+    let mut file = CheckFileFacts::default();
+    file.postgres_mut().embedded_sql = vec![
+        (reader, Arc::clone(&shared)),
+        (writer, exporter),
+        (other, shared),
+    ];
+    (path.clone(), FileIdMap::from_entries([(path, file)]))
+}
+
+#[test]
+fn release_preserves_shared_profile_allocation() {
+    let (path, mut files) = shared_profiles();
+    let original = Arc::as_ptr(&files.get(&path).unwrap().postgres().embedded_sql[0].1);
+    super::package_roots::release_receiver_types(&mut files);
+    let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
+    assert!(profiles
+        .iter()
+        .all(|(_, facts)| *facts.pending_relative.typed.module == Default::default()));
+    assert!(!Arc::ptr_eq(&profiles[0].1, &profiles[1].1));
+    assert!(Arc::ptr_eq(&profiles[0].1, &profiles[2].1));
+    assert_eq!(original, Arc::as_ptr(&profiles[0].1));
+}
+
+#[test]
+fn export_trust_preserves_unaffected_shared_profiles() {
+    let (path, mut files) = shared_profiles();
+    let sources = crate::codebase::rules::source_store_for_files(std::slice::from_ref(&path));
+    super::export_trust::project(&mut files, &sources, &FileIdMap::default(), |_, _| None);
+    let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
+    assert!(profiles[1].1.pending_relative.export_trust.is_none());
+    assert!(Arc::ptr_eq(&profiles[0].1, &profiles[2].1));
+}

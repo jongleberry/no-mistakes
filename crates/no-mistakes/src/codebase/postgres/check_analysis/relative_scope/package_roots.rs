@@ -7,6 +7,7 @@ use crate::codebase::ts_source::FileIdMap;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(super) fn cached_package_root(
     cache: &mut HashMap<String, PathBuf>,
@@ -152,21 +153,34 @@ fn local_factory(
 /// Every file keeps its declared types per profile because any importer's proof
 /// may need them. Projection was the last reader, so later phases do not hold them.
 pub(super) fn release_receiver_types(files: &mut FileIdMap<CheckFileFacts>) {
+    // A single placeholder lets us drop duplicate handles without moving the profiles.
+    let placeholder = std::cell::LazyCell::new(Arc::default);
+    let mut aliases = Vec::new();
     for (_, facts) in &mut *files {
         let Some(postgres) = facts.postgres_if_present_mut() else {
             continue;
         };
         for index in 0..postgres.embedded_sql.len() {
             let (prior, rest) = postgres.embedded_sql.split_at_mut(index);
-            let embedded = &mut rest[0].1;
+            let ((_, embedded), later) = rest.split_first_mut().unwrap();
             if *embedded.pending_relative.typed.module != Default::default() {
-                std::sync::Arc::make_mut(embedded)
-                    .pending_relative
-                    .typed
-                    .module = Default::default();
+                // Keep outside owners untouched, but do not copy for other profiles of this file.
+                if Arc::strong_count(embedded) > 1 {
+                    for (slot, (_, other)) in later.iter_mut().enumerate() {
+                        if Arc::ptr_eq(embedded, other) {
+                            *other = Arc::clone(&placeholder);
+                            aliases.push(slot);
+                        }
+                    }
+                }
+                Arc::make_mut(embedded).pending_relative.typed.module = Default::default();
             }
+            // Distinct records can become equal after discarding their declared types.
             if let Some((_, equal)) = prior.iter().find(|(_, facts)| facts == embedded) {
-                *embedded = std::sync::Arc::clone(equal);
+                *embedded = Arc::clone(equal);
+            }
+            for slot in aliases.drain(..) {
+                later[slot].1 = Arc::clone(embedded);
             }
         }
     }

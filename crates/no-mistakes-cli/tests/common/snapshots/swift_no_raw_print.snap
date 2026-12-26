@@ -1,0 +1,152 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "cli_config": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "FeedView.swift",
+          "line": 2,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "print(\"[DEBUG]\", message())"
+        },
+        {
+          "file": "Qualified.swift",
+          "line": 2,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "Swift.print(\"[DEBUG]\", \"loaded\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "declaration": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Console.swift",
+          "line": 14,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "print(\"flushed\")"
+        },
+        {
+          "file": "Console.swift",
+          "line": 20,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "print(\"done\", callback)"
+        },
+        {
+          "file": "Console.swift",
+          "line": 25,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "print(kind)"
+        },
+        {
+          "file": "Console.swift",
+          "line": 7,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "Swift.print(value)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Control.swift",
+          "line": 2,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "print(\"[DEBUG]\", \"control\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_lines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "FeedView.swift",
+          "line": 5,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "print(\"[DEBUG]\", message())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "FeedView.swift",
+          "line": 2,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "print(\"[DEBUG]\", message())"
+        },
+        {
+          "file": "Qualified.swift",
+          "line": 2,
+          "message": "use a logger instead of raw print()",
+          "rule": "swift-no-raw-print",
+          "sourceLine": "Swift.print(\"[DEBUG]\", \"loaded\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

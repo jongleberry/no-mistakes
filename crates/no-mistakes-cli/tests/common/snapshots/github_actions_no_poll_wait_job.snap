@@ -1,0 +1,257 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bounded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bounded-default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/retry.yml",
+          "line": 9,
+          "message": ".github/workflows/retry.yml:9: job `retry` step 1 waits in a `for` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "for attempt in 1 2 3; do",
+          "target": "retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "nested-and-heredoc": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/loops.yml",
+          "line": 19,
+          "message": ".github/workflows/loops.yml:19: job `heredoc` step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "until gh run view 345; do sleep 5; done",
+          "target": "heredoc"
+        },
+        {
+          "file": ".github/workflows/loops.yml",
+          "line": 22,
+          "message": ".github/workflows/loops.yml:22: job `heredoc` step 2 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "until gh run view 456; do sleep 5; done",
+          "target": "heredoc"
+        },
+        {
+          "file": ".github/workflows/loops.yml",
+          "line": 33,
+          "message": ".github/workflows/loops.yml:33: job `heredoc` step 4 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "until gh run view 789; do sleep 5; done",
+          "target": "heredoc"
+        },
+        {
+          "file": ".github/workflows/loops.yml",
+          "line": 35,
+          "message": ".github/workflows/loops.yml:35: job `heredoc` step 5 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "until gh run view 890; do sleep 5; done",
+          "target": "heredoc"
+        },
+        {
+          "file": ".github/workflows/loops.yml",
+          "line": 8,
+          "message": ".github/workflows/loops.yml:8: job `nested` step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "while true; do until gh run view 123; do",
+          "target": "nested"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "redirects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 14,
+          "message": ".github/workflows/wait.yml:14: job `leading-redirect-sleep` step 1 waits in a `while` loop that sleeps and runs `gh run list`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "while true; do",
+          "target": "leading-redirect-sleep"
+        },
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 23,
+          "message": ".github/workflows/wait.yml:23: job `herestring-substitution` step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "until [[ $state == completed ]]; do",
+          "target": "herestring-substitution"
+        },
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 8,
+          "message": ".github/workflows/wait.yml:8: job `leading-redirect-poll` step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "- run: until 2>/dev/null gh run view 123; do sleep 30; done",
+          "target": "leading-redirect-poll"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/wait/action.yml",
+          "line": 7,
+          "message": ".github/actions/wait/action.yml:7: composite step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "run: until gh run view 123; do sleep 30; done"
+        },
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 15,
+          "message": ".github/workflows/wait.yml:15: job `wait-while` step 1 waits in a `while` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "while [ \"$(gh run view 123 --json status -q .status)\" != completed ]; do",
+          "target": "wait-while"
+        },
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 23,
+          "message": ".github/workflows/wait.yml:23: job `wait-for` step 1 waits in a `for` loop that sleeps and runs `gh run list`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "for attempt in 1 2 3; do",
+          "target": "wait-for"
+        },
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 8,
+          "message": ".github/workflows/wait.yml:8: job `wait-until` step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "- run: until gh run view 123 --json status; do sleep 30; done",
+          "target": "wait-until"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "suppression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/suppressed.yml",
+          "line": 19,
+          "message": ".github/workflows/suppressed.yml:19: job `reported` step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "- run: until gh run view 123; do sleep 30; done",
+          "target": "reported"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unconfigured": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

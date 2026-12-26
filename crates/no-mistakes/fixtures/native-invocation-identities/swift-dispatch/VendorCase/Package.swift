@@ -3,5 +3,6 @@ import PackageDescription
 
 let package = Package(name: "VendorCase", targets: [
     .binaryTarget(name: "Prebuilt", path: "Prebuilt.xcframework"),
-    .target(name: "Consumer", dependencies: ["Prebuilt"])
+    .binaryTarget(name: "Alternate", path: "Alternate.xcframework"),
+    .target(name: "Consumer", dependencies: ["Prebuilt", "Alternate"])
 ])

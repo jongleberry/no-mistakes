@@ -46,11 +46,13 @@ fn graph_candidates(
         } else {
             graph.barrel_aware_reverse_bfs(&start_node, all_test_set, &barrels)
         };
+
         for (test_node, path) in reachable_tests {
             let edge_path: Vec<_> = path.iter().map(|(_, kind)| *kind).collect();
             let NodeId::File(test_path) = &test_node else {
                 continue;
             };
+
             let is_coverage = coverage_group::is_browser_coverage(framework, &edge_path);
             if (group == TestPlanGroupType::Coverage) != is_coverage {
                 continue;

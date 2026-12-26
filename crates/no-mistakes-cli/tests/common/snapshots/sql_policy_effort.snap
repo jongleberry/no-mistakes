@@ -1,0 +1,383 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "low-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.ts",
+          "line": 25,
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(opaqueSql());",
+          "target": "returning-star, select-star"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 25,
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(opaqueSql());",
+          "target": "relation:accounts:predicate:deleted_at IS NULL"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 26,
+          "message": "src/queries.ts:26: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT FROM\");",
+          "target": "returning-star, select-star"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 26,
+          "message": "src/queries.ts:26: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT FROM\");",
+          "target": "relation:accounts:predicate:deleted_at IS NULL"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const oneBadLocal = \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "const oneBadLocal = \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT * FROM accounts\");",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT * FROM accounts\");",
+          "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "low-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const oneBadLocal = \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "const oneBadLocal = \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT * FROM accounts\");",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT * FROM accounts\");",
+          "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "low-report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const oneBadLocal = \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "const oneBadLocal = \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 25,
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for explicit columns; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(opaqueSql());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 25,
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for required predicates; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(opaqueSql());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 26,
+          "message": "src/queries.ts:26: SQL could not be analyzed for explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT FROM\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 26,
+          "message": "src/queries.ts:26: SQL could not be analyzed for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT FROM\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT * FROM accounts\");",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT * FROM accounts\");",
+          "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.ts",
+          "line": 25,
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(opaqueSql());",
+          "target": "returning-star, select-star"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 25,
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(opaqueSql());",
+          "target": "relation:accounts:predicate:deleted_at IS NULL"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 26,
+          "message": "src/queries.ts:26: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT FROM\");",
+          "target": "returning-star, select-star"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 26,
+          "message": "src/queries.ts:26: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT FROM\");",
+          "target": "relation:accounts:predicate:deleted_at IS NULL"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const oneBadLocal = \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "const oneBadLocal = \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return \"SELECT * FROM accounts\";",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT * FROM accounts\");",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: queries against accounts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT * FROM accounts\");",
+          "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

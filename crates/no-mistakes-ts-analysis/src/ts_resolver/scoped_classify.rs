@@ -18,6 +18,29 @@ impl ScopedImportResolver<'_> {
         visible_files: &dyn VisiblePathLookup,
         kind: ImportKind,
     ) -> ImportClassification {
+        let mut result =
+            self.classify_target(specifier, importing_file, workspace, visible_files, kind);
+        if kind == ImportKind::Type
+            && result
+                .resolver_path()
+                .is_some_and(|path| path.extension().is_some_and(|ext| ext == "json"))
+            && !self
+                .importer_selection(importing_file)
+                .is_some_and(|i| self.catalog.configs[i].resolves_json)
+        {
+            result.resolver_target = None;
+        }
+        result
+    }
+
+    fn classify_target(
+        &self,
+        specifier: &str,
+        importing_file: &ScopedPath,
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
+    ) -> ImportClassification {
         if !specifier.starts_with('.') {
             let conditions = self.conditions_for(importing_file);
             if !conditions.is_empty() {

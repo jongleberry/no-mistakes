@@ -1,0 +1,54 @@
+---
+source: crates/no-mistakes-cli/tests/cli_queue_file_scope.rs
+expression: report(findings)
+---
+## unset.yml
+invalid-job-id api/scripts/backfill.ts:4 ship
+unmatched-producer api/scripts/backfill.ts:5 backfill
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+unmatched-worker jobs/tools/worker.ts:4 audit
+## everything.yml
+invalid-job-id api/scripts/backfill.ts:4 ship
+unmatched-producer api/scripts/backfill.ts:5 backfill
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+unmatched-worker jobs/tools/worker.ts:4 audit
+## .no-mistakes.yml
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+## enqueues-only.yml
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+unmatched-worker jobs/tools/worker.ts:4 audit
+## workers-only.yml
+invalid-job-id api/scripts/backfill.ts:4 ship
+unmatched-producer api/scripts/backfill.ts:5 backfill
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+## enqueues-off.yml
+
+## workers-off.yml
+invalid-job-id api/scripts/backfill.ts:4 ship
+## both-off.yml
+
+## unmatched.yml
+empty-glob unmatched.yml:19 -
+empty-glob unmatched.yml:24 -
+invalid-job-id api/scripts/backfill.ts:4 ship
+unmatched-producer api/scripts/backfill.ts:5 backfill
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+unmatched-worker jobs/tools/worker.ts:4 audit
+## partly-unmatched.yml
+empty-glob partly-unmatched.yml:19 -
+invalid-job-id api/scripts/backfill.ts:4 ship
+unmatched-producer api/scripts/backfill.ts:5 backfill
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+## other-language.yml
+invalid-job-id api/scripts/backfill.ts:4 ship
+unmatched-producer api/scripts/backfill.ts:5 backfill
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+unmatched-worker jobs/tools/worker.ts:4 audit

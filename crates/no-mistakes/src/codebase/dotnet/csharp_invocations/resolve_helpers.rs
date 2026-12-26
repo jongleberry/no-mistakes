@@ -83,6 +83,9 @@ impl super::resolve::FileResolveCtx<'_> {
             a.alias == head
                 && namespace_visible(a.enclosing_namespace.as_deref(), a.is_global, call_ns)
         }) {
+            if a.conditional {
+                return None;
+            }
             let key = (
                 usize::from(!a.is_global),
                 a.enclosing_namespace.as_ref().map_or(0, String::len),
@@ -146,9 +149,10 @@ impl super::resolve::FileResolveCtx<'_> {
             .namespace_usings
             .iter()
             .filter(|u| namespace_visible(u.enclosing_namespace.as_deref(), u.is_global, call_ns))
-            .map(|u| u.namespace.as_str())
-            .chain(self.file.global_usings.iter().map(String::as_str))
-            .collect();
+            // The invocation walker already includes global directives and
+            // knows which imports depend on a build condition.
+            .map(|u| (!u.conditional).then_some(u.namespace.as_str()))
+            .collect::<Option<_>>()?;
         let mut matches: Vec<String> = visible_usings
             .iter()
             .map(|u| format!("{u}.{expanded}"))

@@ -1,0 +1,134 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "audit.yml",
+          "import": "test-no-duplicate-bodies",
+          "line": 18,
+          "message": "stale test-no-duplicate-bodies exclude entry `absent.test.js` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [absent.test.js]",
+          "target": "absent.test.js"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component/sample.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"one\" at component/sample.test.js:2, \"two\" at component/sample.test.js:3, \"parent\" at parent.test.js:1. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"one\", () => verify());"
+        },
+        {
+          "file": "component/sample.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"one\" at component/sample.test.js:2, \"two\" at component/sample.test.js:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"one\", () => verify());"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 4
+          },
+          "domain": "filesystem",
+          "file": "component/sample.test.js",
+          "line": 5,
+          "reason": "Identical test bodies: \"alternate\" at component/sample.test.js:5, \"one\" at component/sample.test.js:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "component/sample.test.js",
+          "sourceLine": "test(\"alternate\", () => verify());"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component/sample.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"one\" at component/sample.test.js:2, \"two\" at component/sample.test.js:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"one\", () => verify());"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 4
+          },
+          "domain": "filesystem",
+          "file": "component/sample.test.js",
+          "line": 5,
+          "reason": "Identical test bodies: \"alternate\" at component/sample.test.js:5, \"one\" at component/sample.test.js:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "component/sample.test.js",
+          "sourceLine": "test(\"alternate\", () => verify());"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sibling": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  }
+}

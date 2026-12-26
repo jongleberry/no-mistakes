@@ -1,0 +1,176 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "binary_both": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "binary_caching": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "binary_dependencies": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dangling_symlink": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "directory": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "healthy_both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/page.ts",
+          "line": 1,
+          "message": "Next.js `revalidate` cache segment config is disabled; remove static caching",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "export const revalidate = 60;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_required_json": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "production-dependency-declarations",
+          "file": "package.json",
+          "message": "failed to load workspace manifest package.json: EOF while parsing a value at line 2 column 0"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/page.ts",
+          "line": 1,
+          "message": "Next.js `revalidate` cache segment config is disabled; remove static caching",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "export const revalidate = 60;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed_required_ts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "nextjs-no-caching",
+          "file": "app/page.ts",
+          "message": "1:14: syntax error: Unexpected token"
+        },
+        {
+          "consumer": "production-dependency-declarations",
+          "file": "app/page.ts",
+          "message": "1:14: syntax error: Unexpected token"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unreadable_required_ts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "nextjs-no-caching",
+          "file": "app/page.ts",
+          "message": "syntax error: File appears to be binary."
+        },
+        {
+          "consumer": "production-dependency-declarations",
+          "file": "app/page.ts",
+          "message": "syntax error: File appears to be binary."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -218,7 +218,7 @@ test("CI archive and release validation preserve the locked test targets", () =>
     ?.split(/\n      - /)[0];
   assert.ok(mainDocBuildStep, "docs-tests must retain main doc-build");
   assert.doesNotMatch(mainDocBuildStep, /COVERAGE_PACKAGES:/);
-  const manifest = readFileSync(path.join(root, "crates/no-mistakes/Cargo.toml"), "utf8");
+  const manifest = readFileSync(path.join(root, "crates/no-mistakes-cli/Cargo.toml"), "utf8");
   assert.match(manifest, /name = "suite_contracts"/);
   assert.doesNotMatch(
     build + workflowJob("rust-coverage-shards"),
@@ -230,8 +230,8 @@ test("parallel Rust quality retains all-feature, default-feature and no-default 
   const job = workflowJob("quality-rust");
   for (const command of [
     "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
-    "cargo clippy --locked -p no-mistakes --all-targets -- -D warnings",
-    "cargo check --locked --tests --no-default-features -p no-mistakes",
+    "cargo clippy --locked -p no-mistakes-core -p no-mistakes --all-targets -- -D warnings",
+    "cargo check --locked --tests --no-default-features -p no-mistakes-core -p no-mistakes",
   ])
     assert.ok(job.includes(`run: ${command}\n`), command);
   assert.ok(job.includes("run: cargo check --locked --workspace --lib --tests --all-features\n"));

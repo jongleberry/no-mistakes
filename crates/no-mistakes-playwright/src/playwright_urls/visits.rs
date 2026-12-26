@@ -7,7 +7,7 @@ use oxc_semantic::{Semantic, SymbolId};
 use std::collections::HashMap;
 
 mod exports;
-pub use exports::targets;
+pub use exports::{targets, Candidate};
 
 /// A class binding can stay constant while its prototype is replaced.
 /// Only direct construction keeps the method proof local to the declaration.
@@ -27,7 +27,8 @@ pub fn construction_only(semantic: &Semantic<'_>, id: SymbolId) -> bool {
 pub struct Target {
     pub export: String,
     pub method: Option<String>,
-    pub url: Option<String>,
+    pub urls: Vec<String>,
+    pub uncertain: bool,
 }
 
 pub struct Visit {

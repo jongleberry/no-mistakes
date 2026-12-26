@@ -1,0 +1,237 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "assignment.ts",
+          "line": 5,
+          "message": "assignment.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "options.client = makeClient(await (options.client?.query ?? direct)('SELECT id FROM original OFFSET 1'))",
+          "target": "offset"
+        },
+        {
+          "file": "consumer.ts",
+          "line": 7,
+          "message": "consumer.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM forwarded OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "deferred.ts",
+          "line": 12,
+          "message": "deferred.ts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "captured('SELECT id FROM posts OFFSET 2')",
+          "target": "offset"
+        },
+        {
+          "file": "nested.ts",
+          "line": 8,
+          "message": "nested.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "before('SELECT id FROM before_parent OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "ordered.ts",
+          "line": 8,
+          "message": "ordered.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "imported('SELECT id FROM imported OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "ordered.ts",
+          "line": 9,
+          "message": "ordered.ts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "untouched('SELECT id FROM untouched OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "relative.ts",
+          "line": 12,
+          "message": "relative.ts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM aliases OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "relative.ts",
+          "line": 5,
+          "message": "relative.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM posts OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "review.ts",
+          "line": 13,
+          "message": "review.ts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM grouped OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "review.ts",
+          "line": 7,
+          "message": "review.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "before('SELECT id FROM original OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "subpath-use.ts",
+          "line": 5,
+          "message": "subpath-use.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM subpath OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "wrappers.ts",
+          "line": 8,
+          "message": "wrappers.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM wrappers OFFSET 1')",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "assignment.ts",
+          "line": 7,
+          "reason": "unproven fallback left operand",
+          "receiver": "after",
+          "sourceLine": "after('SELECT id FROM replacement OFFSET 1')"
+        },
+        {
+          "file": "consumer.ts",
+          "line": 14,
+          "reason": "unproven conditional alternate",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM partial OFFSET 1')"
+        },
+        {
+          "file": "consumer.ts",
+          "line": 9,
+          "reason": "unproven conditional consequent",
+          "receiver": "mixed",
+          "sourceLine": "mixed('SELECT id FROM incomplete OFFSET 1')"
+        },
+        {
+          "file": "deferred.ts",
+          "line": 18,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM callbacks OFFSET 1')"
+        },
+        {
+          "file": "deferred.ts",
+          "line": 7,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM posts OFFSET 1')"
+        },
+        {
+          "file": "intersection.ts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM uncertain OFFSET 1')"
+        },
+        {
+          "file": "nested.ts",
+          "line": 9,
+          "reason": "unproven fallback left operand",
+          "receiver": "after",
+          "sourceLine": "after('SELECT id FROM after_parent OFFSET 1')"
+        },
+        {
+          "file": "ordered.ts",
+          "line": 10,
+          "reason": "unproven conditional consequent",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM posts OFFSET 1')"
+        },
+        {
+          "file": "preview.ts",
+          "line": 12,
+          "reason": "unproven conditional consequent",
+          "receiver": "mixed",
+          "sourceLine": "await mixed('SELECT id FROM posts OFFSET 3')"
+        },
+        {
+          "file": "reference-effects.ts",
+          "line": 16,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM rebound OFFSET 1')"
+        },
+        {
+          "file": "reference-effects.ts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "changed",
+          "sourceLine": "changed('SELECT id FROM changed OFFSET 1')"
+        },
+        {
+          "file": "reference-effects.ts",
+          "line": 9,
+          "reason": "unproven fallback left operand",
+          "receiver": "deleted",
+          "sourceLine": "deleted('SELECT id FROM deleted OFFSET 1')"
+        },
+        {
+          "file": "review.ts",
+          "line": 18,
+          "reason": "unproven conditional alternate",
+          "receiver": "run",
+          "sourceLine": "run('TABLE posts OFFSET 10')"
+        },
+        {
+          "file": "review.ts",
+          "line": 8,
+          "reason": "unproven fallback left operand",
+          "receiver": "after",
+          "sourceLine": "after('SELECT id FROM replaced OFFSET 1')"
+        },
+        {
+          "file": "wrappers.ts",
+          "line": 10,
+          "reason": "unproven conditional alternate",
+          "receiver": "mixed",
+          "sourceLine": "mixed('SELECT id FROM mixed OFFSET 1')"
+        },
+        {
+          "file": "wrappers.ts",
+          "line": 15,
+          "reason": "unproven conditional consequent",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM shadowed OFFSET 1')"
+        }
+      ],
+      "unprovenMemberQuerySql": 16,
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,304 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "binding_aware_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repro.mjs",
+          "import": "processes.execFile",
+          "line": 15,
+          "message": "forbidden call (no-live-analyzer-from-tests): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "processes.execFile(process.execPath, [cli, 'check'], { cwd: repository }, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        },
+        {
+          "file": "repro.mjs",
+          "import": "run",
+          "line": 14,
+          "message": "forbidden call (no-live-analyzer-from-tests): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "run(process.execPath, liveArgs, liveOptions, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "destructuring_finding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "destructuring.mjs",
+          "import": "execute",
+          "line": 4,
+          "message": "forbidden call (destructuring-policy): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute(argv, cwd);",
+          "target": "unknown arguments for exact `execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "destructuring_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "documented": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repro.mjs",
+          "import": "processes.execFile",
+          "line": 15,
+          "message": "forbidden call (documented-argument-policy): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "processes.execFile(process.execPath, [cli, 'check'], { cwd: repository }, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        },
+        {
+          "file": "repro.mjs",
+          "import": "run",
+          "line": 14,
+          "message": "forbidden call (documented-argument-policy): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "run(process.execPath, liveArgs, liveOptions, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "escape_finding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "escape.mjs",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call (escape-policy): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function invoke() { execute(command, argv, options); }",
+          "target": "unknown arguments for exact `execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "escape_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "null_arguments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repro.mjs",
+          "import": "processes.execFile",
+          "line": 15,
+          "message": "forbidden call: module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "processes.execFile(process.execPath, [cli, 'check'], { cwd: repository }, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        },
+        {
+          "file": "repro.mjs",
+          "import": "run",
+          "line": 13,
+          "message": "forbidden call: module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "run(process.execPath, fixtureArgs, { cwd: fixtureRoot }, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        },
+        {
+          "file": "repro.mjs",
+          "import": "run",
+          "line": 14,
+          "message": "forbidden call: module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "run(process.execPath, liveArgs, liveOptions, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        },
+        {
+          "file": "repro.mjs",
+          "import": "run",
+          "line": 16,
+          "message": "forbidden call: module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "run(process.execPath, [cli, 'check', '--root', fixtureRoot], { cwd: repository }, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repeated_finding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repeated.mjs",
+          "import": "execute",
+          "line": 4,
+          "message": "forbidden call (repeated-policy): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function repeat() { execute(captured); }",
+          "target": "unknown arguments for exact `execute`"
+        },
+        {
+          "file": "repeated.mjs",
+          "import": "execute",
+          "line": 6,
+          "message": "forbidden call (repeated-policy): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "for (let i = 0; i < 2; i++) { execute(looped); }",
+          "target": "unknown arguments for exact `execute`"
+        },
+        {
+          "file": "repeated.mjs",
+          "import": "execute",
+          "line": 7,
+          "message": "forbidden call (repeated-policy): exact `execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function fresh() { const local = ['--root']; execute(local); }",
+          "target": "exact `execute`"
+        },
+        {
+          "file": "repeated.mjs",
+          "import": "execute",
+          "line": 8,
+          "message": "forbidden call (repeated-policy): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "class RepeatedInstance { value = execute(captured); }",
+          "target": "unknown arguments for exact `execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repeated_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repeated.mjs",
+          "import": "execute",
+          "line": 7,
+          "message": "forbidden call (repeated-policy): exact `execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function fresh() { const local = ['--root']; execute(local); }",
+          "target": "exact `execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "target_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repro.mjs",
+          "import": "processes.execFile",
+          "line": 15,
+          "message": "forbidden call: module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "processes.execFile(process.execPath, [cli, 'check'], { cwd: repository }, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        },
+        {
+          "file": "repro.mjs",
+          "import": "run",
+          "line": 13,
+          "message": "forbidden call: module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "run(process.execPath, fixtureArgs, { cwd: fixtureRoot }, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        },
+        {
+          "file": "repro.mjs",
+          "import": "run",
+          "line": 14,
+          "message": "forbidden call: module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "run(process.execPath, liveArgs, liveOptions, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        },
+        {
+          "file": "repro.mjs",
+          "import": "run",
+          "line": 16,
+          "message": "forbidden call: module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "run(process.execPath, [cli, 'check', '--root', fixtureRoot], { cwd: repository }, () => {})",
+          "target": "module export `node:child_process#execFile`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

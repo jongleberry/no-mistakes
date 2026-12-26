@@ -12,7 +12,7 @@ if [[ -n ${CARGO_PRIMARY_PACKAGE:-} ]]; then
   compiler=/usr/bin/time
 fi
 while [[ $# -gt 0 ]]; do
-  if [[ "$1" == "--crate-name" && "${2-}" == "no_mistakes" ]]; then
+  if [[ "$1" == "--crate-name" && "${2-}" == "no_mistakes_core" ]]; then
     exec flock "${RUNNER_TEMP:?}/nm-coverage-rustc.lock" "$compiler" "${args[@]}"
   fi
   shift

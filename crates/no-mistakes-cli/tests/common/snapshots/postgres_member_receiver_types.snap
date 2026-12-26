@@ -1,0 +1,1529 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 15,
+          "message": "caller.ts:15: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE before_loop')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 40,
+          "message": "caller.ts:40: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE before_imported')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 47,
+          "message": "caller.ts:47: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(() => c.db.query('TRUNCATE immediate_arrow'))()",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 48,
+          "message": "caller.ts:48: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(function () { c.db.query('TRUNCATE immediate_function') })()",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 49,
+          "message": "caller.ts:49: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "for (c.db.query('TRUNCATE initializer'); count-- > 0;) {",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 55,
+          "message": "caller.ts:55: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "for (const item of [c.db.query('TRUNCATE iterable')]) {",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 61,
+          "message": "caller.ts:61: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "for (const key in { result: c.db.query('TRUNCATE keys') }) {",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 69,
+          "message": "caller.ts:69: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE fresh_argument')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 9,
+          "message": "caller.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE opposite_branch')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 11,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_join')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 18,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_loop_write')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 23,
+          "receiver": "c.db",
+          "sourceLine": "const run = () => c.db.query('TRUNCATE deferred')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 31,
+          "receiver": "c.db",
+          "sourceLine": "if (!first) c.db.query('TRUNCATE later_iteration')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 41,
+          "receiver": "c.db",
+          "sourceLine": "const run = () => c.db.query('TRUNCATE deferred_imported')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 73,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE shared_argument')"
+        }
+      ],
+      "unprovenMemberQuerySql": 6,
+      "warnings": []
+    }
+  },
+  "controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 13,
+          "message": "caller.ts:13: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function scoped(arg: Shared) { arg.client.query('TRUNCATE shared') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 17,
+          "message": "caller.ts:17: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "WithTransaction(client => client.query('TRUNCATE audit'))",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 21,
+          "message": "caller.ts:21: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ready.client.query('TRUNCATE aliased')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 34,
+          "message": "caller.ts:34: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "(await original.connect()).query('TRUNCATE stable')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 37,
+          "message": "caller.ts:37: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function alias(db: Storage) { db.query('TRUNCATE public_alias') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 10,
+          "reason": "mixed: mixed: overloaded function",
+          "receiver": "value",
+          "sourceLine": "mixed({ query(text: string) {} }, value => value.query('TRUNCATE ambiguous'))"
+        },
+        {
+          "file": "caller.ts",
+          "line": 16,
+          "reason": "object is not a configured executor",
+          "receiver": "logger",
+          "sourceLine": "withLogger(logger => logger.query('TRUNCATE log'))"
+        },
+        {
+          "file": "caller.ts",
+          "line": 23,
+          "reason": "unawaited promise is not an executor",
+          "receiver": "pending.client",
+          "sourceLine": "pending.client.query('TRUNCATE pending')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 25,
+          "receiver": "q",
+          "sourceLine": "helper(...prefix, q => q.query('TRUNCATE spread'))"
+        },
+        {
+          "file": "caller.ts",
+          "line": 27,
+          "reason": "generic or shadowed type",
+          "receiver": "(await shadow.connect())",
+          "sourceLine": "(await shadow.connect()).query('TRUNCATE shadow')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 31,
+          "receiver": "(await changed.connect())",
+          "sourceLine": ";(await changed.connect()).query('TRUNCATE replaced')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 8,
+          "reason": "object is not a configured executor",
+          "receiver": "input",
+          "sourceLine": "input.query('TRUNCATE unrelated')"
+        }
+      ],
+      "unprovenMemberQuerySql": 7,
+      "warnings": []
+    }
+  },
+  "edges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "edges.ts",
+          "line": 5,
+          "message": "edges.ts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function choice(c: Choice) { c.query('TRUNCATE choices') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "edges.ts",
+          "line": 10,
+          "reason": "generic or qualified type",
+          "receiver": "c",
+          "sourceLine": "export function generic(c: Box<PoolClient>) { c.query('TRUNCATE generic') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 11,
+          "reason": "unresolved executor property other",
+          "receiver": "c.other",
+          "sourceLine": "export function wrong(c: PoolClient) { c.other.query('TRUNCATE other') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 6,
+          "reason": "unresolved type Absent from ./types",
+          "receiver": "c",
+          "sourceLine": "export function absent(c: Absent) { c.query('TRUNCATE absent') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 7,
+          "reason": "generic or shadowed type",
+          "receiver": "c",
+          "sourceLine": "export function shadow<PoolClient>(c: PoolClient) { c.query('TRUNCATE shadow') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 8,
+          "reason": "db: non-executor union member: unknown",
+          "receiver": "c.db",
+          "sourceLine": "export function bad(c: { db: PoolClient | unknown }) { c.db.query('TRUNCATE bad') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 9,
+          "reason": "missing property db",
+          "receiver": "c.db",
+          "sourceLine": "export function noField(c: { other: PoolClient }) { c.db.query('TRUNCATE missing') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 6,
+      "warnings": []
+    }
+  },
+  "entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "import": "@example/db",
+          "line": 2,
+          "message": "caller.ts:2: undeclared executor type `Logger` from `@example/db`; add `Logger` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function log(logger: Logger) { logger.query('TRUNCATE log_only') }",
+          "target": "undeclared-executor-type"
+        },
+        {
+          "file": "caller.ts",
+          "line": 4,
+          "message": "caller.ts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(await pool.connect()).query('TRUNCATE disposable')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "message": "caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(await new LocalPool().connect()).query('TRUNCATE local')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 9,
+          "message": "caller.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "client.query('TRUNCATE synchronous')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 2,
+          "reason": "object is not a configured executor",
+          "receiver": "logger",
+          "sourceLine": "function log(logger: Logger) { logger.query('TRUNCATE log_only') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  },
+  "immediate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 18,
+          "message": "caller.ts:18: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "((u: unknown) => { c.db = fakePool })(c.db.query('TRUNCATE real_argument'))",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 10,
+          "receiver": "c.db",
+          "sourceLine": "(function (u: Pool) { c.db.query('TRUNCATE fake_function') })(c.db = fakePool)"
+        },
+        {
+          "file": "caller.ts",
+          "line": 14,
+          "receiver": "c.db",
+          "sourceLine": "((u: Pool) => c.db.query('TRUNCATE fake_nested'))((() => c.db = fakePool)())"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "receiver": "c.db",
+          "sourceLine": "((u: Pool) => c.db.query('TRUNCATE fake_arrow'))(c.db = fakePool)"
+        }
+      ],
+      "unprovenMemberQuerySql": 3,
+      "warnings": []
+    }
+  },
+  "nullable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sites.ts",
+          "line": 13,
+          "message": "sites.ts:13: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE or_null')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 16,
+          "message": "sites.ts:16: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client!.query('TRUNCATE null_first')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 19,
+          "message": "sites.ts:19: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE either_executor')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 22,
+          "message": "sites.ts:22: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE optional_null')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 25,
+          "message": "sites.ts:25: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE default_null')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 28,
+          "message": "sites.ts:28: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE grouped_union')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 31,
+          "message": "sites.ts:31: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE local_alias')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 34,
+          "message": "sites.ts:34: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE imported_alias')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 37,
+          "message": "sites.ts:37: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await context.client?.query('TRUNCATE context_property')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 40,
+          "message": "sites.ts:40: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await context?.client.query('TRUNCATE maybe_context')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 44,
+          "message": "sites.ts:44: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE returned_client')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 47,
+          "message": "sites.ts:47: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE destructured_inline')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 50,
+          "message": "sites.ts:50: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "if (client) await client.query('TRUNCATE or_void')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 52,
+          "message": "sites.ts:52: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "maybeRun(async (client) => { await client.query('TRUNCATE nullable_callback') })",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 53,
+          "message": "sites.ts:53: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "runMaybe(async (client) => { await client?.query('TRUNCATE callback_parameter') })",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 56,
+          "message": "sites.ts:56: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE nullable_receiver')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 9,
+          "message": "sites.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client?.query('TRUNCATE or_undefined')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "controls.ts",
+          "line": 10,
+          "reason": "non-executor union member: object is not a configured executor",
+          "receiver": "client",
+          "sourceLine": "await client?.query('TRUNCATE or_cache')"
+        },
+        {
+          "file": "controls.ts",
+          "line": 13,
+          "reason": "non-executor union member: unknown",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE or_unknown')"
+        },
+        {
+          "file": "controls.ts",
+          "line": 16,
+          "reason": "non-executor union member: not a configured executor",
+          "receiver": "client",
+          "sourceLine": "await client?.query('TRUNCATE or_aliased_nothing')"
+        },
+        {
+          "file": "controls.ts",
+          "line": 21,
+          "reason": "not a configured executor",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE nothing')"
+        },
+        {
+          "file": "controls.ts",
+          "line": 24,
+          "reason": "not a configured executor",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE only_null')"
+        },
+        {
+          "file": "controls.ts",
+          "line": 27,
+          "reason": "object is not a configured executor",
+          "receiver": "cache",
+          "sourceLine": "await cache?.query('TRUNCATE cache_only')"
+        },
+        {
+          "file": "controls.ts",
+          "line": 40,
+          "receiver": "client",
+          "sourceLine": "await client?.query('TRUNCATE destructured_named')"
+        },
+        {
+          "file": "controls.ts",
+          "line": 7,
+          "reason": "non-executor union member: not a configured executor",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE or_text')"
+        }
+      ],
+      "unprovenMemberQuerySql": 8,
+      "warnings": []
+    }
+  },
+  "package": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/db/caller.ts",
+          "line": 3,
+          "message": "packages/db/caller.ts:3: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function inside(c: Client | Transaction) { c.query('TRUNCATE inside_db') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "packages/db/caller.ts",
+          "line": 6,
+          "message": "packages/db/caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function property(c: { db: Client }) { c.db.query('TRUNCATE nested_client') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "packages/db/caller.ts",
+          "line": 7,
+          "message": "packages/db/caller.ts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function wrapped(c: Client) { c.db.query('TRUNCATE nested_transaction') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "packages/db/caller.ts",
+          "line": 4,
+          "reason": "non-executor union member: object is not a configured executor",
+          "receiver": "c",
+          "sourceLine": "export function mixed(c: Foreign | Transaction) { c.query('TRUNCATE foreign_first') }"
+        },
+        {
+          "file": "packages/db/caller.ts",
+          "line": 5,
+          "reason": "non-executor union member: object is not a configured executor",
+          "receiver": "c",
+          "sourceLine": "export function reverse(c: Transaction | Foreign) { c.query('TRUNCATE foreign_last') }"
+        },
+        {
+          "file": "packages/db/caller.ts",
+          "line": 8,
+          "reason": "search: object is not a configured executor",
+          "receiver": "c.search",
+          "sourceLine": "export function search(c: Client) { c.search.query('TRUNCATE unrelated_search') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 3,
+      "warnings": []
+    }
+  },
+  "parameters": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sites.ts",
+          "line": 10,
+          "message": "sites.ts:10: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function both(c: Pool | PoolClient) { c.query('TRUNCATE union_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 11,
+          "message": "sites.ts:11: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export const imported = (ctx: Context) => ctx.db.query('TRUNCATE context_table')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 5,
+          "message": "sites.ts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function bounds(input: PoolClient) { input.query('TRUNCATE direct_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 6,
+          "message": "sites.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function firstSplit(setup: Setup) { setup.client.query('TRUNCATE interface_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 7,
+          "message": "sites.ts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function sizes(query: { client: PoolClient }) { query.client.query('TRUNCATE inline_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 8,
+          "message": "sites.ts:8: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function deep(a: Wrapper) { a.nested.client.query('TRUNCATE nested_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 9,
+          "message": "sites.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function remote(c: Remote) { c.query('TRUNCATE remote_table') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "sites.ts",
+          "line": 12,
+          "reason": "any",
+          "receiver": "c",
+          "sourceLine": "export function loose(c: any) { c.query('TRUNCATE loose_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 13,
+          "reason": "non-executor union member: not a configured executor",
+          "receiver": "c",
+          "sourceLine": "export function mixed(c: PoolClient | string) { c.query('TRUNCATE mixed_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 14,
+          "reason": "unknown",
+          "receiver": "c",
+          "sourceLine": "export function opaque(c: unknown) { c.query('TRUNCATE unknown_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 15,
+          "reason": "generic or shadowed type",
+          "receiver": "c",
+          "sourceLine": "export function generic<T extends PoolClient>(c: T) { c.query('TRUNCATE generic_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 16,
+          "reason": "property db supplied only by index signature",
+          "receiver": "a.db",
+          "sourceLine": "export function indexed(a: { [key: string]: PoolClient }) { a.db.query('TRUNCATE indexed_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 17,
+          "reason": "unresolved type Missing",
+          "receiver": "c",
+          "sourceLine": "export function missing(c: Missing) { c.query('TRUNCATE missing_table') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 6,
+      "warnings": []
+    }
+  },
+  "replacement": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 13,
+          "message": "caller.ts:13: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.context.db.query('TRUNCATE before_context')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 16,
+          "message": "caller.ts:16: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.other.query('TRUNCATE outside_context')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 22,
+          "message": "caller.ts:22: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db2.query('TRUNCATE similar_name')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "message": "caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE before_write')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 9,
+          "message": "caller.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.other.query('TRUNCATE unchanged')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 15,
+          "receiver": "c.context.db",
+          "sourceLine": "c.context.db.query('TRUNCATE after_context')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 21,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_computed')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 8,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_write')"
+        }
+      ],
+      "unprovenMemberQuerySql": 3,
+      "warnings": []
+    }
+  },
+  "review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 10,
+          "message": "caller.ts:10: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function inherited(c: Derived) { c.db.query('TRUNCATE inherited') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 11,
+          "message": "caller.ts:11: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function merged(c: Combined) { c.db.query('TRUNCATE merged') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 14,
+          "message": "caller.ts:14: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE local_stub')",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "caller.ts",
+          "line": 18,
+          "message": "caller.ts:18: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE imported_stub')",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "caller.ts",
+          "line": 21,
+          "message": "caller.ts:21: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function scoped(c: Context) { c.db.query('TRUNCATE scoped') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 7,
+          "message": "caller.ts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function same(c: PoolClient) { c.query('TRUNCATE same_name') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 8,
+          "message": "caller.ts:8: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function alias(c: Connection) { c.query('TRUNCATE renamed') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 9,
+          "message": "caller.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function direct(c: Direct) { c.query('TRUNCATE direct_export') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rhs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 11,
+          "message": "caller.ts:11: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";[c.db = makePool(c.db.query('TRUNCATE default_pool'))] = [undefined]",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 16,
+          "message": "caller.ts:16: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";({ db: c.db } = { db: makePool(c.db.query('TRUNCATE object_rhs')) })",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 21,
+          "message": "caller.ts:21: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "(c.db as Pool) = makePool(c.db.query('TRUNCATE wrapped_rhs'))",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "message": "caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db = makePool(c.db.query('TRUNCATE original_pool'))",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 12,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE replaced_default')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 17,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE replaced_object')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 22,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE replaced_wrapped')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 7,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_replacement')"
+        }
+      ],
+      "unprovenMemberQuerySql": 4,
+      "warnings": []
+    }
+  },
+  "shapes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 10,
+          "message": "caller.ts:10: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "setup.client.query('TRUNCATE resource')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 4,
+          "message": "caller.ts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(await pool.connect()).query('TRUNCATE connected')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 5,
+          "message": "caller.ts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function clean(admin: Admin) { admin.query('TRUNCATE admin') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "message": "caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function run(input: { query: QueryExecutor }) { input.query<number>('TRUNCATE inline') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 7,
+          "message": "caller.ts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "withTransactionForTest(async query => { query.client.query('TRUNCATE contextual') })",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "imported.ts",
+          "line": 3,
+          "message": "imported.ts:3: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "tx.client.query('TRUNCATE imported')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 11,
+          "reason": "client: any",
+          "receiver": "input.client",
+          "sourceLine": "function missing(input: { client: any }) { input.client.query('TRUNCATE untyped') }"
+        },
+        {
+          "file": "opaque.ts",
+          "line": 3,
+          "reason": "any",
+          "receiver": "tx.client",
+          "sourceLine": "tx.client.query('TRUNCATE opaque')"
+        },
+        {
+          "file": "unconfigured.ts",
+          "line": 3,
+          "receiver": "tx.client",
+          "sourceLine": "tx.client.query('TRUNCATE unconfigured')"
+        }
+      ],
+      "unprovenMemberQuerySql": 3,
+      "warnings": []
+    }
+  },
+  "workspace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/barrel.mts",
+          "line": 4,
+          "message": "app/barrel.mts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function real(client: Real) { client.query('TRUNCATE renamed_real') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/bounds.mts",
+          "line": 2,
+          "message": "app/bounds.mts:2: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export async function bounds(input: QueryExecutor) { await input.query<number>('TRUNCATE bounds_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/chains.mts",
+          "line": 18,
+          "message": "app/chains.mts:18: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE chain_wrapped')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/controls.mts",
+          "line": 3,
+          "message": "app/controls.mts:3: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export async function direct(c: PoolClient) { await c.query('TRUNCATE control_direct') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/controls.mts",
+          "line": 6,
+          "message": "app/controls.mts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE control_pool_connect')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 11,
+          "message": "app/declared.mts:11: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE declared_intersection')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 13,
+          "message": "app/declared.mts:13: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export async function viaClassProperty(holder: Holder) { await holder.client.query('TRUNCATE declared_class_property') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 55,
+          "message": "app/declared.mts:55: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function callable(c: Callable) { c.client.query('TRUNCATE callable_client') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 7,
+          "message": "app/declared.mts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE declared_extends')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/owned.mts",
+          "line": 2,
+          "message": "app/owned.mts:2: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export async function owned(query: OwnedTransaction) { await query.client.query('TRUNCATE owned_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/parameters.mts",
+          "line": 4,
+          "message": "app/parameters.mts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE param_pool')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/pooled.mts",
+          "line": 5,
+          "message": "app/pooled.mts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE pooled_table')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/source.mts",
+          "line": 2,
+          "message": "app/source.mts:2: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function source(x: QueryExecutor) { x.query('TRUNCATE source_executor') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "packages/db/src/pooled.mts",
+          "line": 4,
+          "message": "packages/db/src/pooled.mts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE local_driver')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "app/barrel.mts",
+          "line": 2,
+          "reason": "object is not a configured executor",
+          "receiver": "foreign",
+          "sourceLine": "export function barrel(foreign: QueryExecutor) { foreign.query('TRUNCATE barrel_foreign_type') }"
+        },
+        {
+          "file": "app/barrel.mts",
+          "line": 5,
+          "reason": "object is not a configured executor",
+          "receiver": "logger",
+          "sourceLine": "export function fake(logger: Fake) { logger.query('TRUNCATE renamed_fake') }"
+        },
+        {
+          "file": "app/barrel.mts",
+          "line": 7,
+          "reason": "object is not a configured executor",
+          "receiver": "x",
+          "sourceLine": "export function imported(x: Foreign) { x.query('TRUNCATE imported_foreign') }"
+        },
+        {
+          "file": "app/chains.mts",
+          "line": 14,
+          "receiver": "first",
+          "sourceLine": "await first.query('TRUNCATE chain_cycle')"
+        },
+        {
+          "file": "app/chains.mts",
+          "line": 5,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE chain_namespaced_constructor')"
+        },
+        {
+          "file": "app/chains.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE chain_optional_call')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 16,
+          "reason": "intersection member: any",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_any_member')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 20,
+          "reason": "connect is not a method",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_property_not_method')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 24,
+          "reason": "missing method connect",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_missing_method')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 28,
+          "reason": "any",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_any_base')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 32,
+          "reason": "method connect is not on a declared type",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_union_base')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 36,
+          "reason": "open() returns: undeclared return type",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_undeclared_return')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 38,
+          "reason": "unresolved type Nope from @workspace/db",
+          "receiver": "nope.client",
+          "sourceLine": "export async function missingExport(nope: Nope) { await nope.client.query('TRUNCATE declared_missing_export') }"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 39,
+          "reason": "first: generic or qualified type",
+          "receiver": "pair.first",
+          "sourceLine": "export async function pairs(pair: Pair) { await pair.first.query('TRUNCATE declared_bad_promise') }"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 41,
+          "reason": "intersection member: any",
+          "receiver": "boxed.client",
+          "sourceLine": "export async function aliasedAny(boxed: Boxed) { await boxed.client.query('TRUNCATE declared_aliased_any') }"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 44,
+          "reason": "method connect is overloaded",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_merged_overloads')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 48,
+          "reason": "method connect is overloaded",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_member_overloads')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 52,
+          "reason": "make() returns: generic method",
+          "receiver": "client",
+          "sourceLine": "client.query('TRUNCATE declared_generic_method')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 57,
+          "reason": "intersection member: any",
+          "receiver": "outer.client",
+          "sourceLine": "outer.client.query('TRUNCATE loose_client')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 59,
+          "reason": "intersection member: any",
+          "receiver": "client",
+          "sourceLine": "client.query('TRUNCATE loose_method')"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 10,
+          "reason": "object is not a configured executor",
+          "receiver": "input",
+          "sourceLine": "export function literal(input: { query: QueryExecutor }) { input.query('TRUNCATE gap_property_not_callable') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 13,
+          "reason": "connect() returns: unawaited promise is not an executor",
+          "receiver": "client",
+          "sourceLine": "client.query('TRUNCATE gap_unawaited')"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 17,
+          "reason": "method connect is overloaded",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE gap_overloaded')"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 5,
+          "reason": "intersection member: any",
+          "receiver": "q.client",
+          "sourceLine": "export function loose(q: Loose) { q.client.query('TRUNCATE gap_any_member') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 6,
+          "reason": "generic or qualified type",
+          "receiver": "q.client",
+          "sourceLine": "export function generic(q: Generic<number>) { q.client.query('TRUNCATE gap_generic_alias') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 7,
+          "reason": "non-executor union member: missing property client",
+          "receiver": "q.client",
+          "sourceLine": "export function either(q: Either) { q.client.query('TRUNCATE gap_union_member') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 8,
+          "reason": "missing property client",
+          "receiver": "q.client",
+          "sourceLine": "export function opaque(q: Opaque) { q.client.query('TRUNCATE gap_no_member') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 9,
+          "reason": "unresolved type Missing from not-installed",
+          "receiver": "q",
+          "sourceLine": "export function missing(q: Missing) { q.query('TRUNCATE gap_unresolved_package') }"
+        },
+        {
+          "file": "app/local-class.mts",
+          "line": 5,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE local_class_shadow')"
+        },
+        {
+          "file": "app/shadow.mts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE shadow_typed')"
+        },
+        {
+          "file": "packages/db/src/vendor.mts",
+          "line": 2,
+          "reason": "object is not a configured executor",
+          "receiver": "dependency",
+          "sourceLine": "export function vendored(dependency: QueryExecutor) { dependency.query('TRUNCATE vendor_in_member_node_modules') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 31,
+      "warnings": []
+    }
+  }
+}

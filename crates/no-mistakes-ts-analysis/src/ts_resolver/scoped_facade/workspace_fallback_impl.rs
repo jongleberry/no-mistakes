@@ -1,3 +1,20 @@
+/// Falls back to workspace package manifests for specifiers the wrapped
+/// resolver leaves unresolved, so `@scope/package`, its `exports` subpaths, and
+/// package `imports` (`#name`) reach the package source the same way import
+/// edges reach it. Canonical call resolution wraps the graph's resolver in this
+/// type so call edges, resolved call sites, and callable export resolutions
+/// follow the same specifiers as the import graph.
+///
+/// The workspace map is consulted only when the wrapped resolver returns
+/// `None`, and only against the visible-file lookup supplied at construction
+/// (the graph's own files, exactly what import classification uses), so a
+/// workspace entry outside the graph stays unresolved.
+pub struct WorkspaceFallbackResolver<'a> {
+    inner: &'a dyn ImportResolverFacade,
+    workspace: &'a crate::workspace_resolution::IndexedWorkspaceMap,
+    visible: &'a dyn VisiblePathLookup,
+}
+
 impl<'a> WorkspaceFallbackResolver<'a> {
     pub fn new(
         inner: &'a dyn ImportResolverFacade,

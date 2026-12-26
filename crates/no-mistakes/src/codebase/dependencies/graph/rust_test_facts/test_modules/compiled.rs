@@ -76,15 +76,14 @@ impl Compiled {
         if build.incomplete {
             self.incomplete.insert(dir.to_owned());
         }
-        let mut files = build.files;
-        let mut resources = fx_set();
+        let files = build.files;
         for file in &files {
             let source = modules.inventory.get(file.as_path());
             if source.is_none_or(|(_, parsed)| !parsed.fixture_refs.is_empty()) {
                 let readers = self.build_readers.entry(file.clone()).or_default();
                 readers.push(dir.to_owned());
             }
-            let Some((owner, parsed)) = source else {
+            let Some((_, parsed)) = source else {
                 // A discovered non-module that passed classify_failed is a literal
                 // include fragment. Its fixture edges are emitted with ordinary reads.
                 if !modules.files.contains(file) || failed.contains(file) {
@@ -95,27 +94,28 @@ impl Compiled {
             if parsed.unjudgeable_include || parsed.unresolved_fixture_read {
                 self.incomplete.insert(dir.to_owned());
             }
-            for spec in &parsed.fixture_refs {
-                let spec = spec.strip_prefix("computed:").unwrap_or(spec);
-                // Deleted files are absent from the resource index. Retain the
-                // same repository-relative suffix for the change lookup.
-                if let Some(suffix) = spec.strip_prefix("repo:") {
-                    self.fixture_suffixes
-                        .entry(suffix.into())
-                        .or_default()
-                        .insert(dir.to_owned());
-                } else if let Some(path) = fixture_path(file, owner, spec) {
-                    resources.insert(path);
-                }
-            }
         }
-        files.extend(resources);
         for input in files {
             self.build_inputs
                 .entry(input)
                 .or_default()
                 .insert(dir.to_owned());
         }
+    }
+
+    // Keep unresolved references too. A deletion has no current resource edge.
+    pub(super) fn record_reference(&mut self, file: &Path, owner: &Path, spec: &str) {
+        let Some(readers) = self.build_readers.get(file) else {
+            return;
+        };
+        let entry = if let Some(suffix) = spec.strip_prefix("repo:") {
+            self.fixture_suffixes.entry(suffix.into())
+        } else if let Some(path) = fixture_path(file, owner, spec) {
+            self.build_inputs.entry(path)
+        } else {
+            return;
+        };
+        entry.or_default().extend(readers.iter().cloned());
     }
 
     /// Share the resource graph's resolved targets, including repository-relative

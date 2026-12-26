@@ -67,6 +67,7 @@ pub(super) fn emit_special_rust_edges(
                 Some(prefix) => (prefix, &mut computed),
                 None => (spec.as_str(), &mut confirmed),
             };
+            facts.compiled.record_reference(file, owner, spec);
             for target in
                 resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
             {

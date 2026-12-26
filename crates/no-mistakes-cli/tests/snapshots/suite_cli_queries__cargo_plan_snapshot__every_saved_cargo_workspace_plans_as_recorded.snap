@@ -3822,6 +3822,10 @@ script-shared cove/reader/build.rs
   --manifest-path cove/reader/Cargo.toml -p reader --lib
   --manifest-path kite/Cargo.toml -p kite --lib
   reason: `cove/reader/build.rs` requires dependent crate rebuild
+script-shared cove/reader/inputs.rs
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/reader/inputs.rs` requires dependent crate rebuild
 script-shared cove/reader/src/lib.rs
   --manifest-path cove/reader/Cargo.toml -p reader --lib
 script-shared cove/src/lib.rs

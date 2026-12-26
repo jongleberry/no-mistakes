@@ -225,12 +225,14 @@ fn cargo_script_read_in_another_package_selects_the_reader() {
 #[test]
 fn cargo_script_deleted_resource_retains_its_reader() {
     let root = cargo_workspace_fixture().with_file_name("script-shared");
-    let plan = plan_cargo_in(&root, &["--changes", "deleted-resource.json"]);
-    assert!(
-        selected_files(&plan).contains(&"kite/src/lib.rs")
-            && selected_files(&plan).contains(&"cove/reader/src/lib.rs"),
-        "{plan:#}"
-    );
+    for changes in ["deleted-resource.json", "deleted-fragment.json"] {
+        let plan = plan_cargo_in(&root, &["--changes", changes]);
+        assert!(
+            selected_files(&plan).contains(&"kite/src/lib.rs")
+                && selected_files(&plan).contains(&"cove/reader/src/lib.rs"),
+            "{plan:#}"
+        );
+    }
 }
 
 #[test]

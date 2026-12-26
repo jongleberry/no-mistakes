@@ -5,6 +5,8 @@ use std::sync::Arc;
 #[derive(Clone, Debug, Default)]
 pub struct EmitOptions {
     pub(super) verbatim: Option<bool>,
+    strict: Option<bool>,
+    strict_null_checks: Option<bool>,
     experimental: Option<bool>,
     metadata: Option<bool>,
     jsx: Option<Arc<str>>,
@@ -51,6 +53,8 @@ impl EmitOptions {
 
     pub fn overlay(&mut self, later: Self) {
         self.verbatim = later.verbatim.or(self.verbatim);
+        self.strict = later.strict.or(self.strict);
+        self.strict_null_checks = later.strict_null_checks.or(self.strict_null_checks);
         self.experimental = later.experimental.or(self.experimental);
         self.metadata = later.metadata.or(self.metadata);
         self.jsx = later.jsx.or(self.jsx.take());
@@ -66,6 +70,8 @@ impl EmitOptions {
         let flag = |key: &str| options.get(key).and_then(Value::as_bool);
         self.overlay(Self {
             verbatim: flag("verbatimModuleSyntax"),
+            strict: flag("strict"),
+            strict_null_checks: flag("strictNullChecks"),
             experimental: flag("experimentalDecorators"),
             metadata: flag("emitDecoratorMetadata"),
             jsx: string("jsx"),
@@ -74,16 +80,21 @@ impl EmitOptions {
         });
     }
 
+    pub(super) fn strict_null_checks(&self) -> bool {
+        // TypeScript 6 defaults strict to true.
+        self.strict_null_checks.or(self.strict).unwrap_or(true)
+    }
+
     pub(super) fn metadata(&self) -> bool {
         self.experimental == Some(true) && self.metadata == Some(true)
     }
 
     pub(super) fn factory_uses(&self, name: &str, fragment: bool) -> bool {
-        if self
-            .jsx
-            .as_deref()
-            .is_some_and(|mode| !mode.eq_ignore_ascii_case("react"))
-        {
+        if self.jsx.as_deref().is_some_and(|mode| {
+            ["react-jsx", "react-jsxdev"]
+                .iter()
+                .any(|automatic| mode.eq_ignore_ascii_case(automatic))
+        }) {
             return false;
         }
         let matches = |factory: &str| factory.split('.').next() == Some(name);

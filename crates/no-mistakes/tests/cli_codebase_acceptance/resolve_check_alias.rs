@@ -173,6 +173,9 @@ fn implicit_emit_uses_require_runtime_modules() {
         ("emit/classic.tsx", 2),
         ("emit/decorated.ts", 1),
         ("emit/namespaced.ts", 1),
+        ("emit/native/view.tsx", 1),
+        ("emit/preserve/view.tsx", 1),
+        ("emit/preserve/nullable.ts", 1),
         ("emit/rest.ts", 1),
         ("emit/automatic/pragma.tsx", 2),
     ] {
@@ -182,6 +185,7 @@ fn implicit_emit_uses_require_runtime_modules() {
         assert!(rows.iter().all(|row| row.1 == "unresolved"), "{rows:?}");
     }
     for file in [
+        "emit/native/nullable.ts",
         "emit/array.ts",
         "emit/ordinary.ts",
         "emit/automatic/view.tsx",

@@ -28,7 +28,7 @@ struct Implicit {
     pragmas: Option<Box<EmitOptions>>,
     jsx: bool,
     fragment: bool,
-    metadata: BTreeSet<String>,
+    metadata: metadata::Names,
 }
 
 impl Candidates {
@@ -47,7 +47,7 @@ impl Candidates {
         self.modules.get(specifier).is_some_and(|names| {
             names.iter().all(|name| {
                 !(self.implicit.jsx && emit.factory_uses(name, self.implicit.fragment)
-                    || emit.metadata() && self.implicit.metadata.contains(name))
+                    || emit.metadata() && self.implicit.metadata.contains(name, emit))
             })
         })
     }

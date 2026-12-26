@@ -123,7 +123,7 @@ impl<'a> NextjsCachingVisitor<'a> {
         ) else {
             return false;
         };
-        try_record_resolved(&mut self.const_scopes, &name, init)
+        try_record_resolved(&mut self.const_scopes, &name, init, &self.mutated_objects)
     }
 
     fn record_formal_parameters(&mut self, params: &FormalParameters<'a>) {

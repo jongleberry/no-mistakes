@@ -9,6 +9,7 @@ mod config;
 mod const_values;
 mod fetch_options;
 pub mod low;
+mod mutations;
 mod patterns;
 pub mod rendering;
 mod visitor;

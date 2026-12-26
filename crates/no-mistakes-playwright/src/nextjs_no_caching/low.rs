@@ -37,6 +37,7 @@ impl<'a> Collector<'a> {
                 segment_config: HashMap::new(),
                 local_fetch,
                 static_consts: Vec::new(),
+                mutated_objects: rustc_hash::FxHashSet::default(),
             },
             false,
             false,

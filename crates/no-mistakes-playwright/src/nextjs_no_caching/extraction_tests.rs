@@ -208,7 +208,8 @@ fn extract_handles_method_properties_and_nullish_spreads() {
     assert_eq!(low.len(), 3);
     assert!(low.iter().any(|f| f.line == 2 && f.unanalyzable));
     assert!(low.iter().any(|f| f.line == 3 && f.unanalyzable));
-    assert!(low.iter().any(|f| f.line == 4 && !f.unanalyzable));
+    // At low effort, bare `undefined` may be shadowed, so `...undefined` is unanalyzable.
+    assert!(low.iter().any(|f| f.line == 4 && f.unanalyzable));
 }
 
 #[test]
@@ -244,4 +245,79 @@ export async function load() {\n\
         .iter()
         .any(|(l, u, m)| *l == 13 && !*u && m.contains("next.tags")));
     assert!(by_line.iter().any(|(l, u, _)| *l == 14 && *u));
+}
+
+#[test]
+fn extract_handles_deep_spreads_computed_keys_mutations_undefined_and_literal_spreads() {
+    // 1. Deeply nested inline spread (depth 30) must stay linear-time and report once.
+    let mut nested = "{ cache: 'force-cache' }".to_string();
+    for _ in 0..30 {
+        nested = format!("{{ ...{nested} }}");
+    }
+    let deep = format!("export async function load() {{ await fetch('/deep', {nested}); }}\n");
+    let deep_findings = extract(Path::new("app/deep.tsx"), &deep).unwrap();
+    assert_eq!(deep_findings.len(), 1);
+    assert!(!deep_findings[0].unanalyzable);
+
+    // 2. Unknown computed key invalidates preceding settings in write order.
+    let computed = "declare const key: string;\n\
+export async function load() {\n\
+  await fetch('/after', { ...{ cache: 'force-cache', [key]: 'no-store' } });\n\
+  await fetch('/re-set', { cache: 'force-cache', [key]: 'no-store', cache: 'no-store' });\n\
+  await fetch('/alone', { [key]: 'force-cache' });\n\
+}\n";
+    let computed_findings = extract(Path::new("app/computed.tsx"), computed).unwrap();
+    assert_eq!(computed_findings.len(), 1, "{computed_findings:?}");
+    assert_eq!(computed_findings[0].line, 3);
+    assert!(computed_findings[0].unanalyzable);
+
+    // 3. Mutated const objects (property write, delete, Object.assign, alias, method call).
+    let mutated = "const a = { cache: 'force-cache' };\n\
+a.cache = 'no-store';\n\
+const b = { cache: 'force-cache' };\n\
+delete b.cache;\n\
+const c = { cache: 'force-cache' };\n\
+Object.assign(c, { cache: 'no-store' });\n\
+const orig = { cache: 'force-cache' };\n\
+const alias = orig;\n\
+alias.cache = 'no-store';\n\
+const tags = ['x'];\n\
+tags.pop();\n\
+export async function load() {\n\
+  await fetch('/a', { cache: 'force-cache', ...a });\n\
+  await fetch('/b', { cache: 'force-cache', ...b });\n\
+  await fetch('/c', { cache: 'force-cache', ...c });\n\
+  await fetch('/alias', { cache: 'force-cache', ...orig });\n\
+  await fetch('/tags', { next: { revalidate: 0, tags } });\n\
+}\n";
+    let mutated_findings = extract(Path::new("app/mutated.tsx"), mutated).unwrap();
+    assert_eq!(mutated_findings.len(), 4, "{mutated_findings:?}");
+    assert!(mutated_findings.iter().all(|f| f.unanalyzable));
+
+    // 4. Shadowed `undefined` stays unanalyzable at both low and max effort.
+    let shadowed_undef = "export function load(undefined: string) {\n\
+  return fetch('/x', { cache: undefined });\n\
+}\n";
+    let path = Path::new("app/undef.tsx");
+    let low = no_mistakes_ts_facts::ast::with_program(path, shadowed_undef, |program, _| {
+        super::low::extract_program(path, shadowed_undef, program)
+    })
+    .unwrap();
+    assert_eq!(low.len(), 1, "{low:?}");
+    assert!(low[0].unanalyzable);
+    let top_undef = "let undefined = 'force-cache';\n\
+export function load() { return fetch('/x', { cache: 'force-cache', ...undefined }); }\n";
+    let top_max = extract(path, top_undef).unwrap();
+    assert_eq!(top_max.len(), 1, "{top_max:?}");
+    assert!(top_max[0].unanalyzable);
+
+    // 5. Harmless literal spreads preserve known settings at max effort.
+    let harmless = "export async function load() {\n\
+  await fetch('/clean', { cache: 'no-store', ...[], ...false, ...0, ...'' });\n\
+  await fetch('/cached', { cache: 'force-cache', ...[], ...false, ...0, ...'' });\n\
+}\n";
+    let harmless_findings = extract(Path::new("app/harmless.tsx"), harmless).unwrap();
+    assert_eq!(harmless_findings.len(), 1, "{harmless_findings:?}");
+    assert_eq!(harmless_findings[0].line, 3);
+    assert!(!harmless_findings[0].unanalyzable);
 }

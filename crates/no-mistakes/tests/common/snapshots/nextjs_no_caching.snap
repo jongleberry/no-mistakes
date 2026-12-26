@@ -390,84 +390,84 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 10,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/a', { cache: 'force-cache', ...unknownInit });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 11,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/a-typed', { cache: 'force-cache', ...unknownInit } satisfies RequestInit);"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 12,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/b', { cache: 'no-store', ...unknownInit });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 13,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/c', { next: { revalidate: 60 }, ...unknownInit });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 14,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/d', { next: { revalidate: 0 }, ...unknownInit });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 15,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/e', { next: { revalidate: 60, ...unknownNext } });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 16,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...unknownNext } });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 17,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/g', { next: { tags: ['a'], ...unknownNext } });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 18,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['a'], ...unknownNext, revalidate: 0 } });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 19,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/i', { cache: 'force-cache', ...extra });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 20,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/j', uncertainInit);"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 25,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/k', { cache: 'force-cache', ...clean });"
         }
@@ -490,84 +490,84 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 10,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/a', { cache: 'force-cache', ...unknownInit });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 11,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/a-typed', { cache: 'force-cache', ...unknownInit } satisfies RequestInit);"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 12,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/b', { cache: 'no-store', ...unknownInit });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 13,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/c', { next: { revalidate: 60 }, ...unknownInit });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 14,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/d', { next: { revalidate: 0 }, ...unknownInit });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 15,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/e', { next: { revalidate: 60, ...unknownNext } });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 16,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...unknownNext } });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 17,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/g', { next: { tags: ['a'], ...unknownNext } });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 18,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['a'], ...unknownNext, revalidate: 0 } });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 19,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/i', { cache: 'force-cache', ...extra });"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 20,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/j', uncertainInit);"
         },
         {
           "file": "web/app/uncertain/page.tsx",
           "line": 25,
-          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "message": "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/k', { cache: 'force-cache', ...clean });"
         }
@@ -1083,10 +1083,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/clean/page.tsx",
+          "line": 24,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g', { next: { tags: ['tag'], ...{ tags: undefined } } });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
           "line": 25,
           "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch('/g-const', { next: { tags: ['tag'], ...clearTagsSpread } });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 27,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/h-undef', { next: { revalidate: 60 }, ...{ next: undefined } });"
         },
         {
           "file": "web/app/clean/page.tsx",

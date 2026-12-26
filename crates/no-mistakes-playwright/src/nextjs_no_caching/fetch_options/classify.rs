@@ -2,10 +2,7 @@ use super::{
     FetchEvaluation, FetchObjectSummary, FieldState, NextObjectSummary, NextValue, SettingValue,
     FORCE_CACHE_MESSAGE, REVALIDATE_MESSAGE, TAGS_MESSAGE,
 };
-use crate::nextjs_no_caching::const_values::{
-    is_null_or_undefined, lookup, property_name, static_value, ConstMap, StaticValue,
-};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use crate::nextjs_no_caching::const_values::{property_name, static_value, ConstMap, StaticValue};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKey};
 
 pub(in crate::nextjs_no_caching) fn summarize_object(
@@ -16,14 +13,16 @@ pub(in crate::nextjs_no_caching) fn summarize_object(
     for entry in &object.properties {
         match entry {
             ObjectPropertyKind::SpreadProperty(spread) => {
-                let arg = unwrap_ts_wrappers(&spread.argument);
-                if is_null_or_undefined(arg, scopes) {
-                    continue;
-                }
-                if let Some(spread_summary) = resolve_object_expr(arg, scopes) {
-                    summary.merge(spread_summary);
-                } else {
-                    summary.apply_unknown_spread();
+                match static_value(&spread.argument, scopes) {
+                    Some(StaticValue::Object(spread_summary)) => summary.merge(spread_summary),
+                    Some(
+                        StaticValue::NullOrUndefined
+                        | StaticValue::Bool(_)
+                        | StaticValue::Number(_)
+                        | StaticValue::String(_)
+                        | StaticValue::Array,
+                    ) => {}
+                    Some(StaticValue::Unknown) | None => summary.apply_unknown_spread(),
                 }
             }
             ObjectPropertyKind::MethodProperty(method) => {
@@ -44,7 +43,7 @@ fn set_property(
     scopes: &[ConstMap],
 ) {
     let Some(name) = property_name(key) else {
-        summary.has_computed_key = true;
+        summary.apply_computed_key();
         return;
     };
     match name.as_str() {
@@ -109,12 +108,8 @@ pub(super) fn resolve_object_expr(
     expr: &Expression<'_>,
     scopes: &[ConstMap],
 ) -> Option<FetchObjectSummary> {
-    match unwrap_ts_wrappers(expr) {
-        Expression::ObjectExpression(obj) => Some(summarize_object(obj, scopes)),
-        Expression::Identifier(id) => match lookup(scopes, id.name.as_str()) {
-            Some(StaticValue::Object(summary)) => Some(*summary),
-            _ => None,
-        },
+    match static_value(expr, scopes) {
+        Some(StaticValue::Object(summary)) => Some(summary),
         _ => None,
     }
 }
@@ -155,16 +150,14 @@ fn tags(expr: &Expression<'_>, scopes: &[ConstMap]) -> SettingValue {
 }
 
 fn next_value(expr: &Expression<'_>, scopes: &[ConstMap]) -> NextValue {
-    if let Some(obj) = resolve_object_expr(expr, scopes) {
-        return NextValue::Object(NextObjectSummary {
+    match static_value(expr, scopes) {
+        Some(StaticValue::Object(obj)) => NextValue::Object(NextObjectSummary {
             revalidate: obj.revalidate,
             tags: obj.tags,
             has_unknown_spread: obj.has_unknown_spread,
             has_computed_key: obj.has_computed_key,
-        });
+        }),
+        Some(StaticValue::NullOrUndefined) => NextValue::Safe,
+        _ => NextValue::Dynamic,
     }
-    if is_null_or_undefined(expr, scopes) {
-        return NextValue::Safe;
-    }
-    NextValue::Dynamic
 }

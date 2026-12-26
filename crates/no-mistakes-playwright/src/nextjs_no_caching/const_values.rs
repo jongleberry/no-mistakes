@@ -1,6 +1,6 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, PropertyKey, TemplateLiteral};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(super) type ConstMap = FxHashMap<String, StaticValue>;
 
@@ -26,11 +26,20 @@ pub(super) fn pop_scope(scopes: &mut Vec<ConstMap>) {
     }
 }
 
-pub(super) fn record_const(scopes: &mut [ConstMap], name: &str, init: &Expression<'_>) {
+pub(super) fn record_const(
+    scopes: &mut [ConstMap],
+    name: &str,
+    init: &Expression<'_>,
+    mutated: &FxHashSet<String>,
+) {
     let Some(value) = static_value(init, scopes) else {
         record_unknown(scopes, name);
         return;
     };
+    if is_mutated_container(name, &value, mutated) {
+        record_unknown(scopes, name);
+        return;
+    }
     insert_new(scopes, name, value);
 }
 
@@ -42,14 +51,22 @@ pub(super) fn try_record_resolved(
     scopes: &mut [ConstMap],
     name: &str,
     init: &Expression<'_>,
+    mutated: &FxHashSet<String>,
 ) -> bool {
     let Some(value) = static_value(init, scopes) else {
         return false;
     };
+    if is_mutated_container(name, &value, mutated) {
+        return false;
+    }
     if let Some(scope) = scopes.last_mut() {
         scope.insert(name.to_string(), value);
     }
     true
+}
+
+fn is_mutated_container(name: &str, value: &StaticValue, mutated: &FxHashSet<String>) -> bool {
+    matches!(value, StaticValue::Object(_) | StaticValue::Array) && mutated.contains(name)
 }
 
 fn insert_new(scopes: &mut [ConstMap], name: &str, value: StaticValue) {
@@ -77,18 +94,13 @@ pub(super) fn static_value(expr: &Expression<'_>, scopes: &[ConstMap]) -> Option
         Expression::Identifier(identifier) => match lookup(scopes, identifier.name.as_str()) {
             Some(StaticValue::Unknown) => None,
             Some(value) => Some(value.clone()),
-            None if identifier.name.as_str() == "undefined" => Some(StaticValue::NullOrUndefined),
+            None if !scopes.is_empty() && identifier.name.as_str() == "undefined" => {
+                Some(StaticValue::NullOrUndefined)
+            }
             None => None,
         },
         _ => None,
     }
-}
-
-pub(super) fn is_null_or_undefined(expr: &Expression<'_>, scopes: &[ConstMap]) -> bool {
-    matches!(
-        static_value(expr, scopes),
-        Some(StaticValue::NullOrUndefined)
-    )
 }
 
 pub(super) fn lookup<'a>(scopes: &'a [ConstMap], name: &str) -> Option<&'a StaticValue> {

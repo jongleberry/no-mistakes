@@ -10,7 +10,7 @@ pub(super) const FORCE_CACHE_MESSAGE: &str =
 pub(super) const REVALIDATE_MESSAGE: &str =
     "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store";
 pub(super) const TAGS_MESSAGE: &str = "fetch next.tags caching is disabled; remove cache tags";
-pub(super) const MAX_UNANALYZABLE_MESSAGE: &str = "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads";
+pub(super) const MAX_UNANALYZABLE_MESSAGE: &str = "fetch caching options are unanalyzable because a later spread or computed key can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum FieldState<T> {
@@ -78,11 +78,20 @@ pub(super) struct FetchObjectSummary {
 
 impl FetchObjectSummary {
     fn apply_unknown_spread(&mut self) {
+        self.invalidate_fields();
+        self.has_unknown_spread = true;
+    }
+
+    fn apply_computed_key(&mut self) {
+        self.invalidate_fields();
+        self.has_computed_key = true;
+    }
+
+    fn invalidate_fields(&mut self) {
         self.cache.apply_unknown_spread();
         self.next.apply_unknown_spread();
         self.revalidate.apply_unknown_spread();
         self.tags.apply_unknown_spread();
-        self.has_unknown_spread = true;
     }
 
     fn merge(&mut self, later: Self) {

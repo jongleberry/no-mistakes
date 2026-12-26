@@ -1,27 +1,23 @@
 use super::super::super::syntax::{Parsed, ScopedPath, Visible};
-use super::super::super::OrdinaryWorkspace;
 use super::super::names::Names;
+use super::impl_index::ImplIndex;
 use super::{Found, Kind, Targets, Trace};
 use crate::codebase::lang_frontends::RustMembers;
-use crate::fx::{fx_map, FxHashMap};
+use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// Maps `(owner_package_dir, type_name, member_name)` to files whose inherent
-/// `impl` declares that public member.
-pub(super) type ImplIndex<'a> = FxHashMap<(Option<&'a Path>, &'a str, &'a str), Vec<&'a Path>>;
-
-pub(super) fn truncate_trace(trace: &mut Trace<'_, '_>, files_len: usize, hops_len: usize) {
+pub(super) fn truncate_trace(trace: &mut Trace<'_, '_, '_>, files_len: usize, hops_len: usize) {
     trace.files.truncate(files_len);
     trace.hops.truncate(hops_len);
 }
 
-pub(super) fn is_open_path(trace: &Trace<'_, '_>, path: &ScopedPath) -> bool {
+pub(super) fn is_open_path(trace: &Trace<'_, '_, '_>, path: &ScopedPath) -> bool {
     trace.open.iter().any(|open| std::ptr::eq(*open, path))
 }
 
 pub(super) fn follow_path<'a>(
-    trace: &mut Trace<'_, 'a>,
+    trace: &mut Trace<'_, '_, 'a>,
     node: usize,
     file: &'a Path,
     path: &'a ScopedPath,
@@ -34,7 +30,7 @@ pub(super) fn follow_path<'a>(
 }
 
 pub(super) fn import_path<'a>(
-    trace: &mut Trace<'_, 'a>,
+    trace: &mut Trace<'_, '_, 'a>,
     node: usize,
     file: &'a Path,
     path: &'a ScopedPath,
@@ -56,33 +52,15 @@ pub(super) fn import_path<'a>(
     Some(found)
 }
 
-pub(super) fn build_impl_index<'a>(
-    workspace: &'a OrdinaryWorkspace,
-    rust_members: &'a BTreeMap<PathBuf, RustMembers>,
-) -> ImplIndex<'a> {
-    let mut index: ImplIndex<'a> = fx_map();
-    for (file, members) in rust_members {
-        let pkg = workspace.owner_dir(file);
-        for (member, owner) in &members.impl_members {
-            index
-                .entry((pkg, owner.as_str(), member.as_str()))
-                .or_default()
-                .push(file.as_path());
-        }
-    }
-    index
-}
-
 pub(super) fn collect_assoc_member<'a>(
-    trace: &mut Trace<'_, 'a>,
+    trace: &mut Trace<'_, '_, 'a>,
     type_file: &'a Path,
     type_name: &'a str,
     member_name: &str,
 ) {
-    let pkg = trace.names.workspace.owner_dir(type_file);
     let Some(impl_files) = trace
         .impl_index
-        .and_then(|idx| idx.get(&(pkg, type_name, member_name)))
+        .and_then(|idx| idx.get(type_file)?.get(type_name)?.get(member_name))
     else {
         return;
     };
@@ -94,7 +72,7 @@ pub(super) fn collect_assoc_member<'a>(
 
 pub(super) fn file_targets<'a>(
     names: &Names<'a>,
-    impl_index: &ImplIndex<'a>,
+    impl_index: &ImplIndex<'a, '_>,
     rust_members: &BTreeMap<PathBuf, RustMembers>,
     file: &'a Path,
     parsed: &'a Parsed,
@@ -151,7 +129,7 @@ pub(super) fn file_targets<'a>(
 
 fn pure_reexports<'a>(
     names: &Names<'a>,
-    impl_index: &ImplIndex<'a>,
+    impl_index: &ImplIndex<'a, '_>,
     file: &'a Path,
     parsed: &'a Parsed,
     mounts: &FxHashMap<Vec<String>, Vec<usize>>,

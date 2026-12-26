@@ -179,8 +179,10 @@ fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
     assert_eq!(
         run_query("src/alpha.rs#spark"),
         vec![
+            "src/calls_fmt.rs",
             "src/calls_mixed.rs",
             "src/downstream.rs",
+            "src/fmt_reexport.rs",
             "src/lib.rs",
             "src/mixed.rs",
             "src/use_alpha.rs",
@@ -188,4 +190,8 @@ fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
         ]
     );
     assert_eq!(run_query("src/record.rs#open"), vec!["src/use_record.rs"]);
+    assert_eq!(
+        run_query("src/other_record.rs#open"),
+        vec!["src/use_other_record.rs"]
+    );
 }

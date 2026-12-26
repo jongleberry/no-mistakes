@@ -12,6 +12,10 @@ pub(super) fn is_parsed_std_macro(path: &Path) -> bool {
         Some(last)
             if (first.ident == "std" || first.ident == "core") && segments.next().is_none() =>
         {
+            // `syntax/macros.rs` keeps qualified `format!` invocations unparsed.
+            if last.ident == "format" {
+                return false;
+            }
             last.ident.to_string()
         }
         _ => return false,

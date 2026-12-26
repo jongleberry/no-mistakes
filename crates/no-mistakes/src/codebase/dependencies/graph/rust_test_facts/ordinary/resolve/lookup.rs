@@ -36,7 +36,7 @@ impl Names<'_> {
     }
 }
 
-impl<'a> Trace<'_, 'a> {
+impl<'a> Trace<'_, '_, 'a> {
     /// Everything `name` can mean in a module, or `None` if the module does not
     /// hold it. Repeated names exist only under exclusive conditions or in
     /// separate namespaces, so each one is a real declaration.

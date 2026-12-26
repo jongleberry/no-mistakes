@@ -75,7 +75,9 @@ impl DepGraph {
         for (node, (depth, via)) in barrels {
             merged.insert(node.clone(), NodeEntry { node, depth, via });
         }
-        for (node, (depth, via)) in users {
+        let mut user_seeds: Vec<_> = users.into_iter().collect();
+        user_seeds.sort_by(|a, b| (a.1 .0, &a.0).cmp(&(b.1 .0, &b.0)));
+        for (node, (depth, via)) in user_seeds {
             onward_visited.insert(node.clone(), depth);
             onward_queue.push_back((node.clone(), depth));
             merged.insert(node.clone(), NodeEntry { node, depth, via });
@@ -93,12 +95,19 @@ impl DepGraph {
                     continue;
                 }
                 let next_depth = depth + 1;
-                if let Some(&prev) = onward_visited.get(neighbor) {
-                    if next_depth > prev {
-                        continue;
+                let requeue = match onward_visited.get_mut(neighbor) {
+                    Some(prev) if next_depth > *prev => continue,
+                    Some(prev) if next_depth == *prev => false,
+                    Some(prev) => {
+                        *prev = next_depth;
+                        true
                     }
-                } else {
-                    onward_visited.insert(neighbor.clone(), next_depth);
+                    None => {
+                        onward_visited.insert(neighbor.clone(), next_depth);
+                        true
+                    }
+                };
+                if requeue {
                     onward_queue.push_back((neighbor.clone(), next_depth));
                 }
                 let entry = NodeEntry {

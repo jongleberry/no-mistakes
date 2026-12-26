@@ -24,7 +24,8 @@ pub(super) struct IgnoredBy {
 /// resolver order.
 pub(super) fn import_candidates(
     resolver: &ImportResolver,
-    (specifier, operation): (&str, ImportKind),
+    (specifier, operation, conditions): (&str, ImportKind, &[String]),
+    erased: bool,
     importing_file: &Path,
     root: &Path,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -36,9 +37,9 @@ pub(super) fn import_candidates(
         importing_file,
         workspace,
         visible,
-        operation,
+        (operation, conditions),
         |candidate| {
-            let loadable = operation == ImportKind::Type || !is_declaration_path(candidate);
+            let loadable = erased || !is_declaration_path(candidate);
             if loadable && may_be_ignored_file(candidate, root, visible) {
                 found.push(candidate.to_path_buf());
             }

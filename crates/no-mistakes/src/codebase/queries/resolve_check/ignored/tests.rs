@@ -184,8 +184,38 @@ fn ignored_candidates_follow_emitted_require_but_report_static_syntax() {
 #[test]
 fn a_prepared_report_has_the_same_rows() {
     let fixture = repository();
-    let files = ["src/main.ts", "src/second.ts", "src/node/reader.cts"];
-    let targets = resolve_targets(&files.map(PathBuf::from), Some(fixture.path()), None).unwrap();
+    assert_prepared_matches(
+        fixture.path(),
+        &["src/main.ts", "src/second.ts", "src/node/reader.cts"],
+    );
+}
+
+#[test]
+fn import_equals_retains_require_and_types_for_external_and_ignored_targets() {
+    let fixture = materialize_gitignore_fixture("opal-equals");
+    git_init(fixture.path());
+    git_add_all(fixture.path());
+    let value = assert_prepared_matches(fixture.path(), &["reader.cts"]);
+    let file = &value["results"][0];
+    assert_eq!(file["allResolve"], true, "{value}");
+    assert_eq!(file["unresolved"], serde_json::json!([]));
+    assert_eq!(
+        rows(file),
+        [
+            "#opal external",
+            "opal ignored packages/opal/dist/opal.cjs .gitignore:1 packages/opal/dist/",
+            "opal/hue ignored packages/opal/dist/hue.d.cts .gitignore:1 packages/opal/dist/",
+            "#hue external",
+        ]
+    );
+    for row in file["imports"].as_array().unwrap() {
+        assert_eq!(row["kind"], "type");
+    }
+}
+
+fn assert_prepared_matches(root: &Path, files: &[&str]) -> serde_json::Value {
+    let paths = files.iter().map(PathBuf::from).collect::<Vec<_>>();
+    let targets = resolve_targets(&paths, Some(root), None).unwrap();
     let paths = targets
         .iter()
         .map(|target| target.abs_file.clone())
@@ -210,10 +240,9 @@ fn a_prepared_report_has_the_same_rows() {
         },
     )
     .unwrap();
-    assert_eq!(
-        serde_json::to_value(prepared).unwrap(),
-        report(fixture.path(), &files)
-    );
+    let direct = report(root, files);
+    assert_eq!(serde_json::to_value(prepared).unwrap(), direct);
+    direct
 }
 
 #[test]

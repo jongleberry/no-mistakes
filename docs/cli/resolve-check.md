@@ -3,6 +3,16 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+TypeScript `import lamp = require("./lamp")` declarations can hide broken
+paths. The report includes these references and their type-only forms. A
+local alias such as `import light = lamp.light` names no additional file.
+When TypeScript erases an import-equals declaration, a declaration file
+suffices. Conditional exports then use `require` and `types` in manifest order.
+An exported alias such as `export import Color = lamp.Color` can name a
+type or a value. If only a declaration file is available and the export is
+the only possible runtime use, the report marks the import `unknown` because
+its output depends on what the symbol denotes.
+
 It follows TypeScript, so that a reported import is one to fix. A path alias that
 matches every name does not make packages and builtins missing, and an import that
 TypeScript removes from the output needs no runtime file.

@@ -5,6 +5,10 @@ expressions in `directImporters`. Computed paths can leave `partial` true.
 The corresponding `dependencies()` and `dependents()` traversals identify
 uncertain callers with a `computed-import` diagnostic.
 
+The async `resolveCheck()` reports an import as `unknown` when an exported
+TypeScript alias might require runtime code and only a declaration is available.
+This row leaves `resolved` absent and does not add a missing import.
+
 Async `check()` and the `check` report in `analyzeProject()` use the CLI's
 Rust, C# and Swift call graphs for opt-in [`forbidden-calls`](rules/forbidden-calls.md)
 applications. `RuleFinding.target` identifies the repository declaration or

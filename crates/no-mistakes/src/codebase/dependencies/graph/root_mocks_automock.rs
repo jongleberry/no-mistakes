@@ -33,7 +33,9 @@ impl DepGraph {
 
 impl GraphFiles {
     fn adjacent_manual_mocks<'a>(&'a self, target: &Path) -> impl Iterator<Item = PathBuf> + 'a {
-        adjacent_mock_paths(target).filter(|path| self.contains_visible(path))
+        adjacent_mock_paths(target)
+            .into_iter()
+            .filter(|path| self.contains_visible(path))
     }
 
     /// Keep the scoped test closure and canonical test graph on the same mock candidates.
@@ -73,14 +75,27 @@ fn mapped_jest_path(
         })
 }
 
-fn adjacent_mock_paths(target: &Path) -> impl Iterator<Item = PathBuf> + 'static {
-    let base = target
-        .parent()
-        .zip(target.file_name())
-        .map(|(dir, name)| dir.join("__mocks__").join(name));
-    crate::codebase::ts_source::TS_JS_EXTENSIONS
-        .iter()
-        .filter_map(move |extension| base.as_ref().map(|path| path.with_extension(extension)))
+fn adjacent_mock_paths(target: &Path) -> Vec<PathBuf> {
+    let Some((dir, name)) = target.parent().zip(target.file_name()) else {
+        return Vec::new();
+    };
+    let exact = dir.join("__mocks__").join(name);
+    let is_ts_js = target
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| crate::codebase::ts_source::TS_JS_EXTENSIONS.contains(&ext));
+    if !is_ts_js {
+        return vec![exact];
+    }
+    let mut paths = Vec::with_capacity(crate::codebase::ts_source::TS_JS_EXTENSIONS.len());
+    paths.push(exact);
+    for extension in crate::codebase::ts_source::TS_JS_EXTENSIONS {
+        let candidate = paths[0].with_extension(extension);
+        if candidate != paths[0] {
+            paths.push(candidate);
+        }
+    }
+    paths
 }
 
 fn collect_manual_mocks(

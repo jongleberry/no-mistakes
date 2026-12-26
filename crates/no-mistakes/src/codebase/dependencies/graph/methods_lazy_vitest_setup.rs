@@ -22,12 +22,11 @@ impl DepGraph {
                 _ => None,
             })
             .collect::<std::collections::BTreeSet<_>>();
-        for path in self.import_targets.keys() {
-            known_files.insert(path.clone());
+        known_files.extend(self.import_targets.keys().cloned());
+        if self.vitest_setup_projects.iter().any(|p| !p.module_name_mapper.is_empty()) {
+            known_files.extend(self.visible_files.iter().cloned());
         }
-        if let Some(previous) = previous {
-            known_files.extend(previous.iter().cloned());
-        }
+        known_files.extend(previous.into_iter().flatten().cloned());
         tests.extend(
             self.vitest_setup_projects
                 .iter()

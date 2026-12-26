@@ -181,7 +181,7 @@ fn collect_and_matched_names_bind_scoped_spans_from_saved_fixtures() {
 #[test]
 fn executor_intersections_match_only_receiver_types() {
     assert_eq!(
-        scan("scoped-intersections.ts", &scoped("@example/db")),
+        scan("../scoped-intersections.ts", &scoped("@example/db")),
         [
             "direct_call",
             "wrapped_member",

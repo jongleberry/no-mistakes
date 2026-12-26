@@ -25,6 +25,47 @@ fn rust_flow_reverse_query_selects_only_imported_items() {
     }
 }
 
+#[test]
+fn rust_private_item_reverse_query_builds_one_graph() {
+    let root = fixture_root("rust-private-item-symbols");
+    for (target, expected) in [
+        (
+            "src/lib.rs#helper",
+            vec!["src/child.rs", "src/child_glob.rs"],
+        ),
+        ("src/lib.rs#quiet", vec![]),
+        ("src/cove.rs#secret", vec![]),
+    ] {
+        let args = TraverseArgs {
+            root: Some(root.clone()),
+            files: vec![target.into()],
+            depth: Some(1),
+            ..Default::default()
+        };
+        let mut shared = SharedTraversalContext::prepare(
+            root.clone(),
+            None,
+            None,
+            graph::GraphBuildPlan::all().with_symbols(true),
+        )
+        .unwrap();
+        let result =
+            collect_and_filter_entries_shared(&args, Direction::Dependents, &root, &mut shared)
+                .unwrap();
+        assert_eq!(shared.graph_build_count(), 1, "{target}");
+        let actual: Vec<String> = result
+            .file_paths()
+            .map(|p| {
+                p.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
+            .collect();
+        assert_eq!(actual, expected, "{target}");
+    }
+}
+
 fn saved_graph() -> (PathBuf, DepGraph, graph::SymbolIndex) {
     let root = fixture_root("simple");
     let tsconfig = TsConfig {

@@ -1,0 +1,222 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "cli_config": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "BareViewModel.swift",
+          "line": 1,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class BareViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 10,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class EmptyParenViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 15,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class AttrArgsViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 20,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class NestedArgsViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 25,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class CallArgsViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 29,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "{ class BraceViewModel"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 5,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": ") class UnmatchedParenViewModel {"
+        },
+        {
+          "file": "BrokenViewModel.swift",
+          "line": 2,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "final class BrokenViewModel {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ControlViewModel.swift",
+          "line": 1,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class ControlViewModel {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_lines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "FeedViewModels.swift",
+          "line": 10,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class ControlViewModel {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "BareViewModel.swift",
+          "line": 1,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class BareViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 10,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class EmptyParenViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 15,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class AttrArgsViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 20,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class NestedArgsViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 25,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class CallArgsViewModel {"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 29,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "{ class BraceViewModel"
+        },
+        {
+          "file": "BareViewModel.swift",
+          "line": 5,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": ") class UnmatchedParenViewModel {"
+        },
+        {
+          "file": "BrokenViewModel.swift",
+          "line": 2,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "final class BrokenViewModel {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "suffix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Screen.swift",
+          "line": 1,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class FirstPresenter {}"
+        },
+        {
+          "file": "Screen.swift",
+          "line": 15,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "public final class LastPresenter {}"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

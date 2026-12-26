@@ -69,11 +69,22 @@ pub(super) fn build_test_impact_graph_for_request(
     // authoritative while Vitest setup dependencies are attached below.
     let framework_plan = FrameworkPreparationPlan::all();
     let excluded_configs = framework_plan.excluded_config_paths(root, config, &visible_paths);
-    let graph_files = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
-        no_mistakes::codebase::ts_source::discover_files_from_visible(root, &[], &visible_paths),
+    let mut graph_files = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
+        no_mistakes::codebase::ts_source::discover_files_from_visible(
+            root,
+            &config.filesystem.skip_directories,
+            &visible_paths,
+        ),
         visible.paths_for(root).as_ref().clone(),
         &excluded_configs,
     );
+    graph_files.set_deferred_skipped_candidates(
+        root,
+        Arc::clone(&visible_paths),
+        config.filesystem.skip_directories.clone(),
+        config.filesystem.follow_build_output,
+    );
+
     // Only the impact projection needs Cargo's test modules and fixture links.
     let manifest = no_mistakes_invocation::RepoPath::resolve_os_path(root, "Cargo.toml");
     let cargo = !config.tests.rust.packages.is_empty() || visible_paths.contains(&manifest);

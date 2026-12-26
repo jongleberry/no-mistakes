@@ -1,0 +1,6181 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "fixture": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/findings.mts",
+          "line": 24,
+          "message": "src/findings.mts:24: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id ${Object.values(LOCKED).join(' ')}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/findings.mts",
+          "line": 29,
+          "message": "src/findings.mts:29: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id ${Object.values({ '2': 'FOR UPDATE', '1': 'FROM widgets w' }).join(' ')}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/formatted.mts",
+          "line": 69,
+          "message": "src/formatted.mts:69: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT w.id ${LOCKED.map(text => clause(text)).join(' ')}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/hidden-lists.mts",
+          "line": 28,
+          "message": "src/hidden-lists.mts:28: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${localList()} FROM widgets w FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/hidden-lists.mts",
+          "line": 32,
+          "message": "src/hidden-lists.mts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${localListPassedOn()} FROM widgets w FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/hidden-lists.mts",
+          "line": 37,
+          "message": "src/hidden-lists.mts:37: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${moduleList()} FROM widgets w FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/joined-options.mts",
+          "line": 37,
+          "message": "src/joined-options.mts:37: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(buildAfterWords(parts))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/joined-options.mts",
+          "line": 41,
+          "message": "src/joined-options.mts:41: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(afterWords(parts))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/joined-options.mts",
+          "line": 49,
+          "message": "src/joined-options.mts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(filteredAfterCsv(sql`label = 'blue'`, parts))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 100,
+          "message": "src/open-functions.mts:100: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${EXPORTED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 11,
+          "message": "src/open-functions.mts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${OUTER.map(name => outer(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 21,
+          "message": "src/open-functions.mts:21: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${CHANGED.map(name => change(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 25,
+          "message": "src/open-functions.mts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${CHANGED.join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 32,
+          "message": "src/open-functions.mts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 39,
+          "message": "src/open-functions.mts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${ASYNC.map(name => later(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 45,
+          "message": "src/open-functions.mts:45: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${IMPORTED.map(name => imported(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 52,
+          "message": "src/open-functions.mts:52: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${METHOD.map(name => upper(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 59,
+          "message": "src/open-functions.mts:59: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${DEFAULTED.map(name => defaulted(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 70,
+          "message": "src/open-functions.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${REPLACED.map(name => replaced(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 77,
+          "message": "src/open-functions.mts:77: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${SHADOWED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 87,
+          "message": "src/open-functions.mts:87: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${STATEMENTS.map(name => statements(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 94,
+          "message": "src/open-functions.mts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_CALLER.map(name => aliased(alias, name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 102,
+          "message": "src/open.mts:102: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${aliased(alias)} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 26,
+          "message": "src/open.mts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FILTERED} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 30,
+          "message": "src/open.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_CHANGED} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 34,
+          "message": "src/open.mts:34: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_HANDED_ON} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 38,
+          "message": "src/open.mts:38: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_UNKNOWN_VALUE} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 42,
+          "message": "src/open.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_NUMBERS} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 46,
+          "message": "src/open.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_NUMBER_KEYS} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 50,
+          "message": "src/open.mts:50: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${extended()} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 54,
+          "message": "src/open.mts:54: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${extendedList('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 58,
+          "message": "src/open.mts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${keptList('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 62,
+          "message": "src/open.mts:62: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${argumentsList('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 66,
+          "message": "src/open.mts:66: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${pushed('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 70,
+          "message": "src/open.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${fromExported('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 74,
+          "message": "src/open.mts:74: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${callsInCallback('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 78,
+          "message": "src/open.mts:78: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${withIndex('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 82,
+          "message": "src/open.mts:82: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${blockBody('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 86,
+          "message": "src/open.mts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${namedCallback()} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 90,
+          "message": "src/open.mts:90: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${givenNames(names, 'w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 94,
+          "message": "src/open.mts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${shadowed('id')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 98,
+          "message": "src/open.mts:98: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${unknownSeparator(separator)} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/values.mts",
+          "line": 34,
+          "message": "src/values.mts:34: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE label = ${csv(['label FOR UPDATE'])}`)",
+          "target": "for-update"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/findings.mts",
+          "line": 12,
+          "message": "src/findings.mts:12: SELECT * reads all columns of widgets, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return ['*', 'name'].map(name => `${alias}.${name}`).join(', ')",
+          "target": "widgets"
+        },
+        {
+          "file": "src/findings.mts",
+          "line": 8,
+          "message": "src/findings.mts:8: SELECT * reads all columns of widgets, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return ALL.join(', ')",
+          "target": "widgets"
+        },
+        {
+          "file": "src/hidden-lists.mts",
+          "line": 28,
+          "message": "src/hidden-lists.mts:28: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${localList()} FROM widgets w FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/hidden-lists.mts",
+          "line": 32,
+          "message": "src/hidden-lists.mts:32: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${localListPassedOn()} FROM widgets w FOR UPDATE`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/joined-options.mts",
+          "line": 37,
+          "message": "src/joined-options.mts:37: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(buildAfterWords(parts))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/joined-options.mts",
+          "line": 41,
+          "message": "src/joined-options.mts:41: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(afterWords(parts))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/joined-options.mts",
+          "line": 49,
+          "message": "src/joined-options.mts:49: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(filteredAfterCsv(sql`label = 'blue'`, parts))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 100,
+          "message": "src/open-functions.mts:100: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${EXPORTED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 11,
+          "message": "src/open-functions.mts:11: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${OUTER.map(name => outer(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 21,
+          "message": "src/open-functions.mts:21: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${CHANGED.map(name => change(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 25,
+          "message": "src/open-functions.mts:25: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${CHANGED.join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 32,
+          "message": "src/open-functions.mts:32: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 39,
+          "message": "src/open-functions.mts:39: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${ASYNC.map(name => later(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 45,
+          "message": "src/open-functions.mts:45: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${IMPORTED.map(name => imported(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 52,
+          "message": "src/open-functions.mts:52: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${METHOD.map(name => upper(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 59,
+          "message": "src/open-functions.mts:59: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${DEFAULTED.map(name => defaulted(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 70,
+          "message": "src/open-functions.mts:70: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${REPLACED.map(name => replaced(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 77,
+          "message": "src/open-functions.mts:77: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${SHADOWED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 87,
+          "message": "src/open-functions.mts:87: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${STATEMENTS.map(name => statements(name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open-functions.mts",
+          "line": 94,
+          "message": "src/open-functions.mts:94: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_CALLER.map(name => aliased(alias, name)).join(', ')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 102,
+          "message": "src/open.mts:102: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${aliased(alias)} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 26,
+          "message": "src/open.mts:26: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FILTERED} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 30,
+          "message": "src/open.mts:30: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_CHANGED} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 34,
+          "message": "src/open.mts:34: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_HANDED_ON} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 38,
+          "message": "src/open.mts:38: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_UNKNOWN_VALUE} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 42,
+          "message": "src/open.mts:42: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_NUMBERS} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 46,
+          "message": "src/open.mts:46: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_NUMBER_KEYS} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 50,
+          "message": "src/open.mts:50: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${extended()} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 54,
+          "message": "src/open.mts:54: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${extendedList('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 58,
+          "message": "src/open.mts:58: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${keptList('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 62,
+          "message": "src/open.mts:62: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${argumentsList('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 66,
+          "message": "src/open.mts:66: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${pushed('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 70,
+          "message": "src/open.mts:70: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${fromExported('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 74,
+          "message": "src/open.mts:74: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${callsInCallback('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 78,
+          "message": "src/open.mts:78: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${withIndex('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 82,
+          "message": "src/open.mts:82: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${blockBody('w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 86,
+          "message": "src/open.mts:86: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${namedCallback()} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 90,
+          "message": "src/open.mts:90: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${givenNames(names, 'w')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 94,
+          "message": "src/open.mts:94: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${shadowed('id')} FROM widgets w`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/open.mts",
+          "line": 98,
+          "message": "src/open.mts:98: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${unknownSeparator(separator)} FROM widgets w`)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-explicit-columns": 38
+      },
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            25
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            521,
+            563
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            25
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            521,
+            563
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            33
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            777,
+            816
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            33
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            777,
+            816
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            37
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            876,
+            915
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            37
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            876,
+            915
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            41
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1014,
+            975
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            41
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1014,
+            975
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            45
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1072,
+            1114
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            45
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1072,
+            1114
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            49
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1174,
+            1218
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            49
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1174,
+            1218
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            53
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1277,
+            1315
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            53
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1277,
+            1315
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            57
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1377,
+            1426
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            57
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1377,
+            1426
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            61
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1486,
+            1530
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            61
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1486,
+            1530
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/hidden-lists.mts",
+          "helperLines": [
+            37
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            936,
+            992
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/hidden-lists.mts",
+          "helperLines": [
+            37
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            936,
+            992
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            101
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2541,
+            2585
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            101
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2541,
+            2585
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            105
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2647,
+            2696
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            105
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2647,
+            2696
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            33
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            807,
+            818
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            33
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            807,
+            818
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            39
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            874,
+            913
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            39
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            874,
+            913
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            43
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1008,
+            969
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            43
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1008,
+            969
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            47
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1062,
+            1104
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            47
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1062,
+            1104
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            51
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1160,
+            1204
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            51
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1160,
+            1204
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            55
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1261,
+            1306
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            55
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1261,
+            1306
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            59
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1363,
+            1408
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            59
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1363,
+            1408
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            63
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1468,
+            1517
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            63
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1468,
+            1517
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            71
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1726,
+            1771
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            71
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1726,
+            1771
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            75
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1837,
+            1887
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            75
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1837,
+            1887
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            85
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2114,
+            2161
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            85
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2114,
+            2161
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            89
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2224,
+            2272
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            89
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2224,
+            2272
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            93
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2332,
+            2383
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            93
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2332,
+            2383
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            97
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2440,
+            2484
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/imported.mts",
+          "helperLines": [
+            97
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2440,
+            2484
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "helperLines": [
+            45
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1415,
+            1436
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "helperLines": [
+            45
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1415,
+            1436
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            379,
+            451
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            379,
+            451
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            517,
+            620
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            517,
+            620
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            696,
+            763
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            696,
+            763
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            832,
+            930
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            832,
+            930
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "helperLines": [
+            58
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1746,
+            1794
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "helperLines": [
+            58
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1746,
+            1794
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "helperLines": [
+            62
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1854,
+            1905
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "helperLines": [
+            62
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1854,
+            1905
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "helperLines": [
+            66
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1962,
+            2006
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "helperLines": [
+            66
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1962,
+            2006
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1096,
+            1138
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1096,
+            1138
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1194,
+            1238
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/local.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1194,
+            1238
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "helperLines": [
+            51
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1513,
+            1531
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "helperLines": [
+            51
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1513,
+            1531
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1158,
+            1221
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1158,
+            1221
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1278,
+            1353
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1278,
+            1353
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            488,
+            554
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            488,
+            554
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            663,
+            739
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            663,
+            739
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            798,
+            877
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            798,
+            877
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "helperLines": [
+            16
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            398,
+            475
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "helperLines": [
+            16
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            398,
+            475
+          ],
+          "status": "violation",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            534,
+            580
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            534,
+            580
+          ],
+          "status": "violation",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            640,
+            692
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            640,
+            692
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            809,
+            899
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            809,
+            899
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            29
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            633,
+            717
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/formatted.mts",
+          "helperLines": [
+            29
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            633,
+            717
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/formatted.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1584,
+            1659
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/formatted.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1584,
+            1659
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/formatted.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1721,
+            1786
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/formatted.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1721,
+            1786
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/imported.mts",
+          "helperLines": [
+            24
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            395,
+            474
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/imported.mts",
+          "helperLines": [
+            24
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            395,
+            474
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/imported.mts",
+          "helperLines": [
+            28
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            543,
+            624
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/imported.mts",
+          "helperLines": [
+            28
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            543,
+            624
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/imported.mts",
+          "helperLines": [
+            67
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1583,
+            1665
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/imported.mts",
+          "helperLines": [
+            67
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1583,
+            1665
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/imported.mts",
+          "helperLines": [
+            80
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1955,
+            2051
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/imported.mts",
+          "helperLines": [
+            80
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1955,
+            2051
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/local.mts",
+          "helperLines": [
+            48
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1437,
+            1519
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/local.mts",
+          "helperLines": [
+            48
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1437,
+            1519
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/local.mts",
+          "helperLines": [
+            53
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1587,
+            1683
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/local.mts",
+          "helperLines": [
+            53
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1587,
+            1683
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/local.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1042,
+            963
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/local.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1042,
+            963
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/local.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1301,
+            1371
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/local.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1301,
+            1371
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1017,
+            1090
+          ],
+          "status": "proven-clear",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/values.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1017,
+            1090
+          ],
+          "status": "proven-clear",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/hidden-lists.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w FOR UPDATE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            637,
+            692
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/hidden-lists.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w FOR UPDATE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            637,
+            692
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/hidden-lists.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w FOR UPDATE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            760,
+            823
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/hidden-lists.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w FOR UPDATE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            760,
+            823
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1208,
+            1236
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1208,
+            1236
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1315,
+            1338
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1315,
+            1338
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1521,
+            1571
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/joined-options.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1521,
+            1571
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1034,
+            952
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1034,
+            952
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1161,
+            1235
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1161,
+            1235
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1337,
+            1417
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1337,
+            1417
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1558,
+            1633
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1558,
+            1633
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1793,
+            1875
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1793,
+            1875
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2136,
+            2216
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2136,
+            2216
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2383,
+            2461
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2383,
+            2461
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2646,
+            2730
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2646,
+            2730
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2912,
+            3001
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2912,
+            3001
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            3100,
+            3178
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            3100,
+            3178
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            331,
+            405
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            331,
+            405
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            583,
+            660
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            583,
+            660
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            724,
+            775
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open-functions.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            724,
+            775
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1056,
+            1099
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1056,
+            1099
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1162,
+            1212
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1162,
+            1212
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1270,
+            1316
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1270,
+            1316
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1385,
+            1436
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1385,
+            1436
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1492,
+            1536
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1492,
+            1536
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1594,
+            1644
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1594,
+            1644
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1704,
+            1757
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1704,
+            1757
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1818,
+            1865
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1818,
+            1865
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1926,
+            1973
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            1926,
+            1973
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2037,
+            2085
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2037,
+            2085
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2161,
+            2216
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2161,
+            2216
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2274,
+            2321
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2274,
+            2321
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2403,
+            2463
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2403,
+            2463
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2537,
+            2584
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            2537,
+            2584
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            425,
+            466
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            425,
+            466
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            525,
+            570
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            525,
+            570
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            630,
+            677
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            630,
+            677
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            735,
+            786
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            735,
+            786
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            844,
+            889
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            844,
+            889
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            945,
+            994
+          ],
+          "status": "abstain",
+          "subcheck": "returning-star"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/open.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM widgets w",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-explicit-columns",
+          "span": [
+            945,
+            994
+          ],
+          "status": "abstain",
+          "subcheck": "select-star"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "reports/widgets.mts",
+          "line": 10,
+          "message": "reports/widgets.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${aliased('w')} FROM widgets w FOR UPDATE`)",
+          "target": "for-update"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "sqlVerdicts": [],
+      "warnings": []
+    }
+  }
+}

@@ -8,11 +8,6 @@ fn main() {
     println!("cargo::rustc-check-cfg=cfg(nm_shard_postgres_source)");
     println!("cargo:rerun-if-env-changed=NM_TEST_SHARD");
     println!("cargo::rustc-cfg={}", test_shard_cfg());
-    // Hide internal Rust symbols from the macOS Mach-O dyld export trie; at
-    // opt-level = "s"/"z" uninlined monomorphizations otherwise bloat LINKEDIT by ~30 MB.
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
-        println!("cargo::rustc-link-arg-bin=no-mistakes=-Wl,-exported_symbol,_main");
-    }
     write_skill_table();
 }
 

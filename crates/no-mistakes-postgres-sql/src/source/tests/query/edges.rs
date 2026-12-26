@@ -120,3 +120,47 @@ fn unnest_arguments_have_their_own_reads_and_join_bindings() {
     assert!(!queries[3].complete);
     assert_eq!(queries[3].unsupported[0].reason, "expression form");
 }
+
+#[test]
+fn lateral_unnest_binds_after_collecting_argument_reads() {
+    let queries = queries("lateral-unnest.sql");
+    assert_eq!(queries.len(), 11);
+    assert!(queries[..4].iter().all(|q| q.complete));
+    for (index, table) in [(0, "orchard_posts"), (2, "orchard_labels")] {
+        let q = &queries[index];
+        let [grove, read, output] = q.relations.as_slice() else {
+            panic!("expected grove, argument read and output")
+        };
+        assert_eq!(read.name.as_ref().unwrap().sql, table);
+        assert_eq!(
+            q.scopes[read.scope_id].parent_scope_id,
+            Some(grove.scope_id)
+        );
+        assert_eq!(output.scope_id, grove.scope_id);
+        assert_eq!(output.kind, PostgresSqlQueryRelationKind::Unnest);
+        assert!(output.lateral);
+        assert_eq!(q.joins[0].right, [output.id]);
+    }
+    for q in &queries[1..3] {
+        let output = q.relations.last().unwrap();
+        assert_eq!(output.with_ordinality, Some(true));
+        assert_eq!(
+            q.equalities[0].right.as_ref().unwrap().relation_id,
+            Some(output.id)
+        );
+    }
+    for q in &queries[4..] {
+        assert!(!q.complete);
+        assert_eq!(
+            q.relations[0].kind,
+            PostgresSqlQueryRelationKind::Unsupported
+        );
+    }
+}
+
+#[test]
+fn rows_from_keeps_parse_diagnostics_for_both_schemas() {
+    let facts = facts("rows-from.sql");
+    assert_eq!(facts.diagnostics.len(), 2);
+    assert!(facts.statements.is_empty());
+}

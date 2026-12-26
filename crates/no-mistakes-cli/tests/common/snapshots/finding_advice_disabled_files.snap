@@ -1,0 +1,90 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "entries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 12,
+          "message": "stale exceptions entry for `format` in `src/current.ts`: cyclomatic complexity 1 is already within threshold 5; remove the entry",
+          "rule": "complexity",
+          "sourceLine": "- { file: src/current.ts, symbol: format, max: 20, reason: ported formatter }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "budget.json",
+          "line": 3,
+          "message": "stale baseline entry for docs/install.md: the file is within the structure budget; remove the entry",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "\"docs/install.md\": { \"tables\": 3, \"mermaid\": 0 },",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "budget.json",
+          "line": 4,
+          "message": "stale baseline entry for docs/removed.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "\"docs/removed.md\": { \"tables\": 3, \"mermaid\": 0 }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "complexity.json",
+          "line": 5,
+          "message": "stale baseline entry for `removed` in `src/current.ts`: function no longer exists; remove it from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{ \"file\": \"src/current.ts\", \"symbol\": \"removed\", \"max\": 12 }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "complexity.json",
+          "line": 9,
+          "message": "stale baseline entry for file `src/current.ts`: file complexity 1 is within fileMax 50. Remove the entry from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{ \"file\": \"src/current.ts\", \"max\": 60 }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "crap.json",
+          "line": 6,
+          "message": "stale baseline entry for `format` in `src/current.ts`: CRAP score 1.00 is within threshold 30; remove the entry",
+          "rule": "crap",
+          "sourceLine": "{ \"file\": \"src/current.ts\", \"symbol\": \"format\", \"max\": 90 },",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "crap.json",
+          "line": 7,
+          "message": "stale baseline entry for `removed` in `src/current.ts`: function no longer exists; remove the entry",
+          "rule": "crap",
+          "sourceLine": "{ \"file\": \"src/current.ts\", \"symbol\": \"removed\", \"max\": 90 }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "reachability.json",
+          "line": 3,
+          "message": "stale baseline entry for docs/install.md: the file is reachable; remove the entry",
+          "rule": "markdown-reachability",
+          "sourceLine": "\"docs/install.md\": { \"state\": \"unreachable\" },",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "reachability.json",
+          "line": 4,
+          "message": "stale baseline entry for docs/removed.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-reachability",
+          "sourceLine": "\"docs/removed.md\": { \"state\": \"unreachable\" }",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -60,19 +60,16 @@ pub(super) fn project_fallback_tests(
     trigger_file: &Path,
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
-    visible_paths: &[PathBuf],
+    dotnet_facts: Option<&no_mistakes::codebase::dotnet::DotnetFactMap>,
 ) -> ScopedTests {
     let rel = relative_path(root, trigger_file);
     let trigger = no_mistakes::codebase::ts_resolver::normalize_path(&crate::config::resolve(
         root,
         Path::new(&rel),
     ));
-    let configured = no_mistakes::codebase::dotnet::configured_projects(root, &config.tests.dotnet);
-    let facts =
-        no_mistakes::codebase::dotnet::collect_dotnet_facts(root, visible_paths, &configured);
-    if facts.projects.is_empty() {
+    let Some(facts) = dotnet_facts else {
         return ScopedTests::default();
-    }
+    };
     let explicit_test_projects = explicit_test_projects(root, config);
 
     let mut reverse_refs: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
@@ -146,4 +143,45 @@ pub(super) fn parse_solution_projects(
         .into_iter()
         .map(|project| project.project)
         .collect()
+}
+
+/// MSBuild's current Compile items cannot prove ownership of a removed file.
+/// Seed every enclosing project, keeping the original path for attribution.
+/// Explicit global fallback still covers linked files outside those projects.
+pub(super) fn add_deleted_owners(
+    scope: super::NativeFallbackScope<'_>,
+    deleted: &[PathBuf],
+    triggers: &mut BTreeMap<PathBuf, BTreeSet<PathBuf>>,
+) -> bool {
+    if scope.framework != super::TestFramework::Dotnet
+        || scope.allow_full_suite_fallback
+        || deleted.is_empty()
+    {
+        return false;
+    }
+    let Some(facts) = scope.dotnet_facts else {
+        return false;
+    };
+    let mut by_dir = BTreeMap::<_, Vec<_>>::new();
+    for project in facts.projects.keys() {
+        if let Some(dir) = project.parent() {
+            by_dir.entry(dir).or_default().push(project);
+        }
+    }
+    let mut scoped = false;
+    for path in deleted
+        .iter()
+        .filter(|p| p.extension().is_some_and(|ext| ext == "cs"))
+    {
+        let Some(extra) = triggers.get_mut(path) else {
+            continue;
+        };
+        for dir in path.ancestors().skip(1) {
+            if let Some(projects) = by_dir.get(dir) {
+                extra.extend(projects.iter().copied().cloned());
+                scoped = true;
+            }
+        }
+    }
+    scoped
 }

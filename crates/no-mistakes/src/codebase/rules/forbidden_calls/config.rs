@@ -15,6 +15,8 @@ pub(super) use arguments::{
 #[derive(Debug, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(in crate::codebase::rules) struct Options {
+    pub(super) rust: bool,
+    pub(super) csharp: bool,
     pub(super) roots: Vec<Root>,
     pub(super) exclude_roots: Option<StringOrList>,
     pub(super) traversal: Traversal,
@@ -85,8 +87,42 @@ pub(super) struct ModuleExportSelector {
     pub(super) module: String,
     pub(super) export: String,
 }
+fn validate_native(options: &Options) -> Result<()> {
+    if options.rust && options.csharp {
+        bail!("{RULE_ID}: use separate applications for Rust and C#");
+    }
+    if options.rust || options.csharp {
+        let language = if options.rust { "Rust" } else { "C#" };
+        if options.roots.iter().any(|root| {
+            !matches!(
+                root,
+                Root::File(_) | Root::Function(_) | Root::Glob(_) | Root::Module(_)
+            )
+        }) {
+            bail!("{RULE_ID}: {language} supports file, function, glob and module roots");
+        }
+        if options
+            .targets
+            .iter()
+            .any(|target| !matches!(target, Target::Function(_)) || target.arguments().is_some())
+        {
+            bail!("{RULE_ID}: {language} requires function targets without whenArguments");
+        }
+        if options.rust
+            && options
+                .invocations
+                .iter()
+                .any(|kind| matches!(kind, Invocation::Construct))
+        {
+            bail!("{RULE_ID}: Rust supports call invocations only");
+        }
+    }
+    Ok(())
+}
+
 pub(in crate::codebase::rules) fn validate(options: &Options) -> Result<()> {
     validate_roots_non_empty(RULE_ID, &options.roots)?;
+    validate_native(options)?;
     if options.targets.is_empty() && options.unknown_calls != UnknownCalls::Finding {
         bail!("{RULE_ID}: each application requires targets or unknownCalls: finding");
     }

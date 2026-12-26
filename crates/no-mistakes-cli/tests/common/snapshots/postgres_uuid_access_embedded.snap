@@ -1,0 +1,217 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 11,
+          "message": "access-paths/embedded.mts:11: SQL is unanalyzable at effort low; pass a literal string or template directly to the imported executor, or through one local const; use effort max for inferred SQL",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(sql`SELECT * FROM items WHERE (post_id, content_sha256, policy_revision)::item_identity = (${postId}, ${contentSha256}, ${policyRevision})::item_identity;`);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 12,
+          "message": "access-paths/embedded.mts:12: SQL is unanalyzable at effort low; pass a literal string or template directly to the imported executor, or through one local const; use effort max for inferred SQL",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(sql`SELECT * FROM items WHERE (post_id, content_sha256, policy_revision)::item_identity = ROW(${postId}, ${contentSha256}, ${policyRevision})::item_identity;`);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 13,
+          "message": "access-paths/embedded.mts:13: SQL is unanalyzable at effort low; pass a literal string or template directly to the imported executor, or through one local const; use effort max for inferred SQL",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(sql`SELECT * FROM functions WHERE lower(id::text) = ${postId};`);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 15,
+          "message": "access-paths/embedded.mts:15: SQL is unanalyzable at effort low; pass a literal string or template directly to the imported executor, or through one local const; use effort max for inferred SQL",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(sql`SELECT * FROM items WHERE (post_id, content_sha256, policy_revision)::item_identity = (sql_placeholder_1, ${contentSha256}, ${policyRevision})::item_identity;`);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 16,
+          "message": "access-paths/embedded.mts:16: SQL is unanalyzable at effort low; pass a literal string or template directly to the imported executor, or through one local const; use effort max for inferred SQL",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(sql`SELECT * FROM functions WHERE lower(CAST(id AS text)) = ${postId};`);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 3,
+          "message": "access-paths/embedded.mts:3: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzable: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id LEFT JOIN c ON c.link = a.id WHERE num_nonnulls(COALESCE(a.id, b.id), c.id) = 1;`);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 7,
+          "message": "access-paths/embedded.mts:7: proved a violation, but remaining SQL is unresolved: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzable: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id LEFT JOIN c ON c.link = a.id WHERE a.id::text = $1 AND num_nonnulls(COALESCE(a.id, b.id), c.id) = 1;`);",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 14,
+          "message": "access-paths/embedded.mts:14: WHERE applies lower to UUID column functions.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM functions WHERE lower(id::text) = sql_placeholder_0;`);",
+          "target": "functions.id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 18,
+          "message": "access-paths/embedded.mts:18: WHERE applies lower to UUID column functions.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM functions WHERE lower(CAST(id AS uuid)) = $1;`);",
+          "target": "functions.id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 4,
+          "message": "access-paths/embedded.mts:4: WHERE applies cast to UUID column a.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id WHERE a.id::text = $1;`);",
+          "target": "a.id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 5,
+          "message": "access-paths/embedded.mts:5: WHERE applies cast to UUID column b.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id WHERE b.id::text = $1;`);",
+          "target": "b.id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 6,
+          "message": "access-paths/embedded.mts:6: WHERE applies a row cast containing UUID column unindexed_items.post_id; compare the columns uncast, or use a row comparison of uncast columns, so ordinary column indexes can support the predicate",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM unindexed_items WHERE (post_id, content_sha256, policy_revision)::item_identity = ($1, $2, $3)::item_identity;`);",
+          "target": "unindexed_items.post_id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 7,
+          "message": "access-paths/embedded.mts:7: WHERE applies cast to UUID column a.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id LEFT JOIN c ON c.link = a.id WHERE a.id::text = $1 AND num_nonnulls(COALESCE(a.id, b.id), c.id) = 1;`);",
+          "target": "a.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 3,
+          "message": "access-paths/embedded.mts:3: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzable: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id LEFT JOIN c ON c.link = a.id WHERE num_nonnulls(COALESCE(a.id, b.id), c.id) = 1;`);",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 14,
+          "message": "access-paths/embedded.mts:14: WHERE applies lower to UUID column functions.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM functions WHERE lower(id::text) = sql_placeholder_0;`);",
+          "target": "functions.id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 15,
+          "message": "access-paths/embedded.mts:15: WHERE applies a row cast containing UUID column items.post_id; compare the columns uncast, or use a row comparison of uncast columns, so ordinary column indexes can support the predicate",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(sql`SELECT * FROM items WHERE (post_id, content_sha256, policy_revision)::item_identity = (sql_placeholder_1, ${contentSha256}, ${policyRevision})::item_identity;`);",
+          "target": "items.post_id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 18,
+          "message": "access-paths/embedded.mts:18: WHERE applies lower to UUID column functions.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM functions WHERE lower(CAST(id AS uuid)) = $1;`);",
+          "target": "functions.id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 4,
+          "message": "access-paths/embedded.mts:4: WHERE applies cast to UUID column a.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id WHERE a.id::text = $1;`);",
+          "target": "a.id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 5,
+          "message": "access-paths/embedded.mts:5: WHERE applies cast to UUID column b.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id WHERE b.id::text = $1;`);",
+          "target": "b.id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 6,
+          "message": "access-paths/embedded.mts:6: WHERE applies a row cast containing UUID column unindexed_items.post_id; compare the columns uncast, or use a row comparison of uncast columns, so ordinary column indexes can support the predicate",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM unindexed_items WHERE (post_id, content_sha256, policy_revision)::item_identity = ($1, $2, $3)::item_identity;`);",
+          "target": "unindexed_items.post_id"
+        },
+        {
+          "file": "access-paths/embedded.mts",
+          "line": 7,
+          "message": "access-paths/embedded.mts:7: WHERE applies cast to UUID column a.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id LEFT JOIN c ON c.link = a.id WHERE a.id::text = $1 AND num_nonnulls(COALESCE(a.id, b.id), c.id) = 1;`);",
+          "target": "a.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

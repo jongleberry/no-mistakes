@@ -1,3 +1,5 @@
+include!("site_order.rs");
+
 fn index_sorted_call_sites_by_file(
     sites: &[ResolvedCallSite],
 ) -> FxHashMap<std::path::PathBuf, std::ops::Range<usize>> {

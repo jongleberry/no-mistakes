@@ -1,0 +1,16 @@
+version: 2
+tests:
+  rust:
+    packages: [.]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      rust: true
+      unknownCalls: finding
+      unanalyzable: advise
+      roots:
+        - function: { file: src/lib.rs, symbol: unknown_entry }
+        - function: { file: src/lib.rs, symbol: suppressed_entry }
+      traversal: direct
+      targets: [{ function: { file: src/forbidden.rs, symbol: forbidden } }]

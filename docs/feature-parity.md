@@ -2,6 +2,10 @@
 
 # Feature Parity
 
+[`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
+Rust and C# function targets in the CLI and async Node checks. JavaScript and
+TypeScript retain their spelling, argument and runner selectors.
+
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
 The CLI and Node [PostgreSQL source parser](postgres-source-api.md) share
@@ -826,7 +830,7 @@ Follow the Swift and .NET adapter shape, not a second analysis session.
 4. Relationship analyzers emit typed edges into `DepGraph`. Commands and
    reports project those edges; they do not rebuild a private index.
 5. Test discovery reads the language's explicit package/project config and
-   emits `TestExecutionTarget` rows (`pytest`, `go test`, `cargo test`,
+   emits `TestExecutionTarget` rows (`pytest`, `go [-C <module>] test`, `cargo test`,
    `bin/rails test` / `rspec`, `phpunit` / `artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
    `gradle [-p <package>] TASK --tests`).
 6. Ship CLI, N-API, `docs/cli/*`, `docs/graph-edges.md`,
@@ -1273,9 +1277,12 @@ Symfony extractors.
 
 Java support is a language frontend for configured `tests.java.packages`.
 Empty lists disable the extractor; there is no hardcoded `src/main/java`.
-Exact `import com.example.User;` statements emit `java-import`. Star imports
-and `import static` are non-edges. Class/interface/enum/record names plus
-capitalized identifiers emit `java-ref`.
+Exact `import com.example.User;` statements emit `java-import`. Java test plans
+also follow parsed `java-ref` edges for same-package types, annotations, and
+the owners of single-member and wildcard static imports. Qualified nested
+types such as `orchard.Pear.Seed` resolve to the enclosing class file when
+there is no closer matching module. These parsed references alone do not
+cancel the scoped fallback.
 
 Spring HTTP v1 combines a class `@RequestMapping("/api")` prefix with method
 `@GetMapping("/users")` / `@PostMapping` / `@PutMapping` / `@PatchMapping` /
@@ -1307,8 +1314,8 @@ public class Users {
 
 `@GetMapping(PREFIX)`, `@GetMapping`, extra mapping attributes after the path,
 intervening non-annotation noise that breaks the method matcher, class-only
-`@RequestMapping` without a method mapping, same-package type refs without an
-explicit `import`, and `import com.example.*` are non-edges. The Java queue cell is
+`@RequestMapping` without a method mapping, and ordinary wildcard imports
+such as `import com.example.*` are non-edges. The Java queue cell is
 declined because no language-specific producer or worker is documented.
 The shared Kafka scanner still recognizes supported calls under configured
 globs.

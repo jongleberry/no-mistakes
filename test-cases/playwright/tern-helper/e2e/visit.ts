@@ -20,7 +20,7 @@ export class ChangedAviary {
 ChangedAviary.prototype.arrive = async () => {};
 
 export class Aviary {
-  constructor(readonly page: Page) {}
+  constructor(readonly page: Page, label = "orders") {}
 
   async arrive() {
     await this.page.goto("/roost");

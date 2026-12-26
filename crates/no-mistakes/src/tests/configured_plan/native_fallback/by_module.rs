@@ -1,6 +1,5 @@
-use super::super::dotnet_owners::Owners;
 use super::super::native_fallback_lang::owning_root;
-use super::{native_fallback_tests, NativeFallbackScope, Path, PathBuf, TestFramework};
+use super::{NativeFallbackScope, Path, PathBuf, TestFramework};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,44 +12,64 @@ enum Module {
     File(PathBuf),
 }
 
-/// The fallback tests of each module, computed once per plan.
-pub(super) struct ModuleTests<'a, 'o> {
+/// The fallback tests of each module, looked up once per plan.
+pub(super) struct ModuleTests<'a, F> {
     scope: NativeFallbackScope<'a>,
-    owners: &'o mut Owners,
+    look_up: F,
     found: BTreeMap<Module, Vec<PathBuf>>,
+    pub(super) full_suite: bool,
 }
 
-impl<'a, 'o> ModuleTests<'a, 'o> {
-    pub(super) fn new(scope: NativeFallbackScope<'a>, owners: &'o mut Owners) -> Self {
+impl<'a, F: FnMut(&Path) -> Vec<PathBuf>> ModuleTests<'a, F> {
+    pub(super) fn new(scope: NativeFallbackScope<'a>, look_up: F) -> Self {
         Self {
             scope,
-            owners,
+            look_up,
             found: BTreeMap::new(),
+            full_suite: false,
         }
     }
 
-    /// The tests of every module that holds one of `files`.
-    pub(super) fn of<'f>(
-        &mut self,
-        files: impl Iterator<Item = &'f PathBuf>,
-    ) -> Cow<'_, [PathBuf]> {
-        let mut modules = BTreeSet::new();
-        for file in files {
-            let module = self.module(file);
-            if !self.found.contains_key(&module) {
-                let tests = native_fallback_tests(self.scope, file, self.owners);
-                self.found.insert(module.clone(), tests);
-            }
-            modules.insert(module);
+    /// The tests of the module of `changed` and of the modules of `extra`.
+    ///
+    /// For Go, `extra` holds program folders whose lack of tests says nothing
+    /// about other modules, so only `changed` can ask for the full suite. For
+    /// other languages (such as Python unknown-user files), an `extra` file in
+    /// a module without tests also triggers the full suite when allowed.
+    pub(super) fn of(&mut self, changed: &Path, extra: &BTreeSet<PathBuf>) -> Cow<'_, [PathBuf]> {
+        let own = self.find(changed);
+        if self.scope.allow_full_suite_fallback && self.found[&own].is_empty() {
+            self.full_suite = true;
+            return Cow::Borrowed(self.scope.all_tests);
         }
-        let mut lists = modules.iter().map(|module| &self.found[module]);
-        let first = lists.next().map_or(&[][..], Vec::as_slice);
-        let mut rest = lists.flatten().peekable();
-        if rest.peek().is_none() {
-            return Cow::Borrowed(first);
+        let mut modules: BTreeSet<_> = extra.iter().map(|folder| self.find(folder)).collect();
+        modules.remove(&own);
+        if self.scope.allow_full_suite_fallback
+            && self.scope.framework != TestFramework::Go
+            && modules.iter().any(|module| self.found[module].is_empty())
+        {
+            self.full_suite = true;
+            return Cow::Borrowed(self.scope.all_tests);
         }
-        let tests: BTreeSet<_> = first.iter().chain(rest).cloned().collect();
+        let own = self.found[&own].as_slice();
+        let mut others = modules
+            .iter()
+            .flat_map(|module| &self.found[module])
+            .peekable();
+        if others.peek().is_none() {
+            return Cow::Borrowed(own);
+        }
+        let tests: BTreeSet<_> = own.iter().chain(others).cloned().collect();
         Cow::Owned(tests.into_iter().collect())
+    }
+
+    fn find(&mut self, file: &Path) -> Module {
+        let module = self.module(file);
+        if !self.found.contains_key(&module) {
+            let tests = (self.look_up)(file);
+            self.found.insert(module.clone(), tests);
+        }
+        module
     }
 
     fn module(&self, file: &Path) -> Module {

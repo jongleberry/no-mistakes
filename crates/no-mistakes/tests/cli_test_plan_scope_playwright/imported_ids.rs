@@ -48,7 +48,7 @@ fn imported_playwright_selector_uses_the_local_binding_and_configured_attribute(
         .map(|edge| {
             match edge["testName"].as_str().unwrap() {
                 "named write" | "namespace write" | "namespace escape" => {
-                    assert_eq!(edge["line"], 10)
+                    assert_eq!(edge["line"], 10);
                 }
                 "default write" | "escaped write" => assert_eq!(edge["line"], 9),
                 _ => {}

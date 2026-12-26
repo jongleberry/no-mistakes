@@ -159,3 +159,42 @@ fn mutated_module_and_default_import_require_are_not_proven_loaders() {
         );
     }
 }
+
+#[test]
+fn dynamic_require_targets_evaluate_shapes() {
+    let source = [
+        "import { createRequire } from 'node:module';",
+        "const part = String(x);",
+        "const dir = './fixtures';",
+        "const factory = { require(k) { return k; } };",
+        "const direct = createRequire(import.meta.url);",
+        "require(`nock/${part}`);",
+        "require('nock' + part);",
+        "require('nock' + '-helper');",
+        "require('nock-' + part);",
+        "require(`${dir}/${part}`);",
+        "factory.require(`nock/${part}`);",
+        "require('nock');",
+        "direct(`nock/${part}`);",
+    ]
+    .join("\n");
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::mjs()).parse();
+    let targets = collect(&parsed.program);
+    let rows: Vec<_> = targets
+        .dynamic_targets
+        .into_iter()
+        .map(|t| (lines_for(&source, vec![t.offset])[0], t.shapes))
+        .collect();
+    assert_eq!(
+        rows,
+        vec![
+            (6, vec![(false, "nock/".into())]),
+            (7, vec![(false, "nock".into())]),
+            (8, vec![(true, "nock-helper".into())]),
+            (9, vec![(false, "nock-".into())]),
+            (10, vec![(false, "./fixtures/".into())]),
+            (13, vec![(false, "nock/".into())]),
+        ]
+    );
+}

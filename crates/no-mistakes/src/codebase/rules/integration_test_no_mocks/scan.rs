@@ -116,22 +116,24 @@ pub(super) fn check_file_with_sources(
             let line = import.line as usize;
             for (label, _) in &compiled.modules {
                 if matches_module(&import.specifier, label)
-                    && !findings.iter().any(|item| {
-                        item.line == line
-                            && item.target.is_none()
-                            && item.import.as_deref() == Some(label)
-                    })
+                    && !findings
+                        .iter()
+                        .any(|i| i.line == line && i.target.is_none() && i.import.as_deref() == Some(label))
                 {
                     findings.push(finding(&rel, label, line, false));
                 }
             }
         }
+        let emitted_offsets: HashSet<u32> = emitted.iter().map(|(o, _)| *o).collect();
+        super::dynamic_require::append_findings(
+            &rel, &content, ts, &compiled.modules, &emitted_offsets, &mut findings,
+        );
     }
     findings.sort_by(|a, b| a.line.cmp(&b.line).then_with(|| a.import.cmp(&b.import)));
     findings
 }
 
-fn matches_module(specifier: &str, label: &str) -> bool {
+pub(super) fn matches_module(specifier: &str, label: &str) -> bool {
     specifier == label
         || specifier
             .strip_prefix(label)

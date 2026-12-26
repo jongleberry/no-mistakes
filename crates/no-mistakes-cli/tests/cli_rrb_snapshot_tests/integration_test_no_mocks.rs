@@ -71,8 +71,13 @@ fn integration_test_no_mocks_reports_all_loader_forms() {
         ("integration-tests/require-cases.test.mts", 34),
     ];
     let unknown = [
+        ("integration-tests/dynamic-require.test.mts", 5),
+        ("integration-tests/dynamic-require.test.mts", 6),
+        ("integration-tests/dynamic-require.test.mts", 7),
+        ("integration-tests/dynamic-require.test.mts", 8),
         ("integration-tests/imported-require.test.mts", 2),
         ("integration-tests/require-cases.test.mts", 4),
+        ("integration-tests/require-cases.test.mts", 44),
         ("integration-tests/unknown-member.test.mts", 2),
     ];
     let default = run(".no-mistakes.yml");

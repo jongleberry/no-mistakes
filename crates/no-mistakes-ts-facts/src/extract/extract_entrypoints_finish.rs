@@ -77,6 +77,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         let targets = non_loader_require::collect(program);
         namespaces.non_loader_require_offsets = targets.non_loader;
         namespaces.proven_loader_require_offsets = targets.proven_loader;
+        namespaces.dynamic_require_targets = targets.dynamic_targets;
     }
     let mut callable_bindings = flatten_scope_map(collector.callable_bindings);
     callable_bindings.sort();

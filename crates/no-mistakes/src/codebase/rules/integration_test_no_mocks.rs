@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "integration-test-no-mocks";
 
+mod dynamic_require;
 mod imports;
 pub use imports::required_files;
 mod patterns;

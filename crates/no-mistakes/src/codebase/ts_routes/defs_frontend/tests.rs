@@ -145,6 +145,14 @@ fn intercepting_helpers_classify_markers_owners_and_shapes() {
         Some(PathBuf::new())
     );
     assert_eq!(
+        intercepting_owner_dir(Path::new("@modal/photos/(.)[id]/page.tsx")),
+        Some(PathBuf::new())
+    );
+    assert_eq!(
+        intercepting_owner_dir(Path::new("feed/@modal/photos/(.)[id]/page.tsx")),
+        Some(PathBuf::from("feed"))
+    );
+    assert_eq!(
         intercepting_owner_dir(Path::new("feed/@sidebar/page.tsx")),
         None
     );

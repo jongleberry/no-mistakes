@@ -145,6 +145,10 @@ fn require_loaders_check_matches_standalone_and_batch() {
         (
             ".no-mistakes.yml",
             vec![
+                ("integration-tests/dynamic-require.test.mts", 5),
+                ("integration-tests/dynamic-require.test.mts", 6),
+                ("integration-tests/dynamic-require.test.mts", 7),
+                ("integration-tests/dynamic-require.test.mts", 8),
                 ("integration-tests/imported-require.test.mts", 2),
                 ("integration-tests/require-cases.test.mts", 4),
                 ("integration-tests/require-cases.test.mts", 17),
@@ -153,6 +157,7 @@ fn require_loaders_check_matches_standalone_and_batch() {
                 ("integration-tests/require-cases.test.mts", 29),
                 ("integration-tests/require-cases.test.mts", 32),
                 ("integration-tests/require-cases.test.mts", 34),
+                ("integration-tests/require-cases.test.mts", 44),
                 ("integration-tests/unknown-member.test.mts", 2),
             ],
         ),

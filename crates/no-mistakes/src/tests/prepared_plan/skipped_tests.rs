@@ -1,4 +1,7 @@
-use super::{framework_args, PreparedTestPlanRequest, TestFramework};
+use super::super::tests::framework_args;
+use super::super::PreparedTestPlanRequest;
+use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
+use crate::tests::TestFramework;
 use std::path::PathBuf;
 
 #[test]
@@ -13,6 +16,16 @@ fn cargo_scoped_and_repository_plans_skip_build_output_warning_without_import_fa
     let mut scoped = framework_args(&root, TestFramework::Cargo);
     scoped.changed_file = vec![root.join("web/catalog.ts")];
     let scoped_request = PreparedTestPlanRequest::prepare(&scoped).unwrap();
+    let discovery = super::discovery_lookup(&scoped_request);
+    let unrequested = collect_ts_facts(&[root.join("web/catalog.ts")], TsFactPlan::default());
+    assert!(super::warning(
+        &scoped_request,
+        TsFactPlan::default(),
+        &discovery,
+        &discovery,
+        &unrequested,
+    )
+    .is_none());
     let scoped_plan =
         crate::tests::plan::generate_plan_with_prepared(&scoped, &scoped_request, None).unwrap();
     assert!(!scoped_plan.fallback_triggered);

@@ -169,6 +169,3 @@ fn cargo_keeps_included_typescript_without_traversing_javascript_calls() {
     assert_eq!(plan.selected_tests.len(), 1);
     assert_eq!(plan.selected_tests[0].test_file, "src/lib.rs");
 }
-
-#[path = "closure_facts_skipped_tests.rs"]
-mod skipped_warning_tests;

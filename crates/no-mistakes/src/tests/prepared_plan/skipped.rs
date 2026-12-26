@@ -74,3 +74,7 @@ impl PreparedTestPlanRequest {
         self.graph.get()?.as_ref().ok()?.skipped_warning.as_ref()
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "skipped_tests.rs"]
+mod tests;

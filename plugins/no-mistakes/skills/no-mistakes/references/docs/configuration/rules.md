@@ -1,9 +1,13 @@
 # Rule Applications
 
-Configured rules are reusable applications, not a single ESLint-style map.
+List each policy where it applies. Use `repository: <id>` for a repository
+check or `rule: <id>` with a project or test selector for a narrower check.
+Repeat an ID for different policies. Give entries distinct names if named.
 
 ```yaml
 rules:
+  - repository: github-actions-pinned-hash
+    exclude: ["fixtures/**"]
   - name: web-public-api
     rule: unique-exports
     projects: [web]
@@ -11,6 +15,10 @@ rules:
     exclude: ["src/generated/**"]
     message: Keep exports unique so agents can trace symbols.
 ```
+
+In both the main file and `.no-mistakes/rules/` fragments, `repository: <id>`
+sets both `rule: <id>` and `scope: repository`. Omit those two keys when using
+the shorthand. All other fields work the same way.
 
 Common fields: `name`, `rule`, `message`, `enabled`, `projects`, `tests`,
 `scope`, `include`, `exclude`, `severity`, `reportUnusedAllowEntries`, and

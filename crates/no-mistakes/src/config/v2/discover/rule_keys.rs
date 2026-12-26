@@ -1,10 +1,9 @@
 //! Reject unknown rule IDs and rule-entry keys before serde silently drops them.
-use super::super::schema::RuleDef;
 use crate::codebase::rules::rule_ids::configurable_rule_ids;
 use crate::config::source_locations::{ConfigLocations, ConfigPath};
 use anyhow::Result;
 use no_mistakes_rule_kernel::rule_ids::closest_rule_id;
-use serde_yaml::{Mapping, Value};
+use serde_yaml::Value;
 use std::cell::OnceCell;
 use std::path::Path;
 
@@ -88,12 +87,12 @@ impl<'a> Validation<'a> {
                 for (index, value) in list.iter().enumerate() {
                     let origin = origin.clone().index(index);
                     match value {
+                        Value::Mapping(entry) if applications => {
+                            self.rule_entry(entry, &origin, index)?;
+                        }
                         Value::Mapping(entry) => {
                             if let Some(id) = entry.get("rule").and_then(Value::as_str) {
                                 self.rule_id(id, &origin.clone().key("rule"))?;
-                            }
-                            if applications {
-                                self.rule_entry(entry, &origin, index)?;
                             }
                         }
                         Value::String(id) if !applications => self.rule_id(id, &origin)?,
@@ -139,62 +138,9 @@ impl<'a> Validation<'a> {
         }
         Ok(())
     }
-
-    fn rule_entry(&self, entry: &Mapping, origin: &ConfigPath, index: usize) -> Result<()> {
-        self.validate_advisory_rule(entry, origin, index)?;
-        for key in entry.keys() {
-            let name = key
-                .as_str()
-                .map_or_else(|| format!("{key:?}"), str::to_string);
-            if RuleDef::SUPPORTED_KEYS.contains(&name.as_str()) {
-                continue;
-            }
-            let id = entry.get("rule").and_then(Value::as_str).unwrap_or("?");
-            let location = self.line(&origin.clone().key(&name));
-            let hint = if name == "<<" {
-                " YAML merge keys (`<<`) are not supported on rule entries; \
-                 write the shared keys out on each entry instead."
-            } else {
-                ""
-            };
-            anyhow::bail!(
-                "{}:{location}: rules[{index}] (rule `{id}`) has unknown key `{name}`. \
-                 Supported keys: {}. An unknown key would be silently ignored, \
-                 so fix the spelling or remove it.{hint}",
-                self.path.display(),
-                RuleDef::SUPPORTED_KEYS.join(", ")
-            );
-        }
-        Ok(())
-    }
-
-    fn validate_advisory_rule(
-        &self,
-        entry: &Mapping,
-        origin: &ConfigPath,
-        index: usize,
-    ) -> Result<()> {
-        if entry.get("rule").and_then(Value::as_str) != Some("postgres-grouping-not-aggregation") {
-            return Ok(());
-        }
-        if entry
-            .get("severity")
-            .is_some_and(|value| value.as_str() != Some("advisory"))
-        {
-            let line = self.line(&origin.clone().key("severity"));
-            anyhow::bail!("{}:{line}: rules[{index}] postgres-grouping-not-aggregation is advisory only; omit severity or use severity: advisory", self.path.display());
-        }
-        if entry
-            .get("options")
-            .and_then(Value::as_mapping)
-            .is_some_and(|options| options.contains_key("fail"))
-        {
-            let line = self.line(&origin.clone().key("options").key("fail"));
-            anyhow::bail!("{}:{line}: rules[{index}] postgres-grouping-not-aggregation option fail is not supported; remove it because this rule cannot fail a run", self.path.display());
-        }
-        Ok(())
-    }
 }
+
+mod entry;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

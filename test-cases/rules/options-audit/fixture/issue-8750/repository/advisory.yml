@@ -1,0 +1,2 @@
+rules:
+  - {repository: postgres-grouping-not-aggregation, severity: error}

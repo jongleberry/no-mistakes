@@ -75,7 +75,7 @@ impl NamedEntries {
                         let timeouts_row = key == "/rules"
                             && value
                                 .as_mapping()
-                                .and_then(|map| map.get("rule"))
+                                .and_then(|map| map.get("rule").or_else(|| map.get("repository")))
                                 .and_then(Value::as_str)
                                 == Some(
                                     crate::codebase::rules::github_actions_job_timeouts::RULE_ID,

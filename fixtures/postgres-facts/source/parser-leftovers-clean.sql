@@ -18,6 +18,9 @@ CREATE TABLE willow_ext (LIKE willow_base, stem text STORAGE EXTENDED COMPRESSIO
 CREATE TABLE willow_temporal (LIKE willow_base, id int, span daterange, PRIMARY KEY (id, span WITHOUT OVERLAPS)) USING heap;
 CREATE TABLE willow_nn (LIKE willow_base, id int, NOT NULL id) USING heap;
 CREATE TABLE willow_part (LIKE willow_base) PARTITION BY RANGE (label text_ops) USING heap WITH (fillfactor = 80) TABLESPACE willow_ts;
+CREATE TABLE willow_inherited_nn (LIKE willow_base, NOT NULL base_code) USING heap;
+CREATE TABLE willow_inherits (LIKE willow_base) INHERITS (willow_parent) PARTITION BY RANGE (label text_ops) USING heap;
+CREATE TEMP TABLE willow_with_commit_ts (LIKE willow_base) WITH (fillfactor = 80) ON COMMIT DROP TABLESPACE willow_ts;
 CREATE TABLE lichen_part OF lichen_type PARTITION BY RANGE (code);
 CREATE TABLE lichen_part_ops OF lichen_type PARTITION BY LIST ((lower(label)) COLLATE "C" text_ops) USING heap WITH (fillfactor = 80) TABLESPACE lichen_ts;
 CREATE TABLE lichen_with OF lichen_type WITH (fillfactor = 80, toast.autovacuum_enabled = off, autovacuum_enabled);
@@ -25,4 +28,5 @@ CREATE TEMP TABLE lichen_commit OF lichen_type ON COMMIT PRESERVE ROWS;
 CREATE TEMP TABLE lichen_commit_ts OF lichen_type ON COMMIT DELETE ROWS TABLESPACE lichen_ts;
 CREATE TEMP TABLE lichen_drop OF lichen_type ON COMMIT DROP;
 CREATE TABLE lichen_ts_only OF lichen_type TABLESPACE lichen_ts;
-CREATE TABLE lichen_cols OF lichen_type (code WITH OPTIONS NOT NULL, PRIMARY KEY (code)) PARTITION BY HASH (code) WITH (fillfactor = 80) TABLESPACE lichen_ts;
+CREATE TABLE lichen_cols OF lichen_type (code WITH OPTIONS CONSTRAINT code_nn NOT NULL, label WITH OPTIONS DEFAULT 'a', NOT NULL label, PRIMARY KEY (code)) PARTITION BY HASH (code) WITH (fillfactor = 80) TABLESPACE lichen_ts;
+CREATE TABLE lichen_empty OF lichen_type () TABLESPACE lichen_ts;

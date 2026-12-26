@@ -82,12 +82,19 @@ pub(super) fn create(parser: &mut Parser<'_>) -> Result<Statement, ParserError> 
                 index.predicate = Some(parser.parse_expr()?);
             }
         }
-        Statement::CreateTable(table) if table.query.is_none() => {
-            create::tail(parser, table)?;
-            table
-                .constraints
-                .iter()
-                .try_for_each(constraint::validate)?;
+        Statement::CreateTable(table) => {
+            if table.global.is_some() && !table.temporary {
+                return Err(ParserError::ParserError(
+                    "LOCAL or GLOBAL requires TEMPORARY".into(),
+                ));
+            }
+            if table.query.is_none() {
+                create::tail(parser, table)?;
+                table
+                    .constraints
+                    .iter()
+                    .try_for_each(constraint::validate)?;
+            }
         }
         _ => {}
     }

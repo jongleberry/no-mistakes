@@ -144,6 +144,9 @@ fn table_like_accepts_new_table_clauses() {
         ("willow_temporal", 2),
         ("willow_nn", 1),
         ("willow_part", 0),
+        ("willow_inherited_nn", 0),
+        ("willow_inherits", 0),
+        ("willow_with_commit_ts", 0),
     ];
     for (offset, (expected_name, expected_cols)) in expected_tables.iter().enumerate() {
         let index = 12 + offset;
@@ -170,10 +173,11 @@ fn typed_tables_accept_partition_with_on_commit_and_tablespace() {
         ("lichen_commit_ts", 0),
         ("lichen_drop", 0),
         ("lichen_ts_only", 0),
-        ("lichen_cols", 1),
+        ("lichen_cols", 2),
+        ("lichen_empty", 0),
     ];
     for (offset, (expected_name, expected_cols)) in expected_tables.iter().enumerate() {
-        let index = 20 + offset;
+        let index = 23 + offset;
         let Kind::CreateTable { table, columns, .. } = &report.statements[index].facts else {
             panic!(
                 "expected CreateTable at {index} ({}), got {:?}",
@@ -182,6 +186,9 @@ fn typed_tables_accept_partition_with_on_commit_and_tablespace() {
         };
         assert_eq!(table.sql, *expected_name);
         assert_eq!(columns.len(), *expected_cols, "statement {index}");
+        if *expected_name == "lichen_cols" {
+            assert!(!columns[0].nullable && !columns[1].nullable);
+        }
     }
 }
 
@@ -210,7 +217,7 @@ fn invalid_leftover_forms_diagnose_and_recover() {
     assert_eq!(report.statements[3].sql, "SELECT 2;");
     assert_eq!(
         report.diagnostics.len(),
-        11,
+        14,
         "diagnostics: {:?}",
         report.diagnostics
     );

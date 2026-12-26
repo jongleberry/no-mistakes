@@ -27,7 +27,6 @@ pub(super) fn parse(parser: &mut Parser<'_>, table: &mut CreateTable) -> Result<
         }
     }
     parser.expect_token(&Token::RParen)?;
-    partition_by(parser)?;
     attach_not_null(parser, table, required)
 }
 

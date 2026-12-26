@@ -12,4 +12,7 @@ CREATE TABLE willow_bad_pk (LIKE willow_base, id int, span daterange, PRIMARY KE
 CREATE TABLE lichen_bad_order OF lichen_type WITH (fillfactor = 80) PARTITION BY RANGE (code);
 CREATE TABLE lichen_bad_as OF lichen_type AS SELECT 1;
 CREATE TABLE lichen_bad_ts OF lichen_type TABLESPACE;
+CREATE LOCAL TABLE willow_bad_scope (LIKE willow_base);
+CREATE TABLE willow_bad_order (LIKE willow_base, id int, NOT NULL id) PARTITION BY RANGE (id) INHERITS (willow_parent);
+CREATE TABLE lichen_bad_col OF lichen_type (code WITH OPTIONS CONSTRAINT missing_opt);
 SELECT 2;

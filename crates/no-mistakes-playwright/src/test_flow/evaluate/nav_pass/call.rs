@@ -2,7 +2,7 @@ use super::{
     args::is_tracked,
     expr::{
         bind_callback_kind, carries_fixture, check_unknown_args, expect_value,
-        is_awaited_callback_call, is_fixture_container, is_pending_call,
+        has_awaited_callback, is_awaited_callback_call, is_fixture_container, is_pending_call,
         is_pending_or_awaited_callback, nav_locator_chain, nav_user_action, page_listener_callback,
         pending_call_result,
     },
@@ -55,7 +55,8 @@ impl<'a> NavPass<'a, '_, '_> {
             return Ok((result, c_nav.add(a_nav).add(call_nav)));
         };
         let (receiver, r_nav) = self.eval_value(frame, owner, line)?;
-        let (expanded, a_nav) = self.expand_args(frame, values, awaited, line)?;
+        let (mut expanded, a_nav) = self.expand_args(frame, values, false, line)?;
+        expanded.member(&receiver, method, awaited, has_awaited_callback)?;
         if expanded.opaque_spread && is_tracked(&receiver) {
             return Err(OPAQUE_SPREAD);
         }

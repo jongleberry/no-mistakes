@@ -20,7 +20,7 @@ fn matches_key(key: &PropertyKey<'_>, name: Option<&str>) -> bool {
 impl<'ast> References<'_, '_, 'ast> {
     pub(super) fn inline_target(&mut self, start: u32, usage: CallbackParamUse) {
         self.execution.invoke(start);
-        if usage.unawaited || usage.kind >= CallbackKind::PendingOp {
+        if usage.unawaited || usage.kind.without_event() >= CallbackKind::PendingOp {
             self.facts.references.invokes_inline = true;
             self.facts.operations.invokes_inline = true;
         }
@@ -42,7 +42,7 @@ impl<'ast> References<'_, '_, 'ast> {
     ) {
         match receiver {
             Expression::ObjectExpression(object) => {
-                self.object_member(&object.properties, key, called)
+                self.object_member(&object.properties, key, called);
             }
             Expression::ClassExpression(class) => self.class_member(&class.body.body, key, called),
             Expression::ArrayExpression(array) if called => self.array_member(&array.elements, key),
@@ -63,15 +63,15 @@ impl<'ast> References<'_, '_, 'ast> {
                         && (method.kind == ObjectMethodKind::Get
                             || (called && method.kind == ObjectMethodKind::Method)) =>
                 {
-                    self.method_target(&method.value)
+                    self.method_target(&method.value);
                 }
                 ObjectPropertyKind::ObjectProperty(field)
                     if called && matches_key(&field.key, key) =>
                 {
-                    self.record_target(&field.value)
+                    self.record_target(&field.value);
                 }
                 ObjectPropertyKind::SpreadProperty(spread) if called => {
-                    self.selected_target(&spread.argument, key)
+                    self.selected_target(&spread.argument, key);
                 }
                 _ => {}
             }
@@ -87,7 +87,7 @@ impl<'ast> References<'_, '_, 'ast> {
                         && (method.kind == MethodDefinitionKind::Get
                             || (called && method.kind == MethodDefinitionKind::Method)) =>
                 {
-                    self.method_target(&method.value)
+                    self.method_target(&method.value);
                 }
                 ClassElement::PropertyDefinition(field)
                     if called && field.r#static && matches_key(&field.key, key) =>

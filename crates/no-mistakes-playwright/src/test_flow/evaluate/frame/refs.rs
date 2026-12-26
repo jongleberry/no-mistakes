@@ -6,33 +6,15 @@ use crate::test_flow::{evaluate::helpers, BindingTarget, Value};
 use crate::test_flow::{CallbackKind, ContainerFacts, ContainerReferences};
 
 impl<'a> Frame<'a> {
-    fn invokes_callback(&self, refs: &ContainerReferences) -> bool {
-        refs.invokes_inline
-            || refs.invoked_bindings.iter().any(|id| {
-                self.bindings
-                    .get(id)
-                    .is_some_and(|value| super::super::calls::is_immediate_call(value, &[]))
-            })
-    }
-
     pub(super) fn check_container_operations(
         &self,
         container: &ContainerFacts,
     ) -> Result<(), &'static str> {
-        if self.invokes_callback(&container.operations) {
-            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
-        }
-        if self.touches_fixture(&container.operations)
-            || container.locator_receivers.iter().any(|receiver| {
-                self.bindings.get(receiver).is_some_and(|binding| {
-                    tracked_container_fixture(binding)
-                        && !matches!(binding, Runtime::Page(_) | Runtime::Locator(_))
-                })
-            })
-        {
-            return Err("could not analyze Playwright operations inside an object or array");
-        }
-        Ok(())
+        container.check_operations(
+            &self.bindings,
+            self.touches_fixture(&container.operations),
+            tracked_container_fixture,
+        )
     }
 
     pub(super) fn references_tracked(&self, refs: &ContainerReferences) -> bool {
@@ -47,7 +29,7 @@ impl<'a> Frame<'a> {
         &self,
         refs: &ContainerReferences,
     ) -> bool {
-        self.invokes_callback(refs) || self.touches_fixture(refs)
+        refs.invokes_callback(&self.bindings) || self.touches_fixture(refs)
     }
 
     fn touches_fixture(&self, refs: &ContainerReferences) -> bool {

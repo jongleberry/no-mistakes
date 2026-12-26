@@ -55,7 +55,8 @@ impl<'a> Frame<'a> {
             };
         };
         let receiver = self.value(owner, line, modules, effects)?;
-        let expanded = self.expand_args(args, awaited, line, modules, effects)?;
+        let mut expanded = self.expand_args(args, false, line, modules, effects)?;
+        expanded.member(&receiver, method, awaited, has_awaited_callback)?;
         if expanded.opaque_spread && is_tracked(&receiver) {
             return Err(OPAQUE_SPREAD);
         }

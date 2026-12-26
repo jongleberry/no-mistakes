@@ -152,7 +152,7 @@ fn matches_unshadowed_call(
     )
 }
 
-pub(in crate::test_flow::syntax) fn console_method<'a>(
+pub(in crate::test_flow) fn console_method<'a>(
     call: &'a CallExpression<'_>,
     semantic: &Semantic<'_>,
 ) -> Option<&'a str> {
@@ -186,7 +186,10 @@ pub(super) fn is_sync_builtin_global_expr(expr: &Expression<'_>, semantic: &Sema
     )
 }
 
-pub(super) fn is_sync_builtin_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
+pub(in crate::test_flow) fn is_sync_builtin_call(
+    call: &CallExpression<'_>,
+    semantic: &Semantic<'_>,
+) -> bool {
     forwards_handle_call(call, semantic)
         || matches_unshadowed_call(
             call,

@@ -1,5 +1,5 @@
 mod builtins;
-pub(super) use builtins::console_method;
+pub(in crate::test_flow) use builtins::{console_method, is_sync_builtin_call};
 mod collections;
 mod formatter;
 mod methods;
@@ -25,8 +25,7 @@ mod parameters;
 pub(in crate::test_flow) use parameters::{method_use, param_use};
 
 fn is_safe_callback_method(name: &str, constructed: bool) -> bool {
-    ROUTE_METHODS.contains(&name)
-        || (!constructed && EVENT_VALUE_METHODS.contains(&name))
+    (!constructed && (ROUTE_METHODS.contains(&name) || EVENT_VALUE_METHODS.contains(&name)))
         || crate::test_flow::LOCATORS.contains(&name)
         || crate::test_flow::containers::is_state_read(name)
         || crate::test_flow::evaluate::handles::is_handle_producer(name)
@@ -44,6 +43,26 @@ struct CallbackParamFinder<'a, 'ast> {
 }
 
 impl CallbackParamFinder<'_, '_> {
+    fn record_event_method(&mut self, call: &CallExpression<'_>) {
+        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+            return;
+        };
+        let event = match member.property.name.as_str() {
+            "status" | "ok" => CallbackKind::Response,
+            "method" => CallbackKind::Request,
+            "accept" | "dismiss" => CallbackKind::Dialog,
+            name if ROUTE_METHODS.contains(&name) => CallbackKind::Route,
+            _ => return,
+        };
+        if self.expr_tracks_handle(&member.object) {
+            self.kind = if self.kind <= CallbackKind::Awaited || self.kind == event {
+                event
+            } else {
+                CallbackKind::ImmediateOp
+            };
+        }
+    }
+
     fn callee_may_navigate(&self, call: &CallExpression<'_>, may_be_async: bool) -> bool {
         let callee = call.callee.get_inner_expression();
         let Expression::StaticMemberExpression(member) = callee else {
@@ -121,6 +140,7 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
             walk::walk_call_expression(self, call);
             return;
         }
+        self.record_event_method(call);
         let is_console = console_method(call, self.semantic).is_some();
         let unawaited_async = self.await_depth > 0 || (self.is_async && !is_console);
         let receiver_callback_pending = self.track_receiver_callback_args(call);

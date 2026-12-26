@@ -137,8 +137,22 @@ pub enum CallbackKind {
     #[default]
     Safe,
     Awaited,
+    Response,
+    Request,
+    Dialog,
+    Route,
     PendingOp,
     ImmediateOp,
+}
+
+impl CallbackKind {
+    // Only a matching registration on a tracked page establishes the event type.
+    pub(super) fn without_event(self) -> Self {
+        match self {
+            Self::Response | Self::Request | Self::Dialog | Self::Route => Self::ImmediateOp,
+            other => other,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Default)]

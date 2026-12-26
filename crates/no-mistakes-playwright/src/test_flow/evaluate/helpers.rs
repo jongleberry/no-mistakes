@@ -3,6 +3,8 @@ use crate::test_flow::{CallbackKind, Function, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::{cell::Cell, path::Path, rc::Rc, sync::Arc};
 
+mod arguments;
+pub(super) use arguments::ExpandedArgs;
 mod bind;
 mod construct;
 pub(in crate::test_flow::evaluate) use bind::{bind, bind_target, eval_record, with_records};
@@ -61,6 +63,7 @@ pub(super) trait HelperValue: Clone {
     fn opaque_fixture() -> Self;
     fn is_opaque_fixture(&self) -> bool;
     fn callback_kind(&self) -> CallbackKind;
+    fn allow_event(&mut self, kind: CallbackKind);
     fn callback_marker(kind: CallbackKind) -> Self;
     fn literal(value: &Value) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
@@ -70,14 +73,6 @@ pub(super) trait HelperValue: Clone {
     fn carries(&self) -> bool;
     /// What a method called on this value is called on.
     fn handle(&self) -> Option<super::handles::Handle>;
-}
-
-/// The expanded arguments of one call, aligned with their original expressions.
-pub(super) struct ExpandedArgs<'v, T> {
-    pub evaluated: Vec<T>,
-    pub sources: Vec<Option<&'v Value>>,
-    pub opaque_spread: bool,
-    pub awaited: bool,
 }
 
 /// Both evaluators bind parameters the same way; only their booleans differ.
@@ -107,6 +102,11 @@ macro_rules! impl_helper_value {
             }
             fn callback_kind(&self) -> $crate::test_flow::CallbackKind {
                 $has_awaited_callback(self)
+            }
+            fn allow_event(&mut self, kind: $crate::test_flow::CallbackKind) {
+                if matches!(self, Self::Callback(actual) if *actual == kind) {
+                    *self = Self::Callback($crate::test_flow::CallbackKind::Safe);
+                }
             }
             fn callback_marker(kind: $crate::test_flow::CallbackKind) -> Self {
                 Self::Callback(kind)

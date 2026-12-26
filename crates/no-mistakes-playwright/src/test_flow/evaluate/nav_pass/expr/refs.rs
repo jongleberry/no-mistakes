@@ -16,33 +16,15 @@ impl NavFrame<'_> {
         (self.helper.is_none() || opaque()) && self.references_fixture_op(condition)
     }
 
-    fn invokes_callback(&self, refs: &ContainerReferences) -> bool {
-        refs.invokes_inline
-            || refs.invoked_bindings.iter().any(|id| {
-                self.bindings
-                    .get(id)
-                    .is_some_and(|value| is_immediate_call(value, &[]))
-            })
-    }
-
     pub(super) fn check_container_operations(
         &self,
         container: &ContainerFacts,
     ) -> Result<(), &'static str> {
-        if self.invokes_callback(&container.operations) {
-            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
-        }
-        if self.touches_fixture(&container.operations)
-            || container.locator_receivers.iter().any(|receiver| {
-                self.bindings.get(receiver).is_some_and(|binding| {
-                    tracked_fixture(binding)
-                        && !matches!(binding, NavValue::Page(_) | NavValue::Locator(_))
-                })
-            })
-        {
-            return Err("could not analyze Playwright operations inside an object or array");
-        }
-        Ok(())
+        container.check_operations(
+            &self.bindings,
+            self.touches_fixture(&container.operations),
+            tracked_fixture,
+        )
     }
 
     pub(in super::super) fn references_tracked(&self, refs: &ContainerReferences) -> bool {
@@ -54,7 +36,7 @@ impl NavFrame<'_> {
     }
 
     pub(in super::super) fn references_fixture_op(&self, refs: &ContainerReferences) -> bool {
-        self.invokes_callback(refs) || self.touches_fixture(refs)
+        refs.invokes_callback(&self.bindings) || self.touches_fixture(refs)
     }
 
     fn touches_fixture(&self, refs: &ContainerReferences) -> bool {
@@ -122,7 +104,7 @@ fn tracked_fixture(value: &NavValue<'_>) -> bool {
 
 pub(in super::super) fn callback_kind(value: &NavValue<'_>) -> CallbackKind {
     match value {
-        NavValue::Callback(kind) | NavValue::CallbackContainer(kind) => *kind,
+        NavValue::Callback(kind) | NavValue::CallbackContainer(kind) => kind.without_event(),
         NavValue::PendingCallback | NavValue::PendingAssertion => CallbackKind::PendingOp,
         NavValue::Sequence(items) => items
             .iter()

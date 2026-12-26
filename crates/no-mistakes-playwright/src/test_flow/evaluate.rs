@@ -16,6 +16,7 @@ pub(in crate::test_flow) mod handles;
 mod helpers;
 mod locator;
 mod nav_pass;
+mod operations;
 mod policy;
 pub use policy::{DisallowedTargetPattern, FlowPolicy};
 mod runner;

@@ -122,11 +122,15 @@ button, `if (Boolean(act(sessionPage)))` reports `incomplete` even without
 `await`. Checking `Boolean(act)` only reads the function and stays clean.
 The same distinction applies to loop headers and switch expressions.
 
-Safe inline callback methods (`continue`, `fulfill`, `abort`, `fallback`,
-`fetch`, `request`, `status`, `ok`, `method`, `accept`, and `dismiss`) are
-matched by name without receiver type information. A callback parameter whose
-own type defines a same-named method that navigates or acts (for example,
-`form.accept()`) is trusted without evaluating the callback body.
+Passing a callback to an unknown helper can run it. For example,
+`{ started: invoke(act) }` reports `incomplete` if `act` may click a button.
+Storing `{ act }` or logging the function stays clean.
+
+A method name alone cannot identify a dialog, response, request or route.
+For example, `page.on('dialog', dialog => dialog.accept())` stays clean.
+Calling the same callback with a page object could click a button, so the
+rule reports `incomplete` unless the tracked page supplies the matching
+event or route.
 
 A locator field initialized in a page-object constructor can use either
 `{ name: "Panel" }` or `` { name: `Panel` } ``. Both let the check follow the

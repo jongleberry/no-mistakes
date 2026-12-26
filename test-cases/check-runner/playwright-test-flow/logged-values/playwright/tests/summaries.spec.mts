@@ -180,7 +180,7 @@ test('condition calls a stored callback', async ({ page }) => {
   await page.getByRole('button').click();
 });
 
-test('identity mapper keeps a response predicate safe', async ({ page }) => {
+test('identity mapper does not prove an externally supplied response', async ({ page }) => {
   const status = (response: { status(): number }) => [response].map(item => item)[0].status();
   const result = status(sessionResponse);
   await result;

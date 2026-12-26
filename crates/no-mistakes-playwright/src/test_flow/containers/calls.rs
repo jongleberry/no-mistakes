@@ -60,31 +60,28 @@ impl<'ast> References<'_, '_, 'ast> {
     }
 
     fn record_invocations(&mut self, call: &CallExpression<'ast>) {
-        if let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() {
-            let name = member.property.name.as_str();
-            if name == "bind" {
-                // Binding stores the target. A later call on the result invokes it.
-                return;
-            }
-            if is_collection_method(name) || matches!(name, "then" | "catch" | "finally") {
-                self.record_argument(&call.arguments, 0);
-                if name == "then" {
-                    self.record_argument(&call.arguments, 1);
-                }
-            } else if name == "from" && member.object.is_specific_id("Array") {
-                self.record_argument(&call.arguments, 1);
-            }
+        use crate::test_flow::syntax::{console_method, is_sync_builtin_call};
+        if matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member) if member.property.name == "bind")
+        {
+            return;
         }
         self.record_target(&call.callee);
+        // An unknown helper may invoke any callback supplied to it. Ordinary
+        // conversions and logging only evaluate the argument expressions.
+        if !is_sync_builtin_call(call, self.syntax.semantic)
+            && console_method(call, self.syntax.semantic).is_none()
+        {
+            self.record_arguments(&call.arguments);
+        }
     }
 
-    pub(super) fn record_argument(
-        &mut self,
-        arguments: &[oxc_ast::ast::Argument<'ast>],
-        index: usize,
-    ) {
-        if let Some(callback) = arguments.get(index).and_then(|arg| arg.as_expression()) {
-            self.record_target(callback);
+    pub(super) fn record_arguments(&mut self, arguments: &[oxc_ast::ast::Argument<'ast>]) {
+        for arg in arguments {
+            if let oxc_ast::ast::Argument::SpreadElement(spread) = arg {
+                self.record_target(&spread.argument);
+            } else if let Some(value) = arg.as_expression() {
+                self.record_target(value);
+            }
         }
     }
 

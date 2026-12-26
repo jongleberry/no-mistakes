@@ -3,7 +3,7 @@ use crate::test_flow::CallbackKind;
 
 pub(in crate::test_flow::evaluate) fn callback_kind(value: &Runtime<'_>) -> CallbackKind {
     match value {
-        Runtime::Callback(kind) => *kind,
+        Runtime::Callback(kind) => kind.without_event(),
         Runtime::PendingCallback | Runtime::PendingAssertion => CallbackKind::PendingOp,
         Runtime::Options { callback, .. } => *callback,
         Runtime::Sequence(items) => items

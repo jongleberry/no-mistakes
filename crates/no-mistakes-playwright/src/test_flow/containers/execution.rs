@@ -54,22 +54,20 @@ impl<'ast> References<'_, '_, 'ast> {
             AstKind::TaggedTemplateExpression(tagged) => self.record_target(&tagged.tag),
             AstKind::NewExpression(new) => {
                 self.record_target(&new.callee);
-                if new.callee.is_specific_id("Promise") {
-                    self.record_argument(&new.arguments, 0);
-                }
+                self.record_arguments(&new.arguments);
                 if let Expression::ClassExpression(class) = new.callee.get_inner_expression() {
                     for element in &class.body.body {
                         match element {
                             ClassElement::MethodDefinition(method)
                                 if method.kind == MethodDefinitionKind::Constructor =>
                             {
-                                self.method_target(&method.value)
+                                self.method_target(&method.value);
                             }
                             ClassElement::PropertyDefinition(field) => {
-                                self.execution.invoke(field.span.start)
+                                self.execution.invoke(field.span.start);
                             }
                             ClassElement::AccessorProperty(field) => {
-                                self.execution.invoke(field.span.start)
+                                self.execution.invoke(field.span.start);
                             }
                             _ => {}
                         }

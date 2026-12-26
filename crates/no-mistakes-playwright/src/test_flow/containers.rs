@@ -105,6 +105,22 @@ struct References<'a, 'b, 'ast> {
     execution: execution::Execution,
 }
 
+impl References<'_, '_, '_> {
+    fn record_binding(&mut self, symbol: SymbolId, read: bool) {
+        let eager = !self.execution.deferred();
+        if read {
+            self.facts.references.bindings.push(symbol);
+            if eager && self.operation_depth != 0 {
+                self.facts.operations.bindings.push(symbol);
+            }
+        }
+        if eager && self.await_depth != 0 {
+            self.facts.references.active_bindings.push(symbol);
+            self.facts.operations.active_bindings.push(symbol);
+        }
+    }
+}
+
 impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         self.collect_call(call);
@@ -142,14 +158,7 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         match kind {
             AstKind::IdentifierReference(id) => {
                 if let Some(symbol) = self.syntax.symbol(id) {
-                    self.facts.references.bindings.push(symbol);
-                    if eager && self.operation_depth != 0 {
-                        self.facts.operations.bindings.push(symbol);
-                    }
-                    if eager && self.await_depth != 0 {
-                        self.facts.references.active_bindings.push(symbol);
-                        self.facts.operations.active_bindings.push(symbol);
-                    }
+                    self.record_binding(symbol, true);
                 } else if self.syntax.is_hook_object(id) {
                     self.facts.references.uses_hook_object = true;
                     if eager && self.await_depth != 0 {
@@ -157,16 +166,7 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
                         self.facts.operations.active_hook_object = true;
                     }
                 } else if let Some(symbol) = self.syntax.loop_head_symbol(id) {
-                    if eager && self.await_depth != 0 {
-                        self.facts.references.active_bindings.push(symbol);
-                        self.facts.operations.active_bindings.push(symbol);
-                    }
-                    if self.syntax.is_read(id) {
-                        self.facts.references.bindings.push(symbol);
-                        if eager && self.operation_depth != 0 {
-                            self.facts.operations.bindings.push(symbol);
-                        }
-                    }
+                    self.record_binding(symbol, self.syntax.is_read(id));
                 }
             }
             AstKind::ThisExpression(_) => {

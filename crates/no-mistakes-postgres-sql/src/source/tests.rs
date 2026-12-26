@@ -4,7 +4,6 @@ mod conditional_ranges;
 mod constraint_spans;
 mod ddl;
 mod dialect;
-mod dialect_leftovers;
 mod do_constraints;
 mod expression_in_target;
 mod expression_predicates;

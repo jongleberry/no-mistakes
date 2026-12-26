@@ -103,6 +103,7 @@ pub(super) fn scan_step(
             || shell_options.disables_errexit_before(command_index)
             || failure_without_pipefail
             || command.in_command_substitution
+            || command.in_process_substitution
             || command_timeout_wrapped(&script.commands, command)
         {
             BuildCertainty::Uncertain

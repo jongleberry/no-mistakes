@@ -49,6 +49,7 @@ pub(in crate::shell_commands) fn push_xargs(
         range: None,
         parent: place.parent,
         in_command_substitution: place.command_substitution,
+        in_process_substitution: place.process_substitution,
         pipeline: place.pipeline,
         prints_only: false,
     };

@@ -15,6 +15,7 @@ mod env_writes;
 mod execution;
 mod nested;
 mod parse;
+mod place;
 mod run_steps;
 mod stdin;
 pub(crate) mod steps;
@@ -29,6 +30,7 @@ pub(crate) use nested::{
     container_command_boundary, container_environment_position, container_executable_position,
     executable, invoked_shell_mode, launcher_command,
 };
+pub(crate) use place::Place;
 pub(crate) use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
@@ -96,6 +98,8 @@ pub struct Command {
     pub parent: Option<usize>,
     /// This command runs inside a command substitution subshell.
     pub(crate) in_command_substitution: bool,
+    /// This command runs inside an asynchronous process substitution.
+    pub(crate) in_process_substitution: bool,
     pub(crate) pipeline: Option<PipelinePosition>,
     /// Whether this command is `echo`/`printf` whose output is known to be
     /// only displayed (or was already modeled into its consumer).
@@ -174,6 +178,7 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         ifs_modified: false,
         stdout_printed: true,
         command_substitution: false,
+        process_substitution: false,
         pipeline: None,
     };
     walk(&Text::whole(source), tree.root_node(), place, &mut script);
@@ -182,16 +187,4 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         .assignments
         .sort_by_key(|assignment| assignment.offset);
     Some(script)
-}
-
-/// The nesting of the text being read.
-#[derive(Clone, Copy)]
-struct Place {
-    parent: Option<usize>,
-    depth: usize,
-    arrays: bool,
-    ifs_modified: bool,
-    stdout_printed: bool,
-    command_substitution: bool,
-    pipeline: Option<PipelinePosition>,
 }

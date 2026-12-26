@@ -73,18 +73,18 @@ pub(super) fn push(
         .first()
         .and_then(|word| ctx.script.pipeline_positions.get(&word.offset).copied())
         .or(place.pipeline);
-    let in_command_substitution = place.command_substitution || {
-        let mut current = node;
-        let mut found = false;
-        while let Some(parent) = current.parent() {
-            if parent.kind() == "command_substitution" {
-                found = true;
-                break;
-            }
-            current = parent;
+    let (mut command_substitution, mut process_substitution) = (false, false);
+    let mut current = node;
+    while let Some(parent) = current.parent() {
+        match parent.kind() {
+            "command_substitution" => command_substitution = true,
+            "process_substitution" => process_substitution = true,
+            _ => {}
         }
-        found
-    };
+        current = parent;
+    }
+    let in_command_substitution = place.command_substitution || command_substitution;
+    let in_process_substitution = place.process_substitution || process_substitution;
     let command = Command {
         words,
         array_literal: node.kind() == "array",
@@ -96,6 +96,7 @@ pub(super) fn push(
         range: (place.depth == 0).then(|| node.byte_range()),
         parent: place.parent,
         in_command_substitution,
+        in_process_substitution,
         pipeline,
         prints_only,
     };
@@ -128,6 +129,7 @@ pub(super) fn push(
         ),
         pipeline,
         command_substitution: in_command_substitution,
+        process_substitution: in_process_substitution,
         ..place
     };
     for nested_source in inner {

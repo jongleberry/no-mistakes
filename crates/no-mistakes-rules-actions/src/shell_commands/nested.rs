@@ -18,7 +18,10 @@ fn nested_text(text: Text, words: &[Word]) -> NestedScript {
 
 mod file_operand;
 mod mode;
+mod noexec;
 mod positions;
+
+use noexec::shell_noexec;
 
 pub(crate) use file_operand::shell_file_operand;
 pub(crate) use mode::invoked_shell_mode;
@@ -74,7 +77,11 @@ fn scan_executable(words: &[Word], index: usize, out: &mut Vec<NestedScript>) {
     };
     let rest = &words[index + 1..];
     match word.base_name() {
-        name if is_shell(name) => out.extend(shell_script(rest).map(|(script, _)| quoted(script))),
+        name if is_shell(name) => {
+            if !shell_noexec(rest) {
+                out.extend(shell_script(rest).map(|(script, _)| quoted(script)));
+            }
+        }
         "eval" => {
             let rest = match rest.first() {
                 Some(word) if word.text() == "--" => &rest[1..],

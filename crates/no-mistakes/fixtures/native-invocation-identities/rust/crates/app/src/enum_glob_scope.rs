@@ -1,17 +1,18 @@
 pub enum Token {
     Plus,
-    Minus,
+    Minus(u8),
 }
 
 pub fn scan(text: &str) -> Token {
     if text == "+" {
         Token::Plus
     } else {
-        Token::Minus
+        Token::Minus(1)
     }
 }
 
-pub fn Minus() {}
+#[allow(non_snake_case)]
+pub fn Minus(_value: u8) {}
 
 pub mod checks {
     use super::*;
@@ -20,12 +21,12 @@ pub mod checks {
         use Token::*;
         match scan("+") {
             Plus => true,
-            Minus => false,
+            Minus(_) => false,
         }
     }
 
-    pub fn calls_variant_name() {
+    pub fn calls_variant_name() -> Token {
         use Token::*;
-        Minus();
+        Minus(1)
     }
 }

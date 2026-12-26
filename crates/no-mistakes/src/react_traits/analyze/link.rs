@@ -6,6 +6,49 @@ use crate::react_traits::report::types::{ComponentFacts, ComponentRef};
 use std::path::Path;
 use std::sync::Arc;
 
+/// Keep named re-exports in the child lookup only, after the reportable exports.
+pub(crate) fn link_file(
+    analysis: &super::file::FileAnalysis,
+    root: &Path,
+    file: &Path,
+    lookup: &ImportLookup<'_>,
+) -> Vec<ComponentFacts> {
+    let mut linked = link_components(&analysis.components, root, file, lookup);
+    for (name, child) in &analysis.forwards {
+        let Some(target) = child
+            .specifier
+            .as_ref()
+            .and_then(|s| lookup.module(s, file))
+        else {
+            continue;
+        };
+        linked.push(ComponentFacts {
+            name: name.clone(),
+            file: relative_string(root, file),
+            environment: crate::react_traits::report::types::Environment::Unknown,
+            returns_only_null: false,
+            has_state: false,
+            has_props: false,
+            passes_props: false,
+            uses_memo: false,
+            uses_context_provider: false,
+            uses_suspense: false,
+            fetches: Vec::new(),
+            dependencies: Vec::new(),
+            children: vec![ComponentRef {
+                file: relative_string(root, &target),
+                name: child.name.clone(),
+            }],
+            rendered: Vec::new(),
+            followed: Vec::new(),
+            locals: Default::default(),
+            import_specifiers: Default::default(),
+            inherited_from_children: None,
+        });
+    }
+    linked
+}
+
 /// `components`, all of `file`, with their `children` and `dependencies`.
 pub(crate) fn link_components(
     components: &[ComponentFacts],

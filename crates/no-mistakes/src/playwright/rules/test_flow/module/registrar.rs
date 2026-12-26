@@ -72,7 +72,7 @@ impl<'a> Modules<'a> {
                         .ok_or(
                             "the local registrar export has no resolvable fixture initializer",
                         )?;
-                    if !initializer.wrappers.is_empty() {
+                    if !initializer.preserves_flow_registrar() {
                         return Err(
                             "the registrar fixture initializer uses an unsupported wrapper",
                         );

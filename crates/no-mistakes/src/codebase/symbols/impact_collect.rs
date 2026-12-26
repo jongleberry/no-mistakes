@@ -57,10 +57,9 @@ fn build_report_from_prepared(
             );
         };
     let impact_edges = signature_impact_edges();
-    let mut entries =
-        graph.dependents_of_symbol_nodes(std::slice::from_ref(&target), None, Some(&impact_edges));
-    let (exports, export_nodes) =
-        export_paths(graph, facts, &target, symbol, root, &definition, interner);
+    let (exports, export_nodes, targets) =
+        export_paths(graph, facts, target_file, root, &definition, interner);
+    let mut entries = graph.dependents_of_symbol_nodes(&targets, None, Some(&impact_edges));
     let target_symbols =
         signature_target_symbols(target_file, symbol, &export_nodes, &visible_files, facts);
     let unanalyzed = signature_impact_unanalyzed(context, target_file, &exports)?;

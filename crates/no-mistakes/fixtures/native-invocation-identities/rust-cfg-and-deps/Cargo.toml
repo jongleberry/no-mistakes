@@ -1,0 +1,21 @@
+[workspace]
+members = [
+  "crates/consumer",
+  "crates/ledger",
+  "crates/wire_http",
+  "crates/clock_unix",
+  "crates/clock_other",
+  "crates/router",
+  "crates/codec",
+  "crates/nested_mod",
+  "crates/alias_lib",
+  "crates/patched_svc",
+]
+resolver = "2"
+
+[workspace.dependencies]
+wire_http = "1"
+ledger = { path = "crates/ledger" }
+
+[patch.crates-io]
+patched_svc = { path = "crates/patched_svc" }

@@ -1,4 +1,3 @@
-mod comments;
 mod comparison;
 #[doc(hidden)]
 pub mod extract;

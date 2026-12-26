@@ -1,0 +1,13 @@
+projects:
+  orders:
+    type: server
+    root: orders
+    queues:
+      enqueues: [publish.go]
+  invoices:
+    type: server
+    root: invoices
+    queues:
+      cluster: billing
+      enqueues: [publish.go]
+      workers: [listen.go]

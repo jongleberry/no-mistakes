@@ -16,8 +16,16 @@ fn check_reads_live_catalog_into_the_migration_projection() {
         .arg(&root)
         .arg("--config")
         .arg(root.join("saved.yml"))
-        .args(["--connection-env", "TEST_CATALOG_CONNECTION", "--catalog-conflict-treatment", "both",
-            "--format", "json", "--lock-timeout", "0"])
+        .args([
+            "--connection-env",
+            "TEST_CATALOG_CONNECTION",
+            "--catalog-conflict-treatment",
+            "both",
+            "--format",
+            "json",
+            "--lock-timeout",
+            "0",
+        ])
         .env("TEST_CATALOG_CONNECTION", database.url())
         .output()
         .unwrap();
@@ -31,7 +39,14 @@ fn check_reads_live_catalog_into_the_migration_projection() {
     assert_eq!(findings[1]["file"], "01_accounts.sql");
     assert_eq!(findings[1]["line"], 5);
     assert_eq!(findings[1]["target"], "column:account_archive.archiveName");
-    assert!(report["warnings"].as_array().unwrap().iter().any(|warning| warning.as_str().unwrap().contains("01_accounts.sql:3")), "{report}");
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("01_accounts.sql:3")),
+        "{report}"
+    );
 }
 
 #[test]
@@ -63,12 +78,25 @@ fn partial_live_catalog_keeps_catalog_independent_lock_findings() {
     let report: Value = serde_json::from_slice(&output.stdout)
         .unwrap_or_else(|error| panic!("{error}: {}", String::from_utf8_lossy(&output.stderr)));
     assert_eq!(output.status.code(), Some(1), "{report}");
-    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
-        finding["file"] == "partial-evidence.ts" && finding["target"] == "table-lock"
-    }), "{report}");
-    assert!(report["warnings"].as_array().unwrap().iter().any(|warning| {
-        warning.as_str().unwrap().contains("row-security evidence is unavailable")
-    }), "{report}");
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["file"] == "partial-evidence.ts" && finding["target"] == "table-lock"
+        }),
+        "{report}"
+    );
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| {
+                warning
+                    .as_str()
+                    .unwrap()
+                    .contains("row-security evidence is unavailable")
+            }),
+        "{report}"
+    );
 }
 
 #[test]
@@ -117,7 +145,10 @@ fn bootstrap_overload_blocks_early_text_reprints() {
     let catalog = database.catalog("public", None);
     let sales = &catalog["tables"]["sales"];
     assert_eq!(sales["implicitVarcharToIntegerCast"], false);
-    assert_eq!(sales["varcharComparisonCompetitors"], serde_json::json!(["="]));
+    assert_eq!(
+        sales["varcharComparisonCompetitors"],
+        serde_json::json!(["="])
+    );
     let output = check_operator_stock(&database, &root);
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     let conflicts = report["incomplete"].to_string();
@@ -151,7 +182,10 @@ fn stock_integer_operator_is_hidden_during_varchar_replay() {
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert!(output.status.success(), "{report}");
     assert!(report.get("incomplete").is_none(), "{report}");
-    insta::assert_snapshot!("stock_integer_operator_check", serde_json::to_string_pretty(&report).unwrap());
+    insta::assert_snapshot!(
+        "stock_integer_operator_check",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
 }
 
 fn check_operator_stock(database: &Database, root: &std::path::Path) -> std::process::Output {
@@ -160,8 +194,16 @@ fn check_operator_stock(database: &Database, root: &std::path::Path) -> std::pro
         .arg(root)
         .arg("--config")
         .arg(root.join("operator-stock.yml"))
-        .args(["--connection-env", "TEST_CATALOG_CONNECTION", "--catalog-conflicts", "error",
-            "--format", "json", "--lock-timeout", "0"])
+        .args([
+            "--connection-env",
+            "TEST_CATALOG_CONNECTION",
+            "--catalog-conflicts",
+            "error",
+            "--format",
+            "json",
+            "--lock-timeout",
+            "0",
+        ])
         .env("TEST_CATALOG_CONNECTION", database.url())
         .output()
         .unwrap()
@@ -174,7 +216,11 @@ fn live_materialized_view_allowances_respect_catalog_scope() {
     let Some(database) = Database::create("live_view_allowances") else {
         return;
     };
-    let root = rules_path("unused-rule-exceptions", "fixture", "materialized-view-review");
+    let root = rules_path(
+        "unused-rule-exceptions",
+        "fixture",
+        "materialized-view-review",
+    );
     database.load(&root.join("live-schema.sql"));
     let live = root.join("live");
     let result = assert_saved_fixture_report(
@@ -188,13 +234,19 @@ fn live_materialized_view_allowances_respect_catalog_scope() {
     );
     let full = result["full"]["report"]["rules"].as_array().unwrap();
     assert_eq!(full.len(), 2, "{result}");
-    assert!(full.iter().any(|finding| {
-        finding["rule"] == "unused-allow-entry"
-            && finding["target"] == "materialized-view:quiet_totals"
-    }), "{result}");
+    assert!(
+        full.iter().any(|finding| {
+            finding["rule"] == "unused-allow-entry"
+                && finding["target"] == "materialized-view:quiet_totals"
+        }),
+        "{result}"
+    );
     let scoped = result["scoped"]["report"]["rules"].as_array().unwrap();
     assert_eq!(scoped.len(), 1, "{result}");
-    assert_eq!(scoped[0]["target"], "materialized-view:visible_totals", "{result}");
+    assert_eq!(
+        scoped[0]["target"], "materialized-view:visible_totals",
+        "{result}"
+    );
 }
 
 include!("check_supplement/ordered_overloads.rs");

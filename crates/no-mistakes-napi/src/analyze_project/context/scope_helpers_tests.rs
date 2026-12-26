@@ -49,3 +49,37 @@ fn effective_path_handles_relative_absolute_and_missing_values() {
     );
     assert_eq!(effective_path(root, None), None);
 }
+
+#[test]
+fn integration_route_demand_preserves_sibling_file_scope() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/playwright/integration-route-coverage"),
+    );
+    let traversal = SharedTraversalContext::prepare_with_framework_plan(
+        root,
+        None,
+        None,
+        GraphBuildPlan {
+            imports: true,
+            playwright_routes: true,
+            ..Default::default()
+        },
+        Default::default(),
+    )
+    .unwrap();
+    let mut settings = traversal.prepared_graph().playwright_settings()[0].clone();
+    settings.route_coverage_sources.clear();
+    let sibling = PreparedPlaywrightView {
+        settings,
+        fact_plan: Default::default(),
+    };
+    let views = HashMap::from([("sibling".to_string(), sibling)]);
+    let mut files = Vec::new();
+    let plan =
+        merge_playwright_fact_files(&traversal, None, &views, &Default::default(), &mut files)
+            .unwrap();
+    assert!(files.is_empty());
+    assert!(plan.integration_route_settings().next().is_some());
+    assert!(missing_route_plan(&traversal, Some(&plan)).is_none());
+}

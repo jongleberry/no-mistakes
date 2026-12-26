@@ -455,3 +455,39 @@ fn dependency_patterns_use_ordered_negation_and_reinclusion() {
 }
 
 include!("tests/ignored_sources.rs");
+
+#[test]
+fn playwright_nested_test_dir_matches_the_same_spec_with_a_dot_segment() {
+    use crate::tests::{targets::generate_targets, TargetsArgs};
+    let spec = "cove/e2e/bay.spec.ts";
+    for fixture in ["playwright-nested-dot", "playwright-nested-dot-clean"] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan")
+            .join(fixture)
+            .canonicalize()
+            .unwrap();
+        let mut args = vitest_setup_args(root.clone(), vec![spec.into()]);
+        args.framework = Some(TestFramework::Playwright);
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{fixture}: {plan:?}");
+        assert_eq!(plan.selected_tests[0].test_file, spec);
+        assert!(!plan.fallback_triggered);
+
+        let report = generate_targets(&TargetsArgs {
+            framework: TestFramework::Playwright,
+            files: vec![spec.into()],
+            root,
+            config: None,
+            format: None,
+            json: true,
+        })
+        .unwrap();
+        assert!(report.warnings.is_empty(), "{fixture}: {report:?}");
+        assert_eq!(report.tests.len(), 1);
+        assert_eq!(report.tests[0].targets, plan.selected_tests[0].targets);
+        assert_eq!(
+            report.tests[0].targets[0].config.as_deref(),
+            Some("cove/playwright.config.ts")
+        );
+    }
+}

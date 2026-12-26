@@ -26,8 +26,8 @@ pub(crate) struct Options {
 }
 
 pub(in crate::codebase::rules) struct CompiledOptions {
-    pub(super) constructors: Vec<regex::Regex>,
-    pub(super) methods: Vec<regex::Regex>,
+    pub(super) constructors: Vec<String>,
+    pub(super) methods: Vec<String>,
     pub(super) allow: FileAllow,
     pub(super) message: String,
 }
@@ -62,14 +62,20 @@ pub fn diagnostics_with_files_and_sources(
         let files = super::selected_rule_files_matching_with_sources(
             root, config, rule, all_files, sources, is_csharp_file,
         )?;
-        output.findings.extend(super::scan_masked_files(
+        for finding in super::scan_masked_files(
             root,
             &opts,
             &files,
             sources,
             defer_suppression,
             scan::check_file,
-        ));
+        ) {
+            if finding.target.as_deref() == Some("unanalyzable") {
+                output.unanalyzable(policy, finding);
+            } else {
+                output.findings.push(finding);
+            }
+        }
         for path in &files {
             let Err(error) = sources.read_source_path(path) else {
                 continue;
@@ -90,19 +96,9 @@ pub fn diagnostics_with_files_and_sources(
 }
 
 pub(in crate::codebase::rules) fn compile_options(opts: Options) -> Result<CompiledOptions> {
-    let constructors = if opts.constructors.is_empty() {
-        constructor_regexes(DEFAULT_CONSTRUCTORS.iter().copied())
-    } else {
-        constructor_regexes(opts.constructors.iter().map(String::as_str))
-    };
-    let methods = if opts.methods.is_empty() {
-        method_regexes(DEFAULT_METHODS.iter().copied())
-    } else {
-        method_regexes(opts.methods.iter().map(String::as_str))
-    };
     Ok(CompiledOptions {
-        constructors,
-        methods,
+        constructors: names(opts.constructors, DEFAULT_CONSTRUCTORS),
+        methods: names(opts.methods, DEFAULT_METHODS),
         allow: FileAllow::new(&opts.allow, &format!("{RULE_ID} allow"))?,
         message: match opts.message.filter(|hint| !hint.is_empty()) {
             Some(hint) => format!("{DEFAULT_MESSAGE} {hint}"),
@@ -111,28 +107,12 @@ pub(in crate::codebase::rules) fn compile_options(opts: Options) -> Result<Compi
     })
 }
 
-fn constructor_regexes<'a>(names: impl Iterator<Item = &'a str>) -> Vec<regex::Regex> {
-    names
-        .filter(|name| !name.is_empty())
-        .map(|name| {
-            let escaped = regex::escape(name);
-            regex::Regex::new(&format!(
-                r"new\s+(?:[\w.:]+\.)?\b{escaped}(?:<[^>]+>)?\s*\(\s*async\b"
-            ))
-            .expect("constructor pattern")
-        })
-        .collect()
-}
-
-fn method_regexes<'a>(names: impl Iterator<Item = &'a str>) -> Vec<regex::Regex> {
-    names
-        .filter(|name| !name.is_empty())
-        .map(|name| {
-            let escaped = regex::escape(name);
-            regex::Regex::new(&format!(r"(?:[\w.:]+\.)?\b{escaped}\s*\(\s*async\b"))
-                .expect("method pattern")
-        })
-        .collect()
+fn names(mut configured: Vec<String>, defaults: &[&str]) -> Vec<String> {
+    if configured.is_empty() {
+        return defaults.iter().map(|name| (*name).to_owned()).collect();
+    }
+    configured.retain(|name| !name.is_empty());
+    configured
 }
 
 fn is_csharp_file(path: &Path) -> bool {

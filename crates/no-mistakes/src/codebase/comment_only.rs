@@ -1,5 +1,7 @@
 mod parsed;
 
+const JS_LINE_TERMINATORS: &[char] = &['\n', '\r', '\u{2028}', '\u{2029}'];
+
 /// Classification of a file's content.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ContentKind {
@@ -26,10 +28,16 @@ pub fn classify_content(content: &str, ext: &str) -> ContentKind {
 
     match ext {
         "ts" | "mts" | "cts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" => {
-            kind(has_real_content_block(strip_shebang(content), "//"))
+            kind(has_content_outside_comments(
+                strip_shebang(content),
+                Some(("//", JS_LINE_TERMINATORS)),
+                "/*",
+                "*/",
+            ))
         }
         "sql" => kind(has_real_content_block(content, "--")),
-        "rs" | "css" | "scss" => kind(has_real_content_block(content, "//")),
+        "rs" => kind(parsed::has_real_content_rust(content)),
+        "css" | "scss" => kind(has_real_content_block(content, "//")),
         // HTML has the `<!-- -->` comments that Markdown borrows from it.
         "md" | "html" | "htm" => kind(has_real_content_markdown(content)),
         "py" | "pyi" => kind(parsed::has_real_content_python(content)),
@@ -49,7 +57,9 @@ fn kind(has_content: bool) -> ContentKind {
 
 fn strip_shebang(content: &str) -> &str {
     if content.starts_with("#!") {
-        content.split_once('\n').map_or("", |(_, rest)| rest)
+        content
+            .split_once(JS_LINE_TERMINATORS)
+            .map_or("", |(_, rest)| rest)
     } else {
         content
     }
@@ -57,7 +67,7 @@ fn strip_shebang(content: &str) -> &str {
 
 /// C-style (`/* */` with `//`, or SQL's `--`) comments.
 fn has_real_content_block(content: &str, line_cmt: &str) -> bool {
-    has_content_outside_comments(content, Some(line_cmt), "/*", "*/")
+    has_content_outside_comments(content, Some((line_cmt, &['\n'])), "/*", "*/")
 }
 
 fn has_real_content_markdown(content: &str) -> bool {
@@ -69,11 +79,11 @@ fn has_real_content_markdown(content: &str) -> bool {
 /// No parser is used: the walk only ever stands between comments, and stops at
 /// the first other character. A string opens with such a character, so a
 /// delimiter inside one is never read, and one walk serves every language here.
-/// An unclosed comment runs to the end of the file. A nested comment (Rust,
-/// SQL) ends at the first close, so the file counts as having content.
+/// An unclosed comment runs to the end of the file. A nested SQL comment
+/// ends at the first close, so the file counts as having content.
 fn has_content_outside_comments(
     mut rest: &str,
-    line_cmt: Option<&str>,
+    line_cmt: Option<(&str, &[char])>,
     open: &str,
     close: &str,
 ) -> bool {
@@ -82,8 +92,8 @@ fn has_content_outside_comments(
         if rest.is_empty() {
             return false;
         }
-        if line_cmt.is_some_and(|prefix| rest.starts_with(prefix)) {
-            rest = rest.split_once('\n').map_or("", |(_, next)| next);
+        if let Some((_, terminators)) = line_cmt.filter(|(prefix, _)| rest.starts_with(*prefix)) {
+            rest = rest.split_once(terminators).map_or("", |(_, next)| next);
             continue;
         }
         if !rest.starts_with(open) {

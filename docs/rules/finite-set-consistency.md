@@ -63,9 +63,16 @@ import { ARCHIVED } from './shared';
 export const STATUS = ['open', 'closed', ARCHIVED] as const;
 ```
 
+An array nested under a registry key, such as `{ a: ['oak', 'ash'] }`, is
+unanalyzable for both property extractors. Neither can safely treat the list
+as an absent string. A computed registry key can replace a previous entry,
+so an unknown key also prevents comparison of the entries' properties.
+
 An SQL enum is found by name, quoted or not. If multiple schema-qualified
 enums share that name without an unqualified declaration, the check asks for
-the schema instead of picking one.
+the schema instead of picking one. An enum with a placeholder among its
+labels or conflicting declarations of the same name is unanalyzable. Comparing
+only the known labels could report a missing value that the enum already has.
 
 ## Related rules
 

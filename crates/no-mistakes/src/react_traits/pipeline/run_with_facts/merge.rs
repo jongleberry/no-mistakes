@@ -15,6 +15,9 @@ fn merge_component(agg: &mut AggregateResult, facts: &ComponentFacts) {
 }
 
 fn merge_aggregate(agg: &mut AggregateResult, child: &AggregateResult) {
+    agg.facts
+        .incomplete_files
+        .extend(child.facts.incomplete_files.iter().cloned());
     agg.facts.has_state |= child.facts.has_state;
     agg.facts.has_fetch |= child.facts.has_fetch;
     agg.facts.uses_suspense |= child.facts.uses_suspense;

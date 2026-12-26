@@ -188,6 +188,8 @@ pub fn ts_fact_plan_and_context_for_plan_with_prepared(
     )
 }
 
+include!("files_config_prepared/cross_language.rs");
+
 include!("files_config_prepared/partial.rs");
 
 include!("files_config_prepared/failure.rs");

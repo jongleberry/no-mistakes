@@ -163,6 +163,7 @@ pub(super) fn react_facts(
     components: Vec<ComponentFacts>,
 ) -> std::sync::Arc<crate::react_traits::analyze::file::FileAnalysis> {
     crate::react_traits::analyze::file::FileAnalysis {
+        forwards: Vec::new(),
         components: components.into(),
     }
     .into()

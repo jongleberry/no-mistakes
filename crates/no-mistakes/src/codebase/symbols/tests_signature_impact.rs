@@ -154,6 +154,15 @@ fn signature_impact_distinguishes_member_names_from_function_calls() {
     let out = run_capture(impact_file_args("logger.ts", "log", Format::Json));
     let report: serde_json::Value = serde_json::from_str(&out).unwrap();
     let callers = report["productionCallers"].as_array().unwrap();
-    assert_eq!(callers.len(), 1, "{callers:?}");
-    assert_eq!(callers[0]["symbol"], "consume");
+    let names: Vec<_> = callers.iter().map(|row| &row["symbol"]).collect();
+    assert_eq!(
+        names,
+        [
+            "FieldCaller",
+            "Logger",
+            "arrowCaller",
+            "consume",
+            "objectCaller"
+        ]
+    );
 }

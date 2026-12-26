@@ -146,7 +146,7 @@ pub(super) fn apply(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-include!("unaccounted/runtime_tests.rs");
+include!("unaccounted_tests.rs");
 
 // An excluded integration-test entry is a terminal reader only when no other
 // file consumes it. A helper, library or ambiguous owner can feed a scoped test

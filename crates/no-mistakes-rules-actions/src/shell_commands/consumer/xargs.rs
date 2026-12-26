@@ -70,6 +70,32 @@ pub(super) fn xargs_consumer(source: &Text, node: Node<'_>) -> Option<XargsTarge
             at += 1;
             break;
         }
+        if matches!(text, "-a" | "--arg-file") {
+            match args.get(at + 1) {
+                Some(file) if file.literal && reads_stdin_path(file.text()) => {
+                    at += 2;
+                    continue;
+                }
+                Some(file) if file.literal => return None,
+                _ => {
+                    complex = true;
+                    at += 2;
+                    continue;
+                }
+            }
+        }
+        if let Some(path) = text
+            .strip_prefix("--arg-file=")
+            .or_else(|| text.strip_prefix("-a").filter(|p| !p.is_empty()))
+        {
+            if !word.literal {
+                complex = true;
+            } else if !reads_stdin_path(path) {
+                return None;
+            }
+            at += 1;
+            continue;
+        }
         if is_complex_xargs_flag(text) || (!word.literal && text.starts_with('-')) {
             complex = true;
         }
@@ -92,6 +118,10 @@ pub(super) fn xargs_consumer(source: &Text, node: Node<'_>) -> Option<XargsTarge
         )));
     }
     Some(XargsTarget::Append(target.to_vec()))
+}
+
+fn reads_stdin_path(path: &str) -> bool {
+    matches!(path, "-" | "/dev/stdin" | "/dev/fd/0")
 }
 
 fn is_complex_xargs_flag(text: &str) -> bool {

@@ -97,6 +97,20 @@ fn java_annotation_users_are_kept_alongside_class_literals() {
 }
 
 #[test]
+fn php_mock_references_select_only_consumers() {
+    assert_peers(
+        "php-mock",
+        "php",
+        "src/Pear.php",
+        [
+            "tests/CustomTest.php",
+            "tests/HiddenTest.php",
+            "tests/KnownTest.php",
+        ],
+    );
+}
+
+#[test]
 fn parsed_reference_alone_keeps_fallback_for_dynamic_users() {
     let root = fixture("php-namespace-peers");
     let output = run(&[

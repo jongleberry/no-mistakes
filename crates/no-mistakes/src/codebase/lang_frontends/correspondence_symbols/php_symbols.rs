@@ -2,6 +2,8 @@ use super::{children, parsed, text, walk, SubjectSymbols};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
+mod phpunit;
+
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
     parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {
         Some(php_symbols(root, source))
@@ -109,6 +111,7 @@ fn collect_namespace(
             }
         });
     }
+    phpunit::collect(nodes, namespace, source, symbols);
 }
 
 fn resolve_qualified(

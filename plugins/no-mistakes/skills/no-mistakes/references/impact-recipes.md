@@ -39,6 +39,10 @@ no-mistakes data-pw save-button --format json
 
 Read the results as:
 
+- Check each explicit file passed to `react analyze`, `react check`, or
+  `react usages --scan` against the project or frontend root. Globs can match
+  zero files. Supply an existing source file or directory for `data-pw --scan`.
+  A misspelled literal gives `not a file` even alongside matching inputs.
 - `react usages` answers which call sites, stories, and tests import or render the
   component before changing props or public component shape.
 - `playwright related` answers which browser tests already cover the route or

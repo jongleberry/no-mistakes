@@ -103,6 +103,24 @@ fn run_analyze_accepts_parent_relative_frontend_root_and_child_refs() {
 }
 
 #[test]
+fn missing_literal_is_visible_beside_a_matching_glob() {
+    let root = fixture("nested");
+    let config = FileConfig {
+        frontend_root: Some("app".to_string()),
+        assert_no_fetch: None,
+    };
+    let mut targets = vec![
+        "components/*.tsx".to_string(),
+        "absent/**/*.tsx".to_string(),
+    ];
+    let files = run_analyze_inner(&root, &config, &targets, None).unwrap();
+    assert!(files.iter().any(|component| component.name == "default"));
+    targets.push("components/Missing.tsx".to_string());
+    let error = run_analyze_inner(&root, &config, &targets, None).unwrap_err();
+    assert_eq!(error.to_string(), "not a file: components/Missing.tsx");
+}
+
+#[test]
 fn run_analyze_inner_rejects_invalid_target_globs() {
     let root = fixture("nested");
     let file_config = FileConfig {

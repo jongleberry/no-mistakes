@@ -7,6 +7,12 @@ enum FileKind {
     Test,
 }
 
+fn explicit_roots(root: &Path, scan: &[String]) -> Result<Vec<String>> {
+    let paths: Vec<_> = scan.iter().map(|raw| PathBuf::from(raw.trim())).collect();
+    crate::playwright::validate_files(root, &paths)?;
+    Ok(crate::cli::with_root_relative_spellings(root, scan))
+}
+
 fn build_globset(patterns: &[String]) -> Result<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {

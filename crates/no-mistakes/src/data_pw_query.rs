@@ -29,47 +29,8 @@ use crate::playwright::selectors::compile_selector_attribute_value_regex;
 
 const SOURCE_EXTENSIONS: &[&str] = &["tsx", "ts", "jsx", "js", "mts", "cts", "mjs", "cjs"];
 
-/// Which sections to include in the report.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DataPwInclude {
-    pub source: bool,
-    pub test: bool,
-}
-
-impl Default for DataPwInclude {
-    fn default() -> Self {
-        Self {
-            source: true,
-            test: true,
-        }
-    }
-}
-
-impl DataPwInclude {
-    /// Parse a comma-separated `--include` spec (subset of `source,test`).
-    /// `None` includes both sections.
-    pub fn parse(spec: Option<&str>) -> Result<Self> {
-        let Some(spec) = spec else {
-            return Ok(Self::default());
-        };
-        let mut include = Self {
-            source: false,
-            test: false,
-        };
-        for raw in spec.split(',') {
-            match raw.trim() {
-                "" => continue,
-                "source" => include.source = true,
-                "test" => include.test = true,
-                other => bail!("unknown --include section: {other} (expected source,test)"),
-            }
-        }
-        if !include.source && !include.test {
-            bail!("--include must name at least one of: source,test");
-        }
-        Ok(include)
-    }
-}
+mod sections;
+pub use sections::DataPwInclude;
 
 /// A single `attribute="value"` occurrence.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -164,7 +125,7 @@ pub(crate) fn run_with_session(
     let roots: Vec<String> = if scan_override.is_empty() {
         view.selector_roots().to_vec()
     } else {
-        crate::cli::with_root_relative_spellings(&root, scan_override)
+        explicit_roots(&root, scan_override)?
     };
     // A `.`/`./`/empty root anywhere means "scan the whole repo": collapse to the
     // all-roots (empty) case rather than a literal `.` prefix that matches nothing.

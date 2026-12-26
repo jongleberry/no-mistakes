@@ -26,6 +26,35 @@ fn stdout(output: &Output) -> String {
 }
 
 #[test]
+fn frontend_missing_paths_reject_typos_but_accept_existing_files() {
+    let root = react_fixture("basic");
+    let root = root.to_str().unwrap();
+    let component = "app/components/button.tsx";
+    for command in [
+        vec!["react", "analyze"],
+        vec!["react", "check"],
+        vec!["react", "usages", component, "--scan"],
+        vec!["data-pw", "absent-selector", "--scan"],
+    ] {
+        let query = |file| {
+            let mut args = command.clone();
+            args.extend([file, "--root", root]);
+            run(&args)
+        };
+        let valid = query(component);
+        assert!(
+            valid.status.success(),
+            "{command:?}: {}",
+            String::from_utf8_lossy(&valid.stderr)
+        );
+        let missing = query("Missing.tsx");
+        assert!(!missing.status.success());
+        let stderr = String::from_utf8_lossy(&missing.stderr);
+        assert!(stderr.contains("not a file: Missing.tsx"), "{stderr}");
+    }
+}
+
+#[test]
 fn react_usages_json_reports_callsites_props_and_sections() {
     let root = react_fixture("basic");
     let output = run(&[

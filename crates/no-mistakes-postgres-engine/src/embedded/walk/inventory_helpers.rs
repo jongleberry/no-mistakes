@@ -42,6 +42,7 @@ mod library_callback;
 mod library_copy;
 mod library_sql;
 mod library_statements;
+mod identity;
 mod model;
 mod model_slot;
 mod object_changes;

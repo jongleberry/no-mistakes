@@ -283,3 +283,17 @@ fn publish_and_staged_deletion_enforce_parent_and_file_invariants() {
     .unwrap_err();
     assert!(!format!("{dir_err:#}").is_empty());
 }
+
+#[test]
+fn separates_transaction_identity_from_opaque_handoffs() {
+    let report = run(&options(&fixture("ledger"), ".no-mistakes.yml")).unwrap();
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.line, s.category.as_str()))
+        .collect();
+    assert_eq!(locks, [(16, "for-update"), (22, "for-update")]);
+    let gaps: Vec<_> = report.unanalyzed.iter().map(|g| g.line).collect();
+    // Optional callback, unknown method and a stored alias that escapes.
+    assert_eq!(gaps, [10, 15, 29]);
+}

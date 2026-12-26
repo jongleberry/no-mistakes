@@ -9,7 +9,7 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
-use oxc_ast::ast::{BinaryOperator, Expression, UnaryOperator};
+use oxc_ast::ast::{Expression, UnaryOperator};
 use oxc_span::GetSpan;
 
 impl<'a> Visit<'a> for BodyWalker<'a, '_> {
@@ -17,6 +17,11 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
 
     fn visit_expression(&mut self, expr: &Expression<'a>) {
         match expr {
+            Expression::AssignmentExpression(a)
+                if self.ctx.value_uses.contains(&(a.span.start, a.span.end)) =>
+            {
+                self.visit_quiet(&a.right)
+            }
             Expression::UnaryExpression(u)
                 if matches!(
                     u.operator,
@@ -25,11 +30,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
             {
                 self.visit_quiet(&u.argument);
             }
-            Expression::BinaryExpression(b)
-                if b.operator == BinaryOperator::In
-                    || (b.operator.is_equality()
-                        && (b.left.is_null_or_undefined() || b.right.is_null_or_undefined())) =>
-            {
+            Expression::BinaryExpression(b) if super::identity::comparison(b) => {
                 self.visit_quiet(&b.left);
                 self.visit_quiet(&b.right);
             }

@@ -33,7 +33,6 @@ pub(super) struct RunCtx<'a, H> {
     pub(super) host: &'a H,
     pub(super) compiled: &'a CompiledOptions,
     pub(super) unanalyzable: Unanalyzable,
-    pub(super) rule_message: Option<&'a str>,
     pub(super) defer_suppression: bool,
 }
 
@@ -64,7 +63,6 @@ pub fn diagnostics_with_files_and_sources(
             host,
             compiled: &compiled,
             unanalyzable,
-            rule_message: rule.message.as_deref(),
             defer_suppression,
         };
         let chunks: Vec<_> = selected
@@ -74,7 +72,8 @@ pub fn diagnostics_with_files_and_sources(
                 (gha_kind(&rel) == Some(false)).then(|| check_path(&ctx, path, &rel))
             })
             .collect();
-        for chunk in chunks {
+        for mut chunk in chunks {
+            super::file_diagnostics::prefix_diagnostics(rule, &mut chunk);
             output.append(chunk);
         }
     }
@@ -94,11 +93,8 @@ fn check_path<H: ActionsRuleHost>(
                 finding(
                     rel,
                     line,
-                    no_mistakes_rule_kernel::config::rules::entry_message::with_message(
-                        ctx.rule_message,
-                        format!(
-                            "{rel}:{line}: cannot read workflow as UTF-8 ({error}); fix the file encoding so workflow path filters can be checked."
-                        ),
+                    format!(
+                        "{rel}:{line}: cannot read workflow as UTF-8 ({error}); fix the file encoding so workflow path filters can be checked."
                     ),
                     "unanalyzable",
                 )

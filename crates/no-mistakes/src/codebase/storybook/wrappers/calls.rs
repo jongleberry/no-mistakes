@@ -102,10 +102,11 @@ fn argument<'b, 'a>(
                 undeclared_arguments: &mut arg_call.undeclared_arguments,
                 argument_calls: &mut arg_call.nested_calls,
             };
+            let mut nested_seen = seen.clone();
             let mut inner = inner;
             let callee = loop {
                 arg_call.calls += 1;
-                arguments(reader, scope, inner, &mut nested, seen);
+                arguments(reader, scope, inner, &mut nested, &mut nested_seen);
                 match inner.callee.get_inner_expression() {
                     Expression::CallExpression(next) if !is_list(next) => inner = next,
                     callee => break callee,

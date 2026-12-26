@@ -94,6 +94,7 @@ pub(super) fn check_factory(
     file: &std::path::Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     session: Option<&AnalysisSession>,
+    rule_message: Option<&str>,
     suppressed: &mut Vec<SuppressedFinding>,
 ) -> Result<()> {
     let Some((target, local)) = graph.resolve_exported_value_binding(file, "default") else {
@@ -112,7 +113,7 @@ pub(super) fn check_factory(
     if let Some(sources) = sources {
         let relative = crate::codebase::ts_source::relative_slash_path(root, file);
         let mut hidden = vec![(relative, message.clone())];
-        let accounting =
+        let mut accounting =
             suppress_domain_findings_with_sources(root, &mut hidden, sources, |diagnostic| {
                 SuppressionTarget {
                     domain: "incomplete",
@@ -124,6 +125,12 @@ pub(super) fn check_factory(
                 }
             });
         if !accounting.is_empty() {
+            for item in &mut accounting {
+                item.reason = no_mistakes_rule_kernel::config::rules::entry_message::with_message(
+                    rule_message,
+                    std::mem::take(&mut item.reason),
+                );
+            }
             suppressed.extend(accounting);
             if let Some(session) = session {
                 session.record_check_file_analysis_gap(RULE_ID, file);

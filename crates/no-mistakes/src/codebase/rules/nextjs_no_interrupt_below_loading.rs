@@ -131,6 +131,7 @@ pub(crate) fn check(
                     file,
                     sources,
                     session,
+                    rule.message.as_deref(),
                     &mut suppressed,
                 )?;
             }

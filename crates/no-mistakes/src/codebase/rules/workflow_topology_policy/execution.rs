@@ -39,6 +39,7 @@ pub fn diagnostics_prepared(
     let availability = MergeAvailability::new(inputs.topology());
     // The strictest application that needs reusable files decides unreadable ones.
     let mut reusable: Option<Unanalyzable> = None;
+    let mut reusable_messages: Vec<&str> = Vec::new();
     let mut locations = locations::Locations::default();
     let mut with_custom_message = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
@@ -47,6 +48,13 @@ pub fn diagnostics_prepared(
         if opts.forbid_reusable_workflow_concurrency {
             let policy = config.effective_rule_analysis(rule)?.unanalyzable;
             reusable = Some(reusable.map_or(policy, |current| current.stricter(policy)));
+            if policy == Unanalyzable::Advise {
+                if let Some(message) = rule.message.as_deref().map(str::trim_ascii) {
+                    if !message.is_empty() && !reusable_messages.contains(&message) {
+                        reusable_messages.push(message);
+                    }
+                }
+            }
         }
         let entries =
             crate::codebase::rules::config_diagnostic::config_entries(root, config, sources, rule);
@@ -117,7 +125,12 @@ pub fn diagnostics_prepared(
                             let file = Path::new(&diagnostic.workflow_path);
                             session.record_check_file_analysis_gap(RULE_ID, file);
                         }
-                        output.unanalyzable(policy, malformed::advisory(diagnostic));
+                        let mut advisory = malformed::advisory(diagnostic);
+                        for message in reusable_messages.iter().rev() {
+                            advisory.message =
+                                with_message(Some(message), std::mem::take(&mut advisory.message));
+                        }
+                        output.unanalyzable(policy, advisory);
                     }
                     _ => malformed::report_malformed(diagnostic, session)?,
                 }

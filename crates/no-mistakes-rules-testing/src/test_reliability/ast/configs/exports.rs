@@ -83,14 +83,18 @@ impl<'ast> Collector<'_, 'ast> {
                         Configs::unread_part(Unread::at(span))
                     }
                     Some(span) => {
-                        let invalidated: Vec<_> = writes
-                            .iter()
-                            .filter_map(|write| match write.effect {
-                                WriteEffect::Invalidates(prop) => Some(prop),
-                                WriteEffect::Opaque | WriteEffect::NarrowOther => None,
-                            })
-                            .collect();
-                        configs.changed(span, &invalidated)
+                        let mut invalidated = Vec::new();
+                        let mut guarded = Vec::new();
+                        for write in &writes {
+                            match write.effect {
+                                WriteEffect::Invalidates(prop) => invalidated.push(prop),
+                                WriteEffect::GuardedInvalidates(prop, choice) => {
+                                    guarded.push((prop, choice));
+                                }
+                                WriteEffect::Opaque | WriteEffect::NarrowOther => {}
+                            }
+                        }
+                        configs.changed(span, &invalidated, &guarded)
                     }
                     None => configs,
                 }

@@ -1,4 +1,5 @@
 use super::super::{Collector, Shape};
+use super::choices::Choice;
 use super::combinations::Configs;
 use super::condition::ChoicesFeasibility;
 use super::layers::{Config, Layer, Source};
@@ -66,9 +67,15 @@ impl<'ast> Configs<'ast> {
     }
 
     /// These configurations after a change at `span` that unconditionally
-    /// overwrites or deletes each property in `invalidated` and may set
+    /// overwrites or deletes each property in `invalidated`, conditionally
+    /// overwrites each `(property, choice)` in `guarded`, and may set
     /// anything else.
-    pub(super) fn changed(mut self, span: Span, invalidated: &[&'ast str]) -> Self {
+    pub(super) fn changed(
+        mut self,
+        span: Span,
+        invalidated: &[&'ast str],
+        guarded: &[(&'ast str, Choice<'ast>)],
+    ) -> Self {
         for config in &mut self.0 {
             let object = config
                 .layers
@@ -79,6 +86,15 @@ impl<'ast> Configs<'ast> {
                 if seen.insert(property) {
                     config.layers.push(Layer {
                         source: Source::Invalidates(property),
+                        object,
+                        certain: true,
+                    });
+                }
+            }
+            for &(property, choice) in guarded {
+                if !seen.contains(property) {
+                    config.layers.push(Layer {
+                        source: Source::GuardedInvalidates(property, choice),
                         object,
                         certain: true,
                     });

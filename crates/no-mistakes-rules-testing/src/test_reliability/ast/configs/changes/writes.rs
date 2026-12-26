@@ -1,15 +1,20 @@
 use super::super::super::Collector;
+use super::super::choices::Choice;
 use super::super::constants::SymbolWrites;
 use super::WriteEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 use oxc_semantic::SymbolId;
+use oxc_span::ContentEq;
 use rustc_hash::FxHashMap;
+
+const MAX_GUARDED_PER_PROP: usize = 16;
 
 struct ScannedSymbol<'ast> {
     own_any_write: bool,
     opaque_before: Option<u32>,
     direct_writes: Vec<(u32, &'ast str)>,
+    guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
     neighbors: Vec<SymbolId>,
 }
 
@@ -40,6 +45,7 @@ impl<'ast> Collector<'_, 'ast> {
         let mut own_any_write = false;
         let mut opaque_before: Option<u32> = None;
         let mut direct_map: FxHashMap<&'ast str, u32> = FxHashMap::default();
+        let mut guarded_map: FxHashMap<&'ast str, Vec<(u32, Choice<'ast>)>> = FxHashMap::default();
         let mut neighbors = Vec::new();
         for reference in scope.get_resolved_references(symbol) {
             let ref_scope = reference.scope_id();
@@ -50,7 +56,7 @@ impl<'ast> Collector<'_, 'ast> {
                     .take_while(|&id| id != symbol_scope)
                     .any(|id| scope.scope_flags(id).is_function());
             if let Some((write_end, unconditional, effect)) =
-                self.classify_write(reference.node_id(), same_scope, in_nested_fn)
+                self.classify_write(reference.node_id(), in_nested_fn)
             {
                 own_any_write = true;
                 let bound = if unconditional { write_end } else { 0 };
@@ -63,6 +69,26 @@ impl<'ast> Collector<'_, 'ast> {
                             .entry(prop)
                             .and_modify(|prev| *prev = (*prev).min(bound))
                             .or_insert(bound);
+                    }
+                    WriteEffect::GuardedInvalidates(prop, choice) => {
+                        if direct_map.get(prop).is_some_and(|&d| d <= write_end) {
+                            continue;
+                        }
+                        let list = guarded_map.entry(prop).or_default();
+                        if let Some((prev, _)) = list.iter_mut().find(|(_, c)| {
+                            c.taken == choice.taken && c.test.content_eq(choice.test)
+                        }) {
+                            *prev = (*prev).min(write_end);
+                        } else if list.len() >= MAX_GUARDED_PER_PROP {
+                            let min_end =
+                                list.drain(..).map(|(end, _)| end).fold(write_end, u32::min);
+                            direct_map
+                                .entry(prop)
+                                .and_modify(|prev| *prev = (*prev).min(min_end))
+                                .or_insert(min_end);
+                        } else {
+                            list.push((write_end, choice));
+                        }
                     }
                     WriteEffect::NarrowOther => {}
                 }
@@ -80,6 +106,10 @@ impl<'ast> Collector<'_, 'ast> {
                 neighbors.push(src_sym);
             }
         }
+        let guarded_writes = guarded_map
+            .into_iter()
+            .flat_map(|(prop, entries)| entries.into_iter().map(move |(end, c)| (end, prop, c)))
+            .collect();
         ScannedSymbol {
             own_any_write,
             opaque_before,
@@ -87,6 +117,7 @@ impl<'ast> Collector<'_, 'ast> {
                 .into_iter()
                 .map(|(prop, end)| (end, prop))
                 .collect(),
+            guarded_writes,
             neighbors,
         }
     }
@@ -146,6 +177,7 @@ impl<'ast> Collector<'_, 'ast> {
                     alias_mutated,
                     opaque_before: info.opaque_before,
                     direct_writes: info.direct_writes,
+                    guarded_writes: info.guarded_writes,
                 },
             );
         }

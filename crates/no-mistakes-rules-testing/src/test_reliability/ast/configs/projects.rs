@@ -1,4 +1,5 @@
 use super::super::{bindings::Runner, Collector};
+use super::choices::Choices;
 use super::combinations::Configs;
 use super::layers::{Config, Layer};
 use super::project_list::ProjectList;
@@ -9,10 +10,10 @@ impl<'ast> Collector<'_, 'ast> {
     /// The projects of every layer, as Vitest's `mergeConfig` joins the lists.
     /// An unread layer that may add projects is only reported for its count.
     pub(super) fn projects(&self, config: &Config<'ast>, runner: Runner) -> Vec<Configs<'ast>> {
-        let layers = config.parts("projects");
+        let (layers, survival) = self.config_parts(config, "projects");
         layers
             .iter()
-            .flat_map(|layer| self.layer_projects(config, layer, runner))
+            .flat_map(|layer| self.layer_projects(&survival, layer, runner))
             .collect()
     }
 
@@ -24,17 +25,18 @@ impl<'ast> Collector<'_, 'ast> {
         runner: Runner,
     ) -> Vec<(Option<String>, Configs<'ast>)> {
         let mut merged = Vec::new();
-        for layer in config.parts("projects") {
-            let projects = self.layer_projects(config, &layer, runner);
+        let (layers, survival) = self.config_parts(config, "projects");
+        for layer in layers {
+            let projects = self.layer_projects(&survival, &layer, runner);
             merge_layer_projects(&mut merged, projects, layer.certain);
         }
         merged
     }
 
-    /// The projects of one layer, as far as the choices of `config` allow them.
+    /// The projects of one layer, as far as `survival` choices allow them.
     fn layer_projects(
         &self,
-        config: &Config<'ast>,
+        survival: &Choices<'ast>,
         layer: &Layer<'ast>,
         runner: Runner,
     ) -> Vec<Configs<'ast>> {
@@ -49,7 +51,9 @@ impl<'ast> Collector<'_, 'ast> {
             }
         };
         let found = found.into_iter();
-        found.map(|project| project.within(config)).collect()
+        found
+            .map(|project| project.within_choices(survival))
+            .collect()
     }
 }
 

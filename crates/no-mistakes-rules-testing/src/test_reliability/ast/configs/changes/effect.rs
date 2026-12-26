@@ -1,9 +1,11 @@
-use super::super::member_path::MemberPath;
+use super::super::choices::Choice;
+use super::super::member_path::{MemberPath, WriteGuard};
 
 #[derive(Clone, Copy)]
 pub(in super::super) enum WriteEffect<'ast> {
     Opaque,
     Invalidates(&'ast str),
+    GuardedInvalidates(&'ast str, Choice<'ast>),
     NarrowOther,
 }
 
@@ -11,14 +13,14 @@ pub(in super::super) fn classify_write_effect<'ast>(
     path: &MemberPath<'ast>,
     is_first_arg: bool,
     is_array: bool,
-    unconditional: bool,
+    guard: WriteGuard<'ast>,
 ) -> WriteEffect<'ast> {
     if is_first_arg {
         classify_first_arg_write(path)
     } else if is_array {
         classify_array_write(path)
     } else {
-        classify_member_write(path, unconditional)
+        classify_member_write(path, guard)
     }
 }
 
@@ -42,14 +44,23 @@ fn classify_array_write<'ast>(path: &MemberPath<'ast>) -> WriteEffect<'ast> {
     }
 }
 
-fn classify_member_write<'ast>(path: &MemberPath<'ast>, unconditional: bool) -> WriteEffect<'ast> {
+fn invalidate_with_guard<'ast>(prop: &'ast str, guard: WriteGuard<'ast>) -> WriteEffect<'ast> {
+    match guard {
+        WriteGuard::Unconditional | WriteGuard::Complex => WriteEffect::Invalidates(prop),
+        WriteGuard::Guarded(choice) => WriteEffect::GuardedInvalidates(prop, choice),
+    }
+}
+
+fn classify_member_write<'ast>(
+    path: &MemberPath<'ast>,
+    guard: WriteGuard<'ast>,
+) -> WriteEffect<'ast> {
     if !path.has_member() {
         return WriteEffect::Opaque;
     }
     if path.depth() == 1 {
         return match path.direct_property() {
-            Some(prop) if unconditional => WriteEffect::Invalidates(prop),
-            Some(_) => WriteEffect::NarrowOther,
+            Some(prop) => invalidate_with_guard(prop, guard),
             None => WriteEffect::Opaque,
         };
     }
@@ -61,9 +72,7 @@ fn classify_member_write<'ast>(path: &MemberPath<'ast>, unconditional: bool) -> 
         && path.last_property().is_some_and(|leaf| leaf != "retry")
     {
         WriteEffect::NarrowOther
-    } else if unconditional {
-        WriteEffect::Invalidates(root)
     } else {
-        WriteEffect::NarrowOther
+        invalidate_with_guard(root, guard)
     }
 }

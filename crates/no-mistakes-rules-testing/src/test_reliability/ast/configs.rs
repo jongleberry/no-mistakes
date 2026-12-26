@@ -80,8 +80,8 @@ impl<'ast> Collector<'_, 'ast> {
 
     fn vitest_retry(&mut self, test: &Config<'ast>) {
         let project = test.project_name();
-        for retry in test.settings("retry") {
-            self.setting_retry(Runner::Vitest, retry, &test.choices, project.as_deref());
+        for retry in self.config_settings(test, "retry") {
+            self.setting_retry(Runner::Vitest, retry, project.as_deref());
         }
         self.record_unread("Vitest test.retry", test, "retry", project.as_deref());
     }
@@ -136,27 +136,21 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     fn playwright_retry_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
-        for retries in config.settings("retries") {
-            self.setting_retry(Runner::Playwright, retries, &config.choices, project);
+        for retries in self.config_settings(config, "retries") {
+            self.setting_retry(Runner::Playwright, retries, project);
         }
         self.record_unread("Playwright retries", config, "retries", project);
     }
 
     /// Records a count, as unverified when another value may replace it.
-    fn setting_retry(
-        &mut self,
-        runner: Runner,
-        setting: Setting<'ast>,
-        choices: &choices::Choices<'ast>,
-        project: Option<&str>,
-    ) {
+    fn setting_retry(&mut self, runner: Runner, setting: Setting<'ast>, project: Option<&str>) {
         let target = match runner {
             Runner::Vitest => "Vitest test.retry",
             _ => "Playwright retries",
         };
         let value = setting.property.value;
         let eval = value.map_or(RetryEval::Unverified, |v| {
-            self.retry_count_under(v, choices)
+            self.retry_count_under(v, &setting.choices)
         });
         let shape = match eval {
             RetryEval::Known(count) if setting.certain => Shape::Retry(target, Some(count)),
@@ -177,11 +171,11 @@ impl<'ast> Collector<'_, 'ast> {
         project: Option<&str>,
         serial: impl Fn(&Expression<'_>) -> bool,
     ) {
-        for setting in config.settings(name) {
+        for setting in self.config_settings(config, name) {
             let Some(value) = setting.property.value else {
                 continue;
             };
-            let shape = match self.serial_alternative(value, &config.choices, &serial) {
+            let shape = match self.serial_alternative(value, &setting.choices, &serial) {
                 SerialMatch::Clean => continue,
                 SerialMatch::Serial if setting.certain => Shape::Serial(target),
                 SerialMatch::Serial => Shape::ReplaceableSerial(target),

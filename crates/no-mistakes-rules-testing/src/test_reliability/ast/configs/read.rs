@@ -141,7 +141,8 @@ impl<'ast> Collector<'_, 'ast> {
     /// The `test` blocks that `config` has.
     pub(super) fn test_blocks(&self, config: &Config<'ast>, runner: Runner) -> Configs<'ast> {
         let name = "test";
-        let parts = config.parts(name).into_iter().map(|layer| {
+        let (parts, survival) = self.config_parts(config, name);
+        let parts = parts.into_iter().map(|layer| {
             let read = match layer.property(name) {
                 None => Configs::layer(layer),
                 Some(ConfigProperty {
@@ -155,7 +156,7 @@ impl<'ast> Collector<'_, 'ast> {
                 read.uncertain()
             }
         });
-        Configs::merged(parts.collect()).within(config)
+        Configs::merged(parts.collect()).within_choices(&survival)
     }
 }
 

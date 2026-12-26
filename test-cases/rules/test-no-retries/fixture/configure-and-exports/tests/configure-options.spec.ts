@@ -47,3 +47,7 @@ const dynamicKey = "retries";
 const dynamicReset: Record<string, number> = { retries: 2 };
 dynamicReset[dynamicKey] = 0;
 test.describe.configure(dynamicReset);
+
+const guardedReset = { retries: 2 };
+if (ci) guardedReset.retries = 0;
+test.describe.configure(ci ? guardedReset : { retries: 0 });

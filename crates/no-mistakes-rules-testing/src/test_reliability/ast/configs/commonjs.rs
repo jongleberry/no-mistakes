@@ -1,6 +1,6 @@
 use super::super::Collector;
 use super::changes::{classify_write_effect, WriteEffect};
-use super::member_path::{is_transparent_wrapper, MemberPath};
+use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
 use oxc_ast::ast::Statement;
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
@@ -18,10 +18,15 @@ enum ExportsRoot {
     Other,
 }
 
-enum TopLevelWrite {
-    Replaced,
-    Unconditional,
-    Conditional,
+fn is_replaced(
+    guard: WriteGuard<'_>,
+    write_span: Span,
+    chosen_span: Span,
+    last_ret: Option<u32>,
+) -> bool {
+    matches!(guard, WriteGuard::Unconditional)
+        && write_span.end <= chosen_span.start
+        && !last_ret.is_some_and(|ret| ret > write_span.start)
 }
 
 fn is_exports_member(parent: AstKind<'_>, span: Span) -> bool {
@@ -37,31 +42,6 @@ fn is_exports_member(parent: AstKind<'_>, span: Span) -> bool {
         }
         _ => false,
     }
-}
-
-fn classify_top_level_write<'a>(
-    mut parents: impl Iterator<Item = AstKind<'a>>,
-    write_span: Span,
-    chosen_span: Span,
-    last_return: Option<u32>,
-) -> TopLevelWrite {
-    let Some(first) = parents.find(|kind| !is_transparent_wrapper(*kind)) else {
-        return TopLevelWrite::Conditional;
-    };
-    if !matches!(first, AstKind::ExpressionStatement(_))
-        || !matches!(parents.next(), Some(AstKind::Program(_)))
-        || parents.next().is_some()
-    {
-        return TopLevelWrite::Conditional;
-    }
-    if write_span.end <= chosen_span.start {
-        return if last_return.is_some_and(|ret| ret > write_span.start) {
-            TopLevelWrite::Conditional
-        } else {
-            TopLevelWrite::Replaced
-        };
-    }
-    TopLevelWrite::Unconditional
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -112,14 +92,13 @@ impl<'ast> Collector<'_, 'ast> {
         let exports_span = match self.find_exports_root(&mut parents, &mut span) {
             ExportsRoot::Found(found) => found,
             ExportsRoot::DirectWrite(write_span) => {
-                return (!matches!(
-                    classify_top_level_write(parents, write_span, chosen_span, last_return),
-                    TopLevelWrite::Replaced
-                ))
-                .then_some(CommonJsWrite {
-                    span: write_span,
-                    effect: WriteEffect::Opaque,
-                });
+                let guard = write_guard(parents, write_span);
+                return (!is_replaced(guard, write_span, chosen_span, last_return)).then_some(
+                    CommonJsWrite {
+                        span: write_span,
+                        effect: WriteEffect::Opaque,
+                    },
+                );
             }
             ExportsRoot::Other => return None,
         };
@@ -131,13 +110,11 @@ impl<'ast> Collector<'_, 'ast> {
             }
             let (write_span, is_first_arg, is_array) =
                 self.write_span(parent, span, &path, chosen_span)?;
-            let unconditional =
-                match classify_top_level_write(parents, write_span, chosen_span, last_return) {
-                    TopLevelWrite::Replaced => return None,
-                    TopLevelWrite::Unconditional => true,
-                    TopLevelWrite::Conditional => false,
-                };
-            let effect = classify_write_effect(&path, is_first_arg, is_array, unconditional);
+            let guard = write_guard(parents, write_span);
+            if is_replaced(guard, write_span, chosen_span, last_return) {
+                return None;
+            }
+            let effect = classify_write_effect(&path, is_first_arg, is_array, guard);
             return Some(CommonJsWrite {
                 span: write_span,
                 effect,

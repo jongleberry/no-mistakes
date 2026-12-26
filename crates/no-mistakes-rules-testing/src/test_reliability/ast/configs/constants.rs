@@ -1,4 +1,5 @@
 use super::super::{bindings::Runner, Collector};
+use super::choices::Choice;
 use super::combinations::Configs;
 use super::unread::Unread;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -13,11 +14,15 @@ pub(super) struct SymbolWrites<'ast> {
     pub(super) alias_mutated: bool,
     pub(super) opaque_before: Option<u32>,
     pub(super) direct_writes: Vec<(u32, &'ast str)>,
+    pub(super) guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
 }
 
 pub(super) enum ConstWrites<'ast> {
     None,
-    Direct(Vec<&'ast str>),
+    Direct {
+        invalidated: Vec<&'ast str>,
+        guarded: Vec<(&'ast str, Choice<'ast>)>,
+    },
     OpaqueMutation,
 }
 
@@ -92,7 +97,10 @@ impl<'ast> Collector<'_, 'ast> {
         });
         Some(match self.const_writes(name) {
             ConstWrites::None => configs,
-            ConstWrites::Direct(invalidated) => configs.changed(name.span, &invalidated),
+            ConstWrites::Direct {
+                invalidated,
+                guarded,
+            } => configs.changed(name.span, &invalidated, &guarded),
             ConstWrites::OpaqueMutation => Configs::unread_part(Unread::at(name.span)),
         })
     }

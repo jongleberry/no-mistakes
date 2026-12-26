@@ -1,6 +1,6 @@
 use super::super::Collector;
 use super::constants::ConstWrites;
-use super::member_path::{is_transparent_wrapper, is_unconditional_in_scope, MemberPath};
+use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_ast::AstKind;
@@ -43,7 +43,17 @@ impl<'ast> Collector<'_, 'ast> {
             .into_iter()
             .filter_map(|(write_end, prop)| (write_end <= name.span.start).then_some(prop))
             .collect();
-        ConstWrites::Direct(invalidated)
+        let guarded = writes
+            .guarded_writes
+            .into_iter()
+            .filter_map(|(write_end, prop, choice)| {
+                (write_end <= name.span.start).then_some((prop, choice))
+            })
+            .collect();
+        ConstWrites::Direct {
+            invalidated,
+            guarded,
+        }
     }
 
     pub(super) fn reads_changed(&self, value: &Expression<'ast>) -> bool {
@@ -57,7 +67,6 @@ impl<'ast> Collector<'_, 'ast> {
     fn classify_write(
         &self,
         reference: NodeId,
-        same_scope: bool,
         in_nested_fn: bool,
     ) -> Option<(u32, bool, WriteEffect<'ast>)> {
         let nodes = self.bindings.semantic.nodes();
@@ -73,8 +82,9 @@ impl<'ast> Collector<'_, 'ast> {
             if in_nested_fn {
                 return Some((write_span.end, false, WriteEffect::Opaque));
             }
-            let unconditional = is_unconditional_in_scope(parents, same_scope);
-            let effect = classify_write_effect(&path, is_first_arg, is_array, unconditional);
+            let guard = write_guard(parents, write_span);
+            let unconditional = matches!(guard, WriteGuard::Unconditional);
+            let effect = classify_write_effect(&path, is_first_arg, is_array, guard);
             return Some((write_span.end, unconditional, effect));
         }
         None

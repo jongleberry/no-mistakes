@@ -66,11 +66,10 @@ impl<'ast> Configs<'ast> {
     }
 
     /// These configurations as part of `parent`: the ones it leaves possible.
-    pub(super) fn within(mut self, parent: &Config<'ast>) -> Self {
-        self.0
-            .retain(|config| parent.choices.allow(&config.choices));
+    pub(super) fn within_choices(mut self, parent: &Choices<'ast>) -> Self {
+        self.0.retain(|config| parent.allow(&config.choices));
         for config in &mut self.0 {
-            config.choices = parent.choices.and(&config.choices);
+            config.choices = parent.and(&config.choices);
         }
         self
     }

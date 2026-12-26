@@ -5,6 +5,9 @@ use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 
+mod guard;
+pub(super) use guard::{write_guard, WriteGuard};
+
 /// The list methods that change the list itself.
 pub(super) const CHANGING: [&str; 9] = [
     "push",
@@ -101,29 +104,6 @@ impl<'ast> MemberPath<'ast> {
     pub(super) fn has_member(&self) -> bool {
         self.depth > 0
     }
-}
-
-pub(super) fn is_unconditional_in_scope<'a>(
-    mut parents: impl Iterator<Item = AstKind<'a>>,
-    same_scope: bool,
-) -> bool {
-    if !same_scope {
-        return false;
-    }
-    let Some(first) = parents.find(|kind| !is_transparent_wrapper(*kind)) else {
-        return false;
-    };
-    if !matches!(first, AstKind::ExpressionStatement(_)) {
-        return false;
-    }
-    for parent in parents {
-        match parent {
-            AstKind::BlockStatement(_) => continue,
-            AstKind::Program(_) | AstKind::FunctionBody(_) => return true,
-            _ => return false,
-        }
-    }
-    false
 }
 
 impl Collector<'_, '_> {

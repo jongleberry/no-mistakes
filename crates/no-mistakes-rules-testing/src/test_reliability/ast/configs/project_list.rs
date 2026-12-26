@@ -67,7 +67,7 @@ impl<'reader, 'scope, 'ast> ProjectList<'reader, 'scope, 'ast> {
                     ConstWrites::OpaqueMutation => {
                         self.unread(Configs::unread_part(Unread::at(name.span)));
                     }
-                    ConstWrites::Direct(_) => {
+                    ConstWrites::Direct { .. } => {
                         self.value(list);
                         self.unread(Configs::unread_part(Unread::at(name.span)));
                     }

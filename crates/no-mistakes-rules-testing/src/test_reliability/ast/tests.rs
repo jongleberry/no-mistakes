@@ -381,3 +381,59 @@ module.exports = { retries: 0 };
     }));
     assert!(!locs.iter().any(|loc| loc.line == 3));
 }
+
+#[test]
+fn conditional_overwrite_under_matching_or_uncomparable_guard_drops_stale_setting() {
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let retry_cases = [
+        "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; if (ci) opts.retries = 0; test.describe.configure(ci ? opts : { retries: 0 });",
+        "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; if (ci) opts.retries = 0; else opts.retries = 0; test.describe.configure(opts);",
+        "declare function choose(): boolean; const opts = { retries: 2 }; if (choose()) opts.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; for (let i = 0; i < 1; i++) opts.retries = 0; test.describe.configure(opts);",
+    ];
+    for body in retry_cases {
+        let source = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+        let locs = collect_demand(&source, "spec.ts", pw);
+        assert!(
+            !locs
+                .iter()
+                .any(|loc| matches!(loc.shape, Shape::Retry(_, Some(2)))),
+            "unexpected Retry(2) for `{body}`"
+        );
+        assert!(
+            locs.iter()
+                .any(|loc| matches!(loc.shape, Shape::UnreadRetry(..))),
+            "expected UnreadRetry for `{body}`"
+        );
+    }
+
+    let narrowed = "\
+import { test } from \"@playwright/test\";
+const ci = Boolean(process.env.CI);
+const opts = { retries: ci ? 2 : 0 };
+if (ci) opts.retries = 0;
+test.describe.configure(opts);
+";
+    let narrowed_locs = collect_demand(narrowed, "spec.ts", pw);
+    assert!(!narrowed_locs
+        .iter()
+        .any(|loc| matches!(loc.shape, Shape::Retry(_, Some(2)))));
+    assert!(narrowed_locs
+        .iter()
+        .any(|loc| matches!(loc.shape, Shape::UnreadRetry(..))));
+
+    let serial = "\
+import { test } from \"@playwright/test\";
+const ci = Boolean(process.env.CI);
+const opts = { mode: \"serial\" as const };
+if (ci) opts.mode = \"parallel\" as const;
+test.describe.configure(ci ? opts : { mode: \"parallel\" });
+";
+    let serial_locs = collect_demand(serial, "spec.ts", pw);
+    assert!(!serial_locs
+        .iter()
+        .any(|loc| matches!(loc.shape, Shape::Serial(_))));
+}

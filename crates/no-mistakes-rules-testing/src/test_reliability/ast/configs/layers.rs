@@ -1,8 +1,11 @@
 use super::super::ConfigProperty;
-use super::choices::Choices;
+use super::choices::{Choice, Choices};
 use super::combinations::stacked;
 use super::unread::Unread;
 use oxc_ast::ast::ObjectPropertyKind;
+use oxc_span::ContentEq;
+
+mod resolve;
 
 #[derive(Clone, Copy)]
 pub(super) enum Source<'ast> {
@@ -13,6 +16,8 @@ pub(super) enum Source<'ast> {
     /// An unconditional direct overwrite/delete that invalidates `prop` on
     /// earlier layers of the same object.
     Invalidates(&'ast str),
+    /// A conditional overwrite/delete guarded by `Choice`.
+    GuardedInvalidates(&'ast str, Choice<'ast>),
 }
 
 impl Source<'_> {
@@ -23,6 +28,9 @@ impl Source<'_> {
                 unread.span == known.span && unread.position == known.position
             }
             (Self::Invalidates(prop), Self::Invalidates(known)) => prop == known,
+            (Self::GuardedInvalidates(prop, a), Self::GuardedInvalidates(known, b)) => {
+                prop == known && a.taken == b.taken && a.test.content_eq(b.test)
+            }
             _ => false,
         }
     }
@@ -43,7 +51,7 @@ impl<'ast> Layer<'ast> {
     pub(super) fn property(&self, name: &str) -> Option<ConfigProperty<'ast>> {
         match self.source {
             Source::Entries(entries) => super::super::entry(entries, name),
-            Source::Unread(_) | Source::Invalidates(_) => None,
+            Source::Unread(_) | Source::Invalidates(_) | Source::GuardedInvalidates(..) => None,
         }
     }
 }
@@ -53,6 +61,7 @@ pub(super) struct Setting<'ast> {
     pub(super) property: ConfigProperty<'ast>,
     /// False when a choice in joined layers may set another value.
     pub(super) certain: bool,
+    pub(super) choices: Choices<'ast>,
 }
 
 /// One configuration that a config can evaluate to: its parts in order. A
@@ -76,7 +85,11 @@ impl<'ast> Config<'ast> {
             }
             if let Some(property) = layer.property(name) {
                 let certain = layer.certain && found.is_empty();
-                found.push(Setting { property, certain });
+                found.push(Setting {
+                    property,
+                    certain,
+                    choices: self.choices.clone(),
+                });
                 if layer.certain {
                     break;
                 }
@@ -92,37 +105,11 @@ impl<'ast> Config<'ast> {
             .take_while(|layer| !layer.certain || layer.property(name).is_none())
             .filter_map(|layer| match layer.source {
                 Source::Unread(unread) => Some(unread),
-                Source::Entries(_) | Source::Invalidates(_) => None,
+                Source::Entries(_) | Source::Invalidates(_) | Source::GuardedInvalidates(..) => {
+                    None
+                }
             })
             .collect()
-    }
-
-    /// The parts that `name` is merged from, in order: what sets it, and what
-    /// cannot be read.
-    pub(super) fn parts(&self, name: &str) -> Vec<Layer<'ast>> {
-        let mut replaced = Vec::new();
-        let mut parts: Vec<_> = self
-            .layers
-            .iter()
-            .rev()
-            .filter(|layer| {
-                if let Source::Invalidates(prop) = layer.source {
-                    if prop == name && layer.certain {
-                        replaced.push(layer.object);
-                    }
-                    return false;
-                }
-                let sets = layer.property(name).is_some();
-                let kept = !replaced.contains(&layer.object);
-                if sets && layer.certain {
-                    replaced.push(layer.object);
-                }
-                kept && (sets || matches!(layer.source, Source::Unread(_)))
-            })
-            .copied()
-            .collect();
-        parts.reverse();
-        parts
     }
 
     /// None also when joined layers give more than one name: an exception for

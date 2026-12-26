@@ -89,6 +89,10 @@ where
         }
     }
 
+    pub(crate) fn has_node(&self, name: &str) -> bool {
+        self.nodes_by_name.contains_key(name)
+    }
+
     /// Project the dependencies view used by the `edges` command. With no
     /// roots, this intentionally returns every canonical edge in display
     /// order; related queries retain their historical empty-root result.

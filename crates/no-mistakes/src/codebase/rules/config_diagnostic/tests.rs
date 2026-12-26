@@ -93,3 +93,14 @@ fn dotted_option_paths_locate_the_authored_nested_entry() {
         12
     );
 }
+
+#[test]
+fn repository_shorthand_locates_the_id_after_the_name() {
+    let root =
+        crate::test_support::rule_fixture_root("options-audit").join("issue-8750/repository");
+    let path = root.join("historical.yml");
+    let config = crate::config::v2::load_v2_config(&root, Some(&path)).unwrap();
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let anchor = ConfigAnchor::resolve(&root, &config, Some(&sources), &config.rules[0]);
+    assert_eq!(anchor.rule_line(), 3);
+}

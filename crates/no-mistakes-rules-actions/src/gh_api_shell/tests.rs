@@ -468,3 +468,26 @@ fn words_after_a_redirect_are_arguments_and_targets_are_not() {
         assert!(check_sh(script).findings.is_empty(), "{script:?}");
     }
 }
+
+#[test]
+fn env_option_values_in_shebang_are_not_mistaken_for_interpreter() {
+    for (script, target, needle) in [
+        (
+            "bash\ngh api repos/org/repo/issues?page=2\n",
+            "gh api",
+            "`?`",
+        ),
+        (
+            "python3\ngh api repos/org/repo/issues?page=2\n",
+            "unanalyzable",
+            "`python3`",
+        ),
+    ] {
+        let diag = check_sh(&format!("#!/usr/bin/env -S -u FOO {script}"));
+        assert_eq!(diag.findings.len(), 1, "{:?}", diag.findings);
+        assert_eq!(diag.findings[0].target.as_deref(), Some(target));
+        assert!(diag.findings[0].message.contains(needle));
+    }
+    let clean = check_sh("#!/usr/bin/env -S -u FOO bash\ngh api \"repos/o/r/issues?page=2\"\n");
+    assert!(clean.findings.is_empty() && clean.advisories.is_empty());
+}

@@ -297,6 +297,12 @@ never looks like a mismatch. To fix it, write the values out in the
 declaration, or point `target` at the declaration that lists them. A spread
 before `property` in the same entry is fine, because `property` overrides it.
 
+For `const X = { a: ['oak', 'ash'] }`, neither property extractor flattens
+the array. Both report `target: X` with `property: a` as unanalyzable. Move
+the list to `const TREES = ['oak', 'ash']` and use `ts-array-literal` with
+`target: TREES`. Use static outer keys for `ts-const-object-property`. If a
+key repeats, only its last entry supplies the selected property.
+
 A declaration that does not exist is an empty set, so set `minSize: 1` to fail
 when it is renamed. For `ts-literal-union` and `ts-const-object-values` it is
 unanalyzable instead.
@@ -309,6 +315,10 @@ declaration has that name, the set is unanalyzable until `target` names a
 schema, such as `billing.status`. If an unqualified declaration of that name is
 also present, an unqualified `target` selects it.
 A declaration that is only quoted in a string or a comment is not read.
+Use a single complete label list, such as `CREATE TYPE sky AS ENUM ('mist', 'fog')`.
+The rule also reads dollar-quoted labels in `DO` blocks. Unreadable labels
+and conflicting declarations skip comparisons and `minSize` under the
+configured `unanalyzable` policy.
 
 `yaml-string-selector` collects terminal YAML strings at a dot-separated
 selector. Bare mapping-key segments select keys, numeric segments select a

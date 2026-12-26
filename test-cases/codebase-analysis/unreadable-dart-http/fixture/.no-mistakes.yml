@@ -1,0 +1,18 @@
+projects:
+  api:
+    type: server
+    root: server
+    routes:
+      - "**/*.ts"
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPattern: "server/**/*.ts"
+      backendRegisterObject: app
+      backendPrefixes:
+        - /api/
+tests:
+  dart:
+    packages:
+      - dart_client

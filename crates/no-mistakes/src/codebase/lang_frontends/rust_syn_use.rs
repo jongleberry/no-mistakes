@@ -7,6 +7,7 @@ pub(super) fn collect_use_exports(
     tree: &UseTree,
     prefix: &mut Vec<String>,
     module: Option<&str>,
+    absolute: bool,
     out: &mut DeclarationRecords,
     re_exports: &mut Vec<ReExportAlias>,
 ) {
@@ -29,6 +30,8 @@ pub(super) fn collect_use_exports(
             record_str(out, &ident, line, "re-export");
             re_exports.push(ReExportAlias {
                 exported: ident.clone(),
+                absolute,
+                source_paths: Vec::new(),
                 original: ident,
                 source_module: qualify_use_prefix(src_prefix, module),
                 line,
@@ -52,6 +55,8 @@ pub(super) fn collect_use_exports(
             };
             re_exports.push(ReExportAlias {
                 exported: rename.rename.to_string(),
+                absolute,
+                source_paths: Vec::new(),
                 original,
                 source_module: qualify_use_prefix(src_prefix, module),
                 line,
@@ -59,12 +64,12 @@ pub(super) fn collect_use_exports(
         }
         UseTree::Path(path) => {
             prefix.push(path.ident.to_string());
-            collect_use_exports(&path.tree, prefix, module, out, re_exports);
+            collect_use_exports(&path.tree, prefix, module, absolute, out, re_exports);
             prefix.pop();
         }
         UseTree::Group(group) => {
             for item in &group.items {
-                collect_use_exports(item, prefix, module, out, re_exports);
+                collect_use_exports(item, prefix, module, absolute, out, re_exports);
             }
         }
         UseTree::Glob(_) => {}

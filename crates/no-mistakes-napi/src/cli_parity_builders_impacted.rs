@@ -1,17 +1,21 @@
+fn validate_diff_sources(sources: [bool; 4]) -> AnyhowResult<()> {
+    anyhow::ensure!(
+        sources.into_iter().filter(|present| *present).count() <= 1,
+        "diff, diffFile, diffStdin, and diffCommand are mutually exclusive"
+    );
+    Ok(())
+}
+
 pub(crate) fn build_impacted_checks_args(
     options: ImpactedChecksOptions,
 ) -> AnyhowResult<no_mistakes::impacted_checks::ImpactedChecksArgs> {
     validate_head_requires_base(options.base.as_deref(), options.head.as_deref())?;
-    let diff_sources = [
+    validate_diff_sources([
         options.diff.is_some(),
         options.diff_file.is_some(),
         options.diff_stdin,
         options.diff_command.is_some(),
-    ];
-    anyhow::ensure!(
-        diff_sources.into_iter().filter(|present| *present).count() <= 1,
-        "diff, diffFile, diffStdin, and diffCommand are mutually exclusive"
-    );
+    ])?;
     Ok(no_mistakes::impacted_checks::ImpactedChecksArgs {
         files: Vec::new(),
         root: options

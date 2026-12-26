@@ -284,6 +284,40 @@ fn server_related_human_format() {
 }
 
 #[test]
+fn server_routes_repeated_mixed_filters_keep_report_order_without_duplicates() {
+    let root = server_fixture("express");
+    let query = |filters: &[&str]| {
+        let mut args = vec![
+            "server",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "routes",
+        ];
+        args.extend_from_slice(filters);
+        let output = run(&args);
+        assert!(output.status.success());
+        serde_json::from_str::<Vec<serde_json::Value>>(&stdout(&output)).unwrap()
+    };
+    let expected: Vec<_> = query(&[])
+        .into_iter()
+        .filter(|route| {
+            route["file"] == "backend/api/users.ts" || route["route"] == "/api/v1/search"
+        })
+        .collect();
+    assert!(expected.len() >= 2);
+    assert_eq!(
+        query(&[
+            "/api/v1/search",
+            "./backend/api/users.ts",
+            "backend/api/users.ts",
+            "/api/v1/search",
+        ]),
+        expected
+    );
+}
+
+#[test]
 fn server_routes_json_with_file_filter() {
     let root = server_fixture("express");
     let output = run(&[

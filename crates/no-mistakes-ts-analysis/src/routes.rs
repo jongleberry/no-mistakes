@@ -86,6 +86,8 @@ pub fn path_to_route_pattern(relative: &Path) -> String {
             continue;
         };
         let segment = segment.to_str().unwrap_or("");
+        let segment =
+            super::ts_routes::defs_frontend::strip_intercepting_prefix(segment, &mut segments);
 
         if segment.starts_with('@') || (segment.starts_with('(') && segment.ends_with(')')) {
             continue;

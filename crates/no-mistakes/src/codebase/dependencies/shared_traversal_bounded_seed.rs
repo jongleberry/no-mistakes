@@ -8,9 +8,8 @@ fn seed_bounded_lazy_import_graph(
         return Ok(());
     }
     let mut graph_files = if shared.candidate_inventory_applied {
-        shared
-            .graph_files
-            .visible_subset(shared.graph_files.iter_visible().cloned().collect())
+        let ordinary = shared.graph_files.ordinary();
+        ordinary.visible_subset(ordinary.iter_visible().cloned().collect())
     } else {
         shared.candidate_graph_files(args)?
     };

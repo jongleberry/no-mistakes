@@ -3,6 +3,22 @@ pub use no_mistakes_ts_analysis::routes::Route;
 use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
+pub fn interception_warning(route: &str) -> String {
+    format!(
+        "Coverage of intercepted route `{route}` is unanalyzable from URLs alone. Test a client-side link from its layout and assert on the intercepted content."
+    )
+}
+
+/// A hard load only renders the canonical page. An interceptor needs a
+/// client-side transition from a matching layout.
+pub fn intercepted(relative: &str) -> bool {
+    relative.split('/').any(|part| {
+        ["(.)", "(..)", "(...)"]
+            .iter()
+            .any(|prefix| part.starts_with(prefix) && part.len() > prefix.len())
+    })
+}
+
 pub fn collect_routes(
     frontend_root: &Path,
     visible_paths: &[PathBuf],

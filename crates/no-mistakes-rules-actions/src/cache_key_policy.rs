@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -59,7 +60,7 @@ pub fn evaluate(
                 .map(|path| text::norm_literal_path(path)),
         )
         .collect();
-    let finding = match scan::analyze(source, action, &configured) {
+    let mut finding = match scan::analyze(source, action, &configured) {
         scan::Document::Ignored => {
             return ScanOutcome {
                 diagnostics: AnalysisDiagnostics::default(),
@@ -83,6 +84,7 @@ pub fn evaluate(
             };
         }
     };
+    finding.message = with_message(audit.message, finding.message);
     ScanOutcome {
         diagnostics: AnalysisDiagnostics {
             findings: vec![finding],

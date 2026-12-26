@@ -1,4 +1,5 @@
 use super::super::Ctx;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
@@ -53,8 +54,9 @@ pub(super) fn unproven(
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line: line as usize,
-        message: format!(
-            "per-item call is unanalyzable: {construct} `{callee}` has no proven target"
+        message: with_message(
+            ctx.rule_message,
+            format!("per-item call is unanalyzable: {construct} `{callee}` has no proven target"),
         ),
         import: Some(callee.to_string()),
         target: None,

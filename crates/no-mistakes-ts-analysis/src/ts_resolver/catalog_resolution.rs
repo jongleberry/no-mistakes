@@ -1,6 +1,6 @@
 /// Resolve a relative or absolute `extends` value the way the catalog does.
-/// `${configDir}` expands first. A directory loads `tsconfig.json`. A
-/// file without a json suffix gets one.
+/// After expanding `${configDir}`, try the exact file, then the name with
+/// `.json` appended, then a directory's `tsconfig.json`.
 pub fn resolve_extended_config(dir: &Path, raw: &str) -> PathBuf {
     let raw = expand_config_dir(raw, dir);
     let candidate = PathBuf::from(&raw);
@@ -8,14 +8,18 @@ pub fn resolve_extended_config(dir: &Path, raw: &str) -> PathBuf {
     config_file(normalize_path(&candidate))
 }
 
-/// The file that a path in `extends` names.
+/// TypeScript probes the exact file and the JSON suffix before our directory fallback.
 fn config_file(candidate: PathBuf) -> PathBuf {
-    if candidate.is_dir() {
+    let directory = candidate.is_dir();
+    let has_json_suffix = candidate.extension() == Some(std::ffi::OsStr::new("json"));
+    if !directory && (has_json_suffix || candidate.is_file()) {
+        return candidate;
+    }
+    let json = with_json_suffix(candidate.clone());
+    if directory && (has_json_suffix || !json.is_file()) {
         candidate.join("tsconfig.json")
-    } else if candidate.is_file() || candidate.extension() == Some(std::ffi::OsStr::new("json")) {
-        candidate
     } else {
-        with_json_suffix(candidate)
+        json
     }
 }
 

@@ -433,7 +433,10 @@ fn issue_8496_raw_sql_literals_check_json_snapshot() {
     assert_eq!(reports["projects"]["exitCode"], 1);
     let project_findings = reports["projects"]["report"]["rules"].as_array().unwrap();
     assert_eq!(project_findings.len(), 1, "{project_findings:#?}");
-    assert_eq!(project_findings[0]["file"], "packages/api/tests/api.test.ts");
+    assert_eq!(
+        project_findings[0]["file"],
+        "packages/api/tests/api.test.ts"
+    );
 
     assert_eq!(reports["broken"]["exitCode"], 1);
     let incomplete = reports["broken"]["report"]["incomplete"]

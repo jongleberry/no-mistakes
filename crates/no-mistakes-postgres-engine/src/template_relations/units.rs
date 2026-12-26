@@ -43,6 +43,8 @@ impl Unit {
 pub(super) struct Units {
     pub(super) texts: Vec<Unit>,
     pub(super) composed: HashSet<u32>,
+    /// Start offsets of calls whose first argument is a trusted SQL fragment.
+    pub(super) trusted_arg_calls: HashSet<u32>,
 }
 
 /// What a composed `.append` chain adds: relations at their source lines, and
@@ -69,6 +71,7 @@ pub(super) fn collect<'a>(
     program: &'a ast::Program<'a>,
     source: &str,
     tags: &[TrustedSqlTag],
+    executor_call_starts: &HashSet<u32>,
     unresolved: &mut BTreeSet<(u32, Unresolved)>,
 ) -> Units {
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
@@ -90,6 +93,20 @@ pub(super) fn collect<'a>(
             },
             AstKind::CallExpression(call) => {
                 bindings.appended(call, source, &mut units, unresolved);
+                let trusted_first_arg = executor_call_starts.contains(&call.span.start)
+                    && call
+                        .arguments
+                        .first()
+                        .and_then(|arg| arg.as_expression())
+                        .is_some_and(|expr| {
+                            !matches!(
+                                no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr),
+                                ast::Expression::StringLiteral(lit) if lit.value.is_empty()
+                            ) && bindings.is_contained_fragment(expr, executor_call_starts, 0)
+                        });
+                if trusted_first_arg {
+                    units.trusted_arg_calls.insert(call.span.start);
+                }
             }
             _ => {}
         }

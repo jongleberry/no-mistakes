@@ -91,6 +91,9 @@ fn exported_symbol_for_local(
     symbols: &crate::codebase::ts_symbols::FileSymbols,
     local: &str,
 ) -> Option<String> {
+    // The extractor qualifies member bodies as Owner/member. Only the outer
+    // binding can be exported by this module.
+    let local = local.split_once('/').map_or(local, |(owner, _)| owner);
     symbols.exports.iter().find_map(|export| {
         if matches!(export.kind, ExportKind::ReExport { .. }) || export.is_type_only {
             return None;

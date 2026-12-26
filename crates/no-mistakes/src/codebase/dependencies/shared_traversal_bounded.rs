@@ -4,7 +4,9 @@ impl SharedTraversalContext {
             return Ok(());
         }
         let filtered = self.record_candidate_paths(args)?;
-        let subset = self.graph_files.visible_subset(filtered);
+        // Bounds only narrow the first inventory, so imports still reach
+        // skipped candidates, which `visible_subset` carries.
+        let subset = self.graph_files.ordinary().visible_subset(filtered);
         self.escape_universe = Some(std::mem::replace(&mut self.graph_files, subset));
         self.fact_context
             .set_visible_file_set(self.graph_files.visible_path_set());
@@ -14,12 +16,11 @@ impl SharedTraversalContext {
 
     pub fn candidate_graph_files(&self, args: &TraverseArgs) -> Result<graph::GraphFiles> {
         if !args.has_candidate_bounds() {
-            return Ok(self
-                .graph_files
-                .visible_subset(self.graph_files.iter_visible().cloned().collect()));
+            let ordinary = self.graph_files.ordinary();
+            return Ok(ordinary.visible_subset(ordinary.iter_visible().cloned().collect()));
         }
         let filtered = self.record_candidate_paths(args)?;
-        Ok(self.graph_files.visible_subset(filtered))
+        Ok(self.graph_files.ordinary().visible_subset(filtered))
     }
 
     pub fn bounded_lazy_import_graph(
@@ -41,7 +42,7 @@ impl SharedTraversalContext {
 
     fn record_candidate_paths(&self, args: &TraverseArgs) -> Result<Vec<PathBuf>> {
         let inventory = CandidateInventory::new(&args.candidate_include, &args.candidate_exclude)?;
-        let visible = self.graph_files.iter_visible().cloned().collect::<Vec<_>>();
+        let visible = self.graph_files.ordinary().iter_visible().cloned().collect::<Vec<_>>();
         let excluded = visible
             .iter()
             .filter(|path| !inventory.matches(&self.root, path))

@@ -59,11 +59,15 @@ pub(super) fn scan(
         None => None,
     };
     let catalogs = super::catalogs::pnpm(workspace, &source, sources);
-    let manifest_names =
-        active_names(root, files, sources, &mut findings, &mut origins, &catalogs);
+    let manifest_names = active_names(root, files, sources, &mut findings, &mut origins, &catalogs);
     let complete_names = findings.is_empty();
-    let (exclude, included_findings) =
-        super::included_exclude::included_exclude(root, workspace, sources, exclude_entries(&yaml));
+    let (exclude, included_findings) = super::included_exclude::included_exclude(
+        root,
+        workspace,
+        &source,
+        sources,
+        exclude_entries(&yaml),
+    );
     findings.extend(included_findings);
     finish_scan(
         root,

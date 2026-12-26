@@ -94,19 +94,55 @@ fn is_remix_vite_source(content: &str) -> bool {
     content.contains("@remix-run/dev") || content.contains("vitePlugin as remix")
 }
 
+fn infer_vite_framework_root_from_sources(
+    root: &Path,
+    paths: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+    want_remix: bool,
+) -> Option<PathBuf> {
+    let mut roots = Vec::new();
+    let mut unreadable = false;
+    for path in paths.iter().filter(|path| {
+        path.starts_with(root)
+            && path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| VITE_CONFIG_NAMES.contains(&name))
+    }) {
+        match sources.read_source_path(path) {
+            Ok(content) => {
+                if is_remix_vite_source(&content) == want_remix {
+                    if let Some(parent) = path.parent() {
+                        roots.push(parent.to_path_buf());
+                    }
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => {
+                sources.record_inferred_root_error(path, &error);
+                unreadable = true;
+            }
+        }
+    }
+    if unreadable {
+        return None;
+    }
+    roots.sort();
+    roots.dedup();
+    match roots.as_slice() {
+        [root] => Some(root.clone()),
+        _ => None,
+    }
+}
+
 impl super::project::InferredRoots {
     pub(crate) fn remix_from_sources(
         root: &Path,
         paths: &[PathBuf],
         sources: &crate::codebase::ts_source::SourceStore,
     ) -> Option<PathBuf> {
-        infer_framework_root_from_visible(root, paths, REMIX_CONFIG_NAMES, |_| true).or_else(|| {
-            infer_framework_root_from_visible(root, paths, VITE_CONFIG_NAMES, |path| {
-                sources
-                    .read_source_path(path)
-                    .is_ok_and(|content| is_remix_vite_source(&content))
-            })
-        })
+        infer_framework_root_from_visible(root, paths, REMIX_CONFIG_NAMES, |_| true)
+            .or_else(|| infer_vite_framework_root_from_sources(root, paths, sources, true))
     }
 
     pub(crate) fn vitejs_from_sources(
@@ -114,10 +150,6 @@ impl super::project::InferredRoots {
         paths: &[PathBuf],
         sources: &crate::codebase::ts_source::SourceStore,
     ) -> Option<PathBuf> {
-        infer_framework_root_from_visible(root, paths, VITE_CONFIG_NAMES, |path| {
-            !sources
-                .read_source_path(path)
-                .is_ok_and(|content| is_remix_vite_source(&content))
-        })
+        infer_vite_framework_root_from_sources(root, paths, sources, false)
     }
 }

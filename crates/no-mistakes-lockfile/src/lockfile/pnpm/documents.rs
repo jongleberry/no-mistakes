@@ -83,10 +83,17 @@ pub(super) fn validate_supported(docs: &PnpmDocuments) -> Result<(), PnpmValidat
 
 #[doc(hidden)]
 pub fn package_maps(docs: &PnpmDocuments) -> impl Iterator<Item = &serde_yaml::Mapping> + '_ {
+    package_documents(docs).map(|(_, packages)| packages)
+}
+
+pub(super) fn package_documents(
+    docs: &PnpmDocuments,
+) -> impl Iterator<Item = (&serde_yaml::Value, &serde_yaml::Mapping)> {
     docs.documents.iter().filter_map(|document| {
         document
             .get("packages")
             .and_then(serde_yaml::Value::as_mapping)
+            .map(|packages| (document, packages))
     })
 }
 

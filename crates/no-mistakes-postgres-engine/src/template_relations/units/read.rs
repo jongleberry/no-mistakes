@@ -13,6 +13,7 @@ pub(in crate::template_relations) fn read(
     let Units {
         texts: units,
         composed: parts,
+        trusted_arg_calls: _,
     } = units;
     let inside = |line| {
         units

@@ -40,16 +40,40 @@ pub struct PreparedDynamoFile {
     pub(super) pairs: Vec<Pair>,
 }
 
+/// Result of looking up an imported provider module during projection.
+pub enum ProviderLookup<'a> {
+    Prepared(&'a PreparedDynamoFile),
+    Unreadable(String),
+}
+
 impl PreparedDynamoFile {
-    pub fn project<'a>(&self, resolve: impl Fn(&str) -> Option<&'a Self>) -> DynamoFileFacts {
+    pub fn project<'a>(
+        &self,
+        resolve: impl Fn(&str) -> Option<ProviderLookup<'a>>,
+    ) -> DynamoFileFacts {
         let mut facts = self.facts.clone();
-        let role = |(source, name): &Origin| resolve(source)?.exports.get(name).copied();
+        let mut unreadable_error = None;
+        let check = |origin: &Option<Origin>, expected: Role| match origin {
+            Some((source, name)) => match resolve(source) {
+                Some(ProviderLookup::Prepared(target)) => {
+                    (target.exports.get(name) == Some(&expected), None)
+                }
+                Some(ProviderLookup::Unreadable(err)) => (false, Some(err)),
+                None => (false, None),
+            },
+            None => (false, None),
+        };
         for pair in &self.pairs {
-            if pair.receiver.as_ref().and_then(role) == Some(Role::Client)
-                || pair.argument.as_ref().and_then(role) == Some(Role::Command)
-            {
+            let (recv_hit, recv_err) = check(&pair.receiver, Role::Client);
+            let (arg_hit, arg_err) = check(&pair.argument, Role::Command);
+            if let Some(err) = recv_err.or(arg_err) {
+                unreadable_error.get_or_insert(err);
+            } else if recv_hit || arg_hit {
                 facts.unresolved_send_lines.push(pair.line);
             }
+        }
+        if facts.parse_error.is_none() {
+            facts.parse_error = unreadable_error;
         }
         facts.unresolved_send_lines.sort_unstable();
         facts.unresolved_send_lines.dedup();

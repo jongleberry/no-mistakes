@@ -8,7 +8,6 @@ mod config_locations;
 mod disable_comments;
 pub(crate) use disable_comments::SourceDisableComments;
 mod dockerfile;
-mod duplication;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod go;
@@ -53,7 +52,6 @@ pub struct SourceStore {
     queue: OnceLock<go::Slots>,
     native_dynamo: OnceLock<go::DynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
-    duplication_tokens: OnceLock<duplication::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
@@ -100,7 +98,6 @@ impl SourceStore {
             queue: OnceLock::new(),
             native_dynamo: OnceLock::new(),
             rust_complexity: OnceLock::new(),
-            duplication_tokens: OnceLock::new(),
             task_configs: OnceLock::new(),
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),

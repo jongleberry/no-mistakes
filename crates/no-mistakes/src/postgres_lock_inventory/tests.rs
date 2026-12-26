@@ -328,5 +328,8 @@ fn executor_intersections_with_opaque_members_are_unanalyzed() {
         .iter()
         .map(|site| site.line)
         .collect::<Vec<_>>();
-    assert_eq!(gaps, [4, 8, 13, 17, 21, 29, 35, 40, 45, 49, 53, 58, 62]);
+    assert_eq!(
+        gaps,
+        [4, 8, 13, 17, 21, 29, 35, 40, 45, 49, 53, 58, 62, 5, 4]
+    );
 }

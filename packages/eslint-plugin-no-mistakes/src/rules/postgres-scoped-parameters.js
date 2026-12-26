@@ -110,7 +110,18 @@ function parameterExecutors(param, types, context, options) {
   const names = [];
   const members = [];
   if (target.type === "Identifier") {
-    if (typeMatches(target.typeAnnotation, types, context, options)) names.push(target.name);
+    // Direct callable parameters historically also select a union with an
+    // explicit callback signature. Keep that rule out of property proof.
+    const type = target.typeAnnotation?.typeAnnotation;
+    const branches =
+      type?.type === "TSUnionType"
+        ? type.types.filter(
+            (part) =>
+              !["TSFunctionType", "TSNullKeyword", "TSUndefinedKeyword"].includes(part.type),
+          )
+        : [type];
+    if (branches.length && branches.every((part) => typeMatches(part, types, context, options)))
+      names.push(target.name);
     for (const property of inlineExecutorKeys(target.typeAnnotation, types, context, options)) {
       members.push({ name: target.name, property, syntactic: true });
     }

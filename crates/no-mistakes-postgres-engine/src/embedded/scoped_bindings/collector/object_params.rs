@@ -66,7 +66,7 @@ impl ScopeCollector {
                     );
                     let span = Span::new(ident.span.start, scope.end);
                     let hit = owners::type_hit(&self.types, &self.provisional_types, annotated);
-                    if opaque {
+                    if opaque || self.shadowed_readonly(annotated) {
                         self.record_opaque(ident.span.start, hit);
                         continue;
                     }
@@ -127,7 +127,7 @@ impl ScopeCollector {
             ) else {
                 continue;
             };
-            let mut uncertain = !complete;
+            let mut uncertain = !complete || self.shadowed_readonly(annotated);
             let mut types = Vec::new();
             for member in &members {
                 let TSSignature::TSPropertySignature(signature) = member else {
@@ -147,7 +147,7 @@ impl ScopeCollector {
                     &annotation.type_annotation,
                 );
                 let ty = &annotation.type_annotation;
-                uncertain |= self.opaque_intersection(ty);
+                uncertain |= self.opaque_intersection(ty) || self.shadowed_readonly(ty);
                 types.push(ty);
             }
             if types.len() > 1 {

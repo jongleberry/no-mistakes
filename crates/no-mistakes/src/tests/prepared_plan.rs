@@ -45,6 +45,8 @@ mod scope_test_inventory;
 mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
 mod tsconfig_warnings;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+pub(in crate::tests) use tsconfig_warnings::{is_compiler_config_name, is_compiler_config_source};
 mod xcode_filters;
 pub(super) use helpers::test_runner;
 pub(crate) mod revisions;

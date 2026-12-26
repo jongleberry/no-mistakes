@@ -167,16 +167,17 @@ impl PreparedTestPlanRequest {
     }
 }
 
-fn is_compiler_config_name(path: &Path) -> bool {
-    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
-        return false;
-    };
-    matches!(name, "tsconfig.json" | "jsconfig.json")
-        || ((name.starts_with("tsconfig.") || name.starts_with("jsconfig."))
-            && name.ends_with(".json"))
+pub(in crate::tests) fn is_compiler_config_name(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| {
+            matches!(name, "tsconfig.json" | "jsconfig.json")
+                || ((name.starts_with("tsconfig.") || name.starts_with("jsconfig."))
+                    && name.ends_with(".json"))
+        })
 }
 
-fn is_compiler_config_source(source: &str) -> bool {
+pub(in crate::tests) fn is_compiler_config_source(source: &str) -> bool {
     let Ok(Some(serde_json::Value::Object(map))) =
         jsonc_parser::parse_to_serde_value(source, &crate::config::jsonc_parse_options())
     else {

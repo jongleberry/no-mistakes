@@ -155,3 +155,25 @@ fn warn_on_deleted_compiler_configuration() {
         .iter()
         .all(|warning| warning.r#type != "typescript-config-unaccounted"));
 }
+
+#[test]
+fn compiler_config_helpers_classify_names_and_sources() {
+    use crate::tests::prepared_plan::{is_compiler_config_name, is_compiler_config_source};
+
+    assert!(!is_compiler_config_name(Path::new("/")));
+    assert!(is_compiler_config_name(Path::new("tsconfig.json")));
+    assert!(is_compiler_config_name(Path::new("tsconfig.app.json")));
+    assert!(is_compiler_config_name(Path::new("jsconfig.build.json")));
+    assert!(!is_compiler_config_name(Path::new("data.json")));
+
+    assert!(!is_compiler_config_source("{ invalid jsonc"));
+    assert!(!is_compiler_config_source("[]"));
+    assert!(is_compiler_config_source(
+        r#"{"compilerOptions":{"strict":true}}"#
+    ));
+    assert!(is_compiler_config_source(
+        r#"{"references":[{"path":"./app"}]}"#
+    ));
+    assert!(!is_compiler_config_source(r#"{"references":[]}"#));
+    assert!(!is_compiler_config_source(r#"{"name":"pkg"}"#));
+}

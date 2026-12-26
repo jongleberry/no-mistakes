@@ -13,6 +13,7 @@ pub struct TypeVersions {
 #[derive(Debug)]
 struct VersionedPackage {
     entry: String,
+    main: Option<String>,
     ranges: Vec<(Range, bool, serde_json::Value)>,
 }
 
@@ -47,8 +48,20 @@ impl TypeVersions {
             return;
         }
         let entry = version_entry(manifest);
-        self.packages
-            .insert(dir.to_path_buf(), VersionedPackage { entry, ranges });
+        let main = manifest
+            .get("main")
+            .and_then(|v| v.as_str())
+            .filter(|path| !path.is_empty())
+            .map(normalized_entry)
+            .filter(|path| path != &entry);
+        self.packages.insert(
+            dir.to_path_buf(),
+            VersionedPackage {
+                entry,
+                main,
+                ranges,
+            },
+        );
     }
 
     pub fn add_consumer(&mut self, dir: &Path, sources: &dyn crate::source_access::SourceAccess) {
@@ -125,6 +138,7 @@ impl TypeVersions {
                 }
                 None => versioned_default(&fallback(), dir, subpath, &mut resolve),
             };
+            let target = data.with_main(target, dir, subpath, Some(paths), &mut resolve);
             if version.is_some() || *universal {
                 // A missing file in an earlier range still makes the outcome
                 // compiler-dependent, even if only the wildcard has a file.
@@ -147,7 +161,8 @@ impl TypeVersions {
         if version.is_some() {
             return None;
         }
-        possible.extend(versioned_default(&fallback(), dir, subpath, &mut resolve));
+        let default = versioned_default(&fallback(), dir, subpath, &mut resolve);
+        possible.extend(data.with_main(default, dir, subpath, None, &mut resolve));
         possible.sort();
         possible.dedup();
         Some(VersionTargets {

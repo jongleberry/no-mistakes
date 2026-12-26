@@ -31,3 +31,8 @@ import type * as Flow5 from 'delta/gate.d.ts';
 import type * as Flow6 from 'delta/mist.ts';
 export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | typeof Data;
 export type Streams = typeof Flow0 | typeof Flow1 | typeof Flow2 | typeof Flow3 | typeof Flow4 | typeof Flow5 | typeof Flow6;
+import type * as Rill from 'rill';
+import type * as Weir from 'weir';
+import type * as Ford from 'ford';
+import type * as Loch from 'loch';
+export type Water = typeof Rill | typeof Weir | typeof Ford | typeof Loch;

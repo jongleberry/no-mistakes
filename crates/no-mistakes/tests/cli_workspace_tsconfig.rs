@@ -61,12 +61,16 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/delta/modern/pool.js",
         "modules/delta/modern/gate.js",
         "modules/delta/modern/mist.d.ts",
+        "modules/rill/dist/index.js",
+        "modules/weir/index.d.ts",
+        "modules/ford/modern/index.js",
     ]
     .iter()
     .enumerate()
     {
         assert_eq!(report["imports"][24 + offset]["resolved"], *file);
     }
+    assert_eq!(report["imports"][34]["status"], "unresolved");
     for file in [
         "modules/lagoon/index.d.ts",
         "modules/lagoon/modern/index.d.ts",

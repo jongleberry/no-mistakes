@@ -4,7 +4,49 @@ fn version_entry(manifest: &serde_json::Value) -> String {
         .filter_map(|field| manifest.get(field)?.as_str())
         .find(|value| !value.is_empty())
         .unwrap_or("index");
+    normalized_entry(entry)
+}
+
+fn normalized_entry(entry: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(&normalize_path(Path::new(entry)))
+}
+
+impl VersionedPackage {
+    // The runtime pass starts from main and matches its own version key.
+    fn with_main(
+        &self,
+        target: Option<PathBuf>,
+        dir: &Path,
+        subpath: Option<&str>,
+        paths: Option<&serde_json::Value>,
+        resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+    ) -> Option<PathBuf> {
+        let Some(main) = self.main.as_deref() else {
+            return target;
+        };
+        if subpath.is_some()
+            || target.as_deref().is_some_and(|p| {
+                matches!(
+                    p.extension().and_then(|s| s.to_str()),
+                    Some("ts" | "tsx" | "cts" | "mts")
+                )
+            })
+        {
+            return target;
+        }
+        let mut runtime = |path: &Path| {
+            resolve(path).filter(|file| {
+                matches!(
+                    file.extension().and_then(|s| s.to_str()),
+                    Some("js" | "jsx" | "mjs" | "cjs" | "json")
+                )
+            })
+        };
+        if let Some(replacements) = paths.and_then(|map| mapped_paths(map, main)) {
+            return versioned_replacement(dir, replacements, None, &mut runtime);
+        }
+        versioned_default(&dir.join(main), dir, None, &mut runtime)
+    }
 }
 
 impl TypeVersions {

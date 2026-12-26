@@ -2,7 +2,7 @@ use super::*;
 use std::sync::Arc;
 use tempfile::TempDir;
 
-include!("projection_cache_tests.rs");
+include!("resolver_tests.rs");
 
 pub(super) fn saved_resolver_fixture(name: &str) -> TempDir {
     let source = crate::test_support::fixture_root("ts-resolver").join(name);

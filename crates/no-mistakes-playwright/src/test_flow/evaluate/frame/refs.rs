@@ -2,7 +2,7 @@ use super::super::calls::{is_opaque, is_pending_or_awaited_callback, tracked_con
 use super::{Frame, Runtime};
 use crate::test_flow::{ContainerFacts, ContainerReferences};
 
-impl Frame<'_> {
+impl<'a> Frame<'a> {
     pub(super) fn check_container_operations(
         &self,
         container: &ContainerFacts,
@@ -63,5 +63,34 @@ impl Frame<'_> {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
         Ok(())
+    }
+
+    pub(super) fn eval_callback(
+        &self,
+        references: &ContainerReferences,
+        param_use: crate::test_flow::CallbackParamUse,
+    ) -> Result<Runtime<'a>, &'static str> {
+        let captures_awaited = self.references_awaited_callback(references);
+        if param_use.unawaited
+            || (param_use.is_async && captures_awaited)
+            || self.references_fixture(references)
+        {
+            return Err(super::super::handles::INLINE_CALLBACK);
+        }
+        Ok(Runtime::Callback(param_use.awaited || captures_awaited))
+    }
+
+    pub(super) fn eval_await(
+        &self,
+        inner: &crate::test_flow::Value,
+        line: Option<u32>,
+        modules: &dyn super::Modules<'a>,
+        effects: &mut super::Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        let value = self.value(inner, line, modules, effects)?;
+        if is_pending_or_awaited_callback(&value) {
+            return Err(super::super::handles::INLINE_CALLBACK);
+        }
+        Ok(value)
     }
 }

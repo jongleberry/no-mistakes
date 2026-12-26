@@ -51,16 +51,7 @@ impl<'a> Frame<'a> {
             Value::Container(container) => {
                 self.eval_container(container, line, modules, effects)?
             }
-            Value::Callback(references, param_use) => {
-                let captures_awaited = self.references_awaited_callback(references);
-                if param_use.unawaited
-                    || (param_use.is_async && captures_awaited)
-                    || self.references_fixture(references)
-                {
-                    return Err(super::handles::INLINE_CALLBACK);
-                }
-                Runtime::Callback(param_use.awaited || captures_awaited)
-            }
+            Value::Callback(references, param_use) => self.eval_callback(references, *param_use)?,
             Value::OpaqueFixture => Runtime::OpaqueFixture,
             Value::PromiseAll(elements, awaited) => {
                 self.eval_promise_all(elements, *awaited, line, modules, effects)?
@@ -72,13 +63,7 @@ impl<'a> Frame<'a> {
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?
             }
-            Value::Await(inner) => {
-                let value = self.value(inner, line, modules, effects)?;
-                if super::calls::is_pending_or_awaited_callback(&value) {
-                    return Err(super::handles::INLINE_CALLBACK);
-                }
-                value
-            }
+            Value::Await(inner) => self.eval_await(inner, line, modules, effects)?,
             Value::New(callee, args) => self.construct(callee, args, line, modules, effects)?,
             Value::Template(operations, _) => {
                 if self.references_fixture_op(operations) {

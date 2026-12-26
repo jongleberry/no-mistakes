@@ -43,6 +43,24 @@ pub(crate) struct PostgresFileFacts {
     pub(crate) importer_evidence: Option<importer_evidence::Evidence>,
 }
 
+/// Suppression, lock syntax and ratchet selection have consumed the rule IDs.
+/// Keep the span policy in the comparison: relative projection can still use it.
+/// Compare the complete result, since equal calls alone do not imply equal helpers.
+fn share_profiles(
+    profiles: Vec<(EmbeddedSqlOptions, EmbeddedSqlFileFacts)>,
+) -> Vec<(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)> {
+    let mut shared: Vec<(_, Arc<_>)> = Vec::with_capacity(profiles.len());
+    for (options, mut facts) in profiles {
+        facts.postgres_rule_ids = Vec::new();
+        let record = shared
+            .iter()
+            .find(|(_, prior)| **prior == facts)
+            .map_or_else(|| Arc::new(facts), |(_, prior)| Arc::clone(prior));
+        shared.push((options, record));
+    }
+    shared
+}
+
 impl PostgresFileFacts {
     pub(crate) fn embedded_mut(&mut self, index: usize) -> &mut EmbeddedSqlFileFacts {
         Arc::make_mut(&mut self.embedded_sql[index].1)
@@ -56,6 +74,10 @@ impl PostgresFileFacts {
 static EMPTY: LazyLock<PostgresFileFacts> = LazyLock::new(PostgresFileFacts::default);
 
 impl CheckFileFacts {
+    pub(super) fn embedded_mut(&mut self, index: usize) -> &mut EmbeddedSqlFileFacts {
+        self.postgres_mut().embedded_mut(index)
+    }
+
     pub(crate) fn postgres_if_present(&self) -> Option<&PostgresFileFacts> {
         self.postgres_file
             .get()

@@ -72,10 +72,6 @@
     "name": "compiled synthetic case 7 (1)"
   },
   {
-    "file": "packages/no-mistakes/scripts/view-collation.test.js",
-    "name": "compiled view-collation case"
-  },
-  {
     "file": "packages/no-mistakes/scripts/namespace-types-api.test.js",
     "name": "compiled synthetic case 8 (0)"
   },

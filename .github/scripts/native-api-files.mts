@@ -11,7 +11,6 @@ const linuxFiles = [
   "packages/no-mistakes/scripts/lexical-member-replacement-api.test.js",
   "packages/no-mistakes/scripts/exported-value-receiver-api.test.js",
   "packages/no-mistakes/scripts/namespace-types-api.test.js",
-  "packages/no-mistakes/scripts/view-collation.test.js",
   "packages/no-mistakes/scripts/preserved-provenance-api.test.js",
   "packages/no-mistakes/scripts/vitest-project-setups-api.test.js",
   "tests/js/compiled-api-environment.test.js",

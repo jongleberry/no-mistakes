@@ -113,25 +113,12 @@ pub(super) fn record_choice(
     let name = visitor.source[span.start as usize..span.end as usize].to_owned();
     // Source-only extraction consumes confirmed calls without a project resolver.
     // Confirm local proofs now, then revoke them if a write reaches the lookup.
-    // An intersection can succeed locally even though an imported member
-    // might resolve to any. Defer whenever the proof consulted the resolver.
-    let external = std::cell::Cell::new(false);
     if !choice.reads.is_empty()
         && choice.groups.is_empty()
         && choice.gap.is_none()
         && choice
             .request()
-            .prove(
-                std::path::Path::new(""),
-                &visitor.scoped.parameters.module,
-                &|_, _, _| {
-                    external.set(true);
-                    None
-                },
-                &|_| None,
-            )
-            .is_ok()
-        && !external.get()
+            .proven_locally(&visitor.scoped.parameters.module)
     {
         super::push_confirmed(visitor, call, name);
         let site = unproven_site(

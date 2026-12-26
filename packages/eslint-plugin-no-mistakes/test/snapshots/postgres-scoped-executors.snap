@@ -9,6 +9,26 @@
           "executorFactoryNames": [
             "openTransaction"
           ],
+          "executorNames": [
+            "query",
+            "write"
+          ],
+          "executorTypeNames": [
+            "TxExecutor"
+          ],
+          "importSpecifier": "@example/db"
+        }
+      ]
+    },
+    {
+      "file": "app.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
+        {
+          "executorFactoryNames": [
+            "openTransaction"
+          ],
           "executorTypeNames": [
             "TxExecutor"
           ],
@@ -350,6 +370,78 @@
           "endLine": 26,
           "file": "app.ts",
           "line": 26,
+          "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use withTransaction / withTransactionOptions so the owner helper owns transaction lifecycle.",
+          "messageId": "manualTransaction",
+          "ruleId": "no-mistakes/postgres-no-manual-transaction",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "executorFactoryNames": [
+            "openTransaction"
+          ],
+          "executorTypeNames": [
+            "TxExecutor"
+          ],
+          "importSpecifier": "@example/db"
+        }
+      ]
+    },
+    {
+      "file": "app.ts",
+      "findings": [
+        {
+          "column": 10,
+          "endColumn": 22,
+          "endLine": 4,
+          "file": "app.ts",
+          "line": 4,
+          "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use withTransaction / withTransactionOptions so the owner helper owns transaction lifecycle.",
+          "messageId": "manualTransaction",
+          "ruleId": "no-mistakes/postgres-no-manual-transaction",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 22,
+          "endLine": 8,
+          "file": "app.ts",
+          "line": 8,
+          "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use withTransaction / withTransactionOptions so the owner helper owns transaction lifecycle.",
+          "messageId": "manualTransaction",
+          "ruleId": "no-mistakes/postgres-no-manual-transaction",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 22,
+          "endLine": 12,
+          "file": "app.ts",
+          "line": 12,
+          "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use withTransaction / withTransactionOptions so the owner helper owns transaction lifecycle.",
+          "messageId": "manualTransaction",
+          "ruleId": "no-mistakes/postgres-no-manual-transaction",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 22,
+          "endLine": 16,
+          "file": "app.ts",
+          "line": 16,
+          "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use withTransaction / withTransactionOptions so the owner helper owns transaction lifecycle.",
+          "messageId": "manualTransaction",
+          "ruleId": "no-mistakes/postgres-no-manual-transaction",
+          "severity": 2
+        },
+        {
+          "column": 58,
+          "endColumn": 70,
+          "endLine": 58,
+          "file": "app.ts",
+          "line": 58,
           "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use withTransaction / withTransactionOptions so the owner helper owns transaction lifecycle.",
           "messageId": "manualTransaction",
           "ruleId": "no-mistakes/postgres-no-manual-transaction",

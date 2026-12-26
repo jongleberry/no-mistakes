@@ -4,6 +4,15 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
 
 impl ScopeVisitor<'_> {
+    pub(super) fn opaque_parameter(&self, value: &Expression<'_>) -> bool {
+        let Expression::Identifier(id) = unwrap_ts_wrappers(value) else {
+            return false;
+        };
+        self.binding(id.name.as_str())
+            .and_then(|binding| binding.value_identity)
+            .is_some_and(|id| self.scoped.opaque_parameters.contains(&(id.get() - 1)))
+    }
+
     pub(super) fn stable_executor_category(&self, expression: &Expression<'_>) -> Option<bool> {
         match unwrap_ts_wrappers(expression) {
             Expression::ConditionalExpression(value) => {

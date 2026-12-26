@@ -26,13 +26,16 @@ function variableFor(node, context) {
     : null;
 }
 
-function fixtureBindings(fn, context) {
+function fixtureBindings(fn, context, pageCallbacks = []) {
   const bindings = new Map();
   const fixtures = new Map([
     ["page", { kind: "page", page: fn }],
     ["context", { kind: "context" }],
     ["browser", { kind: "browser" }],
   ]);
+  for (const name of pageCallbacks) {
+    if (!fixtures.has(name)) fixtures.set(name, { kind: "pageCallback" });
+  }
   bindArgument(fn.params[0], { kind: "fixtures", fixtures }, bindings, context);
   return bindings;
 }

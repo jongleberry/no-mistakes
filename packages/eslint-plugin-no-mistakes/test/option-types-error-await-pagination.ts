@@ -11,6 +11,9 @@ declare module "../src/index.js" {
   }
 }
 
+export const pageFixture: pluginRequire.PlaywrightNoMetaChordOptions = {
+  pageCallbackFixtures: ["withPage"],
+};
 export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
   constructors: ["ServiceFailure"],
 };

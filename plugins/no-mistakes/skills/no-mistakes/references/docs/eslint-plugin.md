@@ -232,7 +232,7 @@ reporter call's own arguments, even when the error is logged or rethrown. See
 
 ### `playwright-no-meta-chord`
 
-Use `registrationPackages` to select the Playwright test providers for portable specs. See [the opt-in rule](eslint-rules/playwright-no-meta-chord.md).
+Use `registrationPackages` to select the Playwright test providers for portable specs. `pageCallbackFixtures` extends the check to pages supplied by callback fixtures. See [the opt-in rule](eslint-rules/playwright-no-meta-chord.md).
 
 ### `test-no-async-to-throw`
 

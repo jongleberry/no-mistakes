@@ -24,18 +24,14 @@ function importedType(type, name, context, modules) {
   );
 }
 
-function locatorParameter(variable, context, modules) {
-  return importedType(parameterType(variable), "Locator", context, modules);
-}
-
-// A parameter follows the Locator rule. A declared variable keeps its annotated type through later
-// writes, which is how `let page: Page` is filled in from a hook.
-function typedPage(variable, context, modules) {
+// A reassigned parameter is not trusted. A declared variable keeps its annotated type through
+// later writes, which is how `let page: Page` is filled in from a hook.
+function typedReceiver(variable, name, context, modules) {
   if (variable?.defs.length !== 1) return false;
   const [def] = variable.defs;
   const type =
     def.type === "Variable" ? def.name.typeAnnotation?.typeAnnotation : parameterType(variable);
-  return importedType(type, "Page", context, modules);
+  return importedType(type, name, context, modules);
 }
 
 function promiseMethod(callee, context) {
@@ -53,4 +49,4 @@ function promiseMethod(callee, context) {
   return !variableFor(result.typeName, context)?.defs.length;
 }
 
-module.exports = { locatorParameter, promiseMethod, typedPage };
+module.exports = { promiseMethod, typedReceiver };

@@ -8,7 +8,7 @@ pub struct CommonOccurrences {
     pub text_locators: Vec<TestOccurrence<PlaywrightTextLocator>>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct VariantOccurrences {
     pub urls: Vec<TestOccurrence<String>>,
     pub selectors: Vec<TestOccurrence<PlaywrightSelector>>,

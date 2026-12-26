@@ -5,6 +5,14 @@ use crate::ts_resolver::VisiblePathLookup;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+/// One tsconfig `paths` alias entry matched by a template prefix, tracking
+/// whether the alias pattern was exact (no wildcard) or a narrower wildcard.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MappedPrefixEntry {
+    pub exact: bool,
+    pub targets: Vec<(PathBuf, bool)>,
+}
+
 /// Import resolution whose configuration is selected from the importing file.
 /// This is the shared graph boundary during automatic workspace resolution.
 pub trait ImportResolverFacade: Sync {
@@ -81,6 +89,11 @@ pub trait ImportResolverFacade: Sync {
     /// Each facade must answer explicitly to preserve paths-alias precedence.
     fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool;
 
+    /// True when `specifier` matches `paths` only through the catch-all `"*"` entry.
+    fn matches_only_catchall_paths_alias(&self, _specifier: &str, _importing_file: &Path) -> bool {
+        false
+    }
+
     /// The paths that `paths` and `baseUrl` of the importer's tsconfig give, best
     /// first, without the extensions and index files that an import may leave out.
     /// Empty by default: a facade used for module URL lookups or graph building has to answer.
@@ -88,8 +101,13 @@ pub trait ImportResolverFacade: Sync {
         Vec::new()
     }
 
-    /// Exact and narrower wildcard tsconfig `paths` entries whose alias prefix starts with `prefix`.
-    fn mapped_prefix_paths(&self, _prefix: &str, _importing_file: &Path) -> Vec<PathBuf> {
+    /// Exact and narrower wildcard tsconfig `paths` entries whose alias prefix starts with
+    /// `prefix`, grouped per alias entry with `is_dir` preserving trailing slashes.
+    fn mapped_prefix_paths(
+        &self,
+        _prefix: &str,
+        _importing_file: &Path,
+    ) -> Vec<MappedPrefixEntry> {
         Vec::new()
     }
 }
@@ -134,11 +152,19 @@ impl ImportResolverFacade for ImportResolver<'_> {
         self.matches_alias(specifier)
     }
 
+    fn matches_only_catchall_paths_alias(&self, specifier: &str, _importing_file: &Path) -> bool {
+        self.matches_only_catchall_alias(specifier)
+    }
+
     fn mapped_paths(&self, specifier: &str, _importing_file: &Path) -> Vec<PathBuf> {
         ImportResolver::mapped_paths(self, specifier)
     }
 
-    fn mapped_prefix_paths(&self, prefix: &str, _importing_file: &Path) -> Vec<PathBuf> {
+    fn mapped_prefix_paths(
+        &self,
+        prefix: &str,
+        _importing_file: &Path,
+    ) -> Vec<MappedPrefixEntry> {
         ImportResolver::mapped_prefix_paths(self, prefix)
     }
 }
@@ -168,3 +194,7 @@ include!("scoped_facade/workspace_fallback_impl.rs");
 #[cfg(test)]
 #[path = "scoped_facade/workspace_fallback_tests.rs"]
 mod workspace_fallback_tests;
+
+#[cfg(test)]
+#[path = "scoped_facade/tests.rs"]
+mod scoped_facade_tests;

@@ -1300,6 +1300,11 @@ a test imports everything with `use super::*`, or a crate re-exports another
 crate. Stopping at the written path hides the real dependency, and a caller of
 the declaring file then looks unaffected by a change to it.
 
+In a symbol query, a path that resolves to one indexed item also points to
+that item. The destination follows the declared module tree, including crate
+roots and `#[path]` attributes. A sibling with the same name in a different
+module does not gain a consumer from that path.
+
 ```rust
 // catalog.rs
 mod item;

@@ -35,7 +35,15 @@ pub(crate) struct LangFileFacts {
 pub(crate) use super::rust_members::RustMembers;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct PhpClass {
+    pub name: String,
+    pub parent: String,
+    pub mocks: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
+    pub php_classes: Vec<PhpClass>,
     pub namespace: String,
     pub declarations: BTreeSet<String>,
     pub references: BTreeSet<String>,

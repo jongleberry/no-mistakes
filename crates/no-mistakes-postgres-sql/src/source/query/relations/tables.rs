@@ -2,7 +2,16 @@ use super::{
     identifier, name, Collector, CteEnvironment, PostgresSqlQueryClause, PostgresSqlQueryRelation,
     PostgresSqlQueryRelationKind, Spanned,
 };
-use sqlparser::ast::TableFactor;
+use crate::statements::table_function::catalog_function;
+use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, TableFactor, TableFunctionArgs};
+
+fn positional(arg: &FunctionArg) -> Option<&Expr> {
+    match arg {
+        FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) => Some(expr),
+        _ => None,
+    }
+}
+
 impl Collector<'_, '_> {
     pub(in super::super) fn relation(
         &mut self,
@@ -26,6 +35,38 @@ impl Collector<'_, '_> {
             span: self.locations.span(table.span()),
         };
         let alias = match table {
+            TableFactor::Function {
+                lateral: true,
+                name: function,
+                args,
+                alias,
+                with_ordinality,
+            }
+            | TableFactor::Table {
+                name: function,
+                args:
+                    Some(TableFunctionArgs {
+                        args,
+                        settings: None,
+                    }),
+                alias,
+                with_ordinality,
+                sample: None,
+                ..
+            } if catalog_function(function).as_deref() == Some("unnest")
+                && !args.is_empty()
+                && (args.len() == 1 || function.0.len() == 1)
+                && args.iter().all(|arg| positional(arg).is_some()) =>
+            {
+                self.unnest(
+                    &mut relation,
+                    args.iter().filter_map(positional),
+                    *with_ordinality,
+                    env,
+                );
+                relation.name = Some(name(function));
+                alias.as_ref()
+            }
             TableFactor::Table {
                 name: table_name,
                 alias,
@@ -104,25 +145,10 @@ impl Collector<'_, '_> {
                 with_offset: false,
                 with_offset_alias: None,
             } => {
-                // Arguments see preceding FROM items, never this function's own alias.
-                // A nested SELECT can allocate relation IDs before registration.
-                for argument in array_exprs {
-                    self.expr(
-                        argument,
-                        scope,
-                        PostgresSqlQueryClause::From,
-                        None,
-                        super::super::predicates::opaque_context(Self::predicate_context(false)),
-                        env,
-                    );
-                }
-                relation.id = self.facts.relations.len();
-                relation.kind = K::Unnest;
+                self.unnest(&mut relation, array_exprs, *with_ordinality, env);
                 relation.name = Some(name(&sqlparser::ast::ObjectName::from(
                     sqlparser::ast::Ident::new("unnest"),
                 )));
-                relation.with_ordinality = Some(*with_ordinality);
-                relation.lateral = true;
                 alias.as_ref()
             }
             TableFactor::NestedJoin {

@@ -291,7 +291,7 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Check default features
         timeout-minutes: 15
-        run: cargo clippy --locked -p no-mistakes --all-targets -- -D warnings
+        run: cargo clippy --locked -p no-mistakes-core -p no-mistakes --all-targets -- -D warnings
       - name: Test PostgreSQL source identities
         timeout-minutes: 20
         run: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.mts

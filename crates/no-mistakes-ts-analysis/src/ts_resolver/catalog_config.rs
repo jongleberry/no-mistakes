@@ -19,6 +19,7 @@ pub struct EffectiveConfig {
     custom_conditions: Option<Vec<String>>,
     pub module_resolution: Option<String>,
     module: Option<Option<String>>,
+    resolve_json: Option<Option<bool>>,
     verbatim_module_syntax: Option<bool>,
     pub references: Vec<PathBuf>,
     identity: BTreeSet<PathBuf>,
@@ -52,6 +53,7 @@ impl EffectiveConfig {
             custom_conditions: None,
             module_resolution: None,
             module: None,
+            resolve_json: None,
             verbatim_module_syntax: None,
             references: Vec::new(),
             identity,
@@ -68,6 +70,7 @@ impl EffectiveConfig {
         if base.out_dir.is_some() { self.out_dir = base.out_dir; }
         if base.custom_conditions.is_some() { self.custom_conditions = base.custom_conditions; }
         if base.module_resolution.is_some() { self.module_resolution = base.module_resolution; }
+        if base.resolve_json.is_some() { self.resolve_json = base.resolve_json; }
         if base.module.is_some() { self.module = base.module; }
         if base.verbatim_module_syntax.is_some() { self.verbatim_module_syntax = base.verbatim_module_syntax; }
         self.uses_config_dir |= base.uses_config_dir;
@@ -84,6 +87,18 @@ impl EffectiveConfig {
             paths_dir,
             base_url: self.base_url.clone(),
         }
+    }
+
+    // TypeScript 6 defaults to bundler resolution outside classic and Node modes.
+    fn resolves_json(&self) -> bool {
+        let module = self.module.as_ref().and_then(|value| value.as_deref());
+        self.resolve_json.flatten().unwrap_or_else(|| {
+            matches!(module, Some("node20" | "nodenext"))
+                || self.module_resolution.as_deref().map_or(
+                    !matches!(module, Some("none" | "amd" | "umd" | "system" | "node16" | "node18")),
+                    |resolution| resolution == "bundler",
+                )
+        })
     }
 
     fn verbatim_module_syntax(&self) -> bool {

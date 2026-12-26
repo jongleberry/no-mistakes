@@ -1,0 +1,111 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/query.ts",
+          "line": 1,
+          "message": "`src/query.ts` could not resolve import `./missing`, so an escape of an exported SQL fragment may be missing. Resolve the import and rerun the check.",
+          "rule": "postgres-sql-fragment-escape",
+          "sourceLine": "import { ACTIVE } from \"./fragments\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/control.ts",
+          "import": "src/fragments.ts",
+          "line": 4,
+          "message": "exported SQL fragment `ACTIVE` from `src/fragments.ts` is written, rebound, or escaped",
+          "rule": "postgres-sql-fragment-escape",
+          "sourceLine": "ACTIVE.append(ACTIVE);",
+          "target": "ACTIVE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-fragment-escape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/control.ts",
+          "import": "src/fragments.ts",
+          "line": 4,
+          "message": "exported SQL fragment `ACTIVE` from `src/fragments.ts` is written, rebound, or escaped",
+          "rule": "postgres-sql-fragment-escape",
+          "sourceLine": "ACTIVE.append(ACTIVE);",
+          "target": "ACTIVE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-fragment-escape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-fragment-escape",
+          "file": "src/query.ts",
+          "message": "`src/query.ts` could not resolve import `./missing`, so an escape of an exported SQL fragment may be missing. Resolve the import and rerun the check."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/control.ts",
+          "import": "src/fragments.ts",
+          "line": 4,
+          "message": "exported SQL fragment `ACTIVE` from `src/fragments.ts` is written, rebound, or escaped",
+          "rule": "postgres-sql-fragment-escape",
+          "sourceLine": "ACTIVE.append(ACTIVE);",
+          "target": "ACTIVE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-fragment-escape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

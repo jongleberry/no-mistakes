@@ -2,47 +2,23 @@ use super::{DepGraph, NodeId, Path, PathBuf, WorkspaceMap};
 use crate::tests::plan::path_confidence;
 use crate::tests::prepared_plan::LockfileChangedPackage;
 use no_mistakes::codebase::dependencies::graph::EdgeKind;
-use no_mistakes::codebase::ts_resolver::alternate_node_builtin_specifier;
-use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
 use std::collections::{hash_map::Entry, HashMap};
 
-/// Subpath imports of the changed packages, such as `zod/v4` for `zod`.
-/// The graph names a module node after the whole specifier.
-pub(in crate::tests) struct PackageSubpaths(HashMap<String, Vec<NodeId>>);
+mod subpaths;
+pub(in crate::tests) use subpaths::PackageSubpaths;
 
 impl PackageSubpaths {
-    pub(in crate::tests) fn of(graph: &DepGraph, changes: &[LockfileChangedPackage]) -> Self {
-        let mut packages: HashMap<String, Vec<NodeId>> = changes
-            .iter()
-            .map(|change| (change.package_name.clone(), Vec::new()))
-            .collect();
-        if packages.is_empty() {
-            return Self(packages);
-        }
-        for (node, specifier) in graph.imported_modules() {
-            if let Some((package, Some(_))) = package_name_and_subpath(specifier) {
-                if let Some(nodes) = packages.get_mut(&package) {
-                    // `assert/strict` is Node's own module, not the npm package.
-                    if alternate_node_builtin_specifier(specifier).is_none() {
-                        nodes.push(node.clone());
-                    }
-                }
-            }
-        }
-        packages.values_mut().for_each(|nodes| nodes.sort());
-        Self(packages)
-    }
-
     /// Where to start tracing a changed package: its imports, or the entry of a
     /// workspace package that nothing imports by name. Empty means untraceable.
     pub(in crate::tests) fn start_nodes(
         &self,
         graph: &DepGraph,
-        package_name: &str,
-        manifest_scopes: &[PathBuf],
+        change: &LockfileChangedPackage,
         workspace_map: &WorkspaceMap,
         one_search: bool,
     ) -> Vec<ScopedImporterStart> {
+        let package_name = &change.package_name;
+        let manifest_scopes = &change.manifest_scope;
         let exact = NodeId::module(package_name.to_string());
         let named = graph.has_reverse_node(&exact).then_some(exact).or_else(|| {
             workspace_map
@@ -50,7 +26,7 @@ impl PackageSubpaths {
                 .cloned()
                 .map(NodeId::file)
         });
-        let subpaths = self.0.get(package_name).into_iter().flatten();
+        let subpaths = self.nodes(change);
         let starts = named
             .iter()
             .chain(subpaths)

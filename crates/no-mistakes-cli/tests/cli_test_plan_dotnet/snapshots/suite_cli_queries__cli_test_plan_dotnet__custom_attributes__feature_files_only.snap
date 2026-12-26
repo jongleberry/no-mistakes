@@ -1,0 +1,78 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_dotnet/custom_attributes.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "plans": [
+    {
+      "changed": "src/Shop/Price.cs",
+      "selected": [
+        [
+          "tests/Shop.Specs/Price.feature",
+          true,
+          "Scenarios in .feature files have no class to list"
+        ]
+      ],
+      "commands": [
+        "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore"
+      ]
+    },
+    {
+      "changed": "tests/Shop.Steps/PriceSteps.cs",
+      "selected": [
+        [
+          "tests/Shop.Specs/Price.feature",
+          true,
+          "Scenarios in .feature files have no class to list"
+        ]
+      ],
+      "commands": [
+        "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore"
+      ]
+    },
+    {
+      "changed": "tests/Shop.Specs/Price.feature",
+      "selected": [
+        [
+          "tests/Shop.Specs/Price.feature",
+          true,
+          "Scenarios in .feature files have no class to list"
+        ]
+      ],
+      "commands": [
+        "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore"
+      ]
+    },
+    {
+      "changed": "tests/Shop.Specs/Hooks.cs",
+      "selected": [
+        [
+          "tests/Shop.Specs/Hooks.cs",
+          true,
+          "No test class resolved in this file"
+        ],
+        [
+          "tests/Shop.Specs/Price.feature",
+          true,
+          "Scenarios in .feature files have no class to list"
+        ]
+      ],
+      "commands": [
+        "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore"
+      ]
+    },
+    {
+      "changed": "src/Other/Unrelated.cs",
+      "selected": [],
+      "commands": []
+    },
+    {
+      "changed": "src/Shop.Docs/Notes.feature",
+      "selected": [],
+      "commands": []
+    }
+  ],
+  "dependents": [
+    "tests/Shop.Specs/Price.feature"
+  ]
+}

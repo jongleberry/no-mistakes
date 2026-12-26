@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes-cli/tests/cargo_uncertainty_reasons.rs
+expression: "selection(fixture, &[\"--changed-file\", \"tool/src/lib.rs\"])"
+---
+{
+  "files": [],
+  "reasons": []
+}

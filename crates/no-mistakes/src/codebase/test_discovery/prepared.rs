@@ -16,6 +16,7 @@ pub struct PreparedTestProjects {
     dotnet_facts: Option<crate::codebase::dotnet::DotnetFactMap>,
     swift_facts: Option<crate::codebase::swift::SwiftFactMap>,
     cargo_targets: Option<cargo_targets::CargoTargets>,
+    go_work: Option<go_commands::GoWork>,
 }
 
 /// Request-local graph inputs and framework demand used during test-project preparation.
@@ -98,6 +99,7 @@ fn prepare_projects(
         });
     let cargo_targets = preparation_plan.contains(TestRunner::Cargo)
         .then(|| cargo_targets::CargoTargets::prepare(root, config, visible_paths, &sources));
+    let go_work = preparation_plan.contains(TestRunner::Go).then(|| go_commands::read_go_work(root, visible_paths, &sources)).flatten();
     let runner_configs = crate::integration_tests::runner_config::prepare_with_catalog_and_sources(
         root,
         config,
@@ -184,6 +186,7 @@ fn prepare_projects(
         dotnet_facts: prepared_dotnet.map(|(_, facts)| facts),
         swift_facts: prepared_swift,
         cargo_targets,
+        go_work,
         graph_facts: crate::codebase::ts_source::facts::TsFactMap::from_shared_iter_with_plan(
             helper_facts
                 .iter()

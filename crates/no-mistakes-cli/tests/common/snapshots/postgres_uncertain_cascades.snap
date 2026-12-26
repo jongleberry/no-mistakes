@@ -1,0 +1,334 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:summary at schema.sql:4 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:control.details: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE app.control (details integer);",
+          "target": "column:control.details"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "distinct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
+          "target": "materialized-view:summary"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:summary at schema.sql:4 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "controls.sql",
+          "line": 1,
+          "message": "controls.sql: materialized-view:missing: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.missing AS SELECT 1 AS id;",
+          "target": "materialized-view:missing"
+        },
+        {
+          "file": "controls.sql",
+          "line": 1,
+          "message": "controls.sql: materialized-view:missing: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.missing AS SELECT 1 AS id;",
+          "target": "materialized-view:missing"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:summary at schema.sql:4 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "operator": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: materialized-view:ordinary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.ordinary AS SELECT 'ok'::public.token AS code;",
+          "target": "materialized-view:ordinary"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
+          "target": "materialized-view:summary"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:ordinary at schema.sql:11 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:summary at schema.sql:6 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "predicates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: materialized-view:range_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.range_test AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:range_test"
+        },
+        {
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: materialized-view:listed: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.listed AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:listed"
+        },
+        {
+          "file": "schema.sql",
+          "line": 19,
+          "message": "schema.sql: materialized-view:subquery: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.subquery AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:subquery"
+        },
+        {
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: materialized-view:any_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.any_test AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:any_test"
+        },
+        {
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: materialized-view:all_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.all_test AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:all_test"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: materialized-view:pattern: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.pattern AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:pattern"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: materialized-view:folded: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.folded AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:folded"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: materialized-view:\"similar\": cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.similar AS SELECT 'a'::text AS id;",
+          "target": "materialized-view:\"similar\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:\"similar\" at schema.sql:9 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:all_test at schema.sql:25 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:any_test at schema.sql:22 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:folded at schema.sql:6 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:listed at schema.sql:15 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:pattern at schema.sql:3 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:range_test at schema.sql:12 has no proven index inventory; supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:subquery at schema.sql:19 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "rebind": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:items.item_count: items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "item_count bigint CHECK (item_count >= 0 AND item_count + 1 <= 100)",
+          "target": "column:items.item_count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-column-check-constraints skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "validation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql: table:via_op_items: (shape catalog-items) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.via_op_items (",
+          "target": "table:via_op_items"
+        },
+        {
+          "file": "schema.sql",
+          "line": 17,
+          "message": "schema.sql: column:via_op_items.item_count: via_op_items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "id integer, item_count integer, other_count integer CHECK (other_count >= 0),",
+          "target": "column:via_op_items.item_count"
+        },
+        {
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: column:via_cast_items.item_count: via_cast_items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "id integer, item_count integer, other_count integer CHECK (other_count >= 0),",
+          "target": "column:via_cast_items.item_count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints",
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-column-check-constraints skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

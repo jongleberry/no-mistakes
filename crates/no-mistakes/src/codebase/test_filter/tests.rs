@@ -250,6 +250,27 @@ fn malformed_always_include_glob_is_skipped_keeping_valid_ones() {
     assert!(filter.is_match_rel("backend/api/users.mock.test.mts"));
 }
 
+#[test]
+fn snapshot_files_never_match_always_include_or_project_filters() {
+    let root = fixture_root();
+    let mut config = NoMistakesConfig::default();
+    config.tests.impact.always_include_tests = vec!["**/*.test.*".to_string()];
+
+    let filter = TestFileFilter::for_impact(&root, &config);
+    assert!(!filter.is_match_rel("other/lantern.test.ts.snap"));
+    assert!(!filter.is_match_rel("e2e/harbor.spec.ts-snapshots/hero.png"));
+
+    let project =
+        crate::codebase::testing_analysis::project_filter::ProjectTestFilter::from_patterns(
+            &["**/*".to_string()],
+            &["**/*.snap".to_string()],
+        )
+        .unwrap();
+    assert!(project.is_match("src/lantern.test.ts"));
+    assert!(!project.is_match("other/lantern.test.ts.snap"));
+    assert!(!project.rules_out("other/lantern.test.ts.snap"));
+}
+
 fn fixture_root() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/test-filter/fixture")

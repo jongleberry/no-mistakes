@@ -1,0 +1,96 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/src/jvmMain/kotlin/example/Engine.kt",
+          "line": 1,
+          "message": "app/src/jvmMain/kotlin/example/Engine.kt: source has no corresponding test; add one, for example app/src/jvmTest/kotlin/example/EngineTest.kt",
+          "rule": "test-correspondence",
+          "sourceLine": "package example"
+        },
+        {
+          "file": "app/src/main/kotlin/example/Plain.kt",
+          "line": 1,
+          "message": "app/src/main/kotlin/example/Plain.kt: source has no corresponding test; add one, for example app/src/integrationTest/kotlin/example/PlainTest.kt",
+          "rule": "test-correspondence",
+          "sourceLine": "package example"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/src/commonMain/kotlin/example/Shared.kt",
+          "line": 1,
+          "message": "app/src/commonMain/kotlin/example/Shared.kt: source has no corresponding test; add one, for example app/src/commonTest/kotlin/example/SharedTest.kt",
+          "rule": "test-correspondence",
+          "sourceLine": "package example"
+        },
+        {
+          "file": "app/src/jvmMain/kotlin/example/Engine.kt",
+          "line": 1,
+          "message": "app/src/jvmMain/kotlin/example/Engine.kt: source has no corresponding test; add one, for example app/src/jvmTest/kotlin/example/EngineTest.kt",
+          "rule": "test-correspondence",
+          "sourceLine": "package example"
+        },
+        {
+          "file": "app/src/main/kotlin/example/Plain.kt",
+          "line": 1,
+          "message": "app/src/main/kotlin/example/Plain.kt: source has no corresponding test; add one, for example app/src/test/kotlin/example/PlainTest.kt",
+          "rule": "test-correspondence",
+          "sourceLine": "package example"
+        },
+        {
+          "file": "app/tools/Loose.kt",
+          "line": 1,
+          "message": "app/tools/Loose.kt: source has no corresponding test; add one, for example app/tools/LooseTest.kt",
+          "rule": "test-correspondence",
+          "sourceLine": "package example"
+        },
+        {
+          "file": "server/src/main/java/example/Plain.java",
+          "line": 1,
+          "message": "server/src/main/java/example/Plain.java: source has no corresponding test; add one, for example server/src/test/java/example/PlainTest.java",
+          "rule": "test-correspondence",
+          "sourceLine": "package example;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

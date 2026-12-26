@@ -1,0 +1,3 @@
+tests:
+  go:
+    modules: [".", shop, tools, libs/words]

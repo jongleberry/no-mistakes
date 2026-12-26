@@ -18,13 +18,12 @@ enum RefContent {
     Readable(Option<String>),
 }
 
-fn git_content(git_root: &Path, git_ref: &str, rel: &str) -> Result<RefContent> {
+fn git_content(git_root: &Path, git_ref: &str, rel: &str, kind: &str) -> Result<RefContent> {
     match lockfile::git_show_file(git_root, git_ref, rel) {
         Ok(Some(content)) => Ok(RefContent::Readable(Some(content))),
-        Ok(None) if git_ref_exists(git_root, git_ref)? => Ok(RefContent::Readable(None)),
         Ok(None) => {
-            eprintln!("warning: could not retrieve {rel} at ref {git_ref}");
-            Ok(RefContent::Skip)
+            lockfile::validate_diff_revision(git_root, kind, git_ref)?;
+            Ok(RefContent::Readable(None))
         }
         Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
             eprintln!("warning: {error}; skipping it");

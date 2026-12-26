@@ -1,0 +1,53 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "rules": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/api.js",
+          "import": "conditional-require",
+          "line": 1,
+          "message": "src/api.js reaches forbidden file 'src/internal/pdf.js' via conditional-require, from the import on line 3. Reproduce: no-mistakes dependencies 'src/api.js' --filter 'src/internal/pdf.js' --relationship import --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "module.exports = {",
+          "target": "src/internal/pdf.js"
+        },
+        {
+          "file": "src/receipt.test.js",
+          "line": 1,
+          "message": "src/receipt.test.js: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "it(\"adds the lines\", () => {",
+          "target": "src/receipt.js"
+        },
+        {
+          "file": "tools/workflows.js",
+          "import": "readdirSync",
+          "line": 3,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export const workflows = readdirSync(\".github/workflows\");",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence",
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

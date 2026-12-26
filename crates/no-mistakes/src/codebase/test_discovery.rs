@@ -3,6 +3,7 @@ mod cargo_targets;
 mod dotnet_ownership;
 mod dotnet_projects;
 mod filters;
+mod go_commands;
 mod kotlin;
 pub use kotlin::KotlinTasks;
 mod lang_projects;
@@ -45,6 +46,14 @@ pub use python_layout::is_python_test_name;
 pub use python_support::split_python_support;
 pub use targets::TestExecutionTarget;
 pub use types::{DiscoveredTests, PreparedRunnerProject, TestRunner};
+pub(crate) fn playwright_fallback_target(
+    config: Option<&str>,
+    project: Option<&str>,
+    test: &str,
+) -> TestExecutionTarget {
+    targets::target_for(TestRunner::Playwright, config, false, project, test)
+}
+
 include!("test_discovery/prepared.rs");
 include!("test_discovery/prepared_catalog.rs");
 include!("test_discovery/prepared_vitest_resolution.rs");

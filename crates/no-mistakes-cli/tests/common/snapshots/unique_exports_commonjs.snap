@@ -1,0 +1,890 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "format",
+          "file": "src/prices.js",
+          "line": 1,
+          "message": "value export `format` is already exported from src/dates.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.format = (price) => price.toFixed(2);"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "label",
+          "file": "src/labels.js",
+          "line": 1,
+          "message": "value export `label` is already exported from src/badges.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.label = (post) => `Post ${post.title}`;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "slugify",
+          "file": "src/users/index.js",
+          "line": 1,
+          "message": "value export `slugify` is already exported from src/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.slugify = (text) => text.trim().replaceAll(' ', '_');"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "configs": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "handlers": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "handlers_project": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "handlers_with_tests": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "handler",
+          "file": "functions/list-orders.js",
+          "line": 1,
+          "message": "value export `handler` is already exported from functions/create-order.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.handler = async () => ({ statusCode: 200, body: '[]' });"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "index_files": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "loaders": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "format",
+          "file": "src/prices.js",
+          "line": 1,
+          "message": "value export `format` is already exported from src/dates.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.format = (price) => price.toFixed(2);"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "slugify",
+          "file": "src/users.js",
+          "line": 1,
+          "message": "value export `slugify` is already exported from src/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.slugify = (text) => text.trim().replaceAll(' ', '_');"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "migrations": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "readers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "Component",
+          "file": "src/twins.mjs",
+          "line": 28,
+          "message": "value export `Component` is already exported from src/lib.js:27; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const Component = () => null;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "aliased",
+          "file": "src/twins.mjs",
+          "line": 14,
+          "message": "value export `aliased` is already exported from src/lib.js:13; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const aliased = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "anotherOfTheTable",
+          "file": "src/twins.mjs",
+          "line": 35,
+          "message": "value export `anotherOfTheTable` is already exported from src/table.js:2; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const anotherOfTheTable = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "assigned",
+          "file": "src/twins.mjs",
+          "line": 12,
+          "message": "value export `assigned` is already exported from src/lib.js:11; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const assigned = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "assignedAs",
+          "file": "src/twins.mjs",
+          "line": 13,
+          "message": "value export `assignedAs` is already exported from src/lib.js:12; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const assignedAs = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "awaited",
+          "file": "src/twins.mjs",
+          "line": 20,
+          "message": "value export `awaited` is already exported from src/lib.js:19; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const awaited = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "awaitedLater",
+          "file": "src/twins.mjs",
+          "line": 21,
+          "message": "value export `awaitedLater` is already exported from src/lib.js:20; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const awaitedLater = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "cached",
+          "file": "src/twins.mjs",
+          "line": 11,
+          "message": "value export `cached` is already exported from src/lib.js:10; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const cached = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "defaulted",
+          "file": "src/twins.mjs",
+          "line": 7,
+          "message": "value export `defaulted` is already exported from src/lib.js:6; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const defaulted = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "destructured",
+          "file": "src/twins.mjs",
+          "line": 5,
+          "message": "value export `destructured` is already exported from src/lib.js:4; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const destructured = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "destructuredLater",
+          "file": "src/twins.mjs",
+          "line": 8,
+          "message": "value export `destructuredLater` is already exported from src/lib.js:7; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const destructuredLater = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "inline",
+          "file": "src/twins.mjs",
+          "line": 9,
+          "message": "value export `inline` is already exported from src/lib.js:8; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const inline = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "lazy",
+          "file": "src/twins.mjs",
+          "line": 10,
+          "message": "value export `lazy` is already exported from src/lib.js:9; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const lazy = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "member",
+          "file": "src/twins.mjs",
+          "line": 2,
+          "message": "value export `member` is already exported from src/lib.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const member = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "named",
+          "file": "src/twins.mjs",
+          "line": 16,
+          "message": "value export `named` is already exported from src/lib.js:15; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const named = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "oneOfTheTable",
+          "file": "src/twins.mjs",
+          "line": 34,
+          "message": "value export `oneOfTheTable` is already exported from src/table.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const oneOfTheTable = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "optional",
+          "file": "src/twins.mjs",
+          "line": 4,
+          "message": "value export `optional` is already exported from src/lib.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const optional = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "quoted",
+          "file": "src/twins.mjs",
+          "line": 3,
+          "message": "value export `quoted` is already exported from src/lib.js:2; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const quoted = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "reexported",
+          "file": "src/twins.mjs",
+          "line": 24,
+          "message": "value export `reexported` is already exported from src/lib.js:23; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const reexported = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "renamed",
+          "file": "src/twins.mjs",
+          "line": 6,
+          "message": "value export `renamed` is already exported from src/lib.js:5; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const renamed = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "rested",
+          "file": "src/twins.mjs",
+          "line": 15,
+          "message": "value export `rested` is already exported from src/lib.js:14; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const rested = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "thenDestructured",
+          "file": "src/twins.mjs",
+          "line": 22,
+          "message": "value export `thenDestructured` is already exported from src/lib.js:21; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const thenDestructured = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "thenMember",
+          "file": "src/twins.mjs",
+          "line": 23,
+          "message": "value export `thenMember` is already exported from src/lib.js:22; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const thenMember = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaAmbientRequire",
+          "file": "src/twins.mjs",
+          "line": 26,
+          "message": "value export `viaAmbientRequire` is already exported from src/lib.js:25; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaAmbientRequire = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaAssign",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaAssign` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaAssignedLocal",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaAssignedLocal` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaBinding",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaBinding` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaCreatedRequire",
+          "file": "src/twins.mjs",
+          "line": 25,
+          "message": "value export `viaCreatedRequire` is already exported from src/lib.js:24; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaCreatedRequire = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaDefault",
+          "file": "src/twins.mjs",
+          "line": 17,
+          "message": "value export `viaDefault` is already exported from src/lib.js:16; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaDefault = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaFilledLocal",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaFilledLocal` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaGroup",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaGroup` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaHelper",
+          "file": "src/twins.mjs",
+          "line": 33,
+          "message": "value export `viaHelper` is already exported from src/barrels/helpers.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaHelper = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaHolder",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaHolder` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaImportEquals",
+          "file": "src/twins.mjs",
+          "line": 27,
+          "message": "value export `viaImportEquals` is already exported from src/lib.js:26; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaImportEquals = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaInterop",
+          "file": "src/twins.mjs",
+          "line": 19,
+          "message": "value export `viaInterop` is already exported from src/lib.js:18; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaInterop = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaNamespace",
+          "file": "src/twins.mjs",
+          "line": 18,
+          "message": "value export `viaNamespace` is already exported from src/lib.js:17; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaNamespace = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaNested",
+          "file": "src/twins.mjs",
+          "line": 30,
+          "message": "value export `viaNested` is already exported from src/barrels/nested.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaNested = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaNestedBinding",
+          "file": "src/twins.mjs",
+          "line": 31,
+          "message": "value export `viaNestedBinding` is already exported from src/barrels/nested.js:2; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaNestedBinding = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaRename",
+          "file": "src/twins.mjs",
+          "line": 32,
+          "message": "value export `viaRename` is already exported from src/barrels/nested.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaRename = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaReplaced",
+          "file": "src/barrels/replaced.js",
+          "line": 3,
+          "message": "value export `viaReplaced` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { viaReplaced, ...require('./posts') };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaSpread",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaSpread` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaStar",
+          "file": "src/twins.mjs",
+          "line": 29,
+          "message": "value export `viaStar` is already exported from src/barrels/star-target.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const viaStar = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaThis",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaThis` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaWrapped",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaWrapped` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "replaced": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "format",
+          "file": "src/local-dates.js",
+          "line": 4,
+          "message": "value export `format` is already exported from src/dates.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { format: dates.format, today: dates.today };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "parse",
+          "file": "src/safe.js",
+          "line": 5,
+          "message": "value export `parse` is already exported from src/parse.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.parse = lib.parse;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "reported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "LIMIT",
+          "file": "src/property-b.js",
+          "line": 2,
+          "message": "value export `LIMIT` is already exported from src/property-a.js:4; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports.LIMIT = 20;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "asserted",
+          "file": "src/origin.js",
+          "line": 2,
+          "message": "value export `asserted` is already exported from src/assigned-later.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.asserted = () => 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "assigned",
+          "file": "src/rewritten.js",
+          "line": 11,
+          "message": "value export `assigned` is already exported from src/origin.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { assigned, destructured, iterated, redeclared };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "captured",
+          "file": "src/origin.js",
+          "line": 3,
+          "message": "value export `captured` is already exported from src/captured.js:7; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.captured = () => 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "computed",
+          "file": "src/origin.js",
+          "line": 4,
+          "message": "value export `computed` is already exported from src/computed.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.computed = () => 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "conditional",
+          "file": "src/origin.js",
+          "line": 5,
+          "message": "value export `conditional` is already exported from src/conditional.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.conditional = () => 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "connect",
+          "file": "src/typed-b.ts",
+          "line": 5,
+          "message": "value export `connect` is already exported from src/typed-a.ts:5; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export = { connect };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "defaulted",
+          "file": "src/origin.js",
+          "line": 6,
+          "message": "value export `defaulted` is already exported from src/not-the-value.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.defaulted = () => 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "destructured",
+          "file": "src/rewritten.js",
+          "line": 11,
+          "message": "value export `destructured` is already exported from src/origin.js:7; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { assigned, destructured, iterated, redeclared };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "down",
+          "file": "src/esm-migration-b.mjs",
+          "line": 1,
+          "message": "value export `down` is already exported from src/esm-migration-a.mjs:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const down = () => 'b';"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "down",
+          "file": "src/seeds-b.js",
+          "line": 2,
+          "message": "value export `down` is already exported from src/esm-migration-a.mjs:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.down = () => 'b';"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "duplicated",
+          "file": "src/repeated.js",
+          "line": 3,
+          "message": "value export `duplicated` is already exported from src/origin.js:8; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { duplicated, duplicated: () => 2 };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "feedUrl",
+          "file": "src/links-users.js",
+          "line": 3,
+          "message": "value export `feedUrl` is already exported from src/links-posts.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "iterated",
+          "file": "src/rewritten.js",
+          "line": 11,
+          "message": "value export `iterated` is already exported from src/origin.js:9; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { assigned, destructured, iterated, redeclared };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "member",
+          "file": "src/wrapped.js",
+          "line": 3,
+          "message": "value export `member` is already exported from src/origin.js:10; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "parse",
+          "file": "src/shorthand-a.js",
+          "line": 5,
+          "message": "value export `parse` is already exported from src/mixed.js:5; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { parse };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "parse",
+          "file": "src/shorthand-b.js",
+          "line": 5,
+          "message": "value export `parse` is already exported from src/mixed.js:5; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { parse };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "redeclared",
+          "file": "src/rewritten.js",
+          "line": 11,
+          "message": "value export `redeclared` is already exported from src/origin.js:11; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { assigned, destructured, iterated, redeclared };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "render",
+          "file": "src/property-a.js",
+          "line": 1,
+          "message": "value export `render` is already exported from src/esm.mjs:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.render = function () {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "render",
+          "file": "src/property-b.js",
+          "line": 1,
+          "message": "value export `render` is already exported from src/esm.mjs:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports.render = () => 'b';"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "repeated",
+          "file": "src/repeated.js",
+          "line": 5,
+          "message": "value export `repeated` is already exported from src/origin.js:12; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.repeated = repeated;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "rest",
+          "file": "src/origin.js",
+          "line": 13,
+          "message": "value export `rest` is already exported from src/not-the-value.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.rest = () => 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "seed",
+          "file": "src/seeds-b.js",
+          "line": 3,
+          "message": "value export `seed` is already exported from src/seeds-a.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.seed = () => 'b';"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "slugify",
+          "file": "src/inline-b.js",
+          "line": 1,
+          "message": "value export `slugify` is already exported from src/inline-a.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "slugify",
+          "file": "src/posts.js",
+          "line": 1,
+          "message": "value export `slugify` is already exported from src/inline-a.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "slugify",
+          "file": "src/users.js",
+          "line": 1,
+          "message": "value export `slugify` is already exported from src/inline-a.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "spreadOver",
+          "file": "src/spread-over.js",
+          "line": 3,
+          "message": "value export `spreadOver` is already exported from src/origin.js:14; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { spreadOver, ...require('./overrides') };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "targets",
+          "file": "app/rc.js",
+          "line": 1,
+          "message": "value export `targets` is already exported from app/other.config.mjs:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.targets = () => ['rc'];"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "targets",
+          "file": "app/tool.config.mjs",
+          "line": 1,
+          "message": "value export `targets` is already exported from app/other.config.mjs:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const targets = ['node'];"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "up",
+          "file": "src/seeds-b.js",
+          "line": 1,
+          "message": "value export `up` is already exported from src/only-up-a.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.up = () => 'b';"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "wrapped",
+          "file": "src/wrapped.js",
+          "line": 3,
+          "message": "value export `wrapped` is already exported from src/origin.js:15; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

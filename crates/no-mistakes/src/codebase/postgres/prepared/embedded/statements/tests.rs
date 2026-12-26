@@ -166,3 +166,26 @@ fn declared_types_are_kept_once_per_file_and_released_after_projection() {
         assert_eq!(*embedded.pending_relative.typed.module, Default::default());
     }
 }
+
+#[test]
+fn equal_embedded_facts_share_storage_across_rule_profiles() {
+    let (_, path) = fixture();
+    let plain = profile("@db/a");
+    let appends = appends_profile();
+    let other = profile("@db/b");
+    let scan = |id| vec![EmbeddedSqlRuleScan::new(id, &[], &[]).unwrap()];
+    let facts = collect(CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![plain.clone(), appends.clone(), other.clone()],
+        embedded_sql_rule_ids: [
+            (plain.clone(), scan("postgres-no-offset")),
+            (appends.clone(), scan("postgres-sql-shape-policy")),
+        ]
+        .into(),
+        ..Default::default()
+    });
+    let embedded = |options| facts.embedded_sql(&path, options).unwrap();
+    assert_eq!(embedded(&plain).calls.len(), 1);
+    assert!(embedded(&other).calls.is_empty());
+    assert!(std::ptr::eq(embedded(&plain), embedded(&appends)));
+}

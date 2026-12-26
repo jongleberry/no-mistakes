@@ -5,7 +5,7 @@ use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn emit_special_rust_edges(
-    facts: &RustTestFacts,
+    facts: &mut RustTestFacts,
     modules: &Modules<'_>,
     inventory: (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
@@ -37,10 +37,11 @@ pub(super) fn emit_special_rust_edges(
             EdgeKind::RustUse,
         ));
     }
-    emit_fixture_edges(modules, inventory, edges, interner)
+    emit_fixture_edges(&mut facts.compiled, modules, inventory, edges, interner)
 }
 
 fn emit_fixture_edges(
+    compiled: &mut super::compiled::Compiled,
     modules: &Modules<'_>,
     (root, all_files): (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
@@ -76,6 +77,7 @@ fn emit_fixture_edges(
         }
         let reader = intern_file(interner, file);
         for &target in computed.union(&confirmed) {
+            compiled.record_resource(file, target);
             let endpoint = endpoints
                 .entry(target)
                 .or_insert_with(|| intern_file(interner, target));

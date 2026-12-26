@@ -173,6 +173,7 @@ fn cargo_script_modules_rebuild_dependents() {
         "glint/src/build.rs",
         "glint/local/build.rs",
         "glint/assets/build.rs",
+        "glint/fixtures/build.rs",
         "loom/build/build.rs",
         "loom/build/emit.rs",
     ] {

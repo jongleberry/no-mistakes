@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub(in super::super) struct Compiled {
     builds: FxHashMap<PathBuf, PathSet>,
+    /// A compiled reader may supply resources to several packages' scripts.
+    build_readers: FxHashMap<PathBuf, Vec<PathBuf>>,
     incomplete: PathSet,
     /// Files a library or binary builds without `cfg(test)`.
     pub(in super::super) product: PathSet,
@@ -56,6 +58,12 @@ impl Compiled {
             {
                 self.incomplete.insert(dir.to_owned());
             }
+            if !parsed.fixture_refs.is_empty() {
+                self.build_readers
+                    .entry(file.clone())
+                    .or_default()
+                    .push(dir.to_owned());
+            }
             for spec in &parsed.fixture_refs {
                 if let Some(path) = super::super::modules::fixture_path(file, owner, spec) {
                     resources.insert(path);
@@ -64,6 +72,17 @@ impl Compiled {
         }
         files.extend(resources);
         self.builds.insert(dir.to_owned(), files);
+    }
+
+    /// Share the resource graph's resolved targets, including repository-relative
+    /// suffix matches and computed fixture references.
+    pub(super) fn record_resource(&mut self, reader: &Path, target: &Path) {
+        for dir in self.build_readers.get(reader).into_iter().flatten() {
+            self.builds
+                .entry(dir.clone())
+                .or_default()
+                .insert(target.to_owned());
+        }
     }
 
     /// A library or binary builds its files even when Cargo does not test it,

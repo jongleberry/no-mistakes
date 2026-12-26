@@ -81,6 +81,7 @@ impl GraphBuildPlan {
             trpc_router: self.trpc,
             trpc_calls: self.trpc,
             playwright_navigation: false,
+            next_mount: self.playwright_routes,
             ..TsFactPlan::default()
         }
     }

@@ -59,6 +59,7 @@ pub struct TsFactPlan {
     pub trpc_calls: bool,
     /// What a Playwright spec can open through the code it uses.
     pub playwright_navigation: bool,
+    pub next_mount: bool,
 }
 
 impl TsFactPlan {
@@ -103,6 +104,7 @@ impl TsFactPlan {
         self.trpc_router |= other.trpc_router;
         self.trpc_calls |= other.trpc_calls;
         self.playwright_navigation |= other.playwright_navigation;
+        self.next_mount |= other.next_mount;
     }
 
     pub(crate) fn needs_value_flow(self) -> bool {

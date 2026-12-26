@@ -7,6 +7,13 @@ When a local constant arrow function returns a URL template, a call such as
 `page.goto(wing("silver"))` can identify a specific destination. Each call
 uses its own string arguments and the definition in scope at that call.
 
+For a project with `baseURL: 'https://example.org/docs/'`, a visit to
+`guide` opens `/docs/guide`. When the Next.js app declares a literal
+`basePath: '/docs'`, coverage and change plans credit `app/guide/page.tsx`.
+The mount applies at a segment boundary, so `/docs2/guide` keeps its prefix.
+Without a known mount, a matching full route has priority over a shorter
+route under the Playwright base directory.
+
 A module that does not parse does not end a report when only network calls are
 read from it. The report names the file, because those calls are missing. A file
 that is searched for selectors still has to parse. So does every file that a route

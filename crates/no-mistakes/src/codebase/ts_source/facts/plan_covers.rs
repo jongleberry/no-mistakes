@@ -60,5 +60,6 @@ impl TsFactPlan {
             && (!required.trpc_router || self.trpc_router)
             && (!required.trpc_calls || self.trpc_calls)
             && (!required.playwright_navigation || self.playwright_navigation)
+            && (!required.next_mount || self.next_mount)
     }
 }

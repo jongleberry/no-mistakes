@@ -102,7 +102,7 @@ fn collect_playwright_route_edges_for_settings(
     ) else {
         return PlaywrightRouteEdges::default();
     };
-    let route_idx = crate::playwright::analysis::routes_index::route_index(root, &routes);
+    let route_idx = crate::playwright::analysis::mount::route_index(root, settings, facts, &routes);
     let selector_regexes = crate::playwright::selectors::compile_selector_regexes_with_html_ids(
         &settings.selector_attributes,
         &settings.component_selector_attributes,

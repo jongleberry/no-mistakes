@@ -17,6 +17,11 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
 ) -> TsFileFacts {
     let (parse_error, stored_source) = source_state;
+    let next_mount = (plan.next_mount
+        && parse_error.is_none()
+        && crate::playwright::analysis::mount::is_config(path))
+    .then(|| crate::playwright::analysis::mount::from_program(program))
+    .flatten();
     let inert_module_body = plan.module_initialization
         && parse_error.is_none()
         && module_initialization::is_inert(program);
@@ -187,6 +192,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
         playwright_navigation,
+        next_mount,
         call_demand: Default::default(),
     };
     facts.apply_call_demand(plan, context.injected_require);

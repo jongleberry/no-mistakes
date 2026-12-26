@@ -55,10 +55,15 @@ pub fn route_specificity(segments: &[String]) -> Vec<u8> {
 }
 
 impl RouteIndex {
-    /// A Playwright base directory can be an app mount (Next basePath) or a
-    /// real route. Prefer an existing full route. Only accept a stripped
-    /// path if its project base and a discovered page agree on it.
+    /// A literal Next basePath takes precedence over catch-alls and physical
+    /// routes that happen to carry the prefix themselves.
     pub fn navigation_paths(&self, raw: &str, bases: &[String]) -> Vec<String> {
+        if let Some(mount) = self.next_mount.as_deref() {
+            return crate::url::navigation_paths(raw, bases)
+                .into_iter()
+                .map(|path| local_path(&path, mount).map(str::to_owned).unwrap_or(path))
+                .collect();
+        }
         if raw.starts_with('/') {
             return crate::url::navigation_paths(raw, bases);
         }
@@ -82,9 +87,7 @@ impl RouteIndex {
         if mount.is_empty() || self.can_open(path) {
             return None;
         }
-        let suffix = path.strip_prefix(mount)?;
-        let local = if suffix.is_empty() { "/" } else { suffix };
-        (local.starts_with('/') && self.can_open(local)).then_some(local)
+        local_path(path, mount).filter(|local| self.can_open(local))
     }
 
     pub fn candidates<'a>(&'a self, reference_segments: &[&str]) -> Vec<&'a RouteTarget> {
@@ -138,4 +141,10 @@ impl RouteIndex {
         });
         unlinked
     }
+}
+
+fn local_path<'a>(path: &'a str, mount: &str) -> Option<&'a str> {
+    let suffix = path.strip_prefix(mount)?;
+    let local = if suffix.is_empty() { "/" } else { suffix };
+    local.starts_with('/').then_some(local)
 }

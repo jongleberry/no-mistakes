@@ -29,6 +29,8 @@ pub(super) fn ts_extract_plan(
     playwright: Option<&PlaywrightFactPlan>,
 ) -> TsFactPlan {
     let mut ts_plan = plan.collected_ts_plan();
+    ts_plan.next_mount |=
+        playwright.is_some() && crate::playwright::analysis::mount::is_config(path);
     ts_plan.source = plan.graph.source || should_store_source(plan, path);
     let executor_warning = plan
         .postgres_executor_warning_scans
@@ -107,6 +109,7 @@ pub(super) fn requires_parse(
     playwright: Option<&PlaywrightFactPlan>,
 ) -> bool {
     scoped_rule_requires_parse(plan, path)
+        || (playwright.is_some() && crate::playwright::analysis::mount::is_config(path))
         || plan.requires_call_sites(path)
         || plan.production_import_paths.contains(path)
         || plan

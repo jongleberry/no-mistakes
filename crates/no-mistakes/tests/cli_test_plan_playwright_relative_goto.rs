@@ -85,9 +85,14 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
 fn absolute_navigation_can_reach_a_page_under_a_next_mount() {
     let report = |args: &[&str]| report_for("playwright-app-mount", args);
     let coverage = report(&["playwright", "check", "--json"]);
-    assert_eq!(coverage["summary"]["coveredRoutes"], 2, "{coverage}");
+    assert_eq!(coverage["summary"]["coveredRoutes"], 4, "{coverage}");
     assert_eq!(
-        coverage["routes"][1]["tests"],
+        coverage["routes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["route"] == "/photo/guide")
+            .unwrap()["tests"],
         serde_json::json!(["specs/relative.spec.ts"]),
         "{coverage}"
     );
@@ -100,6 +105,11 @@ fn absolute_navigation_can_reach_a_page_under_a_next_mount() {
         "--format",
         "json",
     ]);
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap().len(),
+        2,
+        "{plan}"
+    );
     assert_eq!(
         plan["selected_tests"][0]["test_file"], "specs/mount.spec.ts",
         "{plan}"

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+declare const labels: string[];
 declare const sessionPage: Page;
 
 export class CatalogPage {
@@ -7,6 +8,11 @@ export class CatalogPage {
 
   async open() {
     await this.page.goto('/catalog');
+  }
+
+  async getFormattedLabels() {
+    const formatted = labels.map((l) => l.trim());
+    return formatted;
   }
 
   async runPending() {

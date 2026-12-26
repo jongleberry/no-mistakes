@@ -1,16 +1,19 @@
+mod callbacks;
 mod values;
 use super::handles::{page_event, untracked, PageEvent, INLINE_CALLBACK, UNTRACKED};
 use super::helpers::{HelperValue, OPAQUE_SPREAD};
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
-use values::{
-    any_opaque, expect_value, is_fixture_container, is_tracked, page_listener_callback,
-    record_user_action, user_action, web_first,
+use callbacks::{bind_callback_kind, fallback_result, page_listener_callback};
+pub(super) use callbacks::{
+    callback_kind, has_awaited_callback, is_pending_call, is_pending_or_awaited_callback,
 };
 pub(super) use values::{
-    carries_fixture, check_thrown, has_awaited_callback, has_opaque, is_keyboard_action,
-    is_mouse_action, is_opaque, is_pending_call, is_pending_or_awaited_callback,
+    carries_fixture, check_thrown, has_opaque, is_keyboard_action, is_mouse_action, is_opaque,
     tracked_container_fixture, unknown,
+};
+use values::{
+    expect_value, is_fixture_container, is_tracked, record_user_action, user_action, web_first,
 };
 
 impl<'a> Frame<'a> {
@@ -26,36 +29,27 @@ impl<'a> Frame<'a> {
         let Value::Member(owner, method) = callee else {
             let target = self.value(callee, line, modules, effects)?;
             let expanded = self.expand_args(args, awaited, line, modules, effects)?;
+            let args = &expanded.evaluated;
             return match target {
                 Runtime::Expect => {
                     if expanded.opaque_spread {
                         return Err(OPAQUE_SPREAD);
                     }
-                    Ok(expect_value(expanded.evaluated.first()))
+                    Ok(expect_value(args.first()))
                 }
                 Runtime::OpaqueFixture => {
-                    unknown(&expanded.evaluated)?;
+                    unknown(args)?;
                     if awaited {
                         effects.note_opaque_call(line, self.helper.as_ref());
                     }
                     Ok(Runtime::OpaqueFixture)
                 }
-                _ if expanded.evaluated.iter().any(carries_fixture) => {
+                _ if args.iter().any(carries_fixture) => {
                     self.call_function(callee, expanded, line, modules, effects)
                 }
-                _ if awaited && is_pending_call(&target, &expanded.evaluated) => {
-                    Err(INLINE_CALLBACK)
-                }
                 _ => {
-                    unknown(&expanded.evaluated)?;
-                    if awaited && any_opaque(&expanded.evaluated) {
-                        effects.note_opaque_call(line, self.helper.as_ref());
-                        Ok(Runtime::OpaqueFixture)
-                    } else if is_pending_call(&target, &expanded.evaluated) {
-                        Ok(Runtime::PendingCallback)
-                    } else {
-                        Ok(Runtime::Other)
-                    }
+                    unknown(args)?;
+                    fallback_result(&target, args, (awaited, line), &self.helper, effects)
                 }
             };
         };
@@ -165,11 +159,9 @@ impl<'a> Frame<'a> {
             Runtime::Object(object) => {
                 return self.call_object(object, method, invocation, line, modules, effects);
             }
-            Runtime::Callback(awaited_uses_param) if method == "bind" => {
+            Runtime::Callback(kind) if method == "bind" => {
                 unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())))?;
-                return Ok(Runtime::Callback(
-                    awaited_uses_param || args.iter().any(is_pending_or_awaited_callback),
-                ));
+                return Ok(Runtime::Callback(bind_callback_kind(kind, args)));
             }
             receiver if is_fixture_container(&receiver) => {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
@@ -182,17 +174,7 @@ impl<'a> Frame<'a> {
                     record.escape();
                 }
                 unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())))?;
-                if is_pending_call(&receiver, args) {
-                    if awaited {
-                        return Err(INLINE_CALLBACK);
-                    }
-                    return Ok(Runtime::PendingCallback);
-                }
-                if awaited && any_opaque(args) {
-                    effects.note_opaque_call(line, self.helper.as_ref());
-                    return Ok(Runtime::OpaqueFixture);
-                }
-                return Ok(Runtime::Other);
+                return fallback_result(&receiver, args, (awaited, line), &self.helper, effects);
             }
         }
         Ok(Runtime::Other)

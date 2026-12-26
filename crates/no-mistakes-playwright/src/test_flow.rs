@@ -128,10 +128,18 @@ pub enum TemplatePart {
     Substitution(Option<SymbolId>),
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CallbackKind {
+    #[default]
+    Safe,
+    Awaited,
+    PendingOp,
+}
+
 #[derive(Clone, Copy, Default)]
 pub struct CallbackParamUse {
     pub unawaited: bool,
-    pub awaited: bool,
+    pub kind: CallbackKind,
     pub is_async: bool,
 }
 

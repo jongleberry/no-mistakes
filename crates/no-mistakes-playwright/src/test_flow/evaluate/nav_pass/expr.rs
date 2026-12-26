@@ -6,7 +6,8 @@ use crate::test_flow::{Value, ACTIONS};
 mod compound;
 mod refs;
 pub(super) use refs::{
-    carries_fixture, has_awaited_callback, is_fixture_container, is_pending_call,
+    bind_callback_kind, callback_kind, carries_fixture, has_awaited_callback,
+    is_awaited_callback_call, is_fixture_container, is_pending_call,
     is_pending_or_awaited_callback, pending_call_result,
 };
 

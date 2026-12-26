@@ -1,9 +1,9 @@
 use super::{
     args::is_tracked,
     expr::{
-        carries_fixture, check_unknown_args, expect_value, is_fixture_container, is_pending_call,
-        is_pending_or_awaited_callback, nav_locator_chain, nav_user_action, page_listener_callback,
-        pending_call_result,
+        bind_callback_kind, carries_fixture, check_unknown_args, expect_value,
+        is_awaited_callback_call, is_fixture_container, is_pending_or_awaited_callback,
+        nav_locator_chain, nav_user_action, page_listener_callback, pending_call_result,
     },
     NavCount, NavFrame, NavPass, NavValue,
 };
@@ -42,16 +42,12 @@ impl<'a> NavPass<'a, '_, '_> {
                 _ if expanded.evaluated.iter().any(carries_fixture) => {
                     self.call_function(frame, callee, expanded, line)?
                 }
-                _ if awaited && is_pending_call(&callee_val, &expanded.evaluated) => {
+                _ if awaited && is_awaited_callback_call(&callee_val, &expanded.evaluated) => {
                     return Err(INLINE_CALLBACK)
                 }
                 _ => {
                     check_unknown_args(&expanded.evaluated)?;
-                    let val = if is_pending_call(&callee_val, &expanded.evaluated) {
-                        NavValue::PendingCallback
-                    } else {
-                        NavValue::Other
-                    };
+                    let val = pending_call_result(&callee_val, &expanded.evaluated, false)?;
                     (val, NavCount::Exact(0))
                 }
             };
@@ -129,12 +125,10 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Object(object) => {
                 self.eval_object_call(frame, object, method, args, awaited, line)
             }
-            NavValue::Callback(awaited_uses_param) if method == "bind" => {
+            NavValue::Callback(kind) if method == "bind" => {
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
                 Ok((
-                    NavValue::Callback(
-                        awaited_uses_param || args.iter().any(is_pending_or_awaited_callback),
-                    ),
+                    NavValue::Callback(bind_callback_kind(kind, args)),
                     NavCount::Exact(0),
                 ))
             }

@@ -1,6 +1,8 @@
-use super::super::calls::{is_opaque, is_pending_or_awaited_callback, tracked_container_fixture};
+use super::super::calls::{
+    callback_kind, is_opaque, is_pending_or_awaited_callback, tracked_container_fixture,
+};
 use super::{Frame, Runtime};
-use crate::test_flow::{ContainerFacts, ContainerReferences};
+use crate::test_flow::{CallbackKind, ContainerFacts, ContainerReferences};
 
 impl<'a> Frame<'a> {
     pub(super) fn check_container_operations(
@@ -50,12 +52,12 @@ impl<'a> Frame<'a> {
                 .any(|id| self.bindings.get(id).is_some_and(is_opaque))
     }
 
-    pub(super) fn references_awaited_callback(&self, refs: &ContainerReferences) -> bool {
-        refs.bindings.iter().any(|id| {
-            self.bindings
-                .get(id)
-                .is_some_and(is_pending_or_awaited_callback)
-        })
+    pub(super) fn references_callback_kind(&self, refs: &ContainerReferences) -> CallbackKind {
+        refs.bindings
+            .iter()
+            .filter_map(|id| self.bindings.get(id).map(callback_kind))
+            .max()
+            .unwrap_or(CallbackKind::Safe)
     }
 
     pub(super) fn check_test_return(&self, value: &Runtime<'_>) -> Result<(), &'static str> {
@@ -70,14 +72,14 @@ impl<'a> Frame<'a> {
         references: &ContainerReferences,
         param_use: crate::test_flow::CallbackParamUse,
     ) -> Result<Runtime<'a>, &'static str> {
-        let captures_awaited = self.references_awaited_callback(references);
+        let captures = self.references_callback_kind(references);
         if param_use.unawaited
-            || (param_use.is_async && captures_awaited)
+            || (param_use.is_async && captures != CallbackKind::Safe)
             || self.references_fixture(references)
         {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
-        Ok(Runtime::Callback(param_use.awaited || captures_awaited))
+        Ok(Runtime::Callback(param_use.kind.max(captures)))
     }
 
     pub(super) fn eval_await(

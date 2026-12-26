@@ -127,7 +127,7 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
         let lines = parse_incomplete_lines(&incomplete, "value-callbacks.spec.mts");
         assert_eq!(
             lines,
-            vec![79, 89, 99, 108, 117, 125, 133, 143, 151, 161, 169, 177, 185, 193, 210, 219, 236, 245, 256, 276, 286, 304, 313, 322, 330, 348, 356, 364, 373, 381, 389, 397, 408, 427, 437, 448, 465, 474, 502, 510],
+            vec![79, 89, 99, 108, 117, 125, 133, 143, 151, 161, 169, 177, 185, 193, 210, 219, 236, 245, 256, 276, 286, 304, 313, 322, 330, 348, 356, 364, 373, 381, 389, 397, 408, 427, 437, 448, 465, 474, 504, 512],
             "{config_name}: expected only navigating/acting/awaited/popup callbacks incomplete, got: {incomplete:?}"
         );
         let awaited_new = parse_incomplete_lines(&incomplete, "awaited-new-page-object.spec.mts");
@@ -146,6 +146,12 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
             helpers,
             expected_helpers,
             "{config_name}: expected helpers/page-object returning pending callbacks incomplete, got: {incomplete:?}"
+        );
+        let sync_results = parse_incomplete_lines(&incomplete, "sync-results.spec.mts");
+        assert_eq!(
+            sync_results,
+            vec![60],
+            "{config_name}: expected only Promise.all(items.map(clickAction)) incomplete, got: {incomplete:?}"
         );
         assert!(
             incomplete.iter().all(|(file, msg)| {

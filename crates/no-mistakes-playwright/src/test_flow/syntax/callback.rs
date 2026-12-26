@@ -3,7 +3,7 @@ use super::patterns::{
     collect_assignment_symbols, collect_binding_symbols, collect_for_of_head_symbols,
     collect_param_symbols,
 };
-use crate::test_flow::CallbackParamUse;
+use crate::test_flow::{CallbackKind, CallbackParamUse};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{
     ArrowFunctionBody, AssignmentExpression, AwaitExpression, CallExpression, Expression,
@@ -40,7 +40,7 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
         is_async,
         await_depth: 0,
         found_unawaited: false,
-        found_awaited: false,
+        kind: CallbackKind::Safe,
     };
     match (arrow_body, fn_body) {
         (Some(ArrowFunctionBody::FunctionBody(body)), _) | (_, Some(body)) => {
@@ -55,7 +55,7 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
     }
     CallbackParamUse {
         unawaited: finder.found_unawaited,
-        awaited: finder.found_awaited,
+        kind: finder.kind,
         is_async,
     }
 }
@@ -79,13 +79,36 @@ fn is_safe_callback_method(name: &str) -> bool {
         || crate::test_flow::evaluate::handles::is_handle_producer(name)
 }
 
+fn is_playwright_op_method(name: &str) -> bool {
+    crate::test_flow::ACTIONS.contains(&name)
+        || matches!(
+            name,
+            "down"
+                | "up"
+                | "insertText"
+                | "wheel"
+                | "waitForURL"
+                | "waitForEvent"
+                | "waitForResponse"
+                | "waitForRequest"
+                | "waitForLoadState"
+                | "waitForFunction"
+                | "waitForNavigation"
+                | "waitFor"
+                | "evaluate"
+                | "evaluateHandle"
+                | "newPage"
+                | "newContext"
+        )
+}
+
 struct CallbackParamFinder<'a, 'ast> {
     semantic: &'a Semantic<'ast>,
     tracked: FxHashSet<SymbolId>,
     is_async: bool,
     await_depth: usize,
     found_unawaited: bool,
-    found_awaited: bool,
+    kind: CallbackKind,
 }
 
 impl CallbackParamFinder<'_, '_> {
@@ -98,6 +121,16 @@ impl CallbackParamFinder<'_, '_> {
         self.expr_tracks_handle(&member.object)
             && (matches!(name, "goto" | "reload")
                 || (may_be_async && !is_safe_callback_method(name)))
+    }
+
+    fn callee_is_playwright_op(&self, call: &CallExpression<'_>) -> bool {
+        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+            return false;
+        };
+        let name = member.property.name.as_str();
+        self.expr_tracks_handle(&member.object)
+            && !is_safe_callback_method(name)
+            && is_playwright_op_method(name)
     }
 }
 
@@ -140,11 +173,15 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
             || (unawaited_async && self.args_track_handle(&call.arguments))
         {
             self.found_unawaited = true;
-            self.found_awaited = true;
-        } else if !is_console_call(call)
-            && (self.callee_may_navigate(call, true) || self.args_track_handle(&call.arguments))
-        {
-            self.found_awaited = true;
+            self.kind = CallbackKind::PendingOp;
+        } else if !is_console_call(call) {
+            if self.callee_is_playwright_op(call) {
+                self.kind = CallbackKind::PendingOp;
+            } else if self.callee_may_navigate(call, true)
+                || self.args_track_handle(&call.arguments)
+            {
+                self.kind = self.kind.max(CallbackKind::Awaited);
+            }
         }
         walk::walk_call_expression(self, call);
     }

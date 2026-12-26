@@ -42,6 +42,16 @@ impl<T: Clone> Record<T> {
     pub(super) fn any(&self, test: fn(&T) -> bool) -> bool {
         test(&self.written) || self.fields.values().any(test)
     }
+
+    pub(super) fn max_callback_kind(
+        &self,
+        kind: fn(&T) -> crate::test_flow::CallbackKind,
+    ) -> crate::test_flow::CallbackKind {
+        self.fields
+            .values()
+            .map(kind)
+            .fold(kind(&self.written), Ord::max)
+    }
 }
 
 pub(super) trait HelperValue: Clone {
@@ -52,8 +62,8 @@ pub(super) trait HelperValue: Clone {
     fn is_unknown_event(&self) -> bool;
     fn opaque_fixture() -> Self;
     fn is_opaque_fixture(&self) -> bool;
-    fn is_awaited_callback(&self) -> bool;
-    fn awaited_callback() -> Self;
+    fn callback_kind(&self) -> crate::test_flow::CallbackKind;
+    fn callback_marker(kind: crate::test_flow::CallbackKind) -> Self;
     fn literal(value: &Value) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
     fn as_record(&self) -> Option<&Record<Self>>;
@@ -94,11 +104,11 @@ macro_rules! impl_helper_value {
             fn is_opaque_fixture(&self) -> bool {
                 matches!(self, Self::OpaqueFixture)
             }
-            fn is_awaited_callback(&self) -> bool {
+            fn callback_kind(&self) -> $crate::test_flow::CallbackKind {
                 $has_awaited_callback(self)
             }
-            fn awaited_callback() -> Self {
-                Self::Callback(true)
+            fn callback_marker(kind: $crate::test_flow::CallbackKind) -> Self {
+                Self::Callback(kind)
             }
             fn literal(value: &$crate::test_flow::Value) -> Self {
                 match value {

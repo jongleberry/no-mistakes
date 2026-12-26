@@ -85,6 +85,12 @@ a destination (in either order, waiter first or navigation first), the rule
 reports `incomplete` because concurrent completion order cannot be established.
 `test.step(...)` stays `incomplete`.
 
+Safe inline callback methods (`continue`, `fulfill`, `abort`, `fallback`,
+`fetch`, `request`, `status`, `ok`, `method`, `accept`, and `dismiss`) are
+matched by name without receiver type information. A callback parameter whose
+own type defines a same-named method that navigates or acts (for example,
+`form.accept()`) is trusted without evaluating the callback body.
+
 A locator field initialized in a page-object constructor can use either
 `{ name: "Panel" }` or `` { name: `Panel` } ``. Both let the check follow the
 page object and report missing assertions and actions. A substitution such

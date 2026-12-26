@@ -46,14 +46,13 @@ impl<'a> NavPass<'a, '_, '_> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
-            NavValue::CallbackContainer => (NavValue::Callback(true), NavCount::Exact(0)),
+            NavValue::CallbackContainer(kind) => (NavValue::Callback(kind), NavCount::Exact(0)),
             NavValue::PendingCallback => (NavValue::PendingCallback, NavCount::Exact(0)),
             NavValue::Record(record) => {
                 let value = record.get(name).unwrap_or_else(|| {
-                    if record.any(super::expr::is_pending_or_awaited_callback) {
-                        NavValue::Callback(true)
-                    } else {
-                        NavValue::Other
+                    match record.max_callback_kind(super::expr::callback_kind) {
+                        crate::test_flow::CallbackKind::Safe => NavValue::Other,
+                        kind => NavValue::Callback(kind),
                     }
                 });
                 (value, NavCount::Exact(0))
@@ -65,9 +64,6 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Page(id) if name == "mouse" => (NavValue::Mouse(id), NavCount::Exact(0)),
             NavValue::OpaqueFixture => (NavValue::OpaqueFixture, NavCount::Exact(0)),
             NavValue::Assertion if name == "not" => (NavValue::Assertion, NavCount::Exact(0)),
-            NavValue::PendingAssertion if name == "not" => {
-                (NavValue::PendingAssertion, NavCount::Exact(0))
-            }
             NavValue::PendingAssertion if matches!(name, "resolves" | "rejects") => {
                 (NavValue::PendingCallback, NavCount::Exact(0))
             }

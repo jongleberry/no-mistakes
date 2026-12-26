@@ -1,5 +1,5 @@
 use super::super::{NavFrame, NavValue};
-use crate::test_flow::{ContainerFacts, ContainerReferences};
+use crate::test_flow::{CallbackKind, ContainerFacts, ContainerReferences};
 
 impl NavFrame<'_> {
     /// A helper's condition may read the page; a test's may not touch it at all.
@@ -72,12 +72,12 @@ impl NavFrame<'_> {
                 .any(|id| self.bindings.get(id).is_some_and(is_opaque))
     }
 
-    pub(super) fn references_awaited_callback(&self, refs: &ContainerReferences) -> bool {
-        refs.bindings.iter().any(|id| {
-            self.bindings
-                .get(id)
-                .is_some_and(is_pending_or_awaited_callback)
-        })
+    pub(super) fn references_callback_kind(&self, refs: &ContainerReferences) -> CallbackKind {
+        refs.bindings
+            .iter()
+            .filter_map(|id| self.bindings.get(id).map(callback_kind))
+            .max()
+            .unwrap_or(CallbackKind::Safe)
     }
 
     pub(in crate::test_flow::evaluate::nav_pass) fn check_test_return(
@@ -116,9 +116,39 @@ fn tracked_fixture(value: &NavValue<'_>) -> bool {
     carries_fixture(value) || matches!(value, NavValue::Assertion)
 }
 
+pub(in crate::test_flow::evaluate::nav_pass) fn callback_kind(
+    value: &NavValue<'_>,
+) -> CallbackKind {
+    match value {
+        NavValue::Callback(kind) | NavValue::CallbackContainer(kind) => *kind,
+        NavValue::PendingCallback => CallbackKind::PendingOp,
+        NavValue::Sequence(items) => items
+            .iter()
+            .map(callback_kind)
+            .max()
+            .unwrap_or(CallbackKind::Safe),
+        NavValue::Record(record) => record.max_callback_kind(callback_kind),
+        _ => CallbackKind::Safe,
+    }
+}
+
+pub(in crate::test_flow::evaluate::nav_pass) fn is_awaited_callback_call(
+    target: &NavValue<'_>,
+    args: &[NavValue<'_>],
+) -> bool {
+    is_pending_or_awaited_callback(target) || args.iter().any(is_pending_or_awaited_callback)
+}
+
+pub(in crate::test_flow::evaluate::nav_pass) fn bind_callback_kind(
+    kind: CallbackKind,
+    args: &[NavValue<'_>],
+) -> CallbackKind {
+    args.iter().map(callback_kind).fold(kind, Ord::max)
+}
+
 pub(in crate::test_flow::evaluate::nav_pass) fn has_awaited_callback(value: &NavValue<'_>) -> bool {
     match value {
-        NavValue::Callback(true) | NavValue::CallbackContainer => true,
+        NavValue::Callback(kind) | NavValue::CallbackContainer(kind) => *kind != CallbackKind::Safe,
         NavValue::Sequence(items) => items.iter().any(has_awaited_callback),
         NavValue::Record(record) => record.any(has_awaited_callback),
         _ => false,
@@ -128,19 +158,17 @@ pub(in crate::test_flow::evaluate::nav_pass) fn has_awaited_callback(value: &Nav
 pub(in crate::test_flow::evaluate::nav_pass) fn is_pending_or_awaited_callback(
     value: &NavValue<'_>,
 ) -> bool {
-    match value {
-        NavValue::PendingCallback => true,
-        NavValue::Sequence(items) => items.iter().any(is_pending_or_awaited_callback),
-        NavValue::Record(record) => record.any(is_pending_or_awaited_callback),
-        _ => has_awaited_callback(value),
-    }
+    callback_kind(value) != CallbackKind::Safe
 }
 
 pub(in crate::test_flow::evaluate::nav_pass) fn is_pending_call(
     target: &NavValue<'_>,
     args: &[NavValue<'_>],
 ) -> bool {
-    is_pending_or_awaited_callback(target) || args.iter().any(is_pending_or_awaited_callback)
+    callback_kind(target) == CallbackKind::PendingOp
+        || args
+            .iter()
+            .any(|arg| callback_kind(arg) == CallbackKind::PendingOp)
 }
 
 pub(in crate::test_flow::evaluate::nav_pass) fn pending_call_result<'a>(
@@ -148,12 +176,15 @@ pub(in crate::test_flow::evaluate::nav_pass) fn pending_call_result<'a>(
     args: &[NavValue<'a>],
     awaited: bool,
 ) -> Result<NavValue<'a>, &'static str> {
-    if is_pending_call(target, args) {
-        if awaited {
+    if awaited {
+        if is_pending_or_awaited_callback(target) || args.iter().any(is_pending_or_awaited_callback)
+        {
             Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK)
         } else {
-            Ok(NavValue::PendingCallback)
+            Ok(NavValue::Other)
         }
+    } else if is_pending_call(target, args) {
+        Ok(NavValue::PendingCallback)
     } else {
         Ok(NavValue::Other)
     }

@@ -57,7 +57,7 @@ enum Runtime<'a> {
     Object(Rc<Object<'a>>),
     Expect,
     Registrar,
-    Callback(bool),
+    Callback(crate::test_flow::CallbackKind),
     PendingCallback,
     PendingAssertion,
     OpaqueFixture,
@@ -69,7 +69,7 @@ enum Runtime<'a> {
     UnknownEvent,
     Options {
         trial: Option<bool>,
-        awaited_callback: bool,
+        callback: crate::test_flow::CallbackKind,
     },
     ContainerWithFixture {
         trial: Option<bool>,

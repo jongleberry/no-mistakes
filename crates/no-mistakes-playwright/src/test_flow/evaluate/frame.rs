@@ -98,7 +98,7 @@ impl<'a> Frame<'a> {
         } else {
             Runtime::Options {
                 trial,
-                awaited_callback: self.references_awaited_callback(&container.references),
+                callback: self.references_callback_kind(&container.references),
             }
         })
     }
@@ -118,15 +118,19 @@ impl<'a> Frame<'a> {
             .iter()
             .map(|element| self.value(element, line, modules, effects))
             .collect::<Result<Vec<_>, _>>()?;
-        if values
-            .iter()
-            .any(super::calls::is_pending_or_awaited_callback)
+        if awaited
+            && values
+                .iter()
+                .any(super::calls::is_pending_or_awaited_callback)
         {
-            return if awaited {
-                Err(super::handles::INLINE_CALLBACK)
-            } else {
-                Ok(Runtime::PendingCallback)
-            };
+            return Err(super::handles::INLINE_CALLBACK);
+        }
+        if !awaited
+            && values.iter().any(|v| {
+                super::calls::callback_kind(v) == crate::test_flow::CallbackKind::PendingOp
+            })
+        {
+            return Ok(Runtime::PendingCallback);
         }
         if effects.navigations > navs_before && effects.confirmations > confirmations_before {
             effects.unchecked.truncate(unchecked_before);

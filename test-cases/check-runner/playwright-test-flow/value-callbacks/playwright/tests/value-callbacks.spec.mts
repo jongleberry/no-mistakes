@@ -492,6 +492,8 @@ test('const-bound formatter with plain return value stays clean', async ({ page 
 });
 
 test('awaited expect toEqual on formatted array stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  expect(normalizeLabel).toBeDefined();
   await expect(labels.map((label) => label.trim())).toEqual(['Catalog']);
   await expect(labels.map((label) => label.trim())).not.toEqual(['Other']);
   await page.goto('/catalog');

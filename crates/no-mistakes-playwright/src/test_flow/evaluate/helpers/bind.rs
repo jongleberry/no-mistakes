@@ -66,13 +66,13 @@ pub(in crate::test_flow::evaluate) fn bind<T: HelperValue>(
                 for (key, symbol, default) in fields {
                     let value = match record {
                         Some(record) if record.escaped.get() => {
-                            arg.map_or_else(T::unknown, |arg| unknown_fill(arg)())
+                            arg.map_or_else(T::unknown, unknown_fill)
                         }
                         Some(record) => record
                             .get(key)
                             .filter(|value| !value.is_absent())
                             .unwrap_or_else(|| fallback(default)),
-                        None => arg.map_or_else(|| fallback(default), |arg| unknown_fill(arg)()),
+                        None => arg.map_or_else(|| fallback(default), unknown_fill),
                     };
                     bindings.insert(*symbol, value);
                 }
@@ -96,13 +96,14 @@ fn reject_opaque_destructure<T: HelperValue>(value: &T) -> Result<(), &'static s
     }
 }
 
-fn unknown_fill<T: HelperValue>(value: &T) -> fn() -> T {
+fn unknown_fill<T: HelperValue>(value: &T) -> T {
     if value.is_opaque_fixture() {
-        T::opaque_fixture
-    } else if value.is_awaited_callback() {
-        T::awaited_callback
+        T::opaque_fixture()
     } else {
-        T::unknown
+        match value.callback_kind() {
+            crate::test_flow::CallbackKind::Safe => T::unknown(),
+            kind => T::callback_marker(kind),
+        }
     }
 }
 
@@ -125,9 +126,8 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                 }
             } else {
                 reject_opaque_destructure(&value)?;
-                let fill = unknown_fill(&value);
                 for id in slots.iter().flatten() {
-                    bindings.insert(*id, fill());
+                    bindings.insert(*id, unknown_fill(&value));
                 }
             }
         }
@@ -138,16 +138,14 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                         "could not follow destructuring of a value holding a Playwright fixture",
                     );
                 }
-                let fill = unknown_fill(&value);
                 for (key, id) in fields {
-                    let item = record.get(key).unwrap_or_else(fill);
+                    let item = record.get(key).unwrap_or_else(|| unknown_fill(&value));
                     bindings.insert(*id, item);
                 }
             } else {
                 reject_opaque_destructure(&value)?;
-                let fill = unknown_fill(&value);
                 for (_, id) in fields {
-                    bindings.insert(*id, fill());
+                    bindings.insert(*id, unknown_fill(&value));
                 }
             }
         }

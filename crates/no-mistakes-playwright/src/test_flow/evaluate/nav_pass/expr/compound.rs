@@ -1,7 +1,9 @@
-use super::is_pending_or_awaited_callback;
+use super::{callback_kind, is_pending_or_awaited_callback};
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::evaluate::handles::INLINE_CALLBACK;
-use crate::test_flow::{CallbackParamUse, ContainerFacts, ContainerReferences, Value};
+use crate::test_flow::{
+    CallbackKind, CallbackParamUse, ContainerFacts, ContainerReferences, Value,
+};
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_container(
@@ -17,10 +19,11 @@ impl<'a> NavPass<'a, '_, '_> {
         }
         let val = if frame.references_tracked(&container.references) {
             NavValue::ContainerWithFixture
-        } else if frame.references_awaited_callback(&container.references) {
-            NavValue::CallbackContainer
         } else {
-            NavValue::Other
+            match frame.references_callback_kind(&container.references) {
+                CallbackKind::Safe => NavValue::Other,
+                kind => NavValue::CallbackContainer(kind),
+            }
         };
         Ok((val, NavCount::Exact(0)))
     }
@@ -31,15 +34,15 @@ impl<'a> NavPass<'a, '_, '_> {
         references: &ContainerReferences,
         param_use: CallbackParamUse,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let captures_awaited = frame.references_awaited_callback(references);
+        let captures = frame.references_callback_kind(references);
         if param_use.unawaited
-            || (param_use.is_async && captures_awaited)
+            || (param_use.is_async && captures != CallbackKind::Safe)
             || frame.references_fixture(references)
         {
             return Err(INLINE_CALLBACK);
         }
         Ok((
-            NavValue::Callback(param_use.awaited || captures_awaited),
+            NavValue::Callback(param_use.kind.max(captures)),
             NavCount::Exact(0),
         ))
     }
@@ -52,12 +55,15 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let (values, nav) = self.eval_args(frame, elements, line)?;
-        if values.iter().any(is_pending_or_awaited_callback) {
-            return if awaited {
-                Err(INLINE_CALLBACK)
-            } else {
-                Ok((NavValue::PendingCallback, nav))
-            };
+        if awaited && values.iter().any(is_pending_or_awaited_callback) {
+            return Err(INLINE_CALLBACK);
+        }
+        if !awaited
+            && values
+                .iter()
+                .any(|v| callback_kind(v) == CallbackKind::PendingOp)
+        {
+            return Ok((NavValue::PendingCallback, nav));
         }
         let value = if awaited {
             NavValue::Sequence(values.into())

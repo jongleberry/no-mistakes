@@ -44,16 +44,16 @@ impl<'a> Frame<'a> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
-            Runtime::Options {
-                awaited_callback: true,
-                ..
-            } => Runtime::Callback(true),
+            Runtime::Options { callback, .. }
+                if callback != crate::test_flow::CallbackKind::Safe =>
+            {
+                Runtime::Callback(callback)
+            }
             Runtime::PendingCallback => Runtime::PendingCallback,
             Runtime::Record(record) => record.get(name).unwrap_or_else(|| {
-                if record.any(crate::test_flow::evaluate::calls::is_pending_or_awaited_callback) {
-                    Runtime::Callback(true)
-                } else {
-                    Runtime::Other
+                match record.max_callback_kind(crate::test_flow::evaluate::calls::callback_kind) {
+                    crate::test_flow::CallbackKind::Safe => Runtime::Other,
+                    kind => Runtime::Callback(kind),
                 }
             }),
             Runtime::UnknownEvent => Runtime::UnknownEvent,
@@ -62,7 +62,6 @@ impl<'a> Frame<'a> {
             Runtime::OpaqueFixture => Runtime::OpaqueFixture,
             Runtime::OpaqueAssertion if name == "not" => Runtime::OpaqueAssertion,
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
-            Runtime::PendingAssertion if name == "not" => Runtime::PendingAssertion,
             Runtime::PendingAssertion if matches!(name, "resolves" | "rejects") => {
                 Runtime::PendingCallback
             }

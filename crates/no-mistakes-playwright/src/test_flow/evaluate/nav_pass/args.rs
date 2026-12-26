@@ -79,7 +79,7 @@ pub(super) fn is_tracked(value: &NavValue<'_>) -> bool {
             | NavValue::Registrar
             | NavValue::Callback(_)
             | NavValue::PendingCallback
-            | NavValue::CallbackContainer
+            | NavValue::CallbackContainer(_)
             | NavValue::OpaqueFixture
     )
 }

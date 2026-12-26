@@ -102,6 +102,12 @@ a user action or confirm a navigation. When a test callback contains a
 statement or expression that cannot be lowered, the `incomplete` entry names it
 and its line.
 
+Safe inline callback methods (`continue`, `fulfill`, `abort`, `fallback`,
+`fetch`, `request`, `status`, `ok`, `method`, `accept`, and `dismiss`) are
+matched by name without receiver type information. A callback parameter whose
+own type defines a same-named method that navigates or acts (for example,
+`form.accept()`) is trusted without evaluating the callback body.
+
 ### Helper functions
 
 A call that hands a page, context, locator, or page object to a plain

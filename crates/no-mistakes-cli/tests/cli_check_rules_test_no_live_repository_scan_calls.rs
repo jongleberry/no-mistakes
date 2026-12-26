@@ -17,6 +17,7 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         "scanner",
         "inherited",
         "callback",
+        "forwarded",
         "ignored",
         "default",
     ]
@@ -38,6 +39,7 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         ("inherited", "packages/sprig/index.js", 5),
         ("barrel", "sweep.ts", 2),
         ("callback", "sweep.ts", 2),
+        ("forwarded", "sweep.ts", 2),
     ] {
         let rows = results[case]["report"]["rules"].as_array().unwrap();
         assert_eq!(rows.len(), 1, "{results}");

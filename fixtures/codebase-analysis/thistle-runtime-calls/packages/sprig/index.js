@@ -7,3 +7,5 @@ export class Child extends Base {}
 export function scan(root, paths) { return readdirSync(paths.dir ?? root); }
 export function run(cb) { return cb(); }
 export function ignore() { return []; }
+function invoke(cb) { return cb(); }
+export function forward(cb) { return invoke(cb); }

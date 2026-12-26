@@ -161,7 +161,7 @@ fn add_runtime_callbacks(
         };
         for node in call.target_nodes() {
             retained.insert(CanonicalEdge::new(
-                target.clone(),
+                site_source_node(call),
                 node.clone(),
                 EdgeKind::Call,
             ));

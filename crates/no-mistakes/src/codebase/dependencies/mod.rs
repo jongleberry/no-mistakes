@@ -2,6 +2,7 @@ pub mod config_use;
 pub mod extract;
 pub mod graph;
 mod missing_entrypoints;
+pub(crate) use missing_entrypoints::may_export;
 mod module_matcher;
 pub mod output;
 pub mod query;

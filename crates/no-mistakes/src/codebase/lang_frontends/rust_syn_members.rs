@@ -25,3 +25,12 @@ pub(super) fn collect_impl(block: &ItemImpl, out: &mut Members) {
         }
     }
 }
+
+pub(super) fn impl_indexed(item: &syn::ImplItem) -> bool {
+    match item {
+        syn::ImplItem::Const(i) => i.attrs.is_empty(),
+        syn::ImplItem::Fn(i) => i.attrs.is_empty(),
+        syn::ImplItem::Type(i) => i.attrs.is_empty(),
+        _ => false,
+    }
+}

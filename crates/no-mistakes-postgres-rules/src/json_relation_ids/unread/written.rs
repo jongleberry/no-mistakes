@@ -1,6 +1,6 @@
 //! Whether the part of a write that was not read may put JSON into a column.
 use super::json_columns::JsonColumns;
-use no_mistakes_postgres_engine::embedded::column_write_may_start;
+use no_mistakes_postgres_engine::embedded::column_write_may_start_open;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Tokenizer};
@@ -17,7 +17,7 @@ pub(super) fn may_write_json(known: &str, open: bool, columns: &JsonColumns<'_>)
     let read =
         Tokenizer::new(&PostgreSqlDialect {}, known).tokenize_with_location_into_buf(&mut tokens);
     if read.is_err() {
-        return column_write_may_start(known);
+        return column_write_may_start_open(known, open);
     }
     let tokens: Vec<Token> = (tokens.into_iter().map(|token| token.token))
         .filter(|token| !matches!(token, Token::Whitespace(_)))
@@ -44,7 +44,7 @@ fn statement_may(tokens: &[Token], open: bool, columns: &JsonColumns<'_>) -> boo
             || statement_may(cursor.rest(), open, columns);
     }
     let text: Vec<String> = tokens.iter().map(Token::to_string).collect();
-    column_write_may_start(&text.join(" ")) && write_may(&mut cursor, open, columns)
+    column_write_may_start_open(&text.join(" "), open) && write_may(&mut cursor, open, columns)
 }
 
 fn write_may(cursor: &mut Cursor<'_>, open: bool, columns: &JsonColumns<'_>) -> bool {

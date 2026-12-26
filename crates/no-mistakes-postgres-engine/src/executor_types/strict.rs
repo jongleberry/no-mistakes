@@ -75,12 +75,13 @@ impl Proof<'_> {
             Shape::Generic(id) => self.imported.contains(id),
             Shape::Value(id) => self.values.contains(id),
             Shape::Factory(id) => self.factories.contains(id),
+            Shape::Intersection(parts) => parts.iter().any(|part| self.accepts(part)),
             Shape::Unknown => false,
         }
     }
 }
-#[derive(Clone, Copy)]
 enum Shape {
+    Intersection(Vec<Shape>),
     Type(usize),
     Generic(usize),
     Value(usize),
@@ -92,6 +93,12 @@ struct Lower<'a> {
 }
 impl Lower<'_> {
     fn shape(&self, ty: &TSType<'_>) -> Shape {
+        if let Some(parts) = crate::executor_types::parts(ty) {
+            if !matches!(ty, TSType::TSTypeReference(reference) if !self.builtin(reference, "Readonly"))
+            {
+                return Shape::Intersection(parts.iter().map(|part| self.shape(part)).collect());
+            }
+        }
         match ty {
             TSType::TSTypeReference(reference) => {
                 let TSTypeName::IdentifierReference(name) = &reference.type_name else {

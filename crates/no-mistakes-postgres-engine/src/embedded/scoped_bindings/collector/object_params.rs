@@ -68,17 +68,7 @@ impl ScopeCollector {
                         && !param.optional
                         && param.initializer.is_none()
                     {
-                        if let TSType::TSTypeReference(reference) = annotated {
-                            if let TSTypeName::IdentifierReference(ty) = &reference.type_name {
-                                if self.transaction_types.contains(ty.name.as_str()) {
-                                    self.transaction_parameters.push((
-                                        ty.name.to_string(),
-                                        ident.name.to_string(),
-                                        span,
-                                    ));
-                                }
-                            }
-                        }
+                        self.transaction_annotation(annotated, ident.name.as_str(), span);
                     }
                     let hit = owners::type_hit(&self.types, &self.provisional_types, annotated);
                     self.record(
@@ -99,12 +89,33 @@ impl ScopeCollector {
         }
     }
 
+    fn transaction_annotation(&mut self, ty: &TSType<'_>, name: &str, span: Span) {
+        if let Some(parts) = crate::executor_types::parts(ty) {
+            for part in parts {
+                self.transaction_annotation(part, name, span);
+            }
+        } else if let TSType::TSTypeReference(reference) = ty {
+            if let TSTypeName::IdentifierReference(id) = &reference.type_name {
+                if self.transaction_types.contains(id.name.as_str()) {
+                    self.transaction_parameters
+                        .push((id.name.to_string(), name.to_string(), span));
+                }
+            }
+        }
+    }
+
     pub(super) fn bind_object_properties(
         &mut self,
         object: &ObjectPattern<'_>,
         annotated: &TSType<'_>,
         scope: Span,
     ) {
+        if let Some(parts) = crate::executor_types::parts(annotated) {
+            for part in parts {
+                self.bind_object_properties(object, part, scope);
+            }
+            return;
+        }
         let TSType::TSTypeLiteral(literal) = annotated else {
             return;
         };

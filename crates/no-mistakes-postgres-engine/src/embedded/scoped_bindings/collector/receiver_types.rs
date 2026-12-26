@@ -30,6 +30,12 @@ impl ScopeCollector {
         ty: &TSType<'_>,
         path: &str,
     ) -> Vec<(String, Vec<String>, Identity)> {
+        if let Some(parts) = crate::executor_types::parts(ty) {
+            return parts
+                .iter()
+                .flat_map(|part| self.annotation_paths(part, path))
+                .collect();
+        }
         match ty {
             TSType::TSTypeReference(reference) => {
                 let TSTypeName::IdentifierReference(name) = &reference.type_name else {

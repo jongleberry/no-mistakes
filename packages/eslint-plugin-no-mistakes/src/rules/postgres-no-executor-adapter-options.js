@@ -1,5 +1,6 @@
 "use strict";
 
+const { someDeclaredType } = require("./postgres-executor-type-parts");
 const { matchesConfiguredModule } = require("./postgres-scoped-executors");
 const { declaredInConfiguredModule } = require("./postgres-no-executor-adapter-module");
 const { importedExecutorOption } = require("./postgres-no-executor-adapter-reexport");
@@ -28,9 +29,10 @@ function configuredImport(typeName, checker, options, seen, from) {
     );
   }
   // Only an explicit type alias may carry the imported name through another hop.
-  const next =
-    declaration.parent?.statements && !declaration.parameters && declaration.type?.typeName;
-  return Boolean(next && configuredImport(next, checker, options, seen, from));
+  const next = declaration.parent?.statements && !declaration.parameters && declaration.type;
+  return someDeclaredType(next, checker, (part) =>
+    Boolean(part.typeName && configuredImport(part.typeName, checker, options, seen, from)),
+  );
 }
 
 // An optional parameter or an explicit `| undefined` / `| null` still declares
@@ -53,13 +55,14 @@ function declaredOptionType(annotation, property, checker, options, supplied = f
     member.name?.text !== property ||
     (member.questionToken && !supplied) ||
     member.parameters ||
-    !member.type?.typeName
+    !member.type
   )
     return false;
   const from = annotation.getSourceFile().fileName;
   return (
-    configuredImport(member.type.typeName, checker, options, new Set(), from) ||
-    importedExecutorOption(annotation, property, type, checker, options)
+    someDeclaredType(member.type, checker, (part) =>
+      Boolean(part.typeName && configuredImport(part.typeName, checker, options, new Set(), from)),
+    ) || importedExecutorOption(annotation, property, type, checker, options)
   );
 }
 

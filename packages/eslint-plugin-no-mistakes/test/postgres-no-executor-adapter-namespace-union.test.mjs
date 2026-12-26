@@ -39,7 +39,11 @@ it.each(["all", "forwarding-only"])(
       ["namespace-union-local.ts", false, [20, 27, 28, 29, 30, 32, 33, 34, 40]],
       ["namespace-union-local.ts", true, [20, 27, 28, 29, 30, 32, 33, 34, 40]],
       ["namespace-union-imported.ts", true, [8, 9, 10, 11, 13, 14, 15, 16, 19]],
-      ["namespace-union-imported.ts", false, Array.from({ length: 16 }, (_, i) => i + 4)],
+      [
+        "namespace-union-imported.ts",
+        false,
+        Array.from({ length: 16 }, (_, i) => i + 4).concat(21, 22),
+      ],
     ].map(([name, typed, expected]) => {
       const item = sample(name, typed, mode);
       expect(languageOptionsFindings({ ...item, rule }).map(({ line }) => line)).toEqual(expected);

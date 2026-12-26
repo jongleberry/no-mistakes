@@ -283,3 +283,38 @@ fn publish_and_staged_deletion_enforce_parent_and_file_invariants() {
     .unwrap_err();
     assert!(!format!("{dir_err:#}").is_empty());
 }
+
+#[test]
+fn executor_intersections_inventory_both_options_fallbacks() {
+    let report = run(&options(&fixture("intersections"), "config.yml")).unwrap();
+    assert!(report.unanalyzed.is_empty(), "{:?}", report.unanalyzed);
+    let sites = report
+        .added
+        .iter()
+        .map(|site| (site.file.as_str(), site.line, site.category.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        sites,
+        [
+            ("intersection.ts", 6, "for-update"),
+            ("plain.ts", 6, "for-update")
+        ]
+    );
+}
+
+#[test]
+fn executor_intersections_require_proof_and_readable_sql() {
+    let report = run(&options(&fixture("intersections-controls"), "config.yml")).unwrap();
+    let lines = report
+        .added
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [5, 10]);
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(gaps, [15, 20, 26, 36, 41, 46]);
+}

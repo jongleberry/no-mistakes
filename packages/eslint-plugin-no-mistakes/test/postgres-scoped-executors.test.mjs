@@ -96,6 +96,7 @@ const manual = {
     // plain, optional, arrow, union, defaulted, destructured, destructured default.
     // Seven findings.
     scopedCase("typed-params.ts"),
+    scopedCase("intersections.ts"),
     // scans an aliased inline `type` specifier.
     // One finding.
     scopedCase("inline-type-specifier.ts"),

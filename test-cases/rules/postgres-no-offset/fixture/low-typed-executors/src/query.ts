@@ -46,7 +46,7 @@ export function qualified(executor: QueryExecutor.Nested) {
   executor("/* qualified */ SELECT 1"); // UNSUPPORTED_TYPE
 }
 export function intersection(executor: QueryExecutor & { extra: string }) {
-  executor.query("/* intersection */ SELECT 1"); // UNSUPPORTED_TYPE
+  executor.query("/* intersection */ SELECT 1 OFFSET 1"); // OFFSET
 }
 export function named(sql: string) {
   query(sql); // UNKNOWN

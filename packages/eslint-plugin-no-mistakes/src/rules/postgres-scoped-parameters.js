@@ -1,5 +1,6 @@
 "use strict";
 
+const { syntaxParts } = require("./postgres-executor-type-parts");
 const { unwrapExpression } = require("./async-ast");
 const { resolveModuleBinding } = require("./postgres-module-binding");
 const { resolveVariable } = require("./postgres-query-text");
@@ -18,7 +19,9 @@ function isExecutorTypeQuery(identifier, context, options) {
 }
 
 function typeMatches(annotation, types, context, options) {
-  const node = annotation?.typeAnnotation ?? annotation;
+  const node = annotation?.type === "TSTypeAnnotation" ? annotation.typeAnnotation : annotation;
+  const parts = syntaxParts(node, context);
+  if (parts) return parts.some((part) => typeMatches(part, types, context, options));
   if (node?.type === "TSTypeReference") {
     return node.typeName?.type === "Identifier" && types.has(node.typeName.name);
   }
@@ -37,11 +40,15 @@ function propertyKeyName(key) {
   return value?.type === "Literal" ? String(value.value) : null;
 }
 
+function literalMembers(node, context) {
+  const parts = syntaxParts(node, context);
+  if (parts) return parts.flatMap((part) => literalMembers(part, context));
+  return node?.type === "TSTypeLiteral" ? node.members : [];
+}
+
 function inlineTypeMembers(annotation, owner, types, context, options) {
-  const literal = annotation?.typeAnnotation;
-  if (literal?.type !== "TSTypeLiteral") return [];
   const members = [];
-  for (const member of literal.members) {
+  for (const member of literalMembers(annotation?.typeAnnotation, context)) {
     if (member.type !== "TSPropertySignature") continue;
     if (member.computed && unwrapExpression(member.key)?.type !== "Literal") continue;
     const key = propertyKeyName(member.key);
@@ -96,7 +103,7 @@ function parameterExecutors(param, types, context, options) {
     return { names, members };
   }
   if (target.type !== "ObjectPattern") return { names, members };
-  const literal = target.typeAnnotation?.typeAnnotation;
+  const fields = literalMembers(target.typeAnnotation?.typeAnnotation, context);
   const declared = declaredProperties(target, context, options);
   for (const property of target.properties) {
     if (property.type !== "Property") continue;
@@ -104,14 +111,12 @@ function parameterExecutors(param, types, context, options) {
       property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
     if (value?.type !== "Identifier") continue;
     const key = propertyKeyName(property.key);
-    const inline =
-      literal?.type === "TSTypeLiteral" &&
-      literal.members.some(
-        (member) =>
-          member.type === "TSPropertySignature" &&
-          propertyKeyName(member.key) === key &&
-          typeMatches(member.typeAnnotation, types, context, options),
-      );
+    const inline = fields.some(
+      (member) =>
+        member.type === "TSPropertySignature" &&
+        propertyKeyName(member.key) === key &&
+        typeMatches(member.typeAnnotation, types, context, options),
+    );
     if (
       inline ||
       (!property.computed && property.value?.type === "Identifier" && declared?.accepts(key))

@@ -9,6 +9,52 @@ fn native_plan() -> GraphBuildPlan {
 }
 
 #[test]
+fn rust_generic_calls_require_a_concrete_receiver() {
+    let root = fixture_dir("rust");
+    let file = rel(&root, "crates/app/src/call_scopes.rs");
+    let graph = build_native_graph(&root, native_plan());
+
+    for target in ["Service::select", "Service::create"] {
+        assert!(has_call_edge(
+            &graph,
+            &file,
+            "concrete_receiver",
+            &file,
+            target
+        ));
+    }
+    let concrete = sites_in_caller(&graph, &file, "concrete_receiver");
+    assert!(concrete
+        .iter()
+        .any(|site| site.source_callee == "value.select::<u8>"));
+    assert!(concrete
+        .iter()
+        .all(|site| site.rust_unresolved_reason().is_none()));
+
+    for (caller, expected) in [("generic_receiver", 2), ("Dispatch::forward", 1)] {
+        let sites = sites_in_caller(&graph, &file, caller);
+        assert_eq!(sites.len(), expected);
+        assert!(sites
+            .iter()
+            .all(|site| site.target == ResolvedCallTarget::Unknown
+                && site.rust_unresolved_reason().is_some()
+                && site.target_node.is_none()));
+    }
+    let result = sites_in_caller(&graph, &file, "generic_result");
+    assert_eq!(result.len(), 2);
+    assert!(result
+        .iter()
+        .any(|site| site.source_callee.ends_with(".select::<u8>") && site.target_node.is_none()));
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "generic_result",
+        &file,
+        "generic_factory"
+    ));
+}
+
+#[test]
 fn rust_call_return_method_honors_nearest_binding() {
     let root = fixture_dir("rust");
     let file = rel(&root, "crates/app/src/call_scopes.rs");

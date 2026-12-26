@@ -13,6 +13,29 @@ use std::path::{Path, PathBuf};
 
 pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
+impl ResolvedCallSite {
+    /// Why a Rust occurrence cannot be followed to one repository declaration.
+    /// File-only traversal can omit a node even for a proven declaration.
+    pub fn rust_unresolved_reason(&self) -> Option<&'static str> {
+        match &self.target {
+            ResolvedCallTarget::RepositoryFunction { .. }
+            | ResolvedCallTarget::ModuleExport {
+                repository_target: Some(_),
+                ..
+            } => None,
+            ResolvedCallTarget::Alternatives(_) => {
+                Some("Rust call has ambiguous candidate declarations")
+            }
+            ResolvedCallTarget::ModuleExport { .. } => {
+                Some("Rust import has no repository declaration")
+            }
+            ResolvedCallTarget::Unknown | ResolvedCallTarget::Global { .. } => {
+                Some("Rust callee binding or receiver type could not be proven")
+            }
+        }
+    }
+}
+
 impl RustCallIndex<'_> {
     pub(super) fn resolve_all(
         &self,
@@ -107,6 +130,9 @@ impl RustCallIndex<'_> {
                 method,
             } => {
                 if *is_self {
+                    if !inv.impl_type_is_concrete {
+                        return (ResolvedCallTarget::Unknown, None);
+                    }
                     let Some(mut segs) = inv
                         .impl_type
                         .as_deref()

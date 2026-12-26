@@ -4,6 +4,38 @@ pub struct Service;
 
 impl Service {
     pub fn run(&self) {}
+
+    pub fn select<T>(&self) {}
+    pub fn create() -> Self {
+        Service
+    }
+}
+
+pub trait Dispatch {
+    fn select<T>(&self) {}
+    fn create() -> Self;
+
+    fn forward(&self) {
+        self.select::<u8>();
+    }
+}
+
+pub fn concrete_receiver(value: &Service) {
+    value.select::<u8>();
+    Service::create();
+}
+
+pub fn generic_receiver<Service: Dispatch>(value: &Service) {
+    value.select::<u8>();
+    Service::create();
+}
+
+pub fn generic_factory<Service: Dispatch>() -> Service {
+    Service::create()
+}
+
+pub fn generic_result<T: Dispatch>() {
+    generic_factory::<T>().select::<u8>();
 }
 
 pub struct Other;

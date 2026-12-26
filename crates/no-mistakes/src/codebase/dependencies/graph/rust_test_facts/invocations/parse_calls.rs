@@ -12,6 +12,13 @@ impl WalkCtx<'_> {
             return;
         };
         let callee = self.source[func.byte_range()].trim().to_string();
+        // A turbofish wraps the entire field expression. Keep the original
+        // spelling on the site while resolving the receiver underneath.
+        let func = if func.kind() == "generic_function" {
+            func.child_by_field_name("function").unwrap_or(func)
+        } else {
+            func
+        };
         if func.kind() == "field_expression" {
             let method = func
                 .child_by_field_name("field")

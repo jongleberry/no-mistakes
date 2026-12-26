@@ -27,9 +27,18 @@ impl WalkCtx<'_> {
             });
         }
         let owner_type = self.impl_type.clone().filter(|_| !is_local_fn);
+        let mut parameters = type_parameters(node, self.source);
+        if let Some(owner) = node
+            .parent()
+            .and_then(|p| p.parent())
+            .filter(|p| matches!(p.kind(), "impl_item" | "trait_item"))
+        {
+            parameters.extend(type_parameters(owner, self.source));
+        }
         let return_type = node
             .child_by_field_name("return_type")
-            .and_then(|t| extract_type_path(t, self.source));
+            .and_then(|t| extract_type_path(t, self.source))
+            .filter(|path| !parameters.contains(&path[0]));
         self.out.decls.push(RustCallableDecl {
             mod_path: self.mod_path.clone(),
             owner_type,
@@ -58,6 +67,9 @@ impl WalkCtx<'_> {
             self.impl_type_is_concrete = false;
             self.impl_is_trait = false;
         }
+        if !parameters.is_empty() {
+            self.out.type_parameters.insert(self.block_id, parameters);
+        }
         record_fn_parameters(node, self.source, self.block_id, &mut self.out.locals);
         if let Some(body) = node.child_by_field_name("body") {
             self.walk_children(body);
@@ -74,4 +86,16 @@ impl WalkCtx<'_> {
             prev_impl_is_trait,
         );
     }
+}
+
+fn type_parameters(node: Node<'_>, source: &str) -> Vec<String> {
+    let Some(params) = node.child_by_field_name("type_parameters") else {
+        return Vec::new();
+    };
+    params
+        .named_children(&mut params.walk())
+        .filter(|param| param.kind() == "type_parameter")
+        .filter_map(|param| param.child_by_field_name("name"))
+        .map(|name| clean_ident(&source[name.byte_range()]))
+        .collect()
 }

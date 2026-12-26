@@ -1,5 +1,13 @@
 # Graph Edges
 
+Rust call edges connect a caller to a declaration identified by its source
+file and scope. An imported alias can lead to a declaration in another
+workspace crate. A generic parameter named `Service` can also hide a concrete
+type of that name. In that case `Service::create()` has no proven edge.
+The graph retains the call site and distinguishes ambiguous candidates,
+imports without a repository declaration and unproven bindings or receivers.
+Ordinary dependency graphs and test plans omit this opt-in analysis.
+
 A direct `import.meta.glob` creates a file edge to each matching visible
 file in the request inventory, excluding the caller. Literal `{ eager: true }`
 uses `import`, while lazy loading uses `conditional-dynamic-import`. A lazy

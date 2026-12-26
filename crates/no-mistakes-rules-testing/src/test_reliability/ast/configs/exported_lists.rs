@@ -46,7 +46,7 @@ pub fn collect_exported_project_lists<'a>(
                 record_expr(&mut collector, &mut result, "default", &e.expression);
             }
             Statement::ExpressionStatement(s) => {
-                if let Some(expr) = collector.commonjs_export(&s.expression) {
+                if let Some((_, expr)) = collector.commonjs_export(&s.expression) {
                     record_expr(&mut collector, &mut result, "default", expr);
                 }
             }

@@ -57,9 +57,15 @@ describe("checkout", { retry: 2 }, () => {
 
 The rule checks static settings and calls. It reports a recognized retry
 setting with an unknown count. A part of a runner config that its file does not
-show, such as `export default makeConfig()` or `{ test: testOptions }`, may set
-retries out of sight. A clean result would then claim more than the rule knows,
-so it reports that part as `unanalyzable` until the config sets the count itself.
+show, such as `export default makeConfig()` or `{ test: testOptions }`, a later
+or partial write to `module.exports` (such as `module.exports.retries = 2` or
+`Object.assign(module.exports, ...)`), or an unreadable argument to Playwright's
+`test.describe.configure(...)` (such as an imported object, a mutated `const`,
+or a spread argument), may set retries out of sight. A clean result would then
+claim more than the rule knows, so it reports that part as `unanalyzable` until
+the config or call sets the count itself.
+`test.describe.configure(...)` reads object literals, spreads, conditionals,
+and local `const`s (including `const` retry counts).
 The `unanalyzable` option decides what such a part does: `advise` lists it
 without failing the check. The rule reads only what a reader sees at once, such as
 an object literal, a `const` or a spread of one, as the

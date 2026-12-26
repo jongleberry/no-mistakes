@@ -94,6 +94,8 @@ pub enum Position {
     Projects,
     /// As one project of a list.
     Project,
+    /// As the argument to Playwright's `test.describe.configure()`.
+    Configure,
 }
 
 #[derive(Clone, Copy, Default)]

@@ -78,6 +78,23 @@ fn test_no_retries_unread_config_parts_check_json_snapshot() {
 }
 
 #[test]
+fn test_reliability_configure_and_exports_check_json_snapshot() {
+    let cases = [
+        "configure-and-exports",
+        "configure-and-exports-advise",
+        "configure-and-exports-ignore",
+    ]
+    .map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "configure-and-exports"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_configure_and_exports", &cases);
+}
+
+#[test]
 fn test_no_retries_imported_projects_check_json_snapshot() {
     let cases = [
         ("imported-projects", "imported-projects"),

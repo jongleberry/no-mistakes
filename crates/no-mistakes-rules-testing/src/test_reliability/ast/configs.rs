@@ -1,7 +1,8 @@
-use super::{bindings::Runner, test_static_alternatives, Collector, Shape, SourceDemand};
+use super::{bindings::Runner, Collector, Shape, SourceDemand};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, Program};
+use oxc_ast::ast::{Argument, Expression, Program};
+use oxc_span::GetSpan;
 
 mod changes;
 mod choices;
@@ -107,6 +108,26 @@ impl<'ast> Collector<'_, 'ast> {
         );
     }
 
+    pub(super) fn playwright_configure_options(&mut self, argument: &'ast Argument<'ast>) {
+        let configs = match argument.as_expression() {
+            Some(expression) => self.configs(expression, Runner::Playwright),
+            None => Configs::unread_part(unread::Unread::at(argument.span())),
+        }
+        .standing(crate::test_reliability::Position::Configure);
+        for config in &configs.0 {
+            self.playwright_retry_options(config, None);
+            self.serial_setting(
+                config,
+                "mode",
+                "Playwright describe serial mode",
+                None,
+                |value| {
+                    matches!(value, Expression::StringLiteral(text) if js_literal(text).as_ref() == "serial")
+                },
+            );
+        }
+    }
+
     fn playwright_retry_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
         for retries in config.settings("retries") {
             self.setting_retry(Runner::Playwright, retries, project);
@@ -141,7 +162,7 @@ impl<'ast> Collector<'_, 'ast> {
     ) {
         for setting in config.settings(name) {
             let value = setting.property.value;
-            if value.is_some_and(|value| test_static_alternatives(value, &serial)) {
+            if value.is_some_and(|value| self.matches_static_alternative(value, &serial)) {
                 let shape = if setting.certain {
                     Shape::Serial(target)
                 } else {

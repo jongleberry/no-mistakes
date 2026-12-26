@@ -1,10 +1,11 @@
-use super::unread::Unread;
+use super::unread::{unreadable, Unread};
 use super::{Allowlist, Inputs, Location, Shape, SourceDemand, TEST_NO_RETRIES};
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
-use crate::codebase::ts_source::has_disable_file_comment;
+use crate::config::v2::Unanalyzable;
 use crate::fx::FxHashSet;
 use anyhow::Result;
-use no_mistakes_rule_kernel::{finding::RuleFinding, source_access::reread_source};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
 use std::path::{Path, PathBuf};
 
@@ -35,11 +36,12 @@ impl RuleContext<'_> {
             }),
         )
     }
-    fn unread_finding(&self, relative: &str, location: &Location) -> Option<RuleFinding> {
-        let excused = self.suppress(relative, location.project.as_deref());
-        (!excused && self.unread.fails())
-            .then(|| self.unread.finding(relative, location, self.max_retries))
-            .flatten()
+    fn record_unread(&self, relative: &str, location: &Location, out: &mut AnalysisDiagnostics) {
+        if !self.suppress(relative, location.project.as_deref()) {
+            if let Some(finding) = self.unread.finding(relative, location, self.max_retries) {
+                out.unanalyzable(self.unread.policy, finding);
+            }
+        }
     }
     /// Whether the allowlist names the file or the project of `location`.
     fn allows(&self, relative: &str, location: &Location) -> bool {
@@ -47,7 +49,13 @@ impl RuleContext<'_> {
         self.allowlist.paths.is_match(relative)
             || project.any(|name| self.allowlist.projects.contains(name))
     }
-    pub(super) fn finding(&self, relative: &str, location: &Location, target: &str, message: String) -> RuleFinding {
+    pub(super) fn finding(
+        &self,
+        relative: &str,
+        location: &Location,
+        target: &str,
+        message: String,
+    ) -> RuleFinding {
         RuleFinding {
             rule: self.id.into(),
             file: relative.into(),
@@ -80,16 +88,21 @@ pub(super) fn source_findings(
     inputs: &Inputs<'_>,
     ctx: &RuleContext<'_>,
     demand: SourceDemand,
-) -> Result<Vec<RuleFinding>> {
+) -> Result<AnalysisDiagnostics> {
     let id = ctx.id;
     let Some(facts) = inputs.facts.and_then(|facts| facts.ts.get(path)) else {
         anyhow::bail!("{id}: missing prepared facts for {relative}");
     };
     if let Some(message) = &facts.parse_error {
-        return unreadable(inputs, path, relative, id, message.clone());
+        return unreadable(inputs, path, relative, id, message.clone()).map(|findings| {
+            AnalysisDiagnostics {
+                findings,
+                ..Default::default()
+            }
+        });
     }
     let mut complete = true;
-    let mut findings = Vec::new();
+    let mut out = AnalysisDiagnostics::default();
     let mut first_unresolved = None;
     let mut suppressions = None;
     for location in facts
@@ -97,40 +110,58 @@ pub(super) fn source_findings(
         .iter()
         .filter(|location| demand.includes(location.origin))
     {
-        if let Shape::UnreadRetry(..) = location.shape {
-            if id == TEST_NO_RETRIES && !ctx.unread.judged_elsewhere(location) {
-                if let Some(entries) = &location.resolved_projects {
-                    findings.extend(super::imported_projects::findings(inputs.root, relative, entries, ctx, &mut complete));
-                } else {
-                    complete = false;
-                    findings.extend(ctx.unread_finding(relative, location));
-                }
-            }
-            continue;
-        }
-        let detail = finding_details(location, id, ctx.max_retries);
         let malformed = location.malformed_playwright_fixture.is_some();
-        let uncertain_retry = (malformed || location.unresolved_reason.is_some())
-            && id == TEST_NO_RETRIES
-            && matches!(location.shape, Shape::Retry(..));
-        if detail.is_none() && !uncertain_retry {
-            continue;
-        }
         let configured = ctx.configures(location);
-        if !malformed && !configured && unrelated(location) {
-            continue;
-        }
-        if !malformed
+        let confirmed = !malformed
             && ((location.unresolved_reason.is_none() && location.playwright_import.is_none())
-                || (configured && location.playwright_import.is_some()))
-        {
-            if let Some((target, message)) = detail {
-                if ctx.suppress(relative, location.project.as_deref()) {
-                    continue;
-                }
-                findings.push(ctx.finding(relative, location, target, message));
+                || (configured && location.playwright_import.is_some()));
+        if let Shape::UnreadRetry(..) = location.shape {
+            if id != TEST_NO_RETRIES {
+                continue;
             }
-            continue;
+            if confirmed {
+                if !ctx.unread.judged_elsewhere(location) {
+                    if let Some(entries) = &location.resolved_projects {
+                        super::imported_projects::findings(
+                            inputs.root,
+                            relative,
+                            entries,
+                            ctx,
+                            &mut complete,
+                            &mut out,
+                        );
+                    } else {
+                        complete = false;
+                        ctx.record_unread(relative, location, &mut out);
+                    }
+                }
+                continue;
+            }
+            if ctx.unread.policy == Unanalyzable::Ignore
+                || (!malformed && !configured && unrelated(location))
+            {
+                continue;
+            }
+        } else {
+            let detail = finding_details(location, id, ctx.max_retries);
+            let uncertain_retry = (malformed || location.unresolved_reason.is_some())
+                && id == TEST_NO_RETRIES
+                && matches!(location.shape, Shape::Retry(..));
+            if detail.is_none() && !uncertain_retry {
+                continue;
+            }
+            if !malformed && !configured && unrelated(location) {
+                continue;
+            }
+            if confirmed {
+                if let Some((target, message)) = detail {
+                    if !ctx.suppress(relative, location.project.as_deref()) {
+                        out.findings
+                            .push(ctx.finding(relative, location, target, message));
+                    }
+                }
+                continue;
+            }
         }
         complete = false;
         if ctx.allows(relative, location) {
@@ -143,7 +174,8 @@ pub(super) fn source_findings(
             .and_then(|idx| idx.matching(id, location.line.try_into().ok(), true))
             .is_some()
         {
-            findings.push(ctx.finding(relative, location, "unresolved", unresolved));
+            out.findings
+                .push(ctx.finding(relative, location, "unresolved", unresolved));
             continue;
         }
         if let Some(session) = inputs.session.filter(|s| s.partial_checks_enabled()) {
@@ -163,36 +195,5 @@ pub(super) fn source_findings(
     if complete {
         ctx.audit.checked(path);
     }
-    Ok(findings)
-}
-
-pub(in crate::codebase::rules::test_reliability) fn unreadable(
-    inputs: &Inputs<'_>,
-    path: &Path,
-    relative: &str,
-    id: &str,
-    message: String,
-) -> Result<Vec<RuleFinding>> {
-    let goal = format!("{id} can verify its test settings");
-    let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&message, &goal);
-    if reread_source(inputs.sources, path)
-        .is_some_and(|source| has_disable_file_comment(&source, id))
-    {
-        return Ok(vec![RuleFinding {
-            rule: id.into(),
-            file: relative.into(),
-            line: 1,
-            message,
-            import: None,
-            target: Some("unanalyzable".into()),
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-        }]);
-    }
-    Err(CheckInputFailure {
-        file: Some(PathBuf::from(relative)),
-        property: None,
-        message,
-    }
-    .into())
+    Ok(out)
 }

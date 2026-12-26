@@ -87,4 +87,19 @@ impl<'ast> Collector<'_, 'ast> {
             value => retry_count(value),
         }
     }
+
+    /// Whether any static branch of `value` (following local `const`s) satisfies `predicate`.
+    pub(super) fn matches_static_alternative(
+        &self,
+        value: &'ast Expression<'ast>,
+        predicate: &impl Fn(&Expression<'_>) -> bool,
+    ) -> bool {
+        match unwrap_ts_wrappers(self.resolve_const(value)) {
+            Expression::ConditionalExpression(branch) => {
+                self.matches_static_alternative(&branch.consequent, predicate)
+                    || self.matches_static_alternative(&branch.alternate, predicate)
+            }
+            leaf => predicate(leaf),
+        }
+    }
 }

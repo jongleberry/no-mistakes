@@ -306,8 +306,10 @@ values outside the recognized forms are skipped. A Vitest config whose projects
 are not all read makes the check `incomplete`
 ([Vitest config forms](../tests.md#vitest-config-forms)). Reusable workflows
 with no file event of their own and no known local caller (uncalled, called
-through an uncalled workflow, or caller cycles) follow `options.unanalyzable`
-(`advise` by default, `report`, `ignore`).
+through an uncalled workflow, or caller cycles), and filters depending on an
+uncompilable `on.*.paths` / `on.*.paths-ignore` glob (on the workflow or a
+caller), follow `options.unanalyzable` (`advise` by default, `report`,
+`ignore`).
 
 ## Suppression
 

@@ -70,7 +70,11 @@ line. To suppress a file, add `// no-mistakes-disable-file playwright-no-serial`
 ## Limits
 
 The rule reads configuration objects exported directly or via a local
-constant, and every argument of `defineConfig`. As in Playwright, a later
+constant, and every argument of `defineConfig`. Local `const` bindings are also
+followed for `workers`, `fullyParallel`, and `test.describe.configure(...)`
+(including conditionals and spreads); unreadable arguments to
+`test.describe.configure(...)` are skipped like unreadable `defineConfig`
+arguments. As in Playwright, a later
 argument wins, and projects with the same name are one project. An argument that
 the rule cannot read, such as an imported base, is skipped, so its settings need
 a separate review, and an `allowlist` entry that only they need counts as unused. [`test-no-retries`](test-no-retries.md#parts-that-cannot-be-read),

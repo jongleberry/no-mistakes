@@ -280,15 +280,43 @@ fn limits_name_the_event_option_that_sets_them() {
     )
     .unwrap();
 
-    let WorkflowPathFilters::Restricted(limits) = workflow_path_filters(&workflow) else {
+    let WorkflowPathFilters::Restricted {
+        predicates: limits,
+        invalid_globs,
+    } = workflow_path_filters(&workflow)
+    else {
         panic!("both events have a path limit");
     };
 
+    assert!(invalid_globs.is_empty());
     let options = limits.iter().map(|limit| limit.option.as_str());
     assert_eq!(
         options.collect::<Vec<_>>(),
         ["on.pull_request_target.paths", "on.push.paths-ignore"]
     );
+}
+
+#[test]
+fn invalid_event_path_globs_are_reported_instead_of_unrestricted() {
+    let workflow = serde_yaml::from_str(
+        "on: {pull_request: {paths: ['[billing/**']}, push: {paths-ignore: ['[src/**']}}",
+    )
+    .unwrap();
+
+    let WorkflowPathFilters::Restricted {
+        predicates,
+        invalid_globs,
+    } = workflow_path_filters(&workflow)
+    else {
+        panic!("invalid globs must not become unrestricted");
+    };
+
+    assert!(predicates.is_empty());
+    let options: Vec<_> = invalid_globs
+        .iter()
+        .map(|glob| glob.option.as_str())
+        .collect();
+    assert_eq!(options, ["on.pull_request.paths", "on.push.paths-ignore"]);
 }
 
 #[test]

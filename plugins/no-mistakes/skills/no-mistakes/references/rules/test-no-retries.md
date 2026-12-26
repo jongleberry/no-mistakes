@@ -143,9 +143,13 @@ the config sets the count:
 | Member of a local object | `{ test: shared.test }` |
 | Variable that is not a `const` | `let test = { retry: 0 }` |
 | `const` or imported object or list that a module changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(base, ...)` |
+| Later or partial write to `module.exports` | `module.exports.retries = 2`, `Object.assign(module.exports, ...)` |
+| Unreadable `test.describe.configure(...)` argument | `test.describe.configure(importedOptions)`, `test.describe.configure(...args)` |
 
 A literal string in `projects` is quiet: it names another config file. A count
-that stands beside an unread part is still reported. The rule does not see a
+that stands beside an unread part is still reported. `test.describe.configure(...)`
+reads object literals, spreads, conditionals, and local `const`s (including
+`const` retry counts). The rule does not see a
 change that another function or a second name makes, as in `tune(config)`.
 
 To fix one, do the first that applies:

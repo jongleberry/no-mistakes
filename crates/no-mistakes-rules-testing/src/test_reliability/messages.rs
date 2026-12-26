@@ -21,6 +21,12 @@ pub fn finding_details(
                 ),
             ))
         }
+        Shape::UnreadRetry(target, Position::Configure) if id == TEST_NO_RETRIES => Some((
+            "unanalyzable",
+            format!(
+                "cannot determine {target}: the rule cannot read this argument to `test.describe.configure`, so a retry count above {max_retries} in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it."
+            ),
+        )),
         Shape::UnreadRetry(target, position) if id == TEST_NO_RETRIES => Some((
             "unanalyzable",
             format!(

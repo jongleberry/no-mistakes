@@ -1,10 +1,9 @@
 use super::super::playwright_provenance::{ImportRef, WrapperCall};
 use super::bindings::Runner::{Bun, Jest, Playwright};
 use super::playwright_bindings::ValueTrace;
-use super::{literal_object, literal_string_is, property, retry_count, Collector, Origin, Shape};
+use super::{literal_object, property, retry_count, Collector, Origin, Shape};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::CallExpression;
-use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 use std::sync::Arc;
 
@@ -26,36 +25,39 @@ struct PendingPlaywright {
     unresolved_reason: Option<&'static str>,
 }
 
-impl<'a> Visit<'a> for Collector<'_, '_> {
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if let Some((kind, origin, pending)) = self
-            .test_call(call)
-            .filter(|(_, origin, _)| self.demand.includes(*origin))
-        {
-            let start = self.locations.len();
-            self.record_call(call, kind);
-            if let Some(pending) = pending {
-                for location in &mut self.locations[start..] {
-                    location.origin = origin;
-                    location.playwright_import.clone_from(&pending.import);
-                    location
-                        .playwright_candidates
-                        .clone_from(&pending.candidates);
-                    location.playwright_binding.clone_from(&pending.binding);
-                    location.playwright_wrappers.clone_from(&pending.wrappers);
-                    location.unresolved_reason = pending.unresolved_reason;
-                }
-            } else {
-                for location in &mut self.locations[start..] {
-                    location.origin = origin;
+impl<'ast> Collector<'_, 'ast> {
+    pub(super) fn collect_calls(&mut self) {
+        let nodes = self.bindings.semantic.nodes();
+        for node in nodes.iter() {
+            let Some(call) = node.kind().as_call_expression() else {
+                continue;
+            };
+            if let Some((kind, origin, pending)) = self
+                .test_call(call)
+                .filter(|(_, origin, _)| self.demand.includes(*origin))
+            {
+                let start = self.locations.len();
+                self.record_call(call, kind);
+                if let Some(pending) = pending {
+                    for location in &mut self.locations[start..] {
+                        location.origin = origin;
+                        location.playwright_import.clone_from(&pending.import);
+                        location
+                            .playwright_candidates
+                            .clone_from(&pending.candidates);
+                        location.playwright_binding.clone_from(&pending.binding);
+                        location.playwright_wrappers.clone_from(&pending.wrappers);
+                        location.unresolved_reason = pending.unresolved_reason;
+                    }
+                } else {
+                    for location in &mut self.locations[start..] {
+                        location.origin = origin;
+                    }
                 }
             }
         }
-        walk::walk_call_expression(self, call);
     }
-}
 
-impl Collector<'_, '_> {
     fn test_call(
         &self,
         call: &CallExpression<'_>,
@@ -134,7 +136,7 @@ impl Collector<'_, '_> {
         Some((kind, Origin::Playwright, pending))
     }
 
-    fn record_call(&mut self, call: &CallExpression<'_>, kind: TestCall) {
+    fn record_call(&mut self, call: &'ast CallExpression<'ast>, kind: TestCall) {
         match kind {
             TestCall::RetryOptions(label) => {
                 for argument in call.arguments.iter().skip(1) {
@@ -148,25 +150,8 @@ impl Collector<'_, '_> {
                 }
             }
             TestCall::PlaywrightConfigure => {
-                if let Some(options) = call
-                    .arguments
-                    .first()
-                    .and_then(|arg| arg.as_expression())
-                    .and_then(literal_object)
-                {
-                    if let Some(retries) = property(options, "retries") {
-                        self.property_retry("Playwright retries", retries, None);
-                    }
-                    if let Some(mode) = property(options, "mode").filter(|mode| {
-                        mode.value
-                            .is_some_and(|value| literal_string_is(value, "serial"))
-                    }) {
-                        self.record(
-                            Shape::Serial("Playwright describe serial mode"),
-                            mode.key_span,
-                            None,
-                        );
-                    }
+                if let Some(argument) = call.arguments.first() {
+                    self.playwright_configure_options(argument);
                 }
             }
             TestCall::PlaywrightSerial => self.record(

@@ -1,11 +1,12 @@
-use super::{options, scope::ConfigPaths, Allowlist, Location, RetryOptions, Shape, SourceDemand};
+use super::{scope::ConfigPaths, Inputs, Location, Shape, SourceDemand};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::{path_filter::GlobMatcher, selected_rule_files_with_sources};
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
+use crate::codebase::check_outcome::CheckInputFailure;
+use crate::codebase::rules::path_filter::GlobMatcher;
+use crate::codebase::ts_source::has_disable_file_comment;
+use crate::config::v2::{schema::RuleDef, Unanalyzable};
 use anyhow::Result;
-use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use no_mistakes_rules_testing::test_reliability::{finding_details, Position, SettingsImport};
 use std::path::{Path, PathBuf};
 
@@ -22,10 +23,6 @@ pub(super) struct Unread<'a> {
 }
 
 impl Unread<'_> {
-    pub(super) fn fails(&self) -> bool {
-        matches!(self.policy, Unanalyzable::Report | Unanalyzable::Error)
-    }
-
     /// Whether this rule judges the value in the module that it comes from: the
     /// config that another config file exports, or what a factory returns.
     pub(super) fn judged_elsewhere(&self, location: &Location) -> bool {
@@ -97,71 +94,33 @@ impl Unread<'_> {
     }
 }
 
-/// The unread parts that `unanalyzable: advise` reports without failing. The
-/// dispatcher of the file rules returns only findings.
-#[doc(hidden)]
-pub fn advisories(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &SourceStore,
-    facts: &CheckFactMap,
+pub(in crate::codebase::rules::test_reliability) fn unreadable(
+    inputs: &Inputs<'_>,
+    path: &Path,
+    relative: &str,
+    id: &str,
+    message: String,
 ) -> Result<Vec<RuleFinding>> {
-    let mut advisories = Vec::new();
-    for rule in config.rule_applications(super::TEST_NO_RETRIES) {
-        let policy = config.effective_rule_analysis(rule)?.unanalyzable;
-        if policy != Unanalyzable::Advise {
-            continue;
-        }
-        let options: RetryOptions = rule.try_rule_options()?;
-        let factory_files = options.factory_files()?;
-        let allowlist = Allowlist::compile(&rule.rule, options.allowlist)?;
-        let paths = ConfigPaths::new(root, config)?;
-        let files = selected_rule_files_with_sources(root, config, rule, files, sources)?;
-        let unread = Unread {
-            root,
-            rule,
-            files: &files,
-            paths: &paths,
-            factory_files: &factory_files,
-            facts: Some(facts),
-            policy,
-        };
-        for path in &files {
-            let relative = relative_slash_path(root, path);
-            let locations = facts.ts.get(path).into_iter();
-            for location in locations.flat_map(|facts| &facts.test_reliability) {
-                let project = location.project.as_deref();
-                let mut selectors = allowlist.selectors.iter();
-                if matches!(location.shape, Shape::UnreadRetry(..))
-                    && !unread.judged_elsewhere(location)
-                {
-                    if let Some(entries) = &location.resolved_projects {
-                        advisories.extend(super::imported_projects::advisories(
-                            root,
-                            &relative,
-                            entries,
-                            &allowlist,
-                            &unread,
-                            options.max_retries,
-                            rule.message.as_deref(),
-                        ));
-                    } else if !selectors
-                        .any(|entry: &options::Selector| entry.matches(&relative, project))
-                    {
-                        let mut finding = unread.finding(&relative, location, options.max_retries);
-                        if let Some((finding, message)) = finding.as_mut().zip(rule.message.as_ref())
-                        {
-                            finding.message =
-                                with_message(Some(message), std::mem::take(&mut finding.message));
-                        }
-                        advisories.extend(finding);
-                    }
-                }
-            }
-        }
+    let goal = format!("{id} can verify its test settings");
+    let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&message, &goal);
+    if reread_source(inputs.sources, path)
+        .is_some_and(|source| has_disable_file_comment(&source, id))
+    {
+        return Ok(vec![RuleFinding {
+            rule: id.into(),
+            file: relative.into(),
+            line: 1,
+            message,
+            import: None,
+            target: Some("unanalyzable".into()),
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        }]);
     }
-    advisories.sort();
-    advisories.dedup();
-    Ok(advisories)
+    Err(CheckInputFailure {
+        file: Some(PathBuf::from(relative)),
+        property: None,
+        message,
+    }
+    .into())
 }

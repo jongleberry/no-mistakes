@@ -61,7 +61,21 @@ fn change(words: &[Word]) -> Option<Option<&str>> {
         .chain(rest.iter().map(|word| word.text.as_str()))
         .map(|text| text.trim_matches(['(', ')']))
         .filter(|text| !text.is_empty())
-        .skip_while(|text| matches!(*text, "{" | "if" | "then" | "else" | "do" | "command"));
+        .skip_while(|text| {
+            matches!(
+                *text,
+                "!" | "{"
+                    | "if"
+                    | "elif"
+                    | "then"
+                    | "else"
+                    | "do"
+                    | "while"
+                    | "until"
+                    | "time"
+                    | "command"
+            )
+        });
     match words.next()? {
         "cd" | "pushd" => Some(words.find(|text| !matches!(*text, "--" | "-P" | "-L"))),
         "popd" => Some(None),

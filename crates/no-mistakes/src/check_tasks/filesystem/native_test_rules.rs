@@ -67,5 +67,27 @@ pub(super) fn run<'a>(
         })?);
         super::handled::mark(remaining.to_mut(), |rule| rule == id);
     }
+    let id = rules::TEST_NO_RETRIES;
+    if rules::rule_enabled(config, id) {
+        let run = |files: &[PathBuf]| {
+            rules::test_reliability::diagnostics_prepared(
+                id,
+                config,
+                rules::test_reliability::Inputs {
+                    root,
+                    snapshot: prepared.snapshot,
+                    files,
+                    sources: &prepared.sources,
+                    facts,
+                    session: prepared.session,
+                },
+                defer_suppression,
+            )
+        };
+        diagnostics.append(no_mistakes::perf_trace::filesystem_rule(id, || {
+            prepared.run_with_advisories(root, config, id, files, facts, run)
+        })?);
+        super::handled::mark(remaining.to_mut(), |rule| rule == id);
+    }
     Ok((remaining, diagnostics))
 }

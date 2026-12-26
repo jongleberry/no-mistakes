@@ -356,7 +356,22 @@ fn advisories_prefix_configured_message_before_unread_text() {
         None,
         sources.clone(),
     );
-    let advisories = super::advisories(&root, &config, &files, &sources, &facts).unwrap();
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &files);
+    let advisories = super::diagnostics_prepared(
+        super::TEST_NO_RETRIES,
+        &config,
+        super::Inputs {
+            root: &root,
+            snapshot: &snapshot,
+            files: &files,
+            sources: &sources,
+            facts: Some(&facts),
+            session: None,
+        },
+        true,
+    )
+    .unwrap()
+    .advisories;
     assert!(!advisories.is_empty(), "expected unread advisory");
     assert!(
         advisories.iter().all(|advice| {

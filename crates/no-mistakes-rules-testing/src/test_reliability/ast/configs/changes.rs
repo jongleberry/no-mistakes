@@ -44,6 +44,83 @@ impl<'ast> Collector<'_, 'ast> {
         matches!(value, Expression::Identifier(name) if self.is_changed(name))
     }
 
+    /// Whether the file writes `module.exports` again or modifies any part of it
+    /// besides the chosen top-level `module.exports = ...` assignment.
+    pub(super) fn commonjs_export_write(&self, chosen_span: Span) -> Option<Span> {
+        let scope = self.bindings.semantic.scoping();
+        let refs = scope.root_unresolved_references().get("module")?;
+        refs.iter()
+            .filter_map(|&ref_id| {
+                let node_id = scope.get_reference(ref_id).node_id();
+                self.commonjs_write(node_id, chosen_span)
+            })
+            .min_by_key(|span| span.start)
+    }
+
+    fn commonjs_write(&self, reference: NodeId, chosen_span: Span) -> Option<Span> {
+        let nodes = self.bindings.semantic.nodes();
+        let mut span = nodes.kind(reference).span();
+        let mut seen_exports = false;
+        let mut member = None;
+        for parent in nodes.ancestor_kinds(reference) {
+            match parent {
+                AstKind::TSAsExpression(_)
+                | AstKind::TSNonNullExpression(_)
+                | AstKind::TSSatisfiesExpression(_)
+                | AstKind::TSTypeAssertion(_)
+                | AstKind::ParenthesizedExpression(_)
+                | AstKind::ChainExpression(_) => {}
+                AstKind::StaticMemberExpression(read) if !seen_exports => {
+                    if read.object.span() != span || read.property.name != "exports" {
+                        return None;
+                    }
+                    seen_exports = true;
+                }
+                AstKind::ComputedMemberExpression(read) if !seen_exports => {
+                    if read.object.span() != span
+                        || read
+                            .static_property_name()
+                            .is_some_and(|name| name != "exports")
+                    {
+                        return None;
+                    }
+                    seen_exports = true;
+                }
+                AstKind::CallExpression(call) if !seen_exports => {
+                    return self.assigns_to(call, span).then_some(call.span);
+                }
+                AstKind::StaticMemberExpression(read) if read.object.span() == span => {
+                    member = Some(read.property.name.as_str());
+                }
+                AstKind::ComputedMemberExpression(read) if read.object.span() == span => {
+                    member = Some("");
+                }
+                AstKind::AssignmentExpression(set) if seen_exports && set.left.span() == span => {
+                    return (!(member.is_none() && set.span == chosen_span)).then_some(set.span);
+                }
+                AstKind::UpdateExpression(upd) if seen_exports && upd.argument.span() == span => {
+                    return Some(upd.span);
+                }
+                AstKind::UnaryExpression(unary)
+                    if seen_exports && unary.operator == UnaryOperator::Delete =>
+                {
+                    return Some(unary.span);
+                }
+                AstKind::CallExpression(call) if seen_exports && call.callee.span() == span => {
+                    return member
+                        .is_some_and(|name| CHANGING.contains(&name))
+                        .then_some(call.span);
+                }
+                AstKind::CallExpression(call) if seen_exports => {
+                    return self.assigns_to(call, span).then_some(call.span);
+                }
+                _ => return None,
+            }
+            span = parent.span();
+        }
+        None
+    }
+
     /// Whether the statement around one use of a constant changes its value.
     fn changes(&self, reference: NodeId) -> bool {
         let nodes = self.bindings.semantic.nodes();

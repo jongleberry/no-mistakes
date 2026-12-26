@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 156
 ---
 {
   "disable_file": {
@@ -386,6 +387,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
+          "line": 30,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-not-cd` from `pnpm filter 10`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: if ! cd apps; then exit 1; fi; pnpm --filter ./gone-after-not-cd build",
+          "target": "./gone-after-not-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 31,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-elif-cd` from `pnpm filter 11`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: if false; then :; elif cd apps; then pnpm --filter ./gone-after-elif-cd build; fi",
+          "target": "./gone-after-elif-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 32,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-while-cd` from `pnpm filter 12`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./gone-after-while-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 37,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-until-cd` from `pnpm filter 13`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./gone-after-until-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 42,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-time-cd` from `pnpm filter 14`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: time cd apps && pnpm --filter ./gone-after-time-cd build",
+          "target": "./gone-after-time-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
           "line": 6,
           "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./$APP`, because it is only known when the command runs. Write the folder out to have it checked.",
           "rule": "config-path-references",
@@ -720,8 +761,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 34,
-          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 10` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "line": 47,
+          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
           "target": "./apps/gone-root-again"
@@ -1045,8 +1086,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 34,
-          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 10` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "line": 47,
+          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
           "target": "./apps/gone-root-again"
@@ -1490,8 +1531,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unread.yml",
-          "line": 34,
-          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 10` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "line": 30,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-not-cd` from `pnpm filter 10`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: if ! cd apps; then exit 1; fi; pnpm --filter ./gone-after-not-cd build",
+          "target": "./gone-after-not-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 31,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-elif-cd` from `pnpm filter 11`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: if false; then :; elif cd apps; then pnpm --filter ./gone-after-elif-cd build; fi",
+          "target": "./gone-after-elif-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 32,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-while-cd` from `pnpm filter 12`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./gone-after-while-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 37,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-until-cd` from `pnpm filter 13`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./gone-after-until-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 42,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-time-cd` from `pnpm filter 14`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: time cd apps && pnpm --filter ./gone-after-time-cd build",
+          "target": "./gone-after-time-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 47,
+          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
           "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
           "target": "./apps/gone-root-again"

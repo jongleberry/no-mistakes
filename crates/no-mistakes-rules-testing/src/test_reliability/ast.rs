@@ -1,10 +1,6 @@
 use super::{Location, Origin, Shape, SourceDemand};
-use no_mistakes_ts_facts::{
-    ast::{js_literal, property_key_name},
-    syntax_helpers::unwrap_ts_wrappers,
-};
+use no_mistakes_ts_facts::{ast::property_key_name, syntax_helpers::unwrap_ts_wrappers};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
-use oxc_ast_visit::Visit;
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
 
@@ -44,10 +40,10 @@ pub fn collect<'a>(
     if demand.playwright_factory {
         collector.collect_playwright_factory(program);
     }
-    drop_repeated_unverified(&mut collector.locations);
     if demand.standard_tests || demand.playwright_tests {
-        collector.visit_program(program);
+        collector.collect_calls();
     }
+    drop_repeated_unverified(&mut collector.locations);
     collector.locations
 }
 
@@ -175,25 +171,5 @@ fn retry_count(expression: &Expression<'_>) -> Option<u64> {
             Some(retry_count(&branch.consequent)?.max(retry_count(&branch.alternate)?))
         }
         _ => None,
-    }
-}
-
-fn literal_string_is(expression: &Expression<'_>, expected: &str) -> bool {
-    test_static_alternatives(
-        expression,
-        &|value| matches!(value, Expression::StringLiteral(text) if js_literal(text).as_ref() == expected),
-    )
-}
-
-fn test_static_alternatives(
-    expression: &Expression<'_>,
-    predicate: &impl Fn(&Expression<'_>) -> bool,
-) -> bool {
-    match unwrap_ts_wrappers(expression) {
-        Expression::ConditionalExpression(branch) => {
-            test_static_alternatives(&branch.consequent, predicate)
-                || test_static_alternatives(&branch.alternate, predicate)
-        }
-        leaf => predicate(leaf),
     }
 }

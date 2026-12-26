@@ -48,6 +48,7 @@ pub(crate) struct PlaywrightGraphScope<'a> {
         &'a SourceStore,
     )>,
     pub(crate) no_page_specs: bool,
+    pub(crate) integration_routes_only: bool,
 }
 
 #[derive(Clone, Copy)]

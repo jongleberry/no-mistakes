@@ -13,7 +13,7 @@ pub(crate) type ConfigWithEmit = (
 impl AnalysisDataset {
     /// Single-file and batch queries use the same visible configuration for
     /// aliases, emit, and custom conditions. Automatic discovery is best effort in both cases.
-    pub(crate) fn nearest_tsconfig_with_emit(
+    pub(crate) fn nearest_config(
         &self,
         file: &Path,
         visible: &crate::fx::PathSet,
@@ -25,12 +25,15 @@ impl AnalysisDataset {
             }
         }
         let dir = if nearest.is_some() { &self.root } else { file };
-        let config = TsConfig {
-            dir: dir.to_owned(),
-            paths_dir: dir.to_owned(),
-            ..Default::default()
-        };
-        (Arc::new(config), Default::default(), Arc::from([]))
+        (
+            Arc::new(TsConfig {
+                dir: dir.to_owned(),
+                paths_dir: dir.to_owned(),
+                ..Default::default()
+            }),
+            Default::default(),
+            Arc::from([]),
+        )
     }
 
     pub(crate) fn tsconfig(

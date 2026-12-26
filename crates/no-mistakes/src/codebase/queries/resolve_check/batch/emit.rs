@@ -17,6 +17,6 @@ pub(super) fn import_configs<'a>(
         return Ok(files.map(|_| (*selected).clone()).collect());
     }
     Ok(files
-        .map(|file| dataset.nearest_tsconfig_with_emit(file, visible))
+        .map(|file| dataset.nearest_config(file, visible))
         .collect())
 }

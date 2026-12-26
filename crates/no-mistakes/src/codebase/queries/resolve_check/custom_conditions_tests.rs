@@ -26,7 +26,7 @@ fn status_str(status: Status) -> &'static str {
         Status::Resolved => "resolved",
         Status::Unresolved => "unresolved",
         Status::External => "external",
-        Status::Unknown => "unknown",
+        Status::Unknown | Status::UnknownAlias => "unknown",
         Status::Ignored => "ignored",
     }
 }

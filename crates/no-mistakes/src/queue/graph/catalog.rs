@@ -130,10 +130,9 @@ pub(super) fn analyze_with<T>(
     let unread = unread::with_source_failures(unread, lang.failures);
     let mut test_scope = ConfiguredTestScope::from_session(root, config, shared.files(), session);
     test_scope.audit = crate::codebase::rules::allow_audit::queues::prepare(config);
-    let extracted = &facts;
     let (report, unread) = resolve_queue_relationships_with_resolver(
         root,
-        extracted,
+        &mut facts,
         &resolver,
         &test_scope,
         |root, mut producers, mut workers, facts| {
@@ -142,7 +141,7 @@ pub(super) fn analyze_with<T>(
                 config,
                 session,
                 unread,
-                (extracted, facts),
+                (shared, facts),
                 (&resolver, &test_scope),
             );
             if let Some(audit) = test_scope.audit.as_ref().filter(|_| !unread.is_empty()) {

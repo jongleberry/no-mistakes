@@ -8,6 +8,7 @@ use super::state::MISSING;
 use super::{Evaluator, File, FileId, PathBuf, Receiver, Site};
 use crate::navigation::ir::{ClassId, FileNavigation, FunctionId, VariableId};
 use no_mistakes_ts_facts::fx::{fx_map, FxHashMap};
+use std::sync::Arc;
 
 pub(super) type InstanceId = u32;
 
@@ -15,18 +16,23 @@ pub(super) type InstanceId = u32;
 /// longer told apart by the instance that creates them.
 const LIMIT: usize = 256;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Instances {
     /// The class of each instance and the `new` expression that creates it.
     /// Instances that only unknown code creates have no such expression.
-    all: Vec<(Site, Option<Site>)>,
+    pub(super) all: Vec<(Site, Option<Site>)>,
     ids: FxHashMap<(Site, Option<Site>), InstanceId>,
     copies: FxHashMap<(FileId, InstanceId), FileId>,
 }
 
-impl<'m> File<'m> {
+impl File {
     /// A file without a path, imports or texts. Copies use those of `origin`.
-    pub(super) fn new(origin: FileId, facts: &'m FileNavigation) -> Self {
+    pub(super) fn new(origin: FileId, facts: Arc<FileNavigation>, primary: bool) -> Self {
+        let results = if primary && facts.expressions.len() <= super::state::DENSE_LIMIT {
+            vec![MISSING; facts.expressions.len()]
+        } else {
+            Vec::new()
+        };
         Self {
             path: PathBuf::new(),
             facts,
@@ -34,11 +40,7 @@ impl<'m> File<'m> {
             owner: None,
             imports: fx_map(),
             texts: Vec::new(),
-            results: if facts.expressions.len() <= super::state::DENSE_LIMIT {
-                vec![MISSING; facts.expressions.len()]
-            } else {
-                Vec::new()
-            },
+            results,
         }
     }
 }
@@ -122,7 +124,7 @@ impl Evaluator<'_> {
         let copy = self.files.len() as FileId;
         self.files.push(File {
             owner: Some(instance),
-            ..File::new(file, self.facts(file))
+            ..File::new(file, self.facts_arc(file), false)
         });
         self.instances.copies.insert((file, instance), copy);
         copy
@@ -130,8 +132,15 @@ impl Evaluator<'_> {
 
     /// The file that holds a variable: the original one for the module's own.
     pub(super) fn variable_file(&self, file: FileId, variable: VariableId) -> FileId {
-        let File { origin, facts, .. } = self.files[file as usize];
-        if origin != file && facts.module_variables.binary_search(&variable).is_ok() {
+        let current = &self.files[file as usize];
+        let origin = current.origin;
+        if origin != file
+            && current
+                .facts
+                .module_variables
+                .binary_search(&variable)
+                .is_ok()
+        {
             origin
         } else {
             file

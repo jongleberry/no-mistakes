@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "custom_conditions_tests/resolver_tests.rs"]
 mod resolver_cases;
+#[path = "custom_conditions_tests/type_require_tests.rs"]
+mod type_require_cases;
 
 fn fixture_root() -> PathBuf {
     normalize_path(
@@ -39,6 +41,7 @@ fn fixture_visible(root: &Path) -> Vec<PathBuf> {
         "clear-null.json",
         "clear-empty.json",
         "tide.ts",
+        "tide-types.d.ts",
         "alpha.ts",
         "beta.ts",
         "fallback.ts",
@@ -99,12 +102,14 @@ fn custom_conditions_enabled_matches_typescript_6_modes() {
         (Some("UMD"), None, false),
         (Some("System"), None, false),
     ] {
+        let mode = no_mistakes_ts_facts::module_resolution::effective_mode(module, resolution);
         assert_eq!(
-            custom_conditions_enabled(module, resolution),
+            resolution_supports_custom_conditions(Some(mode)),
             expected,
             "module={module:?} resolution={resolution:?}"
         );
     }
+    assert!(!resolution_supports_custom_conditions(None));
 }
 
 #[test]
@@ -143,40 +148,49 @@ fn load_tsconfig_with_options_tracks_inheritance_clearing_and_mode_gating() {
 }
 
 #[test]
-fn condition_options_overlay_and_ignore_non_string_modes() {
-    let mut base = ConditionOptions::default();
-    base.read(
-        &serde_json::json!({
-            "compilerOptions": {
-                "module": "NodeNext",
-                "moduleResolution": "NodeNext",
-                "customConditions": ["alpha"]
-            }
-        }),
-        Path::new("/repo/base.json"),
+fn read_custom_conditions_handles_absent_null_empty_and_invalid_values() {
+    let path = Path::new("/repo/tsconfig.json");
+    assert_eq!(
+        read_custom_conditions(&serde_json::json!({}), path).unwrap(),
+        None
+    );
+    assert_eq!(
+        read_custom_conditions(&serde_json::json!({ "compilerOptions": {} }), path).unwrap(),
+        None
+    );
+    assert_eq!(
+        read_custom_conditions(
+            &serde_json::json!({ "compilerOptions": { "customConditions": null } }),
+            path
+        )
+        .unwrap(),
+        Some(Vec::new())
+    );
+    assert_eq!(
+        read_custom_conditions(
+            &serde_json::json!({ "compilerOptions": { "customConditions": ["alpha"] } }),
+            path
+        )
+        .unwrap(),
+        Some(vec!["alpha".to_owned()])
+    );
+    assert!(read_custom_conditions(
+        &serde_json::json!({ "compilerOptions": { "customConditions": [123] } }),
+        path
     )
-    .unwrap();
-    assert_eq!(base.effective_conditions(), ["alpha"]);
+    .is_err());
 
-    let mut invalid_mode = base.clone();
-    invalid_mode
-        .read(
-            &serde_json::json!({
-                "compilerOptions": { "module": 123, "moduleResolution": false }
-            }),
-            Path::new("/repo/child.json"),
-        )
-        .unwrap();
-    assert_eq!(invalid_mode.effective_conditions(), ["alpha"]);
-
-    let mut cleared_mode = base.clone();
-    cleared_mode
-        .read(
-            &serde_json::json!({
-                "compilerOptions": { "module": "amd", "moduleResolution": null }
-            }),
-            Path::new("/repo/child.json"),
-        )
-        .unwrap();
-    assert!(cleared_mode.effective_conditions().is_empty());
+    let mut emit = EmitOptions::default();
+    emit.read(&serde_json::json!({
+        "compilerOptions": { "module": "ESNext", "moduleResolution": "node10" }
+    }));
+    assert!(!resolution_supports_custom_conditions(
+        emit.resolution_mode()
+    ));
+    emit.read(&serde_json::json!({
+        "compilerOptions": { "moduleResolution": null }
+    }));
+    assert!(resolution_supports_custom_conditions(
+        emit.resolution_mode()
+    ));
 }

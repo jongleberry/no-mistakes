@@ -4,6 +4,8 @@
 //! runtime file. The walk compares names and not bindings: a name that is read as
 //! a value anywhere, even as a shadowing local, keeps its import.
 
+mod aliases;
+mod demand;
 mod emit;
 mod metadata;
 pub use emit::EmitOptions;
@@ -21,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Candidates {
     modules: BTreeMap<String, Vec<String>>,
     implicit: Implicit,
+    exported_aliases: FxHashSet<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -29,28 +32,6 @@ struct Implicit {
     jsx: bool,
     fragment: bool,
     metadata: metadata::Names,
-}
-
-impl Candidates {
-    pub fn erased(&self, specifier: &str, emit: &EmitOptions) -> bool {
-        if emit.verbatim == Some(true) {
-            return false;
-        }
-        let mut overridden;
-        let emit = if let Some(pragmas) = &self.implicit.pragmas {
-            overridden = emit.clone();
-            overridden.overlay((**pragmas).clone());
-            &overridden
-        } else {
-            emit
-        };
-        self.modules.get(specifier).is_some_and(|names| {
-            names.iter().all(|name| {
-                !(self.implicit.jsx && emit.factory_uses(name, self.implicit.fragment)
-                    || emit.metadata() && self.implicit.metadata.contains(name, emit))
-            })
-        })
-    }
 }
 
 /// Collect only when a resolve check requested this projection.
@@ -71,9 +52,22 @@ pub fn collect(program: &Program<'_>) -> Candidates {
     }
     let mut imported: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     // Loaded at runtime, whatever another import of the same module does.
+    let mut aliases = aliases::Aliases::default();
     let mut loaded = BTreeSet::new();
     for statement in &program.body {
         match statement {
+            Statement::TSImportEqualsDeclaration(import) if !import.import_kind.is_type() => {
+                if let oxc_ast::ast::TSModuleReference::ExternalModuleReference(reference) =
+                    &import.module_reference
+                {
+                    imported
+                        .entry(crate::ast::js_literal(&reference.expression).into_owned())
+                        .or_default()
+                        .push(import.id.name.as_str());
+                } else {
+                    aliases.record(import);
+                }
+            }
             Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
                 let specifier = crate::ast::js_literal(&import.source).into_owned();
                 if import.specifiers.iter().flatten().next().is_none() {
@@ -91,12 +85,14 @@ pub fn collect(program: &Program<'_>) -> Candidates {
             Statement::ExportAllDeclaration(export) if !export.export_kind.is_type() => {
                 loaded.insert(crate::ast::js_literal(&export.source).into_owned());
             }
-            _ => {}
+            _ => aliases.nested(statement),
         }
     }
+    aliases.expand(&mut imported);
     let mut unused = Unused(
         imported.values().flatten().copied().collect(),
         Implicit::default(),
+        aliases,
     );
     unused.visit_program(program);
     if unused.1.jsx {
@@ -108,6 +104,7 @@ pub fn collect(program: &Program<'_>) -> Candidates {
             && names.iter().all(|name| unused.0.contains(name))
     });
     Candidates {
+        exported_aliases: unused.2.exported_modules(&imported),
         modules: imported
             .into_iter()
             .map(|(key, names)| (key, names.into_iter().map(str::to_owned).collect()))
@@ -127,7 +124,7 @@ fn value_names<'a>(import: &'a ImportDeclaration<'_>) -> impl Iterator<Item = &'
 }
 
 /// Imported names that no value position has read so far.
-struct Unused<'n>(FxHashSet<&'n str>, Implicit);
+struct Unused<'n>(FxHashSet<&'n str>, Implicit, aliases::Aliases<'n>);
 
 impl<'a> Visit<'a> for Unused<'_> {
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
@@ -147,7 +144,7 @@ impl<'a> Visit<'a> for Unused<'_> {
     }
 
     fn visit_statement(&mut self, statement: &Statement<'a>) {
-        if !self.0.is_empty() {
+        if !self.0.is_empty() && !self.2.skip_alias(statement) {
             walk::walk_statement(self, statement);
         }
     }
@@ -163,10 +160,27 @@ impl<'a> Visit<'a> for Unused<'_> {
     }
 
     fn visit_export_specifier(&mut self, specifier: &ExportSpecifier<'a>) {
-        if !specifier.export_kind.is_type() {
+        if !specifier.export_kind.is_type() && !self.2.export_local(specifier) {
             walk::walk_export_specifier(self, specifier);
         }
     }
+
+    // Ambient declarations never introduce runtime reads.
+    fn visit_ts_namespace_declaration(
+        &mut self,
+        namespace: &oxc_ast::ast::TSNamespaceDeclaration<'a>,
+    ) {
+        if !namespace.declare {
+            walk::walk_ts_namespace_declaration(self, namespace);
+        }
+    }
+
+    fn visit_ts_external_module_declaration(
+        &mut self,
+        _: &oxc_ast::ast::TSExternalModuleDeclaration<'a>,
+    ) {
+    }
+    fn visit_ts_global_declaration(&mut self, _: &oxc_ast::ast::TSGlobalDeclaration<'a>) {}
 
     fn visit_ts_type(&mut self, _: &TSType<'a>) {}
     fn visit_ts_interface_declaration(&mut self, _: &TSInterfaceDeclaration<'a>) {}

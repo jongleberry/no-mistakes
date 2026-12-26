@@ -61,10 +61,15 @@ pub fn load_tsconfig_with_options(
             *target = expand_config_dir(target, &config.dir);
         }
     }
+    let custom_conditions = if resolution_supports_custom_conditions(found.emit.resolution_mode()) {
+        found.custom_conditions.unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     Ok(LoadedTsConfig {
         config,
         emit: found.emit,
-        custom_conditions: found.conditions.effective_conditions(),
+        custom_conditions,
     })
 }
 
@@ -84,7 +89,7 @@ pub fn load_tsconfig_with_emit(
 /// earlier entry that defines `paths: { ... }`, even though the resolved vec is empty.
 struct TsConfigFound {
     emit: EmitOptions,
-    conditions: ConditionOptions,
+    custom_conditions: Option<Vec<String>>,
     inner: TsConfig,
     /// `true` when `compilerOptions.paths` was present in the JSON of this config
     /// or of some config it inherited from. `false` means "not defined anywhere".

@@ -12,7 +12,7 @@ pub(in super::super) struct DeclaredFile<'a> {
     /// Whether only a `cfg_attr` names it.
     pub(super) conditional: bool,
     /// Whether only tests compile it.
-    pub(super) test_only: bool,
+    pub(in super::super) test_only: bool,
 }
 
 /// Every file `declaration` may stand for: the one read without a `cfg_attr`,
@@ -53,13 +53,43 @@ pub(in super::super) fn declared_file<'a>(
     if let Some(path) = &declaration.path {
         return named_file(file, declaration, &base, path, files);
     }
-    let stem = normalize_path(&base.join(&declaration.name));
-    match (
-        files.get(&stem.with_extension("rs")),
-        files.get(&stem.join("mod.rs")),
-    ) {
+    let [flat, nested] = ordinary_paths(&base, declaration);
+    match (files.get(&flat), files.get(&nested)) {
         (Some(file), None) | (None, Some(file)) => Some(file.as_path()),
         _ => None,
+    }
+}
+
+fn ordinary_paths(base: &Path, declaration: &Module) -> [PathBuf; 2] {
+    let stem = normalize_path(&base.join(&declaration.name));
+    [stem.with_extension("rs"), stem.join("mod.rs")]
+}
+
+/// Keep absent inputs for deletion and rename plans without parsing them.
+pub(in super::super) fn record_missing(
+    file: &Path,
+    declaration: &Module,
+    directory_owned: bool,
+    inventory: &PathSet,
+    inputs: &mut PathSet,
+) {
+    let Some(base) = module_directory(file, declaration, directory_owned) else {
+        return;
+    };
+    if declaration.path.is_none() {
+        let paths = ordinary_paths(&base, declaration);
+        if paths.iter().all(|path| !inventory.contains(path)) {
+            inputs.extend(paths);
+        }
+    }
+    let conditional = declaration
+        .conditional_paths
+        .iter()
+        .filter_map(|(path, test_only)| (!test_only).then_some(path));
+    for path in declaration.path.iter().chain(conditional) {
+        if let Some(target) = explicit_mod_path(file, !declaration.scope.is_empty(), &base, path) {
+            inputs.insert(target);
+        }
     }
 }
 

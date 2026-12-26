@@ -1,4 +1,4 @@
-use super::discovery::config_files;
+use super::tests::config_files;
 use super::{
     build_globset, build_regexes, extract_test_property_strings, extract_test_regexes,
     normalize_matcher_patterns, NoMistakesConfig, Path, PathBuf, Result, TestFilter,

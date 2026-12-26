@@ -146,6 +146,7 @@ fn is_entrypoint_reverse_edge(kind: EdgeKind) -> bool {
     !matches!(
         kind,
         EdgeKind::VitestSetup(_)
+            | EdgeKind::PlaywrightProjectDependency
             | EdgeKind::WorkflowJob
             | EdgeKind::WorkflowStep
             | EdgeKind::WorkflowNeeds

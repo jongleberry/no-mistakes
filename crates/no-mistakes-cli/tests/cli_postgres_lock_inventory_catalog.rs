@@ -238,3 +238,30 @@ fn repeated_tests_of_unwritten_values_agree() {
         insta::assert_snapshot!(snapshot, String::from_utf8(one).unwrap());
     }
 }
+
+#[test]
+fn fresh_fragments_and_closed_projections_keep_their_lock_sites() {
+    let root = super::super::check_json_snapshot::rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "harbor",
+    );
+    let output = inventory(&root, "2").output().unwrap();
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let sites = report["sites"].as_array().unwrap();
+    assert_eq!(
+        sites
+            .iter()
+            .map(|s| (s["file"].as_str().unwrap(), s["category"].as_str().unwrap()))
+            .collect::<Vec<_>>(),
+        [
+            ("src/paging.ts", "for-update"),
+            ("src/paging.ts", "for-share"),
+            ("src/resolved.ts", "for-update")
+        ]
+    );
+    let gaps = report["unanalyzed"].as_array().unwrap();
+    assert_eq!(gaps.len(), 4);
+    assert!(gaps.iter().all(|g| g["file"] == "src/opaque.ts"));
+    insta::assert_snapshot!("harbor", String::from_utf8(output.stdout).unwrap());
+}

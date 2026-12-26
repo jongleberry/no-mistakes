@@ -44,6 +44,13 @@ impl RunnerConfigFileFacts {
     }
 
     pub(crate) fn merge(&mut self, other: Self) {
+        if !self
+            .results
+            .iter()
+            .any(|result| result.framework == Framework::Vitest)
+        {
+            self.vitest_patterns = other.vitest_patterns;
+        }
         self.has_config_export |= other.has_config_export;
         self.unresolved_vitest.extend(other.unresolved_vitest);
         for result in other.results {

@@ -58,7 +58,7 @@ fn import_resolver_custom_conditions_keep_raw_cache_and_separate_classifications
         &importer,
         &workspace,
         &visible_without_alpha,
-        ImportKind::Static,
+        (ImportKind::Static, &[]),
         |path| visited_without.push(normalize_path(path)),
     );
     assert!(visited_without.is_empty(), "{visited_without:?}");
@@ -72,7 +72,7 @@ fn import_resolver_custom_conditions_keep_raw_cache_and_separate_classifications
         &importer,
         &workspace,
         &visible_without_alpha,
-        ImportKind::Static,
+        (ImportKind::Static, &[]),
         |path| visited_with_alpha.push(normalize_path(path)),
     );
     assert!(

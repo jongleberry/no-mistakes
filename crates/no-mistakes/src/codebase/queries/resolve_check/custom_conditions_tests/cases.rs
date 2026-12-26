@@ -10,6 +10,15 @@ fn resolve_check_applies_custom_conditions_across_modes_and_overrides() {
             &[
                 ("reef/tide", "static", "resolved", Some("tide.ts")),
                 ("#beacon", "static", "external", None),
+                ("reef/tide", "type", "resolved", Some("tide.ts")),
+                (
+                    "reef/tide-types",
+                    "type",
+                    "resolved",
+                    Some("tide-types.d.ts"),
+                ),
+                ("reef/tide-types", "require", "resolved", Some("tide.ts")),
+                ("#beacon", "type", "external", None),
             ],
         ),
         (
@@ -19,6 +28,10 @@ fn resolve_check_applies_custom_conditions_across_modes_and_overrides() {
             &[
                 ("reef/tide", "static", "unresolved", None),
                 ("#beacon", "static", "unresolved", None),
+                ("reef/tide", "type", "unresolved", None),
+                ("reef/tide-types", "type", "unresolved", None),
+                ("reef/tide-types", "require", "unresolved", None),
+                ("#beacon", "type", "unresolved", None),
             ],
         ),
         (
@@ -31,6 +44,40 @@ fn resolve_check_applies_custom_conditions_across_modes_and_overrides() {
                 "resolved",
                 Some("packages/kelp/src/frond.ts"),
             )],
+        ),
+        (
+            "packages/kelp/src/use.ts",
+            Some("tsconfig.no-conditions.json"),
+            false,
+            &[("kelp/frond", "static", "unresolved", None)],
+        ),
+        (
+            "packages/kelp/src/use-equals.cts",
+            None,
+            true,
+            &[
+                (
+                    "kelp/frond",
+                    "type",
+                    "resolved",
+                    Some("packages/kelp/src/frond.ts"),
+                ),
+                (
+                    "kelp/frond",
+                    "require",
+                    "resolved",
+                    Some("packages/kelp/src/frond.ts"),
+                ),
+            ],
+        ),
+        (
+            "packages/kelp/src/use-equals.cts",
+            Some("tsconfig.no-conditions.json"),
+            false,
+            &[
+                ("kelp/frond", "type", "unresolved", None),
+                ("kelp/frond", "require", "unresolved", None),
+            ],
         ),
         (
             "inherited/entry.ts",

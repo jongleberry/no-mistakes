@@ -60,6 +60,20 @@ impl<'a> ImportResolver<'a> {
         self.custom_conditions.as_deref().unwrap_or(&[])
     }
 
+    pub fn with_conditions<R>(&self, extra: &[String], f: impl FnOnce(&[String]) -> R) -> R {
+        let custom = self.custom_conditions();
+        if extra.is_empty() {
+            f(custom)
+        } else if custom.is_empty() {
+            f(extra)
+        } else {
+            let mut combined = Vec::with_capacity(extra.len() + custom.len());
+            combined.extend(extra.iter().cloned());
+            combined.extend(custom.iter().cloned());
+            f(&combined)
+        }
+    }
+
     pub fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
         self.visible.as_ref().map(ResolverVisible::lookup)
     }

@@ -1686,6 +1686,7 @@ dependencies = [
  "no-mistakes-rules-queues",
  "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
+ "no-mistakes-testing-engine",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
@@ -2140,11 +2141,12 @@ dependencies = [
  "ignore",
  "jsonc-parser",
  "memchr",
+ "no-mistakes-coverage",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
- "no-mistakes-rules-quality",
+ "no-mistakes-testing-engine",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
  "oxc_allocator",
@@ -2185,6 +2187,24 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+]
+
+[[package]]
+name = "no-mistakes-testing-engine"
+version = "0.118.0"
+dependencies = [
+ "anyhow",
+ "globset",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-ts-facts",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_semantic",
+ "proc-macro2",
+ "regex",
+ "rustc-hash",
+ "syn 3.0.10",
 ]
 
 [[package]]

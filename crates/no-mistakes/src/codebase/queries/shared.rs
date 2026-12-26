@@ -1,3 +1,4 @@
+use crate::codebase::analysis_dataset::ConfigWithEmit;
 use crate::codebase::dependencies::extract::is_tsx_file;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_symbols::{extract_symbols_at_path, FileSymbols};
@@ -11,8 +12,6 @@ pub(crate) use targets::{
     resolve_input_file_checked, resolve_input_files_checked, resolve_target_with_config,
     resolve_targets, resolve_targets_with_session,
 };
-
-type TargetConfig = (Arc<TsConfig>, bool, Arc<[String]>);
 
 /// Resolved root, tsconfig, and the single absolute target file. Shared setup
 /// for every lightweight query command so `--root`/`--tsconfig` fallback and
@@ -28,7 +27,7 @@ pub(crate) struct Target {
     explicit_tsconfig: Option<PathBuf>,
     pub(crate) explicit_config: Option<PathBuf>,
     visible_files: Arc<OnceLock<crate::fx::PathSet>>,
-    tsconfig: OnceLock<std::result::Result<TargetConfig, String>>,
+    tsconfig: OnceLock<std::result::Result<ConfigWithEmit, String>>,
 }
 
 /// Repository-wide inputs that only reverse queries require. Keeping these out
@@ -85,28 +84,23 @@ impl Target {
     /// re-export rendering uses this nearest visible config for parity with
     /// `exports-of --no-importers`.
     pub(crate) fn tsconfig(&self) -> Result<&TsConfig> {
-        self.tsconfig_with_module_mode()
-            .map(|(config, _, _)| config)
+        Ok(&self.config_with_emit()?.0)
     }
 
-    pub(crate) fn tsconfig_with_module_mode(&self) -> Result<(&TsConfig, bool, &[String])> {
-        let result = self.tsconfig.get_or_init(|| {
-            let (config, emit, conditions) = match self.explicit_tsconfig.as_deref() {
+    pub(super) fn config_with_emit(&self) -> Result<&ConfigWithEmit> {
+        self.tsconfig
+            .get_or_init(|| match self.explicit_tsconfig.as_deref() {
                 Some(path) => self
                     .dataset
                     .tsconfig_with_emit(Some(path))
                     .map(|selected| (*selected).clone())
-                    .map_err(|error| format!("{error:#}"))?,
-                None => self
+                    .map_err(|error| format!("{error:#}")),
+                None => Ok(self
                     .dataset
-                    .nearest_tsconfig_with_emit(&self.abs_file, self.visible_files()),
-            };
-            Ok((config, emit.node_module_mode(), conditions))
-        });
-        match result {
-            Ok((config, node_mode, conditions)) => Ok((config, *node_mode, conditions)),
-            Err(error) => Err(anyhow::anyhow!(error.clone())),
-        }
+                    .nearest_config(&self.abs_file, self.visible_files())),
+            })
+            .as_ref()
+            .map_err(|error| anyhow::anyhow!(error.clone()))
     }
 
     pub(crate) fn prepare_reverse(&self) -> Result<ReversePrepared> {

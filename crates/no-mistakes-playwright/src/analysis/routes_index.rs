@@ -73,6 +73,10 @@ impl RouteIndex {
         let Some(url) = self.mapped_url(url) else {
             return Vec::new();
         };
+        self.filesystem_matches(url)
+    }
+
+    fn filesystem_matches(&self, url: &str) -> Vec<&RouteTarget> {
         let segments = matcher::reference_segments(url);
         self.candidates(&segments)
             .into_iter()
@@ -80,17 +84,48 @@ impl RouteIndex {
             .collect()
     }
 
+    pub fn best_filesystem_match(&self, url: &str) -> Option<Vec<u8>> {
+        self.filesystem_matches(url)
+            .iter()
+            .map(|route| route_specificity(&route.segments))
+            .max()
+    }
+
+    pub fn uses_config(&self, url: &str) -> bool {
+        self.resolve_visit(url).1
+    }
+
     fn mapped_url<'a>(&'a self, url: &'a str) -> Option<&'a str> {
+        self.resolve_visit(url).0
+    }
+
+    // A proven alias may lead to a handler or asset without covering a page.
+    fn resolve_visit<'a>(&'a self, url: &'a str) -> (Option<&'a str>, bool) {
         if self.mappings.is_empty() {
-            return Some(url);
+            return (Some(url), false);
         }
         let path = matcher::reference_path(url);
         if let Some(&page) = self.before_rewrites.get(path) {
-            return page.then_some(url);
+            return (page.then_some(url), false);
         }
-        self.mappings
-            .get(&path.to_ascii_lowercase())
-            .map_or(Some(url), Option::as_deref)
+        let key = path.to_ascii_lowercase();
+        if self.fallback.contains(&key) {
+            let page = self.best_filesystem_match(url);
+            let handler = self
+                .fallback_handlers
+                .as_ref()
+                .and_then(|handlers| handlers.best_filesystem_match(url));
+            if handler > page {
+                return (None, false);
+            }
+            if page.is_some() {
+                return (Some(url), false);
+            }
+        }
+        (
+            self.mappings.get(&key).map_or(Some(url), Option::as_deref),
+            self.proven_aliases.contains(&key),
+        )
     }
 
     pub fn can_open(&self, url: &str) -> bool {

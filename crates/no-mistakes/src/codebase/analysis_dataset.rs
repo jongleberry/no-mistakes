@@ -24,7 +24,7 @@ pub(crate) struct AnalysisDataset {
     workspace: std::sync::OnceLock<Arc<IndexedWorkspaceMap>>,
     config_path: ManifestCache<crate::config::v2::discover::ConfigSelection>,
     config: ManifestCache<crate::config::v2::NoMistakesConfig>,
-    tsconfig: ManifestCache<tsconfig::ConfigWithEmit>,
+    tsconfig: ManifestCache<ConfigWithEmit>,
 }
 
 impl AnalysisDataset {

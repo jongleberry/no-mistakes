@@ -41,6 +41,7 @@ mod plan_inventory;
 mod python_warnings;
 pub(crate) mod queue_globs;
 pub(crate) mod stderr_warnings;
+mod storage_dependents;
 pub(crate) mod unread_markdown;
 mod unresolved_config;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};

@@ -73,6 +73,11 @@ Key flags:
 - `--changed-file <FILE>` — explicit changed file path; repeatable.
 - `--changed-files <FILE>` — path to a file containing one changed path per line.
 - `--base <REF>` / `--head <REF>` — compute changed files from a git diff.
+  For a directory `main` change, check the importing file’s effective
+  `paths` and `baseUrl`, including inherited settings and nested overrides.
+  Compare directory imports with imports by package name. A resolved root
+  export must exist at both revisions to shield the latter. Check configured
+  triggers separately. They still match the changed manifest.
   For pnpm, inspect `selected_tests[].reasons[].path[0]` for the changed
   peer when only a resolved peer suffix differs and a workspace directly
   resolves the old or new peer version. Check the carrying package's
@@ -225,6 +230,12 @@ For Playwright, a changed Next.js page selects specs that navigate to it — inc
 specs whose navigation path interpolates an unresolvable value (e.g.
 `` `/user/${userId}` `` or `'/user/' + id`), which matches the page's dynamic
 `[param]` segment.
+
+For a change to a literal local Next.js redirect or rewrite, run
+`no-mistakes tests plan playwright --changed-file next.config.ts`. Look in the
+coverage group for specs that visit a mapped source. Their path starts at the
+config with `via: ["route"]`. Use the destination page as the changed file when
+you also need specs that visit it directly.
 
 Node API: `testsPlan(options)`.
 
@@ -983,10 +994,22 @@ So `["."]`, `["src", "tests"]` and `["src/shop", "tests"]` all work for a `src/`
 layout. In a monorepo, list each service and library folder, such as
 `["libs/core", "services/api"]`; `"."` alone does not make `services/api` a root.
 
-`python-import-unresolved` names an import that no edge represents. It either
-matches several files or lives in a folder that is not listed, next to the
-importer or anywhere else in the repository. Follow the message: list the folder it
-names.
+`python-import-unresolved` means the graph may miss an import or reference.
+Use the message to choose a fix.
+
+- If several files match or a folder is outside the configured packages, list
+  the folder the message names or qualify the import.
+- If conditional imports bind one name to different providers, use distinct
+  aliases or establish one binding on every path.
+- If a star import cannot be resolved or the provider computes `__all__`,
+  import the required names explicitly.
+- If deeply nested or repeated calls exhaust analysis during import, move
+  the global imports to module scope.
+- If a production module without pytest markers fails to parse, fix its syntax.
+  The file alone gets this warning and its ancestor pytest fixtures keep their
+  known consumers. An unparseable file that mentions fixtures, hooks, or tests
+  (such as a pytest plugin) keeps its ancestor pytest fixtures uncertain, and
+  graph queries still report the parse warning.
 
 It also names `from config import settings` when the entry `backend` has a
 `config.py` and any file writes `backend.something`: the entry then counts as a

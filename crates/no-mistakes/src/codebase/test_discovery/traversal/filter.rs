@@ -1,11 +1,8 @@
 use super::{NoMistakesConfig, Path, PathBuf, TestFileFilter};
-use crate::codebase::rules::test_no_unmocked_dynamic_imports::config as dynamic_config;
 
 pub(crate) fn new_test_filter(root: &Path, config: &NoMistakesConfig) -> TestFileFilter {
-    TestFileFilter::with_filters(
-        dynamic_config::runner_test_filter(root, config).ok(),
-        super::super::project_filters(root, config),
-    )
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
+    super::super::check_test_filter(root, config, &snapshot)
 }
 
 pub(crate) fn test_filter_from_visible(
@@ -17,8 +14,5 @@ pub(crate) fn test_filter_from_visible(
     let tsconfig = super::super::resolve_tsconfig_lossy(root, visible_paths);
     let projects =
         super::super::filters_with_sources(root, config, visible_paths, &tsconfig, sources);
-    TestFileFilter::with_filters(
-        dynamic_config::runner_test_filter_from_visible(root, config, visible_paths).ok(),
-        projects,
-    )
+    TestFileFilter::from_prepared_projects(root, config, visible_paths, projects)
 }

@@ -13,6 +13,14 @@ reports retain possible consumers of the config and resolved global hooks.
 The low-confidence `playwright-setup` step records that uncertainty without
 claiming a proven graph edge.
 
+When a Playwright setup test changes, the plan also selects tests in projects
+that depend on its project in the same config. A confirmed dependency uses
+`playwright-project-dependency`. A possible dependency uses
+`possible-playwright-project-dependency` at low confidence and adds no
+graph edge. For example, a spread after `name: "seed"` can change the name
+at runtime. Targeted triggers and commands keep the written runner label
+`seed`, but the label alone cannot prove a dependency.
+
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
 `desktop` runs `desktopTest`. A shared test needs a single identifiable JVM
@@ -178,6 +186,14 @@ names that spec, also when a page object, fixture or helper opens the page. The
 [same evidence](playwright-check.md#settings-that-cannot-be-read) as in
 `playwright check` keeps specs that check another site out of the warning.
 
+Changing only `next.config.ts` selects Playwright specs that reach a page through
+a literal local redirect or rewrite in that file. The coverage reason has
+`via: ["route"]`. A spec that visits the same destination directly has no
+dependency on that rule. An existing static page takes precedence over an array
+rewrite, so a visit to that page also stays out of the config-only plan.
+Registered integration tests link to the canonical page they exercise, even
+when a browser would follow a redirect at that path.
+
 Playwright plans follow navigation through the page objects, fixtures, helpers and
 route constants a spec uses. A changed page or layout therefore selects the spec
 even when the spec file itself holds no URL. So does a diff that removes a route
@@ -301,6 +317,15 @@ paths selects every package that compiles a referencing source (and its
 dependents when read outside `tests/`, bounded for unlisted crates by configured
 dependents, dependency overrides, and workspace binaries) alongside any fixture
 or rebuild fallback.
+
+A package's real build script (`build.rs` or `package.build`) also selects that
+package and its dependents when any statically resolved module, `include!`
+fragment, or resource it reads changes, including inputs owned by another
+package. When another package's library file is also mounted by a build script,
+the ordinary graph keeps that file's library owner and module tracing intact
+and adds the reading package and its dependents on top. Nested `build.rs` files
+used only by ordinary targets trace normally. Incomplete or unreadable build
+script trees retain dependents for changes in that package.
 
 When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
 `.env.test.local` file in `unaccounted_changed_files`, it emits a

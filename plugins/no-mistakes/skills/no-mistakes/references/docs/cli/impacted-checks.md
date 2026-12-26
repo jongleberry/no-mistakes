@@ -106,7 +106,7 @@ Changed files may also be passed as positional arguments.
   Playwright generic discovery could match its filename.
 - Each `checks.commands` entry whose `include` globs match a changed file, or
   whose `entrypoints` paths or globs match or transitively depend on a changed
-  file (excluding `vitest-setup` and workflow edges), produces a `generic`
+  file (excluding `vitest-setup`, `playwright-project-dependency`, and workflow edges), produces a `generic`
   check. When `entrypoints` are configured, `impacted-checks` lazily builds
   and reuses the session's canonical dependency graph only if a non-excluded
   changed file did not already match `include` or the `entrypoints` glob

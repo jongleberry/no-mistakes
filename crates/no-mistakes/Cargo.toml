@@ -60,6 +60,7 @@ no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-quality.workspace = true
 no-mistakes-queue-engine.workspace = true
+no-mistakes-testing-engine.workspace = true
 no-mistakes-rules-testing.workspace = true
 no-mistakes-playwright.workspace = true
 no-mistakes-workflow-topology.workspace = true

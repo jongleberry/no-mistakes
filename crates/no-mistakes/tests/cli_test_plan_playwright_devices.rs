@@ -3,6 +3,37 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_helper_reaches_consumers_with_uncertain_matchers() {
+    let root = fixture("siskin-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "label.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert!(
+        selected
+            .iter()
+            .any(|test| test["test_file"] == "grove/pine.spec.ts"),
+        "{plan}"
+    );
+    assert!(
+        !selected
+            .iter()
+            .any(|test| test["test_file"] == "hill/fir.spec.ts"),
+        "{plan}"
+    );
+}
+
+#[test]
 fn changed_playwright_setup_project_impact_has_only_proven_edges() {
     let root = fixture("tern-projects");
     for mut args in [

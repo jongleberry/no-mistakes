@@ -20,7 +20,7 @@ pub(super) fn candidates<'a>(
     }
     let opaque = graph
         .playwright_setup_projects()
-        .any(|(_, setup)| setup.dependencies.contains(&None));
+        .any(|(_, setup)| !setup.certain || setup.dependencies.contains(&None));
     let mut storage = BTreeMap::new();
     for (config, state) in graph.storage_state_projects() {
         if let Some(project) = state.project.as_deref() {
@@ -44,8 +44,8 @@ pub(super) fn candidates<'a>(
             })
             .collect::<Vec<_>>();
         pending.extend(storage.get(file).into_iter().flatten().copied());
-        // A changed helper may reach a prerequisite via imports. Only an
-        // opaque consumer needs expansion beyond the canonical BFS here.
+        // A changed helper may reach a prerequisite via imports. Uncertain
+        // matchers and opaque dependencies cannot supply proven graph edges.
         if opaque && pending.is_empty() {
             let (hits, _) = bfs_path_find_set(graph, &NodeId::file(file), tests);
             for (hit, _) in hits {
@@ -54,7 +54,7 @@ pub(super) fn candidates<'a>(
                     .and_then(|path| discovered.targets_by_path.get(path))
                 {
                     pending.extend(targets.iter().filter_map(|target| {
-                        Some((target.config.as_deref(), target.project.as_deref()?, false))
+                            Some((target.config.as_deref(), target.project.as_deref()?, true))
                     }));
                 }
             }

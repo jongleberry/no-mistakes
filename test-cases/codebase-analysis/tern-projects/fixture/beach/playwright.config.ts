@@ -7,7 +7,7 @@ export default {
     { name: "tern", testMatch: "**/tern.spec.ts", dependencies: ["gull"] },
     {
       dependencies: ["finch"],
-      ...JSON.parse('{"dependencies":["nest"]}'),
+      ...(true ? { dependencies: ["nest"] } : {}),
       name: "ibis",
       testDir: "e2e",
       testMatch: "**/ibis.spec.ts",

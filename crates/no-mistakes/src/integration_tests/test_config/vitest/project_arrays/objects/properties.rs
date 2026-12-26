@@ -11,16 +11,7 @@ pub(super) fn merge_property(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
     if !nested_test {
-        match name.as_deref() {
-            Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
-            Some("testTimeout") => {
-                options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
-            }
-            Some("hookTimeout") => {
-                options.deadlines.hook = Some(deadlines::declaration(value, ctx.path));
-            }
-            _ => {}
-        }
+        merge_test_property(options, name.as_deref(), value, ctx)?;
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
@@ -49,27 +40,6 @@ pub(super) fn merge_property(
             if !ctx.is_test_object {
                 options.deadline_extends = options.extends.clone();
             }
-        }
-        Some(key @ ("typecheck" | "benchmark")) if !nested_test => {
-            let nested = super::expression_object_options(value, ctx)?.unwrap_or_else(|| Options {
-                incomplete_projects: true,
-                ..Options::default()
-            });
-            if nested.incomplete_projects
-                || nested.hidden_fields
-                || nested.unread_include
-                || nested.unresolved_entry
-            {
-                options.incomplete_projects = true;
-                let line = super::super::line_for_offset(ctx.source, value.span().start);
-                crate::integration_tests::runner_config::record_unresolved_vitest_projects(
-                    ctx.path, line,
-                );
-            }
-            let suite = options.suites.get_mut(key);
-            suite.enabled = nested.enabled;
-            suite.include = nested.include;
-            suite.exclude = nested.exclude;
         }
         Some("enabled") => {
             if let Expression::BooleanLiteral(flag) = resolved {
@@ -100,18 +70,64 @@ pub(super) fn merge_property(
             options.unread_exclude = exclude.changed;
             options.exclude = Some(exclude.values);
         }
-        Some("setupFiles") if !nested_test => {
+        _ => {}
+    }
+    Ok(())
+}
+
+fn merge_test_property(
+    options: &mut Options,
+    name: Option<&str>,
+    value: &Expression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<()> {
+    match name {
+        Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
+        Some("testTimeout") => {
+            options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
+        }
+        Some("hookTimeout") => {
+            options.deadlines.hook = Some(deadlines::declaration(value, ctx.path));
+        }
+        Some("setupFiles") => {
             let setups = setup_dependencies(value, VitestSetupField::SetupFiles, ctx);
             options.setup_files_cleared = setups.is_empty();
             options.setup_files = Some(setups);
         }
-        Some("globalSetup") if !nested_test => {
+        Some("globalSetup") => {
             let setups = setup_dependencies(value, VitestSetupField::GlobalSetup, ctx);
             options.global_setup_cleared = setups.is_empty();
             options.global_setup = Some(setups);
         }
+        Some(key @ ("typecheck" | "benchmark")) => merge_suite(options, key, value, ctx)?,
         _ => {}
     }
+    Ok(())
+}
+
+fn merge_suite(
+    options: &mut Options,
+    key: &str,
+    value: &Expression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<()> {
+    let nested = super::expression_object_options(value, ctx)?.unwrap_or_else(|| Options {
+        incomplete_projects: true,
+        ..Options::default()
+    });
+    if nested.incomplete_projects
+        || nested.hidden_fields
+        || nested.unread_include
+        || nested.unresolved_entry
+    {
+        options.incomplete_projects = true;
+        let line = super::super::line_for_offset(ctx.source, value.span().start);
+        crate::integration_tests::runner_config::record_unresolved_vitest_projects(ctx.path, line);
+    }
+    let suite = options.suites.get_mut(key);
+    suite.enabled = nested.enabled;
+    suite.include = nested.include;
+    suite.exclude = nested.exclude;
     Ok(())
 }
 

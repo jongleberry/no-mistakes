@@ -179,7 +179,7 @@ fn lockfile_diff_newly_added_lockfile_reports_added_packages() {
 // Covers the base-ref validation in run_diff: when --base is an invalid ref and --head is
 // provided, the command warns and skips rather than treating the lockfile as newly added.
 #[test]
-fn lockfile_diff_invalid_base_with_head_warns_and_skips() {
+fn lockfile_diff_invalid_base_with_head_is_rejected() {
     let dir = committed_repo("lockfile-diff-pnpm-x");
     let root = dir.path();
     let output = run(&[
@@ -194,9 +194,9 @@ fn lockfile_diff_invalid_base_with_head_warns_and_skips() {
         "--lockfile",
         "pnpm-lock.yaml",
     ]);
-    assert!(output.status.success());
-    let arr: Vec<serde_json::Value> = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(arr.len(), 0, "invalid base ref should be skipped: {arr:?}");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("base ref `nonexistent-base-xyz` does not exist"));
 }
 
 // Covers the "deleted lockfile at head" path: when --head is a valid ref but the

@@ -8,6 +8,35 @@ pub use no_mistakes_lockfile::lockfile::{
     LOCKFILE_BASENAMES,
 };
 
+/// Validate before auto-discovery, which can legitimately return no files.
+/// An explicit path may exist on only one side of the comparison.
+pub fn validate_diff_inputs(
+    git_root: &std::path::Path,
+    root: &std::path::Path,
+    base: &str,
+    head: Option<&str>,
+    lockfile: Option<&std::path::Path>,
+) -> anyhow::Result<()> {
+    use super::missing_paths::{
+        classify_missing_paths, not_a_file, unknown_paths, DELETED_EARLIER_FILE,
+    };
+    if !git_ref_exists(git_root, &format!("{base}^{{commit}}"))? {
+        anyhow::bail!("base ref `{base}` does not exist");
+    }
+    let Some(raw) = lockfile else { return Ok(()) };
+    let path = super::ts_resolver::normalize_path(&crate::config::resolve(root, raw));
+    let missing = classify_missing_paths(git_root, [path.clone()], Some(base))?;
+    let unresolved = missing.unknown.contains(&path)
+        || missing
+            .warned
+            .get(&path)
+            .is_some_and(|reason| *reason != DELETED_EARLIER_FILE);
+    if unresolved && (head.is_none() || !unknown_paths(git_root, [path], head)?.is_empty()) {
+        return Err(not_a_file(raw));
+    }
+    Ok(())
+}
+
 pub fn detect_worktree_lockfiles(
     git_root: &std::path::Path,
     root: &std::path::Path,

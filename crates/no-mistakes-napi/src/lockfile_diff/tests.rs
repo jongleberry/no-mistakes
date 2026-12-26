@@ -99,6 +99,10 @@ fn lockfile_diff_json_impl_invalid_json_returns_err() {
 #[test]
 fn lockfile_diff_json_impl_root_with_no_lockfiles_returns_empty_array() {
     let dir = tempfile::tempdir().unwrap();
+    git_init(dir.path());
+    empty_commit(dir.path());
+    let error = invoke(dir.path(), r#""base": "mistyped""#).unwrap_err();
+    assert_eq!(error.reason, "base ref `mistyped` does not exist");
     let result = invoke(dir.path(), r#""base": "HEAD""#).unwrap();
     let parsed: serde_json::Value = serde_json::from_str(&result).unwrap();
     assert_eq!(parsed.as_array().unwrap().len(), 0);
@@ -254,18 +258,14 @@ fn lockfile_diff_json_impl_invalid_base_with_head_returns_err() {
 }
 
 #[test]
-fn lockfile_diff_json_impl_unknown_lockfile_name_skipped() {
-    let dir = tempfile::tempdir().unwrap();
-    let result = invoke(
+fn lockfile_diff_json_impl_rejects_unknown_lockfile_path() {
+    let dir = committed_lock("packages-empty.yaml", "initial");
+    let error = invoke(
         dir.path(),
         r#""base": "HEAD", "lockfile": "custom-lock.txt""#,
     )
-    .unwrap();
-    let entries: Vec<serde_json::Value> = serde_json::from_str(&result).unwrap();
-    assert!(
-        entries.is_empty(),
-        "unknown lockfile name should be skipped: {entries:?}"
-    );
+    .unwrap_err();
+    assert_eq!(error.reason, "not a file: custom-lock.txt");
 }
 
 #[test]

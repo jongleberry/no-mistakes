@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: included end-to-end plan cases for environment warnings in plan/unaccounted.rs
 #[test]
 fn warn_on_unaccounted_environment_inputs() {
     use no_mistakes_invocation::RepoPath;

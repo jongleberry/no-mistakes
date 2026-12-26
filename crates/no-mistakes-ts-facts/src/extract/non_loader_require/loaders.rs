@@ -33,7 +33,7 @@ pub(super) fn is_proven_loader_binding(
                     .is_some_and(|init| is_create_require_call(semantic, init, imports)),
             )
         }
-        _ => (false, false),
+        _ => (true, false),
     };
     let writes: Vec<(NodeId, bool)> = scoping
         .get_resolved_references(symbol)

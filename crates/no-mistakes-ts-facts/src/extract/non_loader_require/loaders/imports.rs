@@ -43,7 +43,7 @@ impl ModuleImports {
                 if let Some(sym) = sym.filter(|&s| !scoping.symbol_is_mutated(s)) {
                     if is_factory {
                         imports.factories.push(sym);
-                    } else {
+                    } else if is_non_escaping_create_require_namespace(semantic, sym) {
                         imports.namespaces.push(sym);
                     }
                 }
@@ -84,6 +84,27 @@ pub(super) fn is_create_require_call(
         }
         _ => false,
     }
+}
+
+fn is_non_escaping_create_require_namespace(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
+    let nodes = semantic.nodes();
+    semantic
+        .scoping()
+        .get_resolved_references(symbol)
+        .all(|r| {
+            let parent = nodes.parent_id(r.node_id());
+            let AstKind::StaticMemberExpression(m) = nodes.kind(parent) else {
+                return false;
+            };
+            if m.optional || m.property.name != "createRequire" {
+                return false;
+            }
+            let grand = nodes.parent_id(parent);
+            matches!(
+                nodes.kind(grand),
+                AstKind::CallExpression(call) if !call.optional && call.callee.span() == m.span
+            )
+        })
 }
 
 pub(super) fn has_free_module_require_write(semantic: &Semantic<'_>) -> bool {

@@ -137,6 +137,8 @@ fn ts_import_equals_records_exact_require_offset() {
 fn mutated_module_and_default_import_require_are_not_proven_loaders() {
     for source in [
         "import Module from 'node:module'; Module.require = (k) => k; Module.require('nock');",
+        "import Module from 'node:module'; Module.createRequire = () => (k) => k; let require = Module.createRequire(import.meta.url); require('nock');",
+        "import { createRequire } from 'node:module'; function lookup(require, reset) { if (reset) require = createRequire(import.meta.url); return require('nock'); }",
         "module.require = (k) => k; module.require('nock');",
         "delete module.require; module.require('nock');",
     ] {

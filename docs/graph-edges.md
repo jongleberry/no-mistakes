@@ -1,3 +1,5 @@
+<!-- cspell:ignore writeln eprint -->
+
 # Graph Edges
 
 Rust call edges connect a caller to a declaration identified by its source

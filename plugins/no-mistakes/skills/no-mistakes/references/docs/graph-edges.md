@@ -1,5 +1,7 @@
 <!-- Copied from docs/graph-edges.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
 
+<!-- cspell:ignore writeln eprint -->
+
 # Graph Edges
 
 Rust call edges connect a caller to a declaration identified by its source

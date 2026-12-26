@@ -34,9 +34,22 @@ fn warn_on_unaccounted_extended_configuration() {
     let mut args =
         super::resource_plan_args(&root, RepoPath::resolve_os_path(&root, "shared.json"));
     args.framework = Some(crate::tests::TestFramework::Vitest);
+    args.changed_file.push(root.join("tsconfig.base"));
     let plan = super::generate_plan(&args).unwrap();
-    assert!(plan.warnings.iter().any(|warning| {
-        warning.r#type == "typescript-config-unaccounted" && warning.file == "shared.json"
+    for file in ["shared.json", "tsconfig.base"] {
+        assert!(
+            plan.warnings.iter().any(|warning| {
+                warning.r#type == "typescript-config-unaccounted" && warning.file == file
+            }),
+            "{file}: {:?}",
+            plan.warnings
+        );
+    }
+
+    args.changed_file = vec![root.join("tsconfig.base")];
+    let standalone = super::generate_plan(&args).unwrap();
+    assert!(standalone.warnings.iter().any(|warning| {
+        warning.r#type == "typescript-config-unaccounted" && warning.file == "tsconfig.base"
     }));
 }
 

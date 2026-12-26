@@ -7,19 +7,9 @@ use std::path::{Path, PathBuf};
 
 impl PreparedTestPlanRequest {
     pub(in crate::tests) fn warn_unaccounted_tsconfigs(&self, plan: &mut crate::tests::TestPlan) {
-        if !plan
-            .unaccounted_changed_files
-            .iter()
-            .any(|file| file.ends_with(".json"))
-        {
-            return;
-        }
         let catalog = &self.tsconfig_catalog;
         let paths = catalog.config_paths();
         for file in &plan.unaccounted_changed_files {
-            if !file.ends_with(".json") {
-                continue;
-            }
             let absolute = no_mistakes::codebase::ts_resolver::normalize_path(
                 &crate::config::resolve(&self.root, Path::new(file)),
             );
@@ -30,7 +20,8 @@ impl PreparedTestPlanRequest {
                         .2
                         .contains(&absolute)
             });
-            if in_catalog || self.is_deleted_compiler_config(&absolute) {
+            if in_catalog || (file.ends_with(".json") && self.is_deleted_compiler_config(&absolute))
+            {
                 plan.warnings.push(Warning {
                     r#type: "typescript-config-unaccounted".into(),
                     file: file.clone(),

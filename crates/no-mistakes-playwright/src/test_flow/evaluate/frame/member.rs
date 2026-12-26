@@ -108,6 +108,9 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         crate::test_flow::evaluate::calls::unknown(args)
             .inspect_err(|_| effects.note_call(Some(&method.into())))?;
+        if matches!(method, "toThrow" | "toThrowError") {
+            return Err(super::super::handles::INLINE_CALLBACK);
+        }
         if method == "toPass" {
             return if awaited {
                 Err(super::super::handles::INLINE_CALLBACK)

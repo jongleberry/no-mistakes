@@ -534,3 +534,19 @@ test('const-bound click callback in stored expect not toPass awaited later stays
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('const-bound click callback in unawaited expect not toThrow stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  expect(() => clickAction(sessionPage)).not.toThrow();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback in awaited expect not toThrowError stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await expect(() => clickAction(sessionPage)).not.toThrowError();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

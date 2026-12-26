@@ -179,6 +179,9 @@ impl<'a> NavPass<'a, '_, '_> {
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         super::expr::check_unknown_args(args)
             .inspect_err(|_| self.note_call(Some(&method.into())))?;
+        if matches!(method, "toThrow" | "toThrowError") {
+            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+        }
         if method == "toPass" {
             return Ok((
                 super::expr::pending_call_result(&NavValue::PendingCallback, args, awaited)?,

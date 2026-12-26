@@ -35,10 +35,11 @@ impl KotlinTasks {
         if set == "test" {
             return None;
         }
-        let build = Path::new(package).join("build.gradle.kts");
+        let build = no_mistakes_invocation::RepoPath::resolve_os_path(root, package)
+            .join("build.gradle.kts");
         let names = self.0.entry(build.clone()).or_insert_with(|| {
             sources
-                .read_path(&root.join(&build))
+                .read_path(&build)
                 .ok()
                 .and_then(|source| targets(&source))
         });
@@ -46,7 +47,7 @@ impl KotlinTasks {
             *target.base_command.last_mut()? = task;
             return None;
         }
-        let path = build.to_string_lossy().replace('\\', "/");
+        let path = no_mistakes_invocation::RepoPath::relative_os_display(root, &build);
         Some(format!("Cannot determine a unique JVM test task for {set} from {path}. Keeping Gradle task `test`. Check the Kotlin target and source set."))
     }
 }

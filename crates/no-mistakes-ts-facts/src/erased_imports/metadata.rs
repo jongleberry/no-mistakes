@@ -43,7 +43,7 @@ fn record(annotation: Option<&TSTypeAnnotation<'_>>, names: &mut BTreeSet<String
 }
 
 fn record_type(ty: &TSType<'_>, names: &mut BTreeSet<String>) {
-    let TSType::TSTypeReference(reference) = ty else {
+    let TSType::TSTypeReference(reference) = ty.without_parenthesized() else {
         return;
     };
     if let Some(ident) = reference.type_name.get_identifier_reference() {
@@ -53,7 +53,7 @@ fn record_type(ty: &TSType<'_>, names: &mut BTreeSet<String>) {
 
 /// Metadata describes an individual rest argument, not the array container.
 fn record_rest(ty: &TSType<'_>, names: &mut BTreeSet<String>) {
-    match ty {
+    match ty.without_parenthesized() {
         TSType::TSArrayType(array) => record_type(&array.element_type, names),
         TSType::TSTypeReference(reference) => {
             if let Some(arguments) = &reference.type_arguments {

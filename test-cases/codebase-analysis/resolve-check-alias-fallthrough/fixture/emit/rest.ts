@@ -2,5 +2,5 @@ import { Shape } from "../strict/shapes";
 declare function mark(target: Function): void;
 @mark
 export class Sketch {
-  constructor(...shapes: Shape[]) {}
+  constructor(...shapes: (Shape)[]) {}
 }

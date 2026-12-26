@@ -20,14 +20,17 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
         let spot = visitor.spot();
         visitor.unexpanded.macro_call(invocation, spot);
     } else if let Some(name) = invocation.path.get_ident().or_else(|| {
-        // A relative std/core path can itself be an alias or local module.
+        // Even ::core and ::std can name an explicit extern crate alias.
         let path = &invocation.path;
         let last = path.segments.last()?;
         let first = path.segments.first()?;
-        (path.leading_colon.is_none() && FORMATTING.iter().any(|&n| last.ident == n))
+        FORMATTING
+            .iter()
+            .any(|&n| last.ident == n)
             .then_some(&first.ident)
     }) {
-        if visitor.glob == super::imports::Glob::Unknown {
+        if invocation.path.leading_colon.is_none() && visitor.glob == super::imports::Glob::Unknown
+        {
             visitor.opaque_macro(invocation);
             visitor.unresolved_read(invocation);
         }

@@ -8,7 +8,17 @@ pub(super) struct Target<'a> {
 
 impl<'a> Target<'a> {
     pub(super) fn record(&mut self, file: &'a Path, source: &syntax::Parsed) {
-        for &name in syntax::macros::FORMATTING {
+        // A crate-root extern alias is visible to absolute paths in child modules.
+        for name in ["core", "std"] {
+            if source
+                .bindings
+                .iter()
+                .any(|b| b.name == name && b.path.import.is_none())
+            {
+                self.definitions.insert(name);
+            }
+        }
+        for &name in syntax::macros::FORMATTING.iter().chain(&["core", "std"]) {
             if source
                 .macro_defs
                 .iter()
@@ -22,7 +32,26 @@ impl<'a> Target<'a> {
         }
     }
 
-    pub(super) fn finish(self, shadowed: &mut FxHashMap<&'a Path, usize>) {
+    pub(super) fn finish(
+        mut self,
+        manifest: Option<&toml::Value>,
+        shadowed: &mut FxHashMap<&'a Path, usize>,
+    ) {
+        if self
+            .calls
+            .iter()
+            .any(|(_, name, _)| matches!(*name, "core" | "std"))
+        {
+            let deps = manifest.map(super::super::manifests::workspace_deps::dep_entries);
+            for name in ["core", "std"] {
+                if deps
+                    .as_ref()
+                    .is_none_or(|deps| deps.iter().any(|(key, _)| *key == name))
+                {
+                    self.definitions.insert(name);
+                }
+            }
+        }
         for (file, name, line) in self.calls {
             if self.definitions.contains(name) {
                 let first = shadowed.entry(file).or_insert(line);

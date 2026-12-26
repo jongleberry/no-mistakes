@@ -125,7 +125,7 @@ pub(super) fn owned_files<'a>(
                 }
             }
         }
-        macros.finish(&mut shadowed);
+        macros.finish(raw.get(owner), &mut shadowed);
     }
     files
         .iter()

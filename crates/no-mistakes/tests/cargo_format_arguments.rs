@@ -82,3 +82,14 @@ fn uncertain_output_arguments_and_shadowed_names_keep_the_reader() {
         );
     }
 }
+
+#[test]
+fn absolute_paths_can_reach_a_custom_crate_even_with_an_exact_reader() {
+    for fixture in ["output-absolute", "output-dependency"] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);
+        let selected = selected_files(&plan);
+        assert!(selected.contains(&"tests/exact.rs"), "{fixture}: {plan:#}");
+        assert!(selected.contains(&"tests/render.rs"), "{fixture}: {plan:#}");
+    }
+}

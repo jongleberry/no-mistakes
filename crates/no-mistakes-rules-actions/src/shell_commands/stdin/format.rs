@@ -2,6 +2,12 @@
 
 use super::super::{Text, Word};
 
+enum Spec {
+    Raw,
+    Breaks,
+    Quoted,
+}
+
 pub(super) fn echo_stdout(args: &[Word]) -> Option<Text> {
     let skip = args
         .iter()
@@ -26,7 +32,7 @@ pub(super) fn printf_stdout(args: &[Word]) -> Option<Text> {
     if rest.is_empty() {
         return Some(line_breaks(&first.value));
     }
-    Some(format_printf(&first.value, rest))
+    format_printf(&first.value, rest)
 }
 
 /// `printf` turns a written `\n` into a line break.
@@ -42,7 +48,7 @@ fn line_breaks(source: &Text) -> Text {
     out
 }
 
-fn format_printf(format: &Text, args: &[Word]) -> Text {
+fn format_printf(format: &Text, args: &[Word]) -> Option<Text> {
     let mut out = Text::default();
     let mut index = 0;
     loop {
@@ -59,27 +65,21 @@ fn format_printf(format: &Text, args: &[Word]) -> Text {
                     out.push('%', format.offset(at));
                     at += 2;
                 }
-                b'%' => match printf_spec(bytes, at + 1) {
-                    Some(end) => {
-                        if let Some(arg) = args.get(index) {
-                            let text = &arg.value;
-                            match bytes[end - 1] {
-                                b'b' => {
-                                    let expanded = line_breaks(text);
-                                    out.push_from(&expanded, 0..expanded.text.len());
-                                }
-                                b'q' => push_shell_quoted(&mut out, text),
-                                _ => out.push_from(text, 0..text.text.len()),
+                b'%' => {
+                    let spec = printf_spec(bytes.get(at + 1).copied())?;
+                    if let Some(arg) = args.get(index) {
+                        match spec {
+                            Spec::Raw => out.push_from(&arg.value, 0..arg.value.text.len()),
+                            Spec::Breaks => {
+                                let expanded = line_breaks(&arg.value);
+                                out.push_from(&expanded, 0..expanded.text.len());
                             }
+                            Spec::Quoted => push_shell_quoted(&mut out, &arg.value),
                         }
-                        index += 1;
-                        at = end;
                     }
-                    None => {
-                        out.push('%', format.offset(at));
-                        at += 1;
-                    }
-                },
+                    index += 1;
+                    at += 2;
+                }
                 _ => {
                     let ch = format.text[at..].chars().next().expect("char boundary");
                     out.push(ch, format.offset(at));
@@ -91,19 +91,16 @@ fn format_printf(format: &Text, args: &[Word]) -> Text {
             break;
         }
     }
-    out
+    Some(out)
 }
 
-fn printf_spec(bytes: &[u8], start: usize) -> Option<usize> {
-    let rest = &bytes[start..];
-    let offset = rest
-        .iter()
-        .position(|byte| !matches!(byte, b'-' | b'+' | b' ' | b'#' | b'0'..=b'9' | b'.'))?;
-    matches!(
-        rest[offset],
-        b's' | b'q' | b'b' | b'd' | b'i' | b'u' | b'o' | b'x' | b'X' | b'c'
-    )
-    .then_some(start + offset + 1)
+fn printf_spec(byte: Option<u8>) -> Option<Spec> {
+    match byte? {
+        b's' => Some(Spec::Raw),
+        b'b' => Some(Spec::Breaks),
+        b'q' => Some(Spec::Quoted),
+        _ => None,
+    }
 }
 
 fn push_shell_quoted(out: &mut Text, text: &Text) {

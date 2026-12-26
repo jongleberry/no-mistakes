@@ -18,7 +18,7 @@ pub(super) fn scripts(command: &Command) -> Vec<Text> {
         let rest = &words[index + 1..];
         match word.base_name() {
             name if is_shell(name) => {
-                out.extend(shell_script(rest).map(|(script, _)| quoted(script)))
+                out.extend(shell_script(rest).map(|(script, _)| quoted(script)));
             }
             "eval" => {
                 let rest = match rest.first() {

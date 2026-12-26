@@ -92,10 +92,7 @@ fn local_arc_resolve_keys_match_interned_keys_by_path_bytes() {
         importing_file: Arc::from(normalize_path(Path::new("src/a.ts"))),
         specifier: Arc::from("./b"),
     };
-    assert!(!Arc::ptr_eq(
-        &lookup.importing_file,
-        &local.importing_file
-    ));
+    assert!(!Arc::ptr_eq(&lookup.importing_file, &local.importing_file));
     assert_eq!(lookup, local);
 
     let cache = ImportResolutionCache::default();
@@ -193,5 +190,8 @@ fn node_builtins_cover_supported_stream_internals_and_exact_subpaths() {
     assert_eq!(alternate_node_builtin_specifier("process/browser"), None);
     assert!(!is_bare_node_builtin("punycode/"));
     assert_eq!(alternate_node_builtin_specifier("punycode/"), None);
-    assert_eq!(alternate_node_builtin_specifier("node:test/reporters"), None);
+    assert_eq!(
+        alternate_node_builtin_specifier("node:test/reporters"),
+        None
+    );
 }

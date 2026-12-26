@@ -53,10 +53,11 @@ impl NavFrame<'_> {
     ) -> bool {
         self.references_tracked(refs)
             || refs.active_hook_object
-            || refs
-                .active_bindings
-                .iter()
-                .any(|id| self.bindings.get(id).is_some_and(is_opaque))
+            || refs.active_bindings.iter().any(|id| {
+                self.bindings
+                    .get(id)
+                    .is_some_and(|value| is_opaque(value) || has_awaited_callback(value))
+            })
     }
 
     pub(in crate::test_flow::evaluate::nav_pass) fn references_fixture(

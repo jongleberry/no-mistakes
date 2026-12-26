@@ -29,7 +29,10 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
     };
     let symbols = collect_param_symbols(params, semantic);
     if symbols.is_empty() {
-        return CallbackParamUse::default();
+        return CallbackParamUse {
+            is_async,
+            ..CallbackParamUse::default()
+        };
     }
     let mut finder = CallbackParamFinder {
         semantic,
@@ -53,6 +56,7 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
     CallbackParamUse {
         unawaited: finder.found_unawaited,
         awaited: finder.found_awaited,
+        is_async,
     }
 }
 

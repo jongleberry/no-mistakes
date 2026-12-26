@@ -223,3 +223,42 @@ test('const-bound callback awaited via apply stays incomplete', async ({ page })
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('const-bound formatter wrapped in callback in map stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  const wrappedNormalize = (label: string) => normalizeLabel(label);
+  console.log(labels.map(wrappedNormalize));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback wrapped in callback awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const wrappedClick = () => clickAction(sessionPage);
+  await wrappedClick();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback captured in unawaited async wrapper stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const wrappedAsync = async () => {
+    await clickAction(sessionPage);
+  };
+  queueHook(wrappedAsync);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback awaited in branch condition stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  if (await clickAction(sessionPage)) {
+    console.log('clicked');
+  }
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

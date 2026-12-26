@@ -132,6 +132,7 @@ pub enum TemplatePart {
 pub struct CallbackParamUse {
     pub unawaited: bool,
     pub awaited: bool,
+    pub is_async: bool,
 }
 
 pub enum Value {

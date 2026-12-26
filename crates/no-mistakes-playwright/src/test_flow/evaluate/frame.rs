@@ -52,10 +52,14 @@ impl<'a> Frame<'a> {
                 self.eval_container(container, line, modules, effects)?
             }
             Value::Callback(references, param_use) => {
-                if param_use.unawaited || self.references_fixture(references) {
+                let captures_awaited = self.references_awaited_callback(references);
+                if param_use.unawaited
+                    || (param_use.is_async && captures_awaited)
+                    || self.references_fixture(references)
+                {
                     return Err(super::handles::INLINE_CALLBACK);
                 }
-                Runtime::Callback(param_use.awaited)
+                Runtime::Callback(param_use.awaited || captures_awaited)
             }
             Value::OpaqueFixture => Runtime::OpaqueFixture,
             Value::PromiseAll(elements, awaited) => {

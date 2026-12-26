@@ -127,14 +127,22 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
         let lines = parse_incomplete_lines(&incomplete, "value-callbacks.spec.mts");
         assert_eq!(
             lines,
-            vec![79, 89, 99, 108, 117, 125, 133, 143, 151, 161, 169, 177, 185, 193, 210, 219],
+            vec![79, 89, 99, 108, 117, 125, 133, 143, 151, 161, 169, 177, 185, 193, 210, 219, 236, 245, 256],
             "{config_name}: expected only navigating/acting/awaited/popup callbacks incomplete, got: {incomplete:?}"
         );
         assert!(
             incomplete.iter().all(|(_, msg)| {
-                msg.contains("could not analyze Playwright operations inside an inline callback")
+                if msg.starts_with("test on line 256:") {
+                    msg.contains(
+                        "could not analyze Playwright operations inside a branch condition",
+                    )
+                } else {
+                    msg.contains(
+                        "could not analyze Playwright operations inside an inline callback",
+                    )
+                }
             }),
-            "{config_name}: expected inline callback reason on all incomplete entries, got: {incomplete:?}"
+            "{config_name}: unexpected incomplete reason, got: {incomplete:?}"
         );
     }
 }

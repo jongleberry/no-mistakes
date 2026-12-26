@@ -49,10 +49,17 @@ impl<'a> NavPass<'a, '_, '_> {
                 Ok((val, NavCount::Exact(0)))
             }
             Value::Callback(references, param_use) => {
-                if param_use.unawaited || frame.references_fixture(references) {
+                let captures_awaited = frame.references_awaited_callback(references);
+                if param_use.unawaited
+                    || (param_use.is_async && captures_awaited)
+                    || frame.references_fixture(references)
+                {
                     return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
                 }
-                Ok((NavValue::Callback(param_use.awaited), NavCount::Exact(0)))
+                Ok((
+                    NavValue::Callback(param_use.awaited || captures_awaited),
+                    NavCount::Exact(0),
+                ))
             }
             Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
             Value::PromiseAll(elements, awaited) => {

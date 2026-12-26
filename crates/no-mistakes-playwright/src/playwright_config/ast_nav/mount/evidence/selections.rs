@@ -5,23 +5,28 @@ impl<'a> Evidence<'_, 'a> {
     pub(in super::super) fn possible_element(
         &self,
         array: &oxc_ast::ast::ArrayExpression<'a>,
+        keys: &[Option<String>],
     ) -> Option<u32> {
         let child = self.branch(array.span.start)?;
         array.elements.iter().find_map(|item| match item {
             oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) => Some(spread.span.start),
-            _ => child.result(item.as_expression()?),
+            _ => child.at(item.as_expression()?, keys),
         })
     }
 
     /// Dynamic keys can select any value, including a reference back to the map.
-    pub(in super::super) fn possible(&self, object: &ObjectExpression<'a>) -> Option<u32> {
+    pub(in super::super) fn possible(
+        &self,
+        object: &ObjectExpression<'a>,
+        keys: &[Option<String>],
+    ) -> Option<u32> {
         let child = self.branch(object.span.start)?;
 
         object
             .properties
             .iter()
             .find_map(|property| match property {
-                ObjectPropertyKind::ObjectProperty(entry) => child.result(&entry.value),
+                ObjectPropertyKind::ObjectProperty(entry) => child.at(&entry.value, keys),
                 ObjectPropertyKind::MethodProperty(method) => method
                     .value
                     .body
@@ -30,6 +35,36 @@ impl<'a> Evidence<'_, 'a> {
                 ObjectPropertyKind::SpreadProperty(spread) => Some(spread.span.start),
             })
     }
+    fn at(&self, value: &super::Expression<'a>, keys: &[Option<String>]) -> Option<u32> {
+        if keys.is_empty() {
+            return self.result(value);
+        }
+        let mut evidence = None;
+        let selected = super::super::members::with_keys(
+            self,
+            value,
+            self.bindings,
+            self.written,
+            &mut evidence,
+            keys.to_vec(),
+        );
+        evidence.or_else(|| self.result(selected?))
+    }
+
+    pub(in super::super) fn alternatives(
+        &self,
+        value: &super::Expression<'a>,
+        keys: &[Option<String>],
+    ) -> Option<u32> {
+        use oxc_span::GetSpan;
+        let child = self.branch(value.span().start)?;
+        let mut choices = Vec::new();
+        super::results::expand(value, &mut choices);
+        choices
+            .into_iter()
+            .find_map(|candidate| child.at(candidate, keys))
+    }
+
     fn branch(&self, start: u32) -> Option<Self> {
         if self.active.contains(&start) || self.active.len() >= 32 {
             return None;

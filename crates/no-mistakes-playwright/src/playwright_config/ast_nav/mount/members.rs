@@ -6,12 +6,22 @@ use oxc_span::GetSpan;
 /// Resolve only the selected branch. A sibling may belong to a different deployment.
 pub(super) fn selected<'a>(
     visitor: &super::Evidence<'_, 'a>,
-    mut value: &'a Expression<'a>,
+    value: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     written: &MountWrites,
     evidence: &mut Option<u32>,
 ) -> Option<&'a Expression<'a>> {
-    let mut keys = Vec::new();
+    with_keys(visitor, value, bindings, written, evidence, Vec::new())
+}
+
+pub(super) fn with_keys<'a>(
+    visitor: &super::Evidence<'_, 'a>,
+    mut value: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
+    evidence: &mut Option<u32>,
+    mut keys: Vec<Option<String>>,
+) -> Option<&'a Expression<'a>> {
     let mut seen = BTreeSet::new();
     loop {
         let inner = value.get_inner_expression();
@@ -37,14 +47,14 @@ pub(super) fn selected<'a>(
                 value = bindings.get(id.name.as_str())?;
             }
             Expression::ArrayExpression(array) => {
-                value = element(visitor, array, keys.pop()?, evidence)?;
+                value = element(visitor, array, &mut keys, evidence)?;
                 if keys.is_empty() {
                     return Some(value);
                 }
             }
             Expression::ObjectExpression(object) => {
                 let Some(key) = keys.pop()? else {
-                    *evidence = visitor.possible(object);
+                    *evidence = visitor.possible(object, &keys);
                     return None;
                 };
                 value = match lookup(object, bindings, &key) {
@@ -59,7 +69,10 @@ pub(super) fn selected<'a>(
                     return Some(value);
                 }
             }
-            _ => return None,
+            _ => {
+                *evidence = visitor.alternatives(inner, &keys);
+                return None;
+            }
         }
     }
 }
@@ -80,11 +93,11 @@ fn member_key(value: &Expression<'_>) -> Option<String> {
 fn element<'a>(
     visitor: &super::Evidence<'_, 'a>,
     array: &'a oxc_ast::ast::ArrayExpression<'a>,
-    key: Option<String>,
+    keys: &mut Vec<Option<String>>,
     evidence: &mut Option<u32>,
 ) -> Option<&'a Expression<'a>> {
-    let Some(index) = key.and_then(|key| key.parse::<usize>().ok()) else {
-        *evidence = visitor.possible_element(array);
+    let Some(index) = keys.pop()?.and_then(|key| key.parse::<usize>().ok()) else {
+        *evidence = visitor.possible_element(array, keys);
         return None;
     };
     if array

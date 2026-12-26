@@ -95,20 +95,24 @@ function build(phase, source, output, refs, variant, run = command, env = proces
   verifyEnvironment(env, refs.compiler, rustc);
   const manifest = join(source, "crates/no-mistakes/Cargo.toml");
   const original = productionManifest(readFileSync(manifest, "utf8"));
-  const entrypoints = ["lib.rs", "main.rs"].map((name) =>
-    join(source, "crates/no-mistakes/src", name),
-  );
+  // The baseline tag may predate the split. Stub every root in either layout.
+  const core = join(source, "crates/no-mistakes/src");
+  const cli = join(source, "crates/no-mistakes-cli/src");
+  const split = existsSync(cli);
+  const entrypoints = [
+    join(core, "lib.rs"),
+    join(split ? cli : core, "main.rs"),
+    ...(split ? [join(cli, "lib.rs")] : []),
+  ];
   const sourceHashes = Object.fromEntries(
     entrypoints.map((path) => {
       if (readFileSync(path, "utf8").includes(STUB.trim()))
         throw new Error("Dependency stub cannot be a production source");
-      return [basename(path), hashFile(path)];
+      return [path === join(cli, "lib.rs") ? "cli/lib.rs" : basename(path), hashFile(path)];
     }),
   );
   const cargo = run("cargo", ["-V"], source);
-  const sourceManifestSha256 = createHash("sha256")
-    .update(original)
-    .digest("hex");
+  const sourceManifestSha256 = createHash("sha256").update(original).digest("hex");
   const dependencyIdentity = {
     variant,
     commit,
@@ -125,6 +129,7 @@ function build(phase, source, output, refs, variant, run = command, env = proces
   if (phase === "dependencies") {
     // Preserve the real dependency graph, feature set, build.rs, and release flags.
     writeFileSync(entrypoints[0], STUB);
+    if (split) writeFileSync(entrypoints[2], STUB);
     writeFileSync(entrypoints[1], `${STUB}fn main() {}\n`);
     run("cargo", ARGS, source);
     writeFileSync(dependencyRecord, JSON.stringify(dependencyIdentity));

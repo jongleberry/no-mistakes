@@ -1,0 +1,69 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "resolution": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "enqueue.ts",
+          "line": 15,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "rule": "queues-check",
+          "sourceLine": "flow.add({ queueName: \"shared\", name: \"ambiguous-flow\", data: {} });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enqueue.ts",
+          "line": 17,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "rule": "queues-check",
+          "sourceLine": "flow.add({ queueName: \"local\", name: \"ambiguous-local-flow\", data: {} });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "enqueue.ts",
+          "job": "real-bulk",
+          "kind": "missing-job-option",
+          "line": 11,
+          "message": "job options missing backoff",
+          "queueFile": "queue-primary.ts",
+          "queueName": "shared",
+          "sourceLine": "primary.addBulk([{ name: \"real-bulk\", data: {} }]);"
+        },
+        {
+          "file": "enqueue.ts",
+          "job": "real-scheduler",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": "queue-secondary.ts",
+          "queueName": "shared",
+          "sourceLine": "secondary.upsertJobScheduler(\"real-schedule\", {}, { name: \"real-scheduler\" });"
+        },
+        {
+          "file": "queue-primary.ts",
+          "job": "real-local-scheduler",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing backoff",
+          "queueFile": "queue-primary.ts",
+          "queueName": "shared",
+          "sourceLine": "primary.upsertJobScheduler(\"local-schedule\", {}, { name: \"real-local-scheduler\" });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: enqueue.ts:11 mixed-priority was not judged for queue \"shared\" because the flow queue has multiple definition files",
+        "queues-check: enqueue.ts:15 mixed-priority was not judged for queue \"shared\" because the flow queue has multiple definition files",
+        "queues-check: enqueue.ts:16 mixed-priority was not judged for queue \"shared\" because the flow queue has multiple definition files"
+      ]
+    }
+  }
+}

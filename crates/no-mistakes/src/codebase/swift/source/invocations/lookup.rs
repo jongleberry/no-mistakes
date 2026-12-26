@@ -18,7 +18,7 @@ impl FileResolveCtx<'_> {
             return None;
         };
         if *is_self && chain.is_empty() {
-            return None;
+            return self.inv.static_context;
         }
         if receiver_constructed_type.is_some() {
             return Some(false);
@@ -38,10 +38,6 @@ impl FileResolveCtx<'_> {
         )
     }
 
-    pub(super) fn lookup_visible_decl(&self, scope: &str, kind: InvocationKind) -> SwiftLookup {
-        self.lookup(&self.for_symbol(scope), scope, kind)
-    }
-
     pub(super) fn lookup(&self, ids: &[usize], scope: &str, kind: InvocationKind) -> SwiftLookup {
         let mut found = None;
         let mut declared = false;
@@ -57,12 +53,15 @@ impl FileResolveCtx<'_> {
                 continue;
             };
             declared |= kind != InvocationKind::Construct
-                || candidates.iter().any(|(_, decl, _)| !decl.extension_member);
-            for &(path, decl, owner) in candidates {
+                || candidates
+                    .iter()
+                    .any(|(_, decl, _, _)| !decl.extension_member);
+            for &(path, decl, owner, ref params) in candidates {
                 if decl.private && path != self.file.path {
                     continue;
                 }
-                if !signature::matches(&decl.params, &self.inv.args) {
+                let exact = signature::matches(params, &self.inv.args, false);
+                if !exact && !signature::matches(params, &self.inv.args, true) {
                     continue;
                 }
                 declared = true;
@@ -79,17 +78,16 @@ impl FileResolveCtx<'_> {
                                 return SwiftLookup::Ambiguous;
                             }
                         }
-                        // With no source declaration, only the same lexical
-                        // import context establishes the external type identity.
                         Owner::External
-                            if path == self.file.path
+                            if self.visible_targets[0] == id
+                                && self.index.modules.same_imports(path, &self.file.path)
                                 && ids.contains(&id)
                                 && !self.index.has_type(ids, ty)
                                 && !decl.dynamic => {}
                         _ => continue,
                     }
                 }
-                if found.is_some() {
+                if found.is_some() || !exact {
                     return SwiftLookup::Ambiguous;
                 }
                 found = Some(repo_target(

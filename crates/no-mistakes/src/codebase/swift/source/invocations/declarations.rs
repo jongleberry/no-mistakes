@@ -144,16 +144,21 @@ impl WalkCtx<'_> {
                 .and_then(|body| body.parent())
                 .and_then(|decl| decl.child_by_field_name("declaration_kind"))
                 .is_some_and(|kind| kind.kind() == "extension"),
-            private,
+            private: super::parse_helpers::file_only(node, self.source),
             dynamic: modifier(node, self.source, "dynamic") || modifier(node, self.source, "@objc"),
             fixed: is_init || is_static || private || modifier(node, self.source, "final"),
             is_static: type_method,
             block_id: self.block_id,
             canonical_scope: scope.clone(),
         });
+        let previous = self.static_context;
+        if !is_local_fn {
+            self.static_context = Some(type_method);
+        }
         let (prev_caller, prev_block) = (self.caller_scope.replace(scope), self.push_block());
         record_parameters(node, self.source, self.block_id, &mut self.out.locals);
         self.walk_children(node);
+        self.static_context = previous;
         (self.block_id, self.caller_scope) = (prev_block, prev_caller);
     }
 }

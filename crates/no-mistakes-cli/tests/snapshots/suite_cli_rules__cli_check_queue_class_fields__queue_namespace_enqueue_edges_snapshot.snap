@@ -1,0 +1,81 @@
+---
+source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+expression: "queues(\"namespace-enqueue\", &[\"edges\"])"
+---
+[
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#again",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-asserted",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-barrel",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-computed",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-defaulted",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-direct",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-templated",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-wrapped",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/shipping.ts",
+    "to": "src/warehouse.ts#asserted",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/shipping.ts",
+    "to": "src/warehouse.ts#barrel",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/shipping.ts",
+    "to": "src/warehouse.ts#bulk",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/shipping.ts",
+    "to": "src/warehouse.ts#computed",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/shipping.ts",
+    "to": "src/warehouse.ts#defaulted",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/shipping.ts",
+    "to": "src/warehouse.ts#direct",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/shipping.ts",
+    "to": "src/warehouse.ts#optional",
+    "kind": "queue-enqueue"
+  }
+]

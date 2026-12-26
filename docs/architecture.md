@@ -21,6 +21,20 @@ Project-specific relationship discovery must be explicit. Route definitions,
 HTTP prefixes, queue factories, workers, and similar domain roots should come
 from configuration rather than hardcoded repository conventions.
 
+## Rust package boundaries
+
+The published `no-mistakes` package in `crates/no-mistakes-cli` owns the
+CLI, the public library and the integration suites. The N-API addon links
+that same library. Both entrypoints get the same rule registration.
+
+The engine in `crates/no-mistakes` builds as `no-mistakes-core`. It owns
+the request, prepared sources and graph. The facade installs a static
+`RuleSet` whose required fields make a missing adapter a compile error.
+The TypeScript gate adapter borrows the engine's prepared inputs. Editing
+the gate can therefore leave the engine's production build intact.
+Core unit tests still link the gate as a development dependency so they
+exercise the same adapter.
+
 ## Invocation Boundary
 
 Each CLI invocation is self-contained:
@@ -375,7 +389,7 @@ When adding a new analyzer:
 
 ## Performance regression suite
 
-`crates/no-mistakes/benches/core_analysis.rs` is the CI
+`crates/no-mistakes-napi/benches/core_analysis.rs` is the CI
 Criterion-compatible harness. PostgreSQL scaling cases also have dedicated local
 bench targets for focused before/after comparisons; the same benchmark modules
 are registered in the core harness and run in its query shard.

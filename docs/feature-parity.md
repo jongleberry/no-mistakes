@@ -3,7 +3,7 @@
 # Feature Parity
 
 [`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
-Rust function targets in the CLI and async Node checks. JavaScript and
+Rust and C# function targets in the CLI and async Node checks. JavaScript and
 TypeScript retain their spelling, argument and runner selectors.
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
@@ -830,7 +830,7 @@ Follow the Swift and .NET adapter shape, not a second analysis session.
 4. Relationship analyzers emit typed edges into `DepGraph`. Commands and
    reports project those edges; they do not rebuild a private index.
 5. Test discovery reads the language's explicit package/project config and
-   emits `TestExecutionTarget` rows (`pytest`, `go test`, `cargo test`,
+   emits `TestExecutionTarget` rows (`pytest`, `go [-C <module>] test`, `cargo test`,
    `bin/rails test` / `rspec`, `phpunit` / `artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
    `gradle [-p <package>] TASK --tests`).
 6. Ship CLI, N-API, `docs/cli/*`, `docs/graph-edges.md`,

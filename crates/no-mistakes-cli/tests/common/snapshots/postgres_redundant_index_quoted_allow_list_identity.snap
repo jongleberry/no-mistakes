@@ -1,0 +1,149 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "allow_reported_index_target": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "complete_catalog_marks_removed_index_stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog-stale.yml",
+          "line": 8,
+          "message": "stale postgres-redundant-index allowedIndexes entry: users.\"idx.note\"; nothing needs it, so remove the entry",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "allowedIndexes: ['users.\"idx.note\"']",
+          "target": "users.\"idx.note\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "constraint_only_lowercase_table": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "constraint-only.sql",
+          "line": 3,
+          "message": "\"Users\".users_note: redundant index — its columns are a strict prefix of users_note_and_id with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX users_note ON \"Users\" (note);",
+          "target": "\"Users\".users_note"
+        },
+        {
+          "file": "constraint-only.yml",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note; nothing needs it, so remove the entry",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "allowedIndexes: [Users.users_note]",
+          "target": "Users.users_note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "explicit_indexes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 9,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note; nothing needs it, so remove the entry",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "- Users.users_note",
+          "target": "Users.users_note"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "\"Users\".users_note: redundant index — its columns are a strict prefix of users_note_and_id with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX users_note ON \"Users\" (note);",
+          "target": "\"Users\".users_note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "quoted_index_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "quoted-index.sql",
+          "line": 2,
+          "message": "users.\"idx.note\": redundant index — its columns are a strict prefix of idx_note_and_id with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"idx.note\" ON users (note);",
+          "target": "users.\"idx.note\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

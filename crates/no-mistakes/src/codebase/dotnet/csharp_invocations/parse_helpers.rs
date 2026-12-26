@@ -74,6 +74,7 @@ pub(super) fn record_using_directive(
     node: Node<'_>,
     source: &str,
     enclosing_namespace: Option<String>,
+    conditional: bool,
     out: &mut CSharpFileInvocations,
 ) {
     let mut cursor = node.walk();
@@ -97,6 +98,7 @@ pub(super) fn record_using_directive(
                     alias,
                     target,
                     enclosing_namespace,
+                    conditional,
                     is_global,
                 });
             }
@@ -106,6 +108,7 @@ pub(super) fn record_using_directive(
             out.static_usings.push(CSharpStaticUsing {
                 target,
                 enclosing_namespace,
+                conditional,
                 is_global,
             });
         }
@@ -113,6 +116,7 @@ pub(super) fn record_using_directive(
         out.namespace_usings.push(CSharpNamespaceUsing {
             namespace,
             enclosing_namespace,
+            conditional,
             is_global,
         });
     }

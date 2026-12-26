@@ -172,7 +172,7 @@ pub(in super::super::super) fn refine_value_calls_with_incoming(
         &mut pass.edges,
         processed
             .iter()
-            .map(|index| (&base[*index], &pass.sites[admitted[*index]])),
+            .map(|index| (base[*index].target_nodes(), &pass.sites[admitted[*index]])),
         |site| site.source_node(&inputs.interner),
     );
     #[cfg(all(test, feature = "test-instrumentation"))]

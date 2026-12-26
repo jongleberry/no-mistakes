@@ -54,7 +54,45 @@ impl CorrespondenceFacts {
                 result.kotlin.insert(path, kotlin);
             }
         }
+        result.link_phpunit_mocks(facts);
         result
+    }
+
+    /// Follow only unambiguous local subclasses of PHPUnit TestCase.
+    fn link_phpunit_mocks(&mut self, facts: &CollectedLangFacts) {
+        let mut parents = BTreeMap::new();
+        for (path, file) in &facts.php.files {
+            if let Some(subject) = self.subjects.get(path) {
+                for class in &subject.php_classes {
+                    parents
+                        .entry((&file.package, class.name.clone()))
+                        .and_modify(|entry| *entry = None)
+                        .or_insert_with(|| Some(class.parent.clone()));
+                }
+            }
+        }
+        for (path, file) in &facts.php.files {
+            let Some(subject) = self.subjects.get_mut(path) else {
+                continue;
+            };
+            for class in std::mem::take(&mut subject.php_classes) {
+                if class.mocks.is_empty() {
+                    continue;
+                }
+                let mut parent = class.parent;
+                let mut seen = std::collections::BTreeSet::new();
+                while seen.insert(parent.clone()) {
+                    if parent == "phpunit.framework.testcase" {
+                        subject.references.extend(class.mocks);
+                        break;
+                    }
+                    let Some(Some(next)) = parents.get(&(&file.package, parent)) else {
+                        break;
+                    };
+                    parent = next.clone();
+                }
+            }
+        }
     }
 
     pub(crate) fn subject(&self, path: &Path) -> Option<&SubjectSymbols> {

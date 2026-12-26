@@ -78,8 +78,7 @@ pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
             if let Some(existing) =
                 selected_map.get_mut(&crate::config::resolve(root, Path::new(&test.test_file)))
             {
-                merge_selected(existing, test);
-                existing.targets.clear();
+                super::merge::merge_seed(existing, test);
             }
             continue;
         }

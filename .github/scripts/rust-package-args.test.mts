@@ -111,8 +111,11 @@ test("--doc keeps only packages with doctest-enabled library targets", () => {
 test("--doc against the real workspace selects doctest-capable workspace crates", () => {
   const result = spawnSync(process.execPath, [script, "--doc"], {
     encoding: "utf8",
-    env: { ...process.env, COVERAGE_PACKAGES: '["no-mistakes-lockfile","no-mistakes"]' },
+    env: {
+      ...process.env,
+      COVERAGE_PACKAGES: '["no-mistakes-lockfile","no-mistakes-core","no-mistakes"]',
+    },
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, "-p no-mistakes-lockfile -p no-mistakes\n");
+  assert.equal(result.stdout, "-p no-mistakes-lockfile -p no-mistakes-core -p no-mistakes\n");
 });

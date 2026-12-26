@@ -36,3 +36,40 @@ test(
     );
   },
 );
+
+test(
+  "LATERAL unnest preserves output names and incomplete coverage in batches",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const inputs = ["lateral-unnest.sql", "rows-from.sql"].map((file) => ({
+      sql: readFileSync(
+        join(__dirname, "../../../../fixtures/postgres-facts/source", file),
+        "utf8",
+      ),
+    }));
+    const batch = await api.parsePostgresSql(inputs);
+    for (const [index, input] of inputs.entries()) {
+      assert.deepEqual(batch[index], await api.parsePostgresSql(input));
+    }
+    const [calls, rows] = batch;
+    assert.deepEqual(calls.diagnostics, []);
+    const queries = calls.statements.map((s) => s.query);
+    assert.deepEqual(
+      queries.map((q) => q.complete),
+      [true, true, true, true, false, false, false, false, false, false, false],
+    );
+    const ids = queries[0].relations.at(-1);
+    assert.equal(ids.alias.identity, "ids");
+    assert.equal(ids.withOrdinality, false);
+    assert.equal(queries[1].relations[1].name.sql, "pg_catalog.unnest");
+    const multi = queries[2].relations.at(-1);
+    assert.deepEqual(
+      multi.columnAliases.map((c) => c.identity),
+      ["id", "label", "pos"],
+    );
+    assert.equal(multi.id, queries[2].equalities[0].right.relationId);
+    assert.equal(rows.diagnostics.length, 2);
+    assert.deepEqual(rows.statements, []);
+  },
+);

@@ -3,6 +3,18 @@
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 
+For a changed `use.storageState` file, run `tests plan playwright --changed-file
+auth/state.json` from the runner working directory. The reason has
+`via: ["playwright-storage-state"]` and the targets identify affected projects.
+Generic `tests plan` and `tests impact` report proven reads through `resource`
+edges. They retain possible readers with `playwright-storage-state` when a
+spread could hide a written path or the test directory is uncertain. Graph
+queries only expose proven reads.
+
+For a changed config, `globalSetup`, `globalTeardown` or hook dependency,
+look for a low-confidence `playwright-setup` step in plan and impact reasons.
+It identifies a possible consumer when the matcher or directory is uncertain.
+
 ```sh
 no-mistakes tests plan vitest --base origin/main --format json
 no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json
@@ -89,6 +101,23 @@ By default the gap leaves selection unchanged. An environment can opt into
 [fallback](../configuration/test-plan.md#unaccounted-changes). The original
 gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
+
+Two targeted warnings highlight high-impact unaccounted changes when fallback
+for unaccounted changes is disabled and `--direct-test-owner` is not set:
+
+- `runner-environment-unaccounted` — Vitest and Bun plans warn when a root
+  `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is unaccounted.
+  Run the affected suite or enable `unaccountedChangedFilesFallback`.
+- `typescript-config-unaccounted` covers JavaScript, TypeScript, and
+  all-framework plans when no test accounts for a catalog config, including
+  inherited files such as `tsconfig.base`. Outside the catalog, deletions match
+  `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or `jsconfig.*.json`.
+  Other deleted `.json` files need a `compilerOptions`, `typeAcquisition`, or
+  `watchOptions` object or a nonempty `references` array with a string `path`
+  in every entry in the diff or base revision. Inheritance alone does not
+  identify a deleted file. Paths confirmed absent at the base are skipped.
+  Fallback and `--direct-test-owner` suppress the warning. Run the affected
+  suite or enable `unaccountedChangedFilesFallback`.
 
 ## Group limits
 

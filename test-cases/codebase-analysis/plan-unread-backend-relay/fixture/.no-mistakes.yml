@@ -1,0 +1,30 @@
+version: 2
+rules:
+  - rule: http-call-static-paths
+    scope: repository
+    options:
+      backendPrefixes:
+        - /api/
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPrefixes:
+        - /api/
+      frontendRoot: web/app
+      scanPatterns:
+        - web/**/*.tsx
+        - web/**/*.ts
+tests:
+  go:
+    modules: [go]
+  rust:
+    packages: [rust]
+  vitest:
+    configs: [vitest.config.ts]
+test_plan:
+  vitest:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

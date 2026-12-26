@@ -623,6 +623,7 @@ test(
       ["birch/barrel.mts", ["dew.css.js"]],
       ["elm/barrel.mts", ["dew.css.js"]],
       ["willow/barrel.mts", ["dew.css.js"]],
+      ["oak/barrel.mts", []],
       ["esm/entry.mts", []],
     ]) {
       const result = await dependencies({ root, files: [file], depth: 1 });
@@ -644,10 +645,11 @@ test("bundler queries use the nearest or forced resolution mode", { skip: !compi
     "willow/barrel.mts",
     "fern/barrel.mts",
     "implicit/entry.ts",
+    "oak/barrel.mts",
     "reed/barrel.mts",
   ];
   const batch = await api.resolveCheck({ root, files });
-  assert.deepEqual(batch.unresolvedFiles, ["reed/barrel.mts"]);
+  assert.deepEqual(batch.unresolvedFiles, ["oak/barrel.mts", "reed/barrel.mts"]);
   const aggregate = await api.analyzeProject({
     root,
     reports: [
@@ -675,6 +677,7 @@ test("bundler queries use the nearest or forced resolution mode", { skip: !compi
     ["elm/barrel.mts", undefined, "dew.css.js"],
     ["willow/barrel.mts", undefined, "dew.css.js"],
     ["fern/barrel.mts", undefined, "dew.css.js"],
+    ["oak/barrel.mts", undefined, undefined],
     ["reed/barrel.mts", undefined, undefined],
     ["fern/barrel.mts", "reed/tsconfig.json", undefined],
     ["reed/barrel.mts", "tsconfig.json", "dew.css.js"],

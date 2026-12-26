@@ -125,7 +125,7 @@ impl CatalogConfig {
         let matcher = ConfigMatcher::all(config.dir.clone());
         let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
         let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
-        let module_resolution = effective.as_ref().and_then(|c| c.module_resolution.clone());
+        let module_resolution = effective.as_ref().and_then(|c| c.module_resolution.clone().flatten());
         let resolves_json = effective.as_ref().is_some_and(EffectiveConfig::resolves_json);
         let configured = effective.is_some();
         let module = effective.and_then(|config| config.module.flatten());
@@ -135,7 +135,7 @@ impl CatalogConfig {
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
         let config = effective.tsconfig();
         let matcher = effective.matcher();
-        let module_resolution = effective.module_resolution.clone();
+        let module_resolution = effective.module_resolution.clone().flatten();
         let resolves_json = effective.resolves_json();
         let module = effective.module.clone().flatten();
         let verbatim_module_syntax = effective.verbatim_module_syntax();

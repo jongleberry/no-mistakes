@@ -6,9 +6,9 @@ use std::sync::Arc;
 pub struct EmitOptions {
     pub(super) verbatim: Option<bool>,
     configured: bool,
-    // A present null resets an inherited module, even in a later extends base.
+    // A present null resets an inherited mode, even in a later extends base.
     module: Option<Option<Arc<str>>>,
-    resolution: Option<Arc<str>>,
+    resolution: Option<Option<Arc<str>>>,
     strict: Option<bool>,
     strict_null_checks: Option<bool>,
     experimental: Option<bool>,
@@ -60,7 +60,7 @@ impl EmitOptions {
         self.configured.then(|| {
             crate::module_resolution::effective_mode(
                 self.module.as_ref().and_then(|module| module.as_deref()),
-                self.resolution.as_deref(),
+                self.resolution.as_ref().and_then(|value| value.as_deref()),
             )
         })
     }
@@ -89,7 +89,9 @@ impl EmitOptions {
             module: options
                 .get("module")
                 .map(|value| value.as_str().map(Arc::from)),
-            resolution: string("moduleResolution"),
+            resolution: options
+                .get("moduleResolution")
+                .map(|value| value.as_str().map(Arc::from)),
             strict: flag("strict"),
             strict_null_checks: flag("strictNullChecks"),
             experimental: flag("experimentalDecorators"),

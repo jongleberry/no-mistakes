@@ -83,7 +83,15 @@ pub(super) fn lookup_use<'a>(
 pub(super) fn is_prelude_call(head: &str, rest: &[String]) -> bool {
     match rest {
         [] => matches!(head, "Ok" | "Err" | "Some"),
-        [_] => matches!(head, "Vec" | "String" | "Box" | "Option" | "Result"),
+        // Receiver lookup also synthesizes Type::method. The type alone
+        // cannot prove an arbitrary method (for example, Result::send).
+        [member] => matches!(
+            (head, member.as_str()),
+            ("Vec" | "String" | "Box", "new" | "from" | "default")
+                | ("Vec" | "String", "with_capacity")
+                | ("Option", "Some")
+                | ("Result", "Ok" | "Err")
+        ),
         _ => false,
     }
 }

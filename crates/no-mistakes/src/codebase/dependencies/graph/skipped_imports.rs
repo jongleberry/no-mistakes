@@ -19,6 +19,18 @@ pub(crate) struct SkippedImportProbe<'a> {
 }
 
 impl GraphFiles {
+    pub(crate) fn is_skipped_tiered_or_probed(&self) -> bool {
+        self.skipped.tiered || self.skipped.probed
+    }
+
+    pub(crate) fn mark_skipped_probed(&mut self) {
+        self.skipped.probed = true;
+    }
+
+    pub(crate) fn build_output_importers(&self) -> &[PathBuf] {
+        self.skipped.build_importers.as_deref().unwrap_or(self.indexable())
+    }
+
     /// Collect the indexable files that have at least one non-computed import
     /// which may target a built-in skipped folder. Scans import texts once
     /// without building a resolver or allocating a skipped candidate list.
@@ -32,7 +44,7 @@ impl GraphFiles {
         }
         let prefilter = SkippedPreFilter::new(
             self.skipped_root(),
-            self.candidate_dir_mask(),
+            self.candidate_dir_mask() | self.withheld_build_output_mask(),
             probe.tsconfig,
             probe.tsconfig_catalog,
             probe.session,
@@ -42,7 +54,8 @@ impl GraphFiles {
             .record_work("graph.skipped_import_probes", self.indexable.len() as u64);
         let matches = |path: &PathBuf| {
             let Some(file) = facts.get_ts_facts(path) else {
-                return false;
+                // A lazy importer may acquire facts before diagnostics run.
+                return self.withheld_build_output_mask() != 0;
             };
             let in_skipped_dir = path_has_admittable_dir(prefilter.root, path, prefilter.dir_mask);
             file_has_candidate_specifier(file, path, in_skipped_dir, &prefilter, probe.workspace)
@@ -75,7 +88,16 @@ impl GraphFiles {
             return Ok(None);
         }
         let initial_frontier = self.collect_skipped_import_candidate_files(&probe, facts);
-        self.admit_skipped_imports_from_candidates(initial_frontier, probe, facts, collect)
+        // Keep the union only for the unchanged universe. Admission can add
+        // importers, in which case diagnostics use the expanded index.
+        let build_importers = (self.withheld_build_output_mask() != 0)
+            .then(|| initial_frontier.clone());
+        let admitted =
+            self.admit_skipped_imports_from_candidates(initial_frontier, probe, facts, collect)?;
+        if admitted.is_none() {
+            self.skipped.build_importers = build_importers;
+        }
+        Ok(admitted)
     }
 
     /// Same as [`Self::admit_skipped_imports`], reusing the candidate files

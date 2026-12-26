@@ -177,7 +177,7 @@ pub(super) fn resolve(facts: &mut LangFactMap, libraries: Vec<Library>) {
             .resolved_imports = imports.into_iter().collect();
         scope.files.insert(library.path.clone(), library);
     }
-    facts.dart_references = scope
+    facts.resolved_references = scope
         .files
         .par_iter()
         .filter_map(|(path, file)| {

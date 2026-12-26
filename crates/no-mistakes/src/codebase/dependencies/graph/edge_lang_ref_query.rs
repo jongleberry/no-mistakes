@@ -101,7 +101,8 @@ fn lang_name_files(
         return sources;
     }
     for file in linked.iter().filter_map(|path| facts.files.get(path)) {
-        if file.path == declaration || !file.references.iter().any(|item| item == name) {
+        if file.path == declaration
+            || (kind != EdgeKind::PythonReference && !file.references.iter().any(|item| item == name)) {
             continue;
         }
         if reference_target_allowed(kind, facts, file, target, name, (&[], &[]))

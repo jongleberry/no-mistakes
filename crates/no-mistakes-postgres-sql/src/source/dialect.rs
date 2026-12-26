@@ -130,6 +130,19 @@ macro_rules! postgres_common {
 
 impl Dialect for PostgresSourceDialect {
     postgres_common!();
+    pg_bool!(
+        supports_add_column_if_not_exists,
+        supports_attach_partition_of,
+        supports_detach_partition_of,
+        supports_table_inheritance_markers,
+    );
+
+    fn parse_statement(
+        &self,
+        parser: &mut Parser,
+    ) -> Option<Result<sqlparser::ast::Statement, ParserError>> {
+        ddl::parse(parser)
+    }
 
     fn parse_column_option(
         &self,
@@ -156,6 +169,7 @@ impl Dialect for PostgresSourceDialect {
     }
 }
 
+mod ddl;
 mod generated;
 pub(crate) use generated::dialect_for;
 

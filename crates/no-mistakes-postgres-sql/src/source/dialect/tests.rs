@@ -39,7 +39,6 @@ fn both_parsers_accept_every_saved_form() {
 
 #[test]
 fn partition_clauses_and_stray_commas_keep_their_result() {
-    // Both columns were recorded with the parser before these forms were accepted.
     let cases: Vec<Value> = serde_json::from_str(&saved("unchanged.json")).unwrap();
     for case in cases {
         let sql = case["sql"].as_str().unwrap();

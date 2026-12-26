@@ -56,7 +56,7 @@ pub fn visit_skips(
     visit: impl FnMut(&str, usize, RustSkipDetail),
 ) {
     let index = ModuleUseIndex::build(path, &facts.module, root_kind, load_facts);
-    scan_in_modules(facts, &[(&index, &[])], gap, visit)
+    scan_in_modules(facts, &[(&index, &[])], gap, visit);
 }
 
 pub(super) fn scan_in_modules(

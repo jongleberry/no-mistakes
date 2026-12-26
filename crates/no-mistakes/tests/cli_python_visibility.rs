@@ -45,15 +45,23 @@ fn python_visibility_follows_only_the_imported_status() {
         paths("dependencies", "handler.py"),
         "src/harbor/__init__.py\n"
     );
+    assert_eq!(paths("dependencies", "consumer.py"), "rebound.py\n");
+    assert_eq!(
+        paths("dependencies", "winner.py"),
+        "facade.py\nshop/users.py\n"
+    );
     assert_eq!(paths("dependencies", "shop/views.py"), "shop/orders.py\n");
-    assert_eq!(paths("dependents", "shop/users.py"), "shop/send.py\n");
+    assert_eq!(
+        paths("dependents", "shop/users.py"),
+        "facade.py\nshop/send.py\nwinner.py\n"
+    );
     assert_eq!(
         paths("dependents", "shop/orders.py"),
-        "nested.py\nread.py\nshop/__init__.py\nshop/inside.py\nshop/views.py\nstar.py\ntest_orders.py\n"
+        "facade.py\nnested.py\nread.py\nshop/__init__.py\nshop/inside.py\nshop/views.py\nstar.py\ntest_orders.py\n"
     );
     assert_eq!(
         paths("dependents", "src/harbor/flags.py"),
-        "annotated.py\nconditional.py\ndisplay.py\ndotted.py\nlater.py\nlocal.py\nouter.py\nreport.py\nsrc/harbor/__init__.py\n"
+        "annotated.py\nclass_body.py\nconditional.py\ndisplay.py\ndotted.py\nlater.py\nlocal.py\nouter.py\nrebound.py\nreport.py\nsrc/harbor/__init__.py\n"
     );
 }
 

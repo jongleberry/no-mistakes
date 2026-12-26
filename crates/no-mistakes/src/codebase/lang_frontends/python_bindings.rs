@@ -60,6 +60,13 @@ impl Names {
 
 impl Reader<'_> {
     fn bind(&mut self, name: &str, module: Option<String>) {
+        if self.scopes.len() == 1 {
+            self.file.bindings.remove(name);
+            self.file.declared.remove(name);
+            self.file
+                .bound
+                .insert(name.to_owned(), self.file.stars.len());
+        }
         let scope = self.scopes.last_mut().expect("module scope");
         scope.modules.insert(name.to_owned(), module);
     }
@@ -106,10 +113,10 @@ impl Reader<'_> {
     }
 
     fn declaration(&mut self, name: &str) {
+        self.bind(name, None);
         if self.scopes.len() == 1 {
             self.file.declared.insert(name.to_owned());
         }
-        self.bind(name, None);
     }
 }
 
@@ -126,13 +133,13 @@ impl<'a> Visitor<'a> for Reader<'a> {
                 if let Some(args) = &class.arguments {
                     self.visit_arguments(args);
                 }
-                self.declaration(class.name.as_str());
                 self.scopes.push(Scope {
                     class: true,
                     ..Scope::default()
                 });
                 self.visit_body(&class.body);
                 self.scopes.pop();
+                self.declaration(class.name.as_str());
             }
             Stmt::FunctionDef(function) => {
                 // The parameter names only become local in the body.

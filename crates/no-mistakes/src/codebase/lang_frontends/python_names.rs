@@ -10,14 +10,23 @@ mod bindings;
 pub(super) struct Names {
     bindings: BTreeMap<String, (String, String)>,
     stars: Vec<String>,
+    // Position of the last explicit binding among the star imports.
+    bound: BTreeMap<String, usize>,
     declared: BTreeSet<String>,
     lines: BTreeMap<(String, String), u32>,
+    loads: Vec<(String, std::ops::Range<usize>, u32)>,
     newlines: Vec<usize>,
     prefixes: BTreeSet<String>,
     relative: BTreeSet<String>,
 }
 
 impl Names {
+    fn star_load(&mut self, name: &str, start: usize, offset: usize) {
+        let line = self.newlines.partition_point(|end| *end < offset) + 1;
+        self.loads
+            .push((name.to_owned(), start..self.stars.len(), line as u32));
+    }
+
     fn record(&mut self, binding: (String, String), offset: usize) {
         let line = self.newlines.partition_point(|end| *end < offset) + 1;
         self.lines.entry(binding).or_insert(line as u32);
@@ -29,63 +38,96 @@ pub(super) type Modules = BTreeMap<PathBuf, BTreeMap<String, PathBuf>>;
 pub(super) fn link(facts: &mut LangFactMap, names: &BTreeMap<PathBuf, Names>, modules: &Modules) {
     for (source, scope) in names {
         let mut captures = BTreeMap::new();
-        for ((module, name), &line) in &scope.lines {
+        let imports = scope
+            .lines
+            .iter()
+            .map(|((module, name), line)| (name, std::slice::from_ref(module), *line));
+        let loads = scope
+            .loads
+            .iter()
+            .map(|(name, range, line)| (name, &scope.stars[range.clone()], *line));
+        for (name, providers, line) in imports.chain(loads) {
             // Keep the existing reference surface (type-like names).
             if !facts.files[source].references.contains(name) {
                 continue;
             }
-            // A bare load can come from any star. Judge the candidates together.
-            let mut pending = if module.is_empty() {
-                scope
-                    .stars
-                    .iter()
-                    .map(|star| (source, star, name))
-                    .collect()
-            } else {
-                vec![(source, module, name)]
+            let Some((target, original)) =
+                declaration(facts, names, modules, source, providers, name)
+            else {
+                continue;
             };
-            let mut seen = BTreeSet::new();
-            let mut found = BTreeSet::new();
-            while let Some((from, module, name)) = pending.pop() {
-                let Some(target) = imported_file(facts, modules, names, from, module) else {
-                    continue;
-                };
-                if !seen.insert((target, name)) {
-                    continue;
-                }
-                let Some(next) = names.get(target) else {
-                    continue;
-                };
-                if next.declared.contains(name) {
-                    found.insert((target.clone(), name.clone()));
-                } else if let Some((module, original)) = next.bindings.get(name) {
-                    pending.push((target, module, original));
-                } else if !name.starts_with('_') {
-                    pending.extend(next.stars.iter().map(|module| (target, module, name)));
-                }
+            if source == &target {
+                continue;
             }
-            if found.len() == 1 {
-                for (target, original) in found {
-                    if source != &target {
-                        captures
-                            .entry(original.clone())
-                            .and_modify(|n: &mut u32| *n = (*n).min(line))
-                            .or_insert(line);
-                        facts
-                            .resolved_references
-                            .entry(source.clone())
-                            .or_default()
-                            .entry(original)
-                            .or_default()
-                            .insert(target);
-                    }
-                }
-            }
+            captures
+                .entry(original.clone())
+                .and_modify(|n: &mut u32| *n = (*n).min(line))
+                .or_insert(line);
+            facts
+                .resolved_references
+                .entry(source.clone())
+                .or_default()
+                .entry(original)
+                .or_default()
+                .insert(target);
         }
         if let Some(file) = facts.files.get_mut(source) {
             file.capture_lines = captures;
         }
     }
+}
+
+// Python executes star imports in order. Try the last provider first, then
+// earlier ones only if the later module doesn't export that name.
+fn declaration(
+    facts: &LangFactMap,
+    names: &BTreeMap<PathBuf, Names>,
+    modules: &Modules,
+    source: &Path,
+    providers: &[String],
+    name: &str,
+) -> Option<(PathBuf, String)> {
+    enum Step<'a> {
+        Import(&'a Path, &'a str, &'a str),
+        Explicit(&'a Path, &'a str),
+    }
+    let mut pending: Vec<_> = providers
+        .iter()
+        .map(|module| Step::Import(source, module, name))
+        .collect();
+    let mut seen = BTreeSet::new();
+    while let Some(step) = pending.pop() {
+        match step {
+            Step::Import(from, module, name) => {
+                let target = imported_file(facts, modules, names, from, module)?;
+                if !seen.insert((target, name)) {
+                    continue;
+                }
+                let next = names.get(target)?;
+                let start = next.bound.get(name).copied().unwrap_or_default();
+                if next.bound.contains_key(name) {
+                    pending.push(Step::Explicit(target, name));
+                }
+                if !name.starts_with('_') {
+                    pending.extend(
+                        next.stars[start..]
+                            .iter()
+                            .map(|star| Step::Import(target, star, name)),
+                    );
+                }
+            }
+            Step::Explicit(target, name) => {
+                let next = names.get(target)?;
+                if next.declared.contains(name) {
+                    return Some((target.to_owned(), name.to_owned()));
+                }
+                // A plain assignment also shadows any earlier import.
+                let (module, original) = next.bindings.get(name)?;
+                pending.push(Step::Import(target, module, original));
+            }
+        }
+    }
+    None
 }
 
 fn imported_file<'a>(

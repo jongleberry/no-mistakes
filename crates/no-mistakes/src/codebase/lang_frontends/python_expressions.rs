@@ -42,13 +42,19 @@ impl<'a> Reader<'a> {
                 let values = dict.key.as_deref().into_iter().chain([&*dict.value]);
                 return self.comprehension(&dict.generators, values);
             }
-            Expr::Name(name) if name.ctx.is_store() => self.bind(name.id.as_str(), None),
+            Expr::Name(name) if name.ctx.is_store() || name.ctx.is_del() => {
+                self.bind(name.id.as_str(), None);
+            }
             Expr::Name(name) if name.ctx.is_load() && !self.file.stars.is_empty() => {
-                if self.lookup(name.id.as_str()).is_none() {
-                    self.file.record(
-                        (String::new(), name.id.to_string()),
-                        name.start().to_usize(),
-                    );
+                let local = name.id.as_str();
+                let shadowed = self
+                    .scopes
+                    .iter()
+                    .skip(1)
+                    .any(|scope| scope.modules.contains_key(local));
+                let start = self.file.bound.get(local).copied().unwrap_or_default();
+                if !shadowed && start < self.file.stars.len() && !local.starts_with('_') {
+                    self.file.star_load(local, start, name.start().to_usize());
                 }
             }
             Expr::Attribute(attr) => self.attribute(attr),

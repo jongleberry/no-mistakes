@@ -12,36 +12,10 @@ impl<'a> Trace<'_, 'a> {
         kind: Kind,
     ) -> Option<Vec<Found<'a>>> {
         let nodes = &self.names.nodes;
-        let (head, rest) = path.segments.split_first()?;
+        let (_, rest) = path.segments.split_first()?;
         // Only an item or a module can hold the next name.
         let kind_of = |last: bool| if last { kind } else { Kind::Other };
-        let head_kind = kind_of(rest.is_empty());
-        let single = path.import == Some(false) && rest.is_empty();
-        let target = &self.names.targets[nodes[node].target];
-        let mut found = match head.as_str() {
-            _ if path.absolute && path.import.is_none() => self.external(node, head)?,
-            _ if path.absolute => {
-                if target.legacy_edition {
-                    self.crate_or_external(node, target.root, head, head_kind)?
-                } else {
-                    self.external(node, head)?
-                }
-            }
-            "crate" => vec![Found::Module(target.root)],
-            "self" => vec![Found::Module(node)],
-            "super" => vec![Found::Module(nodes[node].parent?)],
-            _ => match self.in_blocks(node, file, path, head_kind) {
-                Some(found) => found,
-                None if target.legacy_edition && path.import == Some(true) => {
-                    self.crate_or_external(node, target.root, head, head_kind)?
-                }
-                None => match self.lookup(node, head, head_kind, None, &mut Vec::new()) {
-                    Some(found) => found,
-                    None if single => return None,
-                    None => self.external(node, head)?,
-                },
-            },
-        };
+        let mut found = self.resolve_head(node, file, path, kind, rest.is_empty())?;
         for (index, name) in rest.iter().enumerate() {
             let kind = kind_of(index + 1 == rest.len());
             let mut next = Vec::new();
@@ -67,6 +41,42 @@ impl<'a> Trace<'_, 'a> {
             found = next;
         }
         Some(found)
+    }
+
+    fn resolve_head(
+        &mut self,
+        node: usize,
+        file: &'a Path,
+        path: &ScopedPath,
+        kind: Kind,
+        single_seg: bool,
+    ) -> Option<Vec<Found<'a>>> {
+        let head = path.segments[0].as_str();
+        let head_kind = if single_seg { kind } else { Kind::Other };
+        let nodes = &self.names.nodes;
+        let target = &self.names.targets[nodes[node].target];
+        let legacy_use = target.legacy_edition && path.import == Some(true);
+        if path.absolute {
+            return if target.legacy_edition && path.import.is_some() {
+                self.crate_or_external(node, target.root, head, head_kind)
+            } else {
+                self.external(node, head)
+            };
+        }
+        match head {
+            "crate" => Some(vec![Found::Module(target.root)]),
+            "self" => Some(vec![Found::Module(node)]),
+            "super" => Some(vec![Found::Module(nodes[node].parent?)]),
+            _ => match self.in_blocks(node, file, path, head_kind) {
+                Some(found) => Some(found),
+                None if legacy_use => self.crate_or_external(node, target.root, head, head_kind),
+                None => match self.lookup(node, head, head_kind, None, &mut Vec::new()) {
+                    Some(found) => Some(found),
+                    None if path.import == Some(false) && single_seg => None,
+                    None => self.external(node, head),
+                },
+            },
+        }
     }
 
     fn crate_or_external(

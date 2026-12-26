@@ -237,3 +237,54 @@ fn unresolved_after_files_preserves_the_static_page() {
         .unwrap()
         .contains("next.config.ts"));
 }
+
+#[test]
+fn mounted_aliases_keep_uncertain_specs_without_claiming_page_edges() {
+    let fixture = materialize("../test-cases/playwright", "quince-market");
+    let root = fixture.path().to_str().unwrap();
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root,
+        "--changed-file",
+        "next.config.ts",
+        "--format",
+        "json",
+    ]);
+    let mut selected: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    selected.sort_unstable();
+    assert_eq!(
+        selected,
+        [
+            "specs/fruit.spec.ts",
+            "specs/mounted.spec.ts",
+            "specs/outside.spec.ts",
+            "specs/remote.spec.ts",
+            "specs/unproven.spec.ts"
+        ],
+        "{plan}"
+    );
+    assert!(plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning["type"] == "playwright-next-config-unreadable"));
+    let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
+    let edges = report["edges"].as_array().unwrap();
+    assert_eq!(edges.len(), 3, "{report}");
+    for url in ["/market/stall", "/market/old/42", "/outside/9"] {
+        assert!(
+            edges
+                .iter()
+                .any(|edge| edge["url"] == url && edge["route"] == "/fruit/:id"),
+            "{report}"
+        );
+    }
+}

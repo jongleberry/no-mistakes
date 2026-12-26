@@ -17,6 +17,24 @@ pub(super) fn dependencies(
             .config_warnings
             .insert(path.clone(), message.clone());
     }
+    let uncertain: std::collections::BTreeSet<_> = navigations
+        .opened
+        .iter()
+        .filter(|(_, url)| index.uncertain_alias(url))
+        .map(|(spec, _)| {
+            spec.strip_prefix(root)
+                .unwrap_or(spec)
+                .display()
+                .to_string()
+        })
+        .collect();
+    if !uncertain.is_empty() {
+        let file = path.strip_prefix(root).unwrap_or(path).display();
+        let specs = uncertain.into_iter().collect::<Vec<_>>().join(", ");
+        navigations.config_warnings.insert(path.clone(), format!(
+            "{file}: cannot resolve every Next.js destination for {specs}. The plan includes possible config dependencies."
+        ));
+    }
     let node = NodeId::file_in(interner, path);
     let dependency = |spec: &Path| {
         (

@@ -2,7 +2,9 @@
 use super::static_values::{Environment, Evaluator, Value};
 use oxc_ast::ast::Program;
 use std::collections::BTreeMap;
+mod capture;
 mod config;
+mod resolve;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Phase {
@@ -14,9 +16,10 @@ pub enum Phase {
 
 #[derive(Default, Debug, Clone)]
 pub struct Mappings {
+    pub mount: String,
+    rules: std::sync::Arc<[Rule]>,
     pub entries: BTreeMap<String, (String, Phase)>,
     pub incomplete: bool,
-    pub unresolved: BTreeMap<String, Phase>,
 }
 
 pub fn unreadable() -> Mappings {
@@ -27,7 +30,7 @@ pub fn unreadable() -> Mappings {
 }
 
 pub fn collect(program: &Program<'_>) -> Mappings {
-    let Some(ordered) = config::rules(program) else {
+    let Some((mount, ordered)) = config::rules(program) else {
         return unreadable();
     };
     let mut mappings = BTreeMap::new();
@@ -40,12 +43,13 @@ pub fn collect(program: &Program<'_>) -> Mappings {
         }
         let source = crate::matcher::reference_path(source);
         let destination = crate::matcher::reference_path(destination);
+        let browser_target = format!("{mount}{destination}");
         // An earlier rule can shadow the source. A second hop can change
         // the destination, so exclude only the aliases involved in a chain.
         if ordered[..index]
             .iter()
             .any(|prior| prior.could_match(source))
-            || ordered.iter().any(|next| next.could_match(destination))
+            || ordered.iter().any(|next| next.could_match(&browser_target))
         {
             continue;
         }
@@ -54,24 +58,19 @@ pub fn collect(program: &Program<'_>) -> Mappings {
             (destination.to_owned(), rule.phase),
         );
     }
-    // Do not credit a filesystem page for a known alias with an unknown target.
-    let mut unresolved = BTreeMap::new();
-    for rule in &ordered {
-        if let Some(source) = rule.source.as_deref().filter(|s| literal_path(s)) {
-            let key = crate::matcher::reference_path(source).to_ascii_lowercase();
-            if !mappings.contains_key(&key) {
-                unresolved.entry(key).or_insert(rule.phase);
-            }
-        }
-    }
     Mappings {
-        incomplete: mappings.len() != ordered.len(),
+        incomplete: mappings.len() + ordered.iter().filter(|r| r.capture.is_some()).count()
+            != ordered.len(),
+        rules: ordered.into(),
+        mount,
         entries: mappings,
-        unresolved,
     }
 }
 
+#[derive(Debug)]
 struct Rule {
+    opt_out: bool,
+    capture: Option<capture::Capture>,
     source: Option<String>,
     destination: Option<String>,
     phase: Phase,
@@ -81,6 +80,8 @@ impl Rule {
     fn read(rule: &Value, phase: Phase) -> Self {
         let mut result = Self {
             source: None,
+            opt_out: false,
+            capture: None,
             destination: None,
             phase,
         };
@@ -88,10 +89,11 @@ impl Rule {
             if let Some((Value::String(source), _)) = fields.get("source") {
                 result.source = Some(source.clone());
             }
-            if fields
-                .keys()
-                .all(|key| matches!(key.as_str(), "source" | "destination" | "permanent"))
-            {
+            result.opt_out = matches!(fields.get("basePath"), Some((Value::False, _)));
+            if fields.keys().all(|key| {
+                matches!(key.as_str(), "source" | "destination" | "permanent")
+                    || (key == "basePath" && result.opt_out)
+            }) {
                 if let Some((Value::String(destination), _)) = fields.get("destination") {
                     result.destination = Some(destination.clone());
                 }

@@ -41,10 +41,6 @@ fn next_config_unproven_destinations_do_not_supply_edges() {
             "spread",
             include_str!("../../../../test-cases/playwright/larch-controls/spread.ts"),
         ),
-        (
-            "base-path",
-            include_str!("../../../../test-cases/playwright/larch-controls/base-path.ts"),
-        ),
     ] {
         let mappings = no_mistakes_ts_facts::ast::with_program(
             std::path::Path::new("next.config.ts"),
@@ -73,5 +69,67 @@ fn standalone_and_headers_each_preserve_both_methods() {
         assert!(!mappings.incomplete);
         assert_eq!(mappings.entries["/old"].1, Phase::Redirect);
         assert_eq!(mappings.entries["/alias"].1, Phase::After);
+    }
+}
+
+#[test]
+fn mounted_literal_uses_browser_source_and_app_destination() {
+    let source = include_str!("../../../../test-cases/playwright/larch-controls/base-path.ts");
+    let mappings = no_mistakes_ts_facts::ast::with_program(
+        std::path::Path::new("next.config.ts"),
+        source,
+        |program, _| super::mappings::collect(program),
+    )
+    .unwrap();
+    assert!(!mappings.incomplete);
+    assert_eq!(
+        mappings.resolve("/garden/grove").unwrap().1.as_deref(),
+        Some("/trees/42")
+    );
+    assert_eq!(mappings.resolve("/grove"), None);
+}
+
+#[test]
+fn mounted_captures_preserve_values_and_cardinality() {
+    let source = include_str!("../../../../test-cases/playwright/quince-market/next.config.ts");
+    let mappings = no_mistakes_ts_facts::ast::with_program(
+        std::path::Path::new("next.config.ts"),
+        source,
+        |program, _| super::mappings::collect(program),
+    )
+    .unwrap();
+    for (path, target) in [
+        ("/market/stall", "/fruit/42"),
+        ("/market/OLD/Pear", "/fruit/Pear"),
+        ("/outside/9", "/fruit/9"),
+        ("/market/trail", "/fruit"),
+        ("/market/trail/a/b", "/fruit/a/b"),
+        ("/market/crate/a/b", "/fruit/a/b"),
+        ("/market/lot/123", "/fruit/123"),
+        ("/market/basket", "/fruit/12"),
+        ("/market/basket/pear", "/fruit/12"),
+    ] {
+        assert_eq!(
+            mappings.resolve(path).unwrap().1.as_deref(),
+            Some(target),
+            "{path}"
+        );
+    }
+    for path in [
+        "/stall",
+        "/market/crate",
+        "/market/lot/pear",
+        "/market/outside/9",
+        "/market/remote",
+    ] {
+        assert_eq!(mappings.resolve(path), None, "{path}");
+    }
+    for path in [
+        "/remote",
+        "/export",
+        "/market/seed/elm",
+        "/market/old/${id}",
+    ] {
+        assert_eq!(mappings.resolve(path).unwrap().1, None, "{path}");
     }
 }

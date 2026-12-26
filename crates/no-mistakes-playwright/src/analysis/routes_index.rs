@@ -73,7 +73,7 @@ impl RouteIndex {
         let Some(url) = self.mapped_url(url) else {
             return Vec::new();
         };
-        self.filesystem_matches(url)
+        self.filesystem_matches(&url)
     }
 
     fn filesystem_matches(&self, url: &str) -> Vec<&RouteTarget> {
@@ -95,37 +95,46 @@ impl RouteIndex {
         self.resolve_visit(url).1
     }
 
-    fn mapped_url<'a>(&'a self, url: &'a str) -> Option<&'a str> {
+    pub fn uncertain_alias(&self, url: &str) -> bool {
+        self.resolve_visit(url).2
+    }
+
+    fn mapped_url<'a>(&self, url: &'a str) -> Option<std::borrow::Cow<'a, str>> {
         self.resolve_visit(url).0
     }
 
-    // A proven alias may lead to a handler or asset without covering a page.
-    fn resolve_visit<'a>(&'a self, url: &'a str) -> (Option<&'a str>, bool) {
-        if self.mappings.is_empty() {
-            return (Some(url), false);
-        }
+    fn resolve_visit<'a>(&self, url: &'a str) -> (Option<std::borrow::Cow<'a, str>>, bool, bool) {
+        use crate::nextjs_redirect_destinations::mappings::Phase;
         let path = matcher::reference_path(url);
-        if let Some(&page) = self.before_rewrites.get(path) {
-            return (page.then_some(url), false);
-        }
-        let key = path.to_ascii_lowercase();
-        if self.fallback.contains(&key) {
-            let page = self.best_filesystem_match(url);
-            let handler = self
-                .fallback_handlers
+        let Some((phase, destination)) = self.aliases.resolve(path) else {
+            return (Some(url.into()), false, false);
+        };
+        let local = self.aliases.local(path);
+        let handler = |path: &str| {
+            self.handlers
                 .as_ref()
-                .and_then(|handlers| handlers.best_filesystem_match(url));
-            if handler > page {
-                return (None, false);
+                .and_then(|h| h.best_filesystem_match(path))
+        };
+        if matches!(phase, Phase::After | Phase::Fallback) {
+            if let Some(&page) = self.before_rewrites.get(local) {
+                return (page.then(|| local.into()), false, false);
+            }
+        }
+        if phase == Phase::Fallback {
+            let page = self.best_filesystem_match(local);
+            if handler(local) > page {
+                return (None, false, false);
             }
             if page.is_some() {
-                return (Some(url), false);
+                return (Some(local.into()), false, false);
             }
         }
-        (
-            self.mappings.get(&key).map_or(Some(url), Option::as_deref),
-            self.proven_aliases.contains(&key),
-        )
+        let Some(target) = destination else {
+            return (None, true, true);
+        };
+        let non_page = self.public_files.contains(&target)
+            || handler(&target) > self.best_filesystem_match(&target);
+        ((!non_page).then(|| target.into()), true, false)
     }
 
     pub fn can_open(&self, url: &str) -> bool {
@@ -138,7 +147,7 @@ impl RouteIndex {
         let Some(url) = self.mapped_url(url) else {
             return Vec::new();
         };
-        let reference = matcher::reference_segments(url);
+        let reference = matcher::reference_segments(&url);
         let candidates = match reference.first() {
             Some(first) if first.contains("${") => self
                 .literal_first
@@ -162,10 +171,7 @@ impl RouteIndex {
         if url.contains("${") {
             let folded = url.to_ascii_lowercase();
             let reference = matcher::reference_segments(&folded);
-            for (source, destination) in &self.mappings {
-                let Some(destination) = destination else {
-                    continue;
-                };
+            for (source, (destination, _)) in &self.aliases.entries {
                 let segments: Vec<_> = matcher::pattern_segments(source)
                     .into_iter()
                     .map(str::to_owned)
@@ -173,7 +179,7 @@ impl RouteIndex {
                 if matcher::can_match_segments(&reference, &segments) {
                     // The normalized source can have a static page even
                     // when another casing reaches the rewrite destination.
-                    for route in self.matching(destination) {
+                    for route in self.filesystem_matches(destination) {
                         if !linked
                             .iter()
                             .chain(&unlinked)

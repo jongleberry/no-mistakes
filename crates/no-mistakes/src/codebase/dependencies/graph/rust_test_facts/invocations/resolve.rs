@@ -13,6 +13,29 @@ use std::path::{Path, PathBuf};
 
 pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
+impl ResolvedCallSite {
+    /// Why a Rust occurrence cannot be followed to one repository declaration.
+    /// File-only traversal can omit a node even for a proven declaration.
+    pub fn rust_unresolved_reason(&self) -> Option<&'static str> {
+        match &self.target {
+            ResolvedCallTarget::RepositoryFunction { .. }
+            | ResolvedCallTarget::ModuleExport {
+                repository_target: Some(_),
+                ..
+            } => None,
+            ResolvedCallTarget::Alternatives(_) => {
+                Some("Rust call has ambiguous candidate declarations")
+            }
+            ResolvedCallTarget::ModuleExport { .. } => {
+                Some("Rust import has no repository declaration")
+            }
+            ResolvedCallTarget::Unknown | ResolvedCallTarget::Global { .. } => {
+                Some("Rust callee binding or receiver type could not be proven")
+            }
+        }
+    }
+}
+
 impl RustCallIndex<'_> {
     pub(super) fn resolve_all(
         &self,
@@ -76,7 +99,7 @@ impl RustCallIndex<'_> {
                     return self.resolve_path(
                         file,
                         &inv.mod_path,
-                        inv.block_id,
+                        inv.impl_block,
                         &self_segments,
                         false,
                         16,
@@ -107,6 +130,9 @@ impl RustCallIndex<'_> {
                 method,
             } => {
                 if *is_self {
+                    if !inv.impl_type_is_concrete {
+                        return (ResolvedCallTarget::Unknown, None);
+                    }
                     let Some(mut segs) = inv
                         .impl_type
                         .as_deref()
@@ -115,7 +141,14 @@ impl RustCallIndex<'_> {
                         return (ResolvedCallTarget::Unknown, None);
                     };
                     segs.push(method.clone());
-                    return self.resolve_path(file, &inv.mod_path, inv.block_id, &segs, false, 16);
+                    return self.resolve_path(
+                        file,
+                        &inv.mod_path,
+                        inv.impl_block,
+                        &segs,
+                        false,
+                        16,
+                    );
                 }
                 let (type_ref, lookup_block) = if let Some(ident) = receiver_ident.as_deref() {
                     let Some(binding) = self.locals_by_file.get(file).and_then(|idx| {
@@ -142,7 +175,7 @@ impl RustCallIndex<'_> {
                     lookup_block,
                     type_ref,
                     method,
-                    concrete_impl_type,
+                    concrete_impl_type.map(|ty| (ty, inv.impl_block)),
                 )
             }
             RustCallKind::Unknown => (ResolvedCallTarget::Unknown, None),

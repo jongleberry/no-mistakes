@@ -24,8 +24,8 @@ function importedType(type, name, context, modules) {
   );
 }
 
-// A parameter follows the Locator rule. A declared variable keeps its annotated type through later
-// writes, which is how `let page: Page` is filled in from a hook.
+// A reassigned parameter is not trusted. A declared variable keeps its annotated type through
+// later writes, which is how `let page: Page` is filled in from a hook.
 function typedReceiver(variable, name, context, modules) {
   if (variable?.defs.length !== 1) return false;
   const [def] = variable.defs;

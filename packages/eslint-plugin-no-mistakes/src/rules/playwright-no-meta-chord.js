@@ -97,7 +97,6 @@ function keyArgument(call, context, fixtures, modules) {
     const call = unwrapExpression(node.argument);
     if (call?.type !== "CallExpression" || call.optional) return undefined;
     const callee = unwrapExpression(call.callee);
-    if (returnsLocator(callee, context, modules)) return "locator";
     if (callee?.type !== "MemberExpression" || callee.optional) return undefined;
     const method = navigationMemberName(callee, context);
     const owner = ownerKind(callee.object, seen);

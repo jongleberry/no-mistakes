@@ -27,6 +27,8 @@ class TestAutouse:
     @pytest.fixture(autouse=True)
     def prepare(self):
         self.directory = Path(__file__).parent / "autouse"
+        yield
+        self.directory = None
 
     def test_ready(self):
         loader = FileSystemLoader(self.directory)

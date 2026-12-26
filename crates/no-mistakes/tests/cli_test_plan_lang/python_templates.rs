@@ -299,3 +299,14 @@ fn jinja_loaders_are_scoped_to_globals_autouse_and_configured_packages() {
         &["tests/test_other.py"],
     );
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_the_package_root_itself() {
+    let root = fixture("python-template-loader");
+    assert_traced(
+        &root,
+        "root.yml",
+        "standalone/card.html",
+        &["standalone/test_root.py"],
+    );
+}

@@ -125,6 +125,9 @@ impl<'a> Visitor<'a> for Loader<'a> {
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
+        if matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_)) {
+            self.returns.merge(self.scope.clone());
+        }
         if let Expr::Call(call) = expr {
             if let Expr::Name(name) = call.func.as_ref() {
                 self.call_helper(name.id.as_str(), &call.arguments);
@@ -182,11 +185,7 @@ pub(in crate::codebase::lang_frontends) fn users(
     let packages: BTreeSet<_> = packages.iter().map(PathBuf::as_path).collect();
     for (file, fixture) in fixtures {
         for dir in &fixture.templates {
-            if dir
-                .ancestors()
-                .skip(1)
-                .any(|parent| packages.contains(parent))
-            {
+            if dir.ancestors().any(|parent| packages.contains(parent)) {
                 by_root.entry(dir.clone()).or_default().push(file.clone());
             }
         }

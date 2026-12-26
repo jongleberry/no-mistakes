@@ -93,6 +93,13 @@ fn assert_fallback_deletion(file: &str, diff: &str) {
 fn changed_playwright_setup_uncertain_storage_reaches_leaf_with_low_confidence() {
     let root = fixture("osprey-projects");
     for mut args in [
+        vec![
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "state.json",
+        ],
         vec!["tests", "plan", "--changed-file", "state.json"],
         vec!["tests", "plan", "--entrypoint", "state.json"],
         vec!["tests", "impact", "state.json"],
@@ -115,6 +122,13 @@ fn changed_playwright_setup_uncertain_storage_reaches_leaf_with_low_confidence()
             .find(|test| test["test_file"] == "coast/bay.spec.ts")
             .unwrap();
         assert_eq!(bay["confidence"], "low");
+        if args[2] == "playwright" {
+            assert_eq!(
+                bay["reasons"][0]["via"],
+                json!(["possible-playwright-project-dependency"])
+            );
+            continue;
+        }
         assert_eq!(
             bay["reasons"][0]["via"],
             json!(["playwright-storage-state", "playwright-project-dependency"])
@@ -447,17 +461,23 @@ fn changed_playwright_setup_project_selects_its_dependents_only() {
 
 #[test]
 fn changed_playwright_storage_state_deletion_reaches_downstream_projects() {
-    let copy = crate::saved_fixture::materialize_path(&fixture("lark-projects"));
+    let copy = crate::git_tracked_rule::materialize_tracked(&fixture("lark-projects"));
     let root = copy.path();
     std::fs::remove_file(root.join("feather/common.json")).unwrap();
+    let diff = root.join("delete-common.diff");
+    check_storage_deletion(root, "--diff", diff.to_str().unwrap());
+    check_storage_deletion(root, "--changed-file", "feather/common.json");
+}
+
+fn check_storage_deletion(root: &std::path::Path, flag: &str, input: &str) {
     let output = run(&[
         "tests",
         "plan",
         "playwright",
         "--config",
         "dependents.yml",
-        "--diff",
-        root.join("delete-common.diff").to_str().unwrap(),
+        flag,
+        input,
         "--root",
         root.to_str().unwrap(),
         "--format",

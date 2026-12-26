@@ -74,7 +74,7 @@ pub(super) fn candidates<'a>(
         storage.entry(&state.file).or_insert_with(Vec::new).push((
             project.config.as_deref(),
             state.project.as_deref(),
-            false,
+            !state.certain || project.needs_confirmation,
         ));
     }
     let mut affected = AffectedProjects::default();

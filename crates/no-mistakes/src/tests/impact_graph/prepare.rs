@@ -71,7 +71,7 @@ pub(super) fn build_test_impact_graph_for_request(
         &excluded_configs,
     );
     // Only the impact projection needs Cargo's test modules and fixture links.
-    let manifest = root.join("Cargo.toml");
+    let manifest = no_mistakes_invocation::RepoPath::resolve_os_path(root, "Cargo.toml");
     let cargo = !config.tests.rust.packages.is_empty() || visible_paths.contains(&manifest);
     let graph_plan = GraphBuildPlan {
         rust_test_facts: cargo,

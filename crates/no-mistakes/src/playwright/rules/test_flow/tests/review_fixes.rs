@@ -137,10 +137,10 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
         );
         let helpers = parse_incomplete_lines(&incomplete, "helpers.spec.mts");
         let expected_helpers = if config_name == ".no-mistakes.yml" {
-            vec![33, 40, 47]
+            vec![33, 40, 47, 70, 79, 90]
         } else {
             // Frame and NavPass report distinct reasons for ambiguous branching helper returns.
-            vec![33, 40, 40, 47]
+            vec![33, 40, 40, 47, 70, 79, 90]
         };
         assert_eq!(
             helpers,

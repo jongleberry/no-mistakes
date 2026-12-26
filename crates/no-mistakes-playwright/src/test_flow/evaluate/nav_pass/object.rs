@@ -48,10 +48,16 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             NavValue::CallbackContainer => (NavValue::Callback(true), NavCount::Exact(0)),
             NavValue::PendingCallback => (NavValue::PendingCallback, NavCount::Exact(0)),
-            NavValue::Record(record) => (
-                record.get(name).unwrap_or(NavValue::Other),
-                NavCount::Exact(0),
-            ),
+            NavValue::Record(record) => {
+                let value = record.get(name).unwrap_or_else(|| {
+                    if record.any(super::expr::is_pending_or_awaited_callback) {
+                        NavValue::Callback(true)
+                    } else {
+                        NavValue::Other
+                    }
+                });
+                (value, NavCount::Exact(0))
+            }
             NavValue::UnknownEvent => (NavValue::UnknownEvent, NavCount::Exact(0)),
             NavValue::Page(id) if name == "keyboard" => {
                 (NavValue::Keyboard(id), NavCount::Exact(0))

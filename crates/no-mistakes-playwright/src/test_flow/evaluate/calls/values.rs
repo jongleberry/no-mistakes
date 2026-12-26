@@ -104,6 +104,7 @@ pub(in crate::test_flow::evaluate) fn has_awaited_callback(value: &Runtime<'_>) 
             ..
         } => true,
         Runtime::Sequence(items) => items.iter().any(has_awaited_callback),
+        Runtime::Record(record) => record.any(has_awaited_callback),
         _ => false,
     }
 }
@@ -112,6 +113,7 @@ pub(in crate::test_flow::evaluate) fn is_pending_or_awaited_callback(value: &Run
     match value {
         Runtime::PendingCallback => true,
         Runtime::Sequence(items) => items.iter().any(is_pending_or_awaited_callback),
+        Runtime::Record(record) => record.any(is_pending_or_awaited_callback),
         _ => has_awaited_callback(value),
     }
 }

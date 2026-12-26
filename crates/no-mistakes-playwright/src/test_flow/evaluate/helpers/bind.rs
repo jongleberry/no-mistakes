@@ -65,16 +65,14 @@ pub(in crate::test_flow::evaluate) fn bind<T: HelperValue>(
                 }
                 for (key, symbol, default) in fields {
                     let value = match record {
-                        Some(record) if record.escaped.get() => T::unknown(),
+                        Some(record) if record.escaped.get() => {
+                            arg.map_or_else(T::unknown, |arg| unknown_fill(arg)())
+                        }
                         Some(record) => record
                             .get(key)
                             .filter(|value| !value.is_absent())
                             .unwrap_or_else(|| fallback(default)),
-                        None if arg.is_none() => fallback(default),
-                        None if arg.is_some_and(HelperValue::is_opaque_fixture) => {
-                            T::opaque_fixture()
-                        }
-                        None => T::unknown(),
+                        None => arg.map_or_else(|| fallback(default), |arg| unknown_fill(arg)()),
                     };
                     bindings.insert(*symbol, value);
                 }
@@ -140,8 +138,9 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                         "could not follow destructuring of a value holding a Playwright fixture",
                     );
                 }
+                let fill = unknown_fill(&value);
                 for (key, id) in fields {
-                    let item = record.get(key).unwrap_or_else(T::unknown);
+                    let item = record.get(key).unwrap_or_else(fill);
                     bindings.insert(*id, item);
                 }
             } else {

@@ -40,7 +40,7 @@ impl<T: Clone> Record<T> {
     }
 
     pub(super) fn any(&self, test: fn(&T) -> bool) -> bool {
-        self.fields.values().any(test)
+        test(&self.written) || self.fields.values().any(test)
     }
 }
 

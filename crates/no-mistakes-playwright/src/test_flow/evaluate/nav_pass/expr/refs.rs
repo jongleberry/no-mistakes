@@ -120,6 +120,7 @@ pub(in crate::test_flow::evaluate::nav_pass) fn has_awaited_callback(value: &Nav
     match value {
         NavValue::Callback(true) | NavValue::CallbackContainer => true,
         NavValue::Sequence(items) => items.iter().any(has_awaited_callback),
+        NavValue::Record(record) => record.any(has_awaited_callback),
         _ => false,
     }
 }
@@ -130,6 +131,7 @@ pub(in crate::test_flow::evaluate::nav_pass) fn is_pending_or_awaited_callback(
     match value {
         NavValue::PendingCallback => true,
         NavValue::Sequence(items) => items.iter().any(is_pending_or_awaited_callback),
+        NavValue::Record(record) => record.any(is_pending_or_awaited_callback),
         _ => has_awaited_callback(value),
     }
 }

@@ -49,7 +49,13 @@ impl<'a> Frame<'a> {
                 ..
             } => Runtime::Callback(true),
             Runtime::PendingCallback => Runtime::PendingCallback,
-            Runtime::Record(record) => record.get(name).unwrap_or(Runtime::Other),
+            Runtime::Record(record) => record.get(name).unwrap_or_else(|| {
+                if record.any(crate::test_flow::evaluate::calls::is_pending_or_awaited_callback) {
+                    Runtime::Callback(true)
+                } else {
+                    Runtime::Other
+                }
+            }),
             Runtime::UnknownEvent => Runtime::UnknownEvent,
             Runtime::Page(id) if name == "keyboard" => Runtime::Keyboard(id),
             Runtime::Page(id) if name == "mouse" => Runtime::Mouse(id),

@@ -11,12 +11,11 @@ pub(super) fn parameters<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     call: &'a CallExpression<'a>,
 ) -> Option<&'a FormalParameters<'a>> {
-    let use_defaults =
-        |params: &FormalParameters<'_>| {
-            params.items.iter().enumerate().any(|(index, param)| {
-                param.initializer.is_some() && supplied(call, index).is_none()
-            })
-        };
+    let use_defaults = |params: &FormalParameters<'_>| {
+        params.items.iter().enumerate().any(|(index, param)| {
+            param.initializer.is_some() && supplied(call, index, bindings).is_none()
+        })
+    };
     let mut callee = call.callee.get_inner_expression();
     let mut seen = BTreeSet::new();
     while let Expression::Identifier(id) = callee {
@@ -90,9 +89,13 @@ fn factory_value(value: &Expression<'_>, params: &FormalParameters<'_>) -> bool 
     !forwards(value)
 }
 
-fn supplied<'a>(call: &'a CallExpression<'a>, index: usize) -> Option<&'a Expression<'a>> {
+fn supplied<'a>(
+    call: &'a CallExpression<'a>,
+    index: usize,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> Option<&'a Expression<'a>> {
     let arg = call.arguments.get(index)?.as_expression()?;
-    (!arg.get_inner_expression().is_undefined()).then_some(arg)
+    super::patterns::supplied(arg, bindings)
 }
 
 pub(super) fn bind_arguments<'a>(
@@ -102,24 +105,14 @@ pub(super) fn bind_arguments<'a>(
 ) {
     let caller = bindings.clone();
     for (index, param) in params.items.iter().enumerate() {
-        let argument = supplied(call, index);
-        if let Some(mut value) = argument.or(param.initializer.as_deref()) {
-            let scope = if argument.is_some() {
-                &caller
-            } else {
-                &*bindings
-            };
-            // Resolve caller names before a same-named parameter shadows them.
-            let mut seen = BTreeSet::new();
-            while let Expression::Identifier(id) = value.get_inner_expression() {
-                let Some(next) = scope
-                    .get(id.name.as_str())
-                    .filter(|_| seen.insert(id.name.as_str()))
-                else {
-                    break;
-                };
-                value = next;
-            }
+        // Arguments use caller scope. Defaults can refer to earlier parameters.
+        let value = supplied(call, index, &caller).or_else(|| {
+            param
+                .initializer
+                .as_deref()
+                .map(|expr| super::patterns::resolve(expr, bindings))
+        });
+        if let Some(value) = value {
             super::patterns::bind(&param.pattern, value, bindings);
         }
     }

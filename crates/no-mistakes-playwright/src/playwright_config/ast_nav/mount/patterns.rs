@@ -37,17 +37,7 @@ pub(super) fn bind<'a>(
             bindings.insert(id.name.to_string(), value);
             continue;
         }
-        let mut inner = value.get_inner_expression();
-        let mut seen = BTreeSet::new();
-        while let Expression::Identifier(id) = inner {
-            let Some(next) = bindings
-                .get(id.name.as_str())
-                .filter(|_| seen.insert(id.name.as_str()))
-            else {
-                break;
-            };
-            inner = next.get_inner_expression();
-        }
+        let inner = resolve(value, bindings);
         match (pattern, inner) {
             (BindingPattern::ObjectPattern(fields), Expression::ObjectExpression(object)) => {
                 for field in &fields.properties {
@@ -59,7 +49,7 @@ pub(super) fn bind<'a>(
                         Property::Absent => None,
                         Property::Accessor(_) | Property::Unknown(_) => continue,
                     };
-                    pending.extend(selected(&field.value, item));
+                    pending.extend(selected(&field.value, item, bindings));
                 }
             }
             (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(array)) => {
@@ -72,7 +62,11 @@ pub(super) fn bind<'a>(
                         break;
                     }
                     if let Some(field) = field.as_binding_pattern() {
-                        pending.extend(selected(field, item.and_then(|item| item.as_expression())));
+                        pending.extend(selected(
+                            field,
+                            item.and_then(|item| item.as_expression()),
+                            bindings,
+                        ));
                     }
                 }
             }
@@ -85,10 +79,37 @@ pub(super) fn bind<'a>(
 fn selected<'a>(
     pattern: &'a BindingPattern<'a>,
     value: Option<&'a Expression<'a>>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<(&'a BindingPattern<'a>, &'a Expression<'a>)> {
     if let BindingPattern::AssignmentPattern(default) = pattern {
-        let supplied = value.filter(|expr| !expr.get_inner_expression().is_undefined());
+        let supplied = value.and_then(|expr| supplied(expr, bindings));
         return Some((&default.left, supplied.unwrap_or(&default.right)));
     }
     Some((pattern, value?))
+}
+
+pub(super) fn supplied<'a>(
+    value: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> Option<&'a Expression<'a>> {
+    let value = resolve(value, bindings);
+    (!value.is_undefined() && !value.is_void()).then_some(value)
+}
+
+pub(super) fn resolve<'a>(
+    value: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> &'a Expression<'a> {
+    let mut inner = value.get_inner_expression();
+    let mut seen = BTreeSet::new();
+    while let Expression::Identifier(id) = inner {
+        let Some(next) = bindings
+            .get(id.name.as_str())
+            .filter(|_| seen.insert(id.name.as_str()))
+        else {
+            break;
+        };
+        inner = next.get_inner_expression();
+    }
+    inner
 }

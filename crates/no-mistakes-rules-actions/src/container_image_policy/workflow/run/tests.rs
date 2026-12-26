@@ -1,3 +1,5 @@
+mod builds;
+mod stdin;
 mod targets;
 
 use super::{scan_document_runs, ScanInput};
@@ -60,7 +62,7 @@ fn docker_run_pull_and_create_images_are_checked() {
 }
 
 #[test]
-fn local_tags_built_earlier_in_the_same_job_stay_quiet() {
+fn local_tags_and_uncertain_buildx_defaults_are_distinguished() {
     let source = workflow(&indented(
         "docker build -t local.test/app:1 .\n\
          docker run local.test/app:1\n\
@@ -81,7 +83,8 @@ fn local_tags_built_earlier_in_the_same_job_stay_quiet() {
     assert!(diagnostics
         .findings
         .iter()
-        .any(|finding| finding.target.as_deref() == Some("local.test/pushed:3")));
+        .any(|finding| finding.target.as_deref() == Some("unanalyzable")
+            && finding.message.contains("may be local only")));
 }
 
 #[test]

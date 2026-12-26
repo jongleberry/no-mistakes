@@ -45,12 +45,20 @@ container builds.
   keep exactly one shell word follows `options.unanalyzable`.
   A dynamic override, append assignment, or other possible shell assignment
   invalidates the inherited value. A `for` loop variable does so both in the
-  loop and after it. An unresolved or otherwise dynamic reference follows
+  loop and after it. A literal assignment inside `eval` updates the caller's
+  binding after the evaluated script, while a conditional or unreadable one
+  invalidates it. An unresolved or otherwise dynamic reference follows
   `options.unanalyzable`. A tag written earlier in the same job by
   `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
   `docker/build-push-action` with `load: true` is local and stays quiet unless
-  the command is `docker pull` or its resolved pull policy is `always`. Only a
-  build or tag write that definitely runs before the use grants the exemption,
+  the command is `docker pull` or its resolved pull policy is `always`. A
+  `build` or `buildx build` output exporter that writes to the Docker image
+  store, such as `--output type=docker`, also writes a local tag; an exporter
+  that writes files or only pushes does not. `buildx build` without an
+  output-producing exporter depends on the selected builder driver, so a later
+  otherwise violating use is uncertain just as it is after an unreadable
+  exporter. Only a build or tag write that definitely runs before the use
+  grants the exemption,
   except that a write in the same conditional step as the use also counts
   because either both commands run or neither does. A write inside any other
   conditional branch, loop, or uncalled function, or a write in an earlier

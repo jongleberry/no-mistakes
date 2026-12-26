@@ -1,7 +1,7 @@
 //! Incremental shell environments for the commands in one run script.
 
 use super::env::{apply_assignment, command_environment_expanding};
-use super::target_env::invalidate;
+use super::target_env::{insert_value, invalidate};
 use crate::shell_commands::{Assignment, Command};
 use rustc_hash::FxHashMap;
 
@@ -61,9 +61,10 @@ impl<'a> Analyzer<'a> {
         scope: Option<usize>,
         entry: FxHashMap<String, String>,
         visit: &mut dyn FnMut(usize, &FxHashMap<String, String>),
-    ) {
+    ) -> Vec<(String, Option<String>)> {
         let mut shell = entry.clone();
         let mut child = entry;
+        let mut assigned = Vec::new();
         let assignments = self.assignments.get(&scope).cloned().unwrap_or_default();
         let command_indexes = self
             .commands_by_scope
@@ -80,14 +81,71 @@ impl<'a> Analyzer<'a> {
                 }
                 apply_assignment(&mut shell, assignment, self.original);
                 invalidate(&mut child, &assignment.name);
+                remember(&mut assigned, &assignment.name);
                 assignment_index += 1;
             }
             visit(command_index, &shell);
-            if self.commands_by_scope.contains_key(&Some(command_index)) {
-                let entry = command_environment_expanding(&child, &shell, command, self.original);
-                self.scope(Some(command_index), entry, visit);
+            if self.commands_by_scope.contains_key(&Some(command_index))
+                || self.assignments.contains_key(&Some(command_index))
+            {
+                let same_shell = evaluates_in_caller(command);
+                let entry = if same_shell {
+                    let mut entry = shell.clone();
+                    for assignment in &command.environment {
+                        apply_assignment(&mut entry, assignment, self.original);
+                    }
+                    entry
+                } else {
+                    command_environment_expanding(&child, &shell, command, self.original)
+                };
+                let nested = self.scope(Some(command_index), entry, visit);
+                if same_shell {
+                    for (name, value) in nested {
+                        if command.definitely_runs && evaluates_as_first_word(command) {
+                            if let Some(value) = value {
+                                insert_value(&mut shell, &name, &value);
+                            } else {
+                                invalidate(&mut shell, &name);
+                            }
+                        } else {
+                            invalidate(&mut shell, &name);
+                        }
+                        invalidate(&mut child, &name);
+                        remember(&mut assigned, &name);
+                    }
+                }
             }
         }
+        while let Some(assignment) = assignments.get(assignment_index) {
+            apply_assignment(&mut shell, assignment, self.original);
+            invalidate(&mut child, &assignment.name);
+            remember(&mut assigned, &assignment.name);
+            assignment_index += 1;
+        }
+        assigned
+            .into_iter()
+            .map(|name| {
+                let value = shell.get(&name).cloned();
+                (name, value)
+            })
+            .collect()
+    }
+}
+
+fn evaluates_in_caller(command: &Command) -> bool {
+    command.words.iter().any(|word| word.base_name() == "eval")
+}
+
+fn evaluates_as_first_word(command: &Command) -> bool {
+    command
+        .words
+        .first()
+        .is_some_and(|word| word.base_name() == "eval")
+}
+
+fn remember(names: &mut Vec<String>, name: &str) {
+    if !names.iter().any(|existing| existing == name) {
+        names.push(name.to_owned());
     }
 }
 

@@ -5,7 +5,6 @@ use super::{inline_value, option_width, reference, unknown, DockerTarget, Fact, 
 use crate::docker_host_ports::flags::{long_arg, short_kind};
 use crate::shell_commands::Word;
 use rustc_hash::FxHashMap;
-use std::borrow::Cow;
 
 pub(super) fn run_fact(
     words: &[Word],
@@ -14,9 +13,9 @@ pub(super) fn run_fact(
     env: &FxHashMap<String, String>,
     target: DockerTarget,
 ) -> Vec<Fact> {
-    let (index, pull_always) = match scan_run_options(words, start, env) {
+    let (index, pull_always) = match scan_run_options(words, start, script, env) {
         Ok(parsed) => parsed,
-        Err(index) => return vec![unknown(words, index)],
+        Err(index) => return vec![unknown(words, index, script)],
     };
     let Some(word) = words.get(index) else {
         return Vec::new();
@@ -32,14 +31,15 @@ pub(super) fn run_fact(
 fn scan_run_options(
     words: &[Word],
     mut index: usize,
+    script: &str,
     env: &FxHashMap<String, String>,
 ) -> Result<(usize, bool), usize> {
     let mut pull_always = false;
     while let Some(word) = words.get(index) {
-        let Some(scanned) = scan_word(word, env).map_err(|_| index)? else {
+        let Some(scanned) = scan_word(word, script, env).map_err(|_| index)? else {
             break;
         };
-        let text = scanned.as_ref();
+        let text = scanned.as_str();
         if text == "--" {
             index += 1;
             break;
@@ -58,11 +58,13 @@ fn scan_run_options(
                     value.to_owned()
                 } else {
                     let value_word = words.get(index + 1).ok_or(index)?;
-                    scan_word(value_word, env)
+                    scan_word(value_word, script, env)
                         .map_err(|_| index + 1)?
                         .ok_or(index + 1)?
-                        .into_owned()
                 };
+                if value.contains("${{") {
+                    return Err(index);
+                }
                 pull_always = value == "always";
             }
             let width = option_width(takes_value, inline.is_some()).ok_or(index)?;
@@ -81,18 +83,20 @@ fn scan_run_options(
     Ok((index, pull_always))
 }
 
-fn scan_word<'a>(
-    word: &'a Word,
+fn scan_word(
+    word: &Word,
+    script: &str,
     env: &FxHashMap<String, String>,
-) -> Result<Option<Cow<'a, str>>, ()> {
+) -> Result<Option<String>, ()> {
+    let text = word.value.restore_masked_github_expressions(script);
     if word.literal {
-        return Ok(Some(Cow::Borrowed(word.text())));
+        return Ok(Some(text));
     }
-    let Ok(resolved) = resolve_shell(word.text(), env) else {
+    let Ok(resolved) = resolve_shell(&text, env) else {
         return Ok(None);
     };
     if !word.may_split() {
-        return Ok(Some(Cow::Owned(resolved)));
+        return Ok(Some(resolved));
     }
     let trimmed = resolved.trim();
     if trimmed.is_empty()
@@ -101,7 +105,7 @@ fn scan_word<'a>(
     {
         return Err(());
     }
-    Ok(Some(Cow::Owned(trimmed.to_owned())))
+    Ok(Some(trimmed.to_owned()))
 }
 
 fn short_width(cluster: &str) -> Option<usize> {
@@ -123,9 +127,9 @@ pub(super) fn pull_fact(
     env: &FxHashMap<String, String>,
     target: DockerTarget,
 ) -> Vec<Fact> {
-    let index = match scan_pull_options(words, start, env) {
+    let index = match scan_pull_options(words, start, script, env) {
         Ok(index) => index,
-        Err(index) => return vec![unknown(words, index)],
+        Err(index) => return vec![unknown(words, index, script)],
     };
     let Some(word) = words.get(index) else {
         return Vec::new();
@@ -141,13 +145,14 @@ pub(super) fn pull_fact(
 fn scan_pull_options(
     words: &[Word],
     mut index: usize,
+    script: &str,
     env: &FxHashMap<String, String>,
 ) -> Result<usize, usize> {
     while let Some(word) = words.get(index) {
-        let Some(scanned) = scan_word(word, env).map_err(|_| index)? else {
+        let Some(scanned) = scan_word(word, script, env).map_err(|_| index)? else {
             break;
         };
-        let text = scanned.as_ref();
+        let text = scanned.as_str();
         if text == "--" {
             index += 1;
             break;

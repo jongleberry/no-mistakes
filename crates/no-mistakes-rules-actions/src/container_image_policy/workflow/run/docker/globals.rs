@@ -31,12 +31,13 @@ pub(super) fn target_from_environment(process_env: &FxHashMap<String, String>) -
 pub(super) fn scan(
     words: &[Word],
     mut index: usize,
+    script: &str,
     env: &FxHashMap<String, String>,
     process_env: &FxHashMap<String, String>,
 ) -> Result<GlobalOptions, usize> {
     let mut target = target_from_environment(process_env);
     while let Some(word) = words.get(index) {
-        let Some(scanned) = scan_word(word, env).map_err(|_| index)? else {
+        let Some(scanned) = scan_word(word, script, env).map_err(|_| index)? else {
             return Err(index);
         };
         let text = scanned.as_ref();
@@ -62,7 +63,10 @@ pub(super) fn scan(
             index += 1;
         } else if value {
             if matches!(body, "-H" | "--host" | "--config" | "--context") {
-                target = target.select(body, option_value(words, index, inline, env).as_deref());
+                target = target.select(
+                    body,
+                    option_value(words, index, inline, script, env).as_deref(),
+                );
             }
             index += if inline.is_some() { 1 } else { 2 };
         } else {
@@ -79,12 +83,13 @@ fn option_value(
     words: &[Word],
     index: usize,
     inline: Option<&str>,
+    script: &str,
     env: &FxHashMap<String, String>,
 ) -> Option<String> {
     if let Some(value) = inline {
         return Some(value.to_owned());
     }
-    scan_word(words.get(index + 1)?, env)
+    scan_word(words.get(index + 1)?, script, env)
         .ok()
         .flatten()
         .map(Cow::into_owned)
@@ -92,12 +97,14 @@ fn option_value(
 
 fn scan_word<'a>(
     word: &'a Word,
+    script: &str,
     env: &FxHashMap<String, String>,
 ) -> Result<Option<Cow<'a, str>>, ()> {
+    let restored = word.value.restore_masked_github_expressions(script);
     if word.literal {
-        return Ok(Some(Cow::Borrowed(word.text())));
+        return Ok(Some(Cow::Owned(restored)));
     }
-    let Ok(resolved) = resolve_shell(word.text(), env) else {
+    let Ok(resolved) = resolve_shell(&restored, env) else {
         return Ok(None);
     };
     if !word.may_split() {

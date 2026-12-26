@@ -119,7 +119,16 @@ fn apply_fact(
     certainty: BuildCertainty,
 ) -> bool {
     match fact {
-        docker::Fact::Built { tags, target } => {
+        docker::Fact::Built {
+            tags,
+            target,
+            uncertain_output,
+        } => {
+            let certainty = if uncertain_output {
+                BuildCertainty::Uncertain
+            } else {
+                certainty
+            };
             for tag in tags {
                 if let Ok(resolved) = env::resolve_shell(&tag.text, env) {
                     if !resolved.contains("${{") {

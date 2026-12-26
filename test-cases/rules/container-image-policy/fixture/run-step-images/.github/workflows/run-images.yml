@@ -100,6 +100,16 @@ jobs:
           docker run registry.example.test/explicit-local
           docker buildx build -t registry.example.test/pushed:1 .
           docker run registry.example.test/pushed:1
+          docker buildx build --output type=docker -t registry.example.test/exporter-local:1 .
+          docker run registry.example.test/exporter-local:1
+          docker buildx build --output type=local,dest=out -t registry.example.test/file-exported:1 .
+          docker run registry.example.test/file-exported:1
+          docker build --output "${{ matrix.exporter }}" -t registry.example.test/unknown-exported:1 .
+          docker run registry.example.test/unknown-exported:1
+          docker build -t registry.example.test/expression-pull:1 .
+          docker run --pull=${{ matrix.pull }} registry.example.test/expression-pull:1
+          eval 'IMAGE=registry.example.test/evaluated:1'
+          docker run "$IMAGE"
           docker tag registry.example.test/built:1 registry.example.test/copied:1
           docker run registry.example.test/copied:1
           if false; then docker build -t registry.example.test/conditional-local:1 .; fi

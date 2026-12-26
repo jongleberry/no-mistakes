@@ -25,6 +25,9 @@ impl DockerTarget {
         let Some(value) = value else {
             return Self::Unknown;
         };
+        if value.contains("${{") {
+            return Self::Unknown;
+        }
         let kind = match option {
             "--context" => "context",
             "--config" => "config",
@@ -70,6 +73,7 @@ pub(super) enum Fact {
     Built {
         tags: Vec<Reference>,
         target: DockerTarget,
+        uncertain_output: bool,
     },
     Unknown {
         option: String,
@@ -99,7 +103,7 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
                 .skip(unread.token_index + 1)
                 .any(|word| word.literal && word.base_name() == "docker");
             return if hides_docker {
-                vec![unknown(words, unread.token_index)]
+                vec![unknown(words, unread.token_index, script)]
             } else {
                 Vec::new()
             };
@@ -113,9 +117,9 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
     }
     index += 1;
     let process_env = command_environment(env, command, script);
-    let globals = match globals::scan(words, index, env, &process_env) {
+    let globals = match globals::scan(words, index, script, env, &process_env) {
         Ok(globals) => globals,
-        Err(index) => return vec![unknown(words, index)],
+        Err(index) => return vec![unknown(words, index, script)],
     };
     let mut index = globals.index;
     let target = globals.target;
@@ -126,15 +130,15 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
         index += 1;
     }
     if words.get(index).is_some_and(|word| !word.literal) {
-        return vec![unknown(words, index)];
+        return vec![unknown(words, index, script)];
     }
     match words.get(index).map(Word::text) {
         Some("run" | "create") => operands::run_fact(words, index + 1, script, env, target),
         Some("pull") => operands::pull_fact(words, index + 1, script, env, target),
-        Some("build") => build::build_fact(words, index + 1, script, true, target),
+        Some("build") => build::docker_build(words, index + 1, script, target, env),
         Some("tag") => build::tag_fact(words, index + 1, script, target),
         Some("buildx") if words.get(index + 1).map(Word::text) == Some("build") => {
-            build::build_fact(words, index + 2, script, false, target)
+            build::buildx_build(words, index + 2, script, target, env)
         }
         _ => Vec::new(),
     }
@@ -176,10 +180,12 @@ fn option_width(takes_value: bool, inline: bool) -> Option<usize> {
     }
 }
 
-fn unknown(words: &[Word], index: usize) -> Fact {
+fn unknown(words: &[Word], index: usize, script: &str) -> Fact {
     let word = words.get(index);
     Fact::Unknown {
-        option: word.map_or("end of command".to_owned(), |word| word.text().to_owned()),
+        option: word.map_or("end of command".to_owned(), |word| {
+            word.value.restore_masked_github_expressions(script)
+        }),
         offset: word.map_or(0, |word| word.offset),
     }
 }

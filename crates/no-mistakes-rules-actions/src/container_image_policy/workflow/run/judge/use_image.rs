@@ -48,7 +48,7 @@ pub(super) fn apply(
                     line,
                     "unanalyzable",
                     format!(
-                        "{context_name} image `{image}` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Run the build unconditionally or use an allowed pinned image."
+                        "{context_name} image `{image}` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image."
                     ),
                 );
                 diagnostics.unanalyzable(context.audit.unanalyzable, item);

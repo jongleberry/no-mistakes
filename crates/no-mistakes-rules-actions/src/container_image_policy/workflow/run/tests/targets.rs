@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: child module of workflow/run/tests.rs
 use super::scan;
 
 #[test]
@@ -240,4 +241,180 @@ fn loop_variables_do_not_keep_the_inherited_environment() {
         .findings
         .iter()
         .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}
+
+#[test]
+fn workflow_expression_pull_policy_is_unanalyzable() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:expression-pull .\n",
+        "          docker run --pull=${{ matrix.pull }} redis:expression-pull\n",
+        "          docker run --pull \"${{ matrix.pull }}\" redis:expression-pull\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.message.contains("--pull")));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.message.contains("${{ matrix.pull }}") && !finding.message.contains("____")
+    }));
+}
+
+#[test]
+fn eval_assignments_propagate_to_the_calling_shell() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - env:\n          IMAGE: ghcr.io/acme/inherited:1\n",
+        "        run: |\n",
+        "          eval 'IMAGE=redis:7'\n",
+        "          docker run \"$IMAGE\"\n",
+        "          if true; then eval 'IMAGE=redis:conditional'; fi\n",
+        "          docker run \"$IMAGE\"\n",
+        "          eval 'OTHER_IMAGE=$MISSING'\n",
+        "          docker run \"$OTHER_IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 3, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+    assert_eq!(
+        diagnostics.findings[1].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert_eq!(
+        diagnostics.findings[2].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn eval_assignment_is_seen_inside_the_evaluated_script() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - env:\n          IMAGE: ghcr.io/acme/inherited:1\n",
+        "        run: eval 'IMAGE=redis:7; docker run \"$IMAGE\"'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+}
+
+#[test]
+fn docker_image_and_container_keywords_reach_the_same_subcommands() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker image pull redis:image-pull\n",
+        "          docker container run redis:container-run\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:image-pull")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:container-run")));
+}
+
+#[test]
+fn pull_option_forms_are_scanned_before_the_image() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker pull -- redis:pull-end\n",
+        "          docker pull --platform linux/amd64 redis:pull-platform\n",
+        "          docker pull --platform=linux/amd64 redis:pull-inline\n",
+        "          docker pull --all-tags -q redis:pull-flags\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 4, "{:?}", diagnostics.findings);
+    for image in [
+        "redis:pull-end",
+        "redis:pull-platform",
+        "redis:pull-inline",
+        "redis:pull-flags",
+    ] {
+        assert!(diagnostics
+            .findings
+            .iter()
+            .any(|finding| finding.target.as_deref() == Some(image)));
+    }
+}
+
+#[test]
+fn incomplete_and_unknown_operand_options_are_unanalyzable() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker run --\n",
+        "          docker pull\n",
+        "          docker run --pull\n",
+        "          docker run -v\n",
+        "          docker run -z redis:bad-short\n",
+        "          docker pull --platform\n",
+        "          docker pull --mystery redis:bad-long\n",
+        "          docker pull -z redis:bad-pull-short\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 6, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}
+
+#[test]
+fn workflow_expression_docker_targets_do_not_match_local_builds() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker --context ${{ matrix.context }} build -t redis:expression-context .\n",
+        "          docker --context ${{ matrix.context }} run redis:expression-context\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:expression-context")
+    );
+}
+
+#[test]
+fn unreadable_shell_text_with_docker_is_unanalyzable() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: docker run 'redis:unclosed\n",
+        "      - run: sh -c 'if docker pull redis:nested'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}
+
+#[test]
+fn action_tag_commas_inside_expressions_do_not_split_tags() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n",
+        "          load: true\n",
+        "          tags: |\n",
+        "            ${{ matrix.prefix == 'x,y' && 'local.test/expression:1' }}\n",
+        "            local.test/action-after-expression:1,\n",
+        "      - run: docker run local.test/action-after-expression:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 0, "{:?}", diagnostics.findings);
 }

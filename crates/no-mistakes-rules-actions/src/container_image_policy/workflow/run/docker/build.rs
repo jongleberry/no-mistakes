@@ -1,161 +1,74 @@
-//! Tags that a shell command builds in the job's local Docker store.
+//! Tags that a shell command builds in the local Docker store.
 
-use super::{inline_value, reference, DockerTarget, Fact, Reference};
+use super::{reference, DockerTarget, Fact};
 use crate::shell_commands::Word;
+use rustc_hash::FxHashMap;
 
-pub(super) fn build_fact(
+mod exporter;
+mod options;
+
+use exporter::{Exporters, LocalWrite};
+use options::{expanded_word, long_width, short_width};
+
+pub(super) fn docker_build(
+    words: &[Word],
+    index: usize,
+    script: &str,
+    target: DockerTarget,
+    env: &FxHashMap<String, String>,
+) -> Vec<Fact> {
+    build_fact(words, index, script, LocalWrite::Yes, target, env)
+}
+
+pub(super) fn buildx_build(
+    words: &[Word],
+    index: usize,
+    script: &str,
+    target: DockerTarget,
+    env: &FxHashMap<String, String>,
+) -> Vec<Fact> {
+    build_fact(words, index, script, LocalWrite::Unknown, target, env)
+}
+
+fn build_fact(
     words: &[Word],
     mut index: usize,
     script: &str,
-    default_load: bool,
+    default_write: LocalWrite,
     target: DockerTarget,
+    env: &FxHashMap<String, String>,
 ) -> Vec<Fact> {
-    let mut load = default_load;
+    let mut exporters = Exporters::default();
     let mut tags = Vec::new();
     while let Some(word) = words.get(index) {
-        let text = word.text();
+        let text = expanded_word(word, script, env);
         if !text.starts_with('-') || text == "-" {
             index += 1;
             continue;
         }
-        if !word.literal {
-            break;
-        }
         let width = if text.starts_with("--") {
-            long_width(text, words, index, script, &mut load, &mut tags)
+            long_width(&text, words, index, script, env, &mut exporters, &mut tags)
         } else {
-            short_width(text, words, index, script, &mut tags)
+            short_width(&text, words, index, script, env, &mut exporters, &mut tags)
         };
         if width == 0 {
             break;
         }
         index += width;
     }
-    (load && !tags.is_empty())
-        .then_some(Fact::Built { tags, target })
-        .into_iter()
-        .collect()
-}
-
-fn long_width(
-    text: &str,
-    words: &[Word],
-    index: usize,
-    script: &str,
-    load: &mut bool,
-    tags: &mut Vec<Reference>,
-) -> usize {
-    let (raw, inline) = inline_value(text);
-    let name = raw.trim_start_matches('-');
-    if name == "load" {
-        *load = inline != Some("false");
-        return 1;
+    if tags.is_empty() {
+        return Vec::new();
     }
-    if matches!(name, "tag") {
-        if let Some(value) = inline {
-            tags.push(Reference {
-                text: value.to_owned(),
-                offset: words[index].offset,
-            });
-        } else if let Some(word) = words.get(index + 1) {
-            tags.push(reference(script, word));
-        }
+    let local_write = exporters.finish(default_write);
+    if local_write == LocalWrite::No {
+        return Vec::new();
     }
-    if inline.is_some() || build_bool(name) {
-        1
-    } else if build_value(name) {
-        2
-    } else {
-        0
-    }
-}
-
-fn short_width(
-    text: &str,
-    words: &[Word],
-    index: usize,
-    script: &str,
-    tags: &mut Vec<Reference>,
-) -> usize {
-    let cluster = text.strip_prefix('-').unwrap_or(text);
-    let chars: Vec<char> = cluster.chars().collect();
-    for (position, &ch) in chars.iter().enumerate() {
-        if ch == 'q' {
-            continue;
-        }
-        if !matches!(ch, 'f' | 'o' | 't') {
-            return 0;
-        }
-        let inline: String = chars[position + 1..].iter().collect();
-        if ch == 't' {
-            if inline.is_empty() {
-                if let Some(word) = words.get(index + 1) {
-                    tags.push(reference(script, word));
-                }
-            } else {
-                tags.push(Reference {
-                    text: inline.trim_start_matches('=').to_owned(),
-                    offset: words[index].offset,
-                });
-            }
-        }
-        return if inline.is_empty() { 2 } else { 1 };
-    }
-    1
-}
-
-fn build_bool(name: &str) -> bool {
-    matches!(
-        name,
-        "check"
-            | "disable-content-trust"
-            | "force-rm"
-            | "help"
-            | "no-cache"
-            | "no-hints"
-            | "provenance"
-            | "pull"
-            | "push"
-            | "quiet"
-            | "rm"
-            | "sbom"
-            | "squash"
-    )
-}
-
-fn build_value(name: &str) -> bool {
-    matches!(
-        name,
-        "add-host"
-            | "allow"
-            | "annotation"
-            | "attest"
-            | "build-arg"
-            | "build-context"
-            | "cache-from"
-            | "cache-to"
-            | "cgroup-parent"
-            | "cpu-period"
-            | "cpu-quota"
-            | "cpu-shares"
-            | "cpuset-cpus"
-            | "cpuset-mems"
-            | "file"
-            | "iidfile"
-            | "label"
-            | "memory"
-            | "memory-swap"
-            | "metadata-file"
-            | "network"
-            | "output"
-            | "platform"
-            | "secret"
-            | "shm-size"
-            | "ssh"
-            | "tag"
-            | "target"
-            | "ulimit"
-    )
+    let uncertain_output = local_write == LocalWrite::Unknown;
+    vec![Fact::Built {
+        tags,
+        target,
+        uncertain_output,
+    }]
 }
 
 pub(super) fn tag_fact(
@@ -171,5 +84,6 @@ pub(super) fn tag_fact(
     vec![Fact::Built {
         tags: vec![reference(script, word)],
         target,
+        uncertain_output: false,
     }]
 }

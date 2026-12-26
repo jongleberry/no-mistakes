@@ -18,7 +18,9 @@ no-mistakes ci impact .github/workflows/ci.yml --format paths
 | `--json` | Shorthand for `--format json`. |
 
 Pass one or more changed files as positional arguments (relative to `--root` or
-absolute).
+absolute). `warnings` names each file that is neither on disk nor known to Git,
+and `--format paths` prints it on stderr. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
 
 ## Trigger semantics (heuristics)
 

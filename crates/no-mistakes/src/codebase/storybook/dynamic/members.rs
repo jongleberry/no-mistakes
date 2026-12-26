@@ -29,6 +29,12 @@ pub(super) fn read(modules: &[Module], program: &Program<'_>) -> Vec<Taken> {
         let Some(module) = bindings.get(&scoping.symbol_span(symbol).start) else {
             continue;
         };
+        if scoping
+            .get_resolved_references(symbol)
+            .any(|reference| reference.is_write())
+        {
+            continue;
+        }
         for reference in scoping.get_resolved_references(symbol) {
             let node = reference.node_id();
             let span = nodes.kind(node).span();

@@ -1,0 +1,1 @@
+{ "name": "@fixture/aliased", "exports": { ".": "./dist/index.js" } }

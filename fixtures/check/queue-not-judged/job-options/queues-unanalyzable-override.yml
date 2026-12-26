@@ -1,0 +1,5 @@
+version: 2
+unanalyzable: report
+queues:
+  unanalyzable: ignore
+  requiredJobOptions: [attempts]

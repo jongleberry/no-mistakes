@@ -1,0 +1,9 @@
+queues:
+  unboundedJobRetention: true
+  factories:
+    - createConditionalQueue
+    - createTernaryQueue
+    - createRestQueue
+    - createMergedQueue
+    - createForwardingQueue
+    - createBoundedQueue

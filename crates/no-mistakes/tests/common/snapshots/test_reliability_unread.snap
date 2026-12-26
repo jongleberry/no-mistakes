@@ -132,14 +132,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Playwright workers: 1"
         },
         {
-          "file": "playwright/projects-unread.config.ts",
-          "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig({ retries: 0, projects: [{ name: \"desktop\" }, ...devices] });",
-          "target": "unanalyzable"
-        },
-        {
           "file": "playwright/pushed-base.config.ts",
           "line": 6,
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
@@ -154,6 +146,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "export { base as default };",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/make.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const sharedProjects = [{ test: { name: \"api\", retry: 2 } }];",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "src/options.ts",
+          "line": 2,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const devices = [{ name: \"phone\", retries: 2 }];",
+          "target": "Playwright retries"
         },
         {
           "file": "vitest/assigned.config.ts",
@@ -372,14 +380,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "vitest/projects-unread.config.ts",
-          "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig({ test: { projects: [\"packages/*\", ...sharedProjects] } });",
-          "target": "unanalyzable"
-        },
-        {
           "file": "vitest/returns-itself.config.ts",
           "line": 1,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
@@ -543,14 +543,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ projects: [{ name: \"desktop\" }, devices[0]], retries: 0 });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "playwright/projects-unread.config.ts",
-          "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig({ retries: 0, projects: [{ name: \"desktop\" }, ...devices] });",
           "target": "unanalyzable"
         },
         {
@@ -730,14 +722,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "vitest/projects-unread.config.ts",
-          "line": 4,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig({ test: { projects: [\"packages/*\", ...sharedProjects] } });",
-          "target": "unanalyzable"
-        },
-        {
           "file": "vitest/returns-itself.config.ts",
           "line": 1,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
@@ -830,6 +814,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-no-serial",
           "sourceLine": "projects: process.env.CI ? [{ name: \"desktop\", retries: 2, workers: 1 }] : [],",
           "target": "Playwright workers: 1"
+        },
+        {
+          "file": "src/make.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const sharedProjects = [{ test: { name: \"api\", retry: 2 } }];",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "src/options.ts",
+          "line": 2,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const devices = [{ name: \"phone\", retries: 2 }];",
+          "target": "Playwright retries"
         },
         {
           "file": "vitest/base.config.ts",

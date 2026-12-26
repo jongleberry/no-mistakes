@@ -45,6 +45,7 @@ pub(super) fn graph_plan(plan: &CheckFactPlan) -> CheckFactPlan {
         test_reliability_paths: plan.test_reliability_paths.clone(),
         test_body_paths: plan.test_body_paths.clone(),
         playwright_fixture_support: plan.playwright_fixture_support,
+        test_reliability_project_lists: plan.test_reliability_project_lists,
         playwright_test_flow: plan.playwright_test_flow,
         graph_context: plan.graph_context.clone(),
         integration_runner_configs: plan.integration_runner_configs.clone(),

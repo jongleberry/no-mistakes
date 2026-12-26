@@ -1,0 +1,14 @@
+---
+source: crates/no-mistakes/tests/cli_rust_name_proof.rs
+expression: "pretty(&found[\"rules\"])"
+---
+[
+  {
+    "file": "crates/kiosk/src/open.rs",
+    "import": "rust-use",
+    "line": 1,
+    "message": "cannot verify whether crates/kiosk/src/open.rs reaches forbidden 'crates/vault/src/config.rs': `seal` in crates/tally/src/config.rs may be the one that crates/vault/src/config.rs declares, and nothing it is written on says which. Write or import the type so the link can be read, or set options.unanalyzable to advise or ignore.",
+    "rule": "forbidden-dependencies",
+    "target": "unanalyzable"
+  }
+]

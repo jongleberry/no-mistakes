@@ -78,6 +78,27 @@ fn test_no_retries_unread_config_parts_check_json_snapshot() {
 }
 
 #[test]
+fn test_no_retries_imported_projects_check_json_snapshot() {
+    let cases = [
+        ("imported-projects", "imported-projects"),
+        ("imported-projects-advise", "imported-projects"),
+        ("imported-projects-allowlist", "imported-projects-allowlist"),
+        (
+            "imported-projects-allowlist-advise",
+            "imported-projects-allowlist",
+        ),
+    ]
+    .map(|(name, fixture)| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", fixture),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_imported_projects", &cases);
+}
+
+#[test]
 fn test_no_retries_written_out_configs_check_json_snapshot() {
     assert_saved_fixture(
         "test_reliability_written_out",

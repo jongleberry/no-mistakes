@@ -22,11 +22,7 @@ impl Word {
     /// read along with their nested commands, which already lack them. They are
     /// removed here only when the word holds a `\"`.
     pub fn script(&self) -> Cow<'_, str> {
-        if !self.quotes.escaped() {
-            return Cow::Borrowed(&self.text);
-        }
-        let chars: Vec<char> = self.text.chars().collect();
-        Cow::Owned(shell_syntax::unescape_quoted(&chars))
+        self.quotes.unescape(&self.text)
     }
 
     /// Every expansion in this script sits between its own `\"` quotes, as in
@@ -98,24 +94,26 @@ pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
     scan::run(script, strict, collect_skips, false, dialect)
 }
 
-/// Reads a Bourne shell script via `tree-sitter-bash`, falling back to
-/// `parse_ordered` on unclosed GitHub expressions, syntax errors, or unknown
-/// statement node kinds. On the tree path, `strict`/`collect_skips` do not apply
-/// (`skip_lines` and `arithmetic_ranges` stay empty), `Command::anchor` is the
-/// command start, substitution offsets point at `$(`, `` ` ``, `<(`, or `>(`
-/// (at `<<` for one in a here-document), and `heredoc_ranges` cover the body only.
+/// Parses a Bourne script via `tree-sitter-bash`, falling back on errors.
 pub(crate) fn parse_bourne_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
     tree::parse_ordered(script, strict, collect_skips)
 }
 
+pub(crate) fn parse_bourne_variadics(script: &str) -> Parse {
+    tree::parse_variadics(script)
+}
+
+pub(crate) fn try_parse_bourne_variadics(script: &str) -> Option<Parse> {
+    tree::try_parse_variadics(script)
+}
+
 /// `parse_ordered` for a rule that also reads nested commands.
-pub(super) fn parse_step(
-    script: &str,
-    dialect: Dialect,
-    strict: bool,
-    collect_skips: bool,
-) -> Parse {
-    scan::run(script, strict, collect_skips, false, dialect)
+pub(super) fn parse_step(script: &str, dialect: Dialect, strict: bool, skips: bool) -> Parse {
+    if dialect == Dialect::Bourne {
+        tree::parse_step_bourne(script, strict, skips)
+    } else {
+        scan::run(script, strict, skips, false, dialect)
+    }
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {

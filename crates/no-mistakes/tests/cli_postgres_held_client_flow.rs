@@ -263,6 +263,61 @@ fn postgres_held_client_class_field_pools_json_matches_snapshot() {
 }
 
 #[test]
+fn postgres_held_client_rust_scopes_json_matches_snapshot() {
+    let reports = single_case("rust_scopes");
+    let findings = reports["rust_scopes"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let mut rows: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+                finding["import"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    rows.sort_unstable();
+    assert_eq!(
+        rows,
+        [
+            (11, "held-pool-query", "acquire"),
+            (27, "held-pool-query", "acquire"),
+            (49, "unanalyzable", "service.pool"),
+            (50, "unanalyzable", "service.pool"),
+            (54, "unanalyzable", "service.pool()"),
+            (55, "unanalyzable", "service.pool()"),
+            (82, "unanalyzable", "open()"),
+            (83, "unanalyzable", "open()"),
+            (108, "held-pool-query", "Self::acquires"),
+            (109, "held-pool-query", "Worker::acquires"),
+            (118, "held-pool-query", "acquire"),
+            (134, "held-pool-query", "acquire"),
+            (154, "unanalyzable", "open()"),
+            (155, "unanalyzable", "open()"),
+            (163, "unanalyzable", "pool"),
+            (164, "unanalyzable", "pool"),
+            (200, "unanalyzable", "self.pool"),
+            (201, "unanalyzable", "self.pool"),
+            (205, "unanalyzable", "self.pool()"),
+            (206, "unanalyzable", "self.pool()"),
+            (227, "held-pool-query", "Worker::collision_positive"),
+            (261, "held-pool-query", "Self::acquires"),
+            (262, "held-pool-query", "LifetimeWorker::acquires"),
+            (308, "held-pool-query", "acquire"),
+            (325, "unanalyzable", "pool"),
+            (326, "unanalyzable", "pool"),
+            (346, "unanalyzable", "pool"),
+            (347, "unanalyzable", "pool"),
+            (370, "unanalyzable", "self.permits"),
+            (371, "unanalyzable", "self.permits"),
+            (397, "held-pool-query", "acquire"),
+        ]
+    );
+}
+
+#[test]
 fn postgres_held_client_factory_built_helper_json_matches_snapshot() {
     let reports = single_case("factory_built_helper");
     let findings = reports["factory_built_helper"]["report"]["rules"]

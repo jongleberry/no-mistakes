@@ -56,41 +56,14 @@ fn collect_uncached_entries(
             report_symbol_nodes(&graph, &roots, args.depth, allowed, &excluded)
         }
         Direction::Dependents if any_symbol && shared.build_plan.symbols => {
-            // Rust item paths live on the graph. The TS reverse import index
-            // deliberately uses the file projection for onward traversal.
-            let rust: Vec<_> = entrypoints
-                .iter()
-                .filter(|ep| is_rust(&ep.file) && !matches!(ep.node, NodeId::Module(_)))
-                .filter_map(|ep| {
-                    let name = ep.symbol.as_ref()?;
-                    Some(NodeId::symbol_in(shared.session.interner(), &ep.file, name))
-                })
-                .collect();
-            let mut merged = HashMap::new();
-            if !rust.is_empty() {
-                let graph = shared.graph_shared()?;
-                let hits = report_dependents(&graph, &rust, args.depth, allowed, &excluded);
-                merge_node_entries(&mut merged, hits);
-            }
-            if rust.len() < entrypoints.len() {
-                let graph = shared.request_graph_without_symbols_shared(allowed)?;
-                let hits = resolve_symbol_dependents(
-                    &root,
-                    entrypoints,
-                    args.depth,
-                    allowed,
-                    &graph,
-                    symbol_index.expect("symbol index is built for symbol dependents"),
-                    (!excluded.is_empty()).then_some(excluded.as_ref()),
-                );
-                if rust.is_empty() {
-                    return Ok(hits);
-                }
-                merge_node_entries(&mut merged, hits);
-            }
-            let mut hits = merged.into_values().collect::<Vec<_>>();
-            sort_node_entries(&mut hits, &root);
-            hits
+            projected_symbol_dependents(
+                shared,
+                entrypoints,
+                args.depth,
+                allowed,
+                symbol_index.expect("symbol index is built for symbol dependents"),
+                &excluded,
+            )?
         }
         Direction::Dependents if any_symbol => {
             let graph = shared.graph_shared()?;
@@ -117,6 +90,51 @@ fn collect_uncached_entries(
         ),
     };
     Ok(entries)
+}
+
+fn projected_symbol_dependents(
+    shared: &SharedTraversalContext,
+    entrypoints: &[Entrypoint],
+    depth: Option<usize>,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+    symbol_index: &graph::SymbolIndex,
+    excluded: &std::collections::HashSet<PathBuf>,
+) -> Result<Vec<graph::NodeEntry>> {
+    // Rust item paths live on the graph. The TS reverse import index
+    // deliberately uses the file projection for onward traversal.
+    let rust: Vec<_> = entrypoints
+        .iter()
+        .filter(|ep| is_rust(&ep.file) && !matches!(ep.node, NodeId::Module(_)))
+        .filter_map(|ep| {
+            let name = ep.symbol.as_ref()?;
+            Some(NodeId::symbol_in(shared.session.interner(), &ep.file, name))
+        })
+        .collect();
+    let mut merged = HashMap::new();
+    if !rust.is_empty() {
+        let graph = shared.graph_shared()?;
+        let hits = report_dependents(&graph, &rust, depth, allowed, excluded);
+        merge_node_entries(&mut merged, hits);
+    }
+    if rust.len() < entrypoints.len() {
+        let graph = shared.request_graph_without_symbols_shared(allowed)?;
+        let hits = resolve_symbol_dependents(
+            &shared.root,
+            entrypoints,
+            depth,
+            allowed,
+            &graph,
+            symbol_index,
+            (!excluded.is_empty()).then_some(excluded),
+        );
+        if rust.is_empty() {
+            return Ok(hits);
+        }
+        merge_node_entries(&mut merged, hits);
+    }
+    let mut hits = merged.into_values().collect::<Vec<_>>();
+    sort_node_entries(&mut hits, &shared.root);
+    Ok(hits)
 }
 
 fn import_only_deps(

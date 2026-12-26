@@ -107,6 +107,7 @@ fn record_runtime_require_import(
         if let Some(base) = &base {
             if (specifier.starts_with("./") || specifier.starts_with("../"))
                 && specifier.ends_with(".json")
+                && collector.keeps_import(kind)
             {
                 let site = collector.import_site(
                     &specifier, kind, call.span.start as usize, ImportOperationFlags::default(),

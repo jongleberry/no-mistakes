@@ -6,8 +6,8 @@ test(
   "Node loader JSON reads keep their own base and lookup kind",
   { skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node") },
   async () => {
-    const api = require("../index.js");
-    const root = join(__dirname, "../../../fixtures/json-created");
+    const api = require("../../index.js");
+    const root = join(__dirname, "../../../../fixtures/json-created");
     const dependencies = async (file) => {
       const result = await api.dependencies({ root, files: [file] });
       return result.files.map(({ path, via }) => [path, via]);
@@ -15,6 +15,7 @@ test(
     for (const file of ["read.js", "alias.js", "filename.cjs"]) {
       assert.deepEqual(await dependencies(file), [["package.json", ["asset"]]], file);
     }
+    assert.deepEqual(await dependencies("deferred.js"), [["data.json", ["conditional-require"]]]);
     assert.deepEqual(await dependencies("url.js"), [["other/package.json", ["asset"]]]);
     assert.deepEqual(await dependencies("resolve.js"), [["package.json", ["require-resolve"]]]);
     for (const file of ["unknown.js", "dynamic.js", "missing.js", "shadow.js", "reassigned.js"]) {

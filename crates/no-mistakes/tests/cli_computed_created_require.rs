@@ -63,3 +63,37 @@ fn fixture_command(program: impl AsRef<OsStr>) -> Command {
         .env_remove("GIT_NAMESPACE");
     command
 }
+
+#[test]
+fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/json-created");
+    let query = |args: &[&str]| {
+        let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .args(["--json", "--lock-timeout", "0"])
+            .arg("--root")
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let deferred = query(&["dependencies", "deferred.js"]);
+    assert_eq!(deferred["files"][0]["via"], json!(["conditional-require"]));
+    let other = query(&["dependencies", "url.js"]);
+    assert_eq!(
+        other["files"],
+        json!([{"path":"other/package.json","depth":1,"via":["asset"]}])
+    );
+    let reverse = query(&["importers", "read.js"]);
+    assert_eq!(reverse["incompleteFiles"][1]["file"], "unknown.js");
+    assert_eq!(
+        reverse["incompleteFiles"][1]["reason"],
+        "computed-created-require"
+    );
+    for runner in ["vitest", "jest"] {
+        let plan = query(&["tests", "plan", runner, "--changed-file", "package.json"]);
+        assert_eq!(plan["selected_tests"][0]["test_file"], "read.test.ts");
+        assert_eq!(plan["fallback_triggered"], false);
+    }
+}

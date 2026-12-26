@@ -52,14 +52,7 @@ impl ImportCollector {
         byte_offset: usize,
         flags: ImportOperationFlags,
     ) {
-        let runtime_import = matches!(
-            kind,
-            ImportKind::Dynamic | ImportKind::Require | ImportKind::RequireResolve
-        );
-        if self.suppress_imports && !(self.collect_suppressed_runtime_imports && runtime_import) {
-            return;
-        }
-        if !specifier.is_empty() {
+        if self.keeps_import(kind) && !specifier.is_empty() {
             record_eager_require(self, specifier, kind, flags.computed);
             let import = self.import_site(specifier, kind, byte_offset, flags);
             if self.deferred_field_owner.is_some() {
@@ -67,6 +60,15 @@ impl ImportCollector {
             }
             self.imports.push(import);
         }
+    }
+
+    pub(super) fn keeps_import(&self, kind: ImportKind) -> bool {
+        !self.suppress_imports
+            || (self.collect_suppressed_runtime_imports
+                && matches!(
+                    kind,
+                    ImportKind::Dynamic | ImportKind::Require | ImportKind::RequireResolve
+                ))
     }
 
     pub(super) fn import_site(

@@ -102,9 +102,9 @@ impl PreparedTestProjects {
                         tests,
                         any_folder_tests,
                         setups,
+                        playwright_setup,
                         storage_state,
                         needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
-                        playwright_setup,
                         module_name_mapper: project.module_name_mapper.clone(),
                     })
                 }).flatten()

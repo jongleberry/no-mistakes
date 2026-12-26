@@ -9,3 +9,7 @@ fn main() {
     local::emit();
     build::emit();
 }
+#[cfg_attr(feature = "special", path = "hidden")]
+mod helper {
+    pub mod build;
+}

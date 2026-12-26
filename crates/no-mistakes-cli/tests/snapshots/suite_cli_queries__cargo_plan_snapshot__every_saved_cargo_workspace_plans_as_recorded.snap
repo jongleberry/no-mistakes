@@ -3348,6 +3348,14 @@ script-modules glint/fixtures/build.rs
   --manifest-path glint/Cargo.toml -p glint --lib
   --manifest-path kite/Cargo.toml -p kite --lib
   reason: `glint/fixtures/build.rs` requires dependent crate rebuild
+script-modules glint/helper/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/helper/build.rs` requires dependent crate rebuild
+script-modules glint/hidden/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/hidden/build.rs` requires dependent crate rebuild
 script-modules glint/local/build.rs
   --manifest-path glint/Cargo.toml -p glint --lib
   --manifest-path kite/Cargo.toml -p kite --lib

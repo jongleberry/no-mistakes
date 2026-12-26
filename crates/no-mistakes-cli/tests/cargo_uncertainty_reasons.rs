@@ -172,6 +172,8 @@ fn cargo_script_modules_rebuild_dependents() {
     for changed in [
         "glint/src/build.rs",
         "glint/local/build.rs",
+        "glint/helper/build.rs",
+        "glint/hidden/build.rs",
         "glint/assets/build.rs",
         "glint/fixtures/build.rs",
         "loom/build/build.rs",

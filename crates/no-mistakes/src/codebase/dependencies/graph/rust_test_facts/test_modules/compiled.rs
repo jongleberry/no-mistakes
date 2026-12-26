@@ -148,7 +148,7 @@ fn built(entry: &Path, modules: &Modules<'_>, target: Target) -> PathSet {
         if matches!(target, Target::Build) {
             queue.extend(
                 modules
-                    .local_modules
+                    .extra_module_files
                     .get(file)
                     .into_iter()
                     .flatten()

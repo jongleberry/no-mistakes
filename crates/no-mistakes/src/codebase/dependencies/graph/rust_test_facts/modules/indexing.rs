@@ -36,22 +36,20 @@ impl<'a> Modules<'a> {
             let Some((owner, source)) = self.inventory.get(file).copied() else {
                 continue;
             };
-            let local = source
+            let extra = source
                 .unexpanded
                 .written
                 .iter()
                 .filter_map(|item| match &item.target {
                     Target::Module(module)
-                        if plan_mode
-                            && item.spot.in_block
-                            && item.within.is_none()
-                            && !item.quoted =>
+                        if plan_mode && item.within.is_none() && !item.quoted =>
                     {
                         Some((module, true))
                     }
                     _ => None,
                 });
-            for (declaration, in_block) in source.modules.iter().map(|m| (m, false)).chain(local) {
+            for (declaration, extra_file) in source.modules.iter().map(|m| (m, false)).chain(extra)
+            {
                 let parent = Module {
                     file,
                     inline: declaration.scope.clone(),
@@ -71,8 +69,11 @@ impl<'a> Modules<'a> {
                     self.unresolved_modules.insert(file.to_path_buf());
                 }
                 for child in children {
-                    if in_block {
-                        self.local_modules.entry(file).or_default().push(child.file);
+                    if extra_file {
+                        self.extra_module_files
+                            .entry(file)
+                            .or_default()
+                            .push(child.file);
                     } else {
                         self.record_child_link(parent.clone(), &declaration.name, &child);
                     }

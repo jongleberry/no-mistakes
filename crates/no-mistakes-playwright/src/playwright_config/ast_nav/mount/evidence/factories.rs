@@ -32,7 +32,8 @@ impl<'a> Evidence<'_, 'a> {
     ) {
         if let Expression::CallExpression(call) = expr {
             if !call.arguments.is_empty()
-                && matches!(call.callee.get_inner_expression(), Expression::Identifier(id) if self.functions.contains_key(id.name.as_str()))
+                && (matches!(call.callee.get_inner_expression(), Expression::Identifier(id) if self.functions.contains_key(id.name.as_str()))
+                    || super::super::calls::factory(self.program, self.bindings, call))
             {
                 pending.push(&call.callee);
             }

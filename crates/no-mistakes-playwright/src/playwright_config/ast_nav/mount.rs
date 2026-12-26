@@ -5,6 +5,7 @@ use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody};
 
 use oxc_ast::ast::VariableDeclarationKind;
+mod calls;
 mod commonjs;
 mod declarations;
 mod evidence;
@@ -108,6 +109,7 @@ pub fn mount_object<'a>(
             }
             Expression::AwaitExpression(wait) => &wait.argument,
             Expression::CallExpression(call) => match call.arguments.first() {
+                Some(_) if calls::factory(program, bindings, call) => &call.callee,
                 Some(argument) => argument.as_expression()?,
                 None => &call.callee,
             },

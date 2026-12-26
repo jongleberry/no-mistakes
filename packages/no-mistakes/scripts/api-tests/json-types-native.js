@@ -7,7 +7,7 @@ test(
   { skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node") },
   async () => {
     const api = require("../../index.js");
-    const root = join(__dirname, "../../../../fixtures/json-types");
+    const root = join(__dirname, "../../../../fixtures/napi/json-types");
     const readers = ["export.ts", "inline.ts", "json.ts", "namespace.ts"];
     for (const file of readers) {
       const options = { root, files: [file] };

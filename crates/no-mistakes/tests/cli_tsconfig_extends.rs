@@ -43,7 +43,7 @@ fn tsconfig_flag_skips_a_base_named_with_config_dir_and_warns() {
 
 #[test]
 fn json_type_edge_respects_forced_config_and_inherited_override() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/json-types");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/json-types");
     for (config, expected) in [
         ("tsconfig.json", true),
         ("off.json", false),

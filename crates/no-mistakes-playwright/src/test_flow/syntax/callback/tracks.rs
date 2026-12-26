@@ -3,51 +3,60 @@ use oxc_ast::ast::{
     Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
 };
 
+#[derive(Clone, Copy)]
+enum TrackMode {
+    Handle,
+    Constructed,
+}
+
 impl CallbackParamFinder<'_, '_> {
-    pub(super) fn args_track_handle(&self, args: &[Argument<'_>]) -> bool {
-        self.any_arg(args, Self::expr_tracks_handle)
+    pub(super) fn track_symbols(
+        &mut self,
+        expr: &Expression<'_>,
+        symbols: Vec<oxc_semantic::SymbolId>,
+    ) {
+        if self.expr_is_constructed(expr) {
+            self.constructed.extend(symbols.iter().copied());
+        }
+        self.tracked.extend(symbols);
     }
 
-    fn any_arg(
-        &self,
-        args: &[Argument<'_>],
-        pred: impl Fn(&Self, &Expression<'_>) -> bool,
-    ) -> bool {
+    pub(super) fn args_track_handle(&self, args: &[Argument<'_>]) -> bool {
+        self.any_arg(args, TrackMode::Handle)
+    }
+
+    fn any_arg(&self, args: &[Argument<'_>], mode: TrackMode) -> bool {
         args.iter().any(|arg| match arg {
-            Argument::SpreadElement(spread) => pred(self, &spread.argument),
-            _ => arg.as_expression().is_some_and(|expr| pred(self, expr)),
+            Argument::SpreadElement(spread) => self.expr_matches(&spread.argument, mode),
+            _ => arg
+                .as_expression()
+                .is_some_and(|expr| self.expr_matches(expr, mode)),
         })
     }
 
     pub(super) fn expr_tracks_handle(&self, expr: &Expression<'_>) -> bool {
-        let mut current = expr.get_inner_expression();
-        while let Expression::AwaitExpression(awaited) = current {
-            current = awaited.argument.get_inner_expression();
-        }
-        match current {
-            Expression::Identifier(id) => self.ident_tracked(id),
-            Expression::StaticMemberExpression(member) => self.expr_tracks_handle(&member.object),
-            Expression::ComputedMemberExpression(member) => self.expr_tracks_handle(&member.object),
-            Expression::CallExpression(call) => self.call_tracks_handle(call),
-            Expression::NewExpression(new_expr) => self.args_track_handle(&new_expr.arguments),
-            other => self.nested_tracks_handle(other),
-        }
+        self.expr_matches(expr, TrackMode::Handle)
     }
 
     pub(super) fn expr_is_constructed(&self, expr: &Expression<'_>) -> bool {
+        self.expr_matches(expr, TrackMode::Constructed)
+    }
+
+    fn expr_matches(&self, expr: &Expression<'_>, mode: TrackMode) -> bool {
         let mut current = expr.get_inner_expression();
         while let Expression::AwaitExpression(awaited) = current {
             current = awaited.argument.get_inner_expression();
         }
         match current {
+            Expression::Identifier(id) => match mode {
+                TrackMode::Handle => self.ident_in(id, &self.tracked),
+                TrackMode::Constructed => self.ident_in(id, &self.constructed),
+            },
+            Expression::StaticMemberExpression(member) => self.expr_matches(&member.object, mode),
+            Expression::ComputedMemberExpression(member) => self.expr_matches(&member.object, mode),
+            Expression::CallExpression(call) => self.call_matches(call, mode),
             Expression::NewExpression(new_expr) => self.args_track_handle(&new_expr.arguments),
-            Expression::CallExpression(call)
-                if super::builtins::forwards_handle_call(call, self.semantic) =>
-            {
-                self.any_arg(&call.arguments, Self::expr_is_constructed)
-            }
-            Expression::Identifier(id) => self.ident_in(id, &self.constructed),
-            _ => false,
+            other => self.nested_matches(other, mode),
         }
     }
 
@@ -62,13 +71,9 @@ impl CallbackParamFinder<'_, '_> {
             .is_some_and(|sym| set.contains(&sym))
     }
 
-    fn ident_tracked(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> bool {
-        self.ident_in(id, &self.tracked)
-    }
-
-    fn call_tracks_handle(&self, call: &CallExpression<'_>) -> bool {
+    fn call_matches(&self, call: &CallExpression<'_>, mode: TrackMode) -> bool {
         if super::builtins::forwards_handle_call(call, self.semantic)
-            && self.args_track_handle(&call.arguments)
+            && self.any_arg(&call.arguments, mode)
         {
             return true;
         }
@@ -78,38 +83,38 @@ impl CallbackParamFinder<'_, '_> {
         let name = member.property.name.as_str();
         (crate::test_flow::LOCATORS.contains(&name)
             || crate::test_flow::evaluate::handles::is_handle_producer(name))
-            && self.expr_tracks_handle(&member.object)
+            && self.expr_matches(&member.object, mode)
     }
 
-    fn nested_tracks_handle(&self, expr: &Expression<'_>) -> bool {
+    fn nested_matches(&self, expr: &Expression<'_>, mode: TrackMode) -> bool {
         match expr {
-            Expression::ArrayExpression(array) => self.array_tracks_handle(&array.elements),
-            Expression::ObjectExpression(object) => self.object_tracks_handle(&object.properties),
+            Expression::ArrayExpression(array) => self.array_matches(&array.elements, mode),
+            Expression::ObjectExpression(object) => self.object_matches(&object.properties, mode),
             Expression::ConditionalExpression(choice) => [&choice.consequent, &choice.alternate]
                 .into_iter()
-                .any(|branch| self.expr_tracks_handle(branch)),
+                .any(|branch| self.expr_matches(branch, mode)),
             Expression::LogicalExpression(logical) => [&logical.left, &logical.right]
                 .into_iter()
-                .any(|side| self.expr_tracks_handle(side)),
+                .any(|side| self.expr_matches(side, mode)),
             _ => false,
         }
     }
 
-    fn array_tracks_handle(&self, elements: &[ArrayExpressionElement<'_>]) -> bool {
+    fn array_matches(&self, elements: &[ArrayExpressionElement<'_>], mode: TrackMode) -> bool {
         elements.iter().any(|el| match el {
             ArrayExpressionElement::SpreadElement(spread) => {
-                self.expr_tracks_handle(&spread.argument)
+                self.expr_matches(&spread.argument, mode)
             }
             _ => el
                 .as_expression()
-                .is_some_and(|inner| self.expr_tracks_handle(inner)),
+                .is_some_and(|inner| self.expr_matches(inner, mode)),
         })
     }
 
-    fn object_tracks_handle(&self, properties: &[ObjectPropertyKind<'_>]) -> bool {
+    fn object_matches(&self, properties: &[ObjectPropertyKind<'_>], mode: TrackMode) -> bool {
         properties.iter().any(|prop| match prop {
-            ObjectPropertyKind::ObjectProperty(prop) => self.expr_tracks_handle(&prop.value),
-            ObjectPropertyKind::SpreadProperty(prop) => self.expr_tracks_handle(&prop.argument),
+            ObjectPropertyKind::ObjectProperty(prop) => self.expr_matches(&prop.value, mode),
+            ObjectPropertyKind::SpreadProperty(prop) => self.expr_matches(&prop.argument, mode),
             ObjectPropertyKind::MethodProperty(_) => false,
         })
     }

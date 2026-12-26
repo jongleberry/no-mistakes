@@ -156,6 +156,13 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
             ],
             "{config_name}: expected Promise.all(items.map(clickAction)), deferred helper-calling callback, shadowed built-ins/console, Promise.resolve(p), listener registration, JSON.stringify replacer, deferred page-object calls, waitForEvent promise chain, constructed CookieBanner event methods, callback/spread built-in calls, shadowed Object.keys/structuredClone, and handle forwarding/mutating built-ins incomplete, got: {incomplete:?}"
         );
+        let constructed_containers =
+            parse_incomplete_lines(&incomplete, "constructed-containers.spec.mts");
+        assert_eq!(
+            constructed_containers,
+            vec![26, 34, 41, 48, 57, 68, 80],
+            "{config_name}: expected constructed objects forwarded through containers, members, for-of, and conditionals incomplete, non-constructed event parameter clean, got: {incomplete:?}"
+        );
         assert!(
             incomplete.iter().all(|(file, msg)| {
                 if msg.starts_with("test on line 256:") {

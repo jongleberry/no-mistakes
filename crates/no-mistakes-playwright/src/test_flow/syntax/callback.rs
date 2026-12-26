@@ -140,11 +140,7 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'ast>) {
         if let Some(init) = &decl.init {
             if self.expr_tracks_handle(init) {
-                let symbols = collect_binding_symbols(&decl.id, self.semantic);
-                if self.expr_is_constructed(init) {
-                    self.constructed.extend(symbols.iter().copied());
-                }
-                self.tracked.extend(symbols);
+                self.track_symbols(init, collect_binding_symbols(&decl.id, self.semantic));
             }
         }
         walk::walk_variable_declarator(self, decl);
@@ -152,19 +148,20 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'ast>) {
         if self.expr_tracks_handle(&assign.right) {
-            let symbols = collect_assignment_symbols(&assign.left, self.semantic);
-            if self.expr_is_constructed(&assign.right) {
-                self.constructed.extend(symbols.iter().copied());
-            }
-            self.tracked.extend(symbols);
+            self.track_symbols(
+                &assign.right,
+                collect_assignment_symbols(&assign.left, self.semantic),
+            );
         }
         walk::walk_assignment_expression(self, assign);
     }
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'ast>) {
         if self.expr_tracks_handle(&stmt.right) {
-            self.tracked
-                .extend(collect_for_of_head_symbols(&stmt.left, self.semantic));
+            self.track_symbols(
+                &stmt.right,
+                collect_for_of_head_symbols(&stmt.left, self.semantic),
+            );
         }
         walk::walk_for_of_statement(self, stmt);
     }

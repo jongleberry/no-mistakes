@@ -1519,6 +1519,14 @@ Relationship filters for the language graph itself follow Swift/.NET:
 - `elixir` — Elixir import and reference edges
 - `dart` — Dart import and reference edges
 
+At a Python recursion or call limit, the analyzer uses a static summary of
+global writes in the skipped function and reachable helpers. Reading a global
+does not by itself make its binding uncertain. This summary follows named
+helpers in the same module. It can match direct callback arguments to a
+nested helper in the scope that defines it. It does not trace callback
+arguments between separately summarized module functions, dynamically
+selected methods, or arbitrary runtime values.
+
 Additive language flags must not change existing TS/JS report fields. When a
 broader resolver catalog is needed (for example tests that live outside the
 app package), add a fixture-backed parity test that compares baseline fields

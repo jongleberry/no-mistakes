@@ -9,6 +9,40 @@ fn callable_initializer<'a, 'b>(init: &'b Expression<'a>) -> &'b Expression<'a> 
     }
 }
 
+// The function body is walked separately. Keep references in the wrappers
+// attached to the variable without visiting the function a second time.
+fn visit_callable_wrapper_types(
+    collector: &mut ImportCollector,
+    declarator: &VariableDeclarator<'_>,
+) {
+    let Some(mut expr) = declarator.init.as_ref() else {
+        return;
+    };
+    loop {
+        expr = match expr {
+            Expression::ParenthesizedExpression(e) => &e.expression,
+            Expression::TSNonNullExpression(e) => &e.expression,
+            Expression::TSAsExpression(e) => {
+                collector.visit_ts_type(&e.type_annotation);
+                &e.expression
+            }
+            Expression::TSSatisfiesExpression(e) => {
+                collector.visit_ts_type(&e.type_annotation);
+                &e.expression
+            }
+            Expression::TSTypeAssertion(e) => {
+                collector.visit_ts_type(&e.type_annotation);
+                &e.expression
+            }
+            Expression::TSInstantiationExpression(e) => {
+                collector.visit_ts_type_parameter_instantiation(&e.type_arguments);
+                &e.expression
+            }
+            _ => break,
+        };
+    }
+}
+
 fn visit_variable_declarator_with_scope(
     collector: &mut ImportCollector,
     declarator: &VariableDeclarator<'_>,
@@ -18,6 +52,7 @@ fn visit_variable_declarator_with_scope(
         Some(Expression::ArrowFunctionExpression(arrow)) => {
             let pushed_syntactic_caller = collector.push_syntactic_caller(name.clone());
             push_variable_function_scope(collector, declarator, name, CallableId(arrow.span.start));
+            visit_callable_wrapper_types(collector, declarator);
             collector.add_type_parameter_names(arrow.type_parameters.as_deref());
             collector.add_formal_parameters(&arrow.params);
             walk_arrow_function_with_body_bindings(collector, arrow, true);
@@ -32,6 +67,7 @@ fn visit_variable_declarator_with_scope(
             let scope_name = name.or_else(|| function_name(function));
             let callable_id = CallableId(function.span.start);
             push_variable_function_scope(collector, declarator, scope_name, callable_id);
+            visit_callable_wrapper_types(collector, declarator);
             collector.add_type_parameter_names(function.type_parameters.as_deref());
             collector.add_formal_parameters(&function.params);
             // A parameter can shadow the expression's self-name inside its body.

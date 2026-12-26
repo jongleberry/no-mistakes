@@ -54,22 +54,41 @@ pub(super) fn bind<'a>(
                     let Some(name) = crate::ast::property_key_name(&field.key) else {
                         continue;
                     };
-                    if let Property::Value(entry, _) = lookup(object, bindings, &name) {
-                        pending.push((&field.value, &entry.value));
-                    }
+                    let item = match lookup(object, bindings, &name) {
+                        Property::Value(entry, _) => Some(&entry.value),
+                        Property::Absent => None,
+                        Property::Accessor(_) | Property::Unknown(_) => continue,
+                    };
+                    pending.extend(selected(&field.value, item));
                 }
             }
             (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(array)) => {
-                for (field, item) in fields.elements.iter().zip(&array.elements) {
-                    let Some(item) = item.as_expression() else {
+                for (index, field) in fields.elements.iter().enumerate() {
+                    let item = array.elements.get(index);
+                    if matches!(
+                        item,
+                        Some(oxc_ast::ast::ArrayExpressionElement::SpreadElement(_))
+                    ) {
                         break;
-                    };
+                    }
                     if let Some(field) = field.as_binding_pattern() {
-                        pending.push((field, item));
+                        pending.extend(selected(field, item.and_then(|item| item.as_expression())));
                     }
                 }
             }
             _ => {}
         }
     }
+}
+
+/// Destructuring uses the initializer only for a missing or undefined value.
+fn selected<'a>(
+    pattern: &'a BindingPattern<'a>,
+    value: Option<&'a Expression<'a>>,
+) -> Option<(&'a BindingPattern<'a>, &'a Expression<'a>)> {
+    if let BindingPattern::AssignmentPattern(default) = pattern {
+        let supplied = value.filter(|expr| !expr.get_inner_expression().is_undefined());
+        return Some((&default.left, supplied.unwrap_or(&default.right)));
+    }
+    Some((pattern, value?))
 }

@@ -107,6 +107,27 @@ impl<'a> Modules<'a> {
         visible
     }
 
+    // A scoped import exposes only the specified symbol and its members.
+    pub fn for_symbol<'b>(
+        &self,
+        file: &SwiftFileFacts,
+        visible: &'b [usize],
+        scope: &str,
+    ) -> std::borrow::Cow<'b, [usize]> {
+        let mut ids = std::borrow::Cow::Borrowed(visible);
+        for import in &file.invocations.scoped_imports {
+            if scope.split('.').next() != Some(import.symbol.as_str()) {
+                continue;
+            }
+            for id in self.scoped(visible[0], &import.module) {
+                if !ids.contains(&id) {
+                    ids.to_mut().push(id);
+                }
+            }
+        }
+        ids
+    }
+
     pub fn scoped<'b>(&'b self, owner: usize, name: &'b str) -> impl Iterator<Item = usize> + 'b {
         self.imports[owner]
             .iter()

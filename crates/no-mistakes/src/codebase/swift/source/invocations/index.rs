@@ -55,7 +55,7 @@ impl<'a> Index<'a> {
             let owner = decl
                 .owner_type
                 .as_deref()
-                .and_then(|ty| self.type_owner(&visible, ty));
+                .and_then(|ty| self.file_type_owner(file, &visible, ty));
             self.decls
                 .entry(id)
                 .or_default()
@@ -78,7 +78,7 @@ impl<'a> Index<'a> {
             else {
                 continue;
             };
-            let Some(nominal) = self.type_owner(visible, ty) else {
+            let Some(nominal) = self.file_type_owner(file, visible, ty) else {
                 continue;
             };
             let binding = type_name.as_deref().and_then(|raw| {
@@ -90,7 +90,7 @@ impl<'a> Index<'a> {
                         return Some((owner, name.to_owned()));
                     }
                 }
-                self.type_owner(visible, &expanded)
+                self.file_type_owner(file, visible, &expanded)
                     .map(|owner| (owner, expanded))
             });
             self.properties
@@ -102,6 +102,15 @@ impl<'a> Index<'a> {
                 .or_default()
                 .push((id, binding));
         }
+    }
+
+    pub(super) fn file_type_owner(
+        &self,
+        file: &SwiftFileFacts,
+        visible: &[usize],
+        ty: &str,
+    ) -> Option<usize> {
+        self.type_owner(&self.modules.for_symbol(file, visible, ty), ty)
     }
 
     pub(super) fn type_owner(&self, visible: &[usize], ty: &str) -> Option<usize> {

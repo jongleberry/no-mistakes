@@ -38,7 +38,7 @@ impl FileResolveCtx<'_> {
     }
 
     pub(super) fn lookup_visible_decl(&self, scope: &str, kind: InvocationKind) -> SwiftLookup {
-        self.lookup(self.visible_targets, scope, kind)
+        self.lookup(&self.for_symbol(scope), scope, kind)
     }
 
     pub(super) fn lookup(&self, ids: &[usize], scope: &str, kind: InvocationKind) -> SwiftLookup {
@@ -97,7 +97,7 @@ impl FileResolveCtx<'_> {
     }
 
     pub(super) fn lookup_visible_type(&self, ty: &str) -> SwiftLookup {
-        self.construct(self.visible_targets, ty)
+        self.construct(&self.for_symbol(ty), ty)
     }
 
     fn construct(&self, ids: &[usize], ty: &str) -> SwiftLookup {

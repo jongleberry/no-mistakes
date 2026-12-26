@@ -90,9 +90,17 @@ pub(super) struct FileResolveCtx<'a> {
 }
 
 impl FileResolveCtx<'_> {
+    pub(super) fn for_symbol(&self, scope: &str) -> std::borrow::Cow<'_, [usize]> {
+        self.index
+            .modules
+            .for_symbol(self.file, self.visible_targets, scope)
+    }
+
     pub(super) fn property(&self, name: &str) -> Option<Option<&(usize, String)>> {
         let owner = self.inv.owner_type.as_deref()?;
-        let id = self.index.type_owner(self.visible_targets, owner)?;
+        let id = self
+            .index
+            .file_type_owner(self.file, self.visible_targets, owner)?;
         let values = self.index.properties.get(&id)?.get(owner)?.get(name)?;
         let mut visible = values
             .iter()

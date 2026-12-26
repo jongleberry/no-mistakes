@@ -106,6 +106,13 @@ fn swift_dispatch() {
         targets("Sources/Extras/Delivery.swift", "Mailer.forward"),
         ["Sources/Post/Mailer.swift#Queue.send"]
     );
+    assert_eq!(
+        targets("Sources/Extras/Delivery.swift", "sendFromExtras"),
+        [
+            "Sources/Extras/Delivery.swift#Mailer.deliver(id:)",
+            "Sources/Post/Mailer.swift#Mailer.send(to:)"
+        ]
+    );
     let default_graph = build_native_graph(&root, GraphBuildPlan::default());
     assert!(default_graph
         .call_sites_in_file(&rel(&root, send))

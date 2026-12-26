@@ -2,6 +2,9 @@ use super::super::super::super::{bindings::Runner, Collector};
 use super::super::super::member_path::MemberPath;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::AstKind;
+use oxc_span::{GetSpan, Span};
+use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
 const READONLY_GLOBAL_FNS: &[&str] = &[
     "Boolean",
@@ -29,8 +32,59 @@ const READONLY_OBJECT_METHODS: &[&str] = &[
 
 const READONLY_REFLECT_METHODS: &[&str] = &["has", "ownKeys", "isExtensible"];
 
+const READONLY_MEMBER_CALLS: &[&str] = &[
+    "map",
+    "filter",
+    "slice",
+    "concat",
+    "includes",
+    "indexOf",
+    "lastIndexOf",
+    "find",
+    "findIndex",
+    "some",
+    "every",
+    "join",
+    "flat",
+    "flatMap",
+    "at",
+    "toString",
+    "valueOf",
+    "hasOwnProperty",
+];
+
 pub(in super::super::super) fn is_escaped_member(path: &MemberPath<'_>) -> bool {
     !path.has_member() || matches!(path.first_property(), Some("test" | "use" | "projects"))
+}
+
+pub(in super::super::super) fn is_readonly_member_call(path: &MemberPath<'_>) -> bool {
+    path.last_property()
+        .is_some_and(|name| READONLY_MEMBER_CALLS.contains(&name))
+}
+
+pub(super) fn is_readonly_condition_parent(parent: AstKind<'_>, span: Span) -> bool {
+    match parent {
+        AstKind::UnaryExpression(u) => matches!(
+            u.operator,
+            UnaryOperator::LogicalNot | UnaryOperator::Typeof | UnaryOperator::Void
+        ),
+        AstKind::BinaryExpression(b) => matches!(
+            b.operator,
+            BinaryOperator::Equality
+                | BinaryOperator::Inequality
+                | BinaryOperator::StrictEquality
+                | BinaryOperator::StrictInequality
+                | BinaryOperator::Instanceof
+                | BinaryOperator::In
+        ),
+        AstKind::IfStatement(s) => s.test.span() == span,
+        AstKind::ConditionalExpression(c) => c.test.span() == span,
+        AstKind::WhileStatement(s) => s.test.span() == span,
+        AstKind::DoWhileStatement(s) => s.test.span() == span,
+        AstKind::ForStatement(s) => s.test.as_ref().is_some_and(|t| t.span() == span),
+        AstKind::SwitchStatement(s) => s.discriminant.span() == span,
+        _ => false,
+    }
 }
 
 fn is_readonly_global_method(object: &str, name: &str, arg_index: usize, wrapped: bool) -> bool {

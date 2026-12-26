@@ -2,7 +2,7 @@ use super::super::Collector;
 use super::constants::ConstWrites;
 use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{AssignmentTarget, CallExpression, Expression, IdentifierReference};
+use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
@@ -93,53 +93,72 @@ impl<'ast> Collector<'_, 'ast> {
                 span = parent.span();
                 continue;
             }
-            let (write_span, is_first_arg, is_array) =
-                self.write_target(parent, span, &path, is_primitive, wrapped)?;
+            let direct = self.direct_write_target(parent, span, &path, is_primitive, wrapped);
+            if let Some((write_span, is_first_arg, is_array, force_opaque)) = direct {
+                if in_nested_fn {
+                    return Some((write_span.end, false, WriteEffect::Opaque));
+                }
+                let guard = write_guard(parents, write_span);
+                let unconditional = matches!(guard, WriteGuard::Unconditional);
+                let effect = if force_opaque {
+                    WriteEffect::Opaque
+                } else {
+                    classify_write_effect(&path, is_first_arg, is_array, guard)
+                };
+                return Some((write_span.end, unconditional, effect));
+            }
+            if is_primitive || !is_escaped_member(&path) {
+                return None;
+            }
+            let write_span = parent.span();
             if in_nested_fn {
-                return Some((write_span.end, false, WriteEffect::Opaque));
+                return (!self.is_safe_escape_parent(parent, parents, span, &path, wrapped, true))
+                    .then_some((write_span.end, false, WriteEffect::Opaque));
+            }
+            if self.is_safe_escape_parent(parent, std::iter::empty(), span, &path, wrapped, false) {
+                return None;
             }
             let guard = write_guard(parents, write_span);
             let unconditional = matches!(guard, WriteGuard::Unconditional);
-            let effect = classify_write_effect(&path, is_first_arg, is_array, guard);
+            let effect = classify_write_effect(&path, true, false, guard);
             return Some((write_span.end, unconditional, effect));
         }
         None
     }
 
-    fn write_target(
+    fn direct_write_target(
         &self,
         parent: AstKind<'ast>,
         span: Span,
         path: &MemberPath<'ast>,
         is_primitive: bool,
         wrapped: bool,
-    ) -> Option<(Span, bool, bool)> {
+    ) -> Option<(Span, bool, bool, bool)> {
         match parent {
             AstKind::AssignmentExpression(set) if path.has_member() && set.left.span() == span => {
-                Some((set.span, wrapped, false))
+                Some((set.span, wrapped, false, false))
             }
-            AstKind::AssignmentExpression(set)
-                if !is_primitive
-                    && is_escaped_member(path)
-                    && set.right.span() == span
-                    && !matches!(set.left, AssignmentTarget::AssignmentTargetIdentifier(_))
-                    && !self.is_exports_assignment_target(&set.left) =>
-            {
-                Some((set.span, true, false))
+            AstKind::UpdateExpression(upd) if path.has_member() => {
+                Some((upd.span, wrapped, false, false))
             }
-            AstKind::UpdateExpression(upd) if path.has_member() => Some((upd.span, wrapped, false)),
             AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-                Some((unary.span, wrapped, false))
+                Some((unary.span, wrapped, false, false))
             }
-            AstKind::CallExpression(call) if call.callee.span() == span => path
-                .is_mutating_call()
-                .then_some((call.span, wrapped, true)),
-            AstKind::CallExpression(call) => self
-                .mutating_call_arg(call, span, path, is_primitive, wrapped)
-                .then_some((call.span, true, false)),
-            AstKind::NewExpression(call) => self
-                .mutating_new_arg(call, span, path, is_primitive)
-                .then_some((call.span, true, false)),
+            AstKind::CallExpression(call) if call.callee.span() == span => {
+                if path.is_mutating_call() {
+                    Some((call.span, wrapped, true, false))
+                } else if !is_primitive
+                    && path.has_member()
+                    && !call_args::is_readonly_member_call(path)
+                {
+                    Some((call.span, true, false, path.depth() == 1))
+                } else {
+                    None
+                }
+            }
+            AstKind::CallExpression(call) if !wrapped && self.mutates_first_arg(call, span) => {
+                Some((call.span, true, false, false))
+            }
             _ => None,
         }
     }

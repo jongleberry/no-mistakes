@@ -66,3 +66,11 @@ const returnedAliasBase = { retries: 2 };
 const returnedAlias = identityHelper(returnedAliasBase);
 returnedAlias.retries = 0;
 test.describe.configure(returnedAliasBase);
+
+const capturedReturnBase = { retries: 2 };
+function getCapturedOpts() {
+  return capturedReturnBase;
+}
+const capturedAlias = getCapturedOpts();
+capturedAlias.retries = 0;
+test.describe.configure(capturedReturnBase);

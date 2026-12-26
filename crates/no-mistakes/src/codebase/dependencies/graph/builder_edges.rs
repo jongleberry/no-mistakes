@@ -163,7 +163,6 @@ fn collect_route_import_edges_for_core(
         session,
     )
 }
-
 fn collect_workspace_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     parsed_imports: &ParsedImports<'_>,
@@ -178,6 +177,7 @@ fn collect_workspace_edges_for_core(
         resolver,
         workspace,
         edge_inputs.graph_files,
+        edge_inputs.plan.runtime_workspace_entries,
         &edge_inputs.interner,
     )
 }

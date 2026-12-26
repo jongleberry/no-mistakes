@@ -42,6 +42,8 @@ pub struct GraphBuildPlan {
     pub imports: bool,
     pub route_imports: bool,
     pub workspace: bool,
+    /// Keep shadowed package entries for test selection.
+    pub runtime_workspace_entries: bool,
     pub package: bool,
     pub tests: bool,
     pub markdown: bool,
@@ -117,16 +119,6 @@ impl GraphBuildPlan {
         }
     }
 
-    /// Full test-impact graph without conservative route-import reachability.
-    /// Playwright selector analysis still uses route-import edges internally,
-    /// but generic test impact must retain ordinary call-scope pruning so an
-    /// import in a never-called loader does not select unrelated tests.
-    pub fn test_impact() -> Self {
-        Self {
-            route_imports: false,
-            ..Self::all()
-        }
-    }
 }
 include!("build_plan_allowed.rs");
 

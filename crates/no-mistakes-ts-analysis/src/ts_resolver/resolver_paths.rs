@@ -66,7 +66,9 @@ impl ImportResolver<'_> {
             {
                 return self.try_directory(&target, accepts);
             }
-            return self.try_path(&target, accepts);
+            return self
+                .try_path(&target, accepts)
+                .or_else(|| self.bundler_suffix(&target, accepts));
         }
 
         for (capture, replacements) in self.matching_aliases(specifier) {

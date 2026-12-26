@@ -66,8 +66,13 @@ pub(super) fn classify(
         };
     }
     let specifier = imp.specifier.as_str();
+    let operation = if imp.kind == ImportKind::Static && importer.emit.node_module_mode() {
+        crate::codebase::ts_resolver::node_static_import_kind(workspace, importer.file)
+    } else {
+        imp.kind
+    };
     let classification =
-        resolver.classify_import(specifier, importer.file, workspace, visible, imp.kind);
+        resolver.classify_import(specifier, importer.file, workspace, visible, operation);
     // An alias with a file comes before a workspace package of the same name.
     // Workspace targets use the graph's visible projection.
     let answers = |path: &&Path| !is_declaration_file(path) || importer.is_erased(imp);
@@ -86,7 +91,7 @@ pub(super) fn classify(
     } else if specifier.starts_with('.') {
         Status::Unresolved
     } else if workspace.recognizes_specifier_from(specifier, importer.file) {
-        if workspace.imports_external_package(specifier, importer.file, imp.kind.into()) {
+        if workspace.imports_external_package(specifier, importer.file, operation.into()) {
             Status::External
         } else {
             Status::Unresolved
@@ -101,7 +106,7 @@ pub(super) fn classify(
     let candidates = if status == Status::Unresolved {
         import_candidates(
             resolver,
-            imp,
+            (specifier, operation),
             importer.file,
             importer.root,
             workspace,

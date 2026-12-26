@@ -373,8 +373,10 @@ HAVING, GROUP BY, ORDER BY, LIMIT or OFFSET. Set operations own separate ordered
 branch scopes and expose their operator and quantifier. Names preserve quoted
 identifier identity and schema qualification; relation aliases hide their
 underlying table names. Joined-group aliases hide the individual participants.
-In FROM, `unnest` and `pg_catalog.unnest` have kind `unnest` and lateral
-visibility whether or not the query spells out `LATERAL`. The facts retain a
+In FROM, `unnest(array)` and `pg_catalog.unnest(array)` have kind `unnest` and
+lateral visibility with or without `LATERAL`. Only unqualified `unnest` expands
+several arrays. A call to `pg_catalog.unnest` with multiple arguments has kind
+`unsupported` and leaves coverage incomplete. The facts retain a
 `withOrdinality` flag, and the declared relation and column aliases. Each
 array argument is visited before the alias becomes visible, so a nested
 SELECT owns its reads and the surrounding join can bind the output columns.

@@ -26,7 +26,7 @@ pub(crate) struct Target {
     explicit_tsconfig: Option<PathBuf>,
     pub(crate) explicit_config: Option<PathBuf>,
     visible_files: Arc<OnceLock<crate::fx::PathSet>>,
-    tsconfig: OnceLock<std::result::Result<(Arc<TsConfig>, bool), String>>,
+    tsconfig: OnceLock<std::result::Result<(Arc<TsConfig>, bool, Arc<[String]>), String>>,
 }
 
 /// Repository-wide inputs that only reverse queries require. Keeping these out
@@ -83,12 +83,13 @@ impl Target {
     /// re-export rendering uses this nearest visible config for parity with
     /// `exports-of --no-importers`.
     pub(crate) fn tsconfig(&self) -> Result<&TsConfig> {
-        self.tsconfig_with_module_mode().map(|(config, _)| config)
+        self.tsconfig_with_module_mode()
+            .map(|(config, _, _)| config)
     }
 
-    pub(crate) fn tsconfig_with_module_mode(&self) -> Result<(&TsConfig, bool)> {
+    pub(crate) fn tsconfig_with_module_mode(&self) -> Result<(&TsConfig, bool, &[String])> {
         let result = self.tsconfig.get_or_init(|| {
-            let (config, emit) = match self.explicit_tsconfig.as_deref() {
+            let (config, emit, conditions) = match self.explicit_tsconfig.as_deref() {
                 Some(path) => self
                     .dataset
                     .tsconfig_with_emit(Some(path))
@@ -98,10 +99,10 @@ impl Target {
                     .dataset
                     .nearest_tsconfig_with_emit(&self.abs_file, self.visible_files()),
             };
-            Ok((config, emit.node_module_mode()))
+            Ok((config, emit.node_module_mode(), conditions))
         });
         match result {
-            Ok((config, node_mode)) => Ok((config, *node_mode)),
+            Ok((config, node_mode, conditions)) => Ok((config, *node_mode, conditions)),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
     }

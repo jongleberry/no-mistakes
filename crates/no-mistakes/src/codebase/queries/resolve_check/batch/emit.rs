@@ -11,7 +11,13 @@ pub(super) fn import_configs<'a>(
     explicit: Option<&Path>,
     files: impl Iterator<Item = &'a Path>,
     visible: &crate::fx::PathSet,
-) -> anyhow::Result<Vec<(Arc<TsConfig>, crate::codebase::ts_resolver::EmitOptions)>> {
+) -> anyhow::Result<
+    Vec<(
+        Arc<TsConfig>,
+        crate::codebase::ts_resolver::EmitOptions,
+        Arc<[String]>,
+    )>,
+> {
     let dataset = session.dataset(root);
     if let Some(path) = explicit {
         let selected = dataset.tsconfig_with_emit(Some(path))?;

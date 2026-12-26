@@ -78,7 +78,16 @@ resolve package `exports` or `main` to root-relative targets; recognized workspa
 packages with missing or blocked subpaths are `unresolved`. Installed third-party
 packages and unmatched package names remain `external`, so consumers can apply
 additional policy to unknown first-party scopes. Package `#imports` mappings are
-also checked when recognized.
+also checked when recognized, including external redirects guarded by active
+`customConditions`.
+
+`compilerOptions.customConditions` from the importing config (or explicit
+`--tsconfig`) applies only when the effective resolution mode is `bundler`,
+`Node16`, or `NodeNext` (including TypeScript 6 defaults when `moduleResolution`
+is omitted). Legacy modes such as `node10`, `classic`, `AMD`, `UMD`, `System`,
+and `None` ignore custom conditions. Conditions inherit through `extends`, are
+replaced by a child array, and are cleared by `null` or `[]`. When multiple
+conditions match, `package.json` key order chooses the first branch.
 
 A declaration file (`.d.ts`) resolves an import that needs no runtime module: an
 `import type`, any import in a file that is a declaration file itself, and an

@@ -92,7 +92,12 @@ pub(super) fn classify(
     } else if specifier.starts_with('.') {
         Status::Unresolved
     } else if workspace.recognizes_specifier_from(specifier, importer.file) {
-        if workspace.imports_external_package(specifier, importer.file, operation.into()) {
+        if workspace.imports_external_package_with_conditions(
+            specifier,
+            importer.file,
+            operation.into(),
+            resolver.custom_conditions(),
+        ) {
             Status::External
         } else {
             Status::Unresolved

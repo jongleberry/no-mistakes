@@ -18,6 +18,7 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
         specifier: Arc::clone(&key.specifier),
         policy: ClassificationPolicy::Standard,
         load: crate::workspace_resolution::WorkspaceLoadKind::Import,
+        conditions: None,
         workspace: crate::workspace_resolution::IndexedWorkspaceMap::default().projection_key(),
     };
     cache.final_entries.insert(
@@ -44,6 +45,7 @@ fn classification_keys_include_workspace_projection() {
         specifier: Arc::from("./b"),
         policy: ClassificationPolicy::Standard,
         load: crate::workspace_resolution::WorkspaceLoadKind::Import,
+        conditions: None,
         workspace: workspace.projection_key(),
     };
     let other = ClassificationKey {

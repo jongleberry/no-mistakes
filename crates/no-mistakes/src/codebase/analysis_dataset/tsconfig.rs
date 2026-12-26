@@ -4,11 +4,15 @@ use anyhow::Context;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(super) type ConfigWithEmit = (Arc<TsConfig>, crate::codebase::ts_resolver::EmitOptions);
+pub(super) type ConfigWithEmit = (
+    Arc<TsConfig>,
+    crate::codebase::ts_resolver::EmitOptions,
+    Arc<[String]>,
+);
 
 impl AnalysisDataset {
     /// Single-file and batch queries use the same visible configuration for
-    /// aliases and emit. Automatic discovery is best effort in both cases.
+    /// aliases, emit, and custom conditions. Automatic discovery is best effort in both cases.
     pub(crate) fn nearest_tsconfig_with_emit(
         &self,
         file: &Path,
@@ -26,7 +30,7 @@ impl AnalysisDataset {
             paths_dir: dir.to_owned(),
             ..Default::default()
         };
-        (Arc::new(config), Default::default())
+        (Arc::new(config), Default::default(), Arc::from([]))
     }
 
     pub(crate) fn tsconfig(
@@ -49,19 +53,27 @@ impl AnalysisDataset {
             });
         let loaded = self.tsconfig.load(key.clone(), || {
             let selected = match key {
-                Some(path) => ts_resolver::load_tsconfig_with_emit(&path, Some(&self.root_sources))
-                    .with_context(|| format!("loading tsconfig {}", path.display())),
-                None => Ok((
-                    TsConfig {
+                Some(path) => {
+                    ts_resolver::load_tsconfig_with_options(&path, Some(&self.root_sources))
+                        .with_context(|| format!("loading tsconfig {}", path.display()))
+                }
+                None => Ok(ts_resolver::LoadedTsConfig {
+                    config: TsConfig {
                         dir: self.root.clone(),
                         paths_dir: self.root.clone(),
                         ..Default::default()
                     },
-                    Default::default(),
-                )),
+                    ..Default::default()
+                }),
             };
             selected
-                .map(|(config, emit)| Arc::new((Arc::new(config), emit)))
+                .map(|loaded| {
+                    Arc::new((
+                        Arc::new(loaded.config),
+                        loaded.emit,
+                        Arc::from(loaded.custom_conditions),
+                    ))
+                })
                 .map_err(|error| Arc::<str>::from(format!("{error:#}")))
         });
         if loaded.loaded {

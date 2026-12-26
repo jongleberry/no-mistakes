@@ -122,13 +122,12 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let mut policies = crate::fx::fx_map();
     let mut resolvers = Vec::new();
     let mut assignments = Vec::new();
-    for (config, emit) in &configs {
-        let index = *policies.entry(config).or_insert_with(|| {
-            resolvers.push(ImportResolver::new_in_session(
-                config,
-                Some(visible.as_ref()),
-                &first.session,
-            ));
+    for (config, emit, conditions) in &configs {
+        let index = *policies.entry((config, conditions)).or_insert_with(|| {
+            resolvers.push(
+                ImportResolver::new_in_session(config, Some(visible.as_ref()), &first.session)
+                    .with_custom_conditions(conditions),
+            );
             resolvers.len() - 1
         });
         assignments.push((index, emit));

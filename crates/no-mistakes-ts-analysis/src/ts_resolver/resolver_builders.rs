@@ -51,6 +51,15 @@ impl<'a> ImportResolver<'a> {
         self
     }
 
+    pub fn with_custom_conditions(mut self, conditions: &[String]) -> Self {
+        self.custom_conditions = (!conditions.is_empty()).then(|| Arc::from(conditions));
+        self
+    }
+
+    pub fn custom_conditions(&self) -> &[String] {
+        self.custom_conditions.as_deref().unwrap_or(&[])
+    }
+
     pub fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
         self.visible.as_ref().map(ResolverVisible::lookup)
     }

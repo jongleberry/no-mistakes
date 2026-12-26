@@ -1,0 +1,16 @@
+{
+  "name": "reef",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "exports": {
+    "./tide": { "development": "./tide.ts" },
+    "./order-ab": { "alpha": "./alpha.ts", "beta": "./beta.ts", "default": "./fallback.ts" },
+    "./order-ba": { "beta": "./beta.ts", "alpha": "./alpha.ts", "default": "./fallback.ts" },
+    "./default-first": { "default": "./fallback.ts", "alpha": "./alpha.ts" },
+    "./only-alpha": { "alpha": "./alpha.ts" },
+    "./only-beta": { "beta": "./beta.ts" }
+  },
+  "imports": {
+    "#beacon": { "development": "external-beacon" }
+  }
+}

@@ -121,6 +121,10 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
             .as_ref()
     }
 
+    pub(super) fn other_imports(&self) -> &FxHashMap<SymbolId, ImportRef> {
+        &self.other_imports
+    }
+
     pub(super) fn is_namespace_import(&self, symbol: SymbolId) -> bool {
         self.other_imports
             .get(&symbol)

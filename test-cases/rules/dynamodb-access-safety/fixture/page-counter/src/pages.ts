@@ -258,3 +258,14 @@ export async function resetInLeavingBlock(cursor, names) {
   } while (cursor && n < 5);
   return cursor;
 }
+
+export async function limitMovedInUnbracedReturn(cursor, total, done, run) {
+  let pages = 0;
+  do {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    pages += 1;
+    if (done) return run(() => { total += 1; });
+  } while (cursor && pages < total);
+  return cursor;
+}

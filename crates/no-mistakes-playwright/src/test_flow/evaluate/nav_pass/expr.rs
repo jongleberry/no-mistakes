@@ -1,7 +1,10 @@
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::evaluate::calls::{is_keyboard_action, is_mouse_action};
 use crate::test_flow::evaluate::locator::{chain, impl_locator_value};
-use crate::test_flow::{ContainerFacts, ContainerReferences, Value, ACTIONS};
+use crate::test_flow::{Value, ACTIONS};
+
+mod refs;
+pub(super) use refs::{carries_fixture, is_fixture_container};
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_value(
@@ -18,6 +21,9 @@ impl<'a> NavPass<'a, '_, '_> {
             Value::Import(import) if self.modules.expect(frame.file, import) => {
                 Ok((NavValue::Expect, NavCount::Exact(0)))
             }
+            Value::Import(import) if self.modules.registrar(frame.file, import) == Ok(true) => {
+                Ok((NavValue::Registrar, NavCount::Exact(0)))
+            }
             Value::Text(text) => Ok((NavValue::Text(text.clone()), NavCount::Exact(0))),
             Value::Number(number) => Ok((NavValue::Number(*number), NavCount::Exact(0))),
             Value::This => Ok((
@@ -29,15 +35,35 @@ impl<'a> NavPass<'a, '_, '_> {
             )),
             Value::Container(container) => {
                 frame.check_container_operations(container)?;
-                let val = if frame.references_fixture(&container.references) {
+                if let Some(elements) = &container.elements {
+                    let (values, nav) = self.eval_args(frame, elements, line)?;
+                    return Ok((NavValue::Sequence(values.into()), nav));
+                }
+                let val = if frame.references_tracked(&container.references) {
                     NavValue::ContainerWithFixture
                 } else {
                     NavValue::Other
                 };
                 Ok((val, NavCount::Exact(0)))
             }
+            Value::Callback(references, navigates_param) => {
+                if *navigates_param || frame.references_fixture(references) {
+                    return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+                }
+                Ok((NavValue::Callback, NavCount::Exact(0)))
+            }
+            Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
+            Value::PromiseAll(elements, awaited) => {
+                let (values, nav) = self.eval_args(frame, elements, line)?;
+                let value = if *awaited {
+                    NavValue::Sequence(values.into())
+                } else {
+                    NavValue::Other
+                };
+                Ok((value, nav))
+            }
             Value::Template(operations, parts) => {
-                if frame.references_fixture(operations) {
+                if frame.references_fixture_op(operations) {
                     return Err(
                         "could not analyze Playwright operations inside a template substitution",
                     );
@@ -74,60 +100,12 @@ impl<'a> NavPass<'a, '_, '_> {
     }
 }
 
-impl NavFrame<'_> {
-    /// A helper's condition may read the page; a test's may not touch it at all.
-    pub(super) fn refuses(&self, condition: &ContainerReferences) -> bool {
-        let opaque = || {
-            condition.calls_other
-                || condition.read_roots.iter().any(|id| {
-                    !matches!(
-                        self.bindings.get(id),
-                        Some(NavValue::Page(_) | NavValue::Locator(_) | NavValue::FrameLocator(_))
-                    )
-                })
-        };
-        (self.helper.is_none() || opaque()) && self.references_fixture(condition)
-    }
-
-    fn check_container_operations(&self, container: &ContainerFacts) -> Result<(), &'static str> {
-        if self.references_fixture(&container.operations)
-            || container.locator_receivers.iter().any(|receiver| {
-                self.bindings.get(receiver).is_some_and(|binding| {
-                    container_fixture(binding)
-                        && !matches!(binding, NavValue::Page(_) | NavValue::Locator(_))
-                })
-            })
-        {
-            return Err("could not analyze Playwright operations inside an object or array");
-        }
+pub(super) fn check_thrown(value: &NavValue<'_>) -> Result<(), &'static str> {
+    if carries_fixture(value) || matches!(value, NavValue::OpaqueFixture | NavValue::UnknownEvent) {
+        Err("could not follow a thrown Playwright fixture")
+    } else {
         Ok(())
     }
-
-    pub(super) fn references_fixture(&self, references: &ContainerReferences) -> bool {
-        (references.uses_this && self.object.is_some())
-            || references
-                .bindings
-                .iter()
-                .any(|id| self.bindings.get(id).is_some_and(container_fixture))
-    }
-}
-
-pub(super) fn carries_fixture(value: &NavValue<'_>) -> bool {
-    matches!(
-        value,
-        NavValue::Page(_)
-            | NavValue::Keyboard(_)
-            | NavValue::Mouse(_)
-            | NavValue::Locator(_)
-            | NavValue::FrameLocator(_)
-            | NavValue::Context
-            | NavValue::Object(_)
-            | NavValue::ContainerWithFixture
-    ) || matches!(value, NavValue::Record(record) if record.any(carries_fixture))
-}
-
-fn container_fixture(value: &NavValue<'_>) -> bool {
-    carries_fixture(value) || matches!(value, NavValue::Assertion)
 }
 
 pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static str> {
@@ -162,4 +140,19 @@ pub(super) fn nav_locator_chain<'a>(
     args: &[NavValue<'a>],
 ) -> Option<NavValue<'a>> {
     chain(receiver, method, args)
+}
+
+pub(super) fn page_listener_callback(
+    receiver: &NavValue<'_>,
+    method: &str,
+    args: &[NavValue<'_>],
+) -> bool {
+    use crate::test_flow::evaluate::handles::is_page_listener;
+    use crate::test_flow::evaluate::helpers::HelperValue;
+    let event = match args.first() {
+        Some(NavValue::Text(text)) => Some(text.as_ref()),
+        _ => None,
+    };
+    matches!(args.get(1), Some(NavValue::Callback))
+        && is_page_listener(receiver.handle(), method, event)
 }

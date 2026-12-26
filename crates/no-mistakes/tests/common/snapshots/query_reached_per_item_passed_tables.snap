@@ -1102,6 +1102,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helpers.ts",
+          "import": "job.steps[at]",
+          "line": 379,
+          "message": "per-item call is unanalyzable: for `job.steps[at]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await job.steps[at](\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "job.steps[at]",
+          "line": 386,
+          "message": "per-item call is unanalyzable: for `job.steps[at]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await job.steps[at](\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
           "import": "plugin[hook]",
           "line": 100,
           "message": "per-item call is unanalyzable: map callback `plugin[hook]` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",

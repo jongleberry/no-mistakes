@@ -132,3 +132,12 @@ file under a folder that is a variable, a computed value or an absolute path, as
 in `spawn("pnpm", ["-C", dir, "exec", "node", "server.mjs"])`. `file` is the
 launching file and `detail` gives the line and the names. It is also printed on
 stderr. It appears when a root or a file in the result could be the named file. Write the folder as a literal relative path to get the link.
+
+## Unplaced Rust names
+
+`diagnostics` holds `unplaced-rust-name` when another crate may use a name of a
+root or of a file in the result, but what it writes does not lead there: a
+method on a value of an unwritten type, or a path that leads to no file.
+`file` is the possible user and `candidates` the declaring file. No edge is
+drawn: check the file before treating it as unaffected. `tests impact` follows
+it, and `dead-exports` and `call-sites` count it.

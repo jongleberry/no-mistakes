@@ -1,26 +1,37 @@
 mod access;
+mod types;
 #[path = "map_views.rs"]
 mod views;
 use super::{CheckFactStats, PlaywrightSettingsKey, PlaywrightTestFacts};
-use crate::codebase::playwright_facts::text::AppTextTarget;
-use crate::codebase::playwright_facts::{selectors::AppSelector, StaticExportValues};
-use crate::codebase::rules::nextjs_no_caching::NextjsCachingFinding;
-use crate::codebase::storybook::StorybookFileFacts;
-use crate::codebase::testing_analysis::dynamic_imports::TestFacts;
-use crate::codebase::testing_analysis::integration::{
-    FileAnalysis as IntegrationFileAnalysis, RunnerConfigFileFacts,
+use crate::codebase::playwright_facts::{
+    selectors::AppSelector, text::AppTextTarget, StaticExportValues,
 };
-use crate::codebase::ts_source::facts::react_analysis::{
-    component::FileAnalysis as ReactFileAnalysis, usages::UsageFileFacts,
+use crate::codebase::testing_analysis::{
+    dynamic_imports::TestFacts,
+    integration::{FileAnalysis as IntegrationFileAnalysis, RunnerConfigFileFacts},
+    reliability::{playwright_provenance::FixtureInitializers, ExportedProjectLists},
 };
-use crate::codebase::ts_source::facts::TsFileFacts;
-use crate::codebase::ts_source::FileIdMap;
-use crate::codebase::ts_symbols::FileSymbols;
-use dashmap::DashMap;
+use crate::codebase::ts_source::{
+    facts::{
+        react_analysis::{component::FileAnalysis as ReactFileAnalysis, usages::UsageFileFacts},
+        TsFileFacts,
+    },
+    FileIdMap,
+};
+use crate::codebase::{
+    rules::nextjs_no_caching::NextjsCachingFinding, storybook::StorybookFileFacts,
+    ts_symbols::FileSymbols,
+};
 use no_mistakes_dynamodb_engine::ts::PreparedDynamoFile;
-use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{Arc, Mutex, OnceLock},
+};
+use types::{
+    AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
+    RouteReachableFilesCache,
+};
 
 pub(crate) type PlaywrightTestFilesByProject = Arc<
     Vec<(
@@ -35,18 +46,6 @@ pub type PreparedPlaywrightTests = (
     Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
     Arc<Vec<String>>,
 );
-
-type AppSelectorOccurrencesCache =
-    Arc<DashMap<(PlaywrightSettingsKey, bool), Result<Arc<Vec<AppSelector>>, String>>>;
-type PlaywrightRoutesCache = Arc<DashMap<PlaywrightSettingsKey, Arc<Vec<crate::routes::Route>>>>;
-type AppTextTargetsCache =
-    Arc<DashMap<PlaywrightSettingsKey, Result<Arc<Vec<AppTextTarget>>, String>>>;
-type RouteReachableFilesCache = Arc<
-    DashMap<
-        PlaywrightSettingsKey,
-        Result<Arc<crate::codebase::dependencies::graph::RouteReachableFiles>, String>,
-    >,
->;
 
 #[derive(Default)]
 pub struct CheckFactMap {
@@ -158,9 +157,8 @@ pub struct CheckFileFacts {
     pub(crate) test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
     pub(crate) test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
-    pub(crate) fixture_initializers: Option<
-        crate::codebase::testing_analysis::reliability::playwright_provenance::FixtureInitializers,
-    >,
+    pub(crate) fixture_initializers: Option<FixtureInitializers>,
+    pub(crate) exported_project_lists: Option<ExportedProjectLists>,
     pub(crate) vitest_default_excludes:
         crate::codebase::testing_analysis::vitest_excludes::CollectedExcludes,
     pub(crate) csp_allowed_origins: Option<Box<dyn std::any::Any + Send + Sync>>,

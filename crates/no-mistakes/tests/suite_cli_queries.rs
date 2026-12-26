@@ -16,8 +16,6 @@ mod saved_fixture;
 
 #[path = "cli.rs"]
 mod cli;
-#[path = "cli_postgres_parse_sql.rs"]
-mod cli_postgres_parse_sql;
 #[path = "cli_bracket_project_roots.rs"]
 mod cli_bracket_project_roots;
 #[path = "cli_changes_diff.rs"]
@@ -84,6 +82,8 @@ mod cli_native_graph_gaps;
 mod cli_native_http_evidence;
 #[path = "cli_path_spellings.rs"]
 mod cli_path_spellings;
+#[path = "cli_postgres_parse_sql.rs"]
+mod cli_postgres_parse_sql;
 #[path = "cli_proxy.rs"]
 mod cli_proxy;
 #[path = "cli_queries.rs"]

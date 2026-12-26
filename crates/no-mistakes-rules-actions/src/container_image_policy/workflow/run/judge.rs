@@ -69,7 +69,7 @@ pub(super) fn scan_step(
             before,
             command.range.is_some(),
         );
-        for fact in docker::facts(command, &step.text) {
+        for fact in docker::facts(command, &step.text, &effective) {
             complete &= apply_fact(context, fact, step, &effective, diagnostics, built);
         }
     }

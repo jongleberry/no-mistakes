@@ -18,7 +18,7 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
             self.emit_part(site, *part, key, Some(image));
             *part += 1;
         }
-        if driver != Driver::NoImage {
+        if driver != Driver::NoImage && opts.images.is_empty() {
             for value in &opts.rootless_unreadable {
                 self.emit_part(site, *part, BUILDX_ROOTLESS, Some(value));
                 *part += 1;

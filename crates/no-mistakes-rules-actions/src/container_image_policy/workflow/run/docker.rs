@@ -2,6 +2,7 @@
 
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::shell_commands::{Command, Word};
+use rustc_hash::FxHashMap;
 
 mod build;
 mod operands;
@@ -23,7 +24,7 @@ pub(super) enum Fact {
     Unknown { option: String, offset: usize },
 }
 
-pub(super) fn facts(command: &Command, script: &str) -> Vec<Fact> {
+pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, String>) -> Vec<Fact> {
     if command.prints_arguments() {
         return Vec::new();
     }
@@ -72,8 +73,8 @@ pub(super) fn facts(command: &Command, script: &str) -> Vec<Fact> {
         return vec![unknown(words, index)];
     }
     match words.get(index).map(Word::text) {
-        Some("run" | "create") => operands::run_fact(words, index + 1, script),
-        Some("pull") => operands::pull_fact(words, index + 1, script),
+        Some("run" | "create") => operands::run_fact(words, index + 1, script, env),
+        Some("pull") => operands::pull_fact(words, index + 1, script, env),
         Some("build") => build::build_fact(words, index + 1, script, true),
         Some("tag") => build::tag_fact(words, index + 1, script),
         Some("buildx") if words.get(index + 1).map(Word::text) == Some("build") => {

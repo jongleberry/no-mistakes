@@ -45,6 +45,11 @@ impl Word {
     pub fn base_name(&self) -> &str {
         self.text().rsplit('/').next().unwrap_or(self.text())
     }
+
+    /// The shell may make several words, or none, of this one.
+    pub(crate) fn may_split(&self) -> bool {
+        self.splits
+    }
 }
 
 pub struct Command {

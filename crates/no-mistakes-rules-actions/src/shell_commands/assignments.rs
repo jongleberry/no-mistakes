@@ -27,7 +27,9 @@ pub(super) fn read(source: &Text, node: Node<'_>) -> Option<Assignment> {
     let value_node = node.child_by_field_name("value")?;
     let mut value = word::decode(source, value_node);
     value.literal &= value_node.kind() != "array" && !raw_name.contains('[');
-    let resolvable = value.literal && unconditional(node) && raw_name == name;
+    let operator = &source.text[name_node.end_byte()..value_node.start_byte()];
+    let resolvable =
+        value.literal && unconditional(node) && raw_name == name && !operator.contains("+=");
     Some(Assignment {
         name: name.to_owned(),
         value: value.text().to_owned(),

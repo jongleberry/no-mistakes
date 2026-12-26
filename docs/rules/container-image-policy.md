@@ -30,7 +30,11 @@ container builds.
   is not Docker Engine image use, and words after the image are its command.
   Simple `$NAME` and `${NAME}` references are resolved from literal step, job,
   and workflow `env` values and earlier unconditional literal shell assignments
-  in the same script. A dynamic override or possible shell assignment
+  in the same script. Literal shell values are also resolved in option
+  positions before the image operand is chosen; an unquoted expansion whose
+  resolved value does not keep exactly one shell word follows
+  `options.unanalyzable`.
+  A dynamic override, append assignment, or other possible shell assignment
   invalidates the inherited value, and an unresolved or otherwise dynamic
   reference follows `options.unanalyzable`. A tag written earlier in the same
   job by `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
@@ -44,7 +48,8 @@ container builds.
   `rootless` uses the boolean forms of Go's `strconv.ParseBool`; a true value
   selects the `-rootless` default image and a false value selects the standard
   default. An expression or unreadable boolean follows `options.unanalyzable`
-  unless the exact expression is listed in `allowedExpressions`. The `docker`,
+  unless the exact expression is listed in `allowedExpressions`. That
+  ambiguity matters only when no explicit `image=` is known. The `docker`,
   `remote`, and `cloud` drivers run no BuildKit image.
 - The Dockerfile grammar checks image references in `FROM` and literal
   `COPY --from`, including qualified external references under `ONBUILD`.

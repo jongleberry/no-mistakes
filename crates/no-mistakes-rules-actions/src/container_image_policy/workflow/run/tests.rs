@@ -271,6 +271,71 @@ fn multibyte_action_tag_text_does_not_panic() {
 }
 
 #[test]
+fn shell_expansions_are_resolved_before_option_boundaries() {
+    let source = concat!(
+        "env:\n  DOCKER_FLAGS: --rm\n  MULTI_FLAGS: --name cache\n  EMPTY_FLAGS: \"\"\n  GLOB_FLAGS: --r*\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker run $DOCKER_FLAGS ghcr.io/acme/runner:1\n",
+        "          docker run \"$DOCKER_FLAGS\" redis:7\n",
+        "          docker run $MULTI_FLAGS registry.example.test/boundary:1\n",
+        "          docker run $EMPTY_FLAGS registry.example.test/empty:1\n",
+        "          docker run $GLOB_FLAGS registry.example.test/glob:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 4, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:7")));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("unanalyzable")
+            && finding.message.contains("$MULTI_FLAGS")
+    }));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("unanalyzable")
+            && finding.message.contains("$EMPTY_FLAGS")
+    }));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("unanalyzable") && finding.message.contains("$GLOB_FLAGS")
+    }));
+    assert!(!diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("--rm")));
+}
+
+#[test]
+fn append_assignments_invalidate_the_shell_value() {
+    let source = workflow(&indented(
+        "IMAGE=ghcr.io/acme/runner:1\n\
+         IMAGE+=/appended\n\
+         docker run \"$IMAGE\"\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0].message.contains("$IMAGE"));
+}
+
+#[test]
+fn separate_long_build_tag_values_do_not_hide_load() {
+    let source = workflow(&indented(
+        "docker buildx build --tag local.test/app:1 --load .\n\
+         docker run local.test/app:1\n",
+    ));
+    let diagnostics = scan(&source);
+    assert!(
+        diagnostics.findings.is_empty(),
+        "{:?}",
+        diagnostics.findings
+    );
+}
+
+#[test]
 fn array_literals_are_not_docker_commands_but_their_substitutions_are() {
     let source = workflow(&indented(
         "args=(docker pull redis:7)\n\

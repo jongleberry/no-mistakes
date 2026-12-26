@@ -151,6 +151,7 @@ fn build_value(name: &str) -> bool {
             | "secret"
             | "shm-size"
             | "ssh"
+            | "tag"
             | "target"
             | "ulimit"
     )

@@ -1,11 +1,19 @@
 //! Image operands of `docker run`, `docker create`, and `docker pull`.
 
+use super::super::env::resolve_shell;
 use super::{inline_value, option_width, reference, unknown, Fact, ImageUse};
 use crate::docker_host_ports::flags::{long_arg, short_kind};
 use crate::shell_commands::Word;
+use rustc_hash::FxHashMap;
+use std::borrow::Cow;
 
-pub(super) fn run_fact(words: &[Word], start: usize, script: &str) -> Vec<Fact> {
-    let (index, pull_always) = match scan_run_options(words, start) {
+pub(super) fn run_fact(
+    words: &[Word],
+    start: usize,
+    script: &str,
+    env: &FxHashMap<String, String>,
+) -> Vec<Fact> {
+    let (index, pull_always) = match scan_run_options(words, start, env) {
         Ok(parsed) => parsed,
         Err(index) => return vec![unknown(words, index)],
     };
@@ -19,19 +27,23 @@ pub(super) fn run_fact(words: &[Word], start: usize, script: &str) -> Vec<Fact> 
     })]
 }
 
-fn scan_run_options(words: &[Word], mut index: usize) -> Result<(usize, bool), usize> {
+fn scan_run_options(
+    words: &[Word],
+    mut index: usize,
+    env: &FxHashMap<String, String>,
+) -> Result<(usize, bool), usize> {
     let mut pull_always = false;
     while let Some(word) = words.get(index) {
-        let text = word.text();
+        let Some(scanned) = scan_word(word, env).map_err(|_| index)? else {
+            break;
+        };
+        let text = scanned.as_ref();
         if text == "--" {
             index += 1;
             break;
         }
         if !text.starts_with('-') || text == "-" {
             break;
-        }
-        if !word.literal {
-            return Err(index);
         }
         if text.starts_with("--") {
             let (raw, inline) = inline_value(text);
@@ -59,6 +71,29 @@ fn scan_run_options(words: &[Word], mut index: usize) -> Result<(usize, bool), u
     Ok((index, pull_always))
 }
 
+fn scan_word<'a>(
+    word: &'a Word,
+    env: &FxHashMap<String, String>,
+) -> Result<Option<Cow<'a, str>>, ()> {
+    if word.literal {
+        return Ok(Some(Cow::Borrowed(word.text())));
+    }
+    let Ok(resolved) = resolve_shell(word.text(), env) else {
+        return Ok(None);
+    };
+    if !word.may_split() {
+        return Ok(Some(Cow::Owned(resolved)));
+    }
+    let trimmed = resolved.trim();
+    if trimmed.is_empty()
+        || trimmed.split_whitespace().count() != 1
+        || trimmed.contains(['*', '?', '['])
+    {
+        return Err(());
+    }
+    Ok(Some(Cow::Owned(trimmed.to_owned())))
+}
+
 fn short_width(cluster: &str) -> Option<usize> {
     let chars: Vec<char> = cluster.chars().collect();
     for (index, &ch) in chars.iter().enumerate() {
@@ -71,8 +106,13 @@ fn short_width(cluster: &str) -> Option<usize> {
     Some(1)
 }
 
-pub(super) fn pull_fact(words: &[Word], start: usize, script: &str) -> Vec<Fact> {
-    let index = match scan_pull_options(words, start) {
+pub(super) fn pull_fact(
+    words: &[Word],
+    start: usize,
+    script: &str,
+    env: &FxHashMap<String, String>,
+) -> Vec<Fact> {
+    let index = match scan_pull_options(words, start, env) {
         Ok(index) => index,
         Err(index) => return vec![unknown(words, index)],
     };
@@ -86,18 +126,22 @@ pub(super) fn pull_fact(words: &[Word], start: usize, script: &str) -> Vec<Fact>
     })]
 }
 
-fn scan_pull_options(words: &[Word], mut index: usize) -> Result<usize, usize> {
+fn scan_pull_options(
+    words: &[Word],
+    mut index: usize,
+    env: &FxHashMap<String, String>,
+) -> Result<usize, usize> {
     while let Some(word) = words.get(index) {
-        let text = word.text();
+        let Some(scanned) = scan_word(word, env).map_err(|_| index)? else {
+            break;
+        };
+        let text = scanned.as_ref();
         if text == "--" {
             index += 1;
             break;
         }
         if !text.starts_with('-') || text == "-" {
             break;
-        }
-        if !word.literal {
-            return Err(index);
         }
         let width = if text.starts_with("--") {
             pull_long_width(text).ok_or(index)?

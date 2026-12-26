@@ -2,6 +2,7 @@ name: Run step images clean
 on: push
 env:
   CLEAN_IMAGE: ghcr.io/acme/env-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  CLEAN_FLAGS: --rm
 jobs:
   clean:
     runs-on: ubuntu-latest
@@ -12,6 +13,7 @@ jobs:
         run: |
           docker run registry.example.test/local-clean:1
           docker run "$CLEAN_IMAGE"
+          docker run $CLEAN_FLAGS "$CLEAN_IMAGE"
           docker run '${{ matrix.approved_image }}'
           CLEAN_ASSIGNED=ghcr.io/acme/assigned-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
           docker run "$CLEAN_ASSIGNED"
@@ -20,6 +22,10 @@ jobs:
           docker run ghcr.io/acme/literal-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef echo registry.example.test/not-image:1
           echo "docker run registry.example.test/echoed:1"
           docker compose run registry.example.test/composed:1
+      - name: Build local image with a separate long tag
+        run: |
+          docker buildx build --tag registry.example.test/long-clean:1 --load .
+          docker run registry.example.test/long-clean:1
       - name: Build action image
         uses: docker/build-push-action@v6
         with:

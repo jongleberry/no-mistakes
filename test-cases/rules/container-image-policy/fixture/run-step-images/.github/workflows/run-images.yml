@@ -5,6 +5,10 @@ env:
   DIRECT_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   CONDITIONAL_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   OVERRIDDEN_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  RUN_FLAGS: --rm
+  MULTI_FLAGS: --name cache
+  EMPTY_FLAGS: ""
+  GLOB_FLAGS: --r*
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -23,6 +27,12 @@ jobs:
         run: docker run "$MISSING_IMAGE"
       - name: Unknown option
         run: docker run --mystery value registry.example.test/unknown:1
+      - name: Expansion boundaries
+        run: |
+          docker run $RUN_FLAGS registry.example.test/flagged:1
+          docker run $MULTI_FLAGS registry.example.test/multi-flagged:1
+          docker run $EMPTY_FLAGS registry.example.test/empty-flagged:1
+          docker run $GLOB_FLAGS registry.example.test/glob-flagged:1
       - name: Shell assignments
         run: |
           DIRECT_IMAGE=registry.example.test/assigned:1
@@ -30,6 +40,9 @@ jobs:
           if true; then CONDITIONAL_IMAGE=registry.example.test/conditional:1; fi
           docker run "$CONDITIONAL_IMAGE"
           docker run "$OVERRIDDEN_IMAGE"
+          APPENDED_IMAGE=ghcr.io/acme/appended-base:1
+          APPENDED_IMAGE+=/suffix
+          docker run "$APPENDED_IMAGE"
       - name: Array declarations
         run: |
           args=(docker pull registry.example.test/array-only:1)
@@ -55,6 +68,8 @@ jobs:
           docker run --pull=always registry.example.test/built:1
           docker buildx build --load -t registry.example.test/loaded:1 .
           docker create registry.example.test/loaded:1
+          docker buildx build --tag registry.example.test/long-loaded:1 --load .
+          docker run registry.example.test/long-loaded:1
           docker buildx build -t registry.example.test/pushed:1 .
           docker run registry.example.test/pushed:1
           docker tag registry.example.test/built:1 registry.example.test/copied:1

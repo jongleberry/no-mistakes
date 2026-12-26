@@ -21,4 +21,9 @@ jobs:
           driver: kubernetes
           driver-opts: |
             image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-            rootless=${{ matrix.approved_rootless }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: |
+            image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            rootless=${{ matrix.rootless_mode }}

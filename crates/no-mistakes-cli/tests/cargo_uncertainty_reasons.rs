@@ -120,3 +120,44 @@ fn a_paths_override_keeps_the_whole_suite() {
         );
     }
 }
+
+#[test]
+fn cargo_script_paths() {
+    let root = cargo_workspace_fixture().with_file_name("script-paths");
+    for (changed, rebuild) in [
+        ("glint/src/build.rs", false),
+        ("glint/build.rs", true),
+        ("loom/tools/prepare.rs", true),
+        ("loom/build.rs", false),
+        ("reed/build.rs", false),
+    ] {
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        let files = selected_files(&plan);
+        assert_eq!(
+            files.contains(&"kite/src/lib.rs"),
+            rebuild,
+            "{changed}: {plan:#}"
+        );
+        assert_eq!(
+            plan["fallback_reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("requires dependent crate rebuild")),
+            rebuild,
+            "{changed}: {plan:#}"
+        );
+        if changed == "glint/src/build.rs" {
+            assert!(files.contains(&changed));
+            assert_eq!(plan["fallback_triggered"], false);
+        }
+    }
+}
+
+#[test]
+fn cargo_script_paths_keep_deleted_default() {
+    let root = cargo_workspace_fixture().with_file_name("script-paths");
+    let plan = plan_cargo_in(&root, &["--changes", "deleted.json"]);
+    assert_eq!(
+        selected_files(&plan),
+        ["fern/src/lib.rs", "kite/src/lib.rs"]
+    );
+}

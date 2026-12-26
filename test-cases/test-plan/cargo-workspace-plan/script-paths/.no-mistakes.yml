@@ -1,0 +1,3 @@
+tests:
+  rust:
+    packages: ["glint", "loom", "reed", "fern", "kite"]

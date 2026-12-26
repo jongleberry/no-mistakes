@@ -87,7 +87,7 @@ pub(in crate::embedded::walk) fn note_visited_holder(
     let scope_index = visitor.scopes.len() - 1;
     if let (BindingPattern::ObjectPattern(pattern), Some(init)) = (&declarator.id, &declarator.init)
     {
-        super::assigned::note_destructured(visitor, pattern, init);
+        super::destructured::note_destructured(visitor, pattern, init);
         return;
     }
     let (BindingPattern::BindingIdentifier(ident), Some(init)) = (&declarator.id, &declarator.init)

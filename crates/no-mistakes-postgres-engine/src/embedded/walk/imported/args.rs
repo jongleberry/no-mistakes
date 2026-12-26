@@ -2,6 +2,7 @@
 
 mod alias;
 mod assigned;
+mod destructured;
 mod holder_arms;
 mod holder_copy;
 pub(in crate::embedded::walk) mod holders;

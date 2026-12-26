@@ -1,6 +1,6 @@
 //! One assignment merged into a variable's holder record.
 
-use super::holder_arms::{destructured_holder, merge_arms};
+use super::holder_arms::merge_arms;
 use super::holders::const_holder;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;
@@ -159,31 +159,5 @@ pub(in crate::embedded::walk) fn merge_assigned(
                 .note_holder(scope_index, name, Holder::Arg(installed));
         }
         (None, _) => {}
-    }
-}
-
-/// Each destructured property of an object pattern records what it holds, so
-/// `const { filter } = options` settles exactly as the object would.
-pub(in crate::embedded::walk) fn note_destructured(
-    visitor: &mut ScopeVisitor<'_>,
-    pattern: &oxc_ast::ast::ObjectPattern<'_>,
-    init: &Expression<'_>,
-) {
-    let scope_index = visitor.scopes.len().saturating_sub(1);
-    for property in &pattern.properties {
-        let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
-            (&property.value, &property.key)
-        else {
-            continue;
-        };
-        let key = match key {
-            oxc_ast::ast::PropertyKey::StaticIdentifier(name) => name.name.as_str(),
-            _ => continue,
-        };
-        if let Some(holder) = destructured_holder(visitor, init, key) {
-            visitor
-                .literal_objects
-                .note_holder(scope_index, local.name.as_str(), holder);
-        }
     }
 }

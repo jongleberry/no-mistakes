@@ -39,11 +39,15 @@ pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
         (SiteArg::OpenObject(then), SiteArg::OpenObject(otherwise)) => (then, otherwise),
         _ => return SiteArg::Hidden,
     };
-    if then.len() != otherwise.len()
-        || then
+    // Repeated keys collapse to their last definition, so the shapes the
+    // merge compares are the sets of distinct keys, not the raw entries.
+    let distinct = |props: &[(String, SiteArg)]| {
+        props
             .iter()
-            .any(|(key, _)| !otherwise.iter().any(|(other, _)| other == key))
-    {
+            .map(|(key, _)| key.clone())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    if distinct(&then) != distinct(&otherwise) {
         return SiteArg::Hidden;
     }
     // A spread written after a property may overwrite it, so the property's
@@ -59,9 +63,15 @@ pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
         }
         value
     };
+    // A repeated property reads its last definition at runtime in either
+    // arm, so only the last occurrence of a key carries its value into the
+    // merge — the same semantics the destructuring classifier applies.
     SiteArg::Object(
         then.iter()
             .enumerate()
+            .filter(|(at, (key, _))| {
+                key == SPREAD || !then[at + 1..].iter().any(|(name, _)| name == key)
+            })
             .map(|(at, (key, value))| {
                 if key == SPREAD {
                     return (key.clone(), value.clone());
@@ -69,7 +79,7 @@ pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
                 let mine = effective(&then, at);
                 let other = otherwise
                     .iter()
-                    .position(|(known, _)| known == key)
+                    .rposition(|(known, _)| known == key)
                     .map(|at| effective(&otherwise, at))
                     .unwrap_or(SiteArg::Hidden);
                 (key.clone(), merge_arms(mine, other))

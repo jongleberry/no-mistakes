@@ -2,6 +2,8 @@ export default {
   basePath: '/grove',
   async redirects() {
     return [
+      { source: '/old/:id', destination: '/preview/:id', permanent: false, has: [{ type: 'cookie', key: 'preview' }] },
+      { source: '/old/:id', destination: '/fruit/:id', permanent: false },
       { source: '/many/:path+', destination: '/orchard/pear', permanent: false },
       { source: '/any/:path*', destination: '/orchard/pear', permanent: false },
       { source: '/one/:path?', destination: '/orchard/pear', permanent: false },

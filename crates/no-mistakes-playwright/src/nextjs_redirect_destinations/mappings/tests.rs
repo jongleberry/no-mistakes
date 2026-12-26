@@ -74,6 +74,7 @@ fn missing_duplicate_and_chained_captures_cannot_prove_a_page() {
     )
     .unwrap();
     for path in [
+        "/grove/old/lime",
         "/grove/pair/a/b",
         "/grove/tree/a/b",
         "/grove/berry",

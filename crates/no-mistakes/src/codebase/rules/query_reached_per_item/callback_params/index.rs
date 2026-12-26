@@ -66,7 +66,7 @@ impl PerItemParamIndex {
                 }
             }
         }
-        // The original file_params traversal was in path order.
+        // Emit direct sites in path order regardless of file-universe order.
         let direct_params = direct.into_values().flatten().collect();
         Self {
             positions,

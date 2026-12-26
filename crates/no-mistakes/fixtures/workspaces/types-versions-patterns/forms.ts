@@ -56,3 +56,6 @@ import type * as Other from 'pebble/other';
 import type * as Sandbar from 'delta/sandbar';
 import type * as Coral from 'delta/coral';
 export type Coast = typeof Silt | typeof Clay | typeof Pebble | typeof Other | typeof Sandbar | typeof Coral;
+import type * as Brine from 'brine';
+import type * as Salt from 'salt';
+export type Minerals = typeof Brine | typeof Salt;

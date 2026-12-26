@@ -1,1 +1,1 @@
-{"compilerOptions":{"module":"Node16","moduleResolution":"node16","noEmit":true,"paths":{"*":["./src/*"]}}}
+{"compilerOptions":{"module":"Node16","moduleResolution":"node16","resolveJsonModule":true,"noEmit":true,"paths":{"*":["./src/*"]}}}

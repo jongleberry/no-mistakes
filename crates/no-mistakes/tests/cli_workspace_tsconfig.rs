@@ -77,6 +77,8 @@ fn workspace_types_versions_patterns_and_redirects() {
         ("pebble/other", "modules/pebble/legacy/other.ts"),
         ("delta/sandbar", "modules/delta/sandbar.js"),
         ("delta/coral", "modules/delta/coral/index.d.ts"),
+        ("brine", "modules/brine/data.json"),
+        ("salt", "modules/salt/index.d.ts"),
     ];
     let imports = report["imports"].as_array().unwrap();
     assert_eq!(imports.len(), expected.len());

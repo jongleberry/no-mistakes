@@ -122,6 +122,7 @@ fn runtime_sibling(
 ) -> Option<PathBuf> {
     let ext = path.extension()?.to_str()?;
     let extensions: &[&str] = match ext {
+        "json" => &["json"],
         "cts" | "cjs" => &["cjs"],
         "mts" | "mjs" => &["mjs"],
         "tsx" | "jsx" => &["jsx", "js"],

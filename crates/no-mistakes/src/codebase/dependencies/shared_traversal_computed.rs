@@ -1,21 +1,34 @@
-// Forward import-only traversals can publish facts lazily. Inspect both sources
-// before the pending facts are merged into the shared traversal context.
+// Only a node that traversal expands can contribute an unknown edge.
 fn computed_import_diagnostics(
+    args: &TraverseArgs,
     shared: &SharedTraversalContext,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
     direction: Direction,
-    answered: &[&Path],
-    wants: impl Fn(EdgeKind) -> bool,
+    roots: &[NodeId],
+    entries: &[graph::NodeEntry],
 ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
     use crate::codebase::dependencies::extract::ImportKind;
     use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
 
-    let pending = shared
-        .pending_lazy_facts
-        .lock()
-        .expect("lazy fact sink is poisoned");
+    let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
+    if args.depth == Some(0) || !(wants(EdgeKind::DynamicImport) || wants(EdgeKind::Require)) {
+        return Vec::new();
+    }
+    let expanded = roots
+        .iter()
+        .chain(
+            entries
+                .iter()
+                .filter(|entry| args.depth.is_none_or(|max| entry.depth < max))
+                .map(|entry| &entry.node),
+        )
+        .collect::<Vec<_>>();
     let mut gaps = Vec::new();
     let files = match direction {
-        Direction::Deps => answered.to_vec(),
+        Direction::Deps => expanded
+            .iter()
+            .filter_map(|node| node.as_file())
+            .collect::<Vec<_>>(),
         Direction::Dependents => shared
             .graph_files
             .indexable()
@@ -24,10 +37,12 @@ fn computed_import_diagnostics(
             .collect(),
     };
     for file in files {
-        let Some(facts) = pending
-            .as_ref()
-            .and_then(|map| map.get(file))
-            .or_else(|| shared.facts.as_ref()?.get(file))
+        let eager = shared.facts.as_ref().and_then(|map| map.get(file));
+        let lazy = eager
+            .is_none()
+            .then(|| shared.live_lazy_facts.get(file))
+            .flatten();
+        let Some(facts) = eager.or_else(|| lazy.as_ref().map(|entry| entry.value().as_ref()))
         else {
             continue;
         };
@@ -46,16 +61,23 @@ fn computed_import_diagnostics(
                 .iter()
                 .find(|glob| glob.line == import.line && glob.specifier == import.specifier);
             if matches!(direction, Direction::Dependents)
-                && !answered.iter().any(|target| {
-                    file != *target
-                        && match glob {
-                            Some(glob) => {
-                                crate::codebase::queries::glob_may_load(file, glob, target)
+                && !expanded.iter().any(|node| match node {
+                    NodeId::Module(name) => {
+                        glob.is_none() && computed_module_match(&import.specifier, name)
+                    }
+                    _ => node.as_file().is_some_and(|target| {
+                        file != target
+                            && match glob {
+                                Some(glob) => {
+                                    crate::codebase::queries::glob_may_load(file, glob, target)
+                                }
+                                None => crate::codebase::queries::may_load(
+                                    file,
+                                    &import.specifier,
+                                    target,
+                                ),
                             }
-                            None => {
-                                crate::codebase::queries::may_load(file, &import.specifier, target)
-                            }
-                        }
+                    }),
                 })
             {
                 continue;
@@ -73,4 +95,10 @@ fn computed_import_diagnostics(
         }
     }
     gaps
+}
+
+fn computed_module_match(specifier: &str, module: &str) -> bool {
+    specifier
+        .split_once("${}")
+        .is_none_or(|(prefix, _)| module.starts_with(prefix))
 }

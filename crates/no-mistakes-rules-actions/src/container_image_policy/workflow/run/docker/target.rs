@@ -43,6 +43,10 @@ impl DockerTarget {
         }
     }
 
+    pub(in crate::container_image_policy::workflow::run) fn uses_default_context(&self) -> bool {
+        matches!(self.context, Selector::Unset)
+    }
+
     pub(super) fn key(&self) -> Option<String> {
         let mut parts = Vec::new();
         for (kind, selector) in [

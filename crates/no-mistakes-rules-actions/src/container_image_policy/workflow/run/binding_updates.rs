@@ -1,8 +1,27 @@
 //! Conservative updates to shell variable bindings.
 
-use super::shell_env::AssignedNames;
 use super::target_env::invalidate;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
+
+#[derive(Default)]
+pub(super) struct AssignedNames {
+    names: Vec<String>,
+    seen: FxHashSet<String>,
+}
+
+impl AssignedNames {
+    pub(super) fn remember(&mut self, name: &str) {
+        if !self.seen.contains(name) {
+            let name = name.to_owned();
+            self.seen.insert(name.clone());
+            self.names.push(name);
+        }
+    }
+
+    pub(super) fn into_names(self) -> Vec<String> {
+        self.names
+    }
+}
 
 pub(super) enum BindingUpdate {
     Named(String),

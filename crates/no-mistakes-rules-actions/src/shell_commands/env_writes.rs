@@ -104,12 +104,45 @@ fn printf_write(words: &[Word]) -> EnvWrite {
         out.unknown = true;
         return out;
     }
-    names_in_text(format.text(), &mut out);
+    let Some(output) = printf_output(format.text()) else {
+        out.unknown = true;
+        return out;
+    };
+    names_in_text(&output, &mut out);
     out
+}
+
+fn printf_output(text: &str) -> Option<String> {
+    let mut out = String::new();
+    let mut chars = text.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        match chars.next()? {
+            'n' => out.push('\n'),
+            'r' => out.push('\r'),
+            't' => out.push('\t'),
+            'f' => out.push('\x0c'),
+            'v' => out.push('\x0b'),
+            '\\' => out.push('\\'),
+            _ => return None,
+        }
+    }
+    Some(out)
 }
 
 fn names_in_text(text: &str, out: &mut EnvWrite) {
     for token in text.split_whitespace() {
+        if let Some((name, delimiter)) = token.split_once("<<") {
+            if valid_name(name) && !delimiter.is_empty() {
+                out.names.push(name.to_owned());
+            } else {
+                out.unknown = true;
+            }
+            continue;
+        }
         let Some((name, _)) = token.split_once('=') else {
             continue;
         };

@@ -1,8 +1,6 @@
 //! Docker image references in one shell command.
 
 use super::super::super::policy::canonicalize_image;
-use super::env::command_environment;
-use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::shell_commands::{Command, Word};
 use rustc_hash::FxHashMap;
 
@@ -23,10 +21,13 @@ pub(super) fn local_image_key(image: &str) -> String {
 
 mod build;
 mod globals;
+mod invocation;
 mod operands;
 mod remove;
 mod target;
 
+pub(super) use invocation::context_use;
+use invocation::Invocation;
 pub(super) use target::DockerTarget;
 
 pub(super) fn target_from_environment(env: &FxHashMap<String, String>) -> DockerTarget {
@@ -70,47 +71,12 @@ pub(super) enum Fact {
 }
 
 pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, String>) -> Vec<Fact> {
-    if command.prints_arguments() || command.array_literal {
-        return Vec::new();
-    }
     let words = &command.words;
-    let wrapper_words: Vec<_> = words
-        .iter()
-        .map(|word| WrapperWord {
-            text: word.text(),
-            dynamic: !word.literal,
-            may_split: false,
-        })
-        .collect();
-    let mut index = match read_wrappers(&wrapper_words) {
-        WrapperOutcome::Command(wrapped) => wrapped.command_index,
-        WrapperOutcome::NoCommand => return Vec::new(),
-        WrapperOutcome::Unread(unread) => {
-            let hides_docker = words
-                .iter()
-                .skip(unread.token_index + 1)
-                .any(|word| word.literal && word.base_name() == "docker");
-            return if hides_docker {
-                vec![unknown(words, unread.token_index, script)]
-            } else {
-                Vec::new()
-            };
-        }
+    let (mut index, target) = match invocation::parse(command, script, env) {
+        Invocation::None => return Vec::new(),
+        Invocation::Unknown(index) => return vec![unknown(words, index, script)],
+        Invocation::Docker { index, target } => (index, target),
     };
-    if !words
-        .get(index)
-        .is_some_and(|word| word.literal && word.base_name() == "docker")
-    {
-        return Vec::new();
-    }
-    index += 1;
-    let process_env = command_environment(env, command, script);
-    let globals = match globals::scan(words, index, script, env, &process_env) {
-        Ok(globals) => globals,
-        Err(index) => return vec![unknown(words, index, script)],
-    };
-    let mut index = globals.index;
-    let target = globals.target;
     let keyword = words.get(index).map(Word::text);
     let image_keyword = keyword == Some("image");
     if matches!(keyword, Some("container" | "image")) {
@@ -132,6 +98,46 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
             build::buildx_build(words, index + 2, script, target, env)
         }
         _ => Vec::new(),
+    }
+}
+
+/// Mark a fact's daemon unknown when it depends on the mutable default context.
+pub(super) fn fact_with_unknown_default_context(fact: Fact) -> Fact {
+    fn unknown(target: &mut DockerTarget) {
+        if target.uses_default_context() {
+            target.unknown("--context");
+        }
+    }
+    match fact {
+        Fact::Use(mut image) => {
+            unknown(&mut image.target);
+            Fact::Use(image)
+        }
+        Fact::Built {
+            tags,
+            mut target,
+            uncertain_output,
+        } => {
+            unknown(&mut target);
+            Fact::Built {
+                tags,
+                target,
+                uncertain_output,
+            }
+        }
+        Fact::Removed {
+            references,
+            mut target,
+            unreadable,
+        } => {
+            unknown(&mut target);
+            Fact::Removed {
+                references,
+                target,
+                unreadable,
+            }
+        }
+        unknown_fact => unknown_fact,
     }
 }
 

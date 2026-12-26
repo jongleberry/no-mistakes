@@ -29,6 +29,10 @@ impl ExportedEnv {
         }
     }
 
+    pub(crate) fn invalidate_docker_context(&mut self) {
+        self.names.insert("DOCKER_CONTEXT".to_owned());
+    }
+
     pub(crate) fn merge(&mut self, other: &Self) {
         self.unknown |= other.unknown;
         self.names.extend(other.names.iter().cloned());

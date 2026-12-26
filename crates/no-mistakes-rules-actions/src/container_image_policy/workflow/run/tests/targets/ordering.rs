@@ -258,6 +258,83 @@ fn github_env_writes_invalidate_the_inherited_value_in_later_steps() {
 }
 
 #[test]
+fn multiline_github_env_writes_invalidate_the_inherited_value_in_later_steps() {
+    let source = concat!(
+        "on: push\nenv:\n  IMAGE: ghcr.io/acme/inherited:1\njobs:\n  test:\n    steps:\n",
+        "      - run: printf 'IMAGE<<EOF\\nredis:github-env\\nEOF\\n' >> \"$GITHUB_ENV\"\n",
+        "      - run: docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn ssh_scripts_do_not_inherit_the_local_workflow_environment() {
+    let source = concat!(
+        "on: push\nenv:\n  IMAGE: ghcr.io/acme/inherited:1\njobs:\n  test:\n    steps:\n",
+        "      - run: ssh build-host 'docker run \"$IMAGE\"'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn docker_context_use_invalidates_default_target_matches() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker context use builder\n",
+        "          docker build -t redis:context-switch .\n",
+        "          docker context use runner\n",
+        "          docker run redis:context-switch\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:context-switch")
+    );
+}
+
+#[test]
+fn docker_context_use_in_an_earlier_step_invalidates_default_target_matches() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: docker context use builder\n",
+        "      - run: docker build -t redis:context-step .\n",
+        "      - run: docker run redis:context-step\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:context-step")
+    );
+}
+
+#[test]
+fn ssh_scripts_resolve_only_assignments_inside_the_remote_script() {
+    let source = concat!(
+        "on: push\nenv:\n  IMAGE: ghcr.io/acme/inherited:1\njobs:\n  test:\n    steps:\n",
+        "      - run: ssh build-host 'IMAGE=redis:ssh-assigned; docker run \"$IMAGE\"'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:ssh-assigned")
+    );
+}
+
+#[test]
 fn whole_step_alias_reports_the_alias_use_line() {
     let source = concat!(
         "x-step: &shared\n  run: docker pull redis:aliased-run\n",

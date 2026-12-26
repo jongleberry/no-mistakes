@@ -1,9 +1,10 @@
 //! Incremental shell environments for the commands in one run script.
 
+use super::binding_updates::AssignedNames;
 use super::env::{apply_assignment, command_environment_expanding};
 use super::target_env::{insert_value, invalidate};
 use crate::shell_commands::{Assignment, Command};
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 /// Visit each command in source order with the environment its shell uses for
 /// expansion. `shell` tracks values as the current shell expands them. `child`
@@ -95,6 +96,8 @@ impl<'a> Analyzer<'a> {
                         apply_assignment(&mut entry, assignment, self.original);
                     }
                     entry
+                } else if starts_ssh(command) {
+                    FxHashMap::default()
                 } else if let Some(mut container) =
                     super::container_env::environment(command, &shell, self.original)
                 {
@@ -161,6 +164,10 @@ impl<'a> Analyzer<'a> {
     }
 }
 
+fn starts_ssh(command: &Command) -> bool {
+    command.words.iter().any(|word| word.base_name() == "ssh")
+}
+
 fn evaluates_in_caller(command: &Command) -> bool {
     command.words.iter().any(|word| word.base_name() == "eval")
 }
@@ -170,26 +177,6 @@ fn evaluates_as_first_word(command: &Command) -> bool {
         .words
         .first()
         .is_some_and(|word| word.base_name() == "eval")
-}
-
-#[derive(Default)]
-pub(super) struct AssignedNames {
-    names: Vec<String>,
-    seen: FxHashSet<String>,
-}
-
-impl AssignedNames {
-    pub(super) fn remember(&mut self, name: &str) {
-        if !self.seen.contains(name) {
-            let name = name.to_owned();
-            self.seen.insert(name.clone());
-            self.names.push(name);
-        }
-    }
-
-    fn into_names(self) -> Vec<String> {
-        self.names
-    }
 }
 
 fn before(command: &Command) -> usize {

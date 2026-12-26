@@ -67,8 +67,9 @@ container builds.
   A dynamic override, append assignment, or other possible shell assignment
   invalidates the inherited value. A `for` loop variable does so both in the
   loop and after it. A statically named `printf -v` destination invalidates the
-  inherited binding. A readable write to `GITHUB_ENV` invalidates that name in
-  later steps, and an unreadable write invalidates the inherited environment.
+  inherited binding. A readable write to `GITHUB_ENV`, including the multiline
+  `NAME<<delimiter` form, invalidates that name in later steps, and an
+  unreadable write invalidates the inherited environment.
   A literal assignment inside `eval` updates the caller's
   binding after the evaluated script, while a conditional or unreadable one
   invalidates it. A write that is immediately guarded by `&&` still proves the
@@ -106,9 +107,11 @@ container builds.
   options may be interspersed with operands, and an unquoted operand expansion
   that splits into several readable image names removes each one. A
   conditional or unreadable removal makes the presence uncertain. A command nested under
-  `ssh` runs on the remote host, and a command inside a `docker` or `podman`
-  container command does not necessarily use the calling shell's daemon, so
-  their builds never exempt a local use. A container process starts from the
+  `ssh` runs on the remote host with an unread initial environment; only
+  bindings inside the remote script are visible there. Neither that remote
+  command nor a command inside a `docker` or `podman` container command
+  necessarily uses the calling shell's daemon, so their builds never exempt a
+  local use. A container process starts from the
   container's unread environment; readable `-e`/`--env` overrides apply inside
   it, including assignments from recognized wrappers such as `env NAME=value`
   between the container operand and its executable. Inside a `parallel` group,
@@ -117,9 +120,12 @@ container builds.
   group's implicit wait makes a completed build
   available to later steps. The exemption applies only when the build and
   use select the same Docker daemon, whether the default or one chosen with
-  `--context`, `--host`, `DOCKER_CONTEXT`, or `DOCKER_HOST`.
-  The Docker configuration location is part of that identity, and an unknown
-  target receives no exemption. A reference without an explicit tag is the same
+  `--context`, `--host`, `DOCKER_CONTEXT`, or `DOCKER_HOST`. `docker context
+  use` changes that default persistently, so default-target image identity
+  after one is unknown across later commands and steps; explicit selectors
+  still name their target. The Docker configuration location is part of that
+  identity, and an unknown target receives no exemption. A reference without an
+  explicit tag is the same
   local image as its `:latest` spelling.
 - The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in
   `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,

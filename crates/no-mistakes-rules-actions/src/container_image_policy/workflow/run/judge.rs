@@ -16,6 +16,7 @@ use rustc_hash::FxHashMap;
 mod apply;
 mod certainty;
 mod collect_builds;
+mod context_use;
 mod lines;
 mod local_images;
 mod pipeline_builds;
@@ -87,6 +88,8 @@ pub(super) fn scan_step(
     }
     let mut pipeline_builds = pipeline_builds::PipelineBuilds::default();
     let shell_options = ShellOptionStates::new(&script.commands);
+    let context_uses =
+        context_use::ContextUseStates::new(&script.commands, &step.text, &expression_env);
     let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
@@ -119,6 +122,11 @@ pub(super) fn scan_step(
         for fact in docker::facts(command, &step.text, effective) {
             let fact = if remote {
                 execution_scope::fact_with_unknown_target(fact)
+            } else {
+                fact
+            };
+            let fact = if context_uses.before(command_index) {
+                docker::fact_with_unknown_default_context(fact)
             } else {
                 fact
             };
@@ -180,5 +188,8 @@ pub(super) fn scan_step(
     );
     pipeline_builds.promote_before(built, usize::MAX);
     exported.record(&script.env_writes);
+    if context_uses.any() {
+        exported.invalidate_docker_context();
+    }
     complete
 }

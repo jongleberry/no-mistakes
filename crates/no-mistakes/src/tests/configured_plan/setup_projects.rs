@@ -20,9 +20,25 @@ pub(super) fn candidates<'a>(
     if graph.playwright_setup_projects().next().is_none() {
         return Vec::new();
     }
-    let opaque = graph.playwright_setup_projects().any(|(_, setup)| {
-        !setup.certain || setup.name.is_none() || setup.dependencies.contains(&None)
-    });
+    let mut fallback = BTreeMap::new();
+    for (owner, setup) in graph.playwright_setup_projects() {
+        for test in &owner.any_folder_tests {
+            if discovered.allows_fallback(&super::relative_path(root, test)) {
+                fallback
+                    .entry(test.as_path())
+                    .or_insert_with(Vec::new)
+                    .push((owner.config.as_deref(), setup.name.as_deref(), true));
+            }
+        }
+    }
+    let mut tests = std::borrow::Cow::Borrowed(tests);
+    if !fallback.is_empty() {
+        tests.to_mut().extend(fallback.keys().map(PathBuf::from));
+    }
+    let opaque = !fallback.is_empty()
+        || graph.playwright_setup_projects().any(|(_, setup)| {
+            !setup.certain || setup.name.is_none() || setup.dependencies.contains(&None)
+        });
     // Deleted helpers have no live edge. Reuse the request's importer
     // recovery, keyed by the original changed path for selection reasons.
     let mut recovered = BTreeMap::new();
@@ -95,6 +111,7 @@ pub(super) fn candidates<'a>(
             );
         }
         pending.extend(storage.get(file).into_iter().flatten().copied());
+        pending.extend(fallback.get(file.as_path()).into_iter().flatten().copied());
         let origins = pending
             .iter()
             .map(|&(config, name, _)| (config, name))
@@ -103,8 +120,11 @@ pub(super) fn candidates<'a>(
         // matchers and opaque dependencies cannot supply proven graph edges.
         if opaque {
             pending.extend(recovered.get(file).into_iter().flatten().copied());
-            let (hits, _) = bfs_path_find_set(graph, &NodeId::file(file), tests);
+            let (hits, _) = bfs_path_find_set(graph, &NodeId::file(file), &tests);
             for (hit, _) in hits {
+                if let Some(path) = hit.as_file() {
+                    pending.extend(fallback.get(path).into_iter().flatten().copied());
+                }
                 if let Some(targets) = hit
                     .as_file()
                     .and_then(|path| discovered.targets_by_path.get(path))

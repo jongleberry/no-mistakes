@@ -3,6 +3,32 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_live_directory_fallback_reaches_dependents() {
+    let root = fixture("osprey-projects");
+    for changed in ["start/seed.spec.ts", "title.ts"] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            changed,
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "fallback.yml",
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 1, "{plan}");
+        assert_eq!(selected[0]["test_file"], "coast/bay.spec.ts");
+        assert_eq!(selected[0]["confidence"], "low");
+    }
+}
+
+#[test]
 fn changed_playwright_setup_deletion_retains_unresolved_directory_matchers() {
     let copy = crate::saved_fixture::materialize_path(&fixture("osprey-projects"));
     let root = copy.path();

@@ -69,6 +69,8 @@ impl PreparedFactDemand {
             .test_reliability_paths
             .values()
             .any(|d| d.includes_playwright_tests());
+        plan.test_reliability_project_lists =
+            plan.test_reliability_paths.values().any(|d| d.retry_config);
         self.test_reliability_files = plan.test_reliability_paths.keys().cloned().collect();
         self.vitest_default_exclude_files =
             plan.vitest_default_exclude_paths.iter().cloned().collect();

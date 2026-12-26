@@ -56,7 +56,7 @@ impl<'a> no_mistakes_playwright::test_flow::evaluate::Modules<'a> for Modules<'a
     fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)> {
         self.class(importer, import)
     }
-    fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str> {
+    fn registrar(&self, importer: &Path, import: &ImportRef) -> Result<bool, &'static str> {
         self.registrar(importer, import)
     }
     fn file_facts(&self, file: &'a Path) -> Option<&'a FileFacts> {

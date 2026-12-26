@@ -1,4 +1,5 @@
 use super::messages::missing_test_message;
+use super::scopes::in_scopes;
 use super::{DuplicateStemGroup, Options, RULE_ID};
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -63,27 +64,6 @@ fn source_extensions_for_test_ext(test_ext: &str) -> Vec<&'static str> {
         "js" | "jsx" => vec!["js", "jsx"],
         _ => vec!["ts", "tsx"],
     }
-}
-
-pub(super) fn normalized_scopes(scopes: &[String]) -> Option<Vec<RepoPath>> {
-    (!scopes.is_empty()).then(|| {
-        scopes
-            .iter()
-            .filter_map(|scope| RepoPath::parse(scope.trim_start_matches('/')).ok())
-            .collect()
-    })
-}
-
-pub(super) fn in_scopes(rel: &str, scopes: Option<&[RepoPath]>) -> bool {
-    scopes.is_none_or(|scopes| {
-        scopes.iter().any(|scope| {
-            scope.is_root()
-                || rel == scope.as_str()
-                || rel
-                    .strip_prefix(scope.as_str())
-                    .is_some_and(|rest| rest.starts_with('/'))
-        })
-    })
 }
 
 pub(super) fn check_source_to_test(

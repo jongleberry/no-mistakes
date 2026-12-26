@@ -16,8 +16,8 @@ const RULES: &[(&str, &str, Option<&str>)] = &[
     ),
     (
         "postgres-conflict-ordering",
-        "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked",
-        Some("keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked"),
+        "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked, or set unanalyzable: ignore",
+        Some("keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked, or set unanalyzable: ignore"),
     ),
     (
         "postgres-explicit-columns",
@@ -61,8 +61,8 @@ const RULES: &[(&str, &str, Option<&str>)] = &[
     ),
     (
         "postgres-no-test-state-mutation",
-        "executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-        Some("executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL"),
+        "executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+        Some("executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore"),
     ),
     (
         "postgres-no-transformed-uuid-predicates",

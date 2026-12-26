@@ -49,7 +49,7 @@ define_reasons! {
     ),
     UnknownSchemaTable => (
         "unknown-schema-table",
-        "the target table is missing from the schema catalog or migration files; add its definition to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
+        "the target table or a partitioned parent is missing from the schema catalog or migration files; add its definition to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
     ),
     UnknownEnabledSubcheck => (
         "unknown-enabled-subcheck",

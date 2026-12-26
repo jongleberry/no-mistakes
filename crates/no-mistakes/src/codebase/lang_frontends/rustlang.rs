@@ -1,6 +1,6 @@
 use super::declaration_lines::unzip_declaration_records;
 use super::facts::{
-    configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts,
+    configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts, RustMembers,
 };
 use super::source_text::{read_frontend_source, SourceLanguage};
 use super::strip::strip_comments_keep_strings_rust;
@@ -30,6 +30,8 @@ mod borrowed;
 mod fallback_links;
 pub(crate) use borrowed::collect_compiled_files;
 use borrowed::{find_borrowed, record_borrowed, record_unreadable};
+#[path = "rust_read_paths.rs"]
+mod read_paths;
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};
@@ -69,10 +71,12 @@ pub(crate) fn collect_rust_facts(
     let mut unread_files = Vec::new();
     let mut file_facts = Vec::new();
     let mut external_by_file = Vec::new();
+    let mut rust_members = std::collections::BTreeMap::new();
     for (path, item) in parsed {
         match item {
-            Ok((file, external)) => {
+            Ok((file, external, members)) => {
                 external_by_file.push((file.path.clone(), external));
+                rust_members.insert(file.path.clone(), members);
                 file_facts.push(file);
             }
             Err(error) => unread_files.push((path, error)),
@@ -80,6 +84,7 @@ pub(crate) fn collect_rust_facts(
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
     facts.scanned_files = scanned_files;
+    facts.rust_members = rust_members;
     facts.unread_files = unread_paths(&workspace, &unread_files, sources);
     let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
     let lost = apply_workspace_facts(&workspace, &external_by_file, &borrowed, &mut facts);
@@ -99,7 +104,7 @@ fn parse_rust_file(
     packages: &[String],
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
-) -> Result<(LangFileFacts, ExternalPaths), Arc<std::io::Error>> {
+) -> Result<(LangFileFacts, ExternalPaths, RustMembers), Arc<std::io::Error>> {
     let source = read_frontend_source(path, sources).inspect_err(|error| {
         sources.record_unread_source(path, SourceLanguage::Rust, error);
     })?;
@@ -114,10 +119,13 @@ fn parse_rust_file(
         plan.project(path, syntax.as_ref());
     }
     let parsed_rs = syntax.ok();
-    let mut capture_lines = Default::default();
+    let (mut capture_lines, mut members, mut syn_paths) = Default::default();
+    let has_deps = loc.local_deps.is_some_and(|d| !d.is_empty());
     let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
-        let parsed = rust_syn::extract_rust_syn(file, module.as_deref());
+        let parsed = rust_syn::extract_rust_syn(file, module.as_deref(), has_deps);
         capture_lines = parsed.capture_lines;
+        members = parsed.members;
+        syn_paths = (parsed.paths, parsed.type_paths);
         (
             parsed.declarations,
             parsed.re_exports,
@@ -143,12 +151,10 @@ fn parse_rust_file(
             )
         })
         .unwrap_or_default();
-    let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
-    let src = loc.src_root.as_deref();
+    let (src, pkg) = (loc.src_root.as_deref(), loc.package_root.as_deref());
     let (imports, mods, external_paths) = match parsed_rs {
         Some(file) => {
-            let pkg = loc.package_root.as_deref();
             let links = ordinary_links(&file, module.as_deref(), path, pkg, |t| {
                 rust_module_from_path(src?, t)
             });
@@ -156,24 +162,22 @@ fn parse_rust_file(
         }
         None => {
             let text = strip_comments_keep_strings_rust(&source);
-            let mods = rust_mod_names(&text, path, src);
             (
                 rust_imports(&text, module.as_deref()),
-                mods,
+                rust_mod_names(&text, path, src),
                 ExternalPaths::unparsed(&source),
             )
         }
     };
+    if let Some(d) = loc.local_deps {
+        read_paths::read_paths(&mut members, &syn_paths.0, &syn_paths.1, &external_paths, d);
+    }
     Ok((
         LangFileFacts {
-            go_types: None,
-            go_names: None,
             path: path.to_path_buf(),
             package: loc.package,
             module,
             imports,
-            resolved_imports: Vec::new(),
-            named_imports: Vec::new(),
             path_modules,
             declarations,
             declaration_lines,
@@ -181,14 +185,14 @@ fn parse_rust_file(
             capture_lines,
             re_exports,
             references,
-            route_handlers,
+            route_handlers: super::http_evidence::route_pairs_from_facts(&routes),
             routes,
             http_calls,
             http_call_facts,
-            queue_enqueues: Vec::new(),
-            queue_workers: Vec::new(),
             mods,
+            ..Default::default()
         },
         external_paths,
+        members,
     ))
 }

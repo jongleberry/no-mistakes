@@ -1,0 +1,1 @@
+{ "name": "@acme/unused", "exports": { "./*": "./src/*.tsx" } }

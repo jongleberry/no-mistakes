@@ -1,5 +1,6 @@
 use super::{BlockOutcome, NavCount, NavFrame, NavPass, NavValue, PathCounts, ReturnValue};
-use crate::test_flow::{ContainerReferences, Statement, SwitchCase};
+use crate::test_flow::evaluate::helpers;
+use crate::test_flow::{BindingTarget, ContainerReferences, Statement, SwitchCase};
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn run_block(
@@ -16,12 +17,13 @@ impl<'a> NavPass<'a, '_, '_> {
                 Statement::ReturnVoid => {
                     BlockOutcome::exit(NavCount::Exact(0), ReturnValue::Value(NavValue::Other))
                 }
-                Statement::Bind(id, line, value) => {
+                Statement::Bind(target, line, value) => {
                     let line = frame.call_line.unwrap_or(*line);
                     let (val, nav) = self
-                        .eval_value(frame, value, line)
+                        .eval_binding(frame, target, value, line)
                         .map_err(|reason| (line, reason))?;
-                    frame.bindings.insert(*id, val);
+                    helpers::bind_target(&mut frame.bindings, target, val)
+                        .map_err(|reason| (line, reason))?;
                     BlockOutcome::one(nav)
                 }
                 Statement::Call(line, value) => {
@@ -40,9 +42,10 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 Statement::Throw(line, value) => {
                     let line = frame.call_line.unwrap_or(*line);
-                    let (_, nav) = self
+                    let (val, nav) = self
                         .eval_value(frame, value, line)
                         .map_err(|reason| (line, reason))?;
+                    super::expr::check_thrown(&val).map_err(|reason| (line, reason))?;
                     BlockOutcome::exit(nav, ReturnValue::None)
                 }
                 Statement::If {
@@ -55,8 +58,10 @@ impl<'a> NavPass<'a, '_, '_> {
                     line,
                     header,
                     source,
+                    binding,
                     body,
-                } => self.eval_loop(frame, *line, (header, source), body)?,
+                    ..
+                } => self.eval_loop(frame, *line, (header, source), binding.as_ref(), body)?,
                 Statement::Switch {
                     line,
                     discriminant,
@@ -67,6 +72,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     block,
                     handler,
                     finalizer,
+                    ..
                 } => self.eval_try(frame, block, handler.as_deref(), finalizer.as_deref())?,
             };
             outcome = outcome.then(step);
@@ -101,15 +107,22 @@ impl<'a> NavPass<'a, '_, '_> {
         frame: &NavFrame<'a>,
         line: u32,
         (header, source): (&ContainerReferences, &ContainerReferences),
+        binding: Option<&BindingTarget>,
         body: &[Statement],
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.refuses(header) || frame.references_fixture(source) {
+        let line = frame.call_line.unwrap_or(line);
+        if frame.refuses(header) || frame.references_fixture_op(source) {
             return Err((
-                frame.call_line.unwrap_or(line),
+                line,
                 "could not analyze Playwright operations inside a loop header",
             ));
         }
-        let body_o = self.run_block(&mut frame.clone(), body)?;
+        let mut child = frame.clone();
+        if let Some(binding) = binding {
+            helpers::bind_target(&mut child.bindings, binding, NavValue::OpaqueFixture)
+                .map_err(|reason| (line, reason))?;
+        }
+        let body_o = self.run_block(&mut child, body)?;
         Ok(BlockOutcome {
             counts: body_o.counts.loop_counts(),
             returned_value: body_o.returned_value,

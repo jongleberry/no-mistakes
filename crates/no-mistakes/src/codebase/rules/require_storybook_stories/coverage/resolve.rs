@@ -6,12 +6,14 @@ use crate::codebase::ts_symbols::{
     find_runtime_export, runtime_export_origin, runtime_star_sources, ExportOrigin,
 };
 
-pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_key(
+pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_key<
+    S: std::hash::BuildHasher,
+>(
     project_root: &Path,
     shared: &CheckFactMap,
     file: &Path,
     export_name: &str,
-    component_keys: &HashSet<String>,
+    component_keys: &HashSet<String, S>,
     resolver: &dyn ImportResolution,
     state: (
         &mut HashSet<(PathBuf, String)>,

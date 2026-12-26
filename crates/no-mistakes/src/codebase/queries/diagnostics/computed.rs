@@ -68,6 +68,7 @@ fn may_match_unresolved(
             patterns: inputs.unresolved_patterns(file, glob),
             rooted: false,
             import_name: None,
+            asset_query: false,
         };
         !unresolved.patterns.is_empty() && glob_may_load(file, &unresolved, target)
     })

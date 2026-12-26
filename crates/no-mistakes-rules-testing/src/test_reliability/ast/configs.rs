@@ -74,7 +74,7 @@ impl<'ast> Collector<'_, 'ast> {
     fn vitest_retry(&mut self, test: &Config<'ast>) {
         let project = test.project_name();
         for retry in test.settings("retry") {
-            self.setting_retry(Runner::Vitest, retry, project.as_deref());
+            self.setting_retry(Runner::Vitest, retry, &test.choices, project.as_deref());
         }
         self.record_unread("Vitest test.retry", test, "retry", project.as_deref());
     }
@@ -130,19 +130,25 @@ impl<'ast> Collector<'_, 'ast> {
 
     fn playwright_retry_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
         for retries in config.settings("retries") {
-            self.setting_retry(Runner::Playwright, retries, project);
+            self.setting_retry(Runner::Playwright, retries, &config.choices, project);
         }
         self.record_unread("Playwright retries", config, "retries", project);
     }
 
     /// Records a count, as unverified when another value may replace it.
-    fn setting_retry(&mut self, runner: Runner, setting: Setting<'ast>, project: Option<&str>) {
+    fn setting_retry(
+        &mut self,
+        runner: Runner,
+        setting: Setting<'ast>,
+        choices: &choices::Choices<'ast>,
+        project: Option<&str>,
+    ) {
         let target = match runner {
             Runner::Vitest => "Vitest test.retry",
             _ => "Playwright retries",
         };
         let value = setting.property.value;
-        let count = value.and_then(|value| self.count(value));
+        let count = value.and_then(|value| self.count(value, choices));
         let shape = if setting.certain {
             Shape::Retry(target, count)
         } else {

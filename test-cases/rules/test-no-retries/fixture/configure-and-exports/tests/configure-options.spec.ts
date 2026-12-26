@@ -16,3 +16,7 @@ test.describe.configure({ mode: serialMode });
 test.describe.configure(remoteOptions);
 test.describe.configure(mutated);
 test.describe.configure(...args);
+
+const ci = Boolean(process.env.CI);
+const ciRetries = ci ? 2 : 0;
+test.describe.configure(ci ? { retries: ciRetries } : { retries: 0 });

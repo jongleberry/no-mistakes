@@ -35,6 +35,27 @@ fn vitest_ci_path_coverage_callers_json_matches_snapshot() {
         ("caller_bad_glob_report", "caller-bad-glob", REPORT, 1, 0),
         ("caller_bad_glob_ignore", "caller-bad-glob", IGNORE, 0, 0),
         (
+            "caller_bad_glob_with_known_filter",
+            "caller-bad-glob-with-known-filter",
+            ALL,
+            0,
+            1,
+        ),
+        (
+            "caller_bad_glob_with_known_filter_report",
+            "caller-bad-glob-with-known-filter",
+            REPORT,
+            1,
+            0,
+        ),
+        (
+            "caller_bad_glob_with_known_filter_ignore",
+            "caller-bad-glob-with-known-filter",
+            IGNORE,
+            0,
+            0,
+        ),
+        (
             "caller_bad_glob_covered",
             "caller-bad-glob-covered",
             ALL,

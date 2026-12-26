@@ -12,3 +12,7 @@ test.describe.configure({ ...remoteOptions, retries: 0 });
 test.describe.configure({ ...serialOpts, mode: "parallel" });
 test.describe.configure();
 test.describe.configure(undefined);
+
+const ci = Boolean(process.env.CI);
+const ciRetries = ci ? 1 : 0;
+test.describe.configure(ci ? { retries: 0 } : { retries: ciRetries });

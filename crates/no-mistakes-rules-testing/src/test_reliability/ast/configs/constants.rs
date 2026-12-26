@@ -78,12 +78,32 @@ impl<'ast> Collector<'_, 'ast> {
         value
     }
 
-    /// The highest retry count that `value` can have.
-    pub(super) fn count(&self, value: &'ast Expression<'ast>) -> Option<u64> {
-        match unwrap_ts_wrappers(self.resolve_const(value)) {
+    /// Follows local `const`s and applies `choices` until neither narrows `value`.
+    fn resolve_under_choices(
+        &self,
+        value: &'ast Expression<'ast>,
+        choices: &Choices<'ast>,
+    ) -> &'ast Expression<'ast> {
+        let mut value = unwrap_ts_wrappers(self.resolve_const(value));
+        loop {
+            let branched = unwrap_ts_wrappers(choices.branch(value));
+            if std::ptr::eq(branched, value) {
+                return value;
+            }
+            value = unwrap_ts_wrappers(self.resolve_const(branched));
+        }
+    }
+
+    /// The highest retry count that `value` can have under `choices`.
+    pub(super) fn count(
+        &self,
+        value: &'ast Expression<'ast>,
+        choices: &Choices<'ast>,
+    ) -> Option<u64> {
+        match self.resolve_under_choices(value, choices) {
             Expression::ConditionalExpression(choice) => {
-                let highest = self.count(&choice.consequent)?;
-                Some(highest.max(self.count(&choice.alternate)?))
+                let highest = self.count(&choice.consequent, choices)?;
+                Some(highest.max(self.count(&choice.alternate, choices)?))
             }
             value => retry_count(value),
         }
@@ -97,15 +117,7 @@ impl<'ast> Collector<'_, 'ast> {
         choices: &Choices<'ast>,
         predicate: &impl Fn(&Expression<'_>) -> bool,
     ) -> bool {
-        let mut value = unwrap_ts_wrappers(self.resolve_const(value));
-        loop {
-            let branched = unwrap_ts_wrappers(choices.branch(value));
-            if std::ptr::eq(branched, value) {
-                break;
-            }
-            value = unwrap_ts_wrappers(self.resolve_const(branched));
-        }
-        match value {
+        match self.resolve_under_choices(value, choices) {
             Expression::ConditionalExpression(branch) => {
                 self.matches_static_alternative(&branch.consequent, choices, predicate)
                     || self.matches_static_alternative(&branch.alternate, choices, predicate)

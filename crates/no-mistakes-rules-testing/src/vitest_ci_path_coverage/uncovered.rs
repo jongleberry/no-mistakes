@@ -35,6 +35,7 @@ impl Uncovered {
             return;
         }
         let mut known = Vec::new();
+        let mut has_invalid_glob = false;
         for filter in &selecting {
             let key = (
                 unit.project.clone(),
@@ -42,6 +43,7 @@ impl Uncovered {
                 filter.name.clone(),
             );
             if let Some(invalid) = filter.invalid_trigger_glob() {
+                has_invalid_glob = true;
                 self.unanalyzable
                     .entry(key)
                     .or_insert_with(|| invalid_trigger_glob(filter, unit, invalid));
@@ -55,7 +57,7 @@ impl Uncovered {
                 .entry(key)
                 .or_insert_with(|| unknown_caller(filter, unit, caller));
         }
-        if !known.is_empty() {
+        if !has_invalid_glob && !known.is_empty() {
             self.paths
                 .push(missed_path(matched, unit, path, &trigger_advice(&known)));
         }

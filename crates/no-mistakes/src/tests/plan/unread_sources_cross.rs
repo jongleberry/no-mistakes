@@ -156,6 +156,9 @@ fn reachable_unread(
     let reachable_has_ts_route = bridges.is_js
         && bridges.http_or_route
         && graph_config.any_ts_route_file(root, reachable.iter().map(PathBuf::as_path));
+    let reachable_has_backend_route = reachable
+        .iter()
+        .any(|path| graph.is_backend_route_file(path));
     let reachable_has_framework_file = reachable
         .iter()
         .any(|path| is_framework_file(framework, path));
@@ -169,7 +172,11 @@ fn reachable_unread(
                             .is_some_and(|l| reachable_langs.contains(&l))
                         || (is_framework_file(framework, path) && reachable_has_framework_file)))
                 || (reachable_has_ts_route
-                    && matches!(lang, SourceLanguage::Go | SourceLanguage::Rust)))
+                    && matches!(
+                        lang,
+                        SourceLanguage::Go | SourceLanguage::Rust | SourceLanguage::Dart
+                    ))
+                || (reachable_has_backend_route && lang != SourceLanguage::Queue))
     })
 }
 

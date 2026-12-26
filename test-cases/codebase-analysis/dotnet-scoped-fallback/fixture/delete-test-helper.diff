@@ -1,0 +1,11 @@
+diff --git a/clients/tests/App.Tests/TestData.cs b/clients/tests/App.Tests/TestData.cs
+deleted file mode 100644
+index 1111111..0000000
+--- a/clients/tests/App.Tests/TestData.cs
++++ /dev/null
+@@ -1,5 +0,0 @@
+-namespace Company.App.Tests;
+-
+-public sealed class TestData
+-{
+-}

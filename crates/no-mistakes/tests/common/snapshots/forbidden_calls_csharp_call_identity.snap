@@ -1,0 +1,538 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "base": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Chain.cs",
+          "import": "base",
+          "line": 7,
+          "message": "forbidden call: repository function `Ledger/Stamp.cs#Ledger.Stamp..ctor`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "public Chain(int id) : base(id) {}",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp..ctor`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bindings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Desk/Chain.cs",
+          "import": "value.Mark",
+          "line": 36,
+          "message": "forbidden call: unknown call (C# no unique declaration in scope); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "value.Mark();",
+          "target": "unknown call (C# no unique declaration in scope)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Chain.cs",
+          "import": "second.Mark",
+          "line": 37,
+          "message": "forbidden call: repository function `Desk/Chain.cs#Desk.Restricted.Mark`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "second.Mark();",
+          "target": "repository function `Desk/Chain.cs#Desk.Restricted.Mark`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "branches": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Desk/Chain.cs",
+          "import": "Stamp.Mark",
+          "line": 19,
+          "message": "forbidden call: unknown call (C# call depends on build symbols); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "Stamp.Mark(4);",
+          "target": "unknown call (C# call depends on build symbols)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Chain.cs",
+          "import": "Stamp.Mark",
+          "line": 14,
+          "message": "forbidden call: repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Stamp.Mark(2);",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "conflicting": {
+    "exitCode": 2,
+    "stderr": "error: configs/conflicting.yml:10: forbidden-calls: use separate applications for Rust and C#\n"
+  },
+  "construct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Entry.cs",
+          "import": "Stamp",
+          "line": 17,
+          "message": "forbidden call: repository function `Ledger/Stamp.cs#Ledger.Stamp..ctor`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "public Stamp Create() => new(5);",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp..ctor`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Entry.cs",
+          "import": "Stamp.Mark",
+          "line": 10,
+          "message": "forbidden call: repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Stamp.Mark(1);",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disabled": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: a configured root resolves to no callable source"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Entry.cs",
+          "import": "Stamp.Mark",
+          "line": 10,
+          "message": "forbidden call: repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Stamp.Mark(1);",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "imports": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Desk/Imports.cs",
+          "import": "Console.WriteLine",
+          "line": 32,
+          "message": "forbidden call: unknown call (C# no unique declaration in scope); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "Console.WriteLine(\"pending\");",
+          "target": "unknown call (C# no unique declaration in scope)"
+        },
+        {
+          "file": "Desk/Imports.cs",
+          "import": "Output.WriteLine",
+          "line": 31,
+          "message": "forbidden call: unknown call (C# no unique declaration in scope); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "Output.WriteLine(\"closed\");",
+          "target": "unknown call (C# no unique declaration in scope)"
+        },
+        {
+          "file": "Desk/Imports.cs",
+          "import": "WriteLine",
+          "line": 30,
+          "message": "forbidden call: unknown call (C# static import depends on build symbols); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "WriteLine(\"open\");",
+          "target": "unknown call (C# static import depends on build symbols)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Imports.cs",
+          "import": "Desk.Alternate.WriteLine",
+          "line": 33,
+          "message": "forbidden call: repository function `Desk/Imports.cs#Desk.Alternate.WriteLine`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Desk.Alternate.WriteLine(\"confirmed\");",
+          "target": "repository function `Desk/Imports.cs#Desk.Alternate.WriteLine`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: cannot resolve C# function root `Desk/Entry.cs#Desk.Entry.Absent`; check its declaration and tests.dotnet.projects or tests.dotnet.solutions"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "Ledger/Missing.csproj",
+          "message": "configured dotnet project `ledger` at `Ledger/Missing.csproj` could not be read: <io-error>"
+        },
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: cannot resolve C# function target `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`; check its declaration and tests.dotnet.projects or tests.dotnet.solutions"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing-solution": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: Absent.sln: cannot read configured solution: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing-target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: cannot resolve C# function target `Ledger/Stamp.cs#Ledger.Stamp.Mark(bool)`; check its declaration and tests.dotnet.projects or tests.dotnet.solutions"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Entry.cs",
+          "import": "Stamp.Mark",
+          "line": 10,
+          "message": "forbidden call (application #1): repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Stamp.Mark(1);",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`"
+        },
+        {
+          "file": "clock.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call (application #2): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function schedule() { setTimeout(() => {}, 1); }",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outside": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: C# root `Outside.cs` is outside configured .NET projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "same-name": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "spelling": {
+    "exitCode": 2,
+    "stderr": "error: configs/spelling.yml:10: forbidden-calls: C# requires function targets without whenArguments\n"
+  },
+  "suppressed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "syntax": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Recovery/Broken.cs",
+          "line": 4,
+          "message": "unknown C# syntax: syntax error recovery range",
+          "rule": "forbidden-calls",
+          "sourceLine": "public void Run(int id) { int copy = ; }",
+          "target": "unknown C# syntax: syntax error recovery range"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "this": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Chain.cs",
+          "import": "this",
+          "line": 6,
+          "message": "forbidden call: repository function `Desk/Chain.cs#Desk.Chain..ctor(int)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "public Chain() : this(1) {}",
+          "target": "repository function `Desk/Chain.cs#Desk.Chain..ctor(int)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "transitive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Entry.cs",
+          "import": "Stamp.Mark",
+          "line": 10,
+          "message": "forbidden call: repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Stamp.Mark(1);",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`"
+        },
+        {
+          "file": "Ledger/Stamp.cs",
+          "import": "Mark",
+          "line": 8,
+          "message": "forbidden call: repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "public static void Forward() => Mark(2);",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unconfigured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: configure tests.dotnet.projects or tests.dotnet.solutions to resolve C# calls"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Desk/Entry.cs",
+          "import": "printer.Mark",
+          "line": 16,
+          "message": "forbidden call: unknown call (C# interface or virtual dispatch depends on the runtime receiver); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "public void Print(IPrinter printer) => printer.Mark(4);",
+          "target": "unknown call (C# interface or virtual dispatch depends on the runtime receiver)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unrelated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "Unrelated/Missing.csproj",
+          "message": "configured dotnet project `unrelated` at `Unrelated/Missing.csproj` could not be read: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Entry.cs",
+          "import": "Stamp.Mark",
+          "line": 10,
+          "message": "forbidden call: repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Stamp.Mark(1);",
+          "target": "repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

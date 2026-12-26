@@ -12,3 +12,6 @@ lists every `module.<name>.<output>` reference whose module `source` resolves to
 this directory. Requires `infra.terraform.moduleRoots` in config.
 
 Node API: `infraOutputs(options)`.
+
+`moduleDir` must resolve to an existing directory. A mistyped or non-directory
+path returns an error instead of an empty module result.

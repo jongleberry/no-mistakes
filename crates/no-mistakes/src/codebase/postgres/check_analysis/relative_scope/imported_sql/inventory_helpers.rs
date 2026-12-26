@@ -42,12 +42,11 @@ pub(super) fn project(
                 .or_default()
                 .insert(batch.span);
         }
-        let embedded = &mut files
+        let embedded = files
             .get_mut(&batch.path)
             .unwrap()
             .postgres_mut()
-            .embedded_sql[batch.profile]
-            .1;
+            .embedded_mut(batch.profile);
         if batch.covered {
             embedded.inventory_helpers.covered_spans.insert(batch.span);
             embedded

@@ -15,7 +15,7 @@ macro_rules! record_fused_work {
 fn fused(source: &str, plan: &CheckFactPlan) -> super::FusedCheckFacts {
     let path = Path::new("src/page.ts");
     ast::with_program(path, source, |program, src| {
-        collect_fused_check_program(path, src, program, plan)
+        collect_fused_check_program(path, src, program, plan, None)
     })
     .expect("source should parse")
 }

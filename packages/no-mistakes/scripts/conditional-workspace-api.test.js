@@ -321,3 +321,23 @@ test(
     }
   },
 );
+
+test(
+  "a workspace index.js is a fallback after main and cannot open a hidden root",
+  { skip: !compiled },
+  async () => {
+    const { dependencies } = require("../index.js");
+    const root = resolve(__dirname, "../../../fixtures/codebase-analysis/workspace-index-js");
+    const query = (file) => dependencies({ root, files: [file], depth: 1 });
+    const result = await query("main.ts");
+    assert.deepEqual(result.files.map(({ path }) => path.replaceAll("\\", "/")).sort(), [
+      "packages/cedar/index.js",
+      "packages/oak/start.js",
+    ]);
+    const blocked = await query("blocked.ts");
+    assert.deepEqual(
+      blocked.files.filter(({ path }) => path),
+      [],
+    );
+  },
+);

@@ -40,3 +40,35 @@ fn tsconfig_flag_skips_a_base_named_with_config_dir_and_warns() {
         "{stderr}"
     );
 }
+
+#[test]
+fn json_type_edge_respects_forced_config_and_inherited_override() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/json-types");
+    for (config, expected) in [
+        ("tsconfig.json", true),
+        ("off.json", false),
+        ("implied.json", true),
+        ("node16.json", false),
+        ("nodenext.json", true),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["dependencies", "inline.ts", "--json", "--tsconfig", config])
+            .arg("--root")
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let files = &report["files"];
+        if expected {
+            assert_eq!(
+                files[0]["via"],
+                serde_json::json!(["type-import"]),
+                "{config}"
+            );
+            assert_eq!(files[0]["path"], "file.json");
+        } else {
+            assert_eq!(files, &serde_json::json!([]), "{config}");
+        }
+    }
+}

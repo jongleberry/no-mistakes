@@ -5,10 +5,13 @@ use crate::codebase::playwright_facts::test_file_occurrences::{
 use no_mistakes_playwright::facts::{occurrence::TestOccurrence, selectors::PlaywrightSelector};
 use std::collections::BTreeMap;
 use std::sync::Arc;
+mod visits;
+pub(super) use visits::Visits;
 
 pub struct PlaywrightTestFacts {
     pub(crate) pending_ids:
         BTreeMap<PlaywrightOccurrenceKey, Vec<TestOccurrence<PlaywrightSelector>>>,
+    pub(crate) uncertain_visits: Vec<(u32, String)>,
     common: Arc<CommonOccurrences>,
     variants: BTreeMap<PlaywrightOccurrenceKey, Arc<VariantOccurrences>>,
 }
@@ -22,6 +25,7 @@ impl PlaywrightTestFacts {
             common,
             variants,
             pending_ids: BTreeMap::new(),
+            uncertain_visits: Vec::new(),
         }
     }
 

@@ -77,4 +77,20 @@ fn language_fallback_matches_configured_test_shapes() {
     assert!(!fallback_runner_match(TestRunner::Python, "app/users.py"));
     assert!(!fallback_runner_match(TestRunner::Cargo, "app/src/lib.rs"));
     assert!(fallback_runner_match(TestRunner::Jest, "src/value.test.ts"));
+    assert!(!fallback_runner_match(
+        TestRunner::Vitest,
+        "other/value.test.ts.snap"
+    ));
+    assert!(!fallback_runner_match(
+        TestRunner::Jest,
+        "src/__tests__/orphan.snap"
+    ));
+    assert!(!fallback_runner_match(
+        TestRunner::Playwright,
+        "tests/e2e/harbor.spec.ts-snapshots/hero.png"
+    ));
+    assert!(!fallback_runner_match(
+        TestRunner::Php,
+        "app/tests/__snapshots__/InvoiceTest__1.php"
+    ));
 }

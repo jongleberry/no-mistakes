@@ -16,9 +16,7 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
     framework: TestFramework,
     prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
 ) -> Result<TestPlan> {
-    // Both operations borrow the same request-scoped inventory, sources, fact
-    // pass, and graph configuration. They have no ordering dependency, so run
-    // them concurrently and merge deterministically below.
+    // Graph and discovery borrow the same prepared inputs and can run concurrently.
     let (graph, discovered_tests) =
         crate::perf_trace::trace("tests_plan.graph_and_discovery", || {
             let observer = crate::diagnostics::current();
@@ -52,12 +50,14 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
         let discovered_set: HashSet<PathBuf> = discovered_tests.tests.iter().cloned().collect();
         let mut selected = BTreeMap::<PathBuf, SelectedTest>::new();
 
-        // Include deleted sources too: their phantom node remains in the prepared
-        // graph specifically so a direct reverse owner edge stays queryable.
+        // A tracked manual deletion can still have a canonical direct owner.
+        let removed = (framework == TestFramework::Playwright)
+            .then(|| crate::tests::plan::import_deletions(prepared));
+        let deleted = removed.as_ref().unwrap_or(&prepared.collected.deleted);
         let changed_files = prepared
             .changed_files
             .iter()
-            .chain(prepared.collected.deleted.iter())
+            .chain(deleted)
             .collect::<BTreeSet<_>>();
         for changed in changed_files {
             let changed_rel = relative_path(root, changed);

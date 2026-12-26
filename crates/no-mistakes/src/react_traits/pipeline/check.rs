@@ -52,6 +52,7 @@ pub fn run_check_with_tsconfig(
     }
     let prepared = prepare(root_config, assert_no_fetch);
     if !prepared.enabled() {
+        super::targets::validate(root, &prepared.file_config, targets)?;
         return Ok(Reported::complete(Vec::new()));
     }
     let facts_list = crate::react_traits::pipeline::run::run_analyze_inner_from_visible(
@@ -122,6 +123,7 @@ pub fn run_check_with_prepared_facts(
     resolution: &ImportInputs<'_>,
 ) -> Result<Reported<Violation>> {
     if !prepared.enabled() {
+        super::targets::validate(root, &prepared.file_config, targets)?;
         return Ok(Reported::complete(Vec::new()));
     }
     let facts_list = crate::react_traits::pipeline::run_with_facts::run_analyze_inner_with_facts(

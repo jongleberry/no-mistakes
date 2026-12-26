@@ -1,0 +1,4 @@
+{
+  "testMatch": ["<rootDir>/jest/*.test.ts"],
+  "testPathIgnorePatterns": ["skipped\\.test\\.ts$"]
+}

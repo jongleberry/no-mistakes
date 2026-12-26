@@ -19,7 +19,7 @@ pub(super) use shared_files::rust_names;
 mod syntax;
 mod test_files;
 pub(crate) use ordinary::{borrowed_files, ordinary_links, resolve_names, target_files, LostNames};
-pub(crate) use ordinary::{Borrowed, ExternalPaths, RustProjection, UnreadInclude};
+pub(crate) use ordinary::{Borrowed, BuildTargetGap, ExternalPaths, RustProjection, UnreadInclude};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
 mod target_roots;
 mod test_modules;

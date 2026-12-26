@@ -1,5 +1,5 @@
 use crate::codebase::import_lookup::ImportInputs;
-use crate::react_traits::pipeline::glob::{expand_globs_from_files, targets_or_default};
+use crate::react_traits::pipeline::targets::discover as target_files;
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig, Reported};
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
@@ -98,21 +98,6 @@ pub(crate) fn run_with_session(
         }
     }
     Ok(all_results)
-}
-
-fn target_files(
-    root: &Path,
-    file_config: &FileConfig,
-    targets: &[String],
-    visible_paths: &[PathBuf],
-) -> Result<Vec<PathBuf>> {
-    let targets = &*targets_or_default(targets);
-    let from_root = expand_globs_from_files(root, targets, visible_paths)?;
-    if !from_root.is_empty() {
-        return Ok(from_root);
-    }
-    let frontend_root = super::resolve_frontend_root(root, file_config)?;
-    expand_globs_from_files(&frontend_root, targets, visible_paths)
 }
 
 fn aggregate_children_cached(

@@ -17,13 +17,13 @@ pub struct TestFileFilter {
     /// `None` when unconfigured, keeping the default path a no-op.
     always_include: Option<GlobSet>,
     config_filter: Option<RunnerTestFilter>,
-    suites: Vec<TestSuiteFilter>,
+    pub(super) suites: Vec<TestSuiteFilter>,
 }
 
 #[derive(Clone)]
-struct TestSuiteFilter {
-    runner: TestRunner,
-    filter: ProjectTestFilter,
+pub(super) struct TestSuiteFilter {
+    pub(super) runner: TestRunner,
+    pub(super) filter: ProjectTestFilter,
 }
 
 impl TestFileFilter {
@@ -128,13 +128,17 @@ impl TestFileFilter {
         self.configured_suite_match(&rel) == Some(true)
     }
 
-    pub fn is_match_rel(&self, rel_path: &str) -> bool {
-        // Opt-in stub/mock tests are always surfaced, bypassing suite excludes.
-        if self
-            .always_include
+    pub(super) fn always_includes(&self, path: &str) -> bool {
+        self.always_include
             .as_ref()
-            .is_some_and(|set| set.is_match(rel_path))
-        {
+            .is_some_and(|set| set.is_match(path))
+    }
+
+    pub fn is_match_rel(&self, rel_path: &str) -> bool {
+        if super::snapshot_files::is_snapshot_path(rel_path) {
+            return false;
+        }
+        if self.always_includes(rel_path) {
             return true;
         }
         if let Some(is_match) = self.configured_suite_match(rel_path) {
@@ -153,10 +157,10 @@ impl TestFileFilter {
     fn configured_suite_match(&self, rel_path: &str) -> Option<bool> {
         let mut excluded_by_matching_suite = false;
         for suite in &self.suites {
-            if !suite.matches_include(rel_path) {
+            if !suite.filter.includes(rel_path) {
                 continue;
             }
-            if suite.matches_exclude(rel_path) {
+            if suite.filter.excludes(rel_path) {
                 excluded_by_matching_suite |= suite.filter.rules_out(rel_path);
             } else {
                 return Some(true);
@@ -166,20 +170,7 @@ impl TestFileFilter {
     }
 }
 
-impl TestSuiteFilter {
-    fn matches_include(&self, rel_path: &str) -> bool {
-        self.filter.includes(rel_path)
-    }
-
-    fn matches_exclude(&self, rel_path: &str) -> bool {
-        self.filter.excludes(rel_path)
-    }
-}
-
-/// Compile an opt-in glob list into a [`GlobSet`]. Returns `None` when the list
-/// is empty (the unconfigured default) or when every pattern is malformed.
-/// Malformed patterns are skipped so a single bad glob does not silently
-/// disable the valid ones, and a panic is never possible.
+/// Ignore malformed globs and leave the override unset if none are valid.
 fn compile_optional_globset(patterns: &[String]) -> Option<GlobSet> {
     if patterns.is_empty() {
         return None;

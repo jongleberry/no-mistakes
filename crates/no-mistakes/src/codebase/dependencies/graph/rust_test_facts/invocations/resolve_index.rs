@@ -51,6 +51,9 @@ impl<'a> RustCallIndex<'a> {
             let uses = ScopedBindingIndex::build(&parsed.uses, |u| {
                 (!u.is_glob).then_some((u.block_id, u.alias.as_str()))
             });
+            for (alias, target) in &parsed.type_aliases {
+                aliases.entry(alias).or_default().push(target);
+            }
             for binding in &parsed.uses {
                 if let Some(name) = binding
                     .segments

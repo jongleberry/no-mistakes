@@ -21,7 +21,8 @@ impl Second for Local {
 }
 
 use std::string::String as Text;
-use Text as Output;
+use Text as Imported;
+type Output = Imported;
 
 impl From<Local> for Output {
     fn from(_: Local) -> Self {

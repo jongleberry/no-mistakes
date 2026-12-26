@@ -92,7 +92,10 @@ impl RouteIndex {
     }
 
     pub fn uses_config(&self, url: &str) -> bool {
-        self.resolve_visit(url).1
+        let (target, alias, _) = self.resolve_visit(url);
+        alias
+            || (!self.aliases.mount.is_empty()
+                && target.is_some_and(|path| !self.filesystem_matches(&path).is_empty()))
     }
 
     pub fn uncertain_alias(&self, url: &str) -> bool {

@@ -109,6 +109,7 @@ impl Rule {
     }
 
     fn could_match(&self, path: &str) -> bool {
+        let path = crate::matcher::reference_path(path);
         let Some(pattern) = &self.source else {
             return true;
         };

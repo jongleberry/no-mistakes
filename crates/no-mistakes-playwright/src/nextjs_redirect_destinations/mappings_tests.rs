@@ -233,3 +233,20 @@ fn redirect_coverage_respects_required_and_optional_tail_lengths() {
         assert!(!mappings.shadows_page(page), "{page}");
     }
 }
+
+#[test]
+fn a_mounted_root_can_continue_a_literal_or_captured_chain() {
+    let source = include_str!("../../../../test-cases/playwright/larch-controls/mounted-chain.ts");
+    let mappings = no_mistakes_ts_facts::ast::with_program(
+        std::path::Path::new("next.config.ts"),
+        source,
+        |program, _| {
+            super::mappings::collect(std::path::Path::new("next.config.ts"), Some(program))
+        },
+    )
+    .unwrap();
+    assert!(mappings.shadows_page("/"));
+    for path in ["/market/gate", "/market/aisle/42"] {
+        assert_eq!(mappings.resolve(path).unwrap().1, None, "{path}");
+    }
+}

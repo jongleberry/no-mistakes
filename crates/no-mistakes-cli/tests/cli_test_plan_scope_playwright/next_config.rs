@@ -330,26 +330,28 @@ fn mounted_aliases_keep_uncertain_specs_without_claiming_page_edges() {
 fn direct_page_visits_require_the_whole_next_mount() {
     let fixture = materialize("../test-cases/playwright", "quince-direct");
     let root = fixture.path().to_str().unwrap();
-    let plan = run_plan(&[
-        "tests",
-        "plan",
-        "playwright",
-        "--root",
-        root,
-        "--changed-file",
-        "app/fruit/[id]/page.tsx",
-        "--format",
-        "json",
-    ]);
-    assert_eq!(
-        plan["selected_tests"].as_array().unwrap().len(),
-        1,
-        "{plan}"
-    );
-    assert_eq!(
-        plan["selected_tests"][0]["test_file"],
-        "specs/mounted.spec.ts"
-    );
+    for changed in ["app/fruit/[id]/page.tsx", "next.config.ts"] {
+        let plan = run_plan(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root,
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ]);
+        assert_eq!(
+            plan["selected_tests"].as_array().unwrap().len(),
+            1,
+            "{plan}"
+        );
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"],
+            "specs/mounted.spec.ts"
+        );
+    }
 }
 
 #[test]

@@ -35,7 +35,8 @@ impl Mappings {
     pub fn shadows_page(&self, page: &str) -> bool {
         let browser = format!("{}{}", self.mount, page);
         if matches!(
-            self.entries.get(&browser.to_ascii_lowercase()),
+            self.entries
+                .get(&crate::matcher::reference_path(&browser).to_ascii_lowercase()),
             Some((_, Phase::Redirect))
         ) {
             return true;

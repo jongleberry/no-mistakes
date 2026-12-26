@@ -53,6 +53,7 @@ impl DepGraph {
             browser_setting_warnings: Vec::new(),
             include_mapped_imports: true,
             import_targets: fx_map(),
+            visible_files: Default::default(),
             backend_route_files: crate::fx::fx_set(),
             root_mock_boundaries: fx_map(),
         }

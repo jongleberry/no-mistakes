@@ -9,6 +9,7 @@ use no_mistakes_napi::benchmark_support as napi_bench;
 use serde_json::json;
 use std::path::PathBuf;
 
+const EXPECTED_CORE_ANALYSIS_CHECK_KEYS: usize = 8;
 const EXPECTED_GRAPH_GATES_CHECK_KEYS: usize = 7;
 
 pub(super) fn bench_finite_set_membership(c: &mut Criterion) {
@@ -40,7 +41,11 @@ pub(super) fn bench_aggregate_and_multi_report(c: &mut Criterion) {
             benchmark_support::check_json(&root).expect("check preflight should succeed");
         let check_value: serde_json::Value =
             serde_json::from_str(&check_preflight).expect("check report should be JSON");
-        assert_eq!(check_value.as_object().map(|value| value.len()), Some(7));
+        assert_eq!(
+            check_value.as_object().map(|value| value.len()),
+            Some(EXPECTED_CORE_ANALYSIS_CHECK_KEYS),
+            "core-analysis check top-level keys drifted"
+        );
 
         c.bench_function("aggregate/all_configured_check_domains", |b| {
             b.iter(|| {

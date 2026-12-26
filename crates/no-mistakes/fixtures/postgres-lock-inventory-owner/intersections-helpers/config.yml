@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      importSpecifier: './db'
+      executorNames: [query, write]
+      executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+      baselineUnanalyzed: true

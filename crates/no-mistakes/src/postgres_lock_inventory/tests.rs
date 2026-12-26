@@ -349,3 +349,20 @@ fn executor_intersections_check_configured_member_overrides() {
         .collect::<Vec<_>>();
     assert_eq!((locks, gaps), (vec![6, 12], vec![18]));
 }
+
+#[test]
+fn executor_intersections_distinguish_passing_the_receiver_from_its_function() {
+    let report = run(&options(&fixture("intersections-helpers"), "config.yml")).unwrap();
+    let sites = report
+        .added
+        .iter()
+        .map(|s| (s.file.as_str(), s.line))
+        .collect::<Vec<_>>();
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|s| (s.file.as_str(), s.line))
+        .collect::<Vec<_>>();
+    assert_eq!(sites, [("function-only.ts", 12)]);
+    assert_eq!(gaps, [("full-intersection.ts", 13), ("full-plain.ts", 13)]);
+}

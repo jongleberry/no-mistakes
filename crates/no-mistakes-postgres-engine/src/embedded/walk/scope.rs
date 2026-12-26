@@ -82,7 +82,7 @@ impl ScopeVisitor<'_> {
                 );
             }
             if self.scoped.opaque_parameters.contains(&start) {
-                self.capture_executor(&name, Vec::new(), false);
+                self.capture_executor(&name, Vec::new(), false, false);
             }
             self.bind_undeclared_declaration(&name, pattern.span().start);
             if let Some(index) = relative_executor_proof {

@@ -1,3 +1,4 @@
+mod fallback;
 use super::super::ScopeVisitor;
 use crate::executor_detachment::{bind_callee, bind_method, executor_receiver};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -132,10 +133,10 @@ impl ScopeVisitor<'_> {
             }
             Expression::LogicalExpression(branch) => {
                 if branch.operator != LogicalOperator::And {
-                    // A fallback copies the member at this lookup. Keep the capture
-                    // so a preceding write or escape can still revoke its proof.
-                    let trusted = constant && self.proven_fallback(&branch.left, &branch.right);
-                    self.initialize_detached_value(name, &branch.left, trusted);
+                    if constant && self.capture_fallback(name, &branch.left, &branch.right) {
+                        return;
+                    }
+                    self.initialize_detached_value(name, &branch.left, false);
                 }
                 self.initialize_detached_value(name, &branch.right, false);
                 return;
@@ -159,25 +160,6 @@ impl ScopeVisitor<'_> {
             return;
         };
         self.initialize_bound_query(name, call, constant);
-    }
-
-    fn proven_fallback(&self, left: &Expression<'_>, right: &Expression<'_>) -> bool {
-        let Some(receiver) = executor_receiver(left, &self.executor_options.executor_names) else {
-            return false;
-        };
-        let Expression::Identifier(id) = unwrap_ts_wrappers(right) else {
-            return false;
-        };
-        if self.binding(id.name.as_str()).is_some()
-            || !self.proven_executor(right)
-            || self.namespace_expression(right)
-        {
-            return false;
-        }
-        let params = &self.scoped.parameters;
-        self.parameter_path(receiver)
-            .and_then(|(start, path)| params.request(start, path))
-            .is_some_and(|request| request.proven_locally(&params.module))
     }
 
     fn initialize_bound_query(&mut self, name: &str, call: &CallExpression<'_>, constant: bool) {

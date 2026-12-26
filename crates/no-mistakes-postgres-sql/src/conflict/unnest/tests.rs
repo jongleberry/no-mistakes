@@ -1,5 +1,7 @@
-use super::{format_unnest_positions, unnest_position_label};
+use super::{expand_select_list, format_unnest_positions, unnest_position_label, SelectExpansion};
 use crate::conflict::{analyze_conflict_inserts, SqlInsertSourceShape};
+use crate::parse_postgres_sql;
+use sqlparser::ast::Statement;
 
 fn shape(sql: &str) -> SqlInsertSourceShape {
     analyze_conflict_inserts(sql)
@@ -243,4 +245,28 @@ fn verifies_scalar_array_cast_types() {
             "{cast_type} parsed as unexpanded wildcard"
         );
     }
+}
+
+#[test]
+fn expand_select_list_classifies_direct_unnest_wildcard_and_values() {
+    let body = |sql: &str| {
+        let mut stmts = parse_postgres_sql(sql).unwrap();
+        let Statement::Query(query) = stmts.remove(0) else {
+            panic!("expected query: {sql}");
+        };
+        *query.body
+    };
+
+    assert!(matches!(
+        expand_select_list(&body("SELECT * FROM unnest($1::uuid[])")),
+        SelectExpansion::Mapped(cols) if cols == ["unnest.unnest"]
+    ));
+    assert!(matches!(
+        expand_select_list(&body("SELECT * FROM pending_items")),
+        SelectExpansion::UnexpandedWildcard
+    ));
+    assert!(matches!(
+        expand_select_list(&body("VALUES (1)")),
+        SelectExpansion::Other
+    ));
 }

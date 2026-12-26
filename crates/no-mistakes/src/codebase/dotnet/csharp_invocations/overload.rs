@@ -75,6 +75,9 @@ impl FileResolveCtx<'_> {
                 best
             }
         };
+        if decl.conditional {
+            return RepoDeclLookup::Unknown("declaration depends on build symbols");
+        }
         if decl.runtime_dispatch && !matches!(inv.kind, CSharpCallKind::Base { .. }) {
             return RepoDeclLookup::Unknown(
                 "interface or virtual dispatch depends on the runtime receiver",

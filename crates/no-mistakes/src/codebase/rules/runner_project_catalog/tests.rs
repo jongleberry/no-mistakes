@@ -15,6 +15,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        playwright_storage_state: None,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
         vitest_concurrent: concurrent,

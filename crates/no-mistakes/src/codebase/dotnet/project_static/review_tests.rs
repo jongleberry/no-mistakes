@@ -151,7 +151,9 @@ fn static_fallback_reports_explicit_custom_sdk_import_as_skipped() {
 
 #[test]
 fn collect_dotnet_facts_builds_inventory_index_once_across_projects() {
-    use crate::codebase::dotnet::{collect_dotnet_facts, inventory_counter, DotnetConfigProject};
+    use crate::codebase::dotnet::{
+        collect_dotnet_facts_with_sources, inventory_counter, DotnetConfigProject,
+    };
     let root = saved_plan("dotnet-static-dependencies/fixture");
     let files: Vec<_> = crate::codebase::ts_source::discover_visible_paths(&root)
         .into_iter()
@@ -174,7 +176,7 @@ fn collect_dotnet_facts_builds_inventory_index_once_across_projects() {
         },
     ];
     inventory_counter::begin(&root);
-    let facts = collect_dotnet_facts(&root, &files, &projects);
+    let facts = collect_dotnet_facts_with_sources(&root, &files, &projects, None);
     let build_count = inventory_counter::finish(&root);
     assert_eq!(facts.projects.len(), 2);
     assert_eq!(build_count, 1);

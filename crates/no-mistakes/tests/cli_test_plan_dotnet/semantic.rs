@@ -464,3 +464,35 @@ fn semantic_fixture_uses_explicit_compile_items_without_sdk_imports() {
         }
     }
 }
+
+#[test]
+fn deleted_compile_item_uses_containing_project_without_global_fallback() {
+    for diff in ["delete-app-service.diff", "delete-test-helper.diff"] {
+        assert_deleted_owner(diff);
+    }
+}
+
+fn assert_deleted_owner(diff: &str) {
+    let root = fixture("dotnet-scoped-fallback");
+    let path = root.join(diff);
+    let output = run(&[
+        "tests", "plan", "dotnet", "--root", root.to_str().unwrap(),
+        "--diff",
+        path.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan}");
+    assert_eq!(
+        selected[0]["test_file"],
+        "clients/tests/App.Tests/AppServiceTests.cs"
+    );
+    assert!(plan["fallback_reason"]
+        .as_str()
+        .unwrap()
+        .contains("containing project"));
+}

@@ -57,7 +57,7 @@ test(
     const queries = calls.statements.map((s) => s.query);
     assert.deepEqual(
       queries.map((q) => q.complete),
-      [true, true, true, true, false, false, false, false, false],
+      [true, true, true, true, false, false, false, false, false, false, false],
     );
     const ids = queries[0].relations.at(-1);
     assert.equal(ids.alias.identity, "ids");

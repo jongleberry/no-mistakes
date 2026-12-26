@@ -6,7 +6,8 @@ use std::path::Path;
 // A module name alone is not an identity: independent packages may both
 // declare a target with that name. Use the target's ordinal in this fact map.
 pub(super) struct Modules<'a> {
-    owners: FxHashMap<&'a Path, usize>,
+    owners: FxHashMap<&'a Path, Vec<usize>>,
+    external: FxHashMap<&'a Path, FxHashSet<(&'a str, Option<&'a str>)>>,
     names: FxHashSet<&'a str>,
     targets: Vec<&'a SwiftTargetFacts>,
     imports: Vec<Vec<usize>>,
@@ -15,7 +16,7 @@ pub(super) struct Modules<'a> {
 
 impl<'a> Modules<'a> {
     pub fn new(facts: &'a SwiftFactMap) -> Self {
-        let mut owners = fx_map();
+        let mut owners: FxHashMap<_, Vec<usize>> = fx_map();
         let mut ids = fx_map();
         let mut targets = Vec::new();
         for package in &facts.packages {
@@ -24,7 +25,10 @@ impl<'a> Modules<'a> {
                 targets.push(target);
                 ids.insert((package.identity_path(), target.name.as_str()), id);
                 for path in &target.members {
-                    owners.entry(path.as_path()).or_insert(id);
+                    let ids = owners.entry(path.as_path()).or_default();
+                    if ids.last() != Some(&id) {
+                        ids.push(id);
+                    }
                 }
             }
         }
@@ -70,17 +74,53 @@ impl<'a> Modules<'a> {
                     .collect()
             })
             .collect();
+        let names: FxHashSet<_> = targets.iter().map(|target| target.name.as_str()).collect();
+        let binaries: FxHashSet<_> = targets
+            .iter()
+            .filter(|t| t.roots.is_empty() && t.members.is_empty())
+            .map(|t| t.name.as_str())
+            .collect();
+        let mut external = fx_map();
+        for file in facts.files.values() {
+            let imports = &file.invocations;
+            for (module, symbol) in imports
+                .whole_module_imports
+                .iter()
+                .map(|m| (m, None))
+                .chain(
+                    imports
+                        .scoped_imports
+                        .iter()
+                        .map(|s| (&s.module, Some(s.symbol.as_str()))),
+                )
+            {
+                if !names.contains(module.as_str()) || binaries.contains(module.as_str()) {
+                    external
+                        .entry(file.path.as_path())
+                        .or_insert_with(crate::fx::fx_set)
+                        .insert((module.as_str(), symbol));
+                }
+            }
+        }
         Self {
             owners,
-            names: targets.iter().map(|target| target.name.as_str()).collect(),
+            external,
+            names,
             targets,
             imports,
             reexports,
         }
     }
 
-    pub fn owner(&self, file: &SwiftFileFacts) -> Option<usize> {
-        self.owners.get(file.path.as_path()).copied()
+    pub fn owners(&self, file: &SwiftFileFacts) -> &[usize] {
+        self.owners
+            .get(file.path.as_path())
+            .map_or(&[], Vec::as_slice)
+    }
+
+    // Two files can import unrelated external types with the same spelling.
+    pub fn same_imports(&self, a: &Path, b: &Path) -> bool {
+        a == b || self.external.get(a) == self.external.get(b)
     }
 
     pub fn binary(&self, id: usize) -> bool {

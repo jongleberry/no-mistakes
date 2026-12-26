@@ -13,6 +13,7 @@ impl WalkCtx<'_> {
         };
         let (source_callee, kind) = extract_call_kind(callee, self.source);
         self.out.invocations.push(SwiftInvocation {
+            static_context: self.static_context,
             start_byte: node.start_byte(),
             end_byte: node.end_byte(),
             line: node.start_position().row as u32 + 1,
@@ -20,6 +21,7 @@ impl WalkCtx<'_> {
             caller_scope: self.caller_scope.clone(),
             block_id: self.block_id,
             source_callee,
+            args: super::signature::arguments(node, self.source),
             kind,
             in_error_node: node_in_syntax_error(node),
         });

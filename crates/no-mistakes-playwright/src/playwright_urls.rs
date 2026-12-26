@@ -6,6 +6,7 @@ mod normalize;
 mod regex_sample;
 mod statics;
 mod visitor;
+pub mod visits;
 
 /// Both direct extraction and fixture evaluation need a proven project page.
 pub(crate) fn overrides_project_page(name: &str) -> bool {

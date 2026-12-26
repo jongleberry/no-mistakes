@@ -1,0 +1,15 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      recovery: { project: Recovery/Recovery.csproj }
+      ledger: { project: Ledger/Ledger.csproj }
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      csharp: true
+      roots:
+        - function: { file: Recovery/Broken.cs, symbol: Recovery.Broken.Run(int) }
+      unanalyzable: advise
+      targets: [{ function: { file: Ledger/Stamp.cs, symbol: Ledger.Stamp.Mark(int) } }]

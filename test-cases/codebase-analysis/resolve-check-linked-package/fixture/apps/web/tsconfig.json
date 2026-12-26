@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "paths": { "@easel/ui/*": ["../../packages/ui/src/*"] }
+  },
+  "include": ["src"]
+}

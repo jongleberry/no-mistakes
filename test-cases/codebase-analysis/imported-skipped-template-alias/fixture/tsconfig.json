@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@widgets/a": ["./src/fixtures/button.tsx"],
+      "@widgets/icons/*": ["./src/fixtures/icons/*"]
+    }
+  }
+}

@@ -48,7 +48,7 @@ fn parsed_imports_for_plan<'a>(
     files: &'a [PathBuf],
     facts: Option<&'a dyn TsFactLookup>,
 ) -> Result<ParsedImports<'a>> {
-    if !(plan.imports || plan.workspace || plan.assets) {
+    if !(plan.imports || plan.resources || plan.workspace || plan.assets) {
         return Ok(Vec::new());
     }
     let Some(facts) = facts else {
@@ -143,17 +143,43 @@ fn merge_language_frontend_edges(
     session: &crate::codebase::analysis_session::AnalysisSession,
     sources: &Arc<SourceStore>,
     forward: &mut EdgeMap,
+    supplemental: &mut FxHashSet<Edge>,
 ) {
     let files = inputs.graph_files.all_shared();
     let edges = collect_language_frontend_edges(
-        inputs.root,
-        &files,
+        inputs.root, &files,
         inputs.config_options,
         sources,
         &inputs.interner,
         session,
-        FrontendEdgeFlags::new(inputs.plan.correspondence_frontends, inputs.plan.rust_test_plan),
+        FrontendEdgeFlags {
+            resources: inputs.graph_files.resource_candidates(),
+            correspondence: inputs.plan.correspondence_frontends,
+            skip_rust: inputs.plan.rust_test_plan,
+            symbols: inputs.plan.symbols,
+        },
     );
+    if let Some(options) = inputs.config_options.filter(|_| inputs.plan.correspondence_frontends && inputs.plan.tests) {
+        let config = lang_config_from_options(options);
+        let facts = session.lang_frontend_facts(inputs.root, &files, &config, sources);
+        // PHP uses the same edge kind for imports and parsed references.
+        // Keep the distinction even when both resolve to the same pair.
+        for (language, import, reference) in [
+            (&facts.php, EdgeKind::PhpUse, EdgeKind::PhpUse),
+            (&facts.java, EdgeKind::JavaImport, EdgeKind::JavaReference),
+            (&facts.kotlin, EdgeKind::KotlinImport, EdgeKind::KotlinReference),
+        ] {
+            if language.files.is_empty() {
+                continue;
+            }
+            supplemental.extend(edges.iter().filter(|edge| edge.2 == reference).cloned());
+            let mut ordinary = Vec::new();
+            emit_lang_edges(language, import, reference, &mut ordinary, &inputs.interner, None);
+            for edge in ordinary {
+                supplemental.remove(&edge);
+            }
+        }
+    }
     merge_seeded_edges(forward, edges);
 }
 

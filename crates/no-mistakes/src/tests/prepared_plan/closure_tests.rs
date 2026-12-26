@@ -2,6 +2,141 @@
 use super::*;
 
 #[test]
+fn jest_project_mapper_selects_only_the_owner_of_the_adjacent_manual_mock() {
+    use no_mistakes_invocation::RepoPath;
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/jest-mapped-manual-mock",
+    ));
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Jest);
+    for changed in ["src/__mocks__/clock.ts", "src/__mocks__/clock.js"] {
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1);
+        assert_eq!(plan.selected_tests[0].test_file, "primary.test.ts");
+        assert!(!plan.fallback_triggered);
+    }
+}
+
+#[test]
+fn local_manual_mock_follows_only_its_owning_jest_mapper() {
+    use no_mistakes_invocation::RepoPath;
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/jest-local-manual-mock",
+    ));
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Jest);
+    for (changed, expected) in [("dawn.ts", "fern.test.ts"), ("dusk.ts", "ash.test.ts")] {
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{changed}");
+        assert_eq!(plan.selected_tests[0].test_file, expected);
+        assert!(!plan.fallback_triggered);
+    }
+}
+
+#[test]
+fn workspace_manual_mock_includes_its_dependencies_without_factory_consumers() {
+    use no_mistakes_invocation::RepoPath;
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/workspace-manual-mock",
+    ));
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    for changed in ["src/__mocks__/clock.ts", "src/tick.ts"] {
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{changed}");
+        assert_eq!(plan.selected_tests[0].test_file, "willow.test.ts");
+        assert!(!plan.fallback_triggered);
+    }
+}
+
+#[test]
+fn nested_manual_mocks_keep_all_visible_extensions_without_factory_consumers() {
+    use no_mistakes_invocation::RepoPath;
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/nested-manual-mocks",
+    ));
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    for (framework, expected) in [
+        (TestFramework::Vitest, vec!["elm.test.ts", "fern.test.ts"]),
+        (
+            TestFramework::Jest,
+            vec!["moss.test.ts", "pine.test.ts", "reed.test.ts"],
+        ),
+    ] {
+        let mut args = framework_args(&root, framework);
+        for changed in ["__mocks__/clock.ts", "__mocks__/clock.js"] {
+            args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+            let plan = crate::tests::plan::generate_plan(&args).unwrap();
+            let mut selected: Vec<_> = plan
+                .selected_tests
+                .iter()
+                .map(|test| test.test_file.as_str())
+                .collect();
+            selected.sort_unstable();
+            assert_eq!(selected, expected, "{changed}");
+            assert!(!plan.fallback_triggered);
+        }
+    }
+}
+
+#[test]
+fn deleted_manual_mocks_select_only_consumers_in_the_owning_project() {
+    use no_mistakes_invocation::RepoPath;
+    for (fixture_name, changed, framework, expected) in [
+        (
+            "manual-mock-impact",
+            "__mocks__/clock.ts",
+            TestFramework::Vitest,
+            "manual-vitest.test.ts",
+        ),
+        (
+            "manual-mock-impact",
+            "__mocks__/clock.ts",
+            TestFramework::Jest,
+            "manual-jest.test.ts",
+        ),
+        (
+            "jest-mapped-manual-mock",
+            "src/__mocks__/clock.ts",
+            TestFramework::Jest,
+            "primary.test.ts",
+        ),
+    ] {
+        let source =
+            no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+                Path::new(env!("CARGO_MANIFEST_DIR")),
+                &format!("../../fixtures/test-plan/{fixture_name}"),
+            ));
+        let fixture = crate::test_support::materialize_saved_fixture(&source);
+        let root = fixture.path().canonicalize().unwrap();
+        crate::test_support::git_init(&root);
+        crate::test_support::git_commit_all(&root, "baseline");
+        std::fs::remove_file(RepoPath::resolve_os_path(&root, changed)).unwrap();
+        crate::test_support::git_commit_all(&root, "delete manual mock");
+        let mut args = framework_args(&root, framework);
+        args.changed_file.clear();
+        args.base = Some("HEAD~1".to_owned());
+        args.head = Some("HEAD".to_owned());
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{fixture_name} {expected}");
+        assert_eq!(plan.selected_tests[0].test_file, expected);
+        assert_eq!(plan.selected_tests[0].reasons[0].changed_file, changed);
+        assert!(!plan.fallback_triggered);
+    }
+}
+
+#[test]
 fn playwright_scoped_plan_reuses_snapshot_and_source_store_without_reclassifying() {
     let source = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -218,4 +353,91 @@ fn vitest_plan_parses_injected_require_files_once() {
     assert_eq!(counts[&root.join("shared/load.ts")], 1);
     assert_eq!(counts[&root.join("imported.test.ts")], 1);
     assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
+}
+
+#[test]
+fn skipped_import_plans_follow_only_reachable_files_in_both_scopes() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/fern-skipped-imports");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "init");
+    for (config, expected, imports) in [
+        (None, vec!["app/grove.test.ts"], 2),
+        (
+            Some("enabled.yml"),
+            vec!["app/canopy.test.ts", "app/grove.test.ts"],
+            6,
+        ),
+        (Some("excluded.yml"), vec![], 1),
+    ] {
+        let mut args = framework_args(&root, TestFramework::Vitest);
+        args.changed_file = vec![root.join("app/leaf.ts")];
+        args.config = config.map(|file| root.join(file));
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let selected: Vec<_> = plan
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect();
+        assert_eq!(selected, expected, "{config:?}");
+        assert_eq!(
+            plan.inventory.unwrap().sources.imports,
+            imports,
+            "{config:?}"
+        );
+        assert_eq!(
+            plan.warnings
+                .iter()
+                .filter(|w| w.r#type == "build-output-imports-skipped")
+                .count(),
+            usize::from(config.is_none()),
+            "{config:?}"
+        );
+    }
+}
+
+#[test]
+fn skipped_import_jest_plan_prefers_first_mapped_target() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/jest-skipped-imports"),
+    );
+    let mut args = framework_args(&root, TestFramework::Jest);
+    args.changed_file = vec![root.join("seed.ts")];
+    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    assert_eq!(plan.selected_tests.len(), 1);
+    assert_eq!(plan.selected_tests[0].test_file, "mapped.test.ts");
+}
+
+#[test]
+fn skipped_import_jest_impact_respects_mapper_and_exclusions() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/jest-skipped-imports"),
+    );
+    for (file, expected) in [
+        ("leaf.ts", vec!["fixtures.test.ts"]),
+        ("seed.ts", vec!["mapped.test.ts"]),
+        ("fallback.ts", vec![]),
+    ] {
+        let plan = crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
+            entrypoints: vec![file.into()],
+            entrypoint_symbols: Vec::new(),
+            include_symbols: false,
+            root: root.clone(),
+            config: None,
+            tsconfig: None,
+            format: None,
+            json: true,
+        })
+        .unwrap();
+        let selected: Vec<_> = plan
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect();
+        assert_eq!(selected, expected, "{file}");
+    }
 }

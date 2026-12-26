@@ -1,0 +1,223 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "both-policies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "reported.ts",
+          "job": "required option",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing removeOnFail",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await made.add(\"required option\", { id });"
+        },
+        {
+          "file": "reported.ts",
+          "job": "required option",
+          "kind": "missing-job-option",
+          "line": 9,
+          "message": "job options missing removeOnFail",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await shared.add(\"required option\", { id });"
+        },
+        {
+          "file": "reported.ts",
+          "job": "retention only",
+          "kind": "unbounded-job-retention",
+          "line": 10,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "reported.ts",
+          "queueName": "named-bare",
+          "sourceLine": "await named.add(\"retention only\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: create-queue.ts:4 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known"
+      ]
+    }
+  },
+  "hidden-retention": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 10,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "conditional",
+          "sourceLine": "const conditional = createConditionalQueue(\"conditional\");"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 11,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "ternary",
+          "sourceLine": "const ternary = createTernaryQueue(\"ternary\");"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 12,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "rest",
+          "sourceLine": "const rest = createRestQueue(\"rest\", { prefix: \"mail\" });"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 13,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "merged",
+          "sourceLine": "const merged = createMergedQueue(\"merged\", { defaultJobOptions: { attempts: 3 } });"
+        },
+        {
+          "file": "mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 14,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "mail.ts",
+          "queueName": "forwarding",
+          "sourceLine": "const forwarding = createForwardingQueue(\"forwarding\", { prefix: \"mail\" });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: create-queue.ts:15 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:26 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:34 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:46 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:54 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:7 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known"
+      ]
+    }
+  },
+  "own-retention": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "create-queue.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 6,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "create-queue.ts",
+          "queueName": null,
+          "sourceLine": "return new Queue(name, {"
+        },
+        {
+          "file": "reported.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 3,
+          "message": "defaultJobOptions keeps removeOnComplete without a bound",
+          "queueFile": "reported.ts",
+          "queueName": "completed",
+          "sourceLine": "const completed = createKeepingQueue(\"completed\", {"
+        },
+        {
+          "file": "reported.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 6,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "reported.ts",
+          "queueName": "open",
+          "sourceLine": "const open = createOpenQueue(\"open\");"
+        },
+        {
+          "file": "reported.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 7,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "reported.ts",
+          "queueName": "replaced",
+          "sourceLine": "const replaced = createOrderedQueue(\"replaced\", {"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: create-queue.ts:16 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:27 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:6 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known"
+      ]
+    }
+  },
+  "spread-arguments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "reported.ts",
+          "line": 15,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await bare.add(\"not judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "reported.ts",
+          "line": 16,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await direct.add(\"not judged\", { id });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "reported.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 6,
+          "message": "defaultJobOptions keeps removeOnFail without a bound",
+          "queueFile": "reported.ts",
+          "queueName": "kept",
+          "sourceLine": "const kept = createQueue(\"kept\", {"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: create-queue.ts:4 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: reported.ts:10 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: reported.ts:11 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: reported.ts:15 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
+        "queues-check: reported.ts:16 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+      ]
+    }
+  }
+}

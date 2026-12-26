@@ -1,6 +1,7 @@
 /// Collects every configured edge kind and merges each into `forward`.
 /// Independent core kinds collect in parallel and merge in historical order.
 struct EdgeMaps<'a> {
+    supplemental_references: &'a mut FxHashSet<Edge>,
     forward: &'a mut EdgeMap,
     resource_edge_details: &'a mut ResourceEdgeDetails,
     selector_import_sites: &'a mut SelectorImportSites,
@@ -33,6 +34,7 @@ fn collect_and_merge_all_edges(
     Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
 )> {
     let EdgeMaps {
+        supplemental_references,
         forward,
         resource_edge_details,
         selector_import_sites,
@@ -100,6 +102,7 @@ fn collect_and_merge_all_edges(
         facts,
         resolution,
         EdgeMaps {
+            supplemental_references,
             forward: &mut *forward,
             resource_edge_details,
             selector_import_sites: &mut *selector_import_sites,
@@ -124,7 +127,7 @@ fn collect_import_edges_for_core(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> ImportPass {
-    if !edge_inputs.plan.imports {
+    if !edge_inputs.plan.imports && !edge_inputs.plan.resources {
         return ImportPass::default();
     }
     let mut pass = collect_import_edges(
@@ -134,7 +137,12 @@ fn collect_import_edges_for_core(
         edge_inputs.graph_files,
         &edge_inputs.interner,
     );
-    append_glob_edges(edge_inputs, parsed_imports, &mut pass);
+    if edge_inputs.plan.imports {
+        append_glob_edges(edge_inputs, parsed_imports, &mut pass);
+    } else {
+        // Jest still needs import targets to reach helpers that register manual mocks.
+        pass.edges.clear();
+    }
     pass
 }
 fn collect_route_import_edges_for_core(

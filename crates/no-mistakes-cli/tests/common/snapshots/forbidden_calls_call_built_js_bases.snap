@@ -1,0 +1,463 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "open_receivers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 123,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 13,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 148,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 154,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 159,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 164,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 169,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 18,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 23,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 28,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 3,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 33,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 38,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 43,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 48,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 53,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 58,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 63,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 68,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 73,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 78,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 8,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 83,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 88,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/bases.ts",
+          "import": "this.items",
+          "line": 93,
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "run() { return this.items() }",
+          "target": "unknown call"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "transitive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 118,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 1)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 126,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 2)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 133,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 3)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 140,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 4)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 147,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 5)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 154,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 6)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 162,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 7)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 169,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 8)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 176,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 9)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 183,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 10)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 194,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 12)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 203,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 13)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 214,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 14)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 221,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 15)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 228,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 16)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 235,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 17)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 273,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 22)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 303,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 26)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 313,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 27)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 323,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 28)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 333,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 29)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 345,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 30)",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/js-sub.mjs",
+          "import": "setTimeout",
+          "line": 76,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 11)",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

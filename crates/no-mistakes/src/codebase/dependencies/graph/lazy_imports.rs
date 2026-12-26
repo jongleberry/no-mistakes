@@ -98,7 +98,7 @@ fn lazy_import_walk(
                         || !(graph_files.contains_visible(path)
                             || graph_files
                                 .initialized_tiers()
-                                .is_some_and(|tiers| tiers.reachable.contains_visible(path))
+                                .is_some_and(|tiers| tiers.contains_reachable(path))
                             || resolution_visible
                                 .is_some_and(|visible| visible.contains_visible(path)))
                     {

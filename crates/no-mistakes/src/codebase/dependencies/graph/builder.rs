@@ -4,6 +4,8 @@ pub struct DepGraph {
     pub(crate) dotnet_configured_projects: Vec<(PathBuf, bool)>,
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
+    /// Edges whose only evidence is a parsed correspondence reference.
+    supplemental_references: FxHashSet<Edge>,
     /// Base canonical graph built from source facts. Vitest setup edges stay
     /// compact until a graph traversal requests adjacency.
     edges: EdgeIndex<NodeId, EdgeKind>,
@@ -27,12 +29,15 @@ pub struct DepGraph {
     /// whole-repo site list.
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
+    playwright_owners: OnceLock<playwright_ownership::NestedOwners>,
     effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
     pub(crate) go: go_graph_facts::GoGraphFacts,
     /// What the Swift facts behind these edges could not read.
     pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,
     launch_gaps: Vec<crate::codebase::ts_process_spawn::LaunchGap>,
     name_gaps: Vec<NameGap>,
+    native_unknowns: NativeUnknowns,
+    pub(crate) csharp_files: FxHashMap<PathBuf, Option<PathBuf>>,
     native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,
     parse_errors: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
@@ -44,7 +49,9 @@ pub struct DepGraph {
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
     browser_setting_warnings:
         Vec<no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning>,
+    include_mapped_imports: bool,
     pub(crate) import_targets: ImportTargetMap,
+    backend_route_files: crate::fx::PathSet,
 }
 
 include!("builder_request_type.rs");

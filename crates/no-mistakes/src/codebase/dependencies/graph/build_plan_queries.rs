@@ -38,6 +38,7 @@ impl GraphBuildPlan {
             module_reads: self.symbols,
             source: self.symbol_import_selectors,
             imports: self.imports
+                || self.resources
                 || self.route_imports
                 || self.workspace
                 || self.assets

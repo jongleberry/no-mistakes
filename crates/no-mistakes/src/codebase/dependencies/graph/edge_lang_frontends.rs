@@ -2,18 +2,13 @@ use crate::codebase::lang_frontends::{
     scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig, RustMembers,
 };
 
-struct FrontendEdgeFlags {
+include!("rust_symbol_edges.rs");
+
+struct FrontendEdgeFlags<'a> {
+    resources: &'a [PathBuf],
+    symbols: bool,
     correspondence: bool,
     skip_rust: bool,
-}
-
-impl FrontendEdgeFlags {
-    fn new(correspondence: bool, skip_rust: bool) -> Self {
-        Self {
-            correspondence,
-            skip_rust,
-        }
-    }
 }
 
 fn collect_language_frontend_edges(
@@ -23,9 +18,11 @@ fn collect_language_frontend_edges(
     sources: &Arc<crate::codebase::ts_source::SourceStore>,
     interner: &PathInterner,
     session: &crate::codebase::analysis_session::AnalysisSession,
-    flags: FrontendEdgeFlags,
+    flags: FrontendEdgeFlags<'_>,
 ) -> Vec<Edge> {
     let FrontendEdgeFlags {
+        resources,
+        symbols,
         correspondence,
         skip_rust,
     } = flags;
@@ -43,6 +40,13 @@ fn collect_language_frontend_edges(
     if !config_is_empty(&config) {
         let facts = session.lang_frontend_facts(root, all_files, &config, sources);
         let correspondence_facts = correspondence.then(|| facts.correspondence(sources));
+        if !facts.python.template_users.is_empty() {
+            for path in resources.iter().filter(|path| !path.extension().is_some_and(|ext| ext == "py")) {
+                for user in path.ancestors().skip(1).filter_map(|dir| facts.python.template_users.get(dir)).flatten() {
+                    push_file_edges(&mut edges, user, [path], EdgeKind::PythonReference, interner);
+                }
+            }
+        }
         for (path, providers) in &facts.python.pytest {
             push_file_edges(&mut edges, path, providers, EdgeKind::PythonReference, interner);
         }
@@ -76,6 +80,9 @@ fn collect_language_frontend_edges(
         });
         emit_go_package_edges(&facts.go, &mut edges, interner);
         if !skip_rust {
+            if symbols {
+                emit_rust_symbol_edges(&facts.rust, &mut edges, interner);
+            }
             emit_lang_edges(
                 &facts.rust,
                 EdgeKind::RustUse,

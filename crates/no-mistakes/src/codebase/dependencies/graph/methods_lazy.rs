@@ -62,6 +62,11 @@ impl DepGraph {
         self.traversal_edges().reverse_neighbors(node)
     }
 
+    /// Whether only parsed correspondence supplied this dependency.
+    pub fn is_supplemental_reference(&self, from: &NodeId, to: &NodeId, kind: EdgeKind) -> bool {
+        self.supplemental_references.contains(&(from.clone(), to.clone(), kind))
+    }
+
     /// Get the direct dependencies (forward edges) of a single node.
     pub fn dependencies_of_node(&self, node: &NodeId) -> Option<DepNeighbors<'_>> {
         self.traversal_edges().forward_neighbors(node)
@@ -173,6 +178,10 @@ impl DepGraph {
                     .then(|| to.as_file())
                     .flatten()
             })
+    }
+
+    pub(crate) fn is_backend_route_file(&self, path: &Path) -> bool {
+        self.backend_route_files.contains(path)
     }
 
     fn append_canonical_edges(&mut self, edges: Vec<Edge>) {

@@ -145,6 +145,21 @@ Key flags:
   and use `--environment ci`. Replace `dotnet` with the requested framework.
   Filters still apply, limits do not. Inspect `fallback_reason` and the
   `unaccounted` group for the cause and extra picks.
+  - `runner-environment-unaccounted` appears on Vitest and Bun plans when a
+    root `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is
+    unaccounted (omitted when `unaccountedChangedFilesFallback` is enabled,
+    `--direct-test-owner` is set, or a test accounts for the file). Run the
+    affected suite or enable `unaccountedChangedFilesFallback`.
+  - `typescript-config-unaccounted` covers JavaScript, TypeScript, and
+    all-framework plans when no test accounts for a catalog config, including
+    inherited files such as `tsconfig.base`. Outside the catalog, deletions match
+    `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or `jsconfig.*.json`.
+    Other deleted `.json` files need a `compilerOptions`, `typeAcquisition`, or
+    `watchOptions` object or a nonempty `references` array with a string `path`
+    in every entry in the diff or base revision. Inheritance alone does not
+    identify a deleted file. Paths confirmed absent at the base are skipped.
+    Fallback and `--direct-test-owner` suppress the warning. Run the affected
+    suite or enable `unaccountedChangedFilesFallback`.
 - Check `groups[].truncated` before trusting a limited plan. Compare
   `selected_count` with `candidate_count` (Node `selectedCount` and
   `candidateCount`). For `test-plan-group-truncated`, raise or remove the
@@ -870,6 +885,30 @@ Set `compilerOptions.customConditions` in the importing project's tsconfig
 to activate additional workspace export conditions, for example `["bun"]`.
 Use `dependents` on each target to verify ownership.
 
+### Jinja template impact
+
+Include the test and template roots in `tests.python.packages`. For a test in
+`tests/test_card.py` that uses `FileSystemLoader(Path(__file__).parent / "pages")`,
+run `no-mistakes tests plan python --changed-file tests/pages/card.html --format json`.
+Use `--diff` with a saved deletion patch for removed templates. The Node
+`testsPlan` API uses the same graph.
+
+The planner recognizes Jinja's `FileSystemLoader` with a positional argument
+or `searchpath=`, including literal lists and tuples. Paths can start at
+`Path(__file__)` and use `.parent`, `.resolve()`, literal `/` components and
+`str()`. It follows statically known paths through local assignments,
+same-module helpers and pytest fixtures. It can also trace an imported helper
+that constructs its own loader. A loader can search another configured package
+or the package root itself. Resources below a search directory can select all
+users of that directory, even when they render different template names.
+
+Check `unaccounted_changed_files` and inspect the reasons for selected tests.
+Runtime configuration, custom loaders, paths outside configured roots,
+cross-module values and complex control flow can leave dependencies unresolved.
+The analysis bounds loops and helper calls and does not execute Python or
+resolve symlinks. A missing HTML dependency can yield an empty plan without
+a fallback warning. Run the relevant pytest suite directly in that case.
+
 ### Pytest fixture impact
 
 Set `tests.python.packages` to the package roots that own the tests and
@@ -957,3 +996,13 @@ commands always print it on stderr.
 A single name such as `import redis` never links to a `redis.py` in another
 entry. A name of the standard library, such as `email.utils`, is not reported
 when a folder outside the importer's has the same name.
+
+## Kotlin Multiplatform
+
+For `tests plan kotlin` and `tests targets kotlin`, point each configured
+package at the directory containing its `build.gradle.kts`. Direct
+`kotlin { jvm() }` and `kotlin { jvm("desktop") }` declarations select
+`jvmTest` and `desktopTest` respectively. For `src/commonTest`, a dynamic
+name or multiple JVM targets leave the task unresolved. Check the build
+before running the retained `test` command when `kotlin-task-unresolved`
+appears in the report or on stderr.

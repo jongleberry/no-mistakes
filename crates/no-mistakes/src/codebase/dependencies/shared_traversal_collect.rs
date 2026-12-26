@@ -139,8 +139,10 @@ pub fn collect_and_filter_entries_prepared(
         shared.bounded_seed_diagnostics(args),
         &entries,
     );
+    let use_symbols = args.include_symbols
+        || (matches!(direction, Direction::Dependents) && entrypoints.iter().any(is_rust_item));
     let reached = (roots.as_slice(), entries.as_slice());
-    let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
+    let native_gaps = native_gaps(use_symbols, shared, allowed.as_ref(), reached, direction)?;
     let unread_pages = markdown_traversal_diagnostics(
         shared,
         direction,
@@ -174,9 +176,9 @@ pub fn collect_and_filter_entries_prepared(
     runtime_diagnostics.extend(playwright_project_diagnostics(shared, allowed.as_ref()));
     runtime_diagnostics.extend(native_gaps);
     runtime_diagnostics.extend(unread_pages);
-    runtime_diagnostics.extend(swift_gaps(args, shared, allowed.as_ref())?);
+    runtime_diagnostics.extend(swift_gaps(use_symbols, shared, allowed.as_ref())?);
     runtime_diagnostics.extend(graph_gap_diagnostics(
-        args,
+        use_symbols,
         shared,
         allowed.as_ref(),
         direction,

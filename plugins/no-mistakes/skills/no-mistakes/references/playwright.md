@@ -98,6 +98,10 @@ inference do not count.
 
 ## `playwright related`
 
+For both `related` and `tests`, check each file against the project root.
+A missing file unknown to Git gives `not a file`. A file with no coverage
+edges can legitimately return an empty result.
+
 Tests that cover a route or selector-bearing component.
 
 ```sh

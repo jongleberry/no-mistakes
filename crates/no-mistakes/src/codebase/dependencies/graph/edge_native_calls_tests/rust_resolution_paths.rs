@@ -136,8 +136,14 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         .into_iter()
         .find(|s| s.source_callee == "gizmo::get")
         .expect("gizmo::get call site");
+    // The dependency could export a module named gizmo or just a value.
+    assert_eq!(gizmo_site.target, ResolvedCallTarget::Unknown);
+    let root_site = sites_in_caller(&graph, &file, "calls_external_self_import")
+        .into_iter()
+        .find(|s| s.source_callee == "::gizmo::get")
+        .expect("absolute gizmo::get call site");
     assert!(matches!(
-        &gizmo_site.target,
+        &root_site.target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
             if specifier == "gizmo" && export_path == "get"
     ));

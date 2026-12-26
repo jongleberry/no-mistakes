@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advisory_and_skip": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/query.ts",
+          "line": 4,
+          "message": "src/query.ts:4: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT * FROM missing_relation\");",
+          "target": "select-star"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "message": "src/query.ts:5: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(sql);",
+          "target": "returning-star, select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-explicit-columns": 1
+      },
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,15 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      desk: { project: Desk/Desk.csproj }
+      ledger: { project: Ledger/Ledger.csproj }
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      csharp: true
+      roots:
+        - function: { file: Desk/Entry.cs, symbol: Desk.Entry.Run }
+      traversal: transitive
+      targets: [{ function: { file: Ledger/Stamp.cs, symbol: Ledger.Stamp.Mark(int) } }]

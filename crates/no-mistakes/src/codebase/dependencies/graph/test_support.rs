@@ -1,5 +1,4 @@
 use super::*;
-use crate::fx::fx_map;
 use std::collections::HashMap;
 use std::path::PathBuf;
 pub(crate) fn merge_import_target(
@@ -48,42 +47,7 @@ fn import_edges(paths: HashMap<PathBuf, Vec<PathBuf>>) -> EdgeMap {
 
 /// Construct a graph directly from typed edge maps for tests that need non-File nodes.
 pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap) -> DepGraph {
-    DepGraph {
-        root,
-        edges: edge_index_from_test_maps(forward, reverse),
-        callable_nodes_by_file: fx_map(),
-        callable_export_resolutions: fx_map(),
-        module_files: fx_map(),
-        resolved_call_sites: Vec::new(),
-        assertion_call_sites: AssertionCallSites::default(),
-        call_execution: fx_map(),
-        opaque_external_members: fx_map(),
-        call_prerequisites: CallPrerequisites::default(),
-        class_declarations: Vec::new(),
-        class_ancestry: Default::default(),
-        call_sites_by_file: fx_map(),
-        vitest_setup_projects: Vec::new(),
-        effective_edges: std::sync::OnceLock::new(),
-        go: Default::default(),
-        swift_warnings: Vec::new(),
-        launch_gaps: Vec::new(),
-        name_gaps: Vec::new(),
-        native_syntax_gaps: fx_map(),
-        parse_errors: HashMap::new(),
-        resource_edge_details: fx_map(),
-        selector_import_sites: SelectorImportSites::default(),
-        unresolved_playwright_projects: Vec::new(),
-        resource_diagnostics: Vec::new(),
-        playwright_navigations: Default::default(),
-        skipped_http_helpers: Vec::new(),
-        browser_setting_warnings: Vec::new(),
-        import_targets: fx_map(),
-        root_mock_boundaries: fx_map(),
-        rust_test_facts: Default::default(),
-        dotnet_configured_projects: Vec::new(),
-        dotnet_solution_errors: Vec::new(),
-        dotnet_project_diagnostics: Vec::new(),
-    }
+    DepGraph::from_edge_index(root, edge_index_from_test_maps(forward, reverse))
 }
 impl DepGraph {
     pub(crate) fn without_class_ancestry_metadata(mut self) -> Self {

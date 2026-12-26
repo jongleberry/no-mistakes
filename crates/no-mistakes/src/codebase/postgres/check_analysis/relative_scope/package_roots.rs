@@ -64,9 +64,11 @@ pub(super) fn project_packages(
                 workspace,
                 resolver,
             );
-            project_relative_scoped_facts(embedded, package_root.as_deref(), |specifier| {
-                resolver.resolve(specifier, path)
-            });
+            project_relative_scoped_facts(
+                std::sync::Arc::make_mut(embedded),
+                package_root.as_deref(),
+                |specifier| resolver.resolve(specifier, path),
+            );
         }
     }
 }
@@ -111,8 +113,8 @@ fn project_forwarded_factories(
             .unwrap()
             .postgres_if_present_mut()
             .unwrap();
-        postgres.embedded_sql[index]
-            .1
+        postgres
+            .embedded_mut(index)
             .pending_relative
             .typed
             .forwarded_factories
@@ -154,8 +156,18 @@ pub(super) fn release_receiver_types(files: &mut FileIdMap<CheckFileFacts>) {
         let Some(postgres) = facts.postgres_if_present_mut() else {
             continue;
         };
-        for (_, embedded) in &mut postgres.embedded_sql {
-            embedded.pending_relative.typed.module = Default::default();
+        for index in 0..postgres.embedded_sql.len() {
+            let (prior, rest) = postgres.embedded_sql.split_at_mut(index);
+            let embedded = &mut rest[0].1;
+            if *embedded.pending_relative.typed.module != Default::default() {
+                std::sync::Arc::make_mut(embedded)
+                    .pending_relative
+                    .typed
+                    .module = Default::default();
+            }
+            if let Some((_, equal)) = prior.iter().find(|(_, facts)| facts == embedded) {
+                *embedded = std::sync::Arc::clone(equal);
+            }
         }
     }
 }

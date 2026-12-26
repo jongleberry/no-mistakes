@@ -4,10 +4,7 @@ import { dirname, basename, join, normalize, relative } from "node:path";
 // #[test] attributes rustc does not compile into the library or the binary.
 // Name a path only after its module is cfg-off for every shard, or after
 // confirming the file has no `mod` declaration at all.
-const UNCOMPILED_SRC = [
-  "executable_file_tests.rs",
-  "flow_query_tests/prepared_config.rs",
-];
+const UNCOMPILED_SRC = ["executable_file_tests.rs", "flow_query_tests/prepared_config.rs"];
 
 const ALL = new Set([0, 1, 2]);
 let tokenFile = "";
@@ -284,7 +281,7 @@ function libraryShardCoverage(root, options = {}) {
   const roots = options.srcDir
     ? [
         {
-          crateName: "no-mistakes",
+          crateName: "no-mistakes-core",
           srcDir: options.srcDir,
           entries: options.entry
             ? [options.entry]
@@ -293,11 +290,16 @@ function libraryShardCoverage(root, options = {}) {
       ]
     : [
         {
-          crateName: "no-mistakes",
+          crateName: "no-mistakes-core",
           srcDir: join(root, "crates/no-mistakes/src"),
+          entries: [join(root, "crates/no-mistakes/src/lib.rs")],
+        },
+        {
+          crateName: "no-mistakes",
+          srcDir: join(root, "crates/no-mistakes-cli/src"),
           entries: [
-            join(root, "crates/no-mistakes/src/lib.rs"),
-            join(root, "crates/no-mistakes/src/main.rs"),
+            join(root, "crates/no-mistakes-cli/src/lib.rs"),
+            join(root, "crates/no-mistakes-cli/src/main.rs"),
           ],
         },
         {
@@ -336,11 +338,11 @@ function libraryShardCoverage(root, options = {}) {
           entries: [join(root, "crates/no-mistakes-postgres-engine/src/lib.rs")],
         },
       ];
-  let currentCrate = "no-mistakes";
+  let currentCrate = "no-mistakes-core";
   let currentSrcDir = roots[0].srcDir;
   const relativeSrc = (file) => relative(currentSrcDir, file).split("\\").join("/");
   const countsTests = (file) =>
-    currentCrate !== "no-mistakes" || !excluded.has(relativeSrc(file));
+    currentCrate !== "no-mistakes-core" || !excluded.has(relativeSrc(file));
   const isPostgresSourcePath = (modPath) =>
     currentCrate === "no-mistakes-postgres-sql"
       ? modPath.length >= 1 && modPath[0] === "source"
@@ -563,7 +565,7 @@ function libraryShardCoverage(root, options = {}) {
     for (const entry of crate.entries) walkFile(entry, ALL, true, [], null, false);
     plainTestCount += countPlainTests(
       crate.srcDir,
-      crate.crateName === "no-mistakes" ? excluded : new Set(),
+      crate.crateName === "no-mistakes-core" ? excluded : new Set(),
     );
   }
   return {

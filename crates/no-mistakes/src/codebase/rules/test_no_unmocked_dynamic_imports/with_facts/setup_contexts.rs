@@ -2,12 +2,12 @@ use super::super::RULE_ID;
 use super::{config, setup_mocks};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::ts_resolver::ScopedImportResolver;
 use crate::codebase::ts_source::has_disable_file_comment;
 use crate::config::v2::Unanalyzable;
 use crate::fx::FxHashMap;
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -25,6 +25,7 @@ pub(super) struct Prepared {
 }
 
 pub(super) struct Request<'a> {
+    pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) root: &'a Path,
     pub(super) test_files: Vec<PathBuf>,
     pub(super) setup_data: &'a [config::ConfigSetupData],
@@ -69,6 +70,7 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
         .into_par_iter()
         .map(|files| {
             let outcome = setup_mocks::with_facts(setup_mocks::Request {
+                audit: request.audit,
                 root: request.root,
                 setup_files: &files,
                 resolver: request.resolver,

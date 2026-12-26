@@ -8,7 +8,12 @@ function validateBuild(build, selector) {
   const units = build.units?.units;
   if (!Array.isArray(units) || !units.length)
     throw new Error("Cargo unit report is empty; no compilation evidence was captured");
-  if (selector && units.some((unit) => ["no_mistakes", "no-mistakes"].includes(unit.target.name)))
+  if (
+    selector &&
+    units.some((unit) =>
+      ["no_mistakes_core", "no_mistakes", "no-mistakes"].includes(unit.target.name),
+    )
+  )
     throw new Error("platform archive compiled the full CLI");
   const expected = ["rlib"];
   const library = selector ? "no_mistakes_invocation" : "no_mistakes";

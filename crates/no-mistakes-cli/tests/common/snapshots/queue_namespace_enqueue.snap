@@ -1,0 +1,338 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/factory.ts",
+          "job": "again",
+          "kind": "missing-job-option",
+          "line": 15,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "returns",
+          "sourceLine": "export const again = (id: string) => queues.default.add(\"again\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "again",
+          "kind": "unbounded-job-retention",
+          "line": 15,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "returns",
+          "sourceLine": "export const again = (id: string) => queues.default.add(\"again\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-asserted",
+          "kind": "missing-job-option",
+          "line": 10,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const asserted = (id: string) => send(queues.parcels!, \"sent-asserted\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-asserted",
+          "kind": "unbounded-job-retention",
+          "line": 10,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const asserted = (id: string) => send(queues.parcels!, \"sent-asserted\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-barrel",
+          "kind": "missing-job-option",
+          "line": 7,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const throughBarrel = (id: string) => send(shop.parcels, \"sent-barrel\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-barrel",
+          "kind": "unbounded-job-retention",
+          "line": 7,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const throughBarrel = (id: string) => send(shop.parcels, \"sent-barrel\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-computed",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const computed = (id: string) => send(queues[\"parcels\"], \"sent-computed\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-computed",
+          "kind": "unbounded-job-retention",
+          "line": 8,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const computed = (id: string) => send(queues[\"parcels\"], \"sent-computed\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-defaulted",
+          "kind": "missing-job-option",
+          "line": 13,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "returns",
+          "sourceLine": "export const defaulted = (id: string) => send(queues.default, \"sent-defaulted\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-defaulted",
+          "kind": "unbounded-job-retention",
+          "line": 13,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "returns",
+          "sourceLine": "export const defaulted = (id: string) => send(queues.default, \"sent-defaulted\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-direct",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const direct = (id: string) => send(queues.parcels, \"sent-direct\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-direct",
+          "kind": "unbounded-job-retention",
+          "line": 6,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const direct = (id: string) => send(queues.parcels, \"sent-direct\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-templated",
+          "kind": "missing-job-option",
+          "line": 9,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const templated = (id: string) => send(queues[`parcels`], \"sent-templated\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-templated",
+          "kind": "unbounded-job-retention",
+          "line": 9,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const templated = (id: string) => send(queues[`parcels`], \"sent-templated\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-wrapped",
+          "kind": "missing-job-option",
+          "line": 11,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const wrapped = (id: string) => send((queues satisfies object).parcels, \"sent-wrapped\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-wrapped",
+          "kind": "unbounded-job-retention",
+          "line": 11,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const wrapped = (id: string) => send((queues satisfies object).parcels, \"sent-wrapped\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "asserted",
+          "kind": "missing-job-option",
+          "line": 9,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const asserted = (id: string) => queues.parcels!.add(\"asserted\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "asserted",
+          "kind": "unbounded-job-retention",
+          "line": 9,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const asserted = (id: string) => queues.parcels!.add(\"asserted\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "barrel",
+          "kind": "missing-job-option",
+          "line": 5,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const throughBarrel = (id: string) => shop.parcels.add(\"barrel\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "barrel",
+          "kind": "unbounded-job-retention",
+          "line": 5,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const throughBarrel = (id: string) => shop.parcels.add(\"barrel\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "bulk",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const bulk = (id: string) => queues.parcels.addBulk([{ name: \"bulk\", data: { id } }]);"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "bulk",
+          "kind": "unbounded-job-retention",
+          "line": 6,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const bulk = (id: string) => queues.parcels.addBulk([{ name: \"bulk\", data: { id } }]);"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "computed",
+          "kind": "missing-job-option",
+          "line": 7,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const computed = (id: string) => queues[\"parcels\"].add(\"computed\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "computed",
+          "kind": "unbounded-job-retention",
+          "line": 7,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const computed = (id: string) => queues[\"parcels\"].add(\"computed\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "defaulted",
+          "kind": "missing-job-option",
+          "line": 10,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "returns",
+          "sourceLine": "export const defaulted = (id: string) => queues.default.add(\"defaulted\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "defaulted",
+          "kind": "unbounded-job-retention",
+          "line": 10,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "returns",
+          "sourceLine": "export const defaulted = (id: string) => queues.default.add(\"defaulted\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "direct",
+          "kind": "missing-job-option",
+          "line": 4,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const direct = (id: string) => queues.parcels.add(\"direct\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "direct",
+          "kind": "unbounded-job-retention",
+          "line": 4,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const direct = (id: string) => queues.parcels.add(\"direct\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "optional",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const optional = (id: string) => queues.parcels?.add(\"optional\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "optional",
+          "kind": "unbounded-job-retention",
+          "line": 8,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const optional = (id: string) => queues.parcels?.add(\"optional\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "scheduled",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "queues.parcels.upsertJobScheduler(\"nightly\", { every: 86_400_000 }, { name: \"scheduled\" });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "scheduled",
+          "kind": "unbounded-job-retention",
+          "line": 12,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "queues.parcels.upsertJobScheduler(\"nightly\", { every: 86_400_000 }, { name: \"scheduled\" });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

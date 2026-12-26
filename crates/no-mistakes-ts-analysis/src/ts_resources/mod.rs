@@ -106,6 +106,12 @@ pub struct ResourceFacts {
 /// from a supported module, or be the global `URL`, `Worker` or `SharedWorker`;
 /// identically named local functions and classes are ignored.
 pub fn extract(program: &Program<'_>, source: &str) -> ResourceFacts {
+    extract_with_mock_candidate(program, source).0
+}
+
+/// Flag possible factory-free mocks during the resource walk. The caller checks
+/// runner bindings before adding any edges.
+pub fn extract_with_mock_candidate(program: &Program<'_>, source: &str) -> (ResourceFacts, bool) {
     let mut visitor = ResourceVisitor {
         source,
         ..ResourceVisitor::default()
@@ -135,7 +141,7 @@ pub fn extract(program: &Program<'_>, source: &str) -> ResourceFacts {
         ))
     });
     visitor.facts.diagnostics.dedup();
-    visitor.facts
+    (visitor.facts, visitor.mock_candidate)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

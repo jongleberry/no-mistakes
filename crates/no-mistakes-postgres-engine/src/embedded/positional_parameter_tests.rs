@@ -83,7 +83,7 @@ fn direct_text_keeps_ineligible_positional_suffixes_opaque() {
         .map(|expr| super::sql_text(expr).expect("SQL text"))
         .collect();
     insta::with_settings!({
-        snapshot_path => format!("{}/../no-mistakes/tests/common/snapshots", env!("CARGO_MANIFEST_DIR")),
+        snapshot_path => format!("{}/../no-mistakes-cli/tests/common/snapshots", env!("CARGO_MANIFEST_DIR")),
         prepend_module_to_snapshot => false,
         omit_expression => true,
     }, {
@@ -111,7 +111,7 @@ fn ineligible_positional_suffixes_do_not_advance_generated_binds() {
         &EmbeddedSqlOptions::configured("@example/db", &[]),
     );
     insta::with_settings!({
-        snapshot_path => format!("{}/../no-mistakes/tests/common/snapshots", env!("CARGO_MANIFEST_DIR")),
+        snapshot_path => format!("{}/../no-mistakes-cli/tests/common/snapshots", env!("CARGO_MANIFEST_DIR")),
         prepend_module_to_snapshot => false,
         omit_expression => true,
     }, {

@@ -40,6 +40,37 @@ fn cli_parity_builders_cover_defaults_and_validation() {
     assert_eq!(from_git_diff_plan.base, None);
     assert_eq!(from_git_diff_plan.head, None);
 
+    let stdin_plan = crate::cli_parity::build_plan_args(crate::options::TestsPlanOptions {
+        framework: Some("vitest".to_string()),
+        diff_stdin: true,
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(stdin_plan.diff_stdin);
+    assert_eq!(stdin_plan.diff_command, None);
+    assert_eq!(stdin_plan.diff, None);
+    assert_eq!(stdin_plan.diff_content, None);
+
+    let command_plan = crate::cli_parity::build_plan_args(crate::options::TestsPlanOptions {
+        framework: Some("vitest".to_string()),
+        diff_command: Some("git diff".to_string()),
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!command_plan.diff_stdin);
+    assert_eq!(command_plan.diff_command, Some("git diff".to_string()));
+    assert_eq!(command_plan.diff, None);
+    assert_eq!(command_plan.diff_content, None);
+
+    let conflicting_diff = crate::cli_parity::build_plan_args(crate::options::TestsPlanOptions {
+        framework: Some("vitest".to_string()),
+        diff_stdin: true,
+        diff_command: Some("git diff".to_string()),
+        ..Default::default()
+    })
+    .unwrap_err();
+    assert!(conflicting_diff.to_string().contains("mutually exclusive"));
+
     let why = crate::cli_parity::build_why_args(crate::options::TestsWhyOptions {
         test: Some("src/app.test.ts".to_string()),
         changed: Some("src/app.ts".to_string()),
@@ -125,71 +156,5 @@ fn cli_parity_builders_cover_defaults_and_validation() {
     assert!(missing_test.to_string().contains("test is required"));
 }
 
-#[test]
-fn cli_parity_document_wrappers_accept_inline_plan_values() {
-    let plan = serde_json::json!({
-        "selected_tests": [
-            {
-                "test_file": "tests/app.test.ts",
-                "confidence": "high",
-                "reasons": [
-                    {
-                        "changed_file": "src/app.ts",
-                        "path": ["src/app.ts", "tests/app.test.ts"],
-                        "via": ["Test"]
-                    }
-                ]
-            }
-        ],
-        "warnings": [],
-        "fallback_triggered": false,
-        "fallback_reason": null
-    });
-    let options = serde_json::json!({ "planJson": plan }).to_string();
-
-    let comment = crate::cli_parity::tests_comment_markdown_impl(crate::options::test_json_arg(
-        options.clone(),
-    ))
-    .expect("inline plan should render markdown");
-    assert!(comment.contains("tests/app.test.ts"));
-
-    let graph =
-        crate::cli_parity::tests_graph_json_impl(crate::options::test_json_arg(options.clone()))
-            .expect("inline plan should render graph JSON");
-    assert!(graph.contains("\"nodes\""));
-    assert!(graph.contains("src/app.ts"));
-
-    let mermaid =
-        crate::cli_parity::tests_graph_mermaid_impl(crate::options::test_json_arg(options))
-            .expect("inline plan should render Mermaid");
-    assert!(mermaid.contains("graph TD"));
-}
-
-#[test]
-fn cli_parity_document_wrappers_cover_string_plan_and_required_input() {
-    let raw_plan = serde_json::json!({
-        "selected_tests": [],
-        "warnings": [],
-        "fallback_triggered": true,
-        "fallback_reason": "coverage validation"
-    })
-    .to_string();
-    let options = serde_json::json!({ "planJson": raw_plan }).to_string();
-
-    let comment =
-        crate::cli_parity::tests_comment_markdown_impl(crate::options::test_json_arg(options))
-            .expect("string plan JSON should render markdown");
-    assert!(comment.contains("Fallback Triggered"));
-
-    let error = crate::cli_parity::tests_graph_json_impl(crate::options::test_json_arg(
-        serde_json::json!({}),
-    ))
-    .expect_err("plan input is required");
-    assert!(error.reason.contains("plan or planJson is required"));
-
-    let error = crate::cli_parity::tests_graph_mermaid_impl(crate::options::test_json_arg(
-        "{}".to_string(),
-    ))
-    .expect_err("plan input is required");
-    assert!(error.reason.contains("plan or planJson is required"));
-}
+#[path = "cli_parity_tests/documents.rs"]
+mod documents;

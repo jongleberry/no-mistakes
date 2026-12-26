@@ -44,6 +44,23 @@ fn completed(sql: &str, how: Fill) -> Option<SqlTemplateRelations> {
         return Some(found);
     }
     let (tokens, quoted) = words(&filled);
+    // The DML recovery parser validates target subscripts but hides their
+    // expressions. Keep these rows partial: a selector can itself read a table.
+    if !quoted && tokens.contains(&Token::LBracket) {
+        let recovered = crate::parse::parse_postgres_sql_with_function_sources(&filled);
+        if let [item] = recovered.as_slice() {
+            if item.complete
+                && matches!(
+                    item.statement,
+                    sqlparser::ast::Statement::Insert(_) | sqlparser::ast::Statement::Update(_)
+                )
+            {
+                return Some(super::visitor::collect(std::slice::from_ref(
+                    &item.statement,
+                )));
+            }
+        }
+    }
     let end = format!("{filled}{}", gap(&filled, &tokens, quoted, None, '\n'));
     let end = format!("{end}{}", closers(&end)?);
     ENDS.iter()

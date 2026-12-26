@@ -43,6 +43,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             query_chunk_proofs: true,
             call_sites: true,
             string_literals: true,
+            erased_imports: true,
             static_calls: true,
             sql_relations: true,
             resources: true,

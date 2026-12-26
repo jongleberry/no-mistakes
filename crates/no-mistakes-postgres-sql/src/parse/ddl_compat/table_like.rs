@@ -73,7 +73,16 @@ fn elements(code: &[TokenWithSpan]) -> Option<Elements> {
     if !parser.parse_keyword(Keyword::CREATE) {
         return None;
     }
-    let _ = parser.parse_one_of_keywords(&[Keyword::TEMP, Keyword::TEMPORARY, Keyword::UNLOGGED]);
+    let scope = parser.parse_one_of_keywords(&[Keyword::LOCAL, Keyword::GLOBAL]);
+    let temporary = parser
+        .parse_one_of_keywords(&[Keyword::TEMP, Keyword::TEMPORARY])
+        .is_some();
+    if scope.is_some() && !temporary {
+        return None;
+    }
+    if !temporary {
+        let _ = parser.parse_keyword(Keyword::UNLOGGED);
+    }
     if !parser.parse_keyword(Keyword::TABLE) {
         return None;
     }

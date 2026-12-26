@@ -19,7 +19,7 @@ fn collect_resource_edges_for_plan(
     let module_urls = |importer: &Path, call: &ResourceCall| {
         module_url_candidates(call, importer, resolver, workspace)
     };
-    Ok(Some(collect_timed_resource_edges(
+    let mut batch = collect_timed_resource_edges(
         edge_inputs.root,
         edge_inputs.graph_files.indexable(),
         facts,
@@ -27,7 +27,45 @@ fn collect_resource_edges_for_plan(
         &edge_inputs.interner,
         edge_inputs.plan.vitest_barrel_runtime,
         &module_urls,
-    )))
+    );
+    let ((edges, _, _), _) = &mut batch;
+    edges.extend(snapshot_owner_edges(edge_inputs));
+    Ok(Some(batch))
+}
+
+/// A conventional external snapshot is named after the full sibling test
+/// filename. The resource inventory includes deleted paths as well.
+fn snapshot_owner_edges(inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Edge> {
+    let files = inputs.graph_files;
+    let fallback = crate::codebase::test_filter::TestFileFilter::fallback_only();
+    let filter = inputs
+        .config_options
+        .and_then(|config| config.test_filter.as_ref())
+        .unwrap_or(&fallback);
+    let mut edges = Vec::new();
+    for snapshot in files.resource_candidates() {
+        let Some((owner, kind)) =
+            crate::codebase::testing_analysis::snapshot_files::snapshot_owner_candidate(
+                inputs.root,
+                snapshot,
+            )
+        else {
+            continue;
+        };
+        if files
+            .indexable()
+            .binary_search_by(|file| crate::codebase::ts_source::cmp_os_str_paths(file, &owner))
+            .is_ok()
+            && filter.is_snapshot_owner_for(inputs.root, &owner, kind)
+        {
+            edges.push((
+                NodeId::file_in(&inputs.interner, &owner),
+                NodeId::file_in(&inputs.interner, snapshot),
+                EdgeKind::Resource,
+            ));
+        }
+    }
+    edges
 }
 
 fn merge_resource_edge_details(into: &mut ResourceEdgeDetails, source: ResourceEdgeDetails) {

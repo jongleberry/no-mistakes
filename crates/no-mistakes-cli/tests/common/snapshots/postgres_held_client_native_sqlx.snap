@@ -1,0 +1,232 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "native_sqlx": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/broken.rs",
+          "line": 1,
+          "message": "Could not parse Rust source: cannot parse string into token stream",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "fn broken(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
+          "import": "acquire_elsewhere",
+          "line": 12,
+          "message": "Could not resolve imported helper `acquire_elsewhere` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "acquire_elsewhere(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
+          "import": "acquire_elsewhere",
+          "line": 18,
+          "message": "Could not resolve imported helper `acquire_elsewhere` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let _ = acquire_elsewhere(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
+          "import": "alias",
+          "line": 17,
+          "message": "Could not resolve imported helper `alias` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "alias(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
+          "import": "crate::reexport::acquire_reexported",
+          "line": 15,
+          "message": "Could not resolve imported helper `crate::reexport::acquire_reexported` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "crate::reexport::acquire_reexported(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
+          "import": "helpers::acquire_elsewhere",
+          "line": 14,
+          "message": "Could not resolve imported helper `helpers::acquire_elsewhere` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "helpers::acquire_elsewhere(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
+          "import": "macro_helper",
+          "line": 53,
+          "message": "Could not resolve imported helper `macro_helper` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "macro_helper(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
+          "import": "renamed_helper",
+          "line": 13,
+          "message": "Could not resolve imported helper `renamed_helper` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "renamed_helper(pool.clone()).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
+          "import": "sync_delegator",
+          "line": 19,
+          "message": "Could not resolve imported helper `sync_delegator` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "sync_delegator(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imports.rs",
+          "import": "acquire",
+          "line": 19,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/imports.rs",
+          "import": "acquire",
+          "line": 9,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/imports.rs",
+          "import": "courier::send",
+          "line": 14,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/imports.rs",
+          "import": "courier::send",
+          "line": 24,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/imports.rs",
+          "import": "other",
+          "line": 6,
+          "message": "Could not determine whether `other` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let unrelated = other.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "acquire",
+          "line": 34,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let second = pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "alias",
+          "line": 13,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "alias(primary).await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 17,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/releases.rs",
+          "import": "courier::send",
+          "line": 4,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/returns.rs",
+          "import": "courier::send",
+          "line": 13,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/returns.rs",
+          "import": "reserve",
+          "line": 7,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return reserve(pool).await;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/wildcards.rs",
+          "import": "acquire",
+          "line": 8,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let _ = pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/wildcards.rs",
+          "import": "courier::send",
+          "line": 10,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let _ = courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/wildcards.rs",
+          "import": "reserve",
+          "line": 9,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let _ = reserve(pool).await?;",
+          "target": "held-pool-query"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

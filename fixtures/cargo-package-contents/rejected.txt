@@ -10,3 +10,5 @@ no-mistakes-1.2.3/src/integration_tests/runner_config/tests_access.rs
 no-mistakes-example-1.2.3/src/tests/mod.rs
 no-mistakes-example-1.2.3/src/integration_tests/mod.rs
 no-mistakes-example-1.2.3/src/playwright/playwright_tests.rs
+no-mistakes-core-1.2.3/src/tests/prepared_plan/tests.rs
+no-mistakes-core-1.2.3/src/integration_tests/test_support.rs

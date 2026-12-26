@@ -5,7 +5,7 @@ const ALL_SHARDS = "all";
 const NO_SHARDS = "none";
 const LANGUAGE_FRONTENDS = "language-frontends";
 const NATIVE_FRONTENDS = "native-frontends";
-const RELEASE_VALIDATION_GUARD = "crates/no-mistakes/tests/release_validate_cache.rs";
+const RELEASE_VALIDATION_GUARD = "crates/no-mistakes-cli/tests/release_validate_cache.rs";
 
 const nativeFixtureRoots = [
   "test-cases/codebase-analysis/swift-test-plan/fixture/",

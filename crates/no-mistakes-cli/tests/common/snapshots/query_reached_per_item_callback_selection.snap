@@ -1,0 +1,226 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "selection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 32,
+              "sourceLine": "await forEachRow(rows, cleanChoice);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 32,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, cleanChoice);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 37,
+              "sourceLine": "await forEachRow(rows, flag ? make() : clean);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 37,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, flag ? make() : clean);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 39,
+              "sourceLine": "await forEachRow(rows, make()[key]);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 39,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, make()[key]);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 41,
+              "sourceLine": "await forEachRow(rows, registry[key]);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 41,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, registry[key]);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 42,
+              "sourceLine": "await forEachRow(rows, flag ? make()[key] : clean);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 42,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, flag ? make()[key] : clean);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 44,
+              "sourceLine": "await forEachRow(rows, selectedRegistry);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 44,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, selectedRegistry);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 49,
+              "sourceLine": "await forEachRow(rows, handlers[key]);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 49,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, handlers[key]);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 50,
+              "sourceLine": "await forEachRow(rows, flag ? handlers[key] : clean);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 50,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, flag ? handlers[key] : clean);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forEachRow",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 52,
+              "sourceLine": "await forEachRow(rows, selectedHandler);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 52,
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, selectedHandler);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:14) → save → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, flag ? make() : save);",
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:14) → save → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:14) → save → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, selected);",
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:14) → save → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 23,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:14) → save → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, known);",
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:14) → save → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 25,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:14) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, nested);",
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:14) → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 48,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → callback (src/entry.mts:14) → save → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, handlers.save);",
+          "target": "postgres: run → forEachRow → callback (src/entry.mts:14) → save → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

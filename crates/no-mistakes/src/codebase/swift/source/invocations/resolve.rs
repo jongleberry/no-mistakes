@@ -1,5 +1,5 @@
 use super::index::Index;
-use super::types::{SwiftInvocation, SwiftLocalBinding, SwiftTypeAlias};
+use super::types::{SwiftInvocation, SwiftLocalBinding, SwiftLookup, SwiftTypeAlias};
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{
@@ -31,10 +31,15 @@ pub(crate) fn resolve_swift_invocations(
                 &decl.canonical_scope,
             ));
         }
-        let Some(owner) = index.modules.owner(file) else {
+        let contexts: Vec<_> = index
+            .modules
+            .owners(file)
+            .iter()
+            .map(|&id| index.modules.visible(file, id))
+            .collect();
+        let Some((first, rest)) = contexts.split_first() else {
             continue;
         };
-        let visible_targets = index.modules.visible(file, owner);
         let locals_index = ScopedBindingIndex::build(&file.invocations.locals, |b| {
             Some((b.block_id, b.name.as_str()))
         });
@@ -42,18 +47,23 @@ pub(crate) fn resolve_swift_invocations(
             Some((t.block_id, t.alias.as_str()))
         });
         for inv in &file.invocations.invocations {
-            let ctx = FileResolveCtx {
-                file,
-                visible_targets: &visible_targets,
-                index: &index,
-                locals_index: &locals_index,
-                typealiases_index: &typealiases_index,
-                inv,
+            let resolve = |visible_targets: &[usize]| {
+                FileResolveCtx {
+                    file,
+                    visible_targets,
+                    index: &index,
+                    locals_index: &locals_index,
+                    typealiases_index: &typealiases_index,
+                    inv,
+                }
+                .resolve(inv)
             };
             let (target, repo_target, kind) = if inv.in_error_node {
                 (ResolvedCallTarget::Unknown, None, InvocationKind::Call)
             } else {
-                ctx.resolve(inv)
+                rest.iter()
+                    .map(|ids| resolve(ids))
+                    .fold(resolve(first), consensus)
             };
             push_native_call_site(
                 NativeCallSiteInput {
@@ -90,6 +100,10 @@ pub(super) struct FileResolveCtx<'a> {
 }
 
 impl FileResolveCtx<'_> {
+    pub(super) fn lookup_visible_decl(&self, scope: &str, kind: InvocationKind) -> SwiftLookup {
+        self.lookup(&self.for_symbol(scope), scope, kind)
+    }
+
     pub(super) fn for_symbol(&self, scope: &str) -> std::borrow::Cow<'_, [usize]> {
         self.index
             .modules
@@ -152,4 +166,25 @@ impl FileResolveCtx<'_> {
                 .iter()
                 .any(|si| si.module == name)
     }
+}
+
+// Shared sources have one graph site. When the target label varies but the
+// repository destination agrees, retain the edge without choosing a label.
+fn consensus(
+    mut first: super::types::TargetPair,
+    other: super::types::TargetPair,
+) -> super::types::TargetPair {
+    if first == other {
+        return first;
+    }
+    if first.2 == other.2 && first.1 == other.1 {
+        if let Some((file, scope)) = &first.1 {
+            first.0 = ResolvedCallTarget::RepositoryFunction {
+                file: file.clone(),
+                scope: scope.clone(),
+            };
+            return first;
+        }
+    }
+    (ResolvedCallTarget::Unknown, None, first.2)
 }

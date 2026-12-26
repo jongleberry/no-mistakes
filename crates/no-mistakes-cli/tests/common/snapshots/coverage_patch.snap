@@ -1,0 +1,527 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "baseline-hidden-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline-hidden-exception.yml",
+          "import": "coverage-patch",
+          "line": 11,
+          "message": "stale coverage-patch exceptions entry `src/overlap-b.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {file: src/overlap-b.ts, symbol: uncovered-lines, max: 1}",
+          "target": "src/overlap-b.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "deleted-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "deleted-exception.yml",
+          "import": "coverage-patch",
+          "line": 9,
+          "message": "stale coverage-patch exceptions entry `src/routes/[id]/gone.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: \"src/routes/[id]/gone.ts\", symbol: uncovered-lines, max: 1}]",
+          "target": "src/routes/[id]/gone.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "deletion": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "duplicate-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: duplicate baseline entry for `uncovered-lines` in `src/main.ts`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "empty-base": {
+    "exitCode": 2,
+    "stderr": "error: empty-base.yml:5: coverage-patch: base must be a Git revision\n"
+  },
+  "empty-inputs": {
+    "exitCode": 2,
+    "stderr": "error: empty-inputs.yml:5: coverage-patch: lcovFiles must name at least one report\n"
+  },
+  "invalid-base": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "resolve coverage-patch diff base: revspec 'missing-revision' not found; class=Reference (4); code=NotFound (-3)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid-exception": {
+    "exitCode": 2,
+    "stderr": "error: invalid-exception.yml:5: coverage-patch baseline entry `file` must be a non-empty repository-relative path\n"
+  },
+  "invalid-threshold": {
+    "exitCode": 2,
+    "stderr": "error: invalid-threshold.yml:5: coverage-patch: min must be between 0 and 100\n"
+  },
+  "invalid-utf8": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: read invalid-utf8.lcov: invalid utf-8 sequence of 1 bytes from index 0"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "malformed.lcov",
+          "line": 1,
+          "message": "invalid LCOV report: record outside SF..end_of_record: DA:2,1",
+          "rule": "coverage-patch",
+          "sourceLine": "DA:2,1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "read coverage-patch baseline `malformed-baseline.json`: invalid baseline contents: coverage-patch: unsupported baseline version 0 (expected 1)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "Cover this change. test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/no-report.ts",
+          "line": 1,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "export const fallback = 42;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing-input": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: LCOV report missing.lcov is missing or outside the repository"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "outside": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "outside-baseline": {
+    "exitCode": 2,
+    "stderr": "error: outside-baseline.yml:9: coverage-patch options.baselineFile must be a non-empty repository-relative path\n"
+  },
+  "outside-input": {
+    "exitCode": 2,
+    "stderr": "error: outside-input.yml:7: coverage-patch options.lcovFiles must be a non-empty repository-relative path\n"
+  },
+  "overlapping-exceptions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "overlapping-exceptions.yml",
+          "import": "coverage-patch",
+          "line": 10,
+          "message": "stale coverage-patch exceptions entry `src/overlap-a.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {file: src/overlap-a.ts, symbol: uncovered-lines, max: 1}",
+          "target": "src/overlap-a.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "partial-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "redundant-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "redundant-exception.yml",
+          "import": "coverage-patch",
+          "line": 9,
+          "message": "stale coverage-patch exceptions entry `src/main.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/main.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "redundant-exception-file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "redundant-exception-file.yml",
+          "import": "coverage-patch",
+          "line": 10,
+          "message": "stale coverage-patch exceptions entry `src/main.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/main.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "threshold": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tight-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tight-baseline.yml",
+          "import": "coverage-patch",
+          "line": 9,
+          "message": "stale coverage-patch exceptions entry `src/main.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/main.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 2,
+          "message": "test lines 2-3: 0/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "const doubled = input * 2;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            2,
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown-option": {
+    "exitCode": 2,
+    "stderr": "error: unknown-option.yml:9: invalid options for rule `coverage-patch` at options.bogusOption: unknown field `bogusOption`, expected one of `base`, `head`, `ignoreWhitespaceEol`, `lcovFiles`, `requireRecords`, `min`, `aggregate`, `baselineFile`, `exceptions`, `stripPrefixes`\n"
+  },
+  "unproven-diff": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unproven.ts",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "const next = input + 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unproven-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "unproven-file.yml",
+          "import": "coverage-patch",
+          "line": 10,
+          "message": "stale coverage-patch exceptions entry `src/covered.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/covered.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/covered.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unproven.ts",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "const next = input + 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unused-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "unused-exception.yml",
+          "import": "coverage-patch",
+          "line": 9,
+          "message": "stale coverage-patch exceptions entry `src/main.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/main.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "used-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

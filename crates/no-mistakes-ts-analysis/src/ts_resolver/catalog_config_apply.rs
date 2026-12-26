@@ -100,6 +100,9 @@ impl EffectiveConfig {
                 }
             };
         }
+        if let Some(json) = compiler.get("resolveJsonModule") {
+            self.resolve_json = Some(json.as_bool());
+        }
         if let Some(verbatim) = compiler.get("verbatimModuleSyntax") {
             let parsed = match verbatim {
                 serde_json::Value::Null => false,

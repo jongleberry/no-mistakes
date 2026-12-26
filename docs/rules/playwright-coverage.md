@@ -2,6 +2,10 @@
 
 Runs Playwright route and selector coverage from `no-mistakes check`.
 
+An imported function that awaits `page.goto("/orders")` on its page parameter
+can establish coverage when a test calls it. Importing the function alone
+leaves the route uncovered.
+
 A spec visiting `/orders` through an unresolved `testMatch` alone leaves
 coverage uncertain. The finding identifies the candidate file. If a sibling
 project definitely selects that spec, the same navigation covers the route.

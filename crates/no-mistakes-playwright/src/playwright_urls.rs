@@ -6,6 +6,7 @@ mod normalize;
 mod regex_sample;
 mod statics;
 mod visitor;
+pub mod visits;
 
 #[cfg(test)]
 mod tests;

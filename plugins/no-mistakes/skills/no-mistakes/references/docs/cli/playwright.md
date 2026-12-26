@@ -1,5 +1,12 @@
 # `no-mistakes playwright`
 
+For cross-file navigation coverage, use a named export whose body is a single
+awaited literal `goto`. In a top-level test arrow callback, write
+`await visit(page)` or `await new Orders(page).open()`. The latter needs a
+constructor parameter property for the page. The calling line owns the edge.
+Conditional helpers and callbacks nested in other functions need independent
+navigation evidence.
+
 Analyze Playwright route, selector, fetch, and assertion coverage.
 
 | Leaf command | Purpose |

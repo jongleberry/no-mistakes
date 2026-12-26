@@ -3,6 +3,10 @@
 Browser coverage depends on the relationship between application behavior and
 assertions. The reports connect tests to routes, selectors and network calls.
 
+A direct, awaited call to an imported helper can cover the route it opens.
+The report attributes that visit to the calling test, including when the test
+constructs a page object and immediately calls its navigation method.
+
 A module that does not parse does not end a report when only network calls are
 read from it. The report names the file, because those calls are missing. A file
 that is searched for selectors still has to parse. So does every file that a route

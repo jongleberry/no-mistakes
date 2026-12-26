@@ -96,6 +96,10 @@ pub(crate) fn collect_with_postgres(
         }
     });
     let playwright_fetch = prepared.playwright_fetch;
+    let semantic = prepared.semantic.as_ref();
+    let visits = super::super::playwright_facts::Visits::collect(
+        playwright, path, program, source, semantic,
+    );
     let (mut playwright_source, playwright) = playwright
         .map(|plan| {
             let hooks = playwright_hooks::hooks();
@@ -181,6 +185,7 @@ pub(crate) fn collect_with_postgres(
         server_route_client_boundary_error: None,
         playwright,
         playwright_test_flow,
+        visits,
         playwright_fetch,
         playwright_app_selectors: playwright_source.selectors,
         playwright_app_text_targets: playwright_source.text_targets,

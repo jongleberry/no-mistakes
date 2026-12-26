@@ -6,7 +6,11 @@ use crate::tests::{prepared_plan::PreparedTestPlanRequest, TestFramework};
 
 pub(in crate::tests) enum HookScope<'a> {
     Generic,
-    Playwright(&'a DiscoveredTests, &'a mut Vec<SelectedTest>),
+    Playwright(
+        &'a DiscoveredTests,
+        &'a mut Vec<SelectedTest>,
+        &'a mut HashMap<PathBuf, SelectedTest>,
+    ),
     Other,
 }
 
@@ -79,18 +83,20 @@ pub(in crate::tests) fn configured_deleted_imports(
     catalog: &HashSet<PathBuf>,
     discovered: &DiscoveredTests,
     targeted: &mut Vec<SelectedTest>,
-) -> Result<Vec<SelectedTest>> {
+) -> Result<(Vec<SelectedTest>, Vec<SelectedTest>)> {
     if !crate::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), Vec::new()));
     }
     // Possible owners of a hook can fall outside the discovered catalog.
     // Route them through the same target and budget handling as edits.
+    let mut possible = HashMap::new();
     let hooks = if framework == TestFramework::Playwright {
-        HookScope::Playwright(discovered, targeted)
+        HookScope::Playwright(discovered, targeted, &mut possible)
     } else {
         HookScope::Other
     };
-    deleted_import_tests(prepared, Some((framework, catalog)), hooks)
+    let deleted = deleted_import_tests(prepared, Some((framework, catalog)), hooks)?;
+    Ok((deleted, possible.into_values().collect()))
 }
 
 pub(in crate::tests) fn deleted_group_candidates(

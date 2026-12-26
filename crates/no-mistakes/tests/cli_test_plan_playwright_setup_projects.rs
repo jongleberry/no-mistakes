@@ -30,15 +30,24 @@ fn changed_playwright_setup_live_directory_fallback_reaches_dependents() {
 
 #[test]
 fn changed_playwright_setup_deletion_retains_unresolved_directory_matchers() {
+    for (file, diff) in [
+        ("start/seed.spec.ts", "delete-seed.diff"),
+        ("title.ts", "delete-title.diff"),
+    ] {
+        assert_fallback_deletion(file, diff);
+    }
+}
+
+fn assert_fallback_deletion(file: &str, diff: &str) {
     let copy = crate::saved_fixture::materialize_path(&fixture("osprey-projects"));
     let root = copy.path();
-    std::fs::remove_file(root.join("start/seed.spec.ts")).unwrap();
+    std::fs::remove_file(root.join(file)).unwrap();
     let output = run(&[
         "tests",
         "plan",
         "playwright",
         "--diff",
-        root.join("delete-seed.diff").to_str().unwrap(),
+        root.join(diff).to_str().unwrap(),
         "--root",
         root.to_str().unwrap(),
         "--config",

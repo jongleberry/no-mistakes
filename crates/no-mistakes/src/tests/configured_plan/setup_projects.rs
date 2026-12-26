@@ -15,7 +15,7 @@ pub(super) fn candidates<'a>(
     discovered: &DiscoveredTests,
     changed: impl Iterator<Item = (&'a PathBuf, bool)>,
     tests: &HashSet<PathBuf>,
-    deleted: &[SelectedTest],
+    deleted: impl Iterator<Item = &'a SelectedTest>,
 ) -> Vec<SelectedTest> {
     if graph.playwright_setup_projects().next().is_none() {
         return Vec::new();
@@ -39,20 +39,22 @@ pub(super) fn candidates<'a>(
         || graph.playwright_setup_projects().any(|(_, setup)| {
             !setup.certain || setup.name.is_none() || setup.dependencies.contains(&None)
         });
-    // Deleted helpers have no live edge. Reuse the request's importer
-    // recovery, keyed by the original changed path for selection reasons.
+    // Reuse importer recovery keyed by the deleted helper.
     let mut recovered = BTreeMap::new();
     if opaque {
         for test in deleted {
             let path = RepoPath::resolve_os_path(root, &test.test_file);
-            if let Some(targets) = discovered.targets_by_path.get(&path) {
-                for reason in &test.reasons {
-                    recovered
-                        .entry(RepoPath::resolve_os_path(root, &reason.changed_file))
-                        .or_insert_with(Vec::new)
-                        .extend(targets.iter().map(|target| {
+            for reason in &test.reasons {
+                let seeds = recovered
+                    .entry(RepoPath::resolve_os_path(root, &reason.changed_file))
+                    .or_insert_with(Vec::new);
+                seeds.extend(fallback.get(path.as_path()).into_iter().flatten().copied());
+                if let Some(targets) = discovered.targets_by_path.get(&path) {
+                    seeds.extend(
+                        targets.iter().map(|target| {
                             (target.config.as_deref(), target.project.as_deref(), true)
-                        }));
+                        }),
+                    );
                 }
             }
         }

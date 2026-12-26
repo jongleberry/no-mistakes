@@ -77,6 +77,27 @@ pub(super) fn apply(
     let Some(framework) = args.framework else {
         return Ok(());
     };
+    if !enabled
+        && !args.direct_test_owner
+        && matches!(
+            framework,
+            crate::tests::TestFramework::Vitest | crate::tests::TestFramework::Bun
+        )
+    {
+        for file in &plan.unaccounted_changed_files {
+            if matches!(
+                file.as_str(),
+                ".env" | ".env.local" | ".env.test" | ".env.test.local"
+            ) {
+                plan.warnings.push(crate::tests::Warning {
+                    r#type: "runner-environment-unaccounted".into(),
+                    file: file.clone(),
+                    line: None,
+                    message: format!("No test accounts for `{file}`. The runner may load it before tests start. Run the affected suite or enable fallback for unaccounted changes."),
+                });
+            }
+        }
+    }
     if !enabled || plan.unaccounted_changed_files.is_empty() {
         return Ok(());
     }
@@ -123,6 +144,9 @@ pub(super) fn apply(
     });
     Ok(())
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+include!("unaccounted_tests.rs");
 
 // An excluded integration-test entry is a terminal reader only when no other
 // file consumes it. A helper, library or ambiguous owner can feed a scoped test

@@ -28,3 +28,7 @@ folder with no usable manifest.
 Requires `tests.swift.packages` or `tests.swift.xcode` in config.
 
 Node API: `swiftTestTargets(options)`.
+
+The queried Swift file must exist or be known to Git as deleted. A mistyped
+path returns `not a file`; an existing file outside configured test targets
+returns an empty `testTargets` array.

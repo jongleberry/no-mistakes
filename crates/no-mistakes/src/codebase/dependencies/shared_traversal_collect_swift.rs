@@ -2,7 +2,7 @@
 /// manifest or Xcode project can hide links, so the graph carries these
 /// warnings. A report whose relationships use no Swift facts gets none.
 fn swift_gaps(
-    args: &TraverseArgs,
+    use_symbols: bool,
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
@@ -12,7 +12,7 @@ fn swift_gaps(
     if !is_configured || !graph::GraphBuildPlan::from_allowed(allowed).needs_swift_facts() {
         return Ok(Vec::new());
     }
-    let graph = report_graph(args, shared, allowed)?;
+    let graph = report_graph(use_symbols, shared, allowed)?;
     let gaps = graph.swift_warnings.iter().map(|warning| TsConfigDiagnostic {
         kind: match warning.r#type.as_str() {
             "swift-xcode-incomplete" => Kind::SwiftXcodeIncomplete,

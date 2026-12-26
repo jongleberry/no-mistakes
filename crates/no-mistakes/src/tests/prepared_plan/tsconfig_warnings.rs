@@ -45,6 +45,9 @@ impl PreparedTestPlanRequest {
         if absolute.exists() && !self.collected.deleted.iter().any(|path| path == absolute) {
             return false;
         }
+        if let Some(source) = self.deleted_diff_source(absolute) {
+            return is_compiler_config_name(absolute) || is_compiler_config_source(&source);
+        }
         match self.revisions.read_base_state(absolute) {
             super::revisions::RevisionRead::Present(source) => {
                 is_compiler_config_name(absolute) || is_compiler_config_source(&source)
@@ -52,9 +55,6 @@ impl PreparedTestPlanRequest {
             super::revisions::RevisionRead::Absent => false,
             super::revisions::RevisionRead::MissingRef | super::revisions::RevisionRead::Failed => {
                 is_compiler_config_name(absolute)
-                    || self
-                        .deleted_diff_source(absolute)
-                        .is_some_and(|source| is_compiler_config_source(&source))
             }
         }
     }

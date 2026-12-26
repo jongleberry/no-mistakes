@@ -120,9 +120,7 @@ pub(super) fn extract_resolved_targets(
                 resolver, workspace, path, imp.kind,
             );
             targets.extend(scope.jest.iter().filter_map(|mapper| {
-                mapper.resolve_visible(&imp.specifier, std::iter::once(load), |candidate| {
-                    lookup.jest_path_admitted(candidate, scope.session)
-                })
+                lookup.jest_mapped_target(mapper, &imp.specifier, load, scope.session)
             }));
         }
         let classification =

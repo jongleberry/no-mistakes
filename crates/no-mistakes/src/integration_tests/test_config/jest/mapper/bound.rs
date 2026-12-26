@@ -7,6 +7,12 @@ pub(crate) struct BoundMapper {
 }
 
 impl BoundMapper {
+    pub(crate) fn matches_specifier(&self, specifier: &str) -> bool {
+        self.mappings
+            .iter()
+            .any(|entry| entry.regex.find(specifier).is_some())
+    }
+
     pub(crate) fn resolve_visible(
         &self,
         specifier: &str,

@@ -1,6 +1,6 @@
 import sql from "sql-template-strings"
 import { query } from "@harbor/db"
-import { inspect, supplied, extend } from "./external"
+import { inspect, supplied, extend } from "@harbor/external"
 
 function exposed() {
   const predicate = sql`TRUE`

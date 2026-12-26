@@ -1,3 +1,6 @@
+use super::*;
+use crate::workspace_resolution::IndexedWorkspaceMap;
+
 #[test]
 fn facade_mapped_prefix_paths_delegates_grouped_entries_and_clean_twin_is_empty() {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -20,7 +23,9 @@ fn facade_mapped_prefix_paths_delegates_grouped_entries_and_clean_twin_is_empty(
     );
     let aliased_entry = aliased_root.join("src/entry.ts");
     let clean_entry = clean_root.join("src/entry.ts");
-    let visible = visible(&[aliased_entry.clone(), clean_entry.clone()]);
+    let visible: crate::fx::PathSet = [aliased_entry.clone(), clean_entry.clone()]
+        .into_iter()
+        .collect();
     let workspace = IndexedWorkspaceMap::from_packages(vec![]);
 
     let aliased_legacy = ImportResolver::new(&aliased_cfg).with_visible(&visible);

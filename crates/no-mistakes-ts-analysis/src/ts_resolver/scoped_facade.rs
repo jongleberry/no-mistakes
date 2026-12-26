@@ -177,3 +177,7 @@ include!("scoped_facade/workspace_fallback_impl.rs");
 #[cfg(test)]
 #[path = "scoped_facade/workspace_fallback_tests.rs"]
 mod workspace_fallback_tests;
+
+#[cfg(test)]
+#[path = "scoped_facade_tests.rs"]
+mod scoped_facade_tests;

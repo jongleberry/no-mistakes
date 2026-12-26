@@ -82,7 +82,11 @@ pub(crate) fn run_with_session(
                 &mut HashSet::new(),
             );
             for gap in &agg.facts.incomplete_files {
-                prerequisites::record_gap(session, root.join(&gap.file), gap.message.clone())?;
+                prerequisites::record_gap(
+                    session,
+                    RepoPath::resolve_os_path(&root, &gap.file),
+                    gap.message.clone(),
+                )?;
             }
             if agg.facts != AggregatedFacts::default() {
                 facts.inherited_from_children = Some(agg.facts);

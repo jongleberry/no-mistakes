@@ -151,7 +151,10 @@ pub(crate) fn run_analyze_inner_from_visible(
         for failure in &agg.incomplete_files {
             unread
                 .borrow_mut()
-                .entry(root.join(&failure.file))
+                .entry(no_mistakes_invocation::RepoPath::resolve_os_path(
+                    &root,
+                    &failure.file,
+                ))
                 .or_insert_with(|| failure.clone());
         }
         if agg != AggregatedFacts::default() {

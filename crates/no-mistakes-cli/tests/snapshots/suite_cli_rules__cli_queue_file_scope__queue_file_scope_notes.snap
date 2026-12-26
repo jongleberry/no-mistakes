@@ -1,0 +1,40 @@
+---
+source: crates/no-mistakes-cli/tests/cli_queue_file_scope.rs
+expression: "configs.map(notes).join(\"\\n\")"
+---
+## unset.yml
+src/enqueue.ts:4 dynamic or unresolved queue producer
+src/orders.ts:7 debounce-ttl was not judged because deduplication options are not statically known
+src/orders.ts:7 job options were not judged because the options object is not statically known
+src/orders.ts:15 job-state-as-record was not judged because the queue receiver did not resolve
+src/orders.ts:20 enqueue factory queue argument is not a local binding
+src/worker.ts:4 unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read
+src/worker.ts:11 unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read
+tools/orders.ts:7 debounce-ttl was not judged because deduplication options are not statically known
+tools/orders.ts:7 job options were not judged because the options object is not statically known
+tools/orders.ts:15 job-state-as-record was not judged because the queue receiver did not resolve
+tools/orders.ts:20 enqueue factory queue argument is not a local binding
+tools/worker.ts:4 unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read
+tools/worker.ts:11 unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read
+
+## .no-mistakes.yml
+src/enqueue.ts:4 dynamic or unresolved queue producer
+src/orders.ts:7 debounce-ttl was not judged because deduplication options are not statically known
+src/orders.ts:7 job options were not judged because the options object is not statically known
+src/orders.ts:15 job-state-as-record was not judged because the queue receiver did not resolve
+src/orders.ts:20 enqueue factory queue argument is not a local binding
+src/worker.ts:4 unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read
+src/worker.ts:11 unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read
+
+## enqueues-off.yml
+src/orders.ts:7 job options were not judged because the options object is not statically known
+src/orders.ts:15 job-state-as-record was not judged because the queue receiver did not resolve
+tools/orders.ts:7 job options were not judged because the options object is not statically known
+tools/orders.ts:15 job-state-as-record was not judged because the queue receiver did not resolve
+
+## workers-off.yml
+src/enqueue.ts:4 dynamic or unresolved queue producer
+src/orders.ts:7 debounce-ttl was not judged because deduplication options are not statically known
+src/orders.ts:7 job options were not judged because the options object is not statically known
+src/orders.ts:15 job-state-as-record was not judged because the queue receiver did not resolve
+src/orders.ts:20 enqueue factory queue argument is not a local binding

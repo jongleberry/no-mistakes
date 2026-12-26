@@ -1,0 +1,18 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 152
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

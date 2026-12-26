@@ -62,6 +62,7 @@ test("unit-test modules are split across three compile shards", () => {
   countModules(
     [
       ...rustFiles(join(root, "crates/no-mistakes/src")),
+      ...rustFiles(join(root, "crates/no-mistakes-cli/src")),
       ...rustFiles(join(root, "crates/no-mistakes-invocation/src")),
       ...rustFiles(join(root, "crates/no-mistakes-postgres-sql/src")),
     ],
@@ -74,9 +75,11 @@ test("unit-test modules are split across three compile shards", () => {
   const total = counts[0] + counts[1] + counts[2];
   assert.ok(total > 1200, String(total));
   for (const id of ["0", "1", "2"]) assert.ok(counts[id] >= total * 0.2, `${id}=${counts[id]}`);
-  const mainBuildRs = readFileSync(join(root, "crates/no-mistakes/build.rs"), "utf8");
-  assert.match(mainBuildRs, /nm_shard_all/);
-  assert.match(mainBuildRs, /NM_TEST_SHARD must be 0, 1, 2, or postgres-source/);
+  for (const crate of ["no-mistakes", "no-mistakes-cli"]) {
+    const mainBuildRs = readFileSync(join(root, "crates", crate, "build.rs"), "utf8");
+    assert.match(mainBuildRs, /nm_shard_all/);
+    assert.match(mainBuildRs, /NM_TEST_SHARD must be 0, 1, 2, or postgres-source/);
+  }
   const sqlBuildRs = readFileSync(join(root, "crates/no-mistakes-postgres-sql/build.rs"), "utf8");
   assert.match(sqlBuildRs, /nm_shard_all/);
   assert.match(sqlBuildRs, /NM_POSTGRES_SQL_TEST_SHARD must be postgres-source/);
@@ -90,23 +93,28 @@ test("unit-test modules are split across three compile shards", () => {
 });
 
 test("library tests do not activate a second dependency configuration", () => {
-  const dependencies = JSON.parse(
-    execFileSync(
-      "python3",
-      [
-        "-c",
-        'import json, sys, tomllib; print(json.dumps(list(tomllib.load(sys.stdin.buffer)["dev-dependencies"])))',
-      ],
-      {
-        input: readFileSync(join(root, "crates/no-mistakes/Cargo.toml")),
-        encoding: "utf8",
-        timeout: 10_000,
-      },
-    ),
-  );
+  const manifest = (crate) =>
+    JSON.parse(
+      execFileSync(
+        "python3",
+        ["-c", "import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)))"],
+        {
+          input: readFileSync(join(root, "crates", crate, "Cargo.toml")),
+          encoding: "utf8",
+          timeout: 10_000,
+        },
+      ),
+    );
+  const core = manifest("no-mistakes");
+  const cli = manifest("no-mistakes-cli");
+  const gate = "no-mistakes-rules-tsconfig-gate";
+  // Core tests still install the gate. Only the CLI links it in production.
+  assert.equal(core.dependencies[gate], undefined);
+  assert.deepEqual(core["dev-dependencies"][gate], cli.dependencies[gate]);
+  const dependencies = Object.keys(core["dev-dependencies"]);
   assert.deepEqual(
     dependencies.filter((name) => name.startsWith("no-mistakes-")),
-    [],
+    [gate],
   );
   assert.ok(!dependencies.includes("assert_cmd"), "assert_cmd enables additional regex features");
   assert.ok(!dependencies.includes("predicates"), "CLI tests should use std::process::Command");

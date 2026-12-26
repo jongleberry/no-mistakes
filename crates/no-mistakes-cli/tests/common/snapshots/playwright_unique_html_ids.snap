@@ -1,0 +1,1335 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "web/app/derived-a.tsx",
+          "line": 3,
+          "message": "selector [id=\"{LOCAL_ID}\"] is unanalyzable at effort low; use a literal HTML id such as id=\"save-button\", or a prop with a literal default",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <section id={LOCAL_ID}>Local const owner</section>; // EXPECT_LOW_UNANALYZABLE_LOCAL",
+          "target": "id={LOCAL_ID}"
+        },
+        {
+          "file": "web/app/derived-b.tsx",
+          "line": 4,
+          "message": "selector [id=\"{IMPORTED_ID}\"] is unanalyzable at effort low; use a literal HTML id such as id=\"save-button\", or a prop with a literal default",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <aside id={IMPORTED_ID}>Imported const owner</aside>; // EXPECT_LOW_UNANALYZABLE_IMPORTED",
+          "target": "id={IMPORTED_ID}"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/literal-a.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
+          "target": "id=literal-duplicate"
+        },
+        {
+          "file": "web/app/literal-b.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
+          "target": "id=literal-duplicate"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default_max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "web/app/suppressed-file.tsx",
+          "line": 1,
+          "message": "directive for `playwright-unique-html-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file playwright-unique-html-ids",
+          "target": "playwright-unique-html-ids"
+        },
+        {
+          "file": "web/app/suppressed.tsx",
+          "line": 3,
+          "message": "directive for `playwright-unique-html-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line playwright-unique-html-ids",
+          "target": "playwright-unique-html-ids"
+        },
+        {
+          "file": "web/app/suppressed.tsx",
+          "line": 8,
+          "message": "directive for `playwright-unique-html-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "return <aside id={id} />; // no-mistakes-disable-line playwright-unique-html-ids",
+          "target": "playwright-unique-html-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/derived-a.tsx",
+          "line": 3,
+          "message": "selector [id=\"recovered-duplicate\"] is duplicated at web/app/derived-b.tsx:4; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <section id={LOCAL_ID}>Local const owner</section>; // EXPECT_LOW_UNANALYZABLE_LOCAL",
+          "target": "id=recovered-duplicate"
+        },
+        {
+          "file": "web/app/derived-b.tsx",
+          "line": 4,
+          "message": "selector [id=\"recovered-duplicate\"] is duplicated at web/app/derived-a.tsx:3; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <aside id={IMPORTED_ID}>Imported const owner</aside>; // EXPECT_LOW_UNANALYZABLE_IMPORTED",
+          "target": "id=recovered-duplicate"
+        },
+        {
+          "file": "web/app/literal-a.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
+          "target": "id=literal-duplicate"
+        },
+        {
+          "file": "web/app/literal-b.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
+          "target": "id=literal-duplicate"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "web/app/suppressed-file.tsx",
+          "line": 1,
+          "message": "directive for `playwright-unique-html-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file playwright-unique-html-ids",
+          "target": "playwright-unique-html-ids"
+        },
+        {
+          "file": "web/app/suppressed.tsx",
+          "line": 3,
+          "message": "directive for `playwright-unique-html-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line playwright-unique-html-ids",
+          "target": "playwright-unique-html-ids"
+        },
+        {
+          "file": "web/app/suppressed.tsx",
+          "line": 8,
+          "message": "directive for `playwright-unique-html-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "return <aside id={id} />; // no-mistakes-disable-line playwright-unique-html-ids",
+          "target": "playwright-unique-html-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/literal-a.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
+          "target": "id=literal-duplicate"
+        },
+        {
+          "file": "web/app/literal-b.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
+          "target": "id=literal-duplicate"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/derived-a.tsx",
+          "line": 3,
+          "message": "selector [id=\"recovered-duplicate\"] is unanalyzable at effort low; use a literal HTML id such as id=\"save-button\", or a prop with a literal default",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <section id={LOCAL_ID}>Local const owner</section>; // EXPECT_LOW_UNANALYZABLE_LOCAL",
+          "target": "id=recovered-duplicate"
+        },
+        {
+          "file": "web/app/derived-b.tsx",
+          "line": 4,
+          "message": "selector [id=\"recovered-duplicate\"] is unanalyzable at effort low; use a literal HTML id such as id=\"save-button\", or a prop with a literal default",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <aside id={IMPORTED_ID}>Imported const owner</aside>; // EXPECT_LOW_UNANALYZABLE_IMPORTED",
+          "target": "id=recovered-duplicate"
+        },
+        {
+          "file": "web/app/literal-a.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
+          "target": "id=literal-duplicate"
+        },
+        {
+          "file": "web/app/literal-a.tsx",
+          "line": 7,
+          "message": "selector [data-testid=\"recovered-test-control\"] is duplicated at web/app/literal-b.tsx:7; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={TEST_CONTROL_ID}>First test-ID owner</button>",
+          "target": "data-testid=recovered-test-control"
+        },
+        {
+          "file": "web/app/literal-b.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
+          "target": "id=literal-duplicate"
+        },
+        {
+          "file": "web/app/literal-b.tsx",
+          "line": 7,
+          "message": "selector [data-testid=\"recovered-test-control\"] is duplicated at web/app/literal-a.tsx:7; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={TEST_CONTROL_ID}>Second test-ID owner</button>",
+          "target": "data-testid=recovered-test-control"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids",
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/derived-a.tsx",
+          "line": 3,
+          "message": "selector [id=\"{LOCAL_ID}\"] is unanalyzable at effort low; use a literal HTML id such as id=\"save-button\", or a prop with a literal default",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <section id={LOCAL_ID}>Local const owner</section>; // EXPECT_LOW_UNANALYZABLE_LOCAL",
+          "target": "id={LOCAL_ID}"
+        },
+        {
+          "file": "web/app/derived-b.tsx",
+          "line": 4,
+          "message": "selector [id=\"{IMPORTED_ID}\"] is unanalyzable at effort low; use a literal HTML id such as id=\"save-button\", or a prop with a literal default",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <aside id={IMPORTED_ID}>Imported const owner</aside>; // EXPECT_LOW_UNANALYZABLE_IMPORTED",
+          "target": "id={IMPORTED_ID}"
+        },
+        {
+          "file": "web/app/literal-a.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
+          "target": "id=literal-duplicate"
+        },
+        {
+          "file": "web/app/literal-b.tsx",
+          "line": 6,
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
+          "target": "id=literal-duplicate"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_values": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/badges.tsx",
+          "line": 11,
+          "message": "selector [id=\"seal-off\"] is duplicated at web/app/forms.tsx:134 and 1 more place; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealId(true)} />",
+          "target": "id=seal-off"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 11,
+          "message": "selector [id=\"seal-on\"] is duplicated at web/app/forms.tsx:134 and 1 more place; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealId(true)} />",
+          "target": "id=seal-on"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 12,
+          "message": "selector [id=\"stamp-off\"] is duplicated at web/app/forms.tsx:135; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealedStamp()} />",
+          "target": "id=stamp-off"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 12,
+          "message": "selector [id=\"stamp-on\"] is duplicated at web/app/forms.tsx:135; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealedStamp()} />",
+          "target": "id=stamp-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 116,
+          "message": "selector [id=\"row-closed\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={row} />",
+          "target": "id=row-closed"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 116,
+          "message": "selector [id=\"row-open\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={row} />",
+          "target": "id=row-open"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 117,
+          "message": "selector [id=\"kind-a\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={kindId(kind)} />",
+          "target": "id=kind-a"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 117,
+          "message": "selector [id=\"kind-b\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={kindId(kind)} />",
+          "target": "id=kind-b"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 118,
+          "message": "selector [id=\"tab-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={tabId(\"title\")} />",
+          "target": "id=tab-fallback"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 131,
+          "message": "selector [id=\"mark-off\"] is duplicated at web/app/forms.tsx:132; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={onceMark()} />",
+          "target": "id=mark-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 131,
+          "message": "selector [id=\"mark-on\"] is duplicated at web/app/forms.tsx:132; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={onceMark()} />",
+          "target": "id=mark-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 132,
+          "message": "selector [id=\"mark-off\"] is duplicated at web/app/forms.tsx:131; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={onceMark()} />",
+          "target": "id=mark-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 132,
+          "message": "selector [id=\"mark-on\"] is duplicated at web/app/forms.tsx:131; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={onceMark()} />",
+          "target": "id=mark-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 133,
+          "message": "selector [id=\"shared-tone-off\"] is duplicated at web/app/writes.tsx:43; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedTone(true)} />",
+          "target": "id=shared-tone-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 133,
+          "message": "selector [id=\"shared-tone-on\"] is duplicated at web/app/writes.tsx:43; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedTone(true)} />",
+          "target": "id=shared-tone-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 134,
+          "message": "selector [id=\"seal-off\"] is duplicated at web/app/badges.tsx:11 and 1 more place; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={aliasSeal(true)} />",
+          "target": "id=seal-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 134,
+          "message": "selector [id=\"seal-on\"] is duplicated at web/app/badges.tsx:11 and 1 more place; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={aliasSeal(true)} />",
+          "target": "id=seal-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 135,
+          "message": "selector [id=\"stamp-off\"] is duplicated at web/app/badges.tsx:12; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealedStamp()} />",
+          "target": "id=stamp-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 135,
+          "message": "selector [id=\"stamp-on\"] is duplicated at web/app/badges.tsx:12; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealedStamp()} />",
+          "target": "id=stamp-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 136,
+          "message": "selector [id=\"seal-off\"] is duplicated at web/app/badges.tsx:11 and 1 more place; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={seal(true)} />",
+          "target": "id=seal-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 136,
+          "message": "selector [id=\"seal-on\"] is duplicated at web/app/badges.tsx:11 and 1 more place; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={seal(true)} />",
+          "target": "id=seal-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 30,
+          "message": "selector [id=\"shared\"] is duplicated at web/app/literals.tsx:5; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={SHARED} />",
+          "target": "id=shared"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 31,
+          "message": "selector [id=\"component-const\"] is duplicated at web/app/literals.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={inner} />",
+          "target": "id=component-const"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 32,
+          "message": "selector [id=\"module-const\"] is duplicated at web/app/literals.tsx:7; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={SAVE} />",
+          "target": "id=module-const"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 33,
+          "message": "selector [id=\"helper-init\"] is duplicated at web/app/literals.tsx:8; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={fromHelper} />",
+          "target": "id=helper-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 34,
+          "message": "selector [id=\"direct-helper\"] is duplicated at web/app/literals.tsx:9; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={closeId()} />",
+          "target": "id=direct-helper"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 35,
+          "message": "selector [id=\"imported-helper\"] is duplicated at web/app/literals.tsx:10; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedId()} />",
+          "target": "id=imported-helper"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 36,
+          "message": "selector [id=\"module-member\"] is duplicated at web/app/literals.tsx:11; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={IDS.remove} />",
+          "target": "id=module-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 37,
+          "message": "selector [id=\"quoted-member\"] is duplicated at web/app/literals.tsx:12; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={IDS[\"quoted-key\"]} />",
+          "target": "id=quoted-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 38,
+          "message": "selector [id=\"imported-member\"] is duplicated at web/app/literals.tsx:13; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={SHARED_IDS.open} />",
+          "target": "id=imported-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 39,
+          "message": "selector [id=\"member-init\"] is duplicated at web/app/literals.tsx:14; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={fromMember} />",
+          "target": "id=member-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 40,
+          "message": "selector [id=\"arrow-init\"] is duplicated at web/app/literals.tsx:15; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={fromArrow} />",
+          "target": "id=arrow-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 41,
+          "message": "selector [id=\"computed-one\"] is duplicated at web/app/literals.tsx:16; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={fromComputed} />",
+          "target": "id=computed-one"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 41,
+          "message": "selector [id=\"computed-two\"] is duplicated at web/app/literals.tsx:17; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={fromComputed} />",
+          "target": "id=computed-two"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 42,
+          "message": "selector [id=\"direct-computed\"] is duplicated at web/app/literals.tsx:18; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={DIRECT_KINDS[kind]} />",
+          "target": "id=direct-computed"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 43,
+          "message": "selector [id=\"exported-later\"] is duplicated at web/app/literals.tsx:19; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={LATER} />",
+          "target": "id=exported-later"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 44,
+          "message": "selector [id=\"ternary-off\"] is duplicated at web/app/literals.tsx:21; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={big ? \"ternary-on\" : \"ternary-off\"} />",
+          "target": "id=ternary-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 44,
+          "message": "selector [id=\"ternary-on\"] is duplicated at web/app/literals.tsx:20; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={big ? \"ternary-on\" : \"ternary-off\"} />",
+          "target": "id=ternary-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 45,
+          "message": "selector [id=\"else-branch\"] is duplicated at web/app/literals.tsx:23; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={mode} />",
+          "target": "id=else-branch"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 45,
+          "message": "selector [id=\"if-branch\"] is duplicated at web/app/literals.tsx:22; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={mode} />",
+          "target": "id=if-branch"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 46,
+          "message": "selector [id=\"outside-root\"] is duplicated at web/app/literals.tsx:24; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={OUTSIDE} />",
+          "target": "id=outside-root"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 68,
+          "message": "selector [id=\"tone-off\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={toneId(on)} />",
+          "target": "id=tone-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 68,
+          "message": "selector [id=\"tone-on\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={toneId(on)} />",
+          "target": "id=tone-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 69,
+          "message": "selector [id=\"badge-on\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={badgeId(on)} />",
+          "target": "id=badge-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 70,
+          "message": "selector [id=\"parameterless-fallback\"] is duplicated at web/app/literals.tsx:85; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={maybeId()} />",
+          "target": "id=parameterless-fallback"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 71,
+          "message": "selector [id=\"size-large\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={size} />",
+          "target": "id=size-large"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 71,
+          "message": "selector [id=\"size-small\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={size} />",
+          "target": "id=size-small"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 85,
+          "message": "selector [id=\"rank-rest\"] is duplicated at web/app/forms.tsx:86; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={rank} />",
+          "target": "id=rank-rest"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 85,
+          "message": "selector [id=\"rank-top\"] is duplicated at web/app/forms.tsx:86; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={rank} />",
+          "target": "id=rank-top"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 86,
+          "message": "selector [id=\"rank-rest\"] is duplicated at web/app/forms.tsx:85; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={rank} />",
+          "target": "id=rank-rest"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 86,
+          "message": "selector [id=\"rank-top\"] is duplicated at web/app/forms.tsx:85; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={rank} />",
+          "target": "id=rank-top"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 87,
+          "message": "selector [id=\"mood-down\"] is duplicated at web/app/forms.tsx:88; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={moodId(true)} />",
+          "target": "id=mood-down"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 87,
+          "message": "selector [id=\"mood-up\"] is duplicated at web/app/forms.tsx:88; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={moodId(true)} />",
+          "target": "id=mood-up"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 88,
+          "message": "selector [id=\"mood-down\"] is duplicated at web/app/forms.tsx:87; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={moodId(true)} />",
+          "target": "id=mood-down"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 88,
+          "message": "selector [id=\"mood-up\"] is duplicated at web/app/forms.tsx:87; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={moodId(true)} />",
+          "target": "id=mood-up"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 89,
+          "message": "selector [id=\"imported-rank-rest\"] is duplicated at web/app/forms.tsx:90; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={imported} />",
+          "target": "id=imported-rank-rest"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 89,
+          "message": "selector [id=\"imported-rank-top\"] is duplicated at web/app/forms.tsx:90; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={imported} />",
+          "target": "id=imported-rank-top"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 90,
+          "message": "selector [id=\"imported-rank-rest\"] is duplicated at web/app/forms.tsx:89; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={imported} />",
+          "target": "id=imported-rank-rest"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 90,
+          "message": "selector [id=\"imported-rank-top\"] is duplicated at web/app/forms.tsx:89; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={imported} />",
+          "target": "id=imported-rank-top"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 11,
+          "message": "selector [id=\"pick-save\"] is duplicated at web/app/keys.tsx:46; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"pick-save\" />",
+          "target": "id=pick-save"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 12,
+          "message": "selector [id=\"pick-drop\"] is duplicated at web/app/keys.tsx:47; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"pick-drop\" />",
+          "target": "id=pick-drop"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 13,
+          "message": "selector [id=\"shared-step-second\"] is duplicated at web/app/keys.tsx:48; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"shared-step-second\" />",
+          "target": "id=shared-step-second"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 14,
+          "message": "selector [id=\"exported-pick\"] is duplicated at web/app/keys.tsx:49; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"exported-pick\" />",
+          "target": "id=exported-pick"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 5,
+          "message": "selector [id=\"step-first\"] is duplicated at web/app/keys.tsx:14; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"step-first\" />",
+          "target": "id=step-first"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 6,
+          "message": "selector [id=\"action-save\"] is duplicated at web/app/keys.tsx:15; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"action-save\" />",
+          "target": "id=action-save"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 7,
+          "message": "selector [id=\"level-high\"] is duplicated at web/app/keys.tsx:16; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"level-high\" />",
+          "target": "id=level-high"
+        },
+        {
+          "file": "web/app/key-twins.tsx",
+          "line": 8,
+          "message": "selector [id=\"shared-step-first\"] is duplicated at web/app/keys.tsx:17; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"shared-step-first\" />",
+          "target": "id=shared-step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 14,
+          "message": "selector [id=\"step-first\"] is duplicated at web/app/key-twins.tsx:5; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={STEPS[1]} />",
+          "target": "id=step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 15,
+          "message": "selector [id=\"action-save\"] is duplicated at web/app/key-twins.tsx:6; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={ACTIONS[KEY]} />",
+          "target": "id=action-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 16,
+          "message": "selector [id=\"level-high\"] is duplicated at web/app/key-twins.tsx:7; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={LEVELS[HIGHEST]} />",
+          "target": "id=level-high"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 17,
+          "message": "selector [id=\"shared-step-first\"] is duplicated at web/app/key-twins.tsx:8; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={SHARED_STEPS[1]} />",
+          "target": "id=shared-step-first"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 32,
+          "message": "selector [id=\"far-key-save\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={FAR[SAVE_KEY]} />",
+          "target": "id=far-key-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 33,
+          "message": "selector [id=\"mode-save\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={MODES[Mode.Save]} />",
+          "target": "id=mode-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 46,
+          "message": "selector [id=\"pick-save\"] is duplicated at web/app/key-twins.tsx:11; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={save} />",
+          "target": "id=pick-save"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 47,
+          "message": "selector [id=\"pick-drop\"] is duplicated at web/app/key-twins.tsx:12; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={dropped} />",
+          "target": "id=pick-drop"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 48,
+          "message": "selector [id=\"shared-step-second\"] is duplicated at web/app/key-twins.tsx:13; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={second} />",
+          "target": "id=shared-step-second"
+        },
+        {
+          "file": "web/app/keys.tsx",
+          "line": 49,
+          "message": "selector [id=\"exported-pick\"] is duplicated at web/app/key-twins.tsx:14; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={exportedPick} />",
+          "target": "id=exported-pick"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 10,
+          "message": "selector [id=\"imported-helper\"] is duplicated at web/app/forms.tsx:35; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"imported-helper\" />",
+          "target": "id=imported-helper"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 11,
+          "message": "selector [id=\"module-member\"] is duplicated at web/app/forms.tsx:36; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"module-member\" />",
+          "target": "id=module-member"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 12,
+          "message": "selector [id=\"quoted-member\"] is duplicated at web/app/forms.tsx:37; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"quoted-member\" />",
+          "target": "id=quoted-member"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 13,
+          "message": "selector [id=\"imported-member\"] is duplicated at web/app/forms.tsx:38; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"imported-member\" />",
+          "target": "id=imported-member"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 14,
+          "message": "selector [id=\"member-init\"] is duplicated at web/app/forms.tsx:39; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"member-init\" />",
+          "target": "id=member-init"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 15,
+          "message": "selector [id=\"arrow-init\"] is duplicated at web/app/forms.tsx:40; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"arrow-init\" />",
+          "target": "id=arrow-init"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 16,
+          "message": "selector [id=\"computed-one\"] is duplicated at web/app/forms.tsx:41; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"computed-one\" />",
+          "target": "id=computed-one"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 17,
+          "message": "selector [id=\"computed-two\"] is duplicated at web/app/forms.tsx:41; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"computed-two\" />",
+          "target": "id=computed-two"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 18,
+          "message": "selector [id=\"direct-computed\"] is duplicated at web/app/forms.tsx:42; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"direct-computed\" />",
+          "target": "id=direct-computed"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 19,
+          "message": "selector [id=\"exported-later\"] is duplicated at web/app/forms.tsx:43; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"exported-later\" />",
+          "target": "id=exported-later"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 20,
+          "message": "selector [id=\"ternary-on\"] is duplicated at web/app/forms.tsx:44; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"ternary-on\" />",
+          "target": "id=ternary-on"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 21,
+          "message": "selector [id=\"ternary-off\"] is duplicated at web/app/forms.tsx:44; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"ternary-off\" />",
+          "target": "id=ternary-off"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 22,
+          "message": "selector [id=\"if-branch\"] is duplicated at web/app/forms.tsx:45; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"if-branch\" />",
+          "target": "id=if-branch"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 23,
+          "message": "selector [id=\"else-branch\"] is duplicated at web/app/forms.tsx:45; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"else-branch\" />",
+          "target": "id=else-branch"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 24,
+          "message": "selector [id=\"outside-root\"] is duplicated at web/app/forms.tsx:46; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"outside-root\" />",
+          "target": "id=outside-root"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 33,
+          "message": "selector [id=\"mixed-branch\"] is duplicated at web/app/writes.tsx:14; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"mixed-branch\" />",
+          "target": "id=mixed-branch"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 34,
+          "message": "selector [id=\"braceless-if\"] is duplicated at web/app/writes.tsx:20; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"braceless-if\" />",
+          "target": "id=braceless-if"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 35,
+          "message": "selector [id=\"callback-write\"] is duplicated at web/app/writes.tsx:28; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"callback-write\" />",
+          "target": "id=callback-write"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 36,
+          "message": "selector [id=\"nullish-fallback\"] is duplicated at web/app/writes.tsx:34; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"nullish-fallback\" />",
+          "target": "id=nullish-fallback"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 37,
+          "message": "selector [id=\"any-other\"] is duplicated at web/app/writes.tsx:41; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"any-other\" />",
+          "target": "id=any-other"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 38,
+          "message": "selector [id=\"exported-other\"] is duplicated at web/app/writes.tsx:42; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"exported-other\" />",
+          "target": "id=exported-other"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 5,
+          "message": "selector [id=\"shared\"] is duplicated at web/app/forms.tsx:30; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"shared\" />",
+          "target": "id=shared"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 6,
+          "message": "selector [id=\"component-const\"] is duplicated at web/app/forms.tsx:31; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"component-const\" />",
+          "target": "id=component-const"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 7,
+          "message": "selector [id=\"module-const\"] is duplicated at web/app/forms.tsx:32; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"module-const\" />",
+          "target": "id=module-const"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 8,
+          "message": "selector [id=\"helper-init\"] is duplicated at web/app/forms.tsx:33; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"helper-init\" />",
+          "target": "id=helper-init"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 85,
+          "message": "selector [id=\"parameterless-fallback\"] is duplicated at web/app/forms.tsx:70; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"parameterless-fallback\" />",
+          "target": "id=parameterless-fallback"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 9,
+          "message": "selector [id=\"direct-helper\"] is duplicated at web/app/forms.tsx:34; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id=\"direct-helper\" />",
+          "target": "id=direct-helper"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 101,
+          "message": "selector [id=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={noteId(\"title\")} />",
+          "target": "id=note-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 102,
+          "message": "selector [id=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={noteId(\"body\")} />",
+          "target": "id=note-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 57,
+          "message": "selector [id=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={cardId(\"title\")} />",
+          "target": "id=card-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 58,
+          "message": "selector [id=\"card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={cardId(\"body\")} />",
+          "target": "id=card-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 59,
+          "message": "selector [id=\"panel-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={panel} />",
+          "target": "id=panel-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 60,
+          "message": "selector [id=\"row-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={rowId(\"title\")} />",
+          "target": "id=row-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 61,
+          "message": "selector [id=\"imported-card-fallback\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedCard(\"title\")} />",
+          "target": "id=imported-card-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 77,
+          "message": "selector [id=\"module-reassigned\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={current} />",
+          "target": "id=module-reassigned"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 78,
+          "message": "selector [id=\"module-conditional\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={flagged} />",
+          "target": "id=module-conditional"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 79,
+          "message": "selector [id=\"imported-reassigned\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedCurrent} />",
+          "target": "id=imported-reassigned"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 14,
+          "message": "selector [id=\"mixed-branch\"] is duplicated at web/app/literals.tsx:33; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <button id={mixed} />;",
+          "target": "id=mixed-branch"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 20,
+          "message": "selector [id=\"braceless-if\"] is duplicated at web/app/literals.tsx:34; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <button id={braceless} />;",
+          "target": "id=braceless-if"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 28,
+          "message": "selector [id=\"callback-write\"] is duplicated at web/app/literals.tsx:35; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <button id={callback} />;",
+          "target": "id=callback-write"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 34,
+          "message": "selector [id=\"nullish-fallback\"] is duplicated at web/app/literals.tsx:36; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "return <button id={fallback} />;",
+          "target": "id=nullish-fallback"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 41,
+          "message": "selector [id=\"any-member\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={ANY[kind]} />",
+          "target": "id=any-member"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 41,
+          "message": "selector [id=\"any-other\"] is duplicated at web/app/literals.tsx:37; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={ANY[kind]} />",
+          "target": "id=any-other"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 42,
+          "message": "selector [id=\"exported-any\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={TABLE[kind]} />",
+          "target": "id=exported-any"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 42,
+          "message": "selector [id=\"exported-other\"] is duplicated at web/app/literals.tsx:38; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={TABLE[kind]} />",
+          "target": "id=exported-other"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 43,
+          "message": "selector [id=\"shared-tone-off\"] is duplicated at web/app/forms.tsx:133; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedTone(true)} />",
+          "target": "id=shared-tone-off"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 43,
+          "message": "selector [id=\"shared-tone-on\"] is duplicated at web/app/forms.tsx:133; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedTone(true)} />",
+          "target": "id=shared-tone-on"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

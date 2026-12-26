@@ -1,0 +1,482 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  ".no-mistakes.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "playwright-no-serial",
+          "line": 48,
+          "message": "stale playwright-no-serial allowlist entry `path: e2e/login.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { path: e2e/login.spec.ts, reason: shared account }",
+          "target": "path: e2e/login.spec.ts"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "test-no-retries",
+          "line": 40,
+          "message": "stale test-no-retries allowlist entry `path: tests/checkout.test.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { path: tests/checkout.test.ts, reason: vendor sandbox }",
+          "target": "path: tests/checkout.test.ts"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 15,
+          "message": "stale baseline entry for `format` in `src/gone.ts`: the file no longer exists; remove the entry from `.no-mistakes.yml`",
+          "rule": "complexity",
+          "sourceLine": "- { file: src/gone.ts, symbol: format, max: 9, reason: vendored }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 25,
+          "message": "stale baseline entry for `format` in `src/gone.ts`: the file no longer exists; remove the entry from `.no-mistakes.yml`",
+          "rule": "crap",
+          "sourceLine": "- { file: src/gone.ts, symbol: format, max: 9, reason: vendored }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "broken/report.ts",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse TS/JS source; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "export function report(rows: string[] {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "complexity.json",
+          "line": 11,
+          "message": "stale baseline entry for file `src/old.ts`: the file no longer exists; remove the entry from `complexity.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"max\": 40}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "complexity.json",
+          "line": 5,
+          "message": "stale baseline entry for `pick` in `src/old.ts`: the file no longer exists; remove the entry from `complexity.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"symbol\": \"pick\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "complexity.json",
+          "line": 7,
+          "message": "stale baseline entry for `sum` in `packages/app/src/old.ts`: the file no longer exists; remove the entry from `complexity.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"packages/app/src/old.ts\", \"symbol\": \"sum\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "crap.json",
+          "line": 5,
+          "message": "stale baseline entry for `pick` in `src/old.ts`: the file no longer exists; remove the entry from `crap.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"symbol\": \"pick\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "crap.json",
+          "line": 7,
+          "message": "stale baseline entry for `sum` in `packages/app/src/old.ts`: the file no longer exists; remove the entry from `crap.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"packages/app/src/old.ts\", \"symbol\": \"sum\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 10,
+          "message": "stale duplication baselineFile entry `src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40}",
+          "target": "src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 5,
+          "message": "stale duplication baselineFile entry `src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/price.ts\", \"symbol\": \"src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 6,
+          "message": "stale duplication baselineFile entry `src/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 7,
+          "message": "stale duplication baselineFile entry `src/shipping-copy.ts#src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping-copy.ts\", \"symbol\": \"src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/shipping-copy.ts#src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 8,
+          "message": "stale duplication baselineFile entry `src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 9,
+          "message": "stale duplication baselineFile entry `src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/price.ts\", \"symbol\": \"src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40},",
+          "target": "src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "brackets.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "brackets-duplication.json",
+          "import": "duplication",
+          "line": 4,
+          "message": "stale duplication baselineFile entry `src/routes/[id]/gone.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/routes/[id]/gone.ts\", \"symbol\": \"src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40}",
+          "target": "src/routes/[id]/gone.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "brackets.json",
+          "line": 4,
+          "message": "stale baseline entry for `page` in `src/routes/[id]/page.ts`: function no longer exists; remove it from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/routes/[id]/page.ts\", \"symbol\": \"page\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 4,
+          "message": "stale baseline entry for `page` in `src/routes/[id]/page.ts`: function no longer exists; remove the entry",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"src/routes/[id]/page.ts\", \"symbol\": \"page\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 5,
+          "message": "stale baseline entry for `page` in `src/routes/[id]/gone.ts`: the file no longer exists; remove the entry from `brackets.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/routes/[id]/gone.ts\", \"symbol\": \"page\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 5,
+          "message": "stale baseline entry for `page` in `src/routes/[id]/gone.ts`: the file no longer exists; remove the entry from `brackets.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"src/routes/[id]/gone.ts\", \"symbol\": \"page\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 6,
+          "message": "stale baseline entry for `page` in `src/routes/[...slug].ts`: the file no longer exists; remove the entry from `brackets.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/routes/[...slug].ts\", \"symbol\": \"page\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 6,
+          "message": "stale baseline entry for `page` in `src/routes/[...slug].ts`: the file no longer exists; remove the entry from `brackets.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"src/routes/[...slug].ts\", \"symbol\": \"page\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.yml",
+          "line": 12,
+          "message": "stale baseline entry for `load` in `src/routes/[id]/gone.ts`: the file no longer exists; remove the entry from `brackets.yml`",
+          "rule": "complexity",
+          "sourceLine": "- { file: \"src/routes/[id]/gone.ts\", symbol: load, max: 40, reason: vendored }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "broken/report.ts",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse TS/JS source; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "export function report(rows: string[] {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "file-scope.yml": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ignore.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken/report.ts",
+          "line": 1,
+          "message": "Split the function: cannot verify complexity: failed to parse TS/JS source; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "export function report(rows: string[] {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "complexity.json",
+          "line": 11,
+          "message": "Split the function: stale baseline entry for file `src/old.ts`: the file no longer exists; remove the entry from `complexity.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"max\": 40}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "complexity.json",
+          "line": 5,
+          "message": "Split the function: stale baseline entry for `pick` in `src/old.ts`: the file no longer exists; remove the entry from `complexity.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"symbol\": \"pick\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "complexity.json",
+          "line": 7,
+          "message": "Split the function: stale baseline entry for `sum` in `packages/app/src/old.ts`: the file no longer exists; remove the entry from `complexity.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"packages/app/src/old.ts\", \"symbol\": \"sum\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "crap.json",
+          "line": 5,
+          "message": "stale baseline entry for `pick` in `src/old.ts`: the file no longer exists; remove the entry from `crap.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"symbol\": \"pick\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "crap.json",
+          "line": 7,
+          "message": "stale baseline entry for `sum` in `packages/app/src/old.ts`: the file no longer exists; remove the entry from `crap.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"packages/app/src/old.ts\", \"symbol\": \"sum\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "ignore.yml",
+          "line": 16,
+          "message": "Split the function: stale baseline entry for `format` in `src/gone.ts`: the file no longer exists; remove the entry from `ignore.yml`",
+          "rule": "complexity",
+          "sourceLine": "- { file: src/gone.ts, symbol: format, max: 9, reason: vendored }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "ignore.yml",
+          "line": 26,
+          "message": "stale baseline entry for `format` in `src/gone.ts`: the file no longer exists; remove the entry from `ignore.yml`",
+          "rule": "crap",
+          "sourceLine": "- { file: src/gone.ts, symbol: format, max: 9, reason: vendored }",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "complexity.json",
+          "line": 7,
+          "message": "stale baseline entry for `sum` in `packages/app/src/old.ts`: the file no longer exists; remove the entry from `complexity.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"packages/app/src/old.ts\", \"symbol\": \"sum\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "crap.json",
+          "line": 7,
+          "message": "stale baseline entry for `sum` in `packages/app/src/old.ts`: the file no longer exists; remove the entry from `crap.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"packages/app/src/old.ts\", \"symbol\": \"sum\", \"max\": 20}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "source-project.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 10,
+          "message": "stale duplication baselineFile entry `src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40}",
+          "target": "src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 5,
+          "message": "stale duplication baselineFile entry `src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/price.ts\", \"symbol\": \"src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 6,
+          "message": "stale duplication baselineFile entry `src/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 7,
+          "message": "stale duplication baselineFile entry `src/shipping-copy.ts#src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping-copy.ts\", \"symbol\": \"src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/shipping-copy.ts#src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 8,
+          "message": "stale duplication baselineFile entry `src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 9,
+          "message": "stale duplication baselineFile entry `src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/price.ts\", \"symbol\": \"src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40},",
+          "target": "src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unparsed.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken/report.ts",
+          "line": 1,
+          "message": "cannot verify duplication: prepared tokens are unavailable; repair source syntax so this check can verify the file",
+          "rule": "duplication",
+          "sourceLine": "export function report(rows: string[] {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 10,
+          "message": "stale duplication baselineFile entry `src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40}",
+          "target": "src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 6,
+          "message": "stale duplication baselineFile entry `src/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 7,
+          "message": "stale duplication baselineFile entry `src/shipping-copy.ts#src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping-copy.ts\", \"symbol\": \"src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/shipping-copy.ts#src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 8,
+          "message": "stale duplication baselineFile entry `src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
+          "target": "src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

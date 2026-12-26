@@ -14,3 +14,7 @@ traversal `depth` (1 = direct); `warnings` surfaces any non-fatal
 not be read, or without a line for a manifest that cannot be read at all. Requires `tests.swift.packages` or `tests.swift.xcode` in config.
 
 Node API: `swiftImporters(options)`.
+
+The queried Swift file must exist or be known to Git as deleted. A mistyped
+path returns `not a file`; an existing file with no importers returns an empty
+`importers` array.

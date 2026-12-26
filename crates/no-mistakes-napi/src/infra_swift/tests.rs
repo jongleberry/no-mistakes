@@ -56,6 +56,19 @@ fn infra_impls_require_their_arguments() {
 }
 
 #[test]
+fn infra_queries_reject_mistyped_paths_and_undeclared_addresses() {
+    let root = fixture_root("terraform-basic");
+    let missing_tf = json!({"root": root, "tfFile": "infra/envs/prod/missing.tf"});
+    assert!(infra_test_for_json_impl(crate::options::test_json_arg(missing_tf)).is_err());
+    let missing_dir = json!({"root": root, "moduleDir": "infra/modules/missing"});
+    assert!(infra_outputs_json_impl(crate::options::test_json_arg(missing_dir)).is_err());
+    let missing_address = json!({"root": root, "address": "aws_route53_record.typo"});
+    assert!(infra_resource_refs_json_impl(crate::options::test_json_arg(missing_address)).is_err());
+    let declared_unreferenced = json!({"root": root, "address": "aws_route53_record.foo"});
+    assert!(infra_resource_refs_json_impl(crate::options::test_json_arg(declared_unreferenced)).is_ok());
+}
+
+#[test]
 fn swift_importers_impl_returns_importers() {
     let options = json!({
         "root": fixture_root("swift-test-plan"),
@@ -106,6 +119,18 @@ fn swift_impls_require_file() {
     let options = json!({ "root": fixture_root("swift-test-plan") }).to_string();
     assert!(swift_importers_json_impl(crate::options::test_json_arg(options.clone())).is_err());
     assert!(swift_test_targets_json_impl(crate::options::test_json_arg(options)).is_err());
+}
+
+#[test]
+fn swift_queries_reject_mistyped_paths_but_accept_valid_unmatched_paths() {
+    let root = fixture_root("swift-test-plan");
+    for function in [swift_importers_json_impl, swift_test_targets_json_impl] {
+        let missing = json!({"root": root, "file": "swift-clients/core/Sources/None.swift"});
+        let error = function(crate::options::test_json_arg(missing)).unwrap_err();
+        assert!(error.reason.contains("not a file"), "{error}");
+        let clean = json!({"root": root, "file": "swift-clients/core/Sources/ExampleAPI/Endpoint.swift"});
+        assert!(function(crate::options::test_json_arg(clean)).is_ok());
+    }
 }
 
 #[test]

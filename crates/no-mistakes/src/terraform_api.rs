@@ -52,6 +52,28 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<InfraR
 }
 
 impl InfraReport {
+    pub fn validate_module_dir(&self, module_dir: &str) -> Result<()> {
+        let path = normalize_path(&self.root.join(module_dir));
+        crate::cli::ensure_root_directory(&path)
+            .with_context(|| format!("invalid module directory {module_dir}"))
+    }
+
+    pub fn validate_test_file(&self, tf_file: &str) -> Result<()> {
+        let path = normalize_path(&self.root.join(tf_file));
+        let unknown = crate::codebase::missing_paths::unknown_paths(&self.root, [path.clone()], None)?;
+        if unknown.contains(&path) {
+            anyhow::bail!("not a file: {tf_file}");
+        }
+        Ok(())
+    }
+
+    pub fn validate_resource_address(&self, address: &str) -> Result<()> {
+        if !self.facts.declarations.contains_key(address) {
+            anyhow::bail!("unknown Terraform resource address: {address}");
+        }
+        Ok(())
+    }
+
     /// Resources/modules/outputs that reference `address` (e.g. `aws_x.y`).
     pub fn resource_refs(&self, address: &str) -> Vec<ResourceRefRow> {
         let mut rows: Vec<ResourceRefRow> = self

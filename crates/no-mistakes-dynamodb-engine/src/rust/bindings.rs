@@ -1,4 +1,5 @@
 use super::RustCollector;
+use syn::visit::Visit;
 use syn::{Expr, Pat};
 
 pub(super) fn collect_pat_idents(pat: &Pat, out: &mut Vec<String>) {
@@ -117,7 +118,9 @@ impl RustCollector<'_> {
         })
     }
 
-    pub(super) fn record_assign_binding(&mut self, node: &syn::ExprAssign) {
+    pub(super) fn visit_assign_binding(&mut self, node: &syn::ExprAssign) {
+        self.visit_expr(&node.left);
+        let builder = self.visit_builder_value(&node.right);
         if let Expr::Path(p) = &*node.left {
             if let Some(id) = p.path.get_ident() {
                 let name = id.to_string();
@@ -132,7 +135,6 @@ impl RustCollector<'_> {
                 self.assign_client_var(&name, is_client);
                 self.assign_var_struct(&name, struct_ty);
                 self.assign_local_vec(&name, super::builder_batch::count_vec_expr(&node.right));
-                let builder = self.eval_local_builder(&node.right);
                 self.assign_local_builder(&name, builder);
             }
         }

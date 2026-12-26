@@ -43,8 +43,9 @@ impl CdScope {
         }
         for element in elements.get(from..to).into_iter().flatten() {
             if let Element::Word(word) = element {
+                let continued = self.quote.is_some();
                 self.count_word(word);
-                if !word.contains('=') {
+                if !continued && !word.contains('=') {
                     self.command_start = false;
                 }
             }
@@ -57,8 +58,9 @@ impl CdScope {
         if !self.enabled {
             return false;
         }
+        let continued = self.quote.is_some();
         self.count_word(word);
-        if self.command_start {
+        if self.command_start && !continued {
             let trimmed = word.trim_start_matches(['(', '{']);
             if !trimmed.is_empty()
                 && !word.contains('=')
@@ -157,14 +159,22 @@ pub(super) fn finish_command(mut launch: Launch, outer: &Folder, saw_cd: bool) -
     launch.moved(outer)
 }
 
-pub(super) fn is_command_prefix(direct: bool, word: &str) -> bool {
-    direct && matches!(word, "exec" | "nohup" | "sudo" | "{")
+pub(super) fn is_command_prefix(direct: bool, word: &str, unquoted: bool) -> bool {
+    if !direct || word.is_empty() {
+        return false;
+    }
+    let trimmed = if unquoted {
+        word.trim_start_matches('(')
+    } else {
+        word
+    };
+    trimmed.is_empty() || matches!(trimmed, "exec" | "nohup" | "sudo" | "{")
 }
 
 pub(super) fn unquoted_token(word: &str, was_quoted: bool, quote: Option<char>) -> &str {
     if was_quoted || quote.is_some() {
         word
     } else {
-        word.trim_end_matches(')')
+        word.trim_start_matches('(').trim_end_matches(')')
     }
 }

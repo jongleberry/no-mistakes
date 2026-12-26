@@ -113,19 +113,26 @@ impl TestFileFilter {
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         match kind {
             SnapshotKind::ExternalSnap => {
-                let configured = self.suites.iter().any(|suite| {
+                let vitest_configured = self
+                    .suites
+                    .iter()
+                    .any(|suite| suite.runner == TestRunner::Vitest);
+                let mut included_by_external = false;
+                for suite in self.suites.iter().filter(|suite| {
                     matches!(
                         suite.runner,
-                        TestRunner::Vitest | TestRunner::Jest | TestRunner::Bun
+                        TestRunner::Jest | TestRunner::Vitest | TestRunner::Bun
                     )
-                });
-                (!configured && fallback_test_path(&rel) && self.is_match_rel(&rel))
-                    || self.suites.iter().any(|suite| {
-                        matches!(
-                            suite.runner,
-                            TestRunner::Jest | TestRunner::Vitest | TestRunner::Bun
-                        ) && suite.filter.is_match(&rel)
-                    })
+                }) {
+                    if suite.filter.is_match(&rel) {
+                        return true;
+                    }
+                    included_by_external |= suite.filter.includes(&rel);
+                }
+                !vitest_configured
+                    && !included_by_external
+                    && fallback_test_path(&rel)
+                    && self.is_match_rel(&rel)
             }
             SnapshotKind::NodeSibling => self.runner_snapshot_owner(&rel, TestRunner::Node),
             SnapshotKind::PlaywrightDir => self.runner_snapshot_owner(&rel, TestRunner::Playwright),

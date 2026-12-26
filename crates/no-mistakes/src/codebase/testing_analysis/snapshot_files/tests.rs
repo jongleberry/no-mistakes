@@ -63,3 +63,50 @@ fn resolves_owner_candidates_within_root_boundary() {
         None
     );
 }
+
+#[test]
+fn external_snapshot_keeps_fallback_owners_outside_scoped_jest_or_bun_suites() {
+    use crate::codebase::testing_analysis::{
+        project_filter::ProjectTestFilter, runner::TestRunner, test_filter::TestFileFilter,
+    };
+
+    let root = Path::new("/repo");
+    let jest = ProjectTestFilter::from_patterns(&["jest/**/*.test.ts".to_string()], &[]).unwrap();
+    let bun = ProjectTestFilter::from_patterns(
+        &["bun/**/*.test.ts".to_string()],
+        &["bun/skipped.test.ts".to_string()],
+    )
+    .unwrap();
+    let filter =
+        TestFileFilter::with_filters(None, vec![(TestRunner::Jest, jest), (TestRunner::Bun, bun)]);
+
+    assert!(filter.is_snapshot_owner_for(
+        root,
+        &root.join("jest/a.test.ts"),
+        SnapshotKind::ExternalSnap
+    ));
+    assert!(filter.is_snapshot_owner_for(
+        root,
+        &root.join("bun/a.test.ts"),
+        SnapshotKind::ExternalSnap
+    ));
+    assert!(!filter.is_snapshot_owner_for(
+        root,
+        &root.join("bun/skipped.test.ts"),
+        SnapshotKind::ExternalSnap
+    ));
+    assert!(filter.is_snapshot_owner_for(
+        root,
+        &root.join("unit/reader.test.ts"),
+        SnapshotKind::ExternalSnap
+    ));
+
+    let vitest =
+        ProjectTestFilter::from_patterns(&["vitest/**/*.test.ts".to_string()], &[]).unwrap();
+    let with_vitest = TestFileFilter::with_filters(None, vec![(TestRunner::Vitest, vitest)]);
+    assert!(!with_vitest.is_snapshot_owner_for(
+        root,
+        &root.join("unit/reader.test.ts"),
+        SnapshotKind::ExternalSnap
+    ));
+}

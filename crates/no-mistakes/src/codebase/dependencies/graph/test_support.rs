@@ -69,6 +69,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         launch_gaps: Vec::new(),
         name_gaps: Vec::new(),
         native_unknowns: fx_map(),
+        csharp_files: fx_set(),
         native_syntax_gaps: fx_map(),
         supplemental_references: fx_set(),
         parse_errors: HashMap::new(),

@@ -6,6 +6,7 @@ struct NativeCallOutputs<'a> {
     forward: &'a mut EdgeMap,
     callable_nodes: &'a mut Vec<NodeId>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
+    csharp_files: &'a mut crate::fx::FxHashSet<PathBuf>,
     native_unknowns: &'a mut NativeUnknowns,
     native_syntax_gaps: &'a mut FxHashMap<PathBuf, Vec<NativeSyntaxGap>>,
     parse_errors: &'a mut HashMap<PathBuf, String>,
@@ -13,7 +14,7 @@ struct NativeCallOutputs<'a> {
 
 /// Project scoped Rust, C#, and Swift invocation identities and syntax
 /// recovery gaps into `DepGraph`. Gated on `GraphBuildPlan::native_calls`
-/// (Rust also on `GraphBuildPlan::rust_calls`),
+/// or individual Rust and C# call plans,
 /// configured language roots (`rust_packages`, `dotnet_projects`, `swift_packages`, `swift_xcode`),
 /// and `GraphBuildPlan::native_call_traversal`.
 fn collect_native_call_edges(
@@ -28,7 +29,7 @@ fn collect_native_call_edges(
         .plan
         .native_call_traversal
         .unwrap_or(CallTraversal::Direct);
-    if !config.rust_packages.is_empty() {
+    if (edge_inputs.plan.native_calls || edge_inputs.plan.rust_calls) && !config.rust_packages.is_empty() {
         let rust_out = rust_test_facts::invocations::collect_rust_invocations(
             edge_inputs.root,
             edge_inputs.graph_files.all(),
@@ -43,10 +44,7 @@ fn collect_native_call_edges(
         outputs.native_syntax_gaps.extend(rust_out.syntax_gaps);
         outputs.parse_errors.extend(rust_out.parse_errors);
     }
-    if !edge_inputs.plan.native_calls {
-        return;
-    }
-    if !config.dotnet_projects.is_empty() {
+    if edge_inputs.plan.needs_csharp_calls() && !config.dotnet_projects.is_empty() {
         let owned = edge_inputs
             .dotnet_facts
             .is_none_or(|f| !f.invocations_collected)
@@ -60,6 +58,7 @@ fn collect_native_call_edges(
                 )
             });
         if let Some(facts) = owned.as_ref().or(edge_inputs.dotnet_facts) {
+            outputs.csharp_files.extend(facts.files.keys().cloned());
             for (path, file) in &facts.files {
                 if !file.invocations.syntax_gaps.is_empty() {
                     outputs
@@ -87,6 +86,9 @@ fn collect_native_call_edges(
             outputs.callable_nodes.extend(csharp_out.callable_nodes);
             outputs.resolved_call_sites.extend(csharp_out.call_sites);
         }
+    }
+    if !edge_inputs.plan.native_calls {
+        return;
     }
     if !config.swift_packages.is_empty() || !config.swift_xcode.is_empty() {
         let owned = edge_inputs

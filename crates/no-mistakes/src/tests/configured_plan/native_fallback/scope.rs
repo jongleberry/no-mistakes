@@ -138,6 +138,7 @@ pub(super) fn untraced_native_changes(
         .flat_map(|test| test.reasons.iter().map(|r| slash_path(&r.changed_file)))
         .collect();
     traced.extend(extra_traced_changed_files.iter().cloned());
+    let supplemental_only = super::unknown_users::supplemental_only(scope);
     let mut triggers = std::collections::BTreeMap::new();
     for changed in changed_and_deleted.into_iter().flatten() {
         let rel = slash_path(&super::relative_path(root, changed));
@@ -148,7 +149,7 @@ pub(super) fn untraced_native_changes(
         }
         let unknown =
             unknown_users.map_or_else(std::collections::BTreeSet::new, |u| u.reached_by(changed));
-        if !unknown.is_empty() || !traced.contains(&rel) {
+        if !unknown.is_empty() || !traced.contains(&rel) || supplemental_only(changed) {
             triggers.insert(changed.clone(), unknown);
         }
     }

@@ -28,6 +28,8 @@ mod cli_test_plan_bun_followups;
 mod cli_test_plan_lang;
 #[path = "cli_test_plan_deleted_helpers.rs"]
 mod cli_test_plan_deleted_helpers;
+#[path = "cli_test_plan_namespace_peers.rs"]
+mod cli_test_plan_namespace_peers;
 #[path = "cli_test_plan_lang/kotlin.rs"]
 mod cli_test_plan_kotlin;
 #[path = "cli_test_plan_cargo_targets.rs"]

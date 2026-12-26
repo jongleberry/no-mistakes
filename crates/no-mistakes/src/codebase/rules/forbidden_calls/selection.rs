@@ -15,36 +15,13 @@ use std::path::{Path, PathBuf};
 
 mod callbacks;
 mod invocations;
+mod rust;
 use invocations::allowed_invocations;
 mod sources;
 use sources::{root_files, CallerSources};
 
-pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
-    let mut mock_boundaries = false;
-    let mut call_module_lookup = false;
-    for application in config.rule_applications(RULE_ID) {
-        let Ok(options) = application.try_rule_options::<Options>() else {
-            mock_boundaries = true;
-            continue;
-        };
-        mock_boundaries |= matches!(options.traversal, Traversal::Transitive);
-        call_module_lookup |= options
-            .targets
-            .iter()
-            .any(|t| matches!(t, config::Target::ModuleExport(_)));
-        call_module_lookup |= options
-            .roots
-            .iter()
-            .any(|root| matches!(root, config::Root::Callback(_)));
-    }
-    config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
-        calls: true,
-        call_module_lookup,
-        imports: mock_boundaries,
-        mock_boundaries,
-        ..Default::default()
-    })
-}
+mod plan;
+pub(crate) use plan::graph_plan;
 pub(crate) fn check_with_graph(
     root: &Path,
     config: &NoMistakesConfig,
@@ -101,6 +78,9 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
     } = input;
     config::validate(options)?;
     let target_roots = super::super::target_roots(root, config, application);
+    if options.rust {
+        return rust::check(&input, &target_roots);
+    }
     let (roots, unknown) = callbacks::expand(&input, &target_roots)?;
     if matches!(options.traversal, Traversal::Transitive) {
         super::super::graph_source_prerequisites::require_import_sources(
@@ -127,6 +107,7 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
     let mut callers = CallerSources::new(&source_nodes);
     let mut findings = candidate_sites(graph, &roots, options, &path_filter)
         .into_iter()
+        .filter(|site| crate::codebase::dependencies::extract::is_indexable(&site.file))
         .filter(|site| invocations.contains(&site.invocation))
         .filter(|site| {
             let selected = |site: &'a ResolvedCallSite| {

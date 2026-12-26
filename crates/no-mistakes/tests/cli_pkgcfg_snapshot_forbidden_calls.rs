@@ -465,3 +465,31 @@ fn forbidden_calls_value_barrels_json_matches_snapshot() {
         &[("barrels", fixture.clone(), fixture.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn forbidden_calls_rust_call_identity_json_matches_snapshot() {
+    let fixture = root("rust-call-identity");
+    let cases = [
+        "direct",
+        "transitive",
+        "suppressed",
+        "unknown",
+        "same-name",
+        "mixed",
+        "syntax",
+        "spelling",
+        "missing",
+        "missing-target-file",
+        "missing-target-symbol",
+        "shadow",
+        "outside",
+    ]
+    .map(|name| {
+        (
+            name,
+            fixture.clone(),
+            fixture.join(format!("configs/{name}.yml")),
+        )
+    });
+    assert_saved_fixture("forbidden_calls_rust_call_identity", &cases);
+}

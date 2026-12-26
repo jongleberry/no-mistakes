@@ -27,11 +27,16 @@ pub fn classify_content(content: &str, ext: &str) -> ContentKind {
     }
 
     match ext {
-        "ts" | "mts" | "cts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" => kind(
-            has_real_content_block(strip_shebang(content), "//", JS_LINE_TERMINATORS),
-        ),
-        "sql" => kind(has_real_content_block(content, "--", &['\n'])),
-        "rs" | "css" | "scss" => kind(has_real_content_block(content, "//", &['\n'])),
+        "ts" | "mts" | "cts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" => {
+            kind(has_content_outside_comments(
+                strip_shebang(content),
+                Some(("//", JS_LINE_TERMINATORS)),
+                "/*",
+                "*/",
+            ))
+        }
+        "sql" => kind(has_real_content_block(content, "--")),
+        "rs" | "css" | "scss" => kind(has_real_content_block(content, "//")),
         // HTML has the `<!-- -->` comments that Markdown borrows from it.
         "md" | "html" | "htm" => kind(has_real_content_markdown(content)),
         "py" | "pyi" => kind(parsed::has_real_content_python(content)),
@@ -60,8 +65,8 @@ fn strip_shebang(content: &str) -> &str {
 }
 
 /// C-style (`/* */` with `//`, or SQL's `--`) comments.
-fn has_real_content_block(content: &str, line_cmt: &str, terminators: &[char]) -> bool {
-    has_content_outside_comments(content, Some((line_cmt, terminators)), "/*", "*/")
+fn has_real_content_block(content: &str, line_cmt: &str) -> bool {
+    has_content_outside_comments(content, Some((line_cmt, &['\n'])), "/*", "*/")
 }
 
 fn has_real_content_markdown(content: &str) -> bool {

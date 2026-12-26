@@ -77,8 +77,14 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                             let proven = |strings| {
                                 named.import_kind.is_type()
                                     || scanned.as_ref().is_some_and(|(mutated, semantic)| {
-                                        !mutated.contains(named.local.name.as_str())
-                                            && reads::only_reads(semantic, &named.local, strings)
+                                        named.local.symbol_id.get().is_some_and(|id| {
+                                            reads::only_reads_symbol(
+                                                semantic,
+                                                id,
+                                                strings,
+                                                mutated.contains(named.local.name.as_str()),
+                                            )
+                                        })
                                     })
                             };
                             if proven(false) {
@@ -140,7 +146,7 @@ fn drop_own_written(program: &Program<'_>, literals: &mut ModuleLiterals) {
     let keep = |name: &str, strings: bool| {
         let symbol = semantic.scoping().get_root_binding(name.into());
         symbol.is_some_and(|symbol| {
-            !mutated.contains(name) && reads::only_reads_symbol(&semantic, symbol, strings)
+            reads::only_reads_symbol(&semantic, symbol, strings, mutated.contains(name))
         })
     };
     literals.retain_runtime_lists(|name| keep(name, true), |name| keep(name, false));

@@ -135,7 +135,10 @@ pub fn argument_literals(
                 .into_iter()
                 .collect()
         }
-        Argument::CallExpression(call) => static_zero_arg_path_call(call, static_zero_arg_paths),
+        Argument::CallExpression(call) => static_templates
+            .get(&call.span.start)
+            .map(|path| vec![path.clone()])
+            .unwrap_or_else(|| static_zero_arg_path_call(call, static_zero_arg_paths)),
         _ => Vec::new(),
     }
 }

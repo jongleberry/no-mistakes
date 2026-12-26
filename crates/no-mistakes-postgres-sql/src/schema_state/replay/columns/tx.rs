@@ -8,8 +8,8 @@ mod tests;
 struct SavedSearchPath {
     schemas: Vec<String>,
     explicit: bool,
+    unknown: bool,
 }
-
 #[derive(Default)]
 pub(in crate::schema_state::replay) struct TxState {
     active: bool,

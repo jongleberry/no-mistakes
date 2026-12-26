@@ -184,6 +184,7 @@ impl PreparedTestPlanRequest {
         framework: crate::tests::TestFramework,
     ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {
         match framework {
+            crate::tests::TestFramework::Playwright => self.playwright_projects(),
             crate::tests::TestFramework::Vitest => self
                 .prepared_test_projects
                 .prepared_projects(TestRunner::Vitest),

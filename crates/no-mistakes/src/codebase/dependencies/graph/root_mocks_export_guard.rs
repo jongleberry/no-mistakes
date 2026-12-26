@@ -8,6 +8,7 @@ const EXTERNAL_MOCK_SENTINEL: &str = "/__external_mock__";
 
 struct ExternalMock<'a> {
     specifier: Option<&'a str>,
+    import_kind: ImportKind,
     factory_span: Option<&'a crate::codebase::ts_source::module_facts::ModuleSpan>,
     factories: &'a [NodeId],
     root: &'a Path,
@@ -38,7 +39,7 @@ enum Hop {
 impl DepGraph {
     fn external_replaced_module(&self, input: ExternalMock<'_>) -> Option<(MockedModule, bool)> {
         let specifier = input.specifier?;
-        let module_id = match input.resolver.resolve(specifier, input.root) {
+        let module_id = match input.resolver.resolve_for_load(specifier, input.root, input.import_kind) {
             Some(path) => {
                 if input.files.visible_path(&path).is_some() {
                     return None;

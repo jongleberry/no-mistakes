@@ -1,5 +1,38 @@
 use no_mistakes_ts_facts::extract::ImportKind;
 
+/// Keep the syntax kind for graph edges, but select package conditions
+/// using the emitted operation. Dynamic imports stay ESM in CommonJS.
+#[doc(hidden)]
+pub fn workspace_import_kind(
+    resolver: &dyn ImportResolverFacade,
+    workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+    importer: &Path,
+    kind: ImportKind,
+) -> ImportKind {
+    if kind != ImportKind::Static
+        || !matches!(
+            resolver.compiler_module(importer),
+            Some("node16" | "nodenext")
+        )
+    {
+        return kind;
+    }
+    node_static_import_kind(workspace, importer)
+}
+
+#[doc(hidden)]
+pub fn node_static_import_kind(
+    workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+    importer: &Path,
+) -> ImportKind {
+    match importer.extension().and_then(|ext| ext.to_str()) {
+        Some("cts" | "cjs") => ImportKind::Require,
+        Some("mts" | "mjs") => ImportKind::Static,
+        _ if workspace.package_type_for_file(importer) == Some("module") => ImportKind::Static,
+        _ => ImportKind::Require,
+    }
+}
+
 impl ScopedImportResolver<'_> {
     fn conditions_for(&self, importer: &ScopedPath) -> &[String] {
         if !self.has_custom_conditions {
@@ -41,7 +74,9 @@ impl ScopedImportResolver<'_> {
         visible_files: &dyn VisiblePathLookup,
         kind: ImportKind,
     ) -> ImportClassification {
+        let mut kind = kind;
         if !specifier.starts_with('.') {
+            kind = workspace_import_kind(self, workspace, importing_file, kind);
             let conditions = self.conditions_for(importing_file);
             if !conditions.is_empty() {
                 let resolver_target = self.resolve(specifier, importing_file);

@@ -67,9 +67,16 @@ fn direct_page_visits_require_the_whole_next_mount() {
             "--format",
             "json",
         ]);
+        let mut selected: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        selected.sort_unstable();
         assert_eq!(
-            plan["selected_tests"].as_array().unwrap().len(),
-            1,
+            selected,
+            ["specs/absolute.spec.ts", "specs/mounted.spec.ts"],
             "{plan}"
         );
         assert!(
@@ -81,11 +88,17 @@ fn direct_page_visits_require_the_whole_next_mount() {
                     && w["type"] == "playwright-navigation-unresolved"),
             "{plan}"
         );
-        assert_eq!(
-            plan["selected_tests"][0]["test_file"],
-            "specs/mounted.spec.ts"
-        );
     }
+    let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
+    assert!(
+        report["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|edge| edge["testFile"] == "specs/absolute.spec.ts"
+                && edge["url"] == "/market/fruit/42"),
+        "{report}"
+    );
 }
 
 #[test]

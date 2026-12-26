@@ -180,7 +180,6 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     // Another app can have the selector that a call did not match here.
     uses.retain(|setting| !one_app_of_several || setting.warning.key == "baseURL");
     let lost = one_per_config_line(uses);
-    let warning = super::pipeline_finish::config_warning(root, &route_idx, &test_analysis);
     let mut analysis = super::pipeline_finish::finish_analysis(
         root,
         settings,
@@ -188,7 +187,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         setup,
         test_analysis,
         facts,
-        (snapshot, session, warning),
+        (snapshot, session, &route_idx),
     )?;
     let warnings = &mut analysis.coverage.warnings;
     warnings.extend(matcher_warnings.iter().cloned());

@@ -6,6 +6,7 @@ mod candidates;
 mod capture;
 mod config;
 mod resolve;
+mod shadow;
 #[cfg(test)]
 mod tests;
 

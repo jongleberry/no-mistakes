@@ -109,19 +109,6 @@ fn app_mappings<'a>(
     (!entries.is_empty()).then(|| (package.to_owned(), entries))
 }
 
-pub(crate) fn retain_browser_routes(
-    root: &Path,
-    settings: &Settings,
-    facts: Option<&dyn TsFactLookup>,
-    snapshot: &VisiblePathSnapshot,
-    routes: &mut Arc<Vec<routes::Route>>,
-) {
-    if let Some((_, entries)) = app_mappings(root, settings, facts, snapshot) {
-        // Integration sources still use the unfiltered filesystem catalog.
-        Arc::make_mut(routes).retain(|route| !entries.shadows_page(&route.pattern));
-    }
-}
-
 pub(crate) fn shared_playwright_routes(
     root: &Path,
     settings: &Settings,

@@ -5,7 +5,7 @@ export default {
   async rewrites() {
     return {
       beforeFiles: [{ source: '/proxy', destination: 'https://example.org/proxy' }],
-      afterFiles: [{ source: '/local', destination: 'https://example.org/local' }],
+      afterFiles: [{ source: '/local', destination: "/away" }],
     }
   },
 }

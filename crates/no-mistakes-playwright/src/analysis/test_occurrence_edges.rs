@@ -7,7 +7,6 @@ use super::types::{
 use crate::facts::paths::relative_string;
 use crate::facts::test_file_occurrences::TestFileOccurrences;
 use crate::playwright_tests::{TestOccurrence, TestOccurrenceScope, TestStatus};
-use crate::url::normalize_url;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -104,11 +103,12 @@ pub fn reached_setting_uses(
     let rel_test_file = Arc::new(relative_string(context.root, &test_file.path));
     let base_urls = test_file.base_urls();
     let mut uses = SettingUses::new(test_file, &rel_test_file, "baseURL");
+    let routes = context.route_index;
     for (url, file, line) in absolute {
-        if normalize_url(url, &base_urls).is_none() {
+        if routes.normalize_visit(url, &base_urls).is_none() {
             let file =
                 (*file != test_file.path).then(|| Arc::new(relative_string(context.root, file)));
-            uses.record_url(context.route_index, file.as_ref(), *line, url);
+            uses.record_url(routes, file.as_ref(), *line, url);
         }
     }
     uses.into_uses()
@@ -121,6 +121,7 @@ fn route_edges(
     urls: &[TestOccurrence<String>],
     mut on_unknown_origin: impl FnMut(&TestOccurrence<String>),
 ) -> (Vec<Edge>, bool) {
+    let routes = context.route_index;
     let mut uncertain = false;
     let base_urls = test_file.base_urls();
     let mut edges = Vec::new();
@@ -130,11 +131,11 @@ fn route_edges(
         {
             continue;
         }
-        let Some(url) = normalize_url(&raw_url.value, &base_urls) else {
+        let Some(url) = routes.normalize_visit(&raw_url.value, &base_urls) else {
             on_unknown_origin(raw_url);
             continue;
         };
-        let matching_routes = context.route_index.visit_matches(&url, &mut uncertain);
+        let matching_routes = routes.visit_matches(&url, &mut uncertain);
         let Some(best_specificity) = matching_routes
             .iter()
             .map(|route| route_specificity(&route.segments))

@@ -1,9 +1,9 @@
-use super::Loader;
+use super::{Bindings, Loader};
 use ruff_python_ast::visitor::Visitor;
 use ruff_python_ast::Stmt;
 
-impl Loader {
-    pub(super) fn branches(&mut self, stmt: &Stmt) {
+impl<'a> Loader<'a> {
+    pub(super) fn branches(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::If(branch) => {
                 self.visit_expr(&branch.test);
@@ -59,18 +59,27 @@ impl Loader {
                 let paths = self.paths_for(&branch.iter);
                 let initial = self.scope.clone();
                 self.bind(&branch.target, paths);
-                self.visit_body(&branch.body);
-                self.scope.merge(initial);
-                self.visit_body(&branch.orelse);
+                self.loop_body(initial, &branch.body, &branch.orelse);
             }
             Stmt::While(branch) => {
                 self.visit_expr(&branch.test);
                 let initial = self.scope.clone();
-                self.visit_body(&branch.body);
-                self.scope.merge(initial);
-                self.visit_body(&branch.orelse);
+                self.loop_body(initial, &branch.body, &branch.orelse);
             }
             _ => unreachable!(),
         }
+    }
+
+    fn loop_body(&mut self, initial: Bindings, body: &'a [Stmt], otherwise: &'a [Stmt]) {
+        let outer_breaks = std::mem::take(&mut self.breaks);
+        let outer_continues = std::mem::take(&mut self.continues);
+        self.visit_body(body);
+        let exits = std::mem::replace(&mut self.breaks, outer_breaks);
+        self.scope
+            .merge(std::mem::replace(&mut self.continues, outer_continues));
+        self.scope.merge(initial);
+        // Only normal completion executes the else clause.
+        self.visit_body(otherwise);
+        self.scope.merge(exits);
     }
 }

@@ -18,9 +18,11 @@ struct Bindings {
 }
 
 #[derive(Default)]
-struct Loader {
+struct Loader<'a> {
     scope: Bindings,
-    enclosing: Option<Bindings>,
+    deferred: Vec<(&'a [Stmt], Option<Paths>)>,
+    breaks: Bindings,
+    continues: Bindings,
     file: PathBuf,
     roots: BTreeSet<PathBuf>,
 }
@@ -30,23 +32,26 @@ pub(super) fn directories(path: &Path, module: &ModModule) -> BTreeSet<PathBuf> 
         file: path.to_owned(),
         ..Default::default()
     };
-    loader.visit_body(&module.body);
+    loader.execute(&module.body);
     loader.roots
 }
 
-impl<'a> Visitor<'a> for Loader {
-    // pytest invokes tests and fixtures after module and class initialization.
-    // Process the bindings in each body before entering deferred scopes.
-    fn visit_body(&mut self, body: &'a [Stmt]) {
-        let deferred = |stmt: &Stmt| matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_));
-        for stmt in body.iter().filter(|stmt| !deferred(stmt)) {
-            self.visit_stmt(stmt);
-        }
-        for stmt in body.iter().filter(|stmt| deferred(stmt)) {
-            self.visit_stmt(stmt);
+impl<'a> Loader<'a> {
+    // Only function bodies wait until their enclosing namespace is initialized.
+    fn execute(&mut self, body: &'a [Stmt]) {
+        self.visit_body(body);
+        for (body, attributes) in std::mem::take(&mut self.deferred) {
+            let saved = self.scope.clone();
+            if let Some(paths) = attributes {
+                self.scope.attributes = paths;
+            }
+            self.execute(body);
+            self.scope = saved;
         }
     }
+}
 
+impl<'a> Visitor<'a> for Loader<'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::ImportFrom(import) if import.level == 0 => {
@@ -93,21 +98,26 @@ impl<'a> Visitor<'a> for Loader {
                 self.branches(stmt);
                 return;
             }
-            Stmt::ClassDef(_) | Stmt::FunctionDef(_) => {
+            Stmt::Break(_) => self.breaks.merge(self.scope.clone()),
+            Stmt::Continue(_) => self.continues.merge(self.scope.clone()),
+            Stmt::ClassDef(_) => {
                 let saved = self.scope.clone();
-                let outer = self.enclosing.take();
-                if let Some(parent) = &outer {
-                    // Method locals inherit globals, not the class namespace.
-                    self.scope = parent.clone();
-                    self.scope.attributes = saved.paths.clone();
-                }
-                if matches!(stmt, Stmt::ClassDef(_)) {
-                    self.enclosing = Some(self.scope.clone());
-                    self.scope.attributes.clear();
-                }
+                let first = self.deferred.len();
                 walk_stmt(self, stmt);
+                for (_, attributes) in &mut self.deferred[first..] {
+                    if attributes.is_none() {
+                        *attributes = Some(self.scope.paths.clone());
+                    }
+                }
                 self.scope = saved;
-                self.enclosing = outer;
+                return;
+            }
+            Stmt::FunctionDef(function) => {
+                for decorator in &function.decorator_list {
+                    self.visit_decorator(decorator);
+                }
+                self.visit_parameters(&function.parameters);
+                self.deferred.push((&function.body, None));
                 return;
             }
             _ => {}
@@ -144,7 +154,7 @@ impl Bindings {
     }
 }
 
-impl Loader {
+impl Loader<'_> {
     fn bind(&mut self, target: &Expr, paths: BTreeSet<PathBuf>) {
         if let Expr::Name(name) = target {
             self.scope.imports.remove(name.id.as_str());

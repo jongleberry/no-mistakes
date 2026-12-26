@@ -122,3 +122,21 @@ fn jinja_loaders_are_scoped_across_alternative_paths() {
         assert_traced(&root, DEFAULT, &file, &["tests/test_alternatives.py"]);
     }
 }
+
+#[test]
+fn jinja_loaders_are_scoped_on_break_without_loop_else() {
+    let root = fixture("python-template-loader");
+    for dir in ["broken", "whilebreak"] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_alternatives.py"]);
+    }
+}
+
+#[test]
+fn jinja_loaders_are_scoped_at_class_and_method_execution_times() {
+    let root = fixture("python-template-loader");
+    for dir in ["early", "later", "attribute"] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_timing.py"]);
+    }
+}

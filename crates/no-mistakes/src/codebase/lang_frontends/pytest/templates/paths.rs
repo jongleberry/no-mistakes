@@ -3,7 +3,7 @@ use ruff_python_ast::{Expr, Operator};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-impl Loader {
+impl Loader<'_> {
     pub(super) fn name(&self, expr: &Expr) -> Option<String> {
         match expr {
             Expr::Name(name) => self.scope.imports.get(name.id.as_str()).cloned(),
@@ -60,11 +60,6 @@ impl Loader {
                     .map(|p| p.join(part))
                     .collect()
             }
-            Expr::Attribute(attr) if attr.attr.as_str() == "parent" => self
-                .paths_for(&attr.value)
-                .iter()
-                .filter_map(|p| p.parent().map(Path::to_owned))
-                .collect(),
             Expr::Attribute(attr) if matches!(attr.value.as_ref(),Expr::Name(n) if n.id.as_str()=="self") => {
                 self.scope
                     .attributes
@@ -72,6 +67,11 @@ impl Loader {
                     .cloned()
                     .unwrap_or_default()
             }
+            Expr::Attribute(attr) if attr.attr.as_str() == "parent" => self
+                .paths_for(&attr.value)
+                .iter()
+                .filter_map(|p| p.parent().map(Path::to_owned))
+                .collect(),
             Expr::Name(name) => self
                 .scope
                 .paths

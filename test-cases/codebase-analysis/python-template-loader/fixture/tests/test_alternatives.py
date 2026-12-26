@@ -31,3 +31,23 @@ def test_loop():
         templates = ROOT / "entered"
     loader = FileSystemLoader(templates)
     assert Environment(loader=loader).get_template("card.html").render().strip() == templates.name
+
+
+def test_for_break():
+    for _ in range(1):
+        templates = ROOT / "broken"
+        break
+    else:
+        templates = ROOT / "skipped"
+    loader = FileSystemLoader(templates)
+    assert Environment(loader=loader).get_template("card.html").render().strip() == "broken"
+
+
+def test_while_break():
+    while ROOT:
+        templates = ROOT / "whilebreak"
+        break
+    else:
+        templates = ROOT / "skipped"
+    loader = FileSystemLoader(templates)
+    assert Environment(loader=loader).get_template("card.html").render().strip() == "whilebreak"

@@ -10,6 +10,7 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    aliases: BTreeMap<String, String>,
     imports: BTreeSet<String>,
     absolute: BTreeSet<String>,
     exports: exports::Exports,
@@ -47,7 +48,7 @@ pub(super) fn link(
     modules: &Modules,
     gaps: &mut Vec<(PathBuf, String)>,
 ) {
-    exports::gaps(names, modules, gaps);
+    exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
         let mut captures = BTreeMap::new();
         let imports = scope
@@ -112,8 +113,14 @@ fn declaration(
     while let Some(step) = pending.pop() {
         match step {
             Step::Import(from, module, name, star) => {
-                let target = imported_file(facts, modules, names, from, module)?;
-                let next = names.get(target)?;
+                let Some((target, next)) = imported_file(facts, modules, names, from, module)
+                    .and_then(|path| names.get_key_value(path))
+                else {
+                    if star {
+                        continue;
+                    }
+                    return None;
+                };
                 if star && !next.exports.includes(name)? {
                     continue;
                 }
@@ -150,42 +157,4 @@ fn declaration(
     None
 }
 
-fn imported_file<'a>(
-    facts: &'a LangFactMap,
-    modules: &'a Modules,
-    names: &BTreeMap<PathBuf, Names>,
-    from: &Path,
-    module: &str,
-) -> Option<&'a PathBuf> {
-    if let Some(path) = modules.get(from)?.get(module) {
-        return Some(path);
-    }
-    // Only follow a package attribute when its initializer loads the child.
-    if let Some((parent, child)) = module.rsplit_once('.') {
-        if let Some(package) = modules
-            .get(from)?
-            .get(parent)
-            .filter(|p| p.ends_with("__init__.py"))
-        {
-            let dir = package.parent()?.join(child);
-            let file = dir.with_extension("py");
-            let init = dir.join("__init__.py");
-            return modules
-                .get(package)?
-                .values()
-                .find(|p| **p == file || **p == init);
-        }
-    }
-    if !module.contains('/') && !names.get(from)?.relative.contains(module) {
-        return None;
-    }
-    // Relative imports in nested configured packages carry a path prefix.
-    // These use the same exact index as import edges.
-    let mut paths = facts
-        .files_by_module
-        .get(module)?
-        .iter()
-        .filter(|p| facts.files[*p].package == facts.files[from].package);
-    let path = paths.next()?;
-    paths.next().is_none().then_some(path)
-}
+include!("python_modules.rs");

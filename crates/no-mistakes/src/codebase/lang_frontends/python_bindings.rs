@@ -1,7 +1,7 @@
 //! Keep local imports and shadowing inside the scope that binds them.
 use super::super::imports::{prefix_package, resolve_relative};
 use super::Names;
-use ruff_python_ast::visitor::{walk_stmt, Visitor};
+use ruff_python_ast::visitor::{Visitor, walk_stmt};
 use ruff_text_size::Ranged;
 include!("python_expressions.rs");
 include!("python_branches.rs");
@@ -50,6 +50,14 @@ impl Names {
         };
         reader.visit_body(&tree.body);
         reader.finish_scope();
+        reader.file.aliases = reader
+            .scopes
+            .pop()
+            .expect("module scope")
+            .modules
+            .into_iter()
+            .filter_map(|(name, module)| Some((name, module?)))
+            .collect();
         reader.file.newlines = Vec::new();
         reader.file
     }

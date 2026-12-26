@@ -69,6 +69,7 @@ impl Exports {
 }
 
 pub(super) fn gaps(
+    facts: &super::LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
     modules: &Modules,
     gaps: &mut Vec<(PathBuf, String)>,
@@ -79,7 +80,13 @@ pub(super) fn gaps(
             gaps.push((path.clone(), format!("Conditional imports do not establish a single binding for `{name}`. No reference was inferred from that binding.")));
         }
         for star in &scope.stars {
-            let Some(target) = modules.get(path).and_then(|imports| imports.get(star)) else {
+            let Some(target) = super::imported_file(facts, modules, names, path, star)
+                .filter(|target| names.contains_key(*target))
+            else {
+                gaps.push((
+                    path.clone(),
+                    format!("Cannot resolve star import from `{star}`. Use explicit imports."),
+                ));
                 continue;
             };
             if names

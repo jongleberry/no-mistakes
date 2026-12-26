@@ -57,10 +57,9 @@ impl<'a> Reader<'a> {
             normal.merge(state, self);
         }
         normal.restore(self);
-        if matches!(body.last(), Some(Stmt::Break(_))) && runs == Some(true) {
-            return;
+        if runs != Some(true) || !matches!(body.last(), Some(Stmt::Break(_))) {
+            self.visit_body(otherwise);
         }
-        self.visit_body(otherwise);
         if !exits.breaks.is_empty() {
             let mut joined = Branch::save(self);
             for exit in exits.breaks {

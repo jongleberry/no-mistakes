@@ -62,7 +62,9 @@ impl Branch {
             {
                 continue;
             }
-            if reader.scopes.len() == 1 && left.is_some() && right.is_some_and(Option::is_some) {
+            if reader.scopes.len() == 1
+                && (left.is_some_and(Option::is_some) || right.is_some_and(Option::is_some))
+            {
                 reader.file.uncertain.insert(key.clone());
             }
             self.modules.insert(key.clone(), None);
@@ -163,7 +165,9 @@ impl<'a> Reader<'a> {
         let mut initial = Branch::save(self);
         for stmt in &block.body {
             self.visit_stmt(stmt);
-            initial.merge(Branch::save(self), self);
+            if !block.handlers.is_empty() {
+                initial.merge(Branch::save(self), self);
+            }
             if matches!(
                 stmt,
                 Stmt::Raise(_) | Stmt::Return(_) | Stmt::Break(_) | Stmt::Continue(_)

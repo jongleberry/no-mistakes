@@ -183,3 +183,6 @@ fn python_visibility_conditional_writes_do_not_prove_a_provider() {
         );
     }
 }
+
+#[path = "cli_python_providers.rs"]
+mod providers;

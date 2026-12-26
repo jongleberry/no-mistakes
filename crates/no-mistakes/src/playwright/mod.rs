@@ -6,6 +6,7 @@ pub(crate) mod coverage_warnings;
 pub(crate) mod coverage_warnings_scope;
 pub mod fsutil;
 pub mod graph;
+mod inputs;
 pub mod integration_routes;
 pub mod matcher;
 pub(crate) mod navigation_warnings;
@@ -33,6 +34,7 @@ use std::path::{Path, PathBuf};
 
 pub use analysis::cli_run::run;
 pub use cli::PlaywrightArgs;
+pub use inputs::validate_files;
 
 #[derive(Clone, Copy)]
 pub enum PlaywrightReportKind {
@@ -70,6 +72,12 @@ fn report_json_with_cache(
     let root = fsutil::absolutize(&options.root).context("failed to resolve root")?;
     if matches!(kind, PlaywrightReportKind::Related) {
         require_files(&options.files)?;
+    }
+    if matches!(
+        kind,
+        PlaywrightReportKind::Related | PlaywrightReportKind::Tests
+    ) {
+        validate_files(&root, &options.files)?;
     }
     let config_path = options.config.as_deref();
     let configs = &options.playwright_config;

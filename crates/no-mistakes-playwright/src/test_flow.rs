@@ -15,6 +15,10 @@ pub use containers::{ContainerFacts, ContainerReferences, Trial};
 pub use extract::collect;
 pub use vocab::{ACTIONS, LOCATORS, MATCHERS};
 
+pub(crate) fn page_parameter(params: &oxc_ast::ast::FormalParameters<'_>) -> Option<SymbolId> {
+    syntax::fixture(params.items.first().map(|param| &param.pattern), "page")
+}
+
 #[derive(Clone, Debug)]
 pub struct LowerError {
     pub line: u32,

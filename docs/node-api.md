@@ -1,10 +1,18 @@
 # Node/N-API Guide
 
+Async `check()` uses the CLI's canonical Rust call graph for opt-in
+[`forbidden-calls`](rules/forbidden-calls.md) applications.
+
 The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects only when it finds no path and something that could hold one failed to load: a .NET project that could own the test, or a source that a live Cargo analysis could not read.
 
 The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
+
+`testsComment()`, `testsGraph()` and `testsGraphMermaid()` identify a saved
+plan parse failure with the CLI context and parser cause. Native plan files
+retain line and column details. Converted camelCase plans may lack source
+locations. A file read failure names the plan path.
 
 Each function rejects an option that it does not read, by name. An option that
 is accepted and then ignored gives an answer to a different question, and the

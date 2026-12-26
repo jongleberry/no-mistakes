@@ -1,7 +1,7 @@
 /// Two-step resolver for graph construction over skipped files (see [`SkippedTiers`]).
 /// Builds the skipped tier lazily after an import misses `ordinary` and passes [`SkippedPreFilter`].
 pub(crate) struct GraphImportResolver<'a> {
-    ordinary: crate::codebase::ts_resolver::ProjectImportResolver<'a>,
+    ordinary: ProjectImportResolver<'a>,
     skipped: Option<SkippedResolver<'a>>,
 }
 
@@ -9,10 +9,10 @@ impl<'a> GraphImportResolver<'a> {
     /// `overlay` replaces the visible files of the first step.
     pub(crate) fn new(
         tsconfig: &'a TsConfig,
-        catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        catalog: Option<&'a TsConfigCatalog>,
         graph_files: &'a GraphFiles,
-        overlay: Option<&'a dyn crate::codebase::ts_resolver::VisiblePathLookup>,
-        cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
+        overlay: Option<&'a dyn VisiblePathLookup>,
+        cache: Option<&'a ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
         Self::build(
@@ -30,10 +30,10 @@ impl<'a> GraphImportResolver<'a> {
     /// `graph_files` has skipped candidates, probed or not.
     pub(crate) fn new_lazy(
         tsconfig: &'a TsConfig,
-        catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        catalog: Option<&'a TsConfigCatalog>,
         graph_files: &'a GraphFiles,
-        overlay: Option<&'a dyn crate::codebase::ts_resolver::VisiblePathLookup>,
-        cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
+        overlay: Option<&'a dyn VisiblePathLookup>,
+        cache: Option<&'a ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
         Self::build(
@@ -49,27 +49,18 @@ impl<'a> GraphImportResolver<'a> {
 
     fn build(
         tsconfig: &'a TsConfig,
-        catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        catalog: Option<&'a TsConfigCatalog>,
         graph_files: &'a GraphFiles,
-        overlay: Option<&'a dyn crate::codebase::ts_resolver::VisiblePathLookup>,
-        cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
+        overlay: Option<&'a dyn VisiblePathLookup>,
+        cache: Option<&'a ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
         allow_unprobed_candidates: bool,
     ) -> Self {
         let enable_skipped = graph_files.active_tiers().is_some()
             || (allow_unprobed_candidates && graph_files.has_skipped_candidates());
-        let ordinary_visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup =
-            match overlay {
-                Some(overlay) => overlay,
-                None => graph_files.ordinary(),
-            };
-        let ordinary = crate::codebase::ts_resolver::ProjectImportResolver::new(
-            tsconfig,
-            catalog,
-            ordinary_visible,
-            cache,
-            session,
-        );
+        let ordinary_visible: &'a dyn VisiblePathLookup = overlay.unwrap_or(graph_files.ordinary());
+        let ordinary =
+            ProjectImportResolver::new(tsconfig, catalog, ordinary_visible, cache, session);
         let skipped = enable_skipped.then(|| {
             SkippedResolver::new(tsconfig, catalog, graph_files, ordinary_visible, session)
         });
@@ -97,9 +88,9 @@ impl ImportResolution for GraphImportResolver<'_> {
         specifier: &str,
         importing_file: &Path,
         workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-        visible_files: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        visible_files: &dyn VisiblePathLookup,
         kind: ImportKind,
-    ) -> crate::codebase::ts_resolver::ImportClassification {
+    ) -> ImportClassification {
         let Some(skipped) = &self.skipped else {
             return self.ordinary.classify_import(
                 specifier,
@@ -138,7 +129,7 @@ impl ImportResolution for GraphImportResolver<'_> {
         workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
         specifier: &str,
         importer: &Path,
-        visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+        visible: &dyn VisiblePathLookup,
         load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
         let Some(skipped) = &self.skipped else {
@@ -182,7 +173,7 @@ impl ImportResolution for GraphImportResolver<'_> {
             .resolution_candidates(specifier, importing_file)
     }
 
-    fn visible_files(&self) -> Option<&dyn crate::codebase::ts_resolver::VisiblePathLookup> {
+    fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
         self.ordinary.visible_files()
     }
 
@@ -190,11 +181,16 @@ impl ImportResolution for GraphImportResolver<'_> {
         self.ordinary.matches_paths_alias(specifier, importing_file)
     }
 
+    fn matches_only_catchall_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
+        self.ordinary
+            .matches_only_catchall_paths_alias(specifier, importing_file)
+    }
+
     fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {
         self.ordinary.mapped_paths(specifier, importing_file)
     }
 
-    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<PathBuf> {
+    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<MappedPrefixEntry> {
         self.ordinary.mapped_prefix_paths(prefix, importing_file)
     }
 }

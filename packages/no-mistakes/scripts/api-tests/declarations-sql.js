@@ -188,3 +188,9 @@ test("EXPLAIN write rollback exports SQL, executor, and rollback helper options"
     /export type \* from "\.\/postgres-explain-write-rollback-types";/,
   );
 });
+
+test("UNNEST relation declarations expose ordinality", () => {
+  const query = readFileSync(join(packageRoot, "postgres-query-types.d.ts"), "utf8");
+  assert.match(query, /export type PostgresSqlQueryRelationKind =[^;]*"unnest"/);
+  assert.match(query, /withOrdinality\?: boolean;/);
+});

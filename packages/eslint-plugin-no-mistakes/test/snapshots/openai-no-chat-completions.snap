@@ -7248,17 +7248,6 @@
         "severity": 2
       },
       {
-        "column": 3,
-        "endColumn": 10,
-        "endLine": 34,
-        "file": "param-pattern.mjs",
-        "line": 34,
-        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/openai-no-chat-completions",
-        "severity": 2
-      },
-      {
         "column": 10,
         "endColumn": 42,
         "endLine": 36,
@@ -7581,6 +7570,39 @@
     "file": "responses.mjs",
     "findings": [],
     "name": "responses.mjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
+    "file": "rest-parameters.mjs",
+    "findings": [
+      {
+        "column": 10,
+        "endColumn": 42,
+        "endLine": 6,
+        "file": "rest-parameters.mjs",
+        "line": 6,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 34,
+        "endColumn": 44,
+        "endLine": 9,
+        "file": "rest-parameters.mjs",
+        "line": 9,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "rest-parameters.mjs",
     "options": {
       "modules": [
         "openai"

@@ -20,6 +20,7 @@ impl Warning {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
+                | "kotlin-task-unresolved"
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "python-import-unresolved"

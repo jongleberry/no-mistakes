@@ -281,8 +281,11 @@ fn broken_build_module_reports_partial_analysis() {
     );
     assert_eq!(report["partial"], true);
     assert_eq!(report["incompleteFiles"][0]["file"], "seed/broken.rs");
+    assert_eq!(report["incompleteFiles"][0]["reason"], "parse-error");
     assert_eq!(report["incompleteFiles"][1]["file"], "seed/build.rs");
+    assert_eq!(report["incompleteFiles"][1]["reason"], "unread-include");
     assert_eq!(report["incompleteFiles"][2]["file"], "seed/missing.rs");
+    assert_eq!(report["incompleteFiles"][2]["reason"], "unread-include");
 }
 
 #[test]

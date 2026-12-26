@@ -1,7 +1,40 @@
 # `forbidden-calls`
 
-Prevents configured roots from invoking selected JavaScript or TypeScript
-functions.
+Prevents configured roots from invoking selected JavaScript, TypeScript or Rust functions.
+
+## Rust declarations
+
+List caller and target packages under `tests.rust.packages`. Set `rust: true`
+on each Rust application. Use a repository-relative declaration file and a
+file-local symbol, including inline modules and the implementing type where
+applicable, such as `ledger::Book::send`. Imported aliases use the original
+declaration. If a Rust target cannot be resolved, check the file, the full
+symbol scope and the target package in `tests.rust.packages`. The check
+reports an incomplete result even with `unknownCalls: ignore`.
+Keep JS and TS selectors in separate applications.
+
+```yaml
+# .no-mistakes.yml
+tests:
+  rust:
+    packages: [crates/ledger, crates/preview]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      rust: true
+      roots: [{ file: crates/preview/src/lib.rs }]
+      traversal: transitive
+      targets:
+        - function: { file: crates/ledger/src/lib.rs, symbol: "Book::send" }
+```
+
+Choose file, function, module or glob roots. Use `direct` for calls in the
+selected sources or `transitive` for reachable helpers. Rust accepts only
+`function` targets and `call` invocations. Argument conditions, callback
+roots and test runner roots are unsupported. Unproven receivers and ambiguous
+calls follow `unanalyzable` unless `unknownCalls: ignore` omits them.
+Use `// no-mistakes-disable-next-line forbidden-calls` above a permitted call.
 
 ## Why and when
 

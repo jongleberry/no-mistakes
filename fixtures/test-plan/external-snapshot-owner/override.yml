@@ -1,0 +1,7 @@
+tests:
+  jest:
+    configs: [jest.config.json]
+  vitest:
+    configs: vitest.config.ts
+  impact:
+    alwaysIncludeTests: ["excluded.test.ts"]

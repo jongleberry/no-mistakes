@@ -1,14 +1,19 @@
+// Nested calls can share an offset and kind. Include the callee span length.
+type NativeUnknowns = FxHashMap<PathBuf, FxHashMap<(u32, crate::codebase::dependencies::extract::InvocationKind, usize), &'static str>>;
+
 /// Outputs collected from native (Rust, C#, Swift) call-identity frontends.
 struct NativeCallOutputs<'a> {
     forward: &'a mut EdgeMap,
     callable_nodes: &'a mut Vec<NodeId>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
+    native_unknowns: &'a mut NativeUnknowns,
     native_syntax_gaps: &'a mut FxHashMap<PathBuf, Vec<NativeSyntaxGap>>,
     parse_errors: &'a mut HashMap<PathBuf, String>,
 }
 
 /// Project scoped Rust, C#, and Swift invocation identities and syntax
-/// recovery gaps into `DepGraph`. Gated on `GraphBuildPlan::native_calls`,
+/// recovery gaps into `DepGraph`. Gated on `GraphBuildPlan::native_calls`
+/// (Rust also on `GraphBuildPlan::rust_calls`),
 /// configured language roots (`rust_packages`, `dotnet_projects`, `swift_packages`, `swift_xcode`),
 /// and `GraphBuildPlan::native_call_traversal`.
 fn collect_native_call_edges(
@@ -38,6 +43,9 @@ fn collect_native_call_edges(
         outputs.native_syntax_gaps.extend(rust_out.syntax_gaps);
         outputs.parse_errors.extend(rust_out.parse_errors);
     }
+    if !edge_inputs.plan.native_calls {
+        return;
+    }
     if !config.dotnet_projects.is_empty() {
         let owned = edge_inputs
             .dotnet_facts
@@ -59,6 +67,10 @@ fn collect_native_call_edges(
                         .insert(path.clone(), file.invocations.syntax_gaps.clone());
                 }
             }
+            for project in &facts.failed_projects {
+                outputs.parse_errors.entry(project.clone())
+                    .or_insert_with(|| "failed to read configured .NET project".to_string());
+            }
             for unread in &facts.unread_files {
                 outputs
                     .parse_errors
@@ -70,6 +82,7 @@ fn collect_native_call_edges(
                 traversal,
                 &edge_inputs.interner,
             );
+            outputs.native_unknowns.extend(csharp_out.unknowns);
             merge_edges(outputs.forward, csharp_out.edges);
             outputs.callable_nodes.extend(csharp_out.callable_nodes);
             outputs.resolved_call_sites.extend(csharp_out.call_sites);
@@ -117,6 +130,11 @@ fn collect_native_call_edges(
 }
 
 impl DepGraph {
+    /// Why the native resolver could not prove a target for this occurrence.
+    pub fn native_unknown_reason(&self, site: &ResolvedCallSite) -> Option<&'static str> {
+        self.native_unknowns.get(&site.file)?.get(&(site.offset, site.invocation, site.source_callee.len())).copied()
+    }
+
     /// Syntax recovery ranges recorded by native frontends for `path`, in
     /// deterministic byte-offset order.
     pub fn native_syntax_gaps(&self, path: &Path) -> &[NativeSyntaxGap] {

@@ -1,61 +1,42 @@
-use super::{word, Parser, ParserError, Token, K};
+use super::{definition, word, Parser, ParserError, Token, K};
 use sqlparser::ast::{
-    helpers::stmt_create_table::CreateTableBuilder, ColumnDef, ColumnOptionDef, CreateTable,
-    DataType, Spanned, Statement,
+    helpers::stmt_create_table::CreateTableBuilder, ColumnDef, CreateTable, CreateTableLike,
+    CreateTableLikeKind, CreateTableOptions, DataType, Spanned, Statement,
 };
 
 pub(super) fn tail(parser: &mut Parser<'_>, table: &mut CreateTable) -> Result<(), ParserError> {
-    if table.name.span().end == parser.get_current_token().span.end && parser.parse_keyword(K::OF) {
+    let typed =
+        table.name.span().end == parser.get_current_token().span.end && parser.parse_keyword(K::OF);
+    if typed {
         parser.parse_object_name(false)?;
         if parser.consume_token(&Token::LParen) {
-            loop {
-                if let Some(constraint) = parser.parse_optional_table_constraint()? {
-                    table.constraints.push(constraint);
-                } else {
-                    table.columns.push(typed_column(parser)?);
-                }
-                if !parser.consume_token(&Token::Comma) {
-                    break;
-                }
-            }
-            parser.expect_token(&Token::RParen)?;
+            definition::typed_elements(parser, table)?;
         }
-    }
-    if parser.peek_keyword(K::USING) || parser.peek_keyword(K::WITHOUT) {
+        definition::partition_by(parser)?;
         storage(parser)?;
-        if parser.parse_keyword(K::AS) {
-            query(parser, table)?;
+        return Ok(());
+    }
+    let has_options = !matches!(table.table_options, CreateTableOptions::None);
+    let has_tablespace = matches!(table.table_options, CreateTableOptions::Plain(_));
+    let before = parser.index();
+    if !has_options && table.on_commit.is_none() {
+        storage(parser)?;
+    } else if !has_tablespace {
+        if table.on_commit.is_none() {
+            on_commit(parser)?;
         }
+        tablespace(parser)?;
+    }
+    if parser.index() > before
+        && table.like.is_none()
+        && table.partition_of.is_none()
+        && table.partition_by.is_none()
+        && table.inherits.is_none()
+        && parser.parse_keyword(K::AS)
+    {
+        query(parser, table)?;
     }
     Ok(())
-}
-
-fn typed_column(parser: &mut Parser<'_>) -> Result<ColumnDef, ParserError> {
-    let name = parser.parse_identifier()?;
-    let _ = parser.parse_keywords(&[K::WITH, K::OPTIONS]);
-    let mut options = Vec::new();
-    loop {
-        let constraint = if parser.parse_keyword(K::CONSTRAINT) {
-            Some(parser.parse_identifier()?)
-        } else {
-            None
-        };
-        let Some(option) = parser.parse_optional_column_option()? else {
-            if constraint.is_some() {
-                return parser.expected("column constraint", parser.peek_token());
-            }
-            break;
-        };
-        options.push(ColumnOptionDef {
-            name: constraint,
-            option,
-        });
-    }
-    Ok(ColumnDef {
-        name,
-        data_type: DataType::Unspecified,
-        options,
-    })
 }
 
 // sqlparser requires a data type after each name in a CTAS column list.
@@ -77,30 +58,65 @@ pub(super) fn table(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
         .global(scope.map(|k| k == K::GLOBAL))
         .if_not_exists(if_not_exists)
         .build();
+    table.like = parse_like(parser)?;
     if parser.peek_token_ref().token == Token::LParen {
-        let names = parser.maybe_parse(|p| {
-            p.parse_parenthesized(|p| {
-                p.parse_comma_separated(|p| {
-                    Ok(ColumnDef {
-                        name: p.parse_identifier()?,
-                        data_type: DataType::Unspecified,
-                        options: vec![],
+        let names = if table.like.is_none() {
+            parser.maybe_parse(|p| {
+                p.parse_parenthesized(|p| {
+                    p.parse_comma_separated(|p| {
+                        Ok(ColumnDef {
+                            name: p.parse_identifier()?,
+                            data_type: DataType::Unspecified,
+                            options: vec![],
+                        })
                     })
                 })
-            })
-        })?;
+            })?
+        } else {
+            None
+        };
         if let Some(names) = names {
             table.columns = names;
         } else {
-            super::definition::parse(parser, &mut table)?;
+            definition::parse(parser, &mut table)?;
+            inherits(parser, &mut table)?;
+            definition::partition_by(parser)?;
             storage(parser)?;
             return Ok(Statement::CreateTable(table));
         }
+    } else if table.like.is_some() {
+        inherits(parser, &mut table)?;
+        definition::partition_by(parser)?;
+        storage(parser)?;
+        return Ok(Statement::CreateTable(table));
     }
     storage(parser)?;
     parser.expect_keyword(K::AS)?;
     query(parser, &mut table)?;
     Ok(Statement::CreateTable(table))
+}
+
+fn parse_like(parser: &mut Parser<'_>) -> Result<Option<CreateTableLikeKind>, ParserError> {
+    parser.maybe_parse(|p| {
+        p.expect_token(&Token::LParen)?;
+        p.expect_keyword(K::LIKE)?;
+        let name = p.parse_object_name(false)?;
+        p.expect_token(&Token::RParen)?;
+        Ok(CreateTableLikeKind::Parenthesized(CreateTableLike {
+            name,
+            defaults: None,
+        }))
+    })
+}
+
+fn inherits(parser: &mut Parser<'_>, table: &mut CreateTable) -> Result<(), ParserError> {
+    if parser.parse_keyword(K::INHERITS) {
+        table.inherits =
+            Some(parser.parse_parenthesized(|p| {
+                p.parse_comma_separated(|p| p.parse_object_name(false))
+            })?);
+    }
+    Ok(())
 }
 
 fn storage(parser: &mut Parser<'_>) -> Result<(), ParserError> {
@@ -114,10 +130,19 @@ fn storage(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     } else if parser.parse_keyword(K::WITH) {
         parser.parse_parenthesized(|p| p.parse_comma_separated(|p| p.parse_sql_option()))?;
     }
+    on_commit(parser)?;
+    tablespace(parser)
+}
+
+fn on_commit(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     if parser.parse_keywords(&[K::ON, K::COMMIT]) && !parser.parse_keyword(K::DROP) {
         parser.expect_one_of_keywords(&[K::PRESERVE, K::DELETE])?;
         parser.expect_keyword(K::ROWS)?;
     }
+    Ok(())
+}
+
+fn tablespace(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     if parser.parse_keyword(K::TABLESPACE) {
         parser.parse_identifier()?;
     }

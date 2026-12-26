@@ -86,3 +86,37 @@ fn non_postgres_ordering_ast_is_explicitly_unsupported() {
     assert!(!facts.complete);
     assert_eq!(facts.unsupported[0].reason, "ordering form");
 }
+
+#[test]
+fn unnest_arguments_have_their_own_reads_and_join_bindings() {
+    let queries = queries("unnest.sql");
+    assert_eq!(queries.len(), 4);
+    assert!(queries[..3]
+        .iter()
+        .all(|q| q.complete && q.unsupported.is_empty()));
+    let simple = &queries[0].relations[0];
+    assert_eq!(simple.kind, PostgresSqlQueryRelationKind::Unnest);
+    assert_eq!(simple.with_ordinality, Some(false));
+    assert_eq!(simple.column_aliases[0].identity, "id");
+    let joined = &queries[1];
+    let [posts, ids, eligible] = joined.relations.as_slice() else {
+        panic!("expected three relations")
+    };
+    assert_eq!(posts.name.as_ref().unwrap().sql, "orchard_posts");
+    assert_eq!(
+        joined.scopes[posts.scope_id].parent_scope_id,
+        Some(ids.scope_id)
+    );
+    assert_eq!(joined.joins[0].left, [ids.id]);
+    assert_eq!(joined.joins[0].right, [eligible.id]);
+    assert_eq!(
+        joined.equalities[0].right.as_ref().unwrap().relation_id,
+        Some(ids.id)
+    );
+    let picks = &queries[2].relations[0];
+    assert_eq!(picks.with_ordinality, Some(true));
+    assert!(picks.lateral);
+    assert_eq!(picks.column_aliases.len(), 3);
+    assert!(!queries[3].complete);
+    assert_eq!(queries[3].unsupported[0].reason, "expression form");
+}

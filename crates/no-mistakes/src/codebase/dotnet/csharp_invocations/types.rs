@@ -12,8 +12,12 @@ pub(crate) struct CSharpCallableDecl {
     pub base_scope: String,
     pub canonical_scope: String,
     pub type_arity: usize,
-    pub param_sig: String,
+    pub parameters: Vec<Parameter>,
     pub is_ctor: bool,
+    pub access: super::access::Access,
+    pub constrained: bool,
+    pub in_interface: bool,
+    pub runtime_dispatch: bool,
     pub parent_decl_idx: Option<usize>,
 }
 
@@ -40,7 +44,32 @@ pub(crate) struct CSharpNamespaceUsing {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Parameter {
+    pub name: String,
+    pub ty: String,
+    pub mode: Option<&'static str>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Argument {
+    pub mode: Option<&'static str>,
+    pub name: Option<String>,
+    pub value: ArgumentValue,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ArgumentValue {
+    Exact(&'static str),
+    Binding(String),
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CSharpCallKind {
+    Base {
+        owner: String,
+        member: String,
+    },
     Bare {
         name: String,
     },
@@ -49,6 +78,9 @@ pub(crate) enum CSharpCallKind {
         receiver_created_type: Option<String>,
         is_this: bool,
         member: String,
+    },
+    Assign {
+        name: String,
     },
     Construct {
         type_name: String,
@@ -70,13 +102,15 @@ pub(crate) struct CSharpInvocation {
     pub invocation_kind: InvocationKind,
     pub type_arity: usize,
     pub kind: CSharpCallKind,
+    pub arguments: Vec<Argument>,
     pub in_error_node: bool,
 }
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CSharpFileInvocations {
     pub decls: Vec<CSharpCallableDecl>,
-    pub type_decls: Vec<(Option<String>, String)>,
+    pub type_decls: Vec<String>,
+    pub file_local_types: Vec<String>,
     pub using_aliases: Vec<CSharpUsingAlias>,
     pub static_usings: Vec<CSharpStaticUsing>,
     pub namespace_usings: Vec<CSharpNamespaceUsing>,

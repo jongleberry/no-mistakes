@@ -1,11 +1,12 @@
 /// Selects which edge producers run while building a dependency graph.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct GraphBuildPlan {
-    /// Build opt-in lexical call edges. This is excluded from `all()` so
-    /// existing dependency output remains stable.
+    /// Opt-in lexical call edges, excluded from `all()`.
     pub calls: bool,
     /// Opt-in native (Rust, C#, Swift) invocation identities and callable edges.
     pub native_calls: bool,
+    /// Collect Rust identities without activating Swift or .NET analysis.
+    pub rust_calls: bool,
     /// Traversal scope for `native_calls` (`None` defaults to `Direct`).
     pub native_call_traversal: Option<CallTraversal>,
     /// Opt-in callable ReactRender edges for navigation checks.
@@ -131,7 +132,7 @@ impl GraphBuildPlan {
             assertion_owners: allowed.contains(&EdgeKind::AssertionOwner),
             builtin_receivers: false,
             calls: allowed.contains(&EdgeKind::Call) || allowed.contains(&EdgeKind::AssertionOwner),
-            native_calls: false, native_call_traversal: None,
+            native_calls: false, rust_calls: false, native_call_traversal: None,
             jsx_renders: false,
             mock_boundaries: false,
             effect_selectors: false,

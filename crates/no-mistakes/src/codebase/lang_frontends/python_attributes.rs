@@ -5,7 +5,8 @@ impl Reader<'_> {
         parts: Vec<&str>,
         attr: &ruff_python_ast::ExprAttribute,
     ) {
-        let root = self.lookup(local).cloned().flatten();
+        let (root, is_global) = self.lookup_binding(local);
+        let root = root.cloned().flatten();
         let start = self.file.bound.get(local).copied().unwrap_or_default();
         let offset = attr.attr.start().to_usize();
         let name = attr.attr.to_string();
@@ -16,9 +17,13 @@ impl Reader<'_> {
         }
         for exits in &mut self.exits {
             if !exits.written.contains(local) {
-                exits
-                    .reads
-                    .push((local.to_owned(), suffix.clone(), name.clone(), offset));
+                exits.reads.push((
+                    local.to_owned(),
+                    suffix.clone(),
+                    name.clone(),
+                    offset,
+                    is_global,
+                ));
             }
         }
         if start < self.file.stars.len()
@@ -72,21 +77,25 @@ impl Reader<'_> {
     }
 
     fn lookup(&self, name: &str) -> Option<&Option<String>> {
+        self.lookup_binding(name).0
+    }
+
+    fn lookup_binding(&self, name: &str) -> (Option<&Option<String>>, bool) {
         for (depth, scope) in self.scopes.iter().rev().enumerate() {
             if depth == 0 || !scope.class {
                 if scope.globals.contains(name) {
-                    return self.global_binding(name);
+                    return (self.global_binding(name), true);
                 }
                 if let Some(binding) = scope.modules.get(name) {
-                    return Some(binding);
+                    return (Some(binding), depth + 1 == self.scopes.len());
                 }
             }
             // A called module function cannot close over its caller's locals.
             if scope.executing && !scope.lambda && !scope.class && !scope.comprehension {
-                return self.global_binding(name);
+                return (self.global_binding(name), true);
             }
         }
-        None
+        (None, true)
     }
 }
 
@@ -139,8 +148,16 @@ impl Names {
 }
 
 impl Exits {
-    fn repeat_reads(&self, file: &mut Names, bindings: &BTreeMap<String, Option<String>>) {
-        for (local, suffix, name, offset) in &self.reads {
+    fn repeat_reads(
+        &self,
+        file: &mut Names,
+        bindings: &BTreeMap<String, Option<String>>,
+        global_only: bool,
+    ) {
+        for (local, suffix, name, offset, is_global) in &self.reads {
+            if global_only && !*is_global {
+                continue;
+            }
             if let Some(Some(module)) = bindings.get(local) {
                 file.record((module.clone() + suffix, name.clone()), *offset);
             }

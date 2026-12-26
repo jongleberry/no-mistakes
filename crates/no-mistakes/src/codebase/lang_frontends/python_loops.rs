@@ -66,7 +66,7 @@ impl<'a> Reader<'a> {
                 .iter()
                 .chain(falls_through.then_some(&normal))
             {
-                exits.repeat_reads(&mut self.file, &state.modules);
+                exits.repeat_reads(&mut self.file, &state.modules, false);
             }
         }
         for state in exits.continues.into_iter().chain(initial) {
@@ -111,7 +111,7 @@ impl<'a> Reader<'a> {
 struct Exits {
     // Only reads before the first write can see a previous iteration.
     written: std::collections::BTreeSet<String>,
-    reads: Vec<(String, String, String, usize)>,
+    reads: Vec<(String, String, String, usize, bool)>,
     breaks: Vec<Branch>,
     continues: Vec<Branch>,
 }

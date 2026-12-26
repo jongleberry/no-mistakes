@@ -30,7 +30,7 @@ impl<'a> Reader<'a> {
         if repeating {
             let scope = self.scopes.last().expect("comprehension scope");
             let exits = self.exits.pop().expect("comprehension");
-            exits.repeat_reads(&mut self.file, &scope.global_writes);
+            exits.repeat_reads(&mut self.file, &scope.global_writes, true);
         }
         self.join_skipped(skipped);
     }

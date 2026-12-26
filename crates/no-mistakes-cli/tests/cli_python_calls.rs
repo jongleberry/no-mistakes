@@ -158,6 +158,7 @@ fn python_rebinding_tracks_import_and_later_providers() {
                 "consumer.py",
                 "eager.py",
                 "final.py",
+                "local_alias.py",
                 "nested.py",
                 "repeating_outer.py",
                 "replaced.py",

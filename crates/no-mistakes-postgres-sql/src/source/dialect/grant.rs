@@ -1,6 +1,10 @@
 //! PostgreSQL GRANT targets and column privileges missing from sqlparser.
 use sqlparser::ast::{DiscardObject, Statement};
-use sqlparser::keywords::Keyword::*;
+use sqlparser::keywords::Keyword::{
+    ALL, ALTER, BY, CREATE, DATA, DOMAIN, FOREIGN, GRANT, GRANTED, GROUP, LANGUAGE, LARGE, OBJECT,
+    ON, OPTION, PARAMETER, PRIVILEGES, SELECT, SERVER, SET, SYSTEM, TABLE, TABLESPACE, TO, TYPE,
+    UPDATE, USAGE, WITH, WRAPPER,
+};
 use sqlparser::parser::{Parser, ParserError};
 use sqlparser::tokenizer::Token;
 

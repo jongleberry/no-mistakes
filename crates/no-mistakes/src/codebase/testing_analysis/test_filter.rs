@@ -123,6 +123,16 @@ impl TestFileFilter {
         })
     }
 
+    pub(crate) fn is_snapshot_owner(&self, root: &Path, path: &Path) -> bool {
+        let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+        let vitest_configured = self.suites.iter().any(|s| s.runner == TestRunner::Vitest);
+        (!vitest_configured && fallback_test_path(&rel) && self.is_match_rel(&rel))
+            || self.suites.iter().any(|suite| {
+                matches!(suite.runner, TestRunner::Jest | TestRunner::Vitest)
+                    && suite.filter.is_match(&rel)
+            })
+    }
+
     pub fn is_configured_suite_match(&self, root: &Path, path: &Path) -> bool {
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         self.configured_suite_match(&rel) == Some(true)
@@ -153,26 +163,16 @@ impl TestFileFilter {
     fn configured_suite_match(&self, rel_path: &str) -> Option<bool> {
         let mut excluded_by_matching_suite = false;
         for suite in &self.suites {
-            if !suite.matches_include(rel_path) {
+            if !suite.filter.includes(rel_path) {
                 continue;
             }
-            if suite.matches_exclude(rel_path) {
+            if suite.filter.excludes(rel_path) {
                 excluded_by_matching_suite |= suite.filter.rules_out(rel_path);
             } else {
                 return Some(true);
             }
         }
         excluded_by_matching_suite.then_some(false)
-    }
-}
-
-impl TestSuiteFilter {
-    fn matches_include(&self, rel_path: &str) -> bool {
-        self.filter.includes(rel_path)
-    }
-
-    fn matches_exclude(&self, rel_path: &str) -> bool {
-        self.filter.excludes(rel_path)
     }
 }
 

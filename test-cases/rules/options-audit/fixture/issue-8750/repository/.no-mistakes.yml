@@ -1,0 +1,7 @@
+rules:
+  - repository: agents-md-max-size
+    name: docs
+    include: ["docs/**"]
+    severity: advisory
+    options:
+      maxLines: 150

@@ -1,0 +1,104 @@
+use super::Warning;
+use crate::codebase::dependencies::graph::{DepGraph, NodeId};
+use crate::codebase::missing_paths::{
+    classify_missing_paths, not_a_file, DELETED_EARLIER_FILE, UNKNOWN_CHANGED_FILE,
+};
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::relative_slash_path;
+use anyhow::Result;
+use std::path::{Path, PathBuf};
+
+pub(super) const SYMBOL_WARNING: &str = "unresolved-entrypoint-symbol";
+pub(super) const UNSUPPORTED_SYMBOL: &str = "unsupported-entrypoint-symbol";
+
+pub(super) enum SymbolScope<'a> {
+    Framework,
+    Graph(&'a DepGraph),
+    Disabled,
+}
+
+/// A structured file name can itself contain '#', even when no export was supplied.
+pub(super) fn parse(raw: &str, structured: Option<&String>) -> (PathBuf, Option<String>) {
+    match structured {
+        Some(symbol) => (raw.into(), (!symbol.is_empty()).then(|| symbol.clone())),
+        None => crate::codebase::dependencies::parse_entrypoint(raw),
+    }
+}
+
+/// A missing seed can still select tests through a deleted import or setup.
+/// Keep those tests and report the input alongside the result.
+pub(super) fn warnings(
+    root: &Path,
+    files: &[String],
+    symbols: &[Option<String>],
+    scope: SymbolScope<'_>,
+    base: Option<&str>,
+) -> Result<Vec<Warning>> {
+    let entries = files.iter().enumerate().map(|(index, raw)| {
+        let (file, symbol) = parse(raw, symbols.get(index).and_then(Option::as_ref));
+        (normalize_path(&crate::config::resolve(root, &file)), symbol)
+    });
+    let entries: Vec<_> = entries.collect();
+    let missing = classify_missing_paths(root, entries.iter().map(|(file, _)| file.clone()), base)?;
+    let mut warnings = Vec::new();
+    for (path, symbol) in entries {
+        let file = relative_slash_path(root, &path);
+        if missing.unknown.contains(&path)
+            || missing.warned.get(&path) == Some(&UNKNOWN_CHANGED_FILE)
+        {
+            warnings.push(Warning::unknown_changed_file(file));
+        } else if let Some(symbol) = symbol {
+            let graph = match scope {
+                SymbolScope::Disabled => continue,
+                SymbolScope::Framework => {
+                    warnings.push(Warning {
+                        r#type: UNSUPPORTED_SYMBOL.into(),
+                        message: format!(
+                            "framework plans do not trace `{file}#{symbol}`; use tests impact --symbols"
+                        ),
+                        file,
+                        line: None,
+                    });
+                    continue;
+                }
+                SymbolScope::Graph(graph) => graph,
+            };
+            let node = NodeId::symbol(&path, symbol.clone());
+            // An export has a file-to-symbol edge even with no consumers. A
+            // removed export can also remain reachable through its importers.
+            if !graph.has_reverse_node(&node)
+                && graph.dependencies_of_node(&node).is_none()
+                && path.is_file()
+            {
+                warnings.push(Warning {
+                    r#type: SYMBOL_WARNING.into(),
+                    message: format!("no symbol node for `{file}#{symbol}` in the test graph"),
+                    file,
+                    line: None,
+                });
+            }
+        }
+    }
+    Ok(warnings)
+}
+
+/// Live explanations have no warning field. Do this only after the planner
+/// has had the chance to explain a deletion or report a project failure.
+pub(super) fn check_live_why(root: &Path, args: &super::WhyArgs) -> Result<()> {
+    let inputs = std::iter::once(&args.test).chain(args.changed.iter());
+    let paths = inputs
+        .clone()
+        .map(|raw| normalize_path(&crate::config::resolve(root, raw)));
+    let missing = classify_missing_paths(root, paths.clone(), None)?;
+    for (raw, path) in inputs.zip(paths) {
+        if missing.unknown.contains(&path)
+            || missing
+                .warned
+                .get(&path)
+                .is_some_and(|detail| *detail != DELETED_EARLIER_FILE)
+        {
+            return Err(not_a_file(raw));
+        }
+    }
+    Ok(())
+}

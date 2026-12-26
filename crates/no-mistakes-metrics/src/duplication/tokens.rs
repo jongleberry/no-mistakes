@@ -6,15 +6,50 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_parser::{Kind, Token};
 use std::collections::BTreeSet;
 
+/// Keep only source facts across the request. The detector needs full locations,
+/// byte ranges and normalized hashes only while preparing one segment.
 #[derive(Debug, Clone)]
 pub struct SourceToken {
-    pub(super) token: DetectionToken,
+    pub(super) raw_hash: u64,
+    pub(super) start: u32,
+    pub(super) end: u32,
+    start_line: u32,
+    end_line: u32,
+    renamable: bool,
     pub(super) boundary: bool,
 }
 
 impl SourceToken {
     pub fn lines(&self) -> (u32, u32) {
-        (self.token.start.line, self.token.end.line)
+        (self.start_line, self.end_line)
+    }
+
+    pub(super) fn end_location(&self) -> Location {
+        Location::new(self.end_line, 0, self.end)
+    }
+
+    pub(super) fn rename_id(&self) -> Option<u64> {
+        self.renamable
+            .then_some((self.raw_hash & !MEMBER_NAME).max(1))
+    }
+
+    pub(super) fn detection_tokens(segment: &[Self]) -> Vec<DetectionToken> {
+        let identifier = hash_token(TokenKind::Identifier.discriminant(), "$id", false);
+        segment
+            .iter()
+            .map(|token| DetectionToken {
+                hash: if token.renamable {
+                    identifier
+                } else {
+                    token.raw_hash
+                },
+                raw_hash: token.raw_hash,
+                name: token.rename_id().unwrap_or(0),
+                start: Location::new(token.start_line, 0, token.start),
+                end: token.end_location(),
+                range: [token.start as usize, token.end as usize],
+            })
+            .collect()
     }
 }
 
@@ -60,26 +95,13 @@ impl TokenEncoder {
             DuplicationTokenKind::Literal => TokenKind::Literal,
             DuplicationTokenKind::Other => TokenKind::Other,
         };
-        let raw_hash = hash_token(cpd_kind.discriminant(), text, false);
-        let (hash, name) = if cpd_kind == TokenKind::Identifier && !fixed_name {
-            (
-                hash_token(cpd_kind.discriminant(), "$id", false),
-                (raw_hash & !MEMBER_NAME).max(1),
-            )
-        } else {
-            (raw_hash, 0)
-        };
-        let start_line = self.lines.line_of(start);
-        let end_line = self.lines.end_line_of(start, end);
         SourceToken {
-            token: DetectionToken {
-                hash,
-                raw_hash,
-                name,
-                start: Location::new(start_line, 0, start),
-                end: Location::new(end_line, 0, end),
-                range: [start as usize, end as usize],
-            },
+            raw_hash: hash_token(cpd_kind.discriminant(), text, false),
+            renamable: cpd_kind == TokenKind::Identifier && !fixed_name,
+            start,
+            end,
+            start_line: self.lines.line_of(start),
+            end_line: self.lines.end_line_of(start, end),
             boundary: false,
         }
     }
@@ -90,24 +112,22 @@ pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> 
     let mut keys = StaticKeys::default();
     keys.visit_program(program);
     let encoder = TokenEncoder::new(source);
-    tokens
-        .iter()
-        .enumerate()
-        .filter_map(|(index, token)| {
-            let start = token.start();
-            let end = token.end();
-            if start >= end || matches!(token.kind(), Kind::Eof | Kind::Undetermined | Kind::Skip) {
-                return None;
-            }
-            let text = source.get(start as usize..end as usize)?;
-            let kind = classify(token.kind());
-            let fixed_name = keys.0.contains(&start)
-                || index.checked_sub(1).is_some_and(|previous| {
-                    matches!(tokens[previous].kind(), Kind::Dot | Kind::QuestionDot)
-                });
-            Some(encoder.encode(kind, text, start, end, fixed_name))
-        })
-        .collect()
+    let mut projected = Vec::with_capacity(tokens.len());
+    projected.extend(tokens.iter().enumerate().filter_map(|(index, token)| {
+        let start = token.start();
+        let end = token.end();
+        if start >= end || matches!(token.kind(), Kind::Eof | Kind::Undetermined | Kind::Skip) {
+            return None;
+        }
+        let text = source.get(start as usize..end as usize)?;
+        let kind = classify(token.kind());
+        let fixed_name = keys.0.contains(&start)
+            || index.checked_sub(1).is_some_and(|previous| {
+                matches!(tokens[previous].kind(), Kind::Dot | Kind::QuestionDot)
+            });
+        Some(encoder.encode(kind, text, start, end, fixed_name))
+    }));
+    projected
 }
 
 fn classify(kind: Kind) -> DuplicationTokenKind {

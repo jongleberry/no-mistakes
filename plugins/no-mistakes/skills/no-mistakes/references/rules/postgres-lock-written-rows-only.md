@@ -573,7 +573,12 @@ SQL tag carries its stable scalar bind identities into the executor call.
 For example, lock and update statements in two local constants can use the
 same immutable `id` binding for `WHERE id = ${id}`. Member
 callees, shadowed factory names, referenced callbacks, and destructured callback
-parameters do not establish this proof. Reassigning the callback parameter
+parameters do not establish this proof. Direct SQL calls (including tagged
+templates) inside a destructured `{ query }` callback of an opened transaction
+(such as `beginTransaction({ query: tx }, async ({ query }) => ...)`) are still
+collected for this rule: table locks and constant advisory locks report
+directly, while row locks follow `unanalyzable` because destructured callback
+parameters do not prove transaction membership. Reassigning the callback parameter
 invalidates its transaction proof. Case-block shadows apply only after the
 switch discriminant, which is evaluated in the outer environment. Namespace
 blocks own their `var` bindings, including declarations inside nested blocks;

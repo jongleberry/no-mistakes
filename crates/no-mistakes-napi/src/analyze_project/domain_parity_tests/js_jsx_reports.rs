@@ -95,6 +95,28 @@ fn react_reports_keep_their_arrays_and_name_the_unread_file_on_request() {
 }
 
 #[test]
+fn react_check_validates_literals_but_only_analyzes_globs_when_enabled() {
+    let root = category_fixture("nextjs-fetches", "disabled-react-check");
+    let call = crate::react_check_json_impl;
+    for enabled in [false, true] {
+        let literal = json!({ "targets": ["MissingBloom.tsx"], "assertNoFetch": enabled });
+        let error = separate(call, &root, &literal).unwrap_err().reason.clone();
+        assert!(error.contains("not a file: MissingBloom.tsx"), "{error}");
+        assert_eq!(batched(&root, "reactCheck", &literal).unwrap_err().reason, error);
+    }
+    let mut options = json!({ "targets": ["Missing*.tsx"] });
+    let standalone = parse_json(separate(call, &root, &options).unwrap());
+    assert_eq!(standalone, json!([]));
+    assert_eq!(batched(&root, "reactCheck", &options).unwrap(), [standalone]);
+
+    options["assertNoFetch"] = json!(true);
+    let error = separate(call, &root, &options).unwrap_err().reason.clone();
+    assert!(error.contains("frontend root not found"), "{error}");
+    let batch = batched(&root, "reactCheck", &options).unwrap_err().reason.clone();
+    assert_eq!(batch, error);
+}
+
+#[test]
 fn react_check_rejects_an_unread_target_unless_the_result_can_name_it() {
     let root = category_fixture("nextjs-fetches", "js-jsx");
     let mut options = json!({ "targets": ["ui/*.js"], "assertNoFetch": true });

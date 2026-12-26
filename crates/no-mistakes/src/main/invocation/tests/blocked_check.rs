@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 #[path = "../../../../../no-mistakes-invocation/tests/support/blocked_watchdog.rs"]
 mod blocked_watchdog;
 
-const HELPER: &str = "invocation::tests::blocked_check::blocked_check_subprocess_helper";
+const HELPER_NAME: &str = "blocked_check_subprocess_helper";
 const CONTROL: &str = "NO_MISTAKES_BLOCKED_CHECK_ROOT";
 
 #[test]
@@ -47,5 +47,6 @@ fn blocked_check_subprocess_helper() {
 
 #[test]
 fn check_timeout_stops_a_blocked_repository_check_and_names_the_phase() {
-    blocked_watchdog::assert_blocked_watchdog(HELPER, CONTROL, "blocked check ready");
+    let helper = super::helper_filter(module_path!(), HELPER_NAME);
+    blocked_watchdog::assert_blocked_watchdog(&helper, CONTROL, "blocked check ready");
 }

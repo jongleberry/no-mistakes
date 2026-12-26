@@ -299,3 +299,48 @@ fn graph_queries_warn_on_stderr_about_unread_swift_projects() {
         }
     }
 }
+
+#[test]
+fn native_queries_reject_mistyped_inputs_but_keep_valid_empty_answers() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/cli-json-empty/fixture");
+    for (group, command, typo, valid) in [
+        (
+            "swift",
+            "importers",
+            "Sources/Quiet/Typo.swift",
+            "Sources/Quiet/Quiet.swift",
+        ),
+        (
+            "swift",
+            "test-targets",
+            "Sources/Quiet/Typo.swift",
+            "Sources/Quiet/Quiet.swift",
+        ),
+        ("infra", "outputs", "infrra", "infra"),
+        ("infra", "test-for", "infra/typo.tf", "infra/main.tf"),
+        (
+            "infra",
+            "resource-refs",
+            "null_resource.typo",
+            "null_resource.quiet",
+        ),
+    ] {
+        let missing = run_in(&root, &[group, command, typo, "--json"]);
+        assert_eq!(missing.status.code(), Some(2), "{missing:?}");
+        assert!(
+            String::from_utf8_lossy(&missing.stderr).contains(typo),
+            "{missing:?}"
+        );
+        let clean = run_in(&root, &[group, command, valid, "--json"]);
+        assert!(clean.status.success(), "{clean:?}");
+        let value: serde_json::Value = serde_json::from_slice(&clean.stdout).unwrap();
+        let results = match command {
+            "importers" => &value["importers"],
+            "test-targets" => &value["testTargets"],
+            "outputs" => &value["exports"],
+            _ => &value,
+        };
+        assert_eq!(results, &serde_json::json!([]), "{command}: {value}");
+    }
+}

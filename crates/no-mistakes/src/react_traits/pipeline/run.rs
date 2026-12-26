@@ -3,8 +3,7 @@ use crate::codebase::import_lookup::ImportSources;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::imports::relative_string;
 use crate::react_traits::analyze::file::analyze_file;
-use crate::react_traits::analyze::link::link_components;
-use crate::react_traits::pipeline::glob::{expand_globs_from_files, targets_or_default};
+use crate::react_traits::analyze::link::link_file;
 use crate::react_traits::report::types::{
     AggregatedFacts, ComponentFacts, FileConfig, Reported, RootConfig,
 };
@@ -75,15 +74,7 @@ pub(crate) fn discover_react_files_from_visible(
     visible_paths: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
-    let targets = &*targets_or_default(targets);
-    // Expand globs from root first; only fall back to frontend_root when root yields no matches.
-    // Skip the frontend_root.exists() gate entirely when patterns match at root level.
-    let from_root = expand_globs_from_files(&root, targets, visible_paths)?;
-    if !from_root.is_empty() {
-        return Ok(from_root);
-    }
-    let frontend_root = super::resolve_frontend_root(&root, file_config)?;
-    expand_globs_from_files(&frontend_root, targets, visible_paths)
+    super::targets::discover(&root, file_config, targets, visible_paths)
 }
 
 pub(crate) fn run_analyze_inner_from_visible(
@@ -108,8 +99,12 @@ pub(crate) fn run_analyze_inner_from_visible(
         .par_iter()
         .map(|file| {
             crate::diagnostics::with_observer(observer.clone(), || {
-                analyze_file(file, &root, sources, session)
-                    .map(|analysis| link_components(&analysis.components, &root, file, &lookup))
+                analyze_file(file, &root, sources, session).map(|analysis| {
+                    (
+                        analysis.components.len(),
+                        link_file(&analysis, &root, file, &lookup),
+                    )
+                })
             })
         })
         .collect();
@@ -121,9 +116,9 @@ pub(crate) fn run_analyze_inner_from_visible(
     for (file, analysis) in files.iter().zip(analyses) {
         let path = crate::codebase::ts_resolver::normalize_path(file);
         match analysis {
-            Ok(components) => {
-                file_cache.insert(path, components.clone());
-                results.extend(components);
+            Ok((reported, components)) => {
+                results.extend(components[..reported].iter().cloned());
+                file_cache.insert(path, components);
             }
             Err(failure) => {
                 let failure = failure.at(relative_string(&root, file));
@@ -144,6 +139,15 @@ pub(crate) fn run_analyze_inner_from_visible(
     for facts in &mut results {
         let visited = &mut HashSet::new();
         let agg = aggregate_children_inner(facts, &mut file_cache, &root, &inputs, visited);
+        for failure in &agg.incomplete_files {
+            unread
+                .borrow_mut()
+                .entry(no_mistakes_invocation::RepoPath::resolve_os_path(
+                    &root,
+                    &failure.file,
+                ))
+                .or_insert_with(|| failure.clone());
+        }
         if agg != AggregatedFacts::default() {
             facts.inherited_from_children = Some(agg);
         }

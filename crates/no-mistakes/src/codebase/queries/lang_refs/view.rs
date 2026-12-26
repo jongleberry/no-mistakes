@@ -97,6 +97,12 @@ impl View {
     }
 
     pub(super) fn import_line(&self, specifier: &str) -> Option<u32> {
+        if let Facts::Lang(facts, project, _) = &self.facts {
+            let file = project(facts).files.get(&self.abs_file)?;
+            if let Some(line) = file.import_lines.get(specifier) {
+                return Some(*line);
+            }
+        }
         lines::first_import_line(&self.sources, &self.abs_file, specifier)
     }
 

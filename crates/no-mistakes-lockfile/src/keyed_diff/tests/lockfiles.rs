@@ -3,6 +3,28 @@ use super::{
 };
 
 #[test]
+fn pnpm_patch_hash_changes_are_visible_in_both_diffs() {
+    let options = KeyOptions {
+        format: KeyFormat::Pnpm,
+        array: None,
+        id_field: None,
+    };
+    for (before, after, expected) in [
+        ("base", "head", vec!["patched"]),
+        ("base", "same", vec![]),
+        ("legacy", "legacy-head", vec!["@acme/legacy"]),
+    ] {
+        let load = |name| fixture("pnpm", &format!("patch/{name}/pnpm-lock"), "yaml");
+        let base = load(before);
+        let head = load(after);
+        let changes = diff(&options, Some(&base), Some(&head)).unwrap();
+        super::assert_lockfile_parity(options.format, &base, &head, &changes);
+        assert_eq!(changes.changed, expected);
+        assert!(changes.added.is_empty() && changes.removed.is_empty());
+    }
+}
+
+#[test]
 fn keyed_npm_v1_compares_empty_and_nested_dependencies() {
     let options = KeyOptions {
         format: KeyFormat::Npm,
@@ -167,6 +189,29 @@ fn keyed_cargo_yarn_and_bun_reject_malformed_inputs_and_diff_classic_yarn() {
             ("malformed", "invalid bun lockfile"),
             ("invalid-workspaces", "invalid bun lockfile"),
             ("invalid-overrides", "invalid bun lockfile"),
+            ("patch/invalid", "invalid bun lockfile"),
         ],
     );
+}
+
+#[test]
+fn bun_patch_paths_are_visible_in_both_diffs() {
+    let options = KeyOptions {
+        format: KeyFormat::Bun,
+        array: None,
+        id_field: None,
+    };
+    let load = |name| fixture("bun", &format!("patch/{name}/bun"), "lock");
+    let base = load("base");
+    for (name, expected) in [
+        ("head", vec!["patched"]),
+        ("same", vec![]),
+        ("removed", vec!["@acme/leaf", "patched"]),
+    ] {
+        let head = load(name);
+        let changes = diff(&options, Some(&base), Some(&head)).unwrap();
+        super::assert_lockfile_parity(options.format, &base, &head, &changes);
+        assert_eq!(changes.changed, expected);
+        assert!(changes.added.is_empty() && changes.removed.is_empty());
+    }
 }

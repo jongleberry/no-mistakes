@@ -7,7 +7,9 @@ templates too. This query returns the relations named by every trusted SQL
 template in the given files, so a tool can decide which of them are allowed.
 
 A tag is trusted only as configured, because a local function named `sql` says
-nothing about SQL. Whatever cannot be read is reported with its file and line:
-a caller can ignore an extra row but cannot notice a missing one.
+nothing about SQL. When configured, named executors can also be opted into to
+read plain-string and untagged-template SQL they execute. Whatever cannot be
+read is reported with its file and line: a caller can ignore an extra row but
+cannot notice a missing one.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/sql-relations.md)

@@ -400,6 +400,33 @@ fn playwright_fact_plan_for_consumers_surfaces_targeted_config_errors() {
 }
 
 #[test]
+fn playwright_route_edges_link_intercepted_slots_only_from_non_canonical_owned_pages() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/playwright/intercepted-routes"),
+    );
+    let snapshot = crate::playwright::fsutil::VisiblePathSnapshot::new(&root);
+    let all_files = snapshot.paths_for(&root);
+    let edges = collect_playwright_route_edges(&root, None, &all_files, None);
+    let feed_page = NodeId::file(root.join("app/feed/page.tsx"));
+    let feed_archive = NodeId::file(root.join("app/feed/archive/page.tsx"));
+    let feed_extra = NodeId::file(root.join("app/feed-extra/page.tsx"));
+    let go_page = NodeId::file(root.join("app/go/page.tsx"));
+    let canonical_photo = NodeId::file(root.join("app/photo/[id]/page.tsx"));
+    let canonical_item = NodeId::file(root.join("app/feed/item/[id]/page.tsx"));
+    let photo_modal = NodeId::file(root.join("app/feed/@modal/(..)photo/[id]/page.tsx"));
+    let item_modal = NodeId::file(root.join("app/feed/@modal/(.)item/[id]/page.tsx"));
+
+    assert!(edges.contains(&(feed_page.clone(), photo_modal.clone(), EdgeKind::Layout)));
+    assert!(edges.contains(&(feed_archive, photo_modal.clone(), EdgeKind::Layout)));
+    assert!(edges.contains(&(feed_page, item_modal.clone(), EdgeKind::Layout)));
+    assert!(!edges.contains(&(canonical_photo, photo_modal.clone(), EdgeKind::Layout)));
+    assert!(!edges.contains(&(go_page, photo_modal.clone(), EdgeKind::Layout)));
+    assert!(!edges.contains(&(feed_extra, photo_modal, EdgeKind::Layout)));
+    assert!(!edges.contains(&(canonical_item, item_modal, EdgeKind::Layout)));
+}
+
+#[test]
 fn playwright_route_edges_cover_defensive_config_errors() {
     for name in [
         "playwright-route-edges-invalid-settings",

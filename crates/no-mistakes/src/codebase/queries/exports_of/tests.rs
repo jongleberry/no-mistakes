@@ -3,6 +3,10 @@ use crate::cli::Format;
 use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
+fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
+    compute_with_config(args, None)
+}
+
 fn fixture_root() -> PathBuf {
     named_fixture("queries")
 }

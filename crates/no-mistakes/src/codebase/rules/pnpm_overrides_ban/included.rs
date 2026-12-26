@@ -19,6 +19,8 @@ pub(super) fn included_override_findings(
     }
     let Ok(resolved) =
         crate::codebase::workspaces::resolve_pnpm_include(root, source, |included| {
+            // `resolve_pnpm_include` records every `None` in `load_errors` for `options.unanalyzable`.
+            // ast-grep-ignore: no-discarded-source-read
             sources.read_path(included).ok()
         })
     else {

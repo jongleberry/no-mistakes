@@ -132,11 +132,9 @@ pub(crate) fn application_finding(
         return Ok(None);
     }
     let anchor = ConfigAnchor::resolve(root, config, Some(sources), rule);
-    Ok(Some(finding(
-        &anchor,
-        &rule.rule,
-        unchecked,
-        "the queried tables",
-        None,
-    )))
+    let mut item = finding(&anchor, &rule.rule, unchecked, "the queried tables", None);
+    if crate::codebase::rules::entry_messages::applies_entry_message_itself(&rule.rule) {
+        item.message = rule.with_message(item.message);
+    }
+    Ok(Some(item))
 }

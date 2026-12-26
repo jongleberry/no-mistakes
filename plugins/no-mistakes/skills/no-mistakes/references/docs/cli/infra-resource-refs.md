@@ -12,3 +12,7 @@ The address is the canonical `<type>.<name>` form (`aws_route53_record.foo`) or
 plus the file it lives in. Requires `infra.terraform.moduleRoots` in config.
 
 Node API: `infraResourceRefs(options)`.
+
+The address must be declared in the analyzed Terraform files. A misspelled or
+undeclared address returns an error even when no references match; a declared
+address with no references returns an empty list.

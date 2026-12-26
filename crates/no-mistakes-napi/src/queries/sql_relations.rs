@@ -21,6 +21,12 @@ json_binding!(
 pub(crate) struct SqlRelationsOptions {
     files: Vec<String>,
     sql_tags: Vec<SqlTag>,
+    import_specifier: Option<String>,
+    executor_names: Option<Vec<String>>,
+    extra_executor_names: Option<Vec<String>>,
+    exclude_executor_names: Option<Vec<String>>,
+    executor_factory_names: Option<Vec<String>>,
+    executor_type_names: Option<Vec<String>>,
     relations: Vec<String>,
     root: Option<String>,
 }
@@ -40,6 +46,12 @@ pub(crate) fn build_sql_relations_args(options: SqlRelationsOptions) -> SqlRelat
             .into_iter()
             .map(|tag| format!("{}#{}", tag.module, tag.name))
             .collect(),
+        import_specifier: options.import_specifier,
+        executor_names: options.executor_names,
+        extra_executor_names: options.extra_executor_names,
+        exclude_executor_names: options.exclude_executor_names,
+        executor_factory_names: options.executor_factory_names,
+        executor_type_names: options.executor_type_names,
         relations: options.relations,
         root: options.root.map(PathBuf::from),
         format: Some(Format::Json),

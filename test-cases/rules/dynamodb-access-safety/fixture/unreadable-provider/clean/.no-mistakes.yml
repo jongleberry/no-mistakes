@@ -1,0 +1,11 @@
+unanalyzable: report
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      include: [sender.ts, ok.ts]
+      warnings: ignore
+      schema:
+        tables:
+          orders:
+            partitionKey: pk

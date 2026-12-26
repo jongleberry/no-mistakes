@@ -36,7 +36,10 @@ pub(super) fn check_workflow_yaml(
             if find_gh_api_line(trimmed).is_some() {
                 let line = error.location().map_or(1, |loc| loc.line());
                 let detail = format!("invalid YAML ({error})");
-                diagnostics.unanalyzable(policy, unanalyzable_finding(rel, line, &detail));
+                diagnostics.unanalyzable(
+                    policy,
+                    unanalyzable_finding(rel, line, &detail, messages.rule_message),
+                );
             }
             return diagnostics;
         }
@@ -120,7 +123,12 @@ fn check_steps(
             .and_then(|id| scan.document.field(id, "run"))
             .map_or(1, |id| scan.document.resolved(id).line);
         let Some(script) = run_val.as_str() else {
-            let f = unanalyzable_finding(scan.rel, run_line, "step `run` value is not a string");
+            let f = unanalyzable_finding(
+                scan.rel,
+                run_line,
+                "step `run` value is not a string",
+                scan.messages.rule_message,
+            );
             scan.diagnostics.unanalyzable(scan.policy, f);
             continue;
         };

@@ -58,7 +58,6 @@ pub(crate) fn collect_rust_facts(
         .into_iter()
         .filter(|path| !workspace.is_excluded_file(path))
         .collect();
-    let scanned_files = files.len();
     let parsed: Vec<_> = files
         .par_iter()
         .map(|path| {
@@ -83,7 +82,7 @@ pub(crate) fn collect_rust_facts(
         }
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
-    facts.scanned_files = scanned_files;
+    facts.scanned_files = files.len();
     facts.rust_members = rust_members;
     facts.unread_files = unread_paths(&workspace, &unread_files, sources);
     let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
@@ -153,7 +152,7 @@ fn parse_rust_file(
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     let (src, pkg) = (loc.src_root.as_deref(), loc.package_root.as_deref());
-    let (imports, mods, external_paths) = match parsed_rs {
+    let (imports, mods, mut external_paths) = match parsed_rs {
         Some(file) => {
             let links = ordinary_links(&file, module.as_deref(), path, pkg, |t| {
                 rust_module_from_path(src?, t)
@@ -178,6 +177,7 @@ fn parse_rust_file(
             package: loc.package,
             module,
             imports,
+            import_lines: external_paths.take_import_lines(),
             path_modules,
             declarations,
             declaration_lines,

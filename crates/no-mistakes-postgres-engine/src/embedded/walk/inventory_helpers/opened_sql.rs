@@ -2,6 +2,7 @@
 //! the transaction: `beginTransaction({ query: tx }, async (inner) => inner(sql))`
 //! and `cursorRows(sql, { ...options })`.
 
+use super::body::{BodyWalker, TrackedBinding};
 use super::body_library::callback_parameter;
 use super::library_statements::LibraryStatements;
 use super::{ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelpers};
@@ -9,6 +10,7 @@ use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, Program};
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::Span;
 
 /// Asks the main walk to keep the SQL of each call that can be one of these. The
 /// callback of any function of the `library` counts, as in `library_call`.
@@ -99,5 +101,29 @@ pub(super) fn followed(effect: &InventoryEffect, places: &[(u32, u32)]) -> Optio
             Some((*call_span, *gap, callee.clone(), slot.clone()))
         }
         _ => None,
+    }
+}
+
+impl<'a> BodyWalker<'a, '_> {
+    /// SQL that `callee` runs itself. No rule reads SQL run through a field of a
+    /// local object, `options.query(sql)`, so that is a gap.
+    pub(super) fn record_direct(
+        &mut self,
+        callee: &Expression<'a>,
+        held: TrackedBinding,
+        span: Span,
+    ) {
+        let mut root = unwrap_ts_wrappers(callee);
+        while let Expression::StaticMemberExpression(member) = root {
+            root = unwrap_ts_wrappers(&member.object);
+        }
+        if self.known_fields(root).is_some() {
+            self.mark_unresolved(held, span);
+        } else {
+            self.helper.effects.push(InventoryEffect::DirectSql {
+                origin: held.origin,
+                call_span: (span.start, span.end),
+            });
+        }
     }
 }

@@ -20,7 +20,7 @@ impl RustCallIndex<'_> {
         }
         anchors
             .iter()
-            .filter_map(|(file, mod_path)| {
+            .flat_map(|(file, mod_path)| {
                 let input = ModuleLookupInput {
                     viewer: owner,
                     file,
@@ -28,8 +28,8 @@ impl RustCallIndex<'_> {
                     gated: false,
                 };
                 match self.type_in_module(input, suffix, 16, &mut ResolveState::default()) {
-                    TypeLookup::Found(TypeTarget::Module(module)) => Some(module),
-                    _ => None,
+                    TypeLookup::Found(TypeTarget::Modules(modules)) => modules,
+                    _ => Vec::new(),
                 }
             })
             .collect()

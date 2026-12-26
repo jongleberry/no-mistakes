@@ -18,6 +18,7 @@ pub(super) struct Demand<'a> {
 }
 
 pub(super) struct PreparedProgramFacts<'a> {
+    pub visit_targets: Vec<no_mistakes_playwright::playwright_urls::visits::Target>,
     pub ts: TsFileFacts,
     pub semantic: Option<SemanticBuilderReturn<'a>>,
     pub test_reliability: Vec<Location>,
@@ -59,7 +60,12 @@ pub(super) fn collect<'a>(
         || (!vitest.is_empty()
             && (testing_analysis::hooks().has_vitest_candidate_exports)(program));
     let dynamodb = plan.request.dynamodb_access_safety_scans.get(path);
+    let visit_targets = playwright
+        .filter(|_| has_export)
+        .map(|_| no_mistakes_playwright::playwright_urls::visits::targets(program))
+        .unwrap_or_default();
     let semantic = (collect_vitest
+        || !visit_targets.is_empty()
         || (plan.request.dynamic_imports
             && (source.contains("mock") || source.contains("Mock") || source.contains("\\u")))
         || dynamodb.is_some()
@@ -176,6 +182,7 @@ pub(super) fn collect<'a>(
         crate::fetch::file_facts::ParsedFileFacts::from_program(path, root, source, program)
     });
     PreparedProgramFacts {
+        visit_targets,
         ts,
         vitest_default_excludes,
         semantic,

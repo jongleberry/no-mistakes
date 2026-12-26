@@ -53,9 +53,11 @@ pub(crate) fn run(args: SwiftArgs) -> Result<ExitCode> {
 
     match &args.command {
         SwiftCommand::Importers { file } => {
+            report.validate_query_file(file)?;
             print_importers(&report.importers_report(file), format)?;
         }
         SwiftCommand::TestTargets { file } => {
+            report.validate_query_file(file)?;
             print_test_targets(&report.test_targets_report(file), format)?;
         }
     }

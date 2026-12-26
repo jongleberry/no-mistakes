@@ -1,7 +1,10 @@
 #[test]
 fn p6_effects_and_rsc_propagate_missing_files_from_the_prepared_query() {
     let (_fixture, root) = p6_analysis_fixture("effects");
-    let (_, prepared) = options(&root, json!({"type":"symbols", "files":["app/server.ts"]}));
+    let (_, prepared) = options(
+        &root,
+        json!({"type":"effects", "kind":"valkey", "entry":"app/server.ts"}),
+    );
     let context = AnalyzeProjectContext::prepare(&prepared).unwrap();
     let scope = context.scopes.values().next().unwrap();
     let (effects, _) = options(
@@ -71,7 +74,11 @@ fn p6_react_reports_propagate_query_and_cached_analysis_errors() {
         "{error:#}"
     );
     for kind in ["reactAnalyze", "reactCheck"] {
-        let (request, _) = options(&root, json!({"type":kind, "targets":["["]}));
+        let mut report = json!({"type":kind, "targets":["["]});
+        if kind == "reactCheck" {
+            report["assertNoFetch"] = json!(true);
+        }
+        let (request, _) = options(&root, report);
         let first = scope.project_report(&request, &prepared).unwrap_err();
         let second = scope.project_report(&request, &prepared).unwrap_err();
         assert!(format!("{first:#}").contains("glob"), "{first:#}");

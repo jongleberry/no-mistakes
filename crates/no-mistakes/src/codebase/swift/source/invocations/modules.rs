@@ -75,6 +75,11 @@ impl<'a> Modules<'a> {
             })
             .collect();
         let names: FxHashSet<_> = targets.iter().map(|target| target.name.as_str()).collect();
+        let binaries: FxHashSet<_> = targets
+            .iter()
+            .filter(|t| t.roots.is_empty() && t.members.is_empty())
+            .map(|t| t.name.as_str())
+            .collect();
         let mut external = fx_map();
         for file in facts.files.values() {
             let imports = &file.invocations;
@@ -83,7 +88,7 @@ impl<'a> Modules<'a> {
                 .iter()
                 .chain(imports.scoped_imports.iter().map(|s| &s.module))
             {
-                if !names.contains(module.as_str()) {
+                if !names.contains(module.as_str()) || binaries.contains(module.as_str()) {
                     external
                         .entry(file.path.as_path())
                         .or_insert_with(crate::fx::fx_set)

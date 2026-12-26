@@ -155,6 +155,11 @@ pub(super) fn bind_closure_aliases(facts: &mut super::types::SwiftFileInvocation
                 name = &alias.target;
                 block = alias.block_id;
             }
+            // Continue module lookup at the end of the lexical alias chain.
+            // A nested alias shadows a different file's top-level spelling.
+            if !param.closure && param.alias.as_deref() != Some(name) {
+                param.alias = Some(name.to_owned());
+            }
         }
     }
 }

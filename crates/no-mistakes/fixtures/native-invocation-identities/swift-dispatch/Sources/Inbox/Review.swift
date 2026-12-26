@@ -17,4 +17,12 @@ func localHelper() {}
 func sharedSource() {
     Mailer.ready()
     localHelper()
+    secondHelper()
+}
+
+struct Dispatcher {
+    typealias Finished = Int
+    func execute(done: Finished) {}
+    func execute(block: () -> Void) {}
+    func test() { self.execute {} }
 }

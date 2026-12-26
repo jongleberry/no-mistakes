@@ -61,13 +61,9 @@ pub(crate) fn resolve_swift_invocations(
             let (target, repo_target, kind) = if inv.in_error_node {
                 (ResolvedCallTarget::Unknown, None, InvocationKind::Call)
             } else {
-                let result = resolve(first);
-                // Shared sources have one graph site. Require all builds to agree.
-                if rest.iter().all(|ids| resolve(ids) == result) {
-                    result
-                } else {
-                    (ResolvedCallTarget::Unknown, None, result.2)
-                }
+                rest.iter()
+                    .map(|ids| resolve(ids))
+                    .fold(resolve(first), consensus)
             };
             push_native_call_site(
                 NativeCallSiteInput {
@@ -170,4 +166,25 @@ impl FileResolveCtx<'_> {
                 .iter()
                 .any(|si| si.module == name)
     }
+}
+
+// Shared sources have one graph site. When the target label varies but the
+// repository destination agrees, retain the edge without choosing a label.
+fn consensus(
+    mut first: super::types::TargetPair,
+    other: super::types::TargetPair,
+) -> super::types::TargetPair {
+    if first == other {
+        return first;
+    }
+    if first.2 == other.2 && first.1 == other.1 {
+        if let Some((file, scope)) = &first.1 {
+            first.0 = ResolvedCallTarget::RepositoryFunction {
+                file: file.clone(),
+                scope: scope.clone(),
+            };
+            return first;
+        }
+    }
+    (ResolvedCallTarget::Unknown, None, first.2)
 }

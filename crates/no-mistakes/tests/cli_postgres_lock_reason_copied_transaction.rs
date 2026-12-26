@@ -86,11 +86,6 @@ fn postgres_lock_reason_copied_transaction_forms_and_twins() {
             "unanalyzable".to_owned(),
         ),
         (
-            "src/copied-options.mts".to_owned(),
-            101,
-            "unanalyzable".to_owned(),
-        ),
-        (
             "src/library-sql.mts".to_owned(),
             70,
             "unanalyzable".to_owned(),
@@ -288,8 +283,6 @@ fn postgres_lock_reason_copied_transaction_forms_and_twins() {
             "unanalyzable".to_owned(),
         ),
         ("src/helpers.mts".to_owned(), 69, "unanalyzable".to_owned()),
-        ("src/helpers.mts".to_owned(), 78, "unanalyzable".to_owned()),
-        ("src/helpers.mts".to_owned(), 78, "unanalyzable".to_owned()),
         (
             "src/library-sql.mts".to_owned(),
             42,

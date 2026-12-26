@@ -46,6 +46,11 @@ impl ObjectChanges {
         }
     }
 
+    /// Whether a property is assigned or deleted, or the object is exported.
+    pub(super) fn directly_changed(&self, declared: u32) -> bool {
+        self.0.get(&declared).is_none_or(|object| object.changed)
+    }
+
     /// Whether the object is unchanged at every use.
     pub(super) fn settled(&self, declared: u32) -> bool {
         self.0.get(&declared).is_some_and(|object| {

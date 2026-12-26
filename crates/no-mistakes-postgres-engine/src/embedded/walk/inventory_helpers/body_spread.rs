@@ -89,13 +89,13 @@ impl<'a> BodyWalker<'a, '_> {
                     super::body_options_build::spread_object_entry(
                         self,
                         spread,
-                        &fields,
+                        &mut fields,
                         &mut spreads,
                         &mut unknown_spread,
                     )?
                 }
                 ObjectPropertyKind::ObjectProperty(p) => {
-                    let held = match self.field_value(&p.value)? {
+                    let held = match super::body_options_spread::field_value(self, &p.value)? {
                         Held::Executor(own) if copy => Held::Executor(own.passed_by(&p.value)),
                         held => held,
                     };
@@ -117,7 +117,9 @@ impl<'a> BodyWalker<'a, '_> {
                 if unread && fields.iter().any(is_exec) {
                     return None;
                 }
-                super::body_options_build::exclude_key(&mut spreads, key);
+                if !matches!(held, Held::Unread) {
+                    super::body_options_build::exclude_key(&mut spreads, key);
+                }
             }
             fields.retain(|(key, _)| added.iter().all(|(new, _)| new != key));
             fields.extend(added);
@@ -126,21 +128,6 @@ impl<'a> BodyWalker<'a, '_> {
             return None;
         }
         Some((fields, spreads, unknown_spread))
-    }
-
-    fn field_value(&self, value: &Expression<'a>) -> Option<Held> {
-        let held = self.held(value);
-        if !matches!(held, Held::Unread) {
-            return Some(held);
-        }
-        if !matches!(unwrap_ts_wrappers(value), Expression::Identifier(_)) {
-            return None;
-        }
-        if built(self, value).is_some_and(|b| b.all_executors().next().is_some()) {
-            // Only `{ query: tx }` is followed as an object inside this one.
-            return self.query_holder(value).map(Held::Holder);
-        }
-        Some(held)
     }
 
     /// What `properties` do to a `key` that was set before them.

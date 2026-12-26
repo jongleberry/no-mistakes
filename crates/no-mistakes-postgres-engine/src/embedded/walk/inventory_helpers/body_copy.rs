@@ -87,7 +87,6 @@ impl<'a> BodyWalker<'a, '_> {
         &mut self,
         id: &BindingIdentifier<'a>,
         object: &ObjectExpression<'a>,
-        init: &Expression<'a>,
     ) -> bool {
         if object.properties.iter().any(|p| {
             matches!(p, ObjectPropertyKind::ObjectProperty(p) if self.is_arguments_read(&p.value))
@@ -99,9 +98,7 @@ impl<'a> BodyWalker<'a, '_> {
         let binding =
             if let Some((fields, spreads, unknown_spread)) = self.object_fields(object, settled) {
                 let built = Built::new(declared, object, fields, spreads, unknown_spread);
-                if built.all_executors().next().is_none() {
-                    self.visit_other_fields(init);
-                }
+                super::body_options_spread::visit_built_other_parts(self, object);
                 ScopeBinding::Options(built)
             } else if let Some(copy) = self.copy_parameter(object, settled) {
                 ScopeBinding::Tracked(copy)

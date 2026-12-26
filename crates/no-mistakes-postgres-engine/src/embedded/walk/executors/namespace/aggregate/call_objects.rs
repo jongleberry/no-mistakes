@@ -104,7 +104,7 @@ impl ScopeVisitor<'_> {
                     .call_object_spans
                     .get(&object.span.start)
                     .cloned();
-                for property in &object.properties {
+                for (prop_idx, property) in object.properties.iter().enumerate() {
                     let (value, span) = match property {
                         ObjectPropertyKind::ObjectProperty(prop) => {
                             let span = entry.as_ref().and_then(|(call_span, keys)| {
@@ -116,7 +116,27 @@ impl ScopeVisitor<'_> {
                             (&prop.value, span)
                         }
                         ObjectPropertyKind::MethodProperty(_) => continue,
-                        ObjectPropertyKind::SpreadProperty(value) => (&value.argument, None),
+                        ObjectPropertyKind::SpreadProperty(value) => {
+                            let span = entry.as_ref().and_then(|(call_span, keys)| {
+                                let rest = &object.properties[prop_idx + 1..];
+                                if crate::embedded::walk::inventory_helpers::rest_is_opaque(rest) {
+                                    return None;
+                                }
+                                let arg = crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(&value.argument);
+                                let Expression::Identifier(id) = arg else {
+                                    return None;
+                                };
+                                let vars = crate::embedded::walk::transaction::options::option_vars(
+                                    self, id,
+                                );
+                                let kept = vars.iter().any(|(_, prop_name)| {
+                                    keys.contains(prop_name)
+                                        && !crate::embedded::walk::inventory_helpers::rest_shadows_key(rest, prop_name)
+                                });
+                                kept.then_some(*call_span)
+                            });
+                            (&value.argument, span)
+                        }
                     };
                     self.revoke_receiver_at(value, EscapeKind::Exposed, span);
                 }

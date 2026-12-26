@@ -23,7 +23,17 @@ impl ScopeVisitor<'_> {
                     self.has_nested_or_compound_receiver(&prop.value, false)
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    self.has_nested_or_compound_receiver(&spread.argument, false)
+                    let arg =
+                        crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(
+                            &spread.argument,
+                        );
+                    if matches!(arg, Expression::Identifier(_))
+                        && !self.aggregate_all_origins(arg).is_empty()
+                    {
+                        false
+                    } else {
+                        self.has_nested_or_compound_receiver(&spread.argument, false)
+                    }
                 }
                 ObjectPropertyKind::MethodProperty(_) => false,
             })

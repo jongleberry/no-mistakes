@@ -73,17 +73,26 @@ pub(super) fn has_known_spread<'a>(
 pub(super) fn spread_object_entry<'a>(
     walker: &BodyWalker<'a, '_>,
     spread: &SpreadElement<'a>,
-    fields: &Fields,
+    fields: &mut Fields,
     spreads: &mut Spreads,
     unknown_spread: &mut bool,
 ) -> Option<Fields> {
     if let Some(known) = walker.spread_fields(&spread.argument) {
         if let Some(inner) = built(walker, &spread.argument) {
-            if (!inner.spreads.is_empty() || inner.unknown_spread)
-                && fields.iter().any(|(_, h)| h.any_executor().is_some())
+            let safe_for = |k: &str| {
+                !inner.unknown_spread
+                    && inner
+                        .spreads
+                        .iter()
+                        .all(|(b, ex)| super::body_options_spread::spread_excludes(b, ex, k))
+            };
+            if fields
+                .iter()
+                .any(|(k, h)| h.any_executor().is_some() && !safe_for(k))
             {
                 return None;
             }
+            fields.retain(|(k, h)| h.any_executor().is_some() || safe_for(k));
             if inner.unknown_spread {
                 *unknown_spread = true;
             }
@@ -107,19 +116,26 @@ pub(super) fn spread_object_entry<'a>(
         return Some(names.iter().map(|n| (n.clone(), Held::Unread)).collect());
     }
     if let Some(tracked) = resolve_tracked_expr(walker, &spread.argument) {
-        if fields.iter().any(|(_, h)| h.any_executor().is_some()) || spreads.len() >= MAX_SPREADS {
+        let overwrites = fields.iter().any(|(k, h)| {
+            h.any_executor().is_some()
+                && !super::body_options_spread::origin_excludes(&tracked.origin, k)
+        });
+        if overwrites || spreads.len() >= MAX_SPREADS {
             return None;
         }
+        fields.retain(|(k, h)| {
+            h.any_executor().is_some()
+                || super::body_options_spread::origin_excludes(&tracked.origin, k)
+        });
         spreads.push((tracked, Vec::new()));
         return Some(Vec::new());
     }
     let no_executors = fields.iter().all(|(_, h)| h.any_executor().is_none()) && spreads.is_empty();
-    let plain_fallback = matches!(
-        unwrap_empty_object_fallback(&spread.argument),
-        Expression::Identifier(id)
-            if !walker.is_arguments_read(&spread.argument) && id.name != "arguments"
-    );
-    if no_executors && plain_fallback {
+    let arg = unwrap_empty_object_fallback(&spread.argument);
+    let not_arguments = !walker.is_arguments_read(&spread.argument)
+        && !matches!(arg, Expression::Identifier(id) if id.name == "arguments");
+    if no_executors && not_arguments {
+        fields.clear();
         *unknown_spread = true;
         Some(Vec::new())
     } else {
@@ -148,15 +164,18 @@ pub(super) fn record_built_member_read<'a>(
     let Some(built) = built(walker, member.object()).cloned() else {
         return false;
     };
-    if walker.changed(member.object()) {
+    if walker.ctx.object_changes.directly_changed(built.declared) {
         return false;
     }
     let span = expr.span();
     if let Some((_, held)) = built.fields.iter().find(|(k, _)| k == prop) {
         if let Some(binding) = held.any_executor() {
             walker.mark_unresolved(binding.clone(), span);
+            return true;
         }
-        return true;
+        if matches!(held, Held::Another) {
+            return true;
+        }
     }
     for (spread, excluded) in &built.spreads {
         if !excluded.iter().any(|k| k == prop) {

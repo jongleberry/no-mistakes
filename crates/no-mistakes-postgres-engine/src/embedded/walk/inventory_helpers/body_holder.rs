@@ -36,6 +36,14 @@ pub(super) fn forward_known<'a>(
             Some(rest) => (binding.passed_by(value), walker.later(rest, &key)),
             None => (binding, Later::Keeps),
         };
+        let later = if later == Later::Unread
+            && rest.is_some_and(|r| {
+                super::body_options_spread::later_same_executor(walker, r, &key, &binding.origin)
+            }) {
+            Later::Replaces
+        } else {
+            later
+        };
         match later {
             Later::Replaces => {}
             Later::Unread => walker.mark_unresolved(binding, call.span),
@@ -65,6 +73,13 @@ pub(super) fn forward_known<'a>(
                 if super::opened::property(&origin).is_some()
                     && walker.later(rest, "query") != Later::Keeps =>
             {
+                if walker.later(rest, "query") == Later::Unread
+                    && super::body_options_spread::later_same_executor(
+                        walker, rest, "query", &origin,
+                    )
+                {
+                    continue;
+                }
                 walker.mark_unresolved(spread_binding, call.span);
                 continue;
             }

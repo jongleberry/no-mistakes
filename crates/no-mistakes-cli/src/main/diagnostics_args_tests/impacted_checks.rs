@@ -1,5 +1,5 @@
-use super::{Cli, Command};
 use clap::Parser;
+use no_mistakes::cli_entry::{Cli, Command};
 
 #[test]
 fn impacted_checks_parses_environment_and_skip_always_with_defaults() {

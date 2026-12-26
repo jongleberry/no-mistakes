@@ -1,7 +1,5 @@
 use clap::CommandFactory;
 use no_mistakes::cli_entry::Cli;
-#[cfg(test)]
-use no_mistakes::cli_entry::{run_command, Command};
 use std::process::ExitCode;
 
 #[cfg(not(test))]

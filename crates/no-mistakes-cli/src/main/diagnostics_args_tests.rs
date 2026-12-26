@@ -1,6 +1,7 @@
 use super::*;
 use clap::Parser;
 use clap::{error::ErrorKind, CommandFactory};
+use no_mistakes::cli_entry::Command;
 
 #[test]
 fn check_sql_verdict_flag_is_explicit_opt_in() {

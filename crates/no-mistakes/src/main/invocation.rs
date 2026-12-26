@@ -1,6 +1,6 @@
-use super::{run_command, Cli, Command};
 use anyhow::{Context, Result};
 use no_mistakes::cli::init_rayon_threads;
+use no_mistakes::cli_entry::{run_command, Cli, Command};
 use no_mistakes::diagnostics::{InvocationGuard, ProgressGuard, TimingKind};
 use no_mistakes::invocation::{CliErrorOutput, InvocationGuard as ExecutionGuard};
 use std::{process::ExitCode, sync::Arc};

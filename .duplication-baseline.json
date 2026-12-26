@@ -152,31 +152,6 @@
       "max": 26
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/github_actions_no_insta_snapshot_updates.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_reusable_workflow_permissions.rs#0d2a0dc4d0058337:16904962db881357",
-      "max": 24
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/github_actions_no_insta_snapshot_updates.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_run_command_policy.rs#e08e82391530c567:933192dea96773f6",
-      "max": 21
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/github_actions_reusable_workflow_permissions.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts.rs#c5f24b27794e56c0:2614a478c4555aa0",
-      "max": 25
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/github_actions_reusable_workflow_permissions.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_workflow_files/pr_diff_range.rs#3b57bdb8da56a70c:b8aa3b660a92660c",
-      "max": 25
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/github_actions_run_command_policy.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/github_actions_script_expressions.rs#e1bcece8affb6403:e1bcece8affb6403",
-      "max": 26
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/package_json_registry_only/effort.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/effort.rs#fef75ab605c5d94f:d4f4dd8753733027",
       "max": 27

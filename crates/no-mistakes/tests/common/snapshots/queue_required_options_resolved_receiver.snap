@@ -5,7 +5,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "resolution": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "enqueue.ts",
+          "line": 15,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "rule": "queues-check",
+          "sourceLine": "flow.add({ queueName: \"shared\", name: \"ambiguous-flow\", data: {} });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enqueue.ts",
+          "line": 17,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "rule": "queues-check",
+          "sourceLine": "flow.add({ queueName: \"local\", name: \"ambiguous-local-flow\", data: {} });",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [

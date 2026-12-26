@@ -35,6 +35,7 @@ impl Index {
             scope,
             callee,
             constructed,
+            processor,
             args,
             start,
         } in &self.workers
@@ -48,8 +49,10 @@ impl Index {
             ) {
                 (Binding::Factory(processor), false) => processor,
                 (Binding::Constructor, true) => 1,
-                _ if callee.is_empty() => 1,
-                _ => continue,
+                _ => match processor {
+                    Some(processor) => *processor,
+                    None => continue,
+                },
             };
             if let Some(Some(name)) = args.get(processor) {
                 if let Binding::Callable(span) = self.lookup(*scope, name) {

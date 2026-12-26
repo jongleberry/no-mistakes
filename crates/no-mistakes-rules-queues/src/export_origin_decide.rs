@@ -90,7 +90,7 @@ fn has_local_definition(file: &FileFacts, local: &str, exported: &str) -> bool {
             .is_some_and(|props| !props.is_empty())
 }
 
-fn imported_binding<'a>(file: &'a FileFacts, local: &str) -> Option<(&'a str, &'a str)> {
+pub(crate) fn imported_binding<'a>(file: &'a FileFacts, local: &str) -> Option<(&'a str, &'a str)> {
     if let Some((specifier, imported)) = file.string_imports.get(local) {
         return Some((specifier.as_str(), imported.as_str()));
     }

@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct CollectedPackages {
     pub packages: Vec<SwiftPackageFacts>,
     pub unread_manifests: BTreeSet<PathBuf>,
+    pub missing_package_roots: BTreeSet<PathBuf>,
     pub xcode_diagnostics: Vec<SwiftXcodeDiagnostic>,
 }
 
@@ -30,17 +31,18 @@ pub(super) fn collect_all_packages(
 ) -> CollectedPackages {
     let parsed_version = toolchain_version.and_then(|v| SwiftToolchainVersion::parse(v).ok());
     let mut unread_manifests = BTreeSet::new();
+    let mut missing_package_roots = BTreeSet::new();
     let mut package_facts: Vec<SwiftPackageFacts> = packages
         .iter()
         .take_while(|_| check_timeout().is_ok())
         .filter_map(|p| {
-            parse_package(
-                root,
-                p,
+            parse_package_at_root(
+                RepoPath::resolve_os_path(root, p.trim_end_matches(['/', '\\'])),
                 all_files,
                 parsed_version,
                 sources,
                 &mut unread_manifests,
+                Some(&mut missing_package_roots),
             )
         })
         .collect();
@@ -66,6 +68,7 @@ pub(super) fn collect_all_packages(
                 parsed_version,
                 sources,
                 &mut unread_manifests,
+                None,
             ) {
                 pending.extend(pkg.local_package_roots());
                 package_facts.push(pkg);
@@ -82,26 +85,9 @@ pub(super) fn collect_all_packages(
     CollectedPackages {
         packages: package_facts,
         unread_manifests,
+        missing_package_roots,
         xcode_diagnostics,
     }
-}
-
-fn parse_package(
-    root: &Path,
-    package: &str,
-    all_files: &[PathBuf],
-    toolchain_version: Option<SwiftToolchainVersion>,
-    sources: Option<&SourceStore>,
-    unread_files: &mut BTreeSet<PathBuf>,
-) -> Option<SwiftPackageFacts> {
-    let package_root = RepoPath::resolve_os_path(root, package.trim_end_matches(['/', '\\']));
-    parse_package_at_root(
-        package_root,
-        all_files,
-        toolchain_version,
-        sources,
-        unread_files,
-    )
 }
 
 fn parse_package_at_root(
@@ -110,15 +96,21 @@ fn parse_package_at_root(
     toolchain_version: Option<SwiftToolchainVersion>,
     sources: Option<&SourceStore>,
     unread_files: &mut BTreeSet<PathBuf>,
+    missing_roots: Option<&mut BTreeSet<PathBuf>>,
 ) -> Option<SwiftPackageFacts> {
     let manifest_paths = discover_manifest_paths(&package_root, all_files);
-    let manifest =
-        resolve_package_manifest(&package_root, &manifest_paths, toolchain_version, sources)?;
-    // A listed manifest is recorded as unread. Without one there is no package here.
+    let Some(manifest) =
+        resolve_package_manifest(&package_root, &manifest_paths, toolchain_version, sources)
+    else {
+        missing_roots?.insert(package_root);
+        return None;
+    };
     // ast-grep-ignore: no-discarded-source-read
     let Ok(source) = SourceStore::read_prepared_or_open(sources, &manifest) else {
         if manifest_paths.contains(&manifest) {
             unread_files.insert(manifest);
+        } else if let Some(missing) = missing_roots {
+            missing.insert(package_root);
         }
         return None;
     };

@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "queues.ts",
           "import": "deliver",
           "line": 7,
-          "message": "forbidden call (application #1): repository function `queues.ts#deliver`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: repository function `queues.ts#deliver`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "return deliver(this.pack(group));",
           "target": "repository function `queues.ts#deliver`"
@@ -90,7 +90,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "queues.ts",
           "import": "deliver",
           "line": 7,
-          "message": "forbidden call (application #1): repository function `queues.ts#deliver`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: repository function `queues.ts#deliver`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "return deliver(this.pack(group));",
           "target": "repository function `queues.ts#deliver`"

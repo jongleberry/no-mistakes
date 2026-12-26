@@ -105,6 +105,7 @@ impl ExtractCtx<'_, '_> {
                 queue_file: None,
                 queue_name: None,
                 unresolved_receiver: false,
+                queue_evidence: false,
                 uncertain_item,
                 pattern,
             });

@@ -384,3 +384,15 @@ fn executor_intersections_distinguish_passing_the_receiver_from_its_function() {
     assert_eq!(sites, [("function-only.ts", 12)]);
     assert_eq!(gaps, [("full-intersection.ts", 13), ("full-plain.ts", 13)]);
 }
+
+#[test]
+fn assertion_assignment_still_visits_the_computed_target() {
+    let report = run(&options(&fixture("computed-store"), ".no-mistakes.yml")).unwrap();
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.line, s.category.as_str()))
+        .collect();
+    assert_eq!(locks, [(15, "for-share")]);
+    assert!(report.unanalyzed.is_empty());
+}

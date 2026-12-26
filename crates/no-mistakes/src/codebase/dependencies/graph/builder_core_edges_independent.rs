@@ -121,7 +121,11 @@ fn collect_independent_core_edges(
                                                             collect_test_edges_for_core(
                                                                 edge_inputs,
                                                                 facts,
-                                                                resolver,
+                                                                &WorkspaceFallbackResolver::new(
+                                                                    resolver,
+                                                                    workspace,
+                                                                    edge_inputs.graph_files,
+                                                                ),
                                                             )
                                                         },
                                                     )

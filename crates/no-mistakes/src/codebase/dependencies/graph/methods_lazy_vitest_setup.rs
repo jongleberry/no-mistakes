@@ -159,11 +159,9 @@ impl DepGraph {
         }
         for test in tests {
             for (target, kind) in reachable.remove(test).into_iter().flatten() {
-                edges.push(CanonicalEdge::new(
-                    NodeId::file(test),
-                    NodeId::file(target),
-                    kind,
-                ));
+                if self.include_mapped_imports || kind == EdgeKind::Resource {
+                    edges.push(CanonicalEdge::new(NodeId::file(test), NodeId::file(target), kind));
+                }
             }
         }
     }

@@ -40,6 +40,25 @@ fn local_manual_mock_follows_only_its_owning_jest_mapper() {
 }
 
 #[test]
+fn workspace_manual_mock_includes_its_dependencies_without_factory_consumers() {
+    use no_mistakes_invocation::RepoPath;
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/workspace-manual-mock",
+    ));
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    for changed in ["src/__mocks__/clock.ts", "src/tick.ts"] {
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{changed}");
+        assert_eq!(plan.selected_tests[0].test_file, "willow.test.ts");
+        assert!(!plan.fallback_triggered);
+    }
+}
+
+#[test]
 fn nested_manual_mocks_keep_all_visible_extensions_without_factory_consumers() {
     use no_mistakes_invocation::RepoPath;
     let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(

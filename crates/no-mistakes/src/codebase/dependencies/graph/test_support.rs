@@ -77,6 +77,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         playwright_navigations: Default::default(),
         skipped_http_helpers: Vec::new(),
         browser_setting_warnings: Vec::new(),
+        include_mapped_imports: true,
         import_targets: fx_map(),
         root_mock_boundaries: fx_map(),
         rust_test_facts: Default::default(),

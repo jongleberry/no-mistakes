@@ -160,9 +160,11 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
+    use crate::codebase::ts_resolver::{ImportResolution, WorkspaceFallbackResolver};
+    let mock_resolver = WorkspaceFallbackResolver::new(resolver, workspace, lookup);
     targets.extend(lookup.manual_mock_targets(facts, |specifier| {
         let mut paths = mapped_targets(specifier);
-        paths.extend(resolver.resolve(specifier, path));
+        paths.extend(mock_resolver.resolve(specifier, path));
         paths
     }));
     targets.extend(paths::module_url_scripts(

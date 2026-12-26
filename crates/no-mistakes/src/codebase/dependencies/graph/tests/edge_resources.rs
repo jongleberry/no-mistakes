@@ -79,11 +79,13 @@ fn resource_only_graph_keeps_jest_mapped_manual_mocks_without_imports() {
         "primary",
         "config.json",
         Some("."),
-        "primary.test.ts",
+        "*.test.ts",
         &root,
     );
     project.setups.clear();
-    project.tests = vec![RepoPath::resolve_os_path(&root, "primary.test.ts")];
+    project.tests = ["primary.test.ts", "sprig.test.ts", "plain.test.ts"]
+        .map(|name| RepoPath::resolve_os_path(&root, name))
+        .to_vec();
     project.module_name_mapper = vec![ModuleNameMapping {
         pattern: "^@src/(.*)$".to_owned(),
         replacements: vec![expand_root_dir_in_value("<rootDir>/src/$1", &root)],
@@ -92,13 +94,19 @@ fn resource_only_graph_keeps_jest_mapped_manual_mocks_without_imports() {
         .unwrap()
         .with_vitest_setup_projects(vec![project]);
     let file = |name: &str| NodeId::file(RepoPath::resolve_os_path(&root, name));
-    let edges = graph
-        .dependencies_of_node(&file("primary.test.ts"))
-        .unwrap();
-    assert_eq!(edges.len(), 2, "{edges:?}");
-    for mock in ["src/__mocks__/clock.ts", "src/__mocks__/clock.js"] {
-        assert!(edges.contains(&(file(mock), EdgeKind::Resource)), "{mock}");
+    for test in ["primary.test.ts", "sprig.test.ts"] {
+        let edges = graph.dependencies_of_node(&file(test)).unwrap();
+        assert_eq!(edges.len(), 2, "{test}: {edges:?}");
+        for mock in ["src/__mocks__/clock.ts", "src/__mocks__/clock.js"] {
+            assert!(
+                edges.contains(&(file(mock), EdgeKind::Resource)),
+                "{test}: {mock}"
+            );
+        }
     }
+    assert!(graph
+        .dependencies_of_node(&file("plain.test.ts"))
+        .is_none_or(|edges| edges.is_empty()));
 }
 
 fn collect_resource_edges(

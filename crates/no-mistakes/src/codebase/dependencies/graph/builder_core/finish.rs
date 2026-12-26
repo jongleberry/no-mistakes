@@ -151,6 +151,7 @@
             browser_setting_warnings: Vec::new(),
             resource_diagnostics,
             playwright_navigations,
+            include_mapped_imports: plan.imports,
             import_targets,
             root_mock_boundaries: fx_map(),
         };

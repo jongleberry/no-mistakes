@@ -44,6 +44,7 @@ pub struct DepGraph {
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
     browser_setting_warnings:
         Vec<no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning>,
+    include_mapped_imports: bool,
     pub(crate) import_targets: ImportTargetMap,
 }
 

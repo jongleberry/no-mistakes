@@ -41,13 +41,7 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     } else {
         args.format.unwrap_or(TargetsFormat::Json)
     };
-    // .NET load failures are reported without failing the lookup.
-    let has_blocking_warning = report.warnings.iter().any(|warning| {
-        !matches!(
-            warning.r#type.as_str(),
-            "dotnet-msbuild-fallback" | "kotlin-task-unresolved"
-        )
-    });
+    let has_blocking_warning = report.warnings.iter().any(|warning| !warning.advisory());
     if matches!(format, TargetsFormat::Commands) && has_blocking_warning {
         let warnings = report
             .warnings
@@ -63,10 +57,7 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     crate::invocation::commit_timeout()?;
     if matches!(format, TargetsFormat::Commands | TargetsFormat::Paths) {
         for warning in &report.warnings {
-            if matches!(
-                warning.r#type.as_str(),
-                "dotnet-msbuild-fallback" | "kotlin-task-unresolved"
-            ) {
+            if warning.advisory() {
                 eprintln!("warning: {}: {}", warning.file, warning.message);
             }
         }
@@ -190,4 +181,13 @@ fn relative_slash(root: &Path, path: &Path) -> String {
 
 fn framework_name(framework: TestFramework) -> &'static str {
     runner_for(framework).as_str()
+}
+
+impl TargetWarning {
+    fn advisory(&self) -> bool {
+        matches!(
+            self.r#type.as_str(),
+            "dotnet-msbuild-fallback" | "kotlin-task-unresolved"
+        )
+    }
 }

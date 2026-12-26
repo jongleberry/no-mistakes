@@ -26,6 +26,8 @@ mod cli_test_plan_json_assets;
 mod cli_test_plan_bun_followups;
 #[path = "cli_test_plan_lang.rs"]
 mod cli_test_plan_lang;
+#[path = "cli_test_plan_kotlin.rs"]
+mod cli_test_plan_kotlin;
 #[path = "cli_test_plan_cargo_targets.rs"]
 mod cli_test_plan_cargo_targets;
 #[path = "cli_test_plan_cargo.rs"]

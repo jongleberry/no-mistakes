@@ -101,8 +101,13 @@ pub(crate) fn collect_rust_invocations(
             }
         }
     }
-    let (packages, target_info) =
-        resolve_cargo_deps::discover_package_deps(root, &package_roots, &files, sources);
+    let (packages, target_info) = resolve_cargo_deps::discover_package_deps(
+        root,
+        &package_roots,
+        &files,
+        sources,
+        &mut parse_errors,
+    );
     let (child_mod_files, parent_mod_files) =
         resolve_mod_links::build_mod_links(&files, &target_info);
     let file_crates = resolve_targets::map_file_crates(&files, &target_info, &parent_mod_files);

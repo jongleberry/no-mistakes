@@ -6,6 +6,7 @@ use super::types::RustFileInvocations;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +44,7 @@ pub(super) fn discover_package_deps(
     package_roots: &[PathBuf],
     files: &FxHashMap<PathBuf, RustFileInvocations>,
     sources: &SourceStore,
+    parse_errors: &mut HashMap<PathBuf, String>,
 ) -> (
     FxHashMap<PathBuf, PackageDeps>,
     FxHashMap<PathBuf, TargetInfo>,
@@ -55,7 +57,7 @@ pub(super) fn discover_package_deps(
     let mut target_info: FxHashMap<PathBuf, TargetInfo> = fx_map();
 
     for pkg_root in &sorted {
-        let parsed = read_manifest(pkg_root, &file_set, sources, &mut target_info);
+        let parsed = read_manifest(pkg_root, &file_set, sources, &mut target_info, parse_errors);
         if let Some(ref lib) = parsed.lib_path {
             pkg_lib_by_dir.insert((*pkg_root).clone(), lib.clone());
         }

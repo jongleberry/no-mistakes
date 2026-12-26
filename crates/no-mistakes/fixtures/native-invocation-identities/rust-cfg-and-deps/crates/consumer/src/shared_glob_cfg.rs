@@ -1,14 +1,14 @@
-#[cfg(unix)]
+#[cfg(feature = "alt")]
 #[path = "shared_glob_cfg/alt_a.rs"]
 mod alt;
-#[cfg(not(unix))]
+#[cfg(not(feature = "alt"))]
 #[path = "shared_glob_cfg/alt_b.rs"]
 mod alt;
 
-#[cfg(unix)]
+#[cfg(feature = "alt")]
 #[path = "shared_glob_cfg/alt_diff_a.rs"]
 mod alt_diff;
-#[cfg(not(unix))]
+#[cfg(not(feature = "alt"))]
 #[path = "shared_glob_cfg/alt_diff_b.rs"]
 mod alt_diff;
 

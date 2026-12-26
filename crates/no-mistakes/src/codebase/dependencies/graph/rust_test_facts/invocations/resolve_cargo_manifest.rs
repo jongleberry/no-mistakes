@@ -4,6 +4,7 @@ use super::resolve_targets::convention_target_name;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, PathSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(super) struct ParsedManifest {
@@ -18,16 +19,23 @@ pub(super) fn read_manifest(
     file_set: &PathSet,
     sources: &SourceStore,
     target_info: &mut FxHashMap<PathBuf, TargetInfo>,
+    parse_errors: &mut HashMap<PathBuf, String>,
 ) -> ParsedManifest {
     let default_name = pkg_root
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("crate")
         .replace('-', "_");
-    let raw = sources
-        .read_path(&pkg_root.join("Cargo.toml"))
-        .ok()
-        .and_then(|text| toml::from_str::<toml::Value>(&text).ok());
+    let manifest_path = pkg_root.join("Cargo.toml");
+    let raw = match sources.read_path(&manifest_path) {
+        Ok(text) => toml::from_str::<toml::Value>(&text).ok(),
+        Err(err) => {
+            if !matches!(manifest_path.try_exists(), Ok(false)) {
+                parse_errors.insert(manifest_path, err.to_string());
+            }
+            None
+        }
+    };
     let pkg_tbl = raw
         .as_ref()
         .and_then(|v| v.get("package"))

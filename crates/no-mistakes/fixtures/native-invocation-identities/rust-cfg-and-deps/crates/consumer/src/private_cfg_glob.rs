@@ -1,9 +1,9 @@
 mod hidden_pair {
-    #[cfg(unix)]
+    #[cfg(feature = "alt")]
     fn pulse() -> u8 {
         1
     }
-    #[cfg(not(unix))]
+    #[cfg(not(feature = "alt"))]
     fn pulse() -> u8 {
         2
     }
@@ -24,11 +24,11 @@ mod public_fallback {
 }
 
 mod visible_pair {
-    #[cfg(unix)]
+    #[cfg(feature = "alt")]
     pub fn pulse() -> u8 {
         4
     }
-    #[cfg(not(unix))]
+    #[cfg(not(feature = "alt"))]
     pub fn pulse() -> u8 {
         5
     }

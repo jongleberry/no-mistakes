@@ -219,3 +219,40 @@ fn vitest_plan_parses_injected_require_files_once() {
     assert_eq!(counts[&root.join("imported.test.ts")], 1);
     assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
 }
+
+#[test]
+fn skipped_import_plans_follow_only_reachable_files_in_both_scopes() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/fern-skipped-imports");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "init");
+    for (config, expected) in [
+        (None, vec!["app/grove.test.ts"]),
+        (
+            Some("enabled.yml"),
+            vec!["app/canopy.test.ts", "app/grove.test.ts"],
+        ),
+        (Some("excluded.yml"), vec![]),
+    ] {
+        let mut args = framework_args(&root, TestFramework::Vitest);
+        args.changed_file = vec![root.join("app/leaf.ts")];
+        args.config = config.map(|file| root.join(file));
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let selected: Vec<_> = plan
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect();
+        assert_eq!(selected, expected, "{config:?}");
+        assert_eq!(
+            plan.warnings
+                .iter()
+                .filter(|w| w.r#type == "build-output-imports-skipped")
+                .count(),
+            usize::from(config.is_none()),
+            "{config:?}"
+        );
+    }
+}

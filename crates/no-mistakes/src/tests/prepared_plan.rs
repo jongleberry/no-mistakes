@@ -26,6 +26,7 @@ mod closure_facts;
 mod closure_playwright;
 mod closure_repo;
 mod closure_server;
+mod skipped;
 mod graph_inputs;
 mod graph_inputs_finalize;
 mod helpers;

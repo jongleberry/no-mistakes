@@ -159,14 +159,22 @@ fn python_rebinding_tracks_import_and_later_providers() {
                 "eager.py",
                 "final.py",
                 "nested.py",
+                "repeating_outer.py",
                 "replaced.py",
                 "retired.py",
+                "single_outer.py",
                 "starred.py",
             ],
         ),
         (
             "users.py",
-            vec!["eager.py", "exports.py", "final.py", "starred.py"],
+            vec![
+                "eager.py",
+                "exports.py",
+                "final.py",
+                "repeating_outer.py",
+                "starred.py",
+            ],
         ),
     ] {
         let report = python_report("python-rebinding", &["call-sites", target, "Status"]);

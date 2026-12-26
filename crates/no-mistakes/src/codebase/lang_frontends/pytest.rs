@@ -62,6 +62,14 @@ struct Scope {
     dynamic_name: bool,
 }
 
+fn has_pytest_markers(source: &str) -> bool {
+    source.contains("def pytest_") || source.contains("fixture") || source.contains("def test")
+}
+
+pub(crate) fn parse_gap_message(error: &str) -> String {
+    format!("Cannot parse Python source: {error}. Import and reference edges may be incomplete.")
+}
+
 /// Share the tree with test discovery for potential helpers. Other trees can
 /// be dropped as soon as both fixture and import facts have been read.
 pub(super) fn parse(
@@ -83,10 +91,9 @@ pub(super) fn parse(
     };
     parsed
         .map_err(|error| {
-            if in_tests || named {
+            gaps.insert(path.to_owned(), parse_gap_message(&error));
+            if in_tests || named || has_pytest_markers(source) {
                 sources.record_python_error(path, error);
-            } else {
-                gaps.insert(path.to_owned(), format!("Cannot parse Python source: {error}. Import and reference edges may be incomplete."));
             }
         })
         .ok()
@@ -106,7 +113,7 @@ pub(super) fn extract(
     let planned = conftest || named || in_tests;
     let hooks = source.contains("def pytest_");
     let loader = source.contains("FileSystemLoader");
-    let pytest = planned || hooks || source.contains("fixture") || source.contains("def test");
+    let pytest = planned || has_pytest_markers(source);
     if !pytest && !loader {
         return None;
     }

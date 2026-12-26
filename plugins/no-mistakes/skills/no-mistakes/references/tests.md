@@ -989,8 +989,11 @@ Use the message to choose a fix.
   import the required names explicitly.
 - If deeply nested or repeated calls exhaust analysis during import, move
   the global imports to module scope.
-- If a production module fails to parse, fix its syntax. The file alone gets
-  this warning. Its ancestor pytest fixtures keep their known consumers.
+- If a production module without pytest markers fails to parse, fix its syntax.
+  The file alone gets this warning and its ancestor pytest fixtures keep their
+  known consumers. An unparseable file that mentions fixtures, hooks, or tests
+  (such as a pytest plugin) keeps its ancestor pytest fixtures uncertain, and
+  graph queries still report the parse warning.
 
 It also names `from config import settings` when the entry `backend` has a
 `config.py` and any file writes `backend.something`: the entry then counts as a

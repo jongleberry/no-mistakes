@@ -39,7 +39,16 @@ impl PreparedTestPlanRequest {
             let message = format!("Could not analyze pytest fixtures: {error}");
             self.warning("python-fixture-unanalyzable", path, message)
         });
-        fixtures.chain(self.python_import_warnings()).collect()
+        let imports = sources
+            .python_import_gaps()
+            .iter()
+            .filter(|(path, message)| {
+                !errors.get(path).is_some_and(|error| {
+                    *message == crate::codebase::lang_frontends::pytest::parse_gap_message(error)
+                })
+            })
+            .map(|(path, message)| self.warning("python-import-unresolved", path, message.clone()));
+        fixtures.chain(imports).collect()
     }
 
     fn warning(&self, kind: &str, path: &Path, message: String) -> Warning {

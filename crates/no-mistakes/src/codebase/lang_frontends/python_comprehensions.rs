@@ -24,14 +24,10 @@ impl<'a> Reader<'a> {
             .last_mut()
             .expect("comprehension scope")
             .comprehension = true;
-        // Reads in filters and values can see the previous iteration's writes.
-        let repeats = self.executing() && generators.iter().any(|g| may_repeat(&g.iter));
-        if repeats {
-            self.exits.push(Exits::default());
-        }
         let mut skipped = None;
-        self.iteration(generators, values, &mut skipped);
-        if repeats {
+        let mut repeating = false;
+        self.iteration(generators, values, &mut skipped, &mut repeating);
+        if repeating {
             let scope = self.scopes.last().expect("comprehension scope");
             let exits = self.exits.pop().expect("comprehension");
             exits.repeat_reads(&mut self.file, &scope.global_writes);
@@ -44,6 +40,7 @@ impl<'a> Reader<'a> {
         generators: &'a [ruff_python_ast::Comprehension],
         values: impl IntoIterator<Item = &'a Expr>,
         skipped: &mut Option<Branch>,
+        repeating: &mut bool,
     ) {
         // The outer iterable was evaluated when the expression was created.
         for (i, generator) in generators.iter().enumerate() {
@@ -54,6 +51,11 @@ impl<'a> Reader<'a> {
                 Some(false) => return,
                 None => self.save_skipped(skipped),
                 Some(true) => {}
+            }
+            // Reads in filters, values, and later iterables can see a previous iteration's writes.
+            if !*repeating && self.executing() && may_repeat(&generator.iter) {
+                self.exits.push(Exits::default());
+                *repeating = true;
             }
             self.visit_expr(&generator.target);
             for condition in &generator.ifs {

@@ -34,7 +34,13 @@ fn frontend_missing_paths_reject_typos_but_accept_existing_files() {
         vec!["react", "analyze"],
         vec!["react", "check"],
         vec!["react", "usages", component, "--scan"],
-        vec!["data-pw", "absent-selector", "--scan"],
+        vec![
+            "data-pw",
+            "absent-selector",
+            "--attribute",
+            "data-pw",
+            "--scan",
+        ],
     ] {
         let query = |file| {
             let mut args = command.clone();
@@ -48,7 +54,7 @@ fn frontend_missing_paths_reject_typos_but_accept_existing_files() {
             String::from_utf8_lossy(&valid.stderr)
         );
         let missing = query("Missing.tsx");
-        assert!(!missing.status.success());
+        assert_eq!(missing.status.code(), Some(2));
         let stderr = String::from_utf8_lossy(&missing.stderr);
         assert!(stderr.contains("not a file: Missing.tsx"), "{stderr}");
     }
@@ -394,5 +400,31 @@ fn react_usages_and_storybook_agree_on_barrel_reexports() {
                 "props for {target}"
             );
         }
+    }
+}
+
+#[test]
+fn frontend_missing_paths_playwright_cli() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/parser-count/playwright");
+    for (command, valid) in [
+        ("related", "app/Widget.tsx"),
+        ("tests", "tests/home.spec.ts"),
+    ] {
+        let query = |file| {
+            run(&[
+                "playwright",
+                command,
+                file,
+                "--root",
+                root.to_str().unwrap(),
+                "--json",
+            ])
+        };
+        let clean = query(valid);
+        assert!(clean.status.success(), "{clean:?}");
+        let typo = query("mistyped.tsx");
+        assert_eq!(typo.status.code(), Some(2), "{typo:?}");
+        assert!(String::from_utf8_lossy(&typo.stderr).contains("not a file: mistyped.tsx"));
     }
 }

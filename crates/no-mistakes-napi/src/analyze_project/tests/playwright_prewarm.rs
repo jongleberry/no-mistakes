@@ -20,7 +20,9 @@ fn verify(binding: Binding, kind: &str, fixture: &str, options: Value) {
     ];
     for (api, args) in calls {
         let input = napi::bindgen_prelude::Buffer::from(args.to_string().into_bytes());
-        let error = crate::async_task::observed::execute_json(&input, api, false).unwrap_err();
+        let Err(error) = crate::async_task::observed::execute_json(&input, api, false) else {
+            panic!("{kind} accepted a missing file");
+        };
         assert!(
             error.reason.contains("not a file: Missing.tsx"),
             "{kind}: {}",

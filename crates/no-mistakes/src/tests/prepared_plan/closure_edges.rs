@@ -111,37 +111,36 @@ pub(super) fn extract_resolved_targets(
 ) -> Vec<PathBuf> {
     let (resolver, workspace, lookup) = (scope.resolver, scope.workspace, scope.lookup);
     let mut targets = Vec::new();
-    let mut resolve_import =
-        |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
-            if imp.computed {
-                return;
+    let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
+        if imp.computed {
+            return;
+        }
+        if !scope.jest.is_empty() {
+            let load = crate::codebase::ts_resolver::workspace_import_kind(
+                resolver, workspace, path, imp.kind,
+            );
+            targets.extend(scope.jest.iter().filter_map(|mapper| {
+                mapper.resolve_visible(&imp.specifier, std::iter::once(load), |candidate| {
+                    lookup.jest_path_admitted(candidate, scope.session)
+                })
+            }));
+        }
+        let classification =
+            resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
+        push_classification_targets(&classification, lookup, &mut targets);
+        if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
+            if let Some(resolved) = resolver
+                .resolve(&imp.specifier, path)
+                .and_then(|target| lookup.visible_path(&target))
+            {
+                targets.push(resolved.to_path_buf());
+            } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
+                .and_then(|target| lookup.visible_path(&target))
+            {
+                targets.push(asset.to_path_buf());
             }
-            if !scope.jest.is_empty() {
-                let load = crate::codebase::ts_resolver::workspace_import_kind(
-                    resolver, workspace, path, imp.kind,
-                );
-                targets.extend(scope.jest.iter().filter_map(|mapper| {
-                    mapper.resolve_visible(&imp.specifier, std::iter::once(load), |candidate| {
-                        lookup.jest_path_admitted(candidate, scope.session)
-                    })
-                }));
-            }
-            let classification =
-                resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
-            push_classification_targets(&classification, lookup, &mut targets);
-            if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
-                if let Some(resolved) = resolver
-                    .resolve(&imp.specifier, path)
-                    .and_then(|target| lookup.visible_path(&target))
-                {
-                    targets.push(resolved.to_path_buf());
-                } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
-                    .and_then(|target| lookup.visible_path(&target))
-                {
-                    targets.push(asset.to_path_buf());
-                }
-            }
-        };
+        }
+    };
     for extracted in module_references(facts) {
         resolve_import(extracted);
         if let Some(type_import) = extracted.mixed_type_operation() {

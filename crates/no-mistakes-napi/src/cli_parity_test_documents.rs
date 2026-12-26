@@ -61,13 +61,18 @@ fn load_audit_artifact<T: serde::de::DeserializeOwned>(json: Option<serde_json::
         }
         _ => bail!("Exactly one of {field} and {field}Json is required"),
     };
-    let value = decamelize_audit_artifact(value)
+    let mut renamed = false;
+    let value = decamelize_audit_artifact(value, &mut renamed)
         .with_context(|| format!("Invalid {artifact} fields; regenerate a schema_version 1 artifact"))?;
     if let Some((content, message)) = file {
-        // Replay only for diagnostics. Native decoding can ignore optional camelCase fields.
-        return serde_json::from_value(value)
-            .map_err(|error| serde_json::from_str::<T>(&content).err().unwrap_or(error))
-            .context(message);
+        // Replay only native errors. The original keys can mask a bad value after normalization.
+        return serde_json::from_value(value).map_err(|error| {
+            if renamed {
+                error
+            } else {
+                serde_json::from_str::<T>(&content).err().unwrap_or(error)
+            }
+        }).context(message);
     }
     serde_json::from_value(value)
         .with_context(|| format!("Invalid {artifact} artifact shape; regenerate a schema_version 1 artifact"))

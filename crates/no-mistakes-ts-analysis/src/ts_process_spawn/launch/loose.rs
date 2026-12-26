@@ -41,10 +41,9 @@ pub(super) fn loose_launch(
     elements: &[Element],
     current: Option<Runtime>,
     outer: Folder,
-    track_cd: bool,
     is_file: &dyn Fn(&str) -> bool,
 ) -> Launch {
-    loose_with_scope(elements, current, outer, CdScope::new(track_cd), is_file)
+    loose_with_scope(elements, current, outer, CdScope::new(false), is_file)
 }
 
 fn loose_with_scope(
@@ -135,7 +134,7 @@ fn loose_with_scope(
             index = next;
             continue;
         }
-        if is_command_prefix(direct, word) {
+        if is_command_prefix(direct, word, !quoted && quote.is_none()) {
             after_flag = false;
             continue;
         }

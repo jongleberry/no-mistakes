@@ -1,6 +1,6 @@
 //! Writes that can put another function on an object.
-use super::super::resolve_member::{resolve_exported_value, MutatedExports};
 use super::super::super::DepGraph;
+use super::super::resolve_member::{resolve_exported_value, MutatedExports};
 use super::super::{usable_ts, CheckFactMap};
 use super::judge::Origin;
 use super::TableScope;
@@ -9,17 +9,11 @@ use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::Path;
 
 /// Some code writes to the binding or puts a non-data value on a member of it.
-pub(super) fn is_changed(
-    scope: &TableScope<'_>,
-    origin: Origin<'_>,
-    name: &str,
-    binding: usize,
-) -> bool {
-    let exported = &scope.index.mutated_exports;
+pub(super) fn is_changed(scope: &TableScope<'_>, origin: Origin<'_>, name: &str, b: usize) -> bool {
     let key = (origin.file.to_path_buf(), name.to_string());
-    (binding == 0 && exported.extended.contains_key(&key))
-        || is_binding_reassigned(origin.ts, name, binding)
-        || has_non_data_mutation(origin.ts, name, binding)
+    (b == 0 && scope.index.mutated_exports.extended.contains_key(&key))
+        || is_binding_reassigned(origin.ts, name, b)
+        || has_non_data_mutation(origin.ts, name, b)
 }
 
 /// True when the binding itself is reassigned (member writes on a `const`
@@ -103,11 +97,16 @@ pub(super) fn has_member_mutation(ts: &TsFileFacts, name: &str, binding: usize, 
     })
 }
 
-pub(in super::super) fn has_any_builtin_mutator(ts: &TsFileFacts, name: &str, binding: usize) -> bool {
+pub(in super::super) fn has_any_builtin_mutator(
+    ts: &TsFileFacts,
+    name: &str,
+    binding: usize,
+) -> bool {
     ts.value_flow
         .calls
         .iter()
         .any(|call| builtin_mutator_target_path(ts, call, name, binding).is_some())
+        || builtin_mutator_writes(ts, name, binding).next().is_some()
 }
 
 pub(in super::super) fn record_export_mutations(

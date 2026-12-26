@@ -361,7 +361,7 @@ fn unreadable_cargo_manifest_records_unread_source() {
     let root = base.join("fixture");
     let broken = root.join("crates/broken/Cargo.toml");
     let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&[broken.clone()]),
+        crate::codebase::ts_source::FileInventory::from_paths(std::slice::from_ref(&broken)),
     ));
     let mut manifests = manifests::Manifests::new(&sources);
     assert!(manifests.read(&broken).is_none());
@@ -372,7 +372,9 @@ fn unreadable_cargo_manifest_records_unread_source() {
 
     let clean_manifest = base.join("clean/crates/broken/Cargo.toml");
     let clean_sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&[clean_manifest.clone()]),
+        crate::codebase::ts_source::FileInventory::from_paths(std::slice::from_ref(
+            &clean_manifest,
+        )),
     ));
     let mut clean_manifests = manifests::Manifests::new(&clean_sources);
     assert!(clean_manifests.read(&clean_manifest).is_some());

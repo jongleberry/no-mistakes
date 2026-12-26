@@ -3,6 +3,35 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_project_impact_has_only_proven_edges() {
+    let root = fixture("tern-projects");
+    for mut args in [
+        vec!["tests", "impact", "beach/e2e/nest.setup.ts"],
+        vec!["tests", "plan", "--changed-file", "beach/e2e/nest.setup.ts"],
+    ] {
+        args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        let tern = selected
+            .iter()
+            .find(|test| test["test_file"] == "beach/e2e/tern.spec.ts")
+            .unwrap();
+        assert_eq!(
+            tern["reasons"][0]["via"],
+            json!([
+                "playwright-project-dependency",
+                "playwright-project-dependency"
+            ])
+        );
+        assert!(selected
+            .iter()
+            .all(|test| !test["test_file"].as_str().unwrap().contains("ibis")));
+    }
+}
+
+#[test]
 fn changed_playwright_setup_project_follows_chains_in_its_config_only() {
     let root = fixture("tern-projects");
     let output = run(&[

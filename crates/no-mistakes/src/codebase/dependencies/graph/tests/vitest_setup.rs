@@ -42,6 +42,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
         tests: Vec::new(),
         any_folder_tests: Default::default(),
         storage_state: None,
+        playwright_setup: None,
         setups: vec![(setup.clone(), VitestSetupField::SetupFiles)],
         module_name_mapper: Vec::new(),
     }]);
@@ -272,6 +273,7 @@ fn runner_project(
         tests: Vec::new(),
         any_folder_tests: Default::default(),
         storage_state: None,
+        playwright_setup: None,
         setups: vec![(setup.to_path_buf(), VitestSetupField::SetupFiles)],
         module_name_mapper: Vec::new(),
     }

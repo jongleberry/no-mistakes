@@ -70,7 +70,9 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                 entry.reasons.push(reason);
             }
             // Native compile members can also supply helpers to other tests.
-            if !test_filter.is_native_member(root, changed) {
+            if !test_filter.is_native_member(root, changed)
+                && !graph.is_playwright_prerequisite(changed)
+            {
                 continue;
             }
         }

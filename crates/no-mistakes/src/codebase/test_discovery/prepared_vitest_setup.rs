@@ -6,6 +6,9 @@ impl PreparedTestProjects {
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
         let has_storage = self.prepared_projects(TestRunner::Playwright).unwrap_or_default()
             .iter().any(|p| p.playwright_storage_state.is_some());
+        let dependency_configs = self.prepared_projects(TestRunner::Playwright).unwrap_or_default()
+            .iter().filter(|p| !p.playwright_dependencies.is_empty())
+            .map(|p| &p.config).collect::<BTreeSet<_>>();
         [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest, TestRunner::Playwright]
             .into_iter()
             .flat_map(|runner| {
@@ -18,8 +21,14 @@ impl PreparedTestProjects {
                 projects.iter().zip(any_folder).map(move |(project, tests)| (runner, project, tests))
             })
             .filter_map(|(runner, project, any_folder_tests)| {
+                let playwright_setup = (runner == TestRunner::Playwright && dependency_configs.contains(&project.config))
+                    .then(|| crate::codebase::dependencies::graph::PlaywrightSetup {
+                        name: project.runner_project_arg.clone(),
+                        dependencies: project.playwright_dependencies.clone(),
+                        certain: project.matcher_warnings.is_empty() && project.directory_fallback.is_none(),
+                    });
                 // A nested config without storage can still own a broad config's matches.
-                if runner == TestRunner::Playwright && !has_storage {
+                if runner == TestRunner::Playwright && !has_storage && dependency_configs.is_empty() {
                     return None;
                 }
                 let storage_state = project.playwright_storage_state.as_ref().map(|(path, certain)| {
@@ -94,6 +103,7 @@ impl PreparedTestProjects {
                         any_folder_tests,
                         setups,
                         storage_state,
+                        playwright_setup,
                         module_name_mapper: project.module_name_mapper.clone(),
                     })
                 }).flatten()

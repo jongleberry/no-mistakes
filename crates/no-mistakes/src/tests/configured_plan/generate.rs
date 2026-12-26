@@ -126,7 +126,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
         if framework == TestFramework::Playwright {
             targeted_candidates.extend(setup_projects::candidates(
-                root, prepared.playwright_projects().unwrap_or_default(), discovered_tests, changed_files,
+                root, graph, discovered_tests, changed_files,
             ));
             targeted_candidates.extend(storage_state::candidates(
                 root, graph, discovered_tests,

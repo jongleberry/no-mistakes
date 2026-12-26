@@ -13,7 +13,14 @@ pub(crate) struct VitestSetupProject {
     pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
     pub(crate) storage_state: Option<StorageState>,
+    pub(crate) playwright_setup: Option<PlaywrightSetup>,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
+}
+
+pub(crate) struct PlaywrightSetup {
+    pub(crate) name: Option<String>,
+    pub(crate) dependencies: Vec<Option<String>>,
+    pub(crate) certain: bool,
 }
 
 pub(crate) struct StorageState {
@@ -23,6 +30,46 @@ pub(crate) struct StorageState {
 }
 
 impl DepGraph {
+    pub(crate) fn is_playwright_prerequisite(&self, file: &Path) -> bool {
+        self.playwright_setup_projects().next().is_some()
+            && self.dependents_of_node(&NodeId::file(file)).is_some_and(|edges| {
+                edges.iter().any(|(_, kind)| *kind == EdgeKind::PlaywrightProjectDependency)
+            })
+    }
+
+    pub(crate) fn playwright_setup_projects(&self) -> impl Iterator<Item = (&VitestSetupProject, &PlaywrightSetup)> {
+        self.vitest_setup_projects.iter().filter_map(|project| {
+            Some((project, project.playwright_setup.as_ref()?))
+        })
+    }
+
+    fn append_playwright_setup_edges(&self, edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>) {
+        let mut prerequisites = BTreeMap::new();
+        for (project, setup) in self.playwright_setup_projects().filter(|(_, s)| s.certain) {
+            if let Some(name) = &setup.name {
+                prerequisites.entry((&project.config, name))
+                    .or_insert_with(BTreeSet::new).extend(project.tests.iter());
+            }
+        }
+        for (project, setup) in self.playwright_setup_projects().filter(|(_, s)| s.certain) {
+            for name in setup.dependencies.iter().flatten() {
+                let Some(files) = prerequisites.get(&(&project.config, name)) else { continue };
+                for test in &project.tests {
+                    for &file in files {
+                        if test == file {
+                            continue;
+                        }
+                        edges.push(CanonicalEdge::new(
+                            NodeId::file(test),
+                            NodeId::file(file),
+                            EdgeKind::PlaywrightProjectDependency,
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
     // In a configured plan these reads are projected with target provenance.
     // They must not hide an independent, longer path to a shared spec in BFS.
     pub(crate) fn project_storage_by_target(&mut self) {

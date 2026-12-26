@@ -1,7 +1,7 @@
 use super::super::{Confidence, SelectedTest};
 use super::project_candidates::AffectedProjects;
 use super::DiscoveredTests;
-use crate::integration_tests::types::ConfigProject;
+use crate::codebase::dependencies::graph::DepGraph;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -9,17 +9,17 @@ use std::path::{Path, PathBuf};
 // dependency names from the same config, even when package names repeat.
 pub(super) fn candidates(
     root: &Path,
-    projects: &[ConfigProject],
+    graph: &DepGraph,
     discovered: &DiscoveredTests,
     changed: &[PathBuf],
 ) -> Vec<SelectedTest> {
     let mut downstream = BTreeMap::new();
-    for project in projects {
-        for dependency in &project.playwright_dependencies {
+    for (project, setup) in graph.playwright_setup_projects() {
+        for dependency in &setup.dependencies {
             downstream
                 .entry((project.config.as_deref(), dependency.as_deref()))
                 .or_insert_with(Vec::new)
-                .push(project.runner_project_arg.as_deref());
+                .push(setup.name.as_deref());
         }
     }
     if downstream.is_empty() {
@@ -37,6 +37,10 @@ pub(super) fn candidates(
                 Some((target.config.as_deref(), target.project.as_deref()?, false))
             })
             .collect::<Vec<_>>();
+        let origins = pending
+            .iter()
+            .map(|&(config, name, _)| (config, name))
+            .collect::<BTreeSet<_>>();
         let mut seen = BTreeSet::new();
         while let Some((config, name, uncertain)) = pending.pop() {
             if !seen.insert((config, name, uncertain)) {
@@ -46,6 +50,12 @@ pub(super) fn candidates(
             for key in [Some(name), None] {
                 let inferred = uncertain || key.is_none();
                 for &project in downstream.get(&(config, key)).into_iter().flatten() {
+                    // A valid Playwright dependency cannot close a cycle.
+                    if project
+                        .is_some_and(|target| target == name || origins.contains(&(config, target)))
+                    {
+                        continue;
+                    }
                     let owners = if inferred {
                         &mut possible
                     } else {

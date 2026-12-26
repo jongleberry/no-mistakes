@@ -9,6 +9,7 @@ impl DepGraph {
 
     fn materialize_vitest_setup_edges(&self, previous: Option<&std::collections::BTreeSet<PathBuf>>) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
         let mut edges = Vec::new();
+        self.append_playwright_setup_edges(&mut edges);
         let mut known_files = crate::fx::PathSet::default();
         let mut tests = self
             .edges

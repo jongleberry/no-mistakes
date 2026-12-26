@@ -148,6 +148,12 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                         == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
             })
         });
+        if namespace && member.is_none() {
+            // The namespace object itself is no scalar: each member answers
+            // for itself through `scalar_member_constant`. Treating it as one
+            // would bind a fragment it re-exports as a plain value.
+            return false;
+        }
         let member = member.filter(|_| namespace);
         let Some((origin, local)) = self.shared.find(&file, name, member) else {
             return true;

@@ -1,10 +1,48 @@
 use super::state::ANY_MEMBER;
 use super::values::TestCall;
 use super::{Arguments, Cell, Evaluator, Site, TextId, Value, Values};
-use crate::navigation::ir::Key;
-use crate::navigation::ir::Text;
+use crate::navigation::ir::{entries, Expr, Key, Text};
 
 impl Evaluator<'_> {
+    /// Follow opaque registration bindings through local aliases. A receiver
+    /// like server.use is not itself a test registration.
+    pub(super) fn opaque_test(
+        &self,
+        file: super::FileId,
+        callee: Expr,
+        arguments: &Arguments,
+    ) -> bool {
+        if arguments.given.len() < 2
+            || !arguments
+                .from(1)
+                .iter()
+                .any(|value| matches!(value, Value::Function(..)))
+        {
+            return false;
+        }
+        let mut pending = vec![(file, callee)];
+        let mut seen = no_mistakes_ts_facts::fx::fx_set();
+        while let Some((file, expression)) = pending.pop() {
+            match expression {
+                Expr::Member(object, name) if self.facts(file).text(name) == "test" => {
+                    pending.push((file, self.expression(file, object)));
+                }
+                Expr::Variable(variable) => {
+                    let origin = self.variable_file(file, variable);
+                    if seen.insert((origin, variable)) {
+                        pending.extend(
+                            entries(&self.facts(origin).definitions, variable)
+                                .map(|id| (origin, self.expression(origin, id))),
+                        );
+                    }
+                }
+                Expr::Import(..) | Expr::Namespace(_) => return true,
+                _ => {}
+            }
+        }
+        false
+    }
+
     pub(super) fn call_test(
         &mut self,
         site: Site,

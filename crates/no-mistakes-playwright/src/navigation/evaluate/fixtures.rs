@@ -157,6 +157,9 @@ impl Evaluator<'_> {
                 }
             }
             for parent in self.cell(Cell::Parents(current)).iter() {
+                // An opaque package can change the base inherited by every
+                // later extension. Only a registered test consumes this chain.
+                self.has_base_override |= matches!(parent, Value::Unknown);
                 if let Value::Test(_, Some(parent)) = parent {
                     if !tests.contains(&parent) {
                         tests.push(parent);

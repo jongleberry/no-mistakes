@@ -74,41 +74,6 @@ impl Evaluator<'_> {
         )
     }
 
-    /// A package can export an extended test under any name. Check the
-    /// registration site instead of guessing from an import's exported name.
-    pub(super) fn opaque_test(
-        &self,
-        file: FileId,
-        callee: crate::navigation::ir::Expr,
-        arguments: &super::Arguments,
-    ) -> bool {
-        use crate::navigation::ir::{entries, Expr};
-        if arguments.given.len() < 2
-            || !arguments
-                .from(1)
-                .iter()
-                .any(|value| matches!(value, Value::Function(..)))
-        {
-            return false;
-        }
-        let binding = match callee {
-            Expr::Member(object, name) if self.facts(file).text(name) == "test" => {
-                self.expression(file, object)
-            }
-            other => other,
-        };
-        let Expr::Variable(variable) = binding else {
-            return false;
-        };
-        let origin = self.variable_file(file, variable);
-        entries(&self.facts(origin).definitions, variable).any(|id| {
-            matches!(
-                self.expression(origin, id),
-                Expr::Import(..) | Expr::Namespace(_)
-            )
-        })
-    }
-
     /// What `require` or a dynamic `import` returns.
     pub(super) fn require(&mut self, file: FileId, specifiers: &Values) -> Values {
         let mut values = Values::default();

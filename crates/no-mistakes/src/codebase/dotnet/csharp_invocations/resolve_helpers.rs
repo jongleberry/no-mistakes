@@ -112,6 +112,12 @@ impl super::resolve::FileResolveCtx<'_> {
         }
     }
 
+    pub(super) fn visible_type(&self, name: &str) -> bool {
+        self.types_by_fq
+            .get(name)
+            .is_some_and(|files| files.iter().any(|f| self.is_visible(f)))
+    }
+
     pub(super) fn resolve_type_fq(
         &self,
         inv: &super::types::CSharpInvocation,
@@ -130,11 +136,7 @@ impl super::resolve::FileResolveCtx<'_> {
         }
         if let Some(ns) = &inv.namespace {
             let same_ns = format!("{ns}.{expanded}");
-            if self
-                .types_by_fq
-                .get(&same_ns)
-                .is_some_and(|fs| fs.iter().any(|f| self.is_visible(f)))
-            {
+            if self.visible_type(&same_ns) {
                 return Some(same_ns);
             }
         }
@@ -150,11 +152,7 @@ impl super::resolve::FileResolveCtx<'_> {
         let mut matches: Vec<String> = visible_usings
             .iter()
             .map(|u| format!("{u}.{expanded}"))
-            .filter(|c| {
-                self.types_by_fq
-                    .get(c)
-                    .is_some_and(|fs| fs.iter().any(|f| self.is_visible(f)))
-            })
+            .filter(|c| self.visible_type(c))
             .collect();
         matches.sort();
         matches.dedup();

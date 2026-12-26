@@ -29,3 +29,21 @@ public class Warehouse : Freight
         Bin<string>.Put(1);
     }
 }
+
+public interface IReceipt
+{
+    public static void Print() {}
+}
+
+public class Batch
+{
+    static Batch() {}
+    public Batch(int size = 0) {}
+
+    public static Batch Build(System.Random random)
+    {
+        IReceipt.Print();
+        random.Next();
+        return new();
+    }
+}

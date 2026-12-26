@@ -188,7 +188,7 @@ impl FileResolveCtx<'_> {
         {
             return Err("delegate target depends on a runtime value");
         }
-        if self.types_by_fq.contains_key(&resolved_type) {
+        if self.visible_type(&resolved_type) {
             return Err("no unique declaration in scope");
         }
         if resolved_type.contains('.') {

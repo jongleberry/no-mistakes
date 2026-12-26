@@ -12,6 +12,7 @@ pub(crate) enum Access {
     ProtectedInternal,
     PrivateProtected,
     Interface,
+    StaticInterface,
 }
 
 pub(super) fn accessibility(node: Node<'_>, source: &str) -> Access {
@@ -20,7 +21,11 @@ pub(super) fn accessibility(node: Node<'_>, source: &str) -> Access {
         .and_then(|p| p.parent())
         .is_some_and(|p| p.kind() == "interface_declaration")
     {
-        return Access::Interface;
+        return if is_static(node, source) {
+            Access::StaticInterface
+        } else {
+            Access::Interface
+        };
     }
     let mut cursor = node.walk();
     let mut protected = false;
@@ -57,7 +62,7 @@ impl FileResolveCtx<'_> {
             Access::Public => return Some(true),
             // A base list can start with an implemented interface. That
             // interface never supplies the target of a base expression.
-            Access::Interface => return (!base).then_some(true),
+            Access::Interface | Access::StaticInterface => return (!base).then_some(true),
             _ => {}
         }
         let same_project = self.file.project == self.facts.files.get(path)?.project;
@@ -85,5 +90,23 @@ impl FileResolveCtx<'_> {
             // Friend assemblies and derived receiver constraints require more facts.
             _ => None,
         }
+    }
+}
+
+fn is_static(node: Node<'_>, source: &str) -> bool {
+    let mut cursor = node.walk();
+    let found = node
+        .named_children(&mut cursor)
+        .any(|n| n.kind() == "modifier" && &source[n.byte_range()] == "static");
+    found
+}
+
+pub(super) fn member_name<'a>(node: Node<'_>, source: &str, name: &'a str) -> &'a str {
+    if node.kind() != "constructor_declaration" {
+        name
+    } else if is_static(node, source) {
+        ".cctor"
+    } else {
+        ".ctor"
     }
 }

@@ -84,7 +84,8 @@ impl WalkCtx<'_> {
             return;
         }
         let is_ctor = node.kind() == "constructor_declaration";
-        let scope = self.canonical_scope(if is_ctor { ".ctor" } else { &name });
+        let member = super::access::member_name(node, self.source, &name);
+        let scope = self.canonical_scope(member);
         let decl_idx = self.out.decls.len();
         if let Some(ids) = &mut self.decl_ids {
             ids.push(node.id());

@@ -123,6 +123,12 @@ fn base_calls_respect_interface_and_assembly_boundaries_and_generic_owners() {
                 repository_target: Some((_, scope)),
                 ..
             } => scope.as_str(),
+            ResolvedCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: None,
+                ..
+            } if specifier == "System" => export_path.as_str(),
             ResolvedCallTarget::Unknown => "?",
             _ => "external",
         })
@@ -134,7 +140,10 @@ fn base_calls_respect_interface_and_assembly_boundaries_and_generic_owners() {
             "?",
             "Parcel.Freight.Unload",
             "Outbox.Bin.Put",
-            "Outbox.Bin<1>.Put"
+            "Outbox.Bin<1>.Put",
+            "Outbox.IReceipt.Print",
+            "Random.Next",
+            "Outbox.Batch..ctor",
         ]
     );
 }

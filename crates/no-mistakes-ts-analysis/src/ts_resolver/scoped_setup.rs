@@ -8,10 +8,7 @@ impl<'a> ScopedImportResolver<'a> {
     /// Resolve against a caller-provided frozen visibility view without an
     /// analysis session. Runner-config discovery uses this before the graph
     /// session exists, while still selecting configuration per importer.
-    pub fn from_visible(
-        catalog: &'a TsConfigCatalog,
-        visible: &dyn VisiblePathLookup,
-    ) -> Self {
+    pub fn from_visible(catalog: &'a TsConfigCatalog, visible: &dyn VisiblePathLookup) -> Self {
         // One resolver keeps one visible set, so an identity separates its
         // caches as well as a sorted copy of every path would.
         let visible = PreparedVisible::from_shared(visible.normalized_visible());
@@ -43,7 +40,11 @@ impl<'a> ScopedImportResolver<'a> {
         visible: std::sync::Arc<dyn VisiblePathLookup>,
         session: &'a dyn crate::ts_resolver::ResolverSession,
     ) -> Self {
-        Self::build(catalog, Some(ResolverVisible::Owned(visible)), Some(session))
+        Self::build(
+            catalog,
+            Some(ResolverVisible::Owned(visible)),
+            Some(session),
+        )
     }
 
     pub fn from_lookup(
@@ -61,12 +62,25 @@ impl<'a> ScopedImportResolver<'a> {
         )
     }
 
+    pub fn with_sources(
+        mut self,
+        sources: std::sync::Arc<dyn crate::source_access::SourceAccess>,
+    ) -> Self {
+        if let Some(resolver) = self.fixed_resolver.as_mut() {
+            resolver.sources = Some(ScopedArc::clone(&sources));
+        }
+        self.sources = Some(sources);
+        self
+    }
+
     fn build(
         catalog: &'a TsConfigCatalog,
         visible: Option<ResolverVisible<'a>>,
         session: Option<&'a dyn crate::ts_resolver::ResolverSession>,
     ) -> Self {
-        let fixed_resolver = Self::fixed_resolver(catalog, visible.as_ref(), session);
+        let sources = session.and_then(ResolverSession::resolver_sources);
+        let fixed_resolver =
+            Self::fixed_resolver(catalog, visible.as_ref(), session, sources.as_ref());
         let automatic_fixed_roots = match (catalog.is_forced(), fixed_resolver.as_ref()) {
             (false, Some(resolver)) => Some((
                 canonical_or_normalized(catalog.root_dir()),
@@ -81,7 +95,10 @@ impl<'a> ScopedImportResolver<'a> {
             automatic_fixed_roots,
             caches: ScopedDashMap::new(),
             scope_caches: ScopedDashMap::new(),
-            has_custom_conditions: catalog.configs.iter().any(|c| !c.custom_conditions.is_empty()),
+            has_custom_conditions: catalog
+                .configs
+                .iter()
+                .any(|c| !c.custom_conditions.is_empty()),
             importer_selections: ScopedArc::new(ImporterSelectionCache {
                 selections: ScopedDashMap::new(),
                 builds: ScopedAtomicUsize::new(0),
@@ -89,6 +106,7 @@ impl<'a> ScopedImportResolver<'a> {
             scope_key_builds: ScopedAtomicUsize::new(0),
             scope_cache_lookups: ScopedAtomicUsize::new(0),
             session,
+            sources,
             shared_cache: None,
             queue_root: None,
         }
@@ -98,6 +116,7 @@ impl<'a> ScopedImportResolver<'a> {
         catalog: &'a TsConfigCatalog,
         visible: Option<&ResolverVisible<'a>>,
         session: Option<&'a dyn crate::ts_resolver::ResolverSession>,
+        sources: Option<&ScopedArc<dyn crate::source_access::SourceAccess>>,
     ) -> Option<ImportResolver<'a>> {
         let config = catalog.fixed_config()?;
         let observer = match session {
@@ -111,6 +130,7 @@ impl<'a> ScopedImportResolver<'a> {
                 session.resolver_cache_for_visible(config, visible.map(ResolverVisible::lookup));
             resolver.interner = Some(session.path_interner_arc());
         }
+        resolver.sources = sources.cloned();
         resolver.session_scoped = session.is_some();
         resolver.session_exact_visibility = session.is_some() && visible.is_some();
         Some(resolver)

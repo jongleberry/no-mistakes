@@ -162,6 +162,7 @@ pub(super) fn build_test_impact_graph_for_request(
         &catalog,
         &visible_paths,
         preliminary_graph_config.workspace(),
+        Arc::clone(&sources),
     );
     build::finish(
         request,

@@ -32,13 +32,26 @@ fn members(
         if values_only && (!reference.flags().is_value() || reference.flags().is_value_as_type()) {
             continue;
         }
-        if reference.is_write() || (!values_only && reference.is_type()) {
+        if reference.is_write() {
             return None;
         }
         let node = reference.node_id();
         let span = nodes.kind(node).span();
         let member = nodes.parent_id(node);
         let name = match nodes.kind(member) {
+            // In `typeof ns.Member.Part` the innermost qualified name selects
+            // the export. A bare `typeof ns` still escapes through the fallback.
+            AstKind::TSQualifiedName(value) if !values_only => {
+                let owner = nodes
+                    .ancestor_kinds(member)
+                    .find(|kind| !matches!(kind, AstKind::TSQualifiedName(_)));
+                if !matches!(owner, Some(AstKind::TSTypeQuery(_))) {
+                    return None;
+                }
+                members.push(value.right.name.to_string());
+                continue;
+            }
+            _ if !values_only && reference.is_type() => return None,
             AstKind::StaticMemberExpression(value) if value.object.span() == span => {
                 value.property.name.to_string()
             }

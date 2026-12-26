@@ -16,6 +16,14 @@ pub(super) use refs::{record_helper_call, record_literal, record_method_chain};
 // Imports can appear after the invocation. A binding in either namespace
 // could be a macro, and its expansion may introduce tests of its own.
 pub(super) fn check_item_include(parsed: &mut Parsed) {
+    if !parsed.includes.is_empty()
+        && super::macros::possible_shadows(parsed)
+            .any(|name| matches!(name.as_str(), "include" | "std" | "core"))
+    {
+        for inc in &mut parsed.includes {
+            inc.expr_position = false;
+        }
+    }
     if !parsed.item_include {
         return;
     }

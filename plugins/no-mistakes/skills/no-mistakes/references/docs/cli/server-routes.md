@@ -31,3 +31,15 @@ callbacks with a literal prefix and `route({ method, url, handler })`.
 Inspect `serverRoutes().diagnostics` for unresolved registrations.
 Client edges include default Axios imports with literal request options and
 `fetch(new URL("/path", location.origin))`.
+
+For Hono, chain registrations from the constructor or a named app.
+Keep each `basePath` literal or use a local string constant. The prefix
+applies to subsequent calls on the returned app. For example,
+`app.basePath("/park").get("/owls", list).post(save)` registers both
+verbs at `/park/owls`. Mount named children with `route("/park", birds)`.
+Use literal paths, local string constants or direct imports of exported
+strings. A leading call such as `validator(...)` counts as a handler.
+Keep the exporting file in scope so the analyzer can distinguish imported
+functions from paths. Unresolved first arguments clear the current path.
+Check `serverRoutes().diagnostics` for unresolved paths before relying
+on a missing endpoint.

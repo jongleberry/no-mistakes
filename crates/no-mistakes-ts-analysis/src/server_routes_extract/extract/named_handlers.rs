@@ -18,6 +18,7 @@ enum HandlerBody<'a> {
 
 impl<'a> ServerRouteVisitor<'a> {
     pub(super) fn pre_collect_named_handlers(&mut self, program: &'a oxc_ast::ast::Program<'a>) {
+        self.hono.collect_factories(program);
         let mut handlers: HashMap<String, HandlerShape<'a>> = HashMap::new();
         for statement in &program.body {
             self.collect_named_handler_bodies(statement, &mut handlers);
@@ -50,6 +51,10 @@ impl<'a> ServerRouteVisitor<'a> {
             Statement::ExportDeclaration(export) => match &export.declaration {
                 oxc_ast::ast::Declaration::FunctionDeclaration(function) => {
                     if let (Some(id), Some(body)) = (&function.id, &function.body) {
+                        self.facts.hono_exports.insert(
+                            id.name.to_string(),
+                            crate::server_routes_extract::model::HonoExport::Handler,
+                        );
                         handlers.insert(
                             id.name.to_string(),
                             HandlerShape {
@@ -98,7 +103,7 @@ impl<'a> ServerRouteVisitor<'a> {
         let Some(init) = &declarator.init else {
             return;
         };
-        let handler = match init {
+        let handler = match self.hono.handler(init).unwrap_or(init) {
             Expression::ArrowFunctionExpression(arrow) => {
                 let body = match &arrow.body {
                     ArrowFunctionBody::FunctionBody(body) => {

@@ -182,3 +182,7 @@ executing SQL or caller code. It accepts the rule's trigger exceptions
 returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
 entries for SQL that cannot be parsed.
+
+`serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
+Hono constructor chains. `serverContracts()` includes query keys read by named
+local Hono middleware alongside the final handler's keys.

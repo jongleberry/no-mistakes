@@ -10,6 +10,7 @@ pub fn has_server_route_shape_from_program(
     program: &Program<'_>,
 ) -> bool {
     let mut visitor = ServerRouteVisitor::new(path, source);
+    visitor.hono.collect_factories(program);
     visitor.visit_program(program);
     let facts = visitor.facts;
     let has_known_route = facts.routes.iter().any(|route| {
@@ -29,5 +30,7 @@ pub fn has_server_route_shape_from_program(
             .is_some_and(|binding| binding.framework != Framework::Heuristic);
         parent_known && child_known
     });
-    has_known_route || has_known_mount
+    // A deferred Hono call is evidence of a route module. Only graph
+    // projection has the export facts needed to decide its concrete path.
+    has_known_route || has_known_mount || !facts.hono_imports.is_empty()
 }

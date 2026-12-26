@@ -1,6 +1,7 @@
 mod contracts;
 pub use no_mistakes_ts_analysis::server_routes_extract::extract;
 mod graph;
+mod hono_imports;
 mod lang;
 pub mod model;
 mod mounts;

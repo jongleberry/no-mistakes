@@ -10,6 +10,7 @@ export interface ServerRouteContract {
   line: number;
   method: string;
   route: string;
+  /** Includes keys read in negated guards and local Hono createMiddleware callbacks. */
   queryParams: string[];
 }
 

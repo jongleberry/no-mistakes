@@ -116,12 +116,13 @@ fn extract_file_covers_import_binding_route_and_mount_shapes() {
         );
     }
 
-    assert!(facts
-        .mounts
-        .iter()
-        .any(|mount| mount.parent == "api" && mount.child == "router" && mount.prefix == "/"));
+    assert!(facts.mounts.iter().any(|mount| mount.parent == "api"
+        && mount.child == "router"
+        && mount.prefix.as_deref() == Some("/")));
     assert!(facts.mounts.iter().any(|mount| {
-        mount.parent == "api" && mount.child == "stringRouter" && mount.prefix == "/api-route"
+        mount.parent == "api"
+            && mount.child == "stringRouter"
+            && mount.prefix.as_deref() == Some("/api-route")
     }));
 }
 
@@ -252,6 +253,43 @@ fn extract_file_skips_computed_nestjs_paths() {
     let facts = extract_file(&fixture("nestjs-computed.ts")).unwrap();
     assert!(facts.routes.is_empty());
     assert!(!facts.bindings.contains_key("ComputedController"));
+}
+
+#[test]
+fn hono_local_and_deferred_handlers_confirm_route_shape() {
+    for name in ["hono-factory.ts", "hono-deferred.ts"] {
+        let path = fixture(name);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+            super::extract::has_server_route_shape_from_program(&path, &source, program)
+        })
+        .unwrap();
+        assert!(has_shape, "{name}");
+    }
+    let facts = extract_file(&fixture("hono-factory.ts")).unwrap();
+    assert_eq!(facts.routes.len(), 2);
+    assert_eq!(facts.routes[0].raw_path, "/cedar");
+    assert_eq!(facts.routes[1].method, "post");
+    assert_eq!(facts.diagnostics[0].0, 16);
+}
+
+#[test]
+fn hono_handler_shape_and_string_coercion_use_the_same_facts() {
+    let path = fixture("hono-handler-shape.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(has_shape);
+    let facts = extract_file(&path).unwrap();
+    assert_eq!(facts.routes.len(), 1);
+    assert_eq!(facts.routes[0].raw_path, "/wood");
+    assert_eq!(facts.routes[0].line, 5);
+    assert_eq!(
+        facts.diagnostics,
+        [(6, "Cannot resolve Hono route path".into())]
+    );
 }
 
 #[test]

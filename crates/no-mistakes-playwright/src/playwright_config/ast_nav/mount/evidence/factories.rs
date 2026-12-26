@@ -1,5 +1,5 @@
 use super::Evidence;
-use oxc_ast::ast::{FunctionBody, Statement};
+use oxc_ast::ast::FunctionBody;
 use oxc_ast_visit::Visit;
 
 impl Evidence<'_, '_> {
@@ -19,18 +19,10 @@ impl<'a> Evidence<'_, 'a> {
         // A local selection needs the initializer itself, not just whether
         // its outer object contains a mount. Keep these bindings block-local.
         let mut bindings = self.bindings.clone();
-        for statement in &body.statements {
-            if let Statement::VariableDeclaration(vars) = statement {
-                for var in &vars.declarations {
-                    if let (Some(name), Some(value)) =
-                        (super::binding_identifier_name(&var.id), &var.init)
-                    {
-                        bindings.insert(name.to_owned(), value);
-                    }
-                }
-            }
-        }
-        let mut child = Evidence::new(self.program, &bindings, self.written);
+        super::super::patterns::collect(&body.statements, &mut bindings);
+        let mut written = self.written.clone();
+        written.unknown_patterns(&body.statements, &bindings);
+        let mut child = Evidence::new(self.program, &bindings, &written);
         child.locals.clone_from(&self.locals);
         child.changes.clone_from(&self.changes);
         child.active.clone_from(&self.active);

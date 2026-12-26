@@ -1,0 +1,139 @@
+use super::{fixture, report_for, run, stdout, Value};
+
+#[test]
+fn ambiguous_guide_visits_warn_without_proving_an_edge() {
+    let args = [
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "app/guide/page.tsx",
+        "--format",
+        "json",
+    ];
+    for case in [
+        "orchard-known",
+        "orchard-other",
+        "orchard-compress",
+        "orchard-member",
+        "orchard-member-clean",
+        "orchard-arm-clean",
+        "orchard-pick",
+        "orchard-pick-clean",
+        "orchard-pick-array",
+        "orchard-pick-local-clean",
+        "orchard-require-clean",
+        "orchard-outer-clean",
+        "orchard-patch-clean",
+        "orchard-patch-top-clean",
+        "orchard-replace-clean",
+        "orchard-scope-sibling",
+        "orchard-scope-other",
+        "orchard-scope-map-clean",
+        "orchard-shared-clean",
+        "orchard-namespace-clean",
+        "orchard-member-sibling",
+        "orchard-member-dynamic-clean",
+        "orchard-reflect-clean",
+        "orchard-branch-plain",
+        "orchard-named",
+        "orchard-named-function",
+        "orchard-named-plain",
+        "orchard-sibling",
+        "orchard-arrow",
+        "orchard-local-return",
+        "orchard-unrelated",
+        "orchard-plain",
+        "orchard-untouched",
+        "orchard-independent",
+        "orchard-function",
+        "orchard-wrapped-return",
+    ] {
+        let clean = report_for(case, &args);
+        assert_eq!(
+            clean["selected_tests"][0]["test_file"],
+            "specs/pear.spec.ts"
+        );
+        assert_eq!(clean["warnings"], serde_json::json!([]));
+    }
+    for case in [
+        "orchard-bare",
+        "orchard-slash",
+        "orchard-pattern",
+        "orchard-written",
+        "orchard-branches",
+        "orchard-branch-arrow",
+        "orchard-branch-declared",
+        "orchard-branch-cycle",
+        "orchard-choice",
+        "orchard-mutated",
+        "orchard-assigned",
+        "orchard-renamed",
+        "orchard-combined",
+        "orchard-common",
+        "orchard-fallback",
+        "orchard-member-env",
+        "orchard-arm",
+        "orchard-pick-local",
+        "orchard-pick-shared",
+        "orchard-require",
+        "orchard-require-member",
+        "orchard-require-arm",
+        "orchard-require-lazy",
+        "orchard-outer",
+        "orchard-outer-alias",
+        "orchard-patch",
+        "orchard-patch-top",
+        "orchard-replace",
+        "orchard-scope-write",
+        "orchard-scope-assign",
+        "orchard-scope-map",
+        "orchard-shared",
+        "orchard-shared-export",
+        "orchard-namespace",
+        "orchard-namespace-arm",
+        "orchard-member-dynamic",
+        "orchard-member-write",
+        "orchard-reflect",
+        "orchard-descriptor",
+        "orchard-named-write",
+        "orchard-setting",
+    ] {
+        let plan = report_for(case, &args);
+        assert_eq!(
+            plan["selected_tests"],
+            serde_json::json!([]),
+            "{case}: {plan}"
+        );
+        let output = run(&[
+            "playwright",
+            "check",
+            "--json",
+            "--root",
+            fixture(case).to_str().unwrap(),
+        ]);
+        assert_eq!(output.status.code(), Some(1));
+        let coverage: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(coverage["summary"]["coveredRoutes"], 0);
+        let warning = &plan["warnings"][0];
+        if case == "orchard-setting" {
+            assert_eq!(warning["type"], "playwright-browser-setting-unreadable");
+            assert_eq!(warning["file"], "playwright.config.ts");
+            assert_eq!(coverage["browserSettingWarnings"][0], warning["message"]);
+        } else {
+            assert_eq!(
+                warning["type"], "playwright-navigation-unresolved",
+                "{case}: {plan}"
+            );
+            assert_eq!(warning["file"], "specs/pear.spec.ts");
+            if !matches!(case, "orchard-bare" | "orchard-slash") {
+                assert_eq!(
+                    coverage["routes"][0]["possibleTests"],
+                    serde_json::json!(["specs/pear.spec.ts"])
+                );
+            } else {
+                assert!(coverage.get("warnings").is_none(), "{coverage}");
+            }
+        }
+    }
+}

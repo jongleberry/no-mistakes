@@ -4,29 +4,17 @@ use super::{
 use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody};
 
-use oxc_ast::ast::{Declaration, VariableDeclarationKind};
+use oxc_ast::ast::VariableDeclarationKind;
 mod commonjs;
 mod declarations;
 mod evidence;
 mod members;
+mod patterns;
 use evidence::Evidence;
 
 pub fn mount_bindings<'a>(program: &'a Program<'a>) -> BTreeMap<String, &'a Expression<'a>> {
-    let mut bindings = super::top_level_object_bindings(program);
-    for statement in &program.body {
-        let Statement::ExportDeclaration(export) = statement else {
-            continue;
-        };
-        if let Declaration::VariableDeclaration(vars) = &export.declaration {
-            for var in &vars.declarations {
-                if let (Some(name), Some(value)) =
-                    (super::binding_identifier_name(&var.id), &var.init)
-                {
-                    bindings.insert(name.to_owned(), value);
-                }
-            }
-        }
-    }
+    let mut bindings = BTreeMap::new();
+    patterns::collect(&program.body, &mut bindings);
     bindings
 }
 

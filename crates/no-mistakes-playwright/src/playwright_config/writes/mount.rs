@@ -35,6 +35,7 @@ pub fn exclude_config_writes<'a>(
         }
     }
     result.opaque = opaque;
+    result.unknown_patterns(&program.body, bindings);
     result
 }
 
@@ -48,13 +49,42 @@ pub(super) fn split(selection: Option<Selection<'_>>) -> (Option<&str>, Option<&
 
 /// Delay path filtering until the config reader knows what a wrapper or
 /// factory actually returns. Member lookup collects keys from leaf to root.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct MountWrites {
     opaque: std::collections::BTreeSet<String>,
     paths: BTreeMap<String, Vec<Vec<Option<String>>>>,
 }
 
 impl MountWrites {
+    pub(crate) fn unknown_patterns(
+        &mut self,
+        statements: &[oxc_ast::ast::Statement<'_>],
+        bindings: &BTreeMap<String, &Expression<'_>>,
+    ) {
+        use oxc_ast::ast::{BindingPattern, Declaration, Statement};
+        for statement in statements {
+            let vars = match statement {
+                Statement::VariableDeclaration(vars) => vars,
+                Statement::ExportDeclaration(export) => {
+                    let Declaration::VariableDeclaration(vars) = &export.declaration else {
+                        continue;
+                    };
+                    vars
+                }
+                _ => continue,
+            };
+            for var in &vars.declarations {
+                if !matches!(var.id, BindingPattern::BindingIdentifier(_)) {
+                    for id in var.id.get_binding_identifiers() {
+                        if !bindings.contains_key(id.name.as_str()) {
+                            self.opaque.insert(id.name.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     pub(crate) fn contains(&self, name: &str) -> bool {
         self.opaque.contains(name)
     }

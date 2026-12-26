@@ -122,7 +122,7 @@ fn mapper_parameters(
     };
     Some((
         index,
-        maps_data(&member.object, semantic)?,
+        maps_data(&member.object, semantic).unwrap_or(false),
         opaque_seed(call),
     ))
 }

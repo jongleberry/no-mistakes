@@ -82,10 +82,12 @@ fn inspect<'ast>(
 // checking possible consumers when the result escapes or parameters run code.
 fn unused_iterator(func: &Function<'_>, semantic: &Semantic<'_>) -> bool {
     use oxc_ast::{ast::BindingPattern, AstKind};
-    if func.params.items.iter().any(|param| {
-        param.initializer.is_some()
-            || !matches!(param.pattern, BindingPattern::BindingIdentifier(_))
-    }) {
+    if func.params.rest.is_some()
+        || func.params.items.iter().any(|param| {
+            param.initializer.is_some()
+                || !matches!(param.pattern, BindingPattern::BindingIdentifier(_))
+        })
+    {
         return false;
     }
     let nodes = semantic.nodes();

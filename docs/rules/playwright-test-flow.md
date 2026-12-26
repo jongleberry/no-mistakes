@@ -210,6 +210,9 @@ A computed key can name `then`, and `String.raw` can read getters on
 its nested array of segments. The rule treats numeric array indexes
 as plain values even when the elements themselves are page objects.
 A sort comparator receives two elements and has no index parameter.
+Index formatting also stays clean for literal and unannotated arrays.
+Inherited `then` methods, rest-pattern defaults, and conversions of
+console timer or counter labels can all run user code.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

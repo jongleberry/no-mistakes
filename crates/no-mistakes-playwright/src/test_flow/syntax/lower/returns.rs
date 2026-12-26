@@ -13,7 +13,9 @@ impl Syntax<'_, '_> {
         }
         let body = match call.callee.get_inner_expression() {
             Expression::ArrowFunctionExpression(arrow)
-                if !arrow.r#async && arrow.params.items.is_empty() =>
+                if !arrow.r#async
+                    && arrow.params.items.is_empty()
+                    && arrow.params.rest.is_none() =>
             {
                 match &arrow.body {
                     ArrowFunctionBody::FunctionBody(block) => block,
@@ -21,7 +23,10 @@ impl Syntax<'_, '_> {
                 }
             }
             Expression::FunctionExpression(func)
-                if !func.r#async && !func.generator && func.params.items.is_empty() =>
+                if !func.r#async
+                    && !func.generator
+                    && func.params.items.is_empty()
+                    && func.params.rest.is_none() =>
             {
                 func.body.as_ref()?
             }

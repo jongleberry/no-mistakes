@@ -1,8 +1,5 @@
-use super::{
-    conversions::Conversion, CallExpression, ContainerFacts, Expression, References, Syntax,
-};
+use super::{CallExpression, ContainerFacts, Expression, References, Syntax};
 use oxc_ast::ast::{Argument, ArrayExpressionElement, ObjectPropertyKind};
-use oxc_ast_visit::Visit;
 
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::{ast::BindingPattern, AstKind};
@@ -83,23 +80,8 @@ pub(in crate::test_flow) fn has_thenable<'ast>(
                 }
             }
             Expression::ObjectExpression(object) if !batch => {
-                for item in &object.properties {
-                    match item {
-                        ObjectPropertyKind::MethodProperty(method)
-                            if maybe_then(syntax, &method.key) =>
-                        {
-                            return true
-                        }
-                        ObjectPropertyKind::ObjectProperty(field)
-                            if maybe_then(syntax, &field.key) && !field.value.is_literal() =>
-                        {
-                            return true
-                        }
-                        ObjectPropertyKind::SpreadProperty(spread) => {
-                            pending.push((&spread.argument, false));
-                        }
-                        _ => {}
-                    }
+                if then_properties(syntax, &object.properties, &mut pending) {
+                    return true;
                 }
             }
             Expression::ConditionalExpression(choice) => {
@@ -109,6 +91,38 @@ pub(in crate::test_flow) fn has_thenable<'ast>(
             Expression::LogicalExpression(choice) => {
                 pending.push((&choice.left, batch));
                 pending.push((&choice.right, batch));
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+// Object spread copies own properties. A prototype literal contributes inherited hooks.
+fn then_properties<'a, 'ast>(
+    syntax: &Syntax<'_, 'ast>,
+    properties: &'a [ObjectPropertyKind<'ast>],
+    pending: &mut Vec<(&'a Expression<'ast>, bool)>,
+) -> bool {
+    for item in properties {
+        match item {
+            ObjectPropertyKind::MethodProperty(method) if maybe_then(syntax, &method.key) => {
+                return true
+            }
+            ObjectPropertyKind::ObjectProperty(field)
+                if maybe_then(syntax, &field.key) && !field.value.is_literal() =>
+            {
+                return true
+            }
+            ObjectPropertyKind::ObjectProperty(field)
+                if !field.key.is_computed()
+                    && !field.shorthand
+                    && field.key.is_specific_static_name("__proto__") =>
+            {
+                pending.push((&field.value, false));
+            }
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                pending.push((&spread.argument, false));
             }
             _ => {}
         }
@@ -130,63 +144,5 @@ fn maybe_then<'ast>(syntax: &Syntax<'_, 'ast>, key: &oxc_ast::ast::PropertyKey<'
 use oxc_span::GetSpan;
 mod inspection;
 
-pub(in crate::test_flow) fn formatted<'ast>(
-    syntax: &Syntax<'_, 'ast>,
-    call: &CallExpression<'ast>,
-) -> Option<ContainerFacts> {
-    let mut visitor = References {
-        syntax,
-        operation_depth: 0,
-        await_depth: 0,
-        execution: Default::default(),
-        facts: ContainerFacts::default(),
-    };
-    visitor.format_args(call, true).then_some(visitor.facts)
-}
-
-impl<'ast> References<'_, '_, 'ast> {
-    // Node consumes one argument per recognized placeholder. %% is literal.
-    pub(super) fn format_args(&mut self, call: &CallExpression<'ast>, walk: bool) -> bool {
-        if self.custom_inspection(call) {
-            self.facts.operations.invokes_inline = true;
-            self.facts.references.invokes_inline = true;
-            return true;
-        }
-        let mut args = call.arguments.iter();
-        let Some(first) = args.next().and_then(Argument::as_expression) else {
-            return false;
-        };
-        let format = match resolve(self.syntax, first) {
-            Expression::StringLiteral(text) => text.value.as_str(),
-            Expression::TemplateLiteral(template) if template.expressions.is_empty() => template
-                .quasis
-                .first()
-                .and_then(|q| q.value.cooked)
-                .and_then(|s| s.as_str()),
-            _ => None,
-        };
-        let Some(format) = format else { return false };
-        let mut chars = format.chars();
-        let mut found = false;
-        while chars.any(|c| c == '%') {
-            let kind = match chars.next() {
-                Some('j') => Conversion::Json,
-                Some('s' | 'd' | 'i' | 'f') => Conversion::Primitive,
-                Some('o' | 'O' | 'c') => {
-                    args.next();
-                    continue;
-                }
-                _ => continue,
-            };
-            let Some(expr) = args.next().and_then(Argument::as_expression) else {
-                break;
-            };
-            self.converted(expr, kind);
-            if walk {
-                self.visit_expression(expr);
-            }
-            found = true;
-        }
-        found
-    }
-}
+mod formatting;
+pub(in crate::test_flow) use formatting::formatted;

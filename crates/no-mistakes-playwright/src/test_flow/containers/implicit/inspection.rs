@@ -60,7 +60,10 @@ impl<'ast> References<'_, '_, 'ast> {
     }
 
     // Node inspection can run a custom hook even without format placeholders.
-    pub(super) fn custom_inspection(&self, call: &CallExpression<'ast>) -> bool {
+    pub(in crate::test_flow::containers::implicit) fn custom_inspection(
+        &self,
+        call: &CallExpression<'ast>,
+    ) -> bool {
         let mut pending: Vec<_> = call
             .arguments
             .iter()

@@ -304,3 +304,167 @@ test('opaque element', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('prototype literal', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { pending: Promise.all([{ __proto__: { then() { act(sessionPage); } } }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('prototype nested', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { pending: Promise.all([{ __proto__: { __proto__: { then: () => act(sessionPage) } } }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('prototype ordinary', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { pending: Promise.all([{ __proto__: { open: act } }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('index literal', async ({ page }) => {
+  ['x'].map((_value, i) => i.toFixed(0));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('index local', async ({ page }) => {
+  const rows = ['x']; rows.map((_value, i) => i.toFixed(0));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('index reducer', async ({ page }) => {
+  ['x'].reduce((acc, _, i) => acc + i.toFixed(0), '');
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('rest arrow', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const saved = ((...[unused = act(sessionPage)]) => act)();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('rest function', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const saved = (function (...[unused = act(sessionPage)]) { return act; })();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('label time', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.time({ toString() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('label timeLog', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.timeLog({ toString() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('label timeEnd', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.timeEnd({ toString() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('label count', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.count({ toString() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('label countReset', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.countReset({ toString() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('plain label', async ({ page }) => {
+  console.time('orchard'); console.timeEnd('orchard');
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assert format', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.assert(false, '%s', { toString() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('timelog format', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.timeLog('orchard', '%j', { toJSON() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('resolution conditional', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { pending: Promise.all([keyName ? { then() { act(sessionPage); } } : 1]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('resolution logical', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { pending: Promise.all([keyName || { then() { act(sessionPage); } }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('resolution spread', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { pending: Promise.all([{ ...{ then() { act(sessionPage); } } }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('resolution forwarded spread', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { pending: Promise.all(Array.of(...[{ then() { act(sessionPage); } }])) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('resolution safe', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { pending: Promise.all([keyName ? 1 : 2, { then: 3 }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

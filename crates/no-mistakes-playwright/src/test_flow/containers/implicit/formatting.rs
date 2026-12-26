@@ -1,0 +1,93 @@
+use super::super::conversions::Conversion;
+use super::{resolve, Argument, CallExpression, ContainerFacts, Expression, References, Syntax};
+use oxc_ast_visit::Visit;
+
+pub(in crate::test_flow) fn formatted<'ast>(
+    syntax: &Syntax<'_, 'ast>,
+    call: &CallExpression<'ast>,
+) -> Option<ContainerFacts> {
+    let mut visitor = References {
+        syntax,
+        operation_depth: 0,
+        await_depth: 0,
+        execution: Default::default(),
+        facts: ContainerFacts::default(),
+    };
+    visitor.format_args(call, true).then_some(visitor.facts)
+}
+
+impl<'ast> References<'_, '_, 'ast> {
+    // Node consumes one argument per recognized placeholder. %% is literal.
+    pub(in crate::test_flow::containers) fn format_args(
+        &mut self,
+        call: &CallExpression<'ast>,
+        walk: bool,
+    ) -> bool {
+        if self.custom_inspection(call) {
+            self.facts.operations.invokes_inline = true;
+            self.facts.references.invokes_inline = true;
+            return true;
+        }
+        let method = crate::test_flow::syntax::console_method(call, self.syntax.semantic);
+        let label = matches!(
+            method,
+            Some(
+                "time"
+                    | "timeLog"
+                    | "timeEnd"
+                    | "count"
+                    | "countReset"
+                    | "profile"
+                    | "profileEnd"
+                    | "timeStamp"
+            )
+        );
+        let mut args = call.arguments.iter();
+        if label || method == Some("assert") {
+            let Some(first) = args.next().and_then(Argument::as_expression) else {
+                return false;
+            };
+            if label {
+                self.coerce(first);
+                if walk {
+                    self.visit_expression(first);
+                }
+            }
+        }
+        let Some(first) = args.next().and_then(Argument::as_expression) else {
+            return label;
+        };
+        let format = match resolve(self.syntax, first) {
+            Expression::StringLiteral(text) => text.value.as_str(),
+            Expression::TemplateLiteral(template) if template.expressions.is_empty() => template
+                .quasis
+                .first()
+                .and_then(|q| q.value.cooked)
+                .and_then(|s| s.as_str()),
+            _ => None,
+        };
+        let Some(format) = format else { return label };
+        let mut chars = format.chars();
+        let mut found = label;
+        while chars.any(|c| c == '%') {
+            let kind = match chars.next() {
+                Some('j') => Conversion::Json,
+                Some('s' | 'd' | 'i' | 'f') => Conversion::Primitive,
+                Some('o' | 'O' | 'c') => {
+                    args.next();
+                    continue;
+                }
+                _ => continue,
+            };
+            let Some(expr) = args.next().and_then(Argument::as_expression) else {
+                break;
+            };
+            self.converted(expr, kind);
+            if walk {
+                self.visit_expression(expr);
+            }
+            found = true;
+        }
+        found
+    }
+}

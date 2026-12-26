@@ -945,6 +945,7 @@ TypeScript `@deprecated` annotation.
 | Runtime export | API |
 | --- | --- |
 | `createWorkflowTopologyIndex` | `createWorkflowTopologyIndex(topology)` |
+| `runCli` | `runCli(args)` — runs the CLI in-process on the native worker and returns the exit code |
 | `version` | `version()` |
 | `collectDiagnostics` | `collectDiagnostics(operation, ...args)`; exported `DiagnosticOperations` preserves operation argument and result types |
 | `diagnosticsSnapshot` | `diagnosticsSnapshot({ id })` |
@@ -1389,7 +1390,7 @@ requires options with `files`, even though a literal `"check"` needs no options.
 Selectors cover root analysis APIs, including `analyzeProject`, SQL extraction
 and parsing, `lockStatus`, `testsComment`, and `testsGraphMermaid`. Both test-plan
 renderers return their ordinary strings as the collected result. The selector
-map excludes the collector itself and the `version`, `diagnosticsSnapshot`,
+map excludes the collector itself and the `version`, `runCli`, `diagnosticsSnapshot`,
 `createWorkflowTopologyIndex`, and `writePlanningImpactArtifacts` utilities.
 
 Phase records contain `label`, `wallMs`, user/system CPU milliseconds

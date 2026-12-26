@@ -1,0 +1,13 @@
+version: 2
+projects:
+  web:
+    type: nextjs
+    root: .
+tests:
+  playwright:
+    configs: [playwright.config.ts]
+    frontendRoot: app
+    selectorRoots: [app]
+rules:
+  - rule: playwright-coverage
+    projects: [web]

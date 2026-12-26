@@ -372,6 +372,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-local-return",
         "orchard-unrelated",
         "orchard-plain",
+        "orchard-independent",
         "orchard-function",
         "orchard-wrapped-return",
     ] {
@@ -389,6 +390,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-written",
         "orchard-branches",
         "orchard-choice",
+        "orchard-mutated",
         "orchard-setting",
     ] {
         let plan = report_for(case, &args);
@@ -420,7 +422,11 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
             assert_eq!(warning["file"], "specs/pear.spec.ts");
             if matches!(
                 case,
-                "orchard-pattern" | "orchard-written" | "orchard-branches" | "orchard-choice"
+                "orchard-pattern"
+                    | "orchard-written"
+                    | "orchard-branches"
+                    | "orchard-choice"
+                    | "orchard-mutated"
             ) {
                 assert_eq!(
                     coverage["routes"][0]["possibleTests"],

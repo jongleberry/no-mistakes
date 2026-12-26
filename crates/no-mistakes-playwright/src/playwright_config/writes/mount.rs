@@ -1,4 +1,4 @@
-use super::{filter_bindings, BTreeMap, Expression, Mutation, Program, Writes};
+use super::{filter_bindings, BTreeMap, Expression, Program, Writes};
 
 pub(crate) enum Selection<'a> {
     Profile(&'a str),
@@ -10,24 +10,18 @@ pub(crate) enum Selection<'a> {
 pub fn exclude_config_writes<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
-) -> Option<u32> {
-    use oxc_span::GetSpan;
-    let result = filter_bindings(
+) -> std::collections::BTreeSet<String> {
+    filter_bindings(
         program,
         bindings,
         false,
         Some(Selection::Mount),
         None,
         |_, written| written,
-    );
-    if result.lost != Some(Mutation::Write) {
-        return None;
-    }
-    Some(
-        super::super::ast_nav::export_expression(program)?
-            .span()
-            .start,
     )
+    .invalidated
+    .into_keys()
+    .collect()
 }
 
 pub(super) fn filter<'a>(

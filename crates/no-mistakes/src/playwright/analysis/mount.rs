@@ -34,13 +34,13 @@ fn from_program(program: &Program<'_>, source: &str) -> AppMount {
         file: String::new(),
         line: ast_nav::source_line(source, start),
     };
-    if let Some(start) = exclude_config_writes(program, &mut bindings) {
-        return unreadable(start);
-    }
+    let written = exclude_config_writes(program, &mut bindings);
     // A wrapper is not itself evidence of a mount. Follow its first
     // argument through local aliases and nested wrapper calls.
     let mut evidence = None;
-    let Some((config, shadowed)) = ast_nav::mount_object(program, &bindings, &mut evidence) else {
+    let Some((config, shadowed)) =
+        ast_nav::mount_object(program, &bindings, &written, &mut evidence)
+    else {
         return evidence.map_or(AppMount::Absent, unreadable);
     };
     if shadowed {

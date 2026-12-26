@@ -7,14 +7,19 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct Evidence<'b, 'a> {
     bindings: &'b BTreeMap<String, &'a Expression<'a>>,
+    written: &'b BTreeSet<String>,
     locals: BTreeMap<String, Option<u32>>,
     pub(super) location: Option<u32>,
 }
 
 impl<'b, 'a> Evidence<'b, 'a> {
-    pub(super) fn new(bindings: &'b BTreeMap<String, &'a Expression<'a>>) -> Self {
+    pub(super) fn new(
+        bindings: &'b BTreeMap<String, &'a Expression<'a>>,
+        written: &'b BTreeSet<String>,
+    ) -> Self {
         Self {
             bindings,
+            written,
             locals: BTreeMap::new(),
             location: None,
         }
@@ -36,6 +41,9 @@ impl<'b, 'a> Evidence<'b, 'a> {
                             return Some(*start);
                         }
                         continue;
+                    }
+                    if self.written.contains(id.name.as_str()) {
+                        return Some(id.span.start);
                     }
                     if seen.insert(id.name.as_str()) {
                         pending.extend(self.bindings.get(id.name.as_str()).copied());

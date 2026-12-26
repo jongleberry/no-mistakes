@@ -23,8 +23,9 @@ use walk::{read, tree, walk};
 /// One decoded argument.
 #[derive(Clone)]
 pub struct Word {
-    /// Text after quote removal. Variables stay as written; a command or
-    /// process substitution is `$_`, and its commands are listed separately.
+    /// Text after quote removal. Variables stay as written. In a command's
+    /// words, a modeled `echo` or `printf` substitution is its output; other
+    /// substitutions are `$_`. Their commands are also listed separately.
     pub value: Text,
     /// The word holds no expansion, so `value` is what the program receives.
     pub literal: bool,
@@ -53,12 +54,21 @@ pub struct Command {
     pub range: Option<Range<usize>>,
     /// The command whose argument or input holds this one.
     pub parent: Option<usize>,
+    /// Whether this command is `echo`/`printf` whose output is known to be
+    /// only displayed (or was already modeled into its consumer).
+    pub(crate) prints_only: bool,
 }
 
 impl Command {
     /// `echo` and `printf` print their arguments instead of running them.
     pub fn prints_arguments(&self) -> bool {
         stdin::printed_command(&self.words).is_some()
+    }
+
+    /// `echo` and `printf` whose output is proven display-only (or already
+    /// consumed into its modeled target).
+    pub fn prints_only(&self) -> bool {
+        self.prints_only
     }
 
     /// Whether this command itself delegates execution to its parsed nested
@@ -106,6 +116,7 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         depth: 0,
         arrays,
         ifs_modified: false,
+        stdout_printed: true,
     };
     walk(&Text::whole(source), tree.root_node(), place, &mut script);
     Some(script)
@@ -118,4 +129,5 @@ struct Place {
     depth: usize,
     arrays: bool,
     ifs_modified: bool,
+    stdout_printed: bool,
 }

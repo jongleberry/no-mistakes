@@ -3,6 +3,7 @@
 
 use super::{nested, stdin, word, Command, Place, Script, Text, Unread, Word};
 use crate::gh_api_shell::redirect_words::command_words;
+use std::ops::Range;
 use tree_sitter::{Node, Parser, Tree};
 
 pub(super) fn tree(source: &str) -> Option<Tree> {
@@ -27,6 +28,7 @@ pub(super) fn read(source: Text, place: Place, script: &mut Script) {
 
 pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
     let mut ifs_modified = place.ifs_modified;
+    let mut consumed: Vec<Range<usize>> = Vec::new();
     let mut pending = vec![root];
     while let Some(node) = pending.pop() {
         let current_place = Place {
@@ -51,8 +53,15 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                     ..place
                 };
                 let nodes = command_words(node);
-                let (words, unread) = word::decode_command(source, &nodes, place.depth, cmd_ifs);
-                push(source, node, &nodes, words, unread, cmd_place, script);
+                let (words, unread) =
+                    word::decode_command(source, &nodes, place.depth, cmd_ifs, &mut consumed);
+                let mut ctx = WalkCtx {
+                    source,
+                    root,
+                    consumed: &mut consumed,
+                    script,
+                };
+                push(&mut ctx, node, &nodes, words, unread, cmd_place);
             }
             "array" if place.arrays => {
                 let nodes: Vec<_> = node.named_children(&mut node.walk()).collect();
@@ -60,26 +69,33 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                     .iter()
                     .map(|child| word::decode(source, *child))
                     .collect();
-                push(
+                let mut ctx = WalkCtx {
                     source,
-                    node,
-                    &nodes,
-                    words,
-                    Vec::new(),
-                    current_place,
+                    root,
+                    consumed: &mut consumed,
                     script,
-                );
+                };
+                push(&mut ctx, node, &nodes, words, Vec::new(), current_place);
             }
             "heredoc_redirect" | "herestring_redirect" => {
-                stdin::read_redirect(source, node, current_place, script);
+                stdin::read_redirect(source, root, node, current_place, &mut consumed, script);
             }
-            "pipeline" => stdin::read_pipeline(source, node, current_place, script),
+            "pipeline" => {
+                stdin::read_pipeline(source, root, node, current_place, &mut consumed, script);
+            }
             _ => {}
         }
         let start = pending.len();
         pending.extend(node.named_children(&mut node.walk()));
         pending[start..].reverse();
     }
+}
+
+struct WalkCtx<'a> {
+    source: &'a Text,
+    root: Node<'a>,
+    consumed: &'a mut Vec<Range<usize>>,
+    script: &'a mut Script,
 }
 
 fn sets_ifs(source: &Text, node: Node<'_>) -> bool {
@@ -90,27 +106,50 @@ fn sets_ifs(source: &Text, node: Node<'_>) -> bool {
 }
 
 fn push(
-    source: &Text,
+    ctx: &mut WalkCtx<'_>,
     node: Node<'_>,
     nodes: &[Node<'_>],
     words: Vec<Word>,
     pending_unread: Vec<Text>,
     place: Place,
-    script: &mut Script,
 ) {
+    let already_consumed = ctx
+        .consumed
+        .iter()
+        .any(|r| r.start <= node.start_byte() && node.end_byte() <= r.end);
+    let prints_only = match stdin::printed_command(&words) {
+        Some((printer, args)) => {
+            already_consumed
+                || stdin::printer_is_harmless(
+                    ctx.source,
+                    ctx.root,
+                    node,
+                    place.stdout_printed,
+                    &printer,
+                    args,
+                )
+        }
+        None => false,
+    };
     let command = Command {
         words,
         range: (place.depth == 0).then(|| node.byte_range()),
         parent: place.parent,
+        prints_only,
     };
-    let prints = command.prints_arguments();
     let inner = nested::scripts(&command);
-    let proc_output = stdin::process_substitutions(source, nodes, place.depth, place.ifs_modified);
-    let index = script.commands.len();
-    script.commands.push(command);
-    if !prints {
+    let proc_output = stdin::process_substitutions(
+        ctx.source,
+        nodes,
+        place.depth,
+        place.ifs_modified,
+        ctx.consumed,
+    );
+    let index = ctx.script.commands.len();
+    ctx.script.commands.push(command);
+    if !prints_only {
         for value in pending_unread {
-            script.unread.push(Unread {
+            ctx.script.unread.push(Unread {
                 value,
                 parent: Some(index),
             });
@@ -119,14 +158,20 @@ fn push(
     let inner_place = Place {
         parent: Some(index),
         depth: place.depth + 1,
+        stdout_printed: stdin::stdout_is_just_printed(
+            ctx.source,
+            ctx.root,
+            node,
+            place.stdout_printed,
+        ),
         ..place
     };
     for nested_source in inner {
-        read(nested_source, inner_place, script);
+        read(nested_source, inner_place, ctx.script);
     }
     match proc_output {
-        Some(stdin::StageOutput::Parsed(text)) => read(text, inner_place, script),
-        Some(stdin::StageOutput::Unread(value)) => script.unread.push(Unread {
+        Some(stdin::StageOutput::Parsed(text)) => read(text, inner_place, ctx.script),
+        Some(stdin::StageOutput::Unread(value)) => ctx.script.unread.push(Unread {
             value,
             parent: Some(index),
         }),

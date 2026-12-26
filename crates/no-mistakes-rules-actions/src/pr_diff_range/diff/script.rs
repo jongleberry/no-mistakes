@@ -27,7 +27,7 @@ impl<'a> Script<'a> {
             let breaks: Vec<_> = text.match_indices('\n').map(|(i, _)| i).collect();
             for (index, command) in parsed.commands.into_iter().enumerate() {
                 if command.words.is_empty()
-                    || command.prints_arguments()
+                    || command.prints_only()
                     || (has_nested[index] && command.delegates_to_nested())
                 {
                     continue;

@@ -4,6 +4,7 @@
 use super::super::{word, Text};
 use super::format::{self, Stdout};
 use super::printed_command;
+use super::redirect::redirect_output;
 use crate::gh_api_shell::redirect_words::command_words;
 use tree_sitter::Node;
 
@@ -12,71 +13,6 @@ pub(in crate::shell_commands) enum StageOutput {
     Unread(Text),
     Suppressed,
     None,
-}
-
-enum StdoutRedirect {
-    None,
-    Suppress,
-    Unknown,
-}
-
-fn stdout_redirect(source: &Text, redirect: Node<'_>) -> StdoutRedirect {
-    if redirect.kind() != "file_redirect" {
-        return StdoutRedirect::None;
-    }
-    let (mut fd, mut op) = (None, None);
-    for child in redirect.children(&mut redirect.walk()) {
-        match child.kind() {
-            "file_descriptor" => fd = Some(&source.text[child.byte_range()]),
-            ">" | ">>" | ">|" | ">&" | ">&-" | "&>" | "&>>" => op = Some(child.kind()),
-            _ => {}
-        }
-    }
-    let targets = matches!(op, Some("&>" | "&>>"))
-        || (matches!(op, Some(">" | ">>" | ">|" | ">&" | ">&-")) && fd.is_none_or(|d| d == "1"));
-    if !targets {
-        return StdoutRedirect::None;
-    }
-    if op == Some(">&-") {
-        return StdoutRedirect::Suppress;
-    }
-    let Some(dest) = redirect
-        .child_by_field_name("destination")
-        .map(|node| word::decode(source, node))
-        .filter(|word| word.literal)
-    else {
-        return StdoutRedirect::Unknown;
-    };
-    match (op, dest.text()) {
-        (Some(">&"), "1") => StdoutRedirect::None,
-        (Some(">&"), "2") => StdoutRedirect::Suppress,
-        (Some(">&"), _) => StdoutRedirect::Unknown,
-        (_, "/dev/stdout" | "/dev/fd/1" | "/proc/self/fd/1") => StdoutRedirect::None,
-        _ => StdoutRedirect::Suppress,
-    }
-}
-
-fn redirect_output<'a>(
-    source: &Text,
-    node: Node<'_>,
-    redirects: impl Iterator<Item = Node<'a>>,
-) -> Option<StageOutput> {
-    let (mut suppress, mut unknown) = (false, false);
-    for redirect in redirects {
-        match stdout_redirect(source, redirect) {
-            StdoutRedirect::Suppress => suppress = true,
-            StdoutRedirect::Unknown => unknown = true,
-            StdoutRedirect::None => {}
-        }
-    }
-    if unknown {
-        return Some(if contains_printer(source, node) {
-            StageOutput::Unread(source.slice(node.byte_range()))
-        } else {
-            StageOutput::None
-        });
-    }
-    suppress.then_some(StageOutput::Suppressed)
 }
 
 pub(in crate::shell_commands) fn contains_printer(source: &Text, node: Node<'_>) -> bool {
@@ -143,8 +79,14 @@ fn command_stdout(source: &Text, node: Node<'_>, depth: usize, ifs_modified: boo
     if let Some(output) = redirect_output(source, node, node.named_children(&mut node.walk())) {
         return output;
     }
-    let (words, pending_unread) =
-        word::decode_command(source, &command_words(node), depth, ifs_modified);
+    let mut consumed = Vec::new();
+    let (words, pending_unread) = word::decode_command(
+        source,
+        &command_words(node),
+        depth,
+        ifs_modified,
+        &mut consumed,
+    );
     let Some((printer, args)) = printed_command(&words) else {
         return StageOutput::None;
     };

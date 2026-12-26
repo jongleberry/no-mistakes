@@ -42,6 +42,7 @@ pub(in crate::shell_commands) fn push_xargs(
         words: target,
         range: None,
         parent: place.parent,
+        prints_only: false,
     };
     let inner = nested::scripts(&command);
     let index = script.commands.len();
@@ -150,7 +151,7 @@ fn arg_file_step(args: &[Word], at: usize) -> ArgFile {
     }
 }
 
-fn is_safe_xargs_flag(text: &str) -> bool {
+pub(in crate::shell_commands) fn is_safe_xargs_flag(text: &str) -> bool {
     matches!(
         text,
         "-r" | "--no-run-if-empty" | "-t" | "--verbose" | "-P" | "--max-procs"

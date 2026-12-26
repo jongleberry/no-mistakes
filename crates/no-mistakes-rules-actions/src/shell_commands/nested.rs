@@ -91,12 +91,16 @@ pub(super) fn shell_file_operand(args: &[Word]) -> Option<usize> {
     let mut index = 0;
     while let Some(word) = args.get(index) {
         let text = word.text();
-        if text == "--" {
+        if text == "--" || text == "-" {
             return (!reads_string && !reads_stdin && !no_exec && index + 1 < args.len())
                 .then_some(index + 1);
         }
-        if !text.starts_with(['-', '+']) || text.len() == 1 {
+        if !text.starts_with(['-', '+']) {
             return (!reads_string && !reads_stdin && !no_exec).then_some(index);
+        }
+        if matches!(text, "--rcfile" | "--init-file") {
+            index += 2;
+            continue;
         }
         if !text.starts_with("--") {
             if text.starts_with('-') {

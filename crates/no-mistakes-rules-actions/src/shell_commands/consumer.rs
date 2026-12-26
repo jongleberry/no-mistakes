@@ -7,7 +7,7 @@ use super::nested::{command_option, is_shell, joined, ssh_command};
 use super::{stdin, tree, Text, Word};
 use crate::launchers::{launcher, Step};
 use tree_sitter::Node;
-pub(super) use xargs::{push_xargs, XargsTarget};
+pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
 
 pub(super) enum Consumer {
     Shell,

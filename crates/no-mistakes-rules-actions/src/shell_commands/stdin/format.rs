@@ -168,6 +168,14 @@ fn push_shell_quoted(out: &mut Text, text: &Text) {
         out.push('\'', at);
         return;
     }
+    if text
+        .text
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"_-./:@+,=".contains(&b))
+    {
+        out.push_text(text);
+        return;
+    }
     out.push('\'', text.offset(0));
     let mut start = 0;
     for (at, _) in text.text.match_indices('\'') {

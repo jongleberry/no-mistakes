@@ -3,6 +3,9 @@ use tree_sitter::Node;
 
 impl Walker<'_> {
     pub(super) fn walk(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
+        if self.scoped {
+            super::scoped::boundaries(self, node, in_pipeline, pipes_to_next);
+        }
         match node.kind() {
             "comment" => {}
             "program" | "list" | "subshell" | "if_statement" | "elif_clause" | "else_clause"
@@ -97,6 +100,14 @@ impl Walker<'_> {
         if let Some(body) = body {
             self.walk(
                 body,
+                in_pipeline || heredoc_pipes,
+                pipes_to_next || heredoc_pipes,
+            );
+        } else if self.scoped {
+            self.push_command(
+                node,
+                Vec::new(),
+                false,
                 in_pipeline || heredoc_pipes,
                 pipes_to_next || heredoc_pipes,
             );

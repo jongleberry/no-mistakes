@@ -10,6 +10,9 @@ echo '<(bash scripts/literal.sh)'
 ./scripts/after-arithmetic.sh
 true | ((1))
 { cd scripts; ./inside-braces.sh; cd ..; }
+{ cd scripts; } <<EOF | cat
+EOF
+./scripts/after-heredoc.sh
 bash "scripts/check\"name.sh"
 for x in a; do { cd scripts; }; ./scripts/check.sh; done | cat
 if test -n "$CI"; then cd scripts; fi

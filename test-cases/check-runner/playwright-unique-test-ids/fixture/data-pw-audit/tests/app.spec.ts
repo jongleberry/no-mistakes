@@ -31,4 +31,8 @@ test('member writes', async ({ page }) => {
   mutable.open = 'pw-direct';
   await page.getByTestId(mutable.open).click();
   await page.getByTestId(fixed.open).click();
+  const ids = { open: 'pw-imported' };
+  const alias = ids;
+  alias.open = 'pw-direct';
+  await page.getByTestId(ids.open).click();
 });

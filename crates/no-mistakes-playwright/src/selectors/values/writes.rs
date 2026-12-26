@@ -16,6 +16,7 @@ pub(super) struct Writes<'a> {
     pub(super) assigned: Vec<Assigned<'a>>,
     /// `name.key = ...`, `delete name.key`, `name[key]++` or `Object.assign(name, ...)`.
     pub(super) member: bool,
+    pub(super) escaped: bool,
     /// The keys of those member writes that name one.
     pub(super) keys: FxHashSet<String>,
 }
@@ -31,6 +32,7 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
     let mut writes = Writes {
         assigned: Vec::new(),
         member: false,
+        escaped: false,
         keys: FxHashSet::default(),
     };
     let start = |node: NodeId| semantic.nodes().kind(node).span().start;
@@ -43,6 +45,10 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
     let mut later = Vec::new();
     for reference in semantic.symbol_references(symbol) {
         let node = reference.node_id();
+        writes.escaped |= !matches!(
+            semantic.nodes().parent_kind(node),
+            AstKind::StaticMemberExpression(_) | AstKind::ComputedMemberExpression(_)
+        );
         if reference.is_write() {
             // Where a function declaration stands says nothing of when it runs.
             let (hoisted, placed): (Vec<NodeId>, Vec<NodeId>) = reads

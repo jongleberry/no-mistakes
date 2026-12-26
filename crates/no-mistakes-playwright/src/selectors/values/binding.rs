@@ -23,17 +23,19 @@ impl<'a> Resolver<'_, 'a> {
         let outer = std::mem::take(&mut self.gap);
         let mut values = match self.imported(symbol, access) {
             Some(values) if values.is_empty() => self.unread(),
-            Some(mut values) => {
-                // Export facts cannot see writes through the importing binding.
-                if !matches!(access, Access::Value) && self.file.writes(symbol).member {
-                    for value in &mut values {
-                        value.conditional = true;
-                    }
-                }
-                values
-            }
+            Some(values) => values,
             None => self.local(symbol, access),
         };
+        // An escaped object may be written through an alias, including
+        // in the importer where the exporter cannot see that write.
+        if !matches!(access, Access::Value) {
+            let writes = self.file.writes(symbol);
+            if writes.member || writes.escaped {
+                for value in &mut values {
+                    value.conditional = true;
+                }
+            }
+        }
         self.visiting.pop();
         distinct(&mut values);
         self.memo.insert(key, (values.clone(), self.gap));

@@ -411,6 +411,79 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "buildx_rootless": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 11,
+          "message": ".github/workflows/buildx.yml:11: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1` is not from an allowed registry (allowed: ghcr.io/acme/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 11,
+          "message": ".github/workflows/buildx.yml:11: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 18,
+          "message": ".github/workflows/buildx.yml:18: `rootless` in `driver-opts` of `docker/setup-buildx-action` is `${{ matrix.rootless_mode }}`, outside `allowedExpressions`; cannot verify whether the default BuildKit image is `moby/buildkit:buildx-stable-1` or its `-rootless` form; write a boolean literal or name the image with `image=`.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: rootless=${{ matrix.rootless_mode }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 7,
+          "message": ".github/workflows/buildx.yml:7: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` is not from an allowed registry (allowed: ghcr.io/acme/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 7,
+          "message": ".github/workflows/buildx.yml:7: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "buildx_rootless_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "continuations": {
     "exitCode": 1,
     "report": {

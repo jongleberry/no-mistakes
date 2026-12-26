@@ -72,8 +72,12 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,
   the `docker-container` driver (the default) and the `kubernetes` driver run
   [`moby/buildkit:buildx-stable-1`](https://github.com/docker/buildx/blob/master/driver/bkimage/bkimage.go)
-  from Docker Hub, so that default is judged too. The `docker`, `remote`, and
-  `cloud` drivers run no BuildKit image.
+  from Docker Hub, so that default is judged too. On the `kubernetes` driver,
+  `rootless` uses the boolean forms of Go's `strconv.ParseBool`; a true value
+  selects the `-rootless` default image and a false value selects the standard
+  default. An expression or unreadable boolean follows `options.unanalyzable`
+  unless the exact expression is listed in `allowedExpressions`. The `docker`,
+  `remote`, and `cloud` drivers run no BuildKit image.
   The action also pre-pulls an image for `docker-container`, but it
   [matches only a line that starts with `image=`](https://github.com/docker/setup-buildx-action/blob/master/src/main.ts),
   so a combined line such as `network=host,image=…` still pre-pulls the default.

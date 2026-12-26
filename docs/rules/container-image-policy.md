@@ -36,8 +36,12 @@ container builds.
   `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,
   the `docker-container` driver (the default) and the `kubernetes` driver run
   [`moby/buildkit:buildx-stable-1`](https://github.com/docker/buildx/blob/master/driver/bkimage/bkimage.go)
-  from Docker Hub, so that default is judged too. The `docker`, `remote`, and
-  `cloud` drivers run no BuildKit image.
+  from Docker Hub, so that default is judged too. On the `kubernetes` driver,
+  `rootless` uses the boolean forms of Go's `strconv.ParseBool`; a true value
+  selects the `-rootless` default image and a false value selects the standard
+  default. An expression or unreadable boolean follows `options.unanalyzable`
+  unless the exact expression is listed in `allowedExpressions`. The `docker`,
+  `remote`, and `cloud` drivers run no BuildKit image.
 - The Dockerfile grammar checks image references in `FROM` and literal
   `COPY --from`, including qualified external references under `ONBUILD`.
   It shares Dockerfile parsing and continued shell-command handling (such as

@@ -98,7 +98,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            if !test_filter.is_native_member(root, &normalized)
+            if !test_filter.trace_test_consumers(root, &normalized)
                 && !graph.is_playwright_prerequisite(&normalized)
             {
                 continue;

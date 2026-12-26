@@ -316,6 +316,15 @@ dependents when read outside `tests/`, bounded for unlisted crates by configured
 dependents, dependency overrides, and workspace binaries) alongside any fixture
 or rebuild fallback.
 
+A package's real build script (`build.rs` or `package.build`) also selects that
+package and its dependents when any statically resolved module, `include!`
+fragment, or resource it reads changes, including inputs owned by another
+package. When another package's library file is also mounted by a build script,
+the ordinary graph keeps that file's library owner and module tracing intact
+and adds the reading package and its dependents on top. Nested `build.rs` files
+used only by ordinary targets trace normally. Incomplete or unreadable build
+script trees retain dependents for changes in that package.
+
 When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
 `.env.test.local` file in `unaccounted_changed_files`, it emits a
 `runner-environment-unaccounted` warning because the runner can load that file

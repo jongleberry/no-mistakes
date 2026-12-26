@@ -9,6 +9,12 @@ name or dependency list cannot be read statically. The report warns with
 `playwright-project-dependency-unresolved`. Projects without dependencies
 stay out of this expansion.
 
+A JavaScript or TypeScript test can also supply helpers to other tests.
+Impact follows those imports even when the changed file itself matches a
+test pattern such as `__tests__`. Vitest coverage patterns describe the
+source being measured. The prepared Vitest project determines which files
+run as tests, so coverage alone does not turn a source file into a test.
+
 In a Cargo workspace, changing a module can break its own unit tests and
 the integration tests, examples and benchmarks that use it. Impact follows
 the same Rust module and static fixture links as Cargo planning. It names

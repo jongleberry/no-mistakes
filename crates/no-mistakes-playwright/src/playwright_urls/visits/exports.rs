@@ -4,27 +4,43 @@ use oxc_semantic::Semantic;
 
 /// Retain the function only until the shared semantic pass populates its
 /// references. The linked facts own just the names and destinations.
+enum Source<'a> {
+    Function(&'a Function<'a>, usize),
+    Factory(&'a Expression<'a>),
+}
+
 pub struct Candidate<'a> {
     pub local: &'a str,
     export: String,
     method: Option<String>,
-    function: &'a Function<'a>,
+    source: Source<'a>,
     field: Option<&'a str>,
-    count: usize,
 }
 
 impl Candidate<'_> {
-    pub fn resolve(self, semantic: &Semantic<'_>) -> Target {
+    pub fn resolve(self, semantic: &Semantic<'_>) -> Option<Target> {
         let mut urls = Vec::new();
-        if self.method.is_none() || self.field.is_some() {
-            collect(self.function, self.field, semantic, &mut urls);
-        }
-        Target {
+        let uncertain = match self.source {
+            Source::Function(function, count) => {
+                if self.method.is_none() || self.field.is_some() {
+                    collect(function, self.field, semantic, &mut urls);
+                }
+                urls.len() != count
+            }
+            Source::Factory(callee) => {
+                if !candidates::factory_navigates(callee, semantic) {
+                    return None;
+                }
+                // A goto in the factory need not run when its result is called.
+                true
+            }
+        };
+        Some(Target {
             export: self.export,
             method: self.method,
-            uncertain: urls.len() != self.count,
+            uncertain,
             urls,
-        }
+        })
     }
 }
 

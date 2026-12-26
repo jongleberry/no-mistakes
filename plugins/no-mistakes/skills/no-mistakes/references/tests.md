@@ -984,10 +984,22 @@ So `["."]`, `["src", "tests"]` and `["src/shop", "tests"]` all work for a `src/`
 layout. In a monorepo, list each service and library folder, such as
 `["libs/core", "services/api"]`; `"."` alone does not make `services/api` a root.
 
-`python-import-unresolved` names an import that no edge represents. It either
-matches several files or lives in a folder that is not listed, next to the
-importer or anywhere else in the repository. Follow the message: list the folder it
-names.
+`python-import-unresolved` means the graph may miss an import or reference.
+Use the message to choose a fix.
+
+- If several files match or a folder is outside the configured packages, list
+  the folder the message names or qualify the import.
+- If conditional imports bind one name to different providers, use distinct
+  aliases or establish one binding on every path.
+- If a star import cannot be resolved or the provider computes `__all__`,
+  import the required names explicitly.
+- If deeply nested or repeated calls exhaust analysis during import, move
+  the global imports to module scope.
+- If a production module without pytest markers fails to parse, fix its syntax.
+  The file alone gets this warning and its ancestor pytest fixtures keep their
+  known consumers. An unparseable file that mentions fixtures, hooks, or tests
+  (such as a pytest plugin) keeps its ancestor pytest fixtures uncertain, and
+  graph queries still report the parse warning.
 
 It also names `from config import settings` when the entry `backend` has a
 `config.py` and any file writes `backend.something`: the entry then counts as a

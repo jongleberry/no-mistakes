@@ -137,6 +137,17 @@ pub fn run<'a>(
     callees: &'a mut dyn Callees,
     strict: bool,
 ) -> Option<Vec<Outcome>> {
+    run_with_lists(program, args, stamp, callees, strict, &program.lists)
+}
+
+pub(crate) fn run_with_lists<'a>(
+    program: &'a Program,
+    args: &[SiteArg],
+    stamp: Option<&FsPath>,
+    callees: &'a mut dyn Callees,
+    strict: bool,
+    lists: &'a super::Lists,
+) -> Option<Vec<Outcome>> {
     let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
     if program.read_only || (!strict && (program.destructures() || args.iter().any(given))) {
         return None;
@@ -146,7 +157,7 @@ pub fn run<'a>(
         callees,
         params: bind::names(program),
         joins: &program.joins,
-        lists: &program.lists,
+        lists,
         strict,
     };
     let (path, builders) = machine.bind_arguments(program, args)?;

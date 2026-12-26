@@ -63,6 +63,12 @@ fn literal(value: &Expr) -> Option<BTreeSet<String>> {
 }
 
 impl Exports {
+    pub(super) fn loop_target(&mut self, target: &Expr) {
+        if let Some(policy) = assigned(target, None) {
+            *self = policy;
+        }
+    }
+
     pub(super) fn statement(&mut self, stmt: &Stmt) {
         let value = match stmt {
             Stmt::Delete(delete) if delete.targets.iter().any(is_all) => {

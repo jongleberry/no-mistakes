@@ -168,10 +168,11 @@ fn evaluate(
 ) -> Option<Vec<Arm>> {
     let mut arms = Vec::new();
     for alternative in alternatives {
-        for (text, provenance) in visitor
-            .functions
-            .identifier_clause_values(name, &alternative.args)?
-        {
+        for (text, provenance) in visitor.functions.identifier_clause_values(
+            name,
+            &alternative.args,
+            visitor.arrays.projection_lists(call.span),
+        )? {
             let mut choices = alternative.choices.clone();
             choices.push((u64::from(call.span.start) | (1 << 63), arms.len() as u32));
             arms.push(Arm {

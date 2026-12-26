@@ -1,0 +1,496 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "calls-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "conflicting": {
+    "exitCode": 2,
+    "stderr": "error: configs/conflicting.yml:8: forbidden-calls: use separate applications for Swift and other languages\n"
+  },
+  "construct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Mail/Sources/Desk/Entry.swift",
+          "import": "Mailer",
+          "line": 20,
+          "message": "forbidden call: repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.init`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "return Mailer()",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.init`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Mail/Sources/Desk/Entry.swift",
+          "import": "mailer.send",
+          "line": 8,
+          "message": "forbidden call: repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "mailer.send(to: \"desk\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disabled": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: a configured root resolves to no callable source"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Mail/Sources/Desk/Entry.swift",
+          "import": "mailer.send",
+          "line": 8,
+          "message": "forbidden call: repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "mailer.send(to: \"desk\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "glob": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Mail/Sources/Delivery/Forward.swift",
+          "import": "self.send",
+          "line": 3,
+          "message": "forbidden call: repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "self.send(to: \"relay\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        },
+        {
+          "file": "Mail/Sources/Desk/Entry.swift",
+          "import": "mailer.send",
+          "line": 8,
+          "message": "forbidden call: repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "mailer.send(to: \"desk\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "manifest-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: Swift roots matched no Swift package sources"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: cannot resolve Swift function root `Mail/Sources/Desk/Entry.swift#absent`; check its declaration and tests.swift.packages"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing-package": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: Missing/Package.swift: configured Swift package has no usable Package.swift"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing-target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: cannot resolve Swift function target `Mail/Sources/Delivery/Mailer.swift#Mailer.send(from:)`; check its declaration and tests.swift.packages"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Mail/Sources/Desk/Entry.swift",
+          "import": "mailer.send",
+          "line": 8,
+          "message": "forbidden call (application #1): repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "mailer.send(to: \"desk\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        },
+        {
+          "file": "clock.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call (application #2): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function schedule() { setTimeout(() => {}, 1); }",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed-glob": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Mail/Sources/Desk/Entry.swift",
+          "import": "mailer.send",
+          "line": 8,
+          "message": "forbidden call (application #1): repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "mailer.send(to: \"desk\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        },
+        {
+          "file": "clock.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call (application #2): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function schedule() { setTimeout(() => {}, 1); }",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "module-root": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "outside": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: Swift root `Missing/Outside.swift` is outside configured Swift package targets"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "same-name": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "spelling": {
+    "exitCode": 2,
+    "stderr": "error: configs/spelling.yml:8: forbidden-calls: Swift requires function targets without whenArguments\n"
+  },
+  "suppressed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "syntax": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Recovery/Sources/Recovery/Broken.swift",
+          "line": 2,
+          "message": "unknown Swift syntax: syntax error recovery range",
+          "rule": "forbidden-calls",
+          "sourceLine": "let address =",
+          "target": "unknown Swift syntax: syntax error recovery range"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "syntax-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "transitive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Mail/Sources/Delivery/Forward.swift",
+          "import": "self.send",
+          "line": 3,
+          "message": "forbidden call: repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "self.send(to: \"relay\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        },
+        {
+          "file": "Mail/Sources/Desk/Entry.swift",
+          "import": "mailer.send",
+          "line": 8,
+          "message": "forbidden call: repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "mailer.send(to: \"desk\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ts-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "clock.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function schedule() { setTimeout(() => {}, 1); }",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unanalyzable-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unconfigured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: configure tests.swift.packages to resolve Swift calls"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Mail/Sources/Desk/Dynamic.swift",
+          "import": "courier.send",
+          "line": 11,
+          "message": "forbidden call: unknown call (Swift receiver or member dispatch does not prove a single declaration); call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "courier.send(to: \"class\")",
+          "target": "unknown call (Swift receiver or member dispatch does not prove a single declaration)"
+        },
+        {
+          "file": "Mail/Sources/Desk/Dynamic.swift",
+          "import": "send",
+          "line": 12,
+          "message": "forbidden call: unknown call (Swift function, initializer or closure binding does not prove a single declaration); call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "send()",
+          "target": "unknown call (Swift function, initializer or closure binding does not prove a single declaration)"
+        },
+        {
+          "file": "Mail/Sources/Desk/Dynamic.swift",
+          "import": "sender.send",
+          "line": 10,
+          "message": "forbidden call: unknown call (Swift receiver or member dispatch does not prove a single declaration); call a statically imported function with literal arguments so the rule can check it",
+          "rule": "forbidden-calls",
+          "sourceLine": "sender.send(to: \"protocol\")",
+          "target": "unknown call (Swift receiver or member dispatch does not prove a single declaration)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

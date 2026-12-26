@@ -11,6 +11,9 @@ declare module "../src/index.js" {
   }
 }
 
+export const pageFixture: pluginRequire.PlaywrightNoMetaChordOptions = {
+  pageCallbackFixtures: ["withPage"],
+};
 export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
   constructors: ["ServiceFailure"],
 };
@@ -37,6 +40,7 @@ export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions =
 };
 export const perNamePagination: PaginationNoExactLimitHasNextOptions = {
   checkUnverifiedLengths: ["hasNext"],
+  checkUnverifiedBindings: ["hasMore"],
 };
 export const commonJsPaginationOptions: pluginRequire.PaginationNoExactLimitHasNextOptions = {};
 

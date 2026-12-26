@@ -1,25 +1,11 @@
 use super::Evidence;
-use oxc_ast::ast::{Declaration, FunctionBody, Statement};
+use oxc_ast::ast::FunctionBody;
 use oxc_ast_visit::Visit;
 
 impl Evidence<'_, '_> {
     pub(super) fn declared(&self, name: &str) -> Option<u32> {
-        self.program.body.iter().find_map(|statement| {
-            let function = match statement {
-                Statement::FunctionDeclaration(function) => function,
-                Statement::ExportDeclaration(export) => {
-                    let Declaration::FunctionDeclaration(function) = &export.declaration else {
-                        return None;
-                    };
-                    function
-                }
-                _ => return None,
-            };
-            if function.id.as_ref()?.name != name {
-                return None;
-            }
-            self.block(function.body.as_deref()?)
-        })
+        let function = super::super::declarations::find(self.program, Some(name))?;
+        self.block(function.body.as_deref()?)
     }
 }
 

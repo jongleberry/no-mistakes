@@ -376,6 +376,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
     for case in [
         "orchard-known",
         "orchard-other",
+        "orchard-compress",
         "orchard-reflect-clean",
         "orchard-branch-plain",
         "orchard-named",
@@ -413,6 +414,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-renamed",
         "orchard-combined",
         "orchard-common",
+        "orchard-fallback",
         "orchard-reflect",
         "orchard-descriptor",
         "orchard-named-write",

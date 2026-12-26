@@ -6,6 +6,7 @@ use super::super::{binding_identifier_name, lookup, Property};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod factories;
+mod results;
 pub(super) struct Evidence<'b, 'a> {
     program: &'a oxc_ast::ast::Program<'a>,
     active: BTreeSet<u32>,
@@ -74,42 +75,8 @@ impl<'b, 'a> Evidence<'b, 'a> {
                     }
                 }
                 Expression::Identifier(id) => {
-                    if let Some(start) = self.locals.get(id.name.as_str()) {
-                        if let Some(start) = start {
-                            return Some(*start);
-                        }
-                        continue;
-                    }
-                    if self.written.contains(id.name.as_str()) {
-                        return Some(id.span.start);
-                    }
-                    if seen.insert(id.name.as_str()) {
-                        if let Some(expr) = self.bindings.get(id.name.as_str()) {
-                            pending.push(expr);
-                        } else if let Some(start) = self.declared(id.name.as_str()) {
-                            return Some(start);
-                        }
-                    }
-                }
-                Expression::ConditionalExpression(choice) => {
-                    pending.extend([&choice.consequent, &choice.alternate]);
-                }
-                Expression::LogicalExpression(choice) => {
-                    pending.extend([&choice.left, &choice.right]);
-                }
-                Expression::AssignmentExpression(assignment) => pending.push(&assignment.right),
-                Expression::SequenceExpression(sequence) => {
-                    pending.extend(sequence.expressions.last());
-                }
-                Expression::AwaitExpression(wait) => pending.push(&wait.argument),
-                Expression::CallExpression(call) if object_assign(call) => {
-                    pending.extend(call.arguments.iter().filter_map(|arg| arg.as_expression()));
-                }
-                Expression::CallExpression(call) => {
-                    if let Some(first) = call.arguments.first() {
-                        pending.extend(first.as_expression());
-                    } else {
-                        pending.push(&call.callee);
+                    if let Some(start) = self.identifier(id, &mut seen, &mut pending) {
+                        return Some(start);
                     }
                 }
                 Expression::ArrowFunctionExpression(arrow) => {
@@ -127,7 +94,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
                         return Some(start);
                     }
                 }
-                _ => {}
+                expression => results::expand(expression, &mut pending),
             }
         }
         None

@@ -1,11 +1,12 @@
 use super::{
     export_expression, BTreeMap, BTreeSet, Expression, ObjectExpression, Program, Statement,
 };
-use oxc_ast::ast::{ArrowFunctionBody, ExportDefaultDeclarationKind, FunctionBody};
+use oxc_ast::ast::{ArrowFunctionBody, FunctionBody};
 
 use oxc_ast::ast::{Declaration, VariableDeclarationKind};
 use oxc_ast_visit::Visit;
 mod commonjs;
+mod declarations;
 mod evidence;
 use evidence::Evidence;
 
@@ -73,69 +74,20 @@ pub fn mount_object<'a>(
         return None;
     }
     let declared = |name: Option<&str>, evidence: &mut Option<u32>| {
-        program.body.iter().find_map(|statement| {
-            let function = match statement {
-                Statement::ExportDefaultDeclaration(export) if name.is_none() => {
-                    let ExportDefaultDeclarationKind::FunctionDeclaration(function) =
-                        &export.declaration
-                    else {
-                        return None;
-                    };
-                    function
-                }
-                Statement::ExportDeclaration(export) => {
-                    let Declaration::FunctionDeclaration(function) = &export.declaration else {
-                        return None;
-                    };
-                    if function.id.as_ref()?.name.as_str() != name? {
-                        return None;
-                    }
-                    function
-                }
-                Statement::FunctionDeclaration(function)
-                    if name.is_some() && function.id.as_ref()?.name.as_str() == name? =>
-                {
-                    function
-                }
-                _ => return None,
-            };
-            Some((
-                returned(
-                    program,
-                    function.body.as_deref()?,
-                    bindings,
-                    written,
-                    evidence,
-                )?,
-                !function.params.items.is_empty(),
-            ))
-        })
+        let function = declarations::find(program, name)?;
+        Some((
+            returned(
+                program,
+                function.body.as_deref()?,
+                bindings,
+                written,
+                evidence,
+            )?,
+            !function.params.items.is_empty(),
+        ))
     };
-    let named = program.body.iter().find_map(|statement| {
-        let Statement::ExportNamedDeclaration(export) = statement else {
-            return None;
-        };
-        export.specifiers.iter().find(|spec| {
-            !export.export_kind.is_type()
-                && !spec.export_kind.is_type()
-                && crate::ast::module_export_name(&spec.exported) == "default"
-        })
-    });
-    let (mut value, mut shadowed) = if let Some(spec) = named {
-        let name = crate::ast::module_export_name(&spec.local);
-        if written.contains(name.as_ref()) {
-            *evidence = Some(spec.span.start);
-            return None;
-        }
-        bindings
-            .get(name.as_ref())
-            .map(|&expr| (expr, false))
-            .or_else(|| declared(Some(&name), evidence))?
-    } else {
-        export_expression(program)
-            .map(|expr| (expr, false))
-            .or_else(|| declared(None, evidence))?
-    };
+    let (mut value, mut shadowed) =
+        declarations::initial(program, bindings, written, evidence, declared)?;
     let mut seen = BTreeSet::new();
     loop {
         let inner = value.get_inner_expression();

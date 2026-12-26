@@ -37,10 +37,7 @@ impl ImportResolver<'_> {
                 Arc::new(serde_json::from_str::<serde_json::Value>(&text).ok()?)
             }
         };
-        json.get("main")?
-            .as_str()
-            .filter(|main| !main.trim().is_empty())
-            .map(str::to_owned)
+        directory_package_main(&json).map(str::to_owned)
     }
 
     fn try_directory_main_target(
@@ -98,4 +95,41 @@ impl ImportResolver<'_> {
         }
         None
     }
+}
+
+pub fn directory_package_main(json: &serde_json::Value) -> Option<&str> {
+    json.get("main")?
+        .as_str()
+        .filter(|main| !main.trim().is_empty())
+}
+
+/// Project a recorded relative import onto the directory whose main could
+/// affect it. An unresolved import may have lost its manifest in this diff.
+pub fn relative_import_directory(
+    importer: &Path,
+    specifier: &str,
+    resolved: Option<&Path>,
+    changed: impl FnOnce(&Path) -> bool,
+) -> Option<PathBuf> {
+    let specifier = strip_specifier_query_fragment(specifier);
+    if !is_relative_specifier(specifier) {
+        return None;
+    }
+    let base = normalize_path(&importer.parent()?.join(specifier));
+    if !changed(&base) {
+        return None;
+    }
+    if !is_directory_relative_specifier(specifier) {
+        // File candidates win before the directory lookup. Compare against
+        // the recorded winner without probing the filesystem again.
+        if explicit_extension(&base).is_some()
+            || resolved.is_some_and(|target| {
+                ImportResolver::try_extensionless_file(&base, &mut |path, _| path == target)
+                    .is_some()
+            })
+        {
+            return None;
+        }
+    }
+    Some(base)
 }

@@ -17,6 +17,15 @@ impl PackageSubpaths {
         workspace_map: &WorkspaceMap,
         one_search: bool,
     ) -> Vec<ScopedImporterStart> {
+        if let crate::tests::prepared_plan::ResolutionChange::Directory(dir) =
+            &change.resolution_change
+        {
+            // Starting at the entry file would also select unrelated imports of that file.
+            return self
+                .directory_importers(dir)
+                .map(|node| ScopedImporterStart::Direct(vec![node.clone()]))
+                .collect();
+        }
         let package_name = &change.package_name;
         let manifest_scopes = &change.manifest_scope;
         let exact = NodeId::module(package_name.to_string());

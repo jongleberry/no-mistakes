@@ -174,3 +174,86 @@ fn relative_directory_main_agrees_across_dependencies_dependents_resolve_check_a
         assert_eq!(planned_tests(&plan), ["main.test.ts"], "{target}: {plan}");
     }
 }
+
+#[test]
+fn directory_manifest_changes_select_only_relative_directory_consumers() {
+    use crate::git_tracked_rule::{git, materialize_tracked};
+
+    let source = fixture_root().with_file_name("mallow-directory");
+    let fixture = materialize_tracked(&source);
+    let root = fixture.path();
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Tester",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "baseline",
+        ],
+    );
+    let root_s = root.to_str().unwrap();
+    let check = |manifest: &str, expected: &[&str]| {
+        for runner in ["vitest", "jest", "bun", "node", "playwright"] {
+            let (code, plan) = run_json(&[
+                "tests",
+                "plan",
+                runner,
+                "--root",
+                root_s,
+                "--base",
+                "HEAD",
+                "--changed-file",
+                manifest,
+                "--json",
+            ]);
+            assert_eq!(code, 0, "{runner}: {plan}");
+            assert_eq!(
+                planned_tests(&plan),
+                expected,
+                "{runner}: {manifest}: {plan}"
+            );
+        }
+    };
+    let manifest = "petal/package.json";
+    let consumers = ["bloom.test.ts", "vine.test.ts"];
+    std::fs::copy(root.join("switch.json"), root.join(manifest)).unwrap();
+    check(manifest, &consumers);
+    let (code, deps) = run_json(&[
+        "dependencies",
+        "--root",
+        root_s,
+        "--depth",
+        "1",
+        "--json",
+        "bloom.test.ts",
+    ]);
+    assert_eq!(code, 0, "{deps}");
+    assert_eq!(file_paths(&deps), ["lilac.js"]);
+
+    std::fs::copy(root.join("metadata.json"), root.join(manifest)).unwrap();
+    check(manifest, &[]);
+    for unused in ["quiet/package.json", "shade/package.json"] {
+        std::fs::copy(root.join("switch.json"), root.join(unused)).unwrap();
+        check(unused, &[]);
+        git(root, &["restore", unused]);
+    }
+    git(root, &["rm", "-qf", manifest]);
+    check(manifest, &consumers);
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Tester",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "remove manifest",
+        ],
+    );
+    std::fs::copy(source.join(manifest), root.join(manifest)).unwrap();
+    check(manifest, &consumers);
+}

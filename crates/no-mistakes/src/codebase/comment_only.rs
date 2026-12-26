@@ -36,7 +36,8 @@ pub fn classify_content(content: &str, ext: &str) -> ContentKind {
             ))
         }
         "sql" => kind(has_real_content_block(content, "--")),
-        "rs" | "css" | "scss" => kind(has_real_content_block(content, "//")),
+        "rs" => kind(parsed::has_real_content_rust(content)),
+        "css" | "scss" => kind(has_real_content_block(content, "//")),
         // HTML has the `<!-- -->` comments that Markdown borrows from it.
         "md" | "html" | "htm" => kind(has_real_content_markdown(content)),
         "py" | "pyi" => kind(parsed::has_real_content_python(content)),
@@ -78,8 +79,8 @@ fn has_real_content_markdown(content: &str) -> bool {
 /// No parser is used: the walk only ever stands between comments, and stops at
 /// the first other character. A string opens with such a character, so a
 /// delimiter inside one is never read, and one walk serves every language here.
-/// An unclosed comment runs to the end of the file. A nested comment (Rust,
-/// SQL) ends at the first close, so the file counts as having content.
+/// An unclosed comment runs to the end of the file. A nested SQL comment
+/// ends at the first close, so the file counts as having content.
 fn has_content_outside_comments(
     mut rest: &str,
     line_cmt: Option<(&str, &[char])>,

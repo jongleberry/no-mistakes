@@ -345,6 +345,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "rust_comments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "nested.rs",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "/* old module /* retired */ pending removal */"
+        },
+        {
+          "file": "script.rs",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "#!/usr/bin/env rust-script"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "sort": {
     "exitCode": 1,
     "report": {

@@ -26,7 +26,25 @@ impl<'a> Reader<'a> {
         }
     }
 
+    fn handler(&mut self, handler: &'a ruff_python_ast::ExceptHandler) {
+        let ruff_python_ast::ExceptHandler::ExceptHandler(handler) = handler;
+        if let Some(kind) = &handler.type_ {
+            self.visit_expr(kind);
+        }
+        if let Some(name) = &handler.name {
+            self.bind(name.as_str(), None);
+        }
+        self.visit_body(&handler.body);
+        // Python deletes the exception target on exit, even if previously bound.
+        if let Some(name) = &handler.name {
+            self.bind(name.as_str(), None);
+        }
+    }
+
     fn expression(&mut self, expr: &'a Expr) {
+        if self.scopes.len() == 1 {
+            self.file.exports.mutation(expr);
+        }
         match expr {
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {

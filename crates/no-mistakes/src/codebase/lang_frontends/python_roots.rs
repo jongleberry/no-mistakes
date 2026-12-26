@@ -5,7 +5,6 @@
 //! roots of each configured package and looks the written name up in them.
 
 use super::super::facts::LangFactMap;
-use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -29,8 +28,7 @@ pub(super) fn resolve(
     names: &[String],
     absolute: &FxHashSet<String>,
     facts: &mut LangFactMap,
-    sources: &SourceStore,
-) -> super::names::Modules {
+) -> (super::names::Modules, Vec<(PathBuf, String)>) {
     let regular: FxHashSet<&Path> = all_files
         .iter()
         .filter(|path| path.ends_with("__init__.py"))
@@ -99,11 +97,11 @@ pub(super) fn resolve(
             file.resolved_imports = targets.values().filter(|p| *p != path).cloned().collect();
         }
     }
-    if !gaps.is_empty() {
-        let gaps = gaps.into_iter().map(|(message, file)| (file, message));
-        sources.record_python_import_gaps(root, gaps.collect());
-    }
-    resolved
+    let gaps = gaps
+        .into_iter()
+        .map(|(message, file)| (file, message))
+        .collect();
+    (resolved, gaps)
 }
 
 fn packages(

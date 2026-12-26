@@ -63,10 +63,11 @@ pub(crate) fn collect_python_facts(
     facts.pytest = providers;
     sources.record_unknown_fixture_users(unknown_users);
     let absolute = absolute.into_iter().collect();
-    let modules = roots::resolve(
-        root, all_files, &roots, packages, &absolute, &mut facts, sources,
-    );
-    names::link(&mut facts, &bindings.into_iter().collect(), &modules);
+    let (modules, mut gaps) =
+        roots::resolve(root, all_files, &roots, packages, &absolute, &mut facts);
+    let bindings = bindings.into_iter().collect();
+    names::link(&mut facts, &bindings, &modules, &mut gaps);
+    sources.record_python_import_gaps(root, gaps);
     facts
 }
 

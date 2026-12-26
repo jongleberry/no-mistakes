@@ -1,0 +1,91 @@
+//! An explicit __all__ restricts star imports only. A computed list cannot
+//! establish either that a name is exported or that an older binding survives.
+use super::{Modules, Names};
+use ruff_python_ast::{Expr, Stmt};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+
+#[derive(Default)]
+pub(super) enum Exports {
+    #[default]
+    Public,
+    Known(BTreeSet<String>),
+    Unknown,
+}
+
+fn is_all(target: &Expr) -> bool {
+    matches!(target, Expr::Name(name) if name.id.as_str() == "__all__")
+}
+
+fn literal(value: &Expr) -> Option<BTreeSet<String>> {
+    let elements = match value {
+        Expr::List(list) => &list.elts,
+        Expr::Tuple(tuple) => &tuple.elts,
+        _ => return None,
+    };
+    elements
+        .iter()
+        .map(|expr| match expr {
+            Expr::StringLiteral(name) => Some(name.value.to_str().to_owned()),
+            _ => None,
+        })
+        .collect()
+}
+
+impl Exports {
+    pub(super) fn statement(&mut self, stmt: &Stmt) {
+        let value = match stmt {
+            Stmt::Assign(assign) if assign.targets.iter().any(is_all) => Some(&*assign.value),
+            Stmt::AnnAssign(assign) if is_all(&assign.target) => assign.value.as_deref(),
+            Stmt::AugAssign(assign) if is_all(&assign.target) => {
+                *self = Self::Unknown;
+                return;
+            }
+            _ => return,
+        };
+        if let Some(expr) = value {
+            *self = literal(expr).map_or(Self::Unknown, Self::Known);
+        }
+    }
+
+    pub(super) fn mutation(&mut self, expr: &Expr) {
+        let mutated = match expr {
+            Expr::Call(call) => matches!(&*call.func, Expr::Attribute(attr) if is_all(&attr.value)),
+            Expr::Subscript(sub) => !sub.ctx.is_load() && is_all(&sub.value),
+            _ => false,
+        };
+        if mutated {
+            *self = Self::Unknown;
+        }
+    }
+
+    pub(super) fn includes(&self, name: &str) -> Option<bool> {
+        match self {
+            Self::Public => Some(!name.starts_with('_')),
+            Self::Known(names) => Some(names.contains(name)),
+            Self::Unknown => None,
+        }
+    }
+}
+
+pub(super) fn gaps(
+    names: &BTreeMap<PathBuf, Names>,
+    modules: &Modules,
+    gaps: &mut Vec<(PathBuf, String)>,
+) {
+    let mut reported = BTreeSet::new();
+    for (path, scope) in names {
+        for star in &scope.stars {
+            let Some(target) = modules.get(path).and_then(|imports| imports.get(star)) else {
+                continue;
+            };
+            if names
+                .get(target)
+                .is_some_and(|file| matches!(file.exports, Exports::Unknown))
+                && reported.insert(target)
+            {
+                gaps.push((path.clone(), format!("Cannot determine the names exported by `{star}` through its computed __all__. Use explicit imports.")));
+            }
+        }
+    }
+}

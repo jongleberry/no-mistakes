@@ -45,6 +45,14 @@ fn python_visibility_follows_only_the_imported_status() {
         paths("dependencies", "handler.py"),
         "src/harbor/__init__.py\n"
     );
+    assert_eq!(
+        paths("dependencies", "pattern.py"),
+        "src/harbor/__init__.py\n"
+    );
+    assert_eq!(
+        paths("dependencies", "chosen.py"),
+        "reexports.py\nshop/orders.py\n"
+    );
     assert_eq!(paths("dependencies", "consumer.py"), "rebound.py\n");
     assert_eq!(
         paths("dependencies", "winner.py"),
@@ -57,7 +65,7 @@ fn python_visibility_follows_only_the_imported_status() {
     );
     assert_eq!(
         paths("dependents", "shop/orders.py"),
-        "facade.py\nnested.py\nread.py\nshop/__init__.py\nshop/inside.py\nshop/views.py\nstar.py\ntest_orders.py\n"
+        "chosen.py\nfacade.py\nfiltered.py\nnested.py\nread.py\nreexports.py\nshop/__init__.py\nshop/inside.py\nshop/views.py\nstar.py\ntest_orders.py\n"
     );
     assert_eq!(
         paths("dependents", "src/harbor/flags.py"),
@@ -84,6 +92,15 @@ fn python_visibility_warns_about_unparsed_production_bindings() {
         .unwrap();
     assert!(output.status.success(), "{output:?}");
     let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(
+        plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["file"] == "importer.py"
+                && warning["type"] == "python-import-unresolved"),
+        "{plan}"
+    );
     assert!(
         plan["warnings"]
             .as_array()

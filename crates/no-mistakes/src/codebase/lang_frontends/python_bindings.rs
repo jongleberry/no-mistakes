@@ -3,7 +3,6 @@ use super::super::imports::{prefix_package, resolve_relative};
 use super::Names;
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_text_size::Ranged;
-
 include!("python_expressions.rs");
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtImportFrom};
 use std::collections::BTreeMap;
@@ -122,6 +121,9 @@ impl Reader<'_> {
 
 impl<'a> Visitor<'a> for Reader<'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        if self.scopes.len() == 1 {
+            self.file.exports.statement(stmt);
+        }
         match stmt {
             Stmt::ClassDef(class) => {
                 for decorator in &class.decorator_list {
@@ -175,16 +177,19 @@ impl<'a> Visitor<'a> for Reader<'a> {
     }
 
     fn visit_except_handler(&mut self, handler: &'a ruff_python_ast::ExceptHandler) {
-        let ruff_python_ast::ExceptHandler::ExceptHandler(handler) = handler;
-        if let Some(kind) = &handler.type_ {
-            self.visit_expr(kind);
-        }
-        if let Some(name) = &handler.name {
-            self.bind(name.as_str(), None);
-        }
-        self.visit_body(&handler.body);
-        // Python deletes the exception target on exit, even if previously bound.
-        if let Some(name) = &handler.name {
+        self.handler(handler);
+    }
+
+    fn visit_pattern(&mut self, pattern: &'a ruff_python_ast::Pattern) {
+        use ruff_python_ast::Pattern;
+        ruff_python_ast::visitor::walk_pattern(self, pattern);
+        let capture = match pattern {
+            Pattern::MatchAs(p) => p.name.as_ref(),
+            Pattern::MatchStar(p) => p.name.as_ref(),
+            Pattern::MatchMapping(p) => p.find_rest(),
+            _ => None,
+        };
+        if let Some(name) = capture {
             self.bind(name.as_str(), None);
         }
     }

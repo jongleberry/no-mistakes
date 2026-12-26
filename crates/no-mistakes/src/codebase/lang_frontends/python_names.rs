@@ -5,9 +5,12 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_bindings.rs"]
 mod bindings;
+#[path = "python_exports.rs"]
+mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    exports: exports::Exports,
     bindings: BTreeMap<String, (String, String)>,
     stars: Vec<String>,
     // Position of the last explicit binding among the star imports.
@@ -35,24 +38,30 @@ impl Names {
 
 pub(super) type Modules = BTreeMap<PathBuf, BTreeMap<String, PathBuf>>;
 
-pub(super) fn link(facts: &mut LangFactMap, names: &BTreeMap<PathBuf, Names>, modules: &Modules) {
+pub(super) fn link(
+    facts: &mut LangFactMap,
+    names: &BTreeMap<PathBuf, Names>,
+    modules: &Modules,
+    gaps: &mut Vec<(PathBuf, String)>,
+) {
+    exports::gaps(names, modules, gaps);
     for (source, scope) in names {
         let mut captures = BTreeMap::new();
         let imports = scope
             .lines
             .iter()
-            .map(|((module, name), line)| (name, std::slice::from_ref(module), *line));
+            .map(|((module, name), line)| (name, std::slice::from_ref(module), *line, false));
         let loads = scope
             .loads
             .iter()
-            .map(|(name, range, line)| (name, &scope.stars[range.clone()], *line));
-        for (name, providers, line) in imports.chain(loads) {
+            .map(|(name, range, line)| (name, &scope.stars[range.clone()], *line, true));
+        for (name, providers, line, star) in imports.chain(loads) {
             // Keep the existing reference surface (type-like names).
             if !facts.files[source].references.contains(name) {
                 continue;
             }
             let Some((target, original)) =
-                declaration(facts, names, modules, source, providers, name)
+                declaration(facts, names, modules, source, providers, name, star)
             else {
                 continue;
             };
@@ -86,24 +95,28 @@ fn declaration(
     source: &Path,
     providers: &[String],
     name: &str,
+    star: bool,
 ) -> Option<(PathBuf, String)> {
     enum Step<'a> {
-        Import(&'a Path, &'a str, &'a str),
+        Import(&'a Path, &'a str, &'a str, bool),
         Explicit(&'a Path, &'a str),
     }
     let mut pending: Vec<_> = providers
         .iter()
-        .map(|module| Step::Import(source, module, name))
+        .map(|module| Step::Import(source, module, name, star))
         .collect();
     let mut seen = BTreeSet::new();
     while let Some(step) = pending.pop() {
         match step {
-            Step::Import(from, module, name) => {
+            Step::Import(from, module, name, star) => {
                 let target = imported_file(facts, modules, names, from, module)?;
+                let next = names.get(target)?;
+                if star && !next.exports.includes(name)? {
+                    continue;
+                }
                 if !seen.insert((target, name)) {
                     continue;
                 }
-                let next = names.get(target)?;
                 let start = next.bound.get(name).copied().unwrap_or_default();
                 if next.bound.contains_key(name) {
                     pending.push(Step::Explicit(target, name));
@@ -112,7 +125,7 @@ fn declaration(
                     pending.extend(
                         next.stars[start..]
                             .iter()
-                            .map(|star| Step::Import(target, star, name)),
+                            .map(|star| Step::Import(target, star, name, true)),
                     );
                 }
             }
@@ -123,7 +136,7 @@ fn declaration(
                 }
                 // A plain assignment also shadows any earlier import.
                 let (module, original) = next.bindings.get(name)?;
-                pending.push(Step::Import(target, module, original));
+                pending.push(Step::Import(target, module, original, false));
             }
         }
     }

@@ -210,3 +210,32 @@ fn java_nested_package_passes_maven_file_flag() {
         vec!["-f", "services/api/pom.xml", "-Dtest=UserTest"]
     );
 }
+
+#[test]
+fn kotlin_tasks_require_an_unambiguous_build_declaration() {
+    use crate::codebase::{test_discovery::KotlinTasks, ts_source::VisiblePathSnapshot};
+    use std::path::Path;
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lang-frontends/kotlin-orchard"),
+    );
+    let sources = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let mut tasks = KotlinTasks::default();
+    for (package, set, expected, warn) in [
+        ("grove", "commonTest", "jvmTest", false),
+        ("mill", "commonTest", "desktopTest", false),
+        ("shed", "commonTest", "test", true),
+        ("basket", "commonTest", "test", true),
+        ("basket", "desktopTest", "desktopTest", false),
+    ] {
+        let class = if set == "desktopTest" {
+            "PlumTest"
+        } else {
+            "PearTest"
+        };
+        let file = format!("{package}/src/{set}/kotlin/{class}.kt");
+        let mut target = target_for(TestRunner::Kotlin, Some(package), false, None, &file);
+        let warning = tasks.resolve(&root, &sources, &file, &mut target);
+        assert_eq!(warning.is_some(), warn, "{file}");
+        assert_eq!(target.base_command, ["gradle", "-p", package, expected]);
+    }
+}

@@ -42,10 +42,12 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
         args.format.unwrap_or(TargetsFormat::Json)
     };
     // .NET load failures are reported without failing the lookup.
-    let has_blocking_warning = report
-        .warnings
-        .iter()
-        .any(|warning| warning.r#type != "dotnet-msbuild-fallback");
+    let has_blocking_warning = report.warnings.iter().any(|warning| {
+        !matches!(
+            warning.r#type.as_str(),
+            "dotnet-msbuild-fallback" | "kotlin-task-unresolved"
+        )
+    });
     if matches!(format, TargetsFormat::Commands) && has_blocking_warning {
         let warnings = report
             .warnings
@@ -61,7 +63,10 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     crate::invocation::commit_timeout()?;
     if matches!(format, TargetsFormat::Commands | TargetsFormat::Paths) {
         for warning in &report.warnings {
-            if warning.r#type == "dotnet-msbuild-fallback" {
+            if matches!(
+                warning.r#type.as_str(),
+                "dotnet-msbuild-fallback" | "kotlin-task-unresolved"
+            ) {
                 eprintln!("warning: {}: {}", warning.file, warning.message);
             }
         }
@@ -90,6 +95,14 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             file: warning.file,
         })
         .collect();
+    if args.framework == TestFramework::Kotlin {
+        let requested: std::collections::BTreeSet<_> = args
+            .files
+            .iter()
+            .map(|raw| relative_slash(&root, &resolve_input_file(&root, raw)))
+            .collect();
+        warnings.retain(|warning| requested.contains(&warning.file));
+    }
     let mut unowned = Vec::new();
     for raw in &args.files {
         let abs = resolve_input_file(&root, raw);

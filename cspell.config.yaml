@@ -153,6 +153,7 @@ words:
   - msbuild
   - msvc
   - multibyte
+  - multiplatform
   - NAMEDATALEN
   - napi
   - nextjs

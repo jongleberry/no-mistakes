@@ -18,7 +18,13 @@ pub(super) fn scripts(command: &Command) -> Vec<Text> {
         let rest = &words[index + 1..];
         match word.base_name() {
             name if is_shell(name) => out.extend(shell_script(rest).map(quoted)),
-            "eval" => out.extend(joined(rest)),
+            "eval" => {
+                let rest = match rest.first() {
+                    Some(word) if word.text() == "--" => &rest[1..],
+                    _ => rest,
+                };
+                out.extend(joined(rest));
+            }
             "trap" => {
                 let action = rest.iter().find(|word| word.text() != "--");
                 let action = action.filter(|word| !word.text().starts_with('-'));

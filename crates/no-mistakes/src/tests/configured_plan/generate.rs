@@ -116,7 +116,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         );
         let lockfile_seed_result = (!lockfile_changed_packages.is_empty()).then(|| {
             lockfile_seed_candidates(
-                root, lockfile_changed_packages, workspace_map, graph, &all_test_set,
+                root, lockfile_changed_packages, workspace_map, graph, prepared.source_store(), &all_test_set,
                 (framework == TestFramework::Playwright).then_some(discovered_tests),
             )
         });
@@ -147,7 +147,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
         let selection = select_configured_groups(GroupSelectionInputs {
-            framework, root, changed_files, graph, all_tests: &all_tests,
+            framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
             all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
             targeted_candidates: &targeted_candidates, deleted: &deleted,
@@ -170,18 +170,16 @@ pub(super) fn generate_configured_plan_with_prepared(
     if framework == TestFramework::Dotnet {
         owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));
     }
+    let cargo_deleted = cargo_view.as_ref().map(|_| cargo_plan::deleted::cargo_deleted_files(&prepared.collected, changed_files, root));
+    let deleted_files = cargo_deleted.as_deref().unwrap_or(deleted_files);
     let mut plan = finish_configured_plan(FinalizeInputs {
         owners: &mut owners,
         framework, root, config, changed_files, deleted_files, discovered_tests, graph,
-        sources: prepared.source_store(),
-        cargo_view: cargo_view.as_ref(),
-        native_dependency_candidates,
-        native_semantic_seeds,
+        sources: prepared.source_store(), cargo_view: cargo_view.as_ref(),
+        native_dependency_candidates, native_semantic_seeds,
         dotnet_facts: prepared.dotnet_facts(),
         global_config_fallback, global_limit, has_global_limit,
-        lockfile_seed_result,
-        vitest_setup_fallback,
-        selection,
+        lockfile_seed_result, vitest_setup_fallback, selection,
     })?;
     if framework == TestFramework::Playwright {
         plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(

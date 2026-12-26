@@ -161,10 +161,10 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(Reason, String)> {
             "Prepared symbol facts are unavailable".into(),
         ));
     }
-    if facts.namespaces.computed_created_require {
+    if facts.namespaces.incomplete_created_require_target {
         return Some((
             Reason::ComputedCreatedRequire,
-            "A created require loads a computed specifier; reverse results may omit its target"
+            "Reverse results may omit a createRequire target because the specifier is computed or the loader base is unknown"
                 .into(),
         ));
     }

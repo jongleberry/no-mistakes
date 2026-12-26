@@ -30,6 +30,14 @@ SQL-file/native-SQL analysis where supported.
 | `trustedSqlTags`               | Empty                                                        | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted.                                                                                                                                                                                                                          |
 | `reportUnmatchedExecutorNames` | `false`                                                      | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package, and that does not appear as a call target or type name in any scanned C# or Swift file (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
 
+Use the imported type name in `executorTypeNames` even when the parameter
+uses an intersection, parentheses, `Readonly<T>` or a type argument on that
+name. For example, `TxExecutor` selects `Readonly<TxExecutor<Row> & { label: string }>`.
+An unrelated container such as `Array<TxExecutor>` is not an executor.
+Declare extra fields in an inline object type. A sibling such as `any`,
+`unknown`, `never` or an unverified imported alias can erase executor proof.
+Rust treats these calls as unanalyzable and ESLint skips them.
+
 `executorFactoryNames` and `executorTypeNames` add scoped executors: `tx` in
 `await using tx = await openTransaction()` or `run` in `run: TxExecutor` is scanned
 only inside the block or function that declares it, and a same-named identifier

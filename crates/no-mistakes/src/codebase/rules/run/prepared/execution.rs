@@ -14,6 +14,7 @@ use crate::codebase::check_outcome::Prerequisite;
 use crate::diagnostics::{measure_if_enabled, TimingKind};
 
 mod graph_rules;
+pub use graph_rules::GraphRuleRequest;
 mod helpers;
 mod independent;
 mod independent_collect;

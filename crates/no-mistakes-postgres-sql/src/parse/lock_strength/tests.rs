@@ -81,7 +81,7 @@ fn collation_for_is_a_table_function_instead_of_a_lock() {
         "/../../fixtures/sql-relations/view-collation/source.sql"
     ));
     let statements = crate::parse::parse_postgres_sql(sql).expect("valid collation calls");
-    assert_eq!(statements.len(), 2);
+    assert_eq!(statements.len(), 5);
     for statement in statements {
         assert!(statement.to_string().contains("pg_collation_for"));
     }

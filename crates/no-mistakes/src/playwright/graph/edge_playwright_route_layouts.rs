@@ -112,7 +112,8 @@ fn intercepted_pages_for_opened<'a>(
 }
 
 /// These pages, with the layouts around each and any intercepted slots owned
-/// by an ancestor layout.
+/// by an ancestor layout (leaving out slots with the same route shape as the
+/// opened page).
 pub(super) fn with_layouts(
     mut pages: Vec<PathBuf>,
     frontend_root: &Path,
@@ -142,9 +143,9 @@ pub(super) fn with_layouts(
     Arc::new(pages)
 }
 
-/// Link a spec to the page it opens and any Next config that routed it.
-/// Only the page links to its layouts and their intercepted slots. A shared
-/// destination must not connect a direct visit to someone else's alias.
+/// Link each spec to the page it opens and any Next config that routed it.
+/// Only the page owns layouts and their intercepted slots. Exclude slots
+/// with the same route shape as the opened page.
 pub(super) fn route_and_layout_edges(
     opened: &[(PathBuf, PathBuf, Option<&Path>)],
     frontend_root: &Path,

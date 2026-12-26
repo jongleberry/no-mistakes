@@ -30,7 +30,7 @@ export async function values(options: { kind: string; limit: number }) {
   await query(pageAlone()); // CLEAN
   await query(pageLocked(options)); // LOCK
   await query(pageReturned(options)); // CLEAN
-  await query(pageImported(options)); // GAP
+  await query(pageImported(options)); // CLEAN
 }
 
 // The same values, used where the query runs.

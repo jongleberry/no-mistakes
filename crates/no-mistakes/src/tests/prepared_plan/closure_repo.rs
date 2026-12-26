@@ -30,7 +30,7 @@ pub(super) fn config_independent_files(
     plan: TsFactPlan,
 ) -> PathSet {
     let files = graph_files.indexable().iter().map(PathBuf::as_path);
-    let split = split_by_config_use(files, Some(facts), plan);
+    let split = split_by_config_use(files, Some(facts), plan, graph_files);
     split.independent.into_iter().map(PathBuf::from).collect()
 }
 

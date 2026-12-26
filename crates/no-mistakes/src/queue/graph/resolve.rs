@@ -8,7 +8,7 @@ pub(in crate::queue) struct QueuePathRemapper(
     pub(in crate::queue) crate::codebase::ts_source::FrozenPathRemapper,
 );
 
-impl no_mistakes_rules_queues::PathRemapper for QueuePathRemapper {
+impl no_mistakes_queue_engine::PathRemapper for QueuePathRemapper {
     fn remap(&self, path: &Path) -> Option<PathBuf> {
         self.0.remap(path)
     }
@@ -32,7 +32,7 @@ pub(in crate::queue) fn resolve_queue_relationships_with_resolver<
     let remapper = QueuePathRemapper(crate::codebase::ts_source::FrozenPathRemapper::from_paths(
         facts.keys().cloned(),
     ));
-    no_mistakes_rules_queues::resolve_queue_relationships_with_resolver(
+    no_mistakes_queue_engine::resolve_queue_relationships_with_resolver(
         root, facts, resolver, &remapper, test_scope, builder,
     )
 }

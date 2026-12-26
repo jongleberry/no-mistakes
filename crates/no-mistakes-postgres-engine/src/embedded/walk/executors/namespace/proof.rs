@@ -101,6 +101,9 @@ impl ScopeVisitor<'_> {
         for (call, span) in self.calls.iter_mut().zip(&self.call_spans) {
             if spans.contains(span) {
                 downgrade_call_to_dynamic(call);
+                call.unproven_receiver_evidence
+                    .get_or_insert_default()
+                    .mark_opaque();
             }
         }
         for pending in &mut self.pending_calls {

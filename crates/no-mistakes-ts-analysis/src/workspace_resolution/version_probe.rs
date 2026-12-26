@@ -1,3 +1,29 @@
+// Probe exact runtime candidates so a TS sibling cannot hide a JS file
+// behind the generic resolver's first match.
+fn runtime_candidate(
+    path: &Path,
+    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    let mut exact = |file: &Path| resolve(file).filter(|target| target == file);
+    if matches!(
+        path.extension().and_then(|s| s.to_str()),
+        Some("js" | "jsx" | "mjs" | "cjs" | "json")
+    ) {
+        return exact(path);
+    }
+    if explicit_replacement(path) {
+        return None;
+    }
+    ["js", "jsx"]
+        .into_iter()
+        .find_map(|ext| exact(&path.with_added_extension(ext)))
+        .or_else(|| {
+            ["index.js", "index.jsx"]
+                .into_iter()
+                .find_map(|file| exact(&path.join(file)))
+        })
+}
+
 // Only the subpath loader reapplies the package map to a directory's index.
 // Its replacements use ordinary file/directory probing, ending the lookup.
 fn probe_versioned_subpath(

@@ -39,3 +39,8 @@ export type Water = typeof Rill | typeof Weir | typeof Ford | typeof Loch;
 import type * as Mire from 'mire';
 import type * as Fen from 'fen';
 export type Wetlands = typeof Mire | typeof Fen;
+import type * as Tufa from 'tufa';
+import type * as Marl from 'marl';
+import type * as Slate from 'slate';
+import type * as Chalk from 'chalk';
+export type Stone = typeof Tufa | typeof Marl | typeof Slate | typeof Chalk;

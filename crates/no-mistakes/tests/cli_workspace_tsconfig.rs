@@ -79,6 +79,16 @@ fn workspace_types_versions_patterns_and_redirects() {
         report["imports"][36]["resolved"],
         "modules/fen/dist/index.js"
     );
+    assert_eq!(report["imports"][37]["resolved"], "modules/tufa/index.ts");
+    assert_eq!(
+        report["imports"][38]["resolved"],
+        "modules/marl/dist/foo.js"
+    );
+    assert_eq!(report["imports"][39]["status"], "unresolved");
+    assert_eq!(
+        report["imports"][40]["resolved"],
+        "modules/chalk/dist/foo/index.js"
+    );
     for file in [
         "modules/lagoon/index.d.ts",
         "modules/lagoon/modern/index.d.ts",

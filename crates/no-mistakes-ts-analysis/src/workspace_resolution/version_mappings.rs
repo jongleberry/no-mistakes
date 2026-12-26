@@ -44,9 +44,7 @@ impl VersionedPackage {
         paths: Option<&serde_json::Value>,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<PathBuf> {
-        let Some(main) = self.main.as_deref() else {
-            return target;
-        };
+        let main = &self.main;
         if subpath.is_some()
             || target
                 .as_deref()
@@ -54,14 +52,7 @@ impl VersionedPackage {
         {
             return target;
         }
-        let mut runtime = |path: &Path| {
-            resolve(path).filter(|file| {
-                matches!(
-                    file.extension().and_then(|s| s.to_str()),
-                    Some("js" | "jsx" | "mjs" | "cjs" | "json")
-                )
-            })
-        };
+        let mut runtime = |path: &Path| runtime_candidate(path, resolve);
         if let Some(replacements) = paths.and_then(|map| mapped_paths(map, main)) {
             return versioned_replacement(dir, replacements, None, &mut runtime);
         }

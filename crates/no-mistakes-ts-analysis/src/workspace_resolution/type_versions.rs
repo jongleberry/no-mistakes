@@ -13,7 +13,7 @@ pub struct TypeVersions {
 #[derive(Debug)]
 struct VersionedPackage {
     entry: String,
-    main: Option<String>,
+    main: String,
     ranges: Vec<(Range, bool, serde_json::Value)>,
 }
 
@@ -53,7 +53,7 @@ impl TypeVersions {
             .and_then(|v| v.as_str())
             .filter(|path| !path.is_empty())
             .map(normalized_entry)
-            .filter(|path| path != &entry);
+            .unwrap_or_else(|| "index".to_owned());
         self.packages.insert(
             dir.to_path_buf(),
             VersionedPackage {

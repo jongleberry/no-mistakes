@@ -99,10 +99,21 @@ fn versioned_default(
     resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
 ) -> Option<PathBuf> {
     let primary = probe_versioned_target(path, resolve);
-    if subpath.is_some() || primary.is_some() || path == dir.join("index") {
+    if subpath.is_some() || path == dir.join("index") {
         return primary;
     }
-    probe_versioned_target(&dir.join("index"), resolve)
+    if primary.as_deref().is_some_and(|p| {
+        matches!(
+            p.extension().and_then(|s| s.to_str()),
+            Some("ts" | "tsx" | "cts" | "mts")
+        )
+    }) {
+        return primary;
+    }
+    let index = dir.join("index");
+    probe_versioned_file(&index, resolve)
+        .or(primary)
+        .or_else(|| resolve(&index))
 }
 
 fn explicit_replacement(path: &Path) -> bool {

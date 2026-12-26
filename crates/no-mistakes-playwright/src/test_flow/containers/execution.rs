@@ -51,7 +51,12 @@ impl<'ast> References<'_, '_, 'ast> {
                 super::members::computed_key(member),
                 false,
             ),
-            AstKind::TaggedTemplateExpression(tagged) => self.record_target(&tagged.tag),
+            AstKind::TaggedTemplateExpression(tagged) => {
+                self.record_target(&tagged.tag);
+                for substitution in &tagged.quasi.expressions {
+                    self.record_target(substitution);
+                }
+            }
             AstKind::NewExpression(new) => {
                 self.record_target(&new.callee);
                 self.record_arguments(&new.arguments);

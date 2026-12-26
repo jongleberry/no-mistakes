@@ -95,6 +95,9 @@ run a navigating callback. An operation it cannot follow makes the test
 
 In synchronous and asynchronous callbacks, storing a parameter in a local
 array (`push` or `unshift`), Set (`add`) or Map (`set`) is safe on its own.
+This assumes the collection is used directly for method calls or logging.
+If a method is replaced or the collection escapes through an alias, a call
+such as `tabs.push(p)` could navigate and the flow is `incomplete`.
 The rule tracks the whole collection after a write. For example,
 `tabs.push(p)` followed by `tabs[0].goto('/garden')` makes the test
 `incomplete`. The rule cannot distinguish individual slots or keys.
@@ -124,7 +127,9 @@ The same distinction applies to loop headers and switch expressions.
 
 Passing a callback to an unknown helper can run it. For example,
 `{ started: invoke(act) }` reports `incomplete` if `act` may click a button.
-Storing `{ act }` or logging the function stays clean.
+A template tag receives its substitutions as arguments and can invoke them
+too. Plain string interpolation, storing `{ act }` and logging the function
+stay clean.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

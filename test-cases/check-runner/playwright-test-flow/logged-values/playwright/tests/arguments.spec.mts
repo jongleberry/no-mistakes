@@ -242,3 +242,163 @@ test('route handler', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+declare function run(parts: TemplateStringsArray, ...callbacks: ((page: Page) => unknown)[]): boolean;
+declare function visit(parts: TemplateStringsArray, page: Page): boolean;
+declare const enabled: boolean;
+
+test('tag field', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const result = { started: run`${act}` };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('tag condition', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  if (run`${act}`) console.log(enabled);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('tag choice', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const result = [run`${() => 0}${enabled ? act : () => 0}`];
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('tag inline', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const result = [run`${p => p.reload()}`];
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('tag bound', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const result = [run`${act.bind(null)}`];
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('tag parameter', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const start = (p: Page) => visit`${p}`;
+  await start(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replaced push', async ({ page }) => {
+  const open = (p: Page) => {
+    const tabs: Page[] = [];
+    tabs.push = q => { q.goto('/garden'); return 0; };
+    return tabs.push(p);
+  };
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replaced unshift', async ({ page }) => {
+  const open = (p: Page) => {
+    const tabs: Page[] = [];
+    tabs['unshift'] = q => { q.reload(); return 0; };
+    return tabs.unshift(p);
+  };
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replaced add', async ({ page }) => {
+  const open = (p: Page) => {
+    const tabs: Set<Page> = new Set();
+    tabs.add = q => { q.reload(); return tabs; };
+    return tabs.add(p);
+  };
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replaced set', async ({ page }) => {
+  const open = (p: Page) => {
+    const tabs: Map<string, Page> = new Map();
+    tabs.set = (key, q) => { q.reload(); return tabs; };
+    return tabs.set('tab', p);
+  };
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replaced assign', async ({ page }) => {
+  const open = (p: Page) => {
+    const tabs: Page[] = [];
+    Object.assign(tabs, { push: (q: Page) => q.reload() });
+    return tabs.push(p);
+  };
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replaced define', async ({ page }) => {
+  const open = (p: Page) => {
+    const tabs: Page[] = [];
+    Object.defineProperty(tabs, 'push', { value: (q: Page) => q.reload() });
+    return tabs.push(p);
+  };
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('replaced alias', async ({ page }) => {
+  const open = (p: Page) => {
+    const tabs: Page[] = [];
+    const alias = tabs; alias.push = q => { q.reload(); return 0; };
+    return tabs.push(p);
+  };
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('deferred tag', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  const result = { later: () => run`${act}` };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('plain interpolation', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  const result = { text: `${act}` };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('safe substitution', async ({ page }) => {
+  const result = { started: run`${() => 0}` };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

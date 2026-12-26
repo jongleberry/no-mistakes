@@ -43,3 +43,21 @@ pub(super) fn local_write(call: &CallExpression<'_>, semantic: &Semantic<'_>) ->
     };
     supported.then_some(symbol)
 }
+
+/// A stable binding alone does not protect its methods. Only direct calls and
+/// plain logging keep the receiver local. An alias can replace a method too.
+pub(super) fn keeps_methods(symbol: SymbolId, semantic: &Semantic<'_>) -> bool {
+    let nodes = semantic.nodes();
+    semantic.symbol_references(symbol).all(|reference| {
+        let id = reference.node_id();
+        match nodes.parent_kind(id) {
+            AstKind::CallExpression(call) => super::console_method(call, semantic).is_some(),
+            AstKind::StaticMemberExpression(_) => {
+                let member = nodes.parent_id(id);
+                matches!(nodes.parent_kind(member), AstKind::CallExpression(call)
+                    if matches!(&call.callee, Expression::StaticMemberExpression(callee) if callee.node_id() == member))
+            }
+            _ => false,
+        }
+    })
+}

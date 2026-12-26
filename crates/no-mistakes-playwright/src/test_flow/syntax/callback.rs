@@ -124,6 +124,22 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
         self.await_depth -= 1;
     }
 
+    fn visit_tagged_template_expression(
+        &mut self,
+        tagged: &oxc_ast::ast::TaggedTemplateExpression<'ast>,
+    ) {
+        if self.expr_tracks_handle(&tagged.tag)
+            || tagged
+                .quasi
+                .expressions
+                .iter()
+                .any(|arg| self.expr_tracks_handle(arg))
+        {
+            self.kind = CallbackKind::ImmediateOp;
+        }
+        walk::walk_tagged_template_expression(self, tagged);
+    }
+
     fn visit_new_expression(&mut self, new: &NewExpression<'ast>) {
         // A mapper can replace an event value with a page object. Its methods
         // cannot inherit the event-method exemption from the input collection.
@@ -136,6 +152,11 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         // Repeated writes are still storage, even once the receiver is tracked.
         if let Some(receiver) = collections::local_write(call, self.semantic) {
+            if !collections::keeps_methods(receiver, self.semantic)
+                && self.args_track_handle(&call.arguments)
+            {
+                self.kind = CallbackKind::ImmediateOp;
+            }
             self.track_write(receiver, &call.arguments);
             walk::walk_call_expression(self, call);
             return;

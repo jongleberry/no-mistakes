@@ -37,17 +37,25 @@ impl ReceiverAudit {
                 .and_then(|f| f.dynamic_imports.as_ref())
                 .expect("only files with receiver imports were recorded");
             for (line, origin) in &facts.receiver_imports {
-                if !reexported(graph, shared, &path, origin) {
+                if !origin
+                    .module
+                    .as_deref()
+                    .is_some_and(|module| reexported(graph, shared, &path, origin, module))
+                {
                     let file = relative_slash_path(root, &path);
                     let receiver = &origin.receiver;
+                    let message = match &origin.module {
+                        Some(module) => format!("{file}:{line}: cannot verify the imported `{receiver}` mock receiver from `{module}`; import it directly from the test framework"),
+                        None => format!("{file}:{line}: cannot verify the reassigned `{receiver}` mock receiver; use an immutable binding from the test framework"),
+                    };
                     findings.push(RuleFinding {
                         causes: Vec::new(),
                         uncovered_lines: Vec::new(),
                         rule: super::super::RULE_ID.to_string(),
                         line: *line,
-                        message: format!("{file}:{line}: cannot verify the imported `{receiver}` mock receiver from `{}`; import it directly from the test framework", origin.module),
+                        message,
                         file,
-                        import: Some(origin.module.clone()),
+                        import: origin.module.clone(),
                         target: Some("unanalyzable".to_string()),
                     });
                 }
@@ -64,9 +72,10 @@ fn reexported(
     shared: &CheckFactMap,
     file: &Path,
     origin: &ReceiverImport,
+    module: &str,
 ) -> bool {
     let Some(helper) = graph
-        .resolved_import_file(file, &origin.module)
+        .resolved_import_file(file, module)
         .and_then(|path| shared.ts.get(path))
     else {
         return false;

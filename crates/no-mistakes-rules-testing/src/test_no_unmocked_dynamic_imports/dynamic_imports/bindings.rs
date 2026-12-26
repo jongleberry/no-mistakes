@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 #[derive(Clone)]
 pub struct ReceiverImport {
-    pub module: String,
+    pub module: Option<String>,
     pub imported: String,
     pub receiver: String,
 }
@@ -74,14 +74,21 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                 }
                 if !matches!(module.as_ref(), "vitest" | "@jest/globals") {
                     return Origin::Imported(ReceiverImport {
-                        module: module.into_owned(),
+                        module: Some(module.into_owned()),
                         imported,
                         receiver: receiver.to_string(),
                     });
                 }
                 break;
             }
-            AstKind::VariableDeclarator(decl) if !scopes.symbol_is_mutated(id) => {
+            AstKind::VariableDeclarator(decl) => {
+                if scopes.symbol_is_mutated(id) {
+                    return Origin::Imported(ReceiverImport {
+                        module: None,
+                        imported: String::new(),
+                        receiver: receiver.to_owned(),
+                    });
+                }
                 let Some(mut value) = decl.init.as_ref().map(unwrap_ts_wrappers) else {
                     break;
                 };

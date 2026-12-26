@@ -19,14 +19,24 @@ pub fn candidates(context: &TestAnalysisContext<'_>, specs: &[PreparedTestFile])
         let bases = spec.test_file.base_urls();
         let file = relative_string(context.root, &spec.test_file.path);
         for raw in spec.occurrences.urls() {
-            if !context.test_policy.allows(raw.status) || raw.scope == TestOccurrenceScope::TeardownHook {
+            if !context.test_policy.allows(raw.status)
+                || raw.scope == TestOccurrenceScope::TeardownHook
+            {
                 continue;
             }
             for url in crate::url::navigation_paths(&raw.value, &bases) {
                 let path = url.split(['?', '#']).next().unwrap_or_default();
-                for suffix in path.match_indices('/').map(|(at, _)| &path[at..]).chain(["/"]) {
+                for suffix in path
+                    .match_indices('/')
+                    .map(|(at, _)| &path[at..])
+                    .chain(["/"])
+                {
                     for route in context.route_index.matching(suffix) {
-                        found.0.entry(route.route_file.to_string()).or_default().insert(file.clone());
+                        found
+                            .0
+                            .entry(route.route_file.to_string())
+                            .or_default()
+                            .insert(file.clone());
                     }
                 }
             }
@@ -60,6 +70,7 @@ impl CoverageRoute {
                 self.route, self.possible_tests.join(", ")
             ));
         }
-        crate::routes::intercepted(&self.file).then(|| crate::routes::interception_warning(&self.route))
+        crate::routes::intercepted(&self.file)
+            .then(|| crate::routes::interception_warning(&self.route))
     }
 }

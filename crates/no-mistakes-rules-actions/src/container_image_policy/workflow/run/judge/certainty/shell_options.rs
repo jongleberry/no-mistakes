@@ -1,12 +1,18 @@
 //! Runtime shell-option writes applied in source order.
 
 use super::{command_definitely_runs, command_start};
-use crate::shell_commands::{invoked_shell_mode, Command};
+use crate::container_image_policy::workflow::run::shell_env::evaluates_in_caller;
+use crate::shell_commands::Command;
 use rustc_hash::FxHashMap;
+
+mod noexec;
+pub(in crate::container_image_policy::workflow::run) use noexec::NoexecState;
+use noexec::{definite_write, noexec_write, NoexecWrite};
 
 pub(in crate::container_image_policy::workflow::run) struct ShellOptionStates {
     errexit_disabled: Vec<bool>,
     pipefail: Vec<Option<bool>>,
+    noexec: Vec<NoexecState>,
 }
 
 impl ShellOptionStates {
@@ -14,18 +20,32 @@ impl ShellOptionStates {
         let mut states = Self {
             errexit_disabled: vec![false; commands.len()],
             pipefail: vec![None; commands.len()],
+            noexec: vec![NoexecState::Executable; commands.len()],
         };
         let mut order: Vec<_> = (0..commands.len()).collect();
         order.sort_by_key(|&index| command_start(&commands[index]));
         let mut errexit_disabled = false;
         let mut pipefail_by_shell = FxHashMap::default();
+        let mut noexec_shells = FxHashMap::default();
         for index in order {
             let command = &commands[index];
             let owner = shell_owner(commands, command);
             states.errexit_disabled[index] = errexit_disabled;
             states.pipefail[index] = pipefail_by_shell.get(&owner).copied();
+            states.noexec[index] = noexec_active(commands, command, &noexec_shells);
             if disables_errexit(command) {
                 errexit_disabled = true;
+            }
+            let write = noexec_write(command);
+            if write != NoexecWrite::None {
+                let before = noexec_shells
+                    .get(&owner)
+                    .copied()
+                    .unwrap_or(NoexecState::Executable);
+                noexec_shells.insert(
+                    owner,
+                    before.advance(write, definite_write(commands, command)),
+                );
             }
             let Some(write) = pipefail_write(command) else {
                 continue;
@@ -54,18 +74,59 @@ impl ShellOptionStates {
     ) -> Option<bool> {
         self.pipefail.get(command_index).copied().flatten()
     }
+
+    pub(in crate::container_image_policy::workflow::run) fn noexec_before(
+        &self,
+        command_index: usize,
+    ) -> NoexecState {
+        self.noexec
+            .get(command_index)
+            .copied()
+            .unwrap_or(NoexecState::Noexec)
+    }
+}
+
+fn noexec_active(
+    commands: &[Command],
+    command: &Command,
+    noexec_shells: &FxHashMap<Option<usize>, NoexecState>,
+) -> NoexecState {
+    let mut state = noexec_shells
+        .get(&None)
+        .copied()
+        .unwrap_or(NoexecState::Executable);
+    let mut parent = command.parent;
+    while let Some(index) = parent {
+        let Some(parent_command) = commands.get(index) else {
+            return state.combine(NoexecState::Noexec);
+        };
+        if shell_boundary(parent_command) {
+            state = state.combine(
+                noexec_shells
+                    .get(&Some(index))
+                    .copied()
+                    .unwrap_or(NoexecState::Executable),
+            );
+        }
+        parent = parent_command.parent;
+    }
+    state
 }
 
 fn shell_owner(commands: &[Command], command: &Command) -> Option<usize> {
     let mut parent = command.parent;
     while let Some(index) = parent {
         let parent_command = commands.get(index)?;
-        if invoked_shell_mode(parent_command).is_some() {
+        if shell_boundary(parent_command) {
             return Some(index);
         }
         parent = parent_command.parent;
     }
     None
+}
+
+fn shell_boundary(command: &Command) -> bool {
+    !evaluates_in_caller(command)
 }
 
 fn disables_errexit(command: &Command) -> bool {

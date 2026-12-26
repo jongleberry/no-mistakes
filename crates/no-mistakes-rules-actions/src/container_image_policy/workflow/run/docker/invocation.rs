@@ -4,7 +4,7 @@ use super::super::env::command_environment;
 use super::globals;
 use super::target::DockerTarget;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
-use crate::shell_commands::{launcher_command, Command};
+use crate::shell_commands::{launcher_command, Command, Word};
 use rustc_hash::FxHashMap;
 
 pub(super) enum Invocation {
@@ -101,15 +101,42 @@ pub(in crate::container_image_policy::workflow::run) fn context_use(
     script: &str,
     env: &FxHashMap<String, String>,
 ) -> bool {
-    let Invocation::Docker { index, .. } = parse(command, script, env) else {
+    match parse(command, script, env) {
+        Invocation::Docker { index, .. } => possible_context_use(&command.words, index),
+        Invocation::Unknown(index) => unknown_context_use(&command.words, index),
+        Invocation::None => false,
+    }
+}
+
+fn unknown_context_use(words: &[Word], index: usize) -> bool {
+    words.get(index..).is_some_and(|rest| {
+        rest.iter().enumerate().any(|(at, word)| {
+            let next = rest.get(at + 1);
+            if !word.literal {
+                return word.may_split()
+                    || next.is_some_and(|next| !next.literal || next.text() == "use");
+            }
+            word.text() == "context"
+                && next.is_some_and(|next| !next.literal || next.text() == "use")
+        })
+    })
+}
+
+fn possible_context_use(words: &[Word], index: usize) -> bool {
+    let Some(first) = words.get(index) else {
         return false;
     };
-    command
-        .words
-        .get(index)
-        .is_some_and(|word| word.literal && word.text() == "context")
-        && command
-            .words
-            .get(index + 1)
-            .is_some_and(|word| word.literal && word.text() == "use")
+    if !first.literal {
+        return first.may_split()
+            || words
+                .get(index + 1)
+                .is_some_and(|second| !second.literal || second.text() == "use");
+    }
+    if first.text() != "context" {
+        return false;
+    }
+    let Some(second) = words.get(index + 1) else {
+        return false;
+    };
+    !second.literal || second.text() == "use"
 }

@@ -1,7 +1,9 @@
 //! Commands whose interpreted text runs in the calling shell.
 
 use crate::shell_commands::Command;
-pub(super) fn evaluates_in_caller(command: &Command) -> bool {
+pub(in crate::container_image_policy::workflow::run) fn evaluates_in_caller(
+    command: &Command,
+) -> bool {
     same_shell_builtin(command)
 }
 

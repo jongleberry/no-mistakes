@@ -7,7 +7,8 @@ use crate::shell_commands::{executable, Assignment, Command};
 use rustc_hash::FxHashMap;
 
 mod eval;
-use eval::{evaluates_as_first_word, evaluates_in_caller};
+use eval::evaluates_as_first_word;
+pub(super) use eval::evaluates_in_caller;
 
 /// Visit each command in source order with the environment its shell uses for
 /// expansion. `shell` tracks values as the current shell expands them. `child`

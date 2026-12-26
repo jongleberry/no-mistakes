@@ -1,6 +1,10 @@
 //! Builds whose certain output is available only after their pipeline finishes.
 
 use super::super::built::{BuildCertainty, BuiltImages};
+use super::super::docker;
+use super::local_images::{built_keys, insert_built};
+use crate::shell_commands::Command;
+use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -75,5 +79,58 @@ impl PipelineBuilds {
                 }
             }
         }
+    }
+}
+
+pub(super) fn record_fact(
+    command: &Command,
+    fact: &docker::Fact,
+    effective: &FxHashMap<String, String>,
+    expression_env: &FxHashMap<String, String>,
+    built: &mut BuiltImages,
+    certainty: BuildCertainty,
+    pipeline_builds: &mut PipelineBuilds,
+) -> bool {
+    let Some(pipeline) = command.pipeline else {
+        return false;
+    };
+    match fact {
+        docker::Fact::Built {
+            tags,
+            target,
+            uncertain_output,
+        } => {
+            insert_built(
+                tags,
+                target,
+                effective,
+                expression_env,
+                built,
+                BuildCertainty::Uncertain,
+            );
+            if !uncertain_output && certainty != BuildCertainty::Uncertain {
+                let keys = built_keys(tags, target, effective, expression_env);
+                pipeline_builds.defer(pipeline.end, keys, certainty);
+            }
+            true
+        }
+        docker::Fact::Removed {
+            references,
+            target,
+            unreadable,
+        } => {
+            let keys = built_keys(references, target, effective, expression_env);
+            pipeline_builds.remove(
+                pipeline.end,
+                &keys,
+                *unreadable || keys.len() != references.len(),
+            );
+            false
+        }
+        docker::Fact::Pruned { target } => {
+            pipeline_builds.prune(pipeline.end, target);
+            false
+        }
+        _ => false,
     }
 }

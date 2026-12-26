@@ -28,10 +28,9 @@ mod use_image;
 use apply::{apply_fact, unanalyzable};
 use certainty::{
     command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated, command_start,
-    command_timeout_wrapped, final_pipeline_command, shell_mode, ShellOptionStates,
+    command_timeout_wrapped, final_pipeline_command, shell_mode, NoexecState, ShellOptionStates,
 };
 pub(super) use collect_builds::collect_builds;
-use local_images::{built_keys, insert_built};
 use proofs::record_and_proof;
 
 pub(super) struct ScanContext<'a> {
@@ -76,13 +75,23 @@ pub(super) fn scan_step(
     let expanded_scripts = unread::ExpandedScripts::new(&script);
     let mut pipeline_builds = pipeline_builds::PipelineBuilds::default();
     let shell_options = ShellOptionStates::new(&script.commands);
-    let context_uses =
-        context_use::ContextUseStates::new(&script.commands, &step.text, &expression_env);
     let docker_shadowing = function_shadows::DockerShadowing::new(&script.functions);
+    let mut context_use = context_use::ContextUse::default();
     let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
-        if expanded_scripts.contains(&script.commands, command) {
+        let noexec = shell_options.noexec_before(command_index);
+        let remote = execution_scope::nested_under_ssh(&script.commands, command)
+            || execution_scope::nested_under_container_command(&script.commands, command);
+        let mutates_context = context_use::mutation(
+            command,
+            &step.text,
+            effective,
+            noexec != NoexecState::Noexec,
+            remote,
+        );
+        if expanded_scripts.contains(&script.commands, command) || noexec == NoexecState::Noexec {
+            context_use.record(mutates_context);
             return;
         }
         pipeline_builds.promote_before(built, command_start(command));
@@ -96,6 +105,7 @@ pub(super) fn scan_step(
         let failure_without_pipefail =
             command.pipeline.is_some() && !final_pipeline_command(command) && !pipefail;
         let certainty = if deferred
+            || noexec == NoexecState::Unknown
             || command_backgrounded(&script.commands, command)
             || command_failure_may_be_tolerated(&script.commands, command)
             || !command_definitely_runs(&script.commands, command)
@@ -112,8 +122,6 @@ pub(super) fn scan_step(
         } else {
             BuildCertainty::SameStep(step.step_node)
         };
-        let remote = execution_scope::nested_under_ssh(&script.commands, command)
-            || execution_scope::nested_under_container_command(&script.commands, command);
         let shadowed = docker_shadowing.shadows(command_start(command));
         for fact in docker::facts(command, &step.text, effective, shadowed) {
             let fact = if remote {
@@ -121,49 +129,21 @@ pub(super) fn scan_step(
             } else {
                 fact
             };
-            let fact = if context_uses.before(command_index) {
+            let fact = if context_use.before() {
                 docker::fact_with_unknown_default_context(fact)
             } else {
                 fact
             };
-            if let Some(pipeline) = command.pipeline {
-                match &fact {
-                    docker::Fact::Built {
-                        tags,
-                        target,
-                        uncertain_output,
-                    } => {
-                        insert_built(
-                            tags,
-                            target,
-                            effective,
-                            &expression_env,
-                            built,
-                            BuildCertainty::Uncertain,
-                        );
-                        if !uncertain_output && certainty != BuildCertainty::Uncertain {
-                            let keys = built_keys(tags, target, effective, &expression_env);
-                            pipeline_builds.defer(pipeline.end, keys, certainty);
-                        }
-                        continue;
-                    }
-                    docker::Fact::Removed {
-                        references,
-                        target,
-                        unreadable,
-                    } => {
-                        let keys = built_keys(references, target, effective, &expression_env);
-                        pipeline_builds.remove(
-                            pipeline.end,
-                            &keys,
-                            *unreadable || keys.len() != references.len(),
-                        );
-                    }
-                    docker::Fact::Pruned { target } => {
-                        pipeline_builds.prune(pipeline.end, target);
-                    }
-                    _ => {}
-                }
+            if pipeline_builds::record_fact(
+                command,
+                &fact,
+                effective,
+                &expression_env,
+                built,
+                certainty,
+                &mut pipeline_builds,
+            ) {
+                continue;
             }
             record_and_proof(&fact, command, effective, &expression_env, &mut and_builds);
             let scan = use_image::CommandScan {
@@ -173,11 +153,13 @@ pub(super) fn scan_step(
                 expression_env: &expression_env,
                 success_correlated,
                 command,
+                execution_unknown: noexec == NoexecState::Unknown,
                 lines: &line_index,
                 proofs: &and_builds,
             };
             complete &= apply_fact(fact, &scan, diagnostics, built, certainty);
         }
+        context_use.record(mutates_context);
     };
     shell_env::analyze(
         &expression_env,
@@ -188,7 +170,7 @@ pub(super) fn scan_step(
     );
     pipeline_builds.promote_before(built, usize::MAX);
     exported.record(&script.env_writes);
-    if context_uses.any() {
+    if context_use.before() {
         exported.invalidate_docker_context();
     }
     complete

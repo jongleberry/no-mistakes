@@ -13,6 +13,10 @@ pub(super) fn remove_built(
     certainty: BuildCertainty,
     mut unreadable: bool,
 ) {
+    if target.key().is_none() && !references.is_empty() {
+        built.invalidate_all();
+        return;
+    }
     for reference in references {
         let Ok(resolved) =
             super::super::identity::shell_identity(&reference.text, env, expression_env)

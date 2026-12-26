@@ -1,33 +1,30 @@
-//! Persistent `docker context use` mutations ordered by source position.
+//! Persistent `docker context use` mutations in execution order.
 
 use super::super::docker;
-use super::certainty::command_start;
 use crate::shell_commands::Command;
 use rustc_hash::FxHashMap;
 
-pub(super) struct ContextUseStates {
-    before: Vec<bool>,
-    any: bool,
+#[derive(Default)]
+pub(super) struct ContextUse {
+    seen: bool,
 }
 
-impl ContextUseStates {
-    pub(super) fn new(commands: &[Command], script: &str, env: &FxHashMap<String, String>) -> Self {
-        let mut before = vec![false; commands.len()];
-        let mut order: Vec<_> = (0..commands.len()).collect();
-        order.sort_by_key(|&index| command_start(&commands[index]));
-        let mut seen = false;
-        for index in order {
-            before[index] = seen;
-            seen |= docker::context_use(&commands[index], script, env);
-        }
-        Self { before, any: seen }
+impl ContextUse {
+    pub(super) fn before(&self) -> bool {
+        self.seen
     }
 
-    pub(super) fn before(&self, command_index: usize) -> bool {
-        self.before.get(command_index).copied().unwrap_or(true)
+    pub(super) fn record(&mut self, mutation: bool) {
+        self.seen |= mutation;
     }
+}
 
-    pub(super) fn any(&self) -> bool {
-        self.any
-    }
+pub(super) fn mutation(
+    command: &Command,
+    script: &str,
+    env: &FxHashMap<String, String>,
+    executable: bool,
+    remote: bool,
+) -> bool {
+    executable && !remote && docker::context_use(command, script, env)
 }

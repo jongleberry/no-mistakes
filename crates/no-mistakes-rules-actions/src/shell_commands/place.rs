@@ -10,5 +10,6 @@ pub(crate) struct Place {
     pub(crate) stdout_printed: bool,
     pub(crate) command_substitution: bool,
     pub(crate) process_substitution: bool,
+    pub(crate) subshell: bool,
     pub(crate) pipeline: Option<PipelinePosition>,
 }

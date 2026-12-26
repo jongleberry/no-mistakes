@@ -19,6 +19,7 @@ pub(super) struct CommandScan<'a, 'b, 'lines> {
     pub expression_env: &'a FxHashMap<String, String>,
     pub success_correlated: bool,
     pub command: &'a Command,
+    pub execution_unknown: bool,
     pub lines: &'lines lines::LineIndex<'b>,
     pub proofs: &'a FxHashMap<String, Vec<std::ops::Range<usize>>>,
 }
@@ -42,6 +43,18 @@ pub(super) fn apply(
         .lines
         .source_line(scan.lines.script_line(image.reference.offset), &written);
     let context_name = format!("`run` step {}", image.kind);
+    if scan.execution_unknown {
+        let item = finding(
+            context.rel,
+            line,
+            "unanalyzable",
+            format!(
+                "{context_name} image `{written}` may not execute because a runtime `set -n` or `set -o noexec` state cannot be established; cannot verify registry or digest policy. Make the shell option state statically readable."
+            ),
+        );
+        diagnostics.unanalyzable(context.audit.unanalyzable, item);
+        return false;
+    }
     let target = &image.target;
     let identity = super::super::identity::shell_identity(&written, env, expression_env).ok();
     let mut local = local_presence(

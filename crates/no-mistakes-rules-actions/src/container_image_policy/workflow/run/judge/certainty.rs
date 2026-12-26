@@ -4,7 +4,7 @@ use crate::shell_commands::{executable, invoked_shell_mode, Command};
 
 mod shell_options;
 
-pub(super) use shell_options::ShellOptionStates;
+pub(super) use shell_options::{NoexecState, ShellOptionStates};
 
 pub(super) fn command_definitely_runs(commands: &[Command], command: &Command) -> bool {
     if !command.definitely_runs {

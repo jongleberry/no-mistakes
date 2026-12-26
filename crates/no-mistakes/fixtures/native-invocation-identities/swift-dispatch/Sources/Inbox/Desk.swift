@@ -1,4 +1,4 @@
-import Post
+import Mirror
 
 extension Desk {
     func flush() {

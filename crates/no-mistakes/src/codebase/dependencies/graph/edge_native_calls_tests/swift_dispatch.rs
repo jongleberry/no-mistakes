@@ -54,6 +54,9 @@ fn swift_dispatch() {
             "Sources/Inbox/Send.swift#finish",
             "Sources/Inbox/Send.swift#Factory.make",
             "Unknown",
+            "Sources/Inbox/Send.swift#complete",
+            "Sources/Inbox/Send.swift#Item",
+            "Sources/Inbox/Send.swift#Item.init",
         ]
     );
     assert_eq!(

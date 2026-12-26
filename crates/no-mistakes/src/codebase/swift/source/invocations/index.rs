@@ -6,7 +6,7 @@ use std::path::Path;
 
 type Table<'a, T> = FxHashMap<usize, FxHashMap<&'a str, Vec<T>>>;
 type Properties<'a> =
-    FxHashMap<usize, FxHashMap<&'a str, FxHashMap<&'a str, Vec<Option<&'a str>>>>>;
+    FxHashMap<usize, FxHashMap<&'a str, FxHashMap<&'a str, Vec<Option<(usize, String)>>>>>;
 type Decl<'a> = (&'a Path, &'a SwiftCallableDecl, Option<usize>);
 
 pub(super) struct Index<'a> {
@@ -38,22 +38,6 @@ impl<'a> Index<'a> {
                     .or_default()
                     .push((&file.path, *dynamic));
             }
-            for local in file.invocations.locals.iter().filter(|l| l.is_member) {
-                if let (Some(ty), SwiftLocalKind::Value { type_name }) = (
-                    file.invocations.type_blocks.get(&local.block_id),
-                    &local.kind,
-                ) {
-                    index
-                        .properties
-                        .entry(id)
-                        .or_default()
-                        .entry(ty)
-                        .or_default()
-                        .entry(&local.name)
-                        .or_default()
-                        .push(type_name.as_deref());
-                }
-            }
         }
         for file in facts.files.values() {
             index.add_file(file);
@@ -66,6 +50,7 @@ impl<'a> Index<'a> {
             return;
         };
         let visible = self.modules.visible(file, id);
+        self.add_properties(file, id, &visible);
         for decl in &file.invocations.decls {
             let owner = decl
                 .owner_type
@@ -77,6 +62,42 @@ impl<'a> Index<'a> {
                 .entry(&decl.base)
                 .or_default()
                 .push((&file.path, decl, owner));
+        }
+    }
+
+    fn add_properties(&mut self, file: &'a SwiftFileFacts, id: usize, visible: &[usize]) {
+        let facts = &file.invocations;
+        let aliases =
+            crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex::build(
+                &facts.typealiases,
+                |t| Some((t.block_id, t.alias.as_str())),
+            );
+        for local in facts.locals.iter().filter(|l| l.is_member) {
+            let (Some(ty), SwiftLocalKind::Value { type_name }) =
+                (facts.type_blocks.get(&local.block_id), &local.kind)
+            else {
+                continue;
+            };
+            let binding = type_name.as_deref().and_then(|raw| {
+                let expanded =
+                    super::resolve_helpers::expand_typealias(facts, &aliases, local.block_id, raw);
+                if let Some((module, name)) = expanded.split_once('.') {
+                    if let Some(&owner) = visible.iter().find(|&&v| self.modules.name(v) == module)
+                    {
+                        return Some((owner, name.to_owned()));
+                    }
+                }
+                self.type_owner(visible, &expanded)
+                    .map(|owner| (owner, expanded))
+            });
+            self.properties
+                .entry(id)
+                .or_default()
+                .entry(ty)
+                .or_default()
+                .entry(&local.name)
+                .or_default()
+                .push(binding);
         }
     }
 

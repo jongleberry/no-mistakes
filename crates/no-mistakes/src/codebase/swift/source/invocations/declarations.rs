@@ -111,6 +111,13 @@ impl WalkCtx<'_> {
             owner_type: (!is_local_fn).then(|| self.current_type()).flatten(),
             base,
             params,
+            // Only initializers in the nominal body suppress synthesis.
+            extension_init: is_init
+                && node
+                    .parent()
+                    .and_then(|body| body.parent())
+                    .and_then(|decl| decl.child_by_field_name("declaration_kind"))
+                    .is_some_and(|kind| kind.kind() == "extension"),
             fixed: is_init || is_static || modifier(node, self.source, "final"),
             is_static: is_static
                 || modifier(node, self.source, "class")

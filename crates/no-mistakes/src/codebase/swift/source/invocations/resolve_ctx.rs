@@ -124,13 +124,12 @@ impl FileResolveCtx<'_> {
         let owner_expr = if is_self && chain.is_empty() {
             inv.owner_type.clone()
         } else if is_self {
-            match chain {
-                [prop] => self
-                    .property(prop)
-                    .flatten()
-                    .map(|t| expand_typealias(invs, self.typealiases_index, inv.block_id, t)),
-                _ => None,
+            if let [prop] = chain {
+                if let Some(target) = self.property_target(prop, member, kind) {
+                    return target;
+                }
             }
+            None
         } else if let Some(ty) = constructed {
             Some(expand_typealias(
                 invs,
@@ -151,9 +150,15 @@ impl FileResolveCtx<'_> {
             } else if ident == "Self" {
                 inv.owner_type.clone()
             } else {
-                self.property(ident)
-                    .unwrap_or(Some(ident))
-                    .map(|t| expand_typealias(invs, self.typealiases_index, inv.block_id, t))
+                if let Some(target) = self.property_target(ident, member, kind) {
+                    return target;
+                }
+                Some(expand_typealias(
+                    invs,
+                    self.typealiases_index,
+                    inv.block_id,
+                    ident,
+                ))
             }
         } else if let Some(head) = chain.first() {
             if lookup_local(invs, self.locals_index, inv.block_id, head, inv.start_byte).is_some() {

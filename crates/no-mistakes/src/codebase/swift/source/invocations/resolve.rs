@@ -90,6 +90,32 @@ pub(super) struct FileResolveCtx<'a> {
 }
 
 impl FileResolveCtx<'_> {
+    pub(super) fn property(&self, name: &str) -> Option<Option<&(usize, String)>> {
+        let owner = self.inv.owner_type.as_deref()?;
+        let id = self.index.type_owner(self.visible_targets, owner)?;
+        let values = self.index.properties.get(&id)?.get(owner)?.get(name)?;
+        Some(match values.as_slice() {
+            [ty] => ty.as_ref(),
+            _ => None,
+        })
+    }
+
+    pub(super) fn property_target(
+        &self,
+        name: &str,
+        member: &str,
+        kind: InvocationKind,
+    ) -> Option<super::types::TargetPair> {
+        let binding = self.property(name)?;
+        let target = binding.and_then(|(id, ty)| {
+            match self.lookup(&[*id], &format!("{ty}.{member}"), kind) {
+                super::types::SwiftLookup::Found(pair) => Some(pair),
+                _ => None,
+            }
+        });
+        Some(target.unwrap_or((ResolvedCallTarget::Unknown, None, kind)))
+    }
+
     pub(super) fn is_ambiguous_local_fn(&self, block_id: usize, name: &str) -> bool {
         self.locals_index.count_in_block(block_id, name, |b| {
             matches!(b.kind, super::types::SwiftLocalKind::LocalFn { .. })

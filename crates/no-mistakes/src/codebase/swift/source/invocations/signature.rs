@@ -81,23 +81,30 @@ pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {
     args
 }
 
+fn accepts(p: &Parameter, arg: &Argument) -> bool {
+    (!arg.trailing || p.closure) && arg.label.as_ref().is_none_or(|name| name == &p.label)
+}
+
 pub(super) fn matches(params: &[Parameter], args: &[Argument]) -> bool {
-    let mut supplied = args.iter().peekable();
+    if params.iter().all(|p| !p.defaulted && !p.variadic) {
+        return params.len() == args.len() && params.iter().zip(args).all(|(p, a)| accepts(p, a));
+    }
+    // A defaulted closure may need to leave the unlabeled trailing
+    // argument for a later required parameter. Track every viable prefix.
+    let mut viable = vec![false; args.len() + 1];
+    viable[0] = true;
     for p in params {
-        let first = supplied.next_if(|a| {
-            (!a.trailing || p.closure) && a.label.as_ref().is_none_or(|name| name == &p.label)
-        });
-        if first.is_none() && !p.defaulted && !p.variadic {
-            return false;
-        }
-        if p.variadic && first.is_some() {
-            while supplied
-                .next_if(|a| a.label.as_deref() == Some("_"))
-                .is_some()
-            {}
+        let mut repeating = false;
+        let mut previous = viable[0];
+        viable[0] &= p.defaulted || p.variadic;
+        for (arg, slot) in args.iter().zip(&mut viable[1..]) {
+            let consume = previous && accepts(p, arg);
+            repeating = p.variadic && (consume || (repeating && arg.label.as_deref() == Some("_")));
+            previous = *slot;
+            *slot = consume || repeating || (previous && (p.defaulted || p.variadic));
         }
     }
-    supplied.next().is_none()
+    viable[args.len()]
 }
 
 pub(super) fn signature(scope: &str, params: &[Parameter]) -> String {

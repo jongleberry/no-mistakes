@@ -18,6 +18,9 @@ func run(mailer: Mailer, queue: Queue) {
     finish {}
     Factory.make()
     Parent.make()
+    complete {}
+    _ = Item(id: 1)
+    _ = Item(text: "one")
 }
 
 protocol Sending { func send(to address: String) }
@@ -58,3 +61,9 @@ func emit(_ values: Int...) {}
 func finish(done: (() -> Void)? = nil) {}
 final class Factory { class func make() {} }
 class Parent { class func make() {} }
+
+func complete(first: (() -> Void)? = nil, last: () -> Void) {}
+struct Item { var id: Int }
+extension Item {
+    init(text: String) { self.id = 0 }
+}

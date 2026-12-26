@@ -6,16 +6,6 @@ use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 
 impl FileResolveCtx<'_> {
-    pub(super) fn property(&self, name: &str) -> Option<Option<&str>> {
-        let owner = self.inv.owner_type.as_deref()?;
-        let id = self.index.type_owner(self.visible_targets, owner)?;
-        let values = self.index.properties.get(&id)?.get(owner)?.get(name)?;
-        Some(match values.as_slice() {
-            [ty] => *ty,
-            _ => None,
-        })
-    }
-
     fn static_receiver(&self) -> Option<bool> {
         let SwiftCallKind::Member {
             receiver_chain: chain,
@@ -49,7 +39,7 @@ impl FileResolveCtx<'_> {
         self.lookup(self.visible_targets, scope, kind)
     }
 
-    fn lookup(&self, ids: &[usize], scope: &str, kind: InvocationKind) -> SwiftLookup {
+    pub(super) fn lookup(&self, ids: &[usize], scope: &str, kind: InvocationKind) -> SwiftLookup {
         let mut found = None;
         let mut declared = false;
         let receiver = self.static_receiver();
@@ -63,11 +53,13 @@ impl FileResolveCtx<'_> {
             let Some(candidates) = self.index.decls.get(&id).and_then(|d| d.get(scope)) else {
                 continue;
             };
-            declared = true;
+            declared |= kind != InvocationKind::Construct
+                || candidates.iter().any(|(_, decl, _)| !decl.extension_init);
             for &(path, decl, owner) in candidates {
                 if !signature::matches(&decl.params, &self.inv.args) {
                     continue;
                 }
+                declared = true;
                 if let Some(ty) = &decl.owner_type {
                     if kind != InvocationKind::Construct
                         && receiver.is_some_and(|s| s != decl.is_static)

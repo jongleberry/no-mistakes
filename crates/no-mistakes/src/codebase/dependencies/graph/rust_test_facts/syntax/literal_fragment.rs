@@ -8,7 +8,11 @@ use syn::{Expr, Lit, UnOp};
 pub(in super::super) fn collect_literal_fragment_refs(source: &str) -> Option<Vec<String>> {
     let expr = syn::parse_str::<Expr>(source).ok()?;
     let mut refs = Vec::new();
-    is_literal_expr(&expr, &mut refs).then_some(refs)
+    is_literal_expr(&expr, &mut refs).then(|| {
+        refs.sort_unstable();
+        refs.dedup();
+        refs
+    })
 }
 
 fn is_literal_expr(expr: &Expr, refs: &mut Vec<String>) -> bool {

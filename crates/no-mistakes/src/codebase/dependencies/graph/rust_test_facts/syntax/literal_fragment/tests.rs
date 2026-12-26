@@ -23,8 +23,10 @@ fn accepts_pure_literal_expressions_and_comments() {
 
 #[test]
 fn extracts_repo_fixture_literals_from_string_elements() {
-    let refs = collect_literal_fragment_refs(r#"[("case", "fixtures/sample/data.yml")]"#)
-        .expect("literal array should be accepted");
+    let refs = collect_literal_fragment_refs(
+        r#"[("fixtures/sample/data.yml", "fixtures/sample/data.yml")]"#,
+    )
+    .expect("literal array should be accepted");
     assert_eq!(refs, vec!["repo:fixtures/sample/data.yml"]);
 }
 

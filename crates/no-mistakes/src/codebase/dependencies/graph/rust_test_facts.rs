@@ -180,17 +180,20 @@ pub(super) fn collect(
             EdgeKind::RustMod,
         ));
     }
-    let (env, inc) = ((root, files, plan_mode), &mut facts);
+    let inventory = test_modules::FixtureInventory {
+        root,
+        files,
+        fragments: &proven,
+    };
     test_modules::populate(
-        inc,
+        &mut facts,
         workspace_deps,
         &prep.crates,
         &modules,
-        env,
+        plan_mode.then_some(inventory),
         &mut edges,
         interner,
     );
-    literal_includes::finish(&proven, inc, (root, files, &mut edges, interner));
     facts.crates = prep.crates;
     (facts, edges)
 }

@@ -12,7 +12,10 @@ task, so exceptions never reach the caller.
 ## What it catches
 
 The rule recognizes configured constructor and method call names when their
-delegate argument is an `async` lambda that will be converted to `void Action`.
+delegate argument is an `async` lambda that will be converted to `void Action`. It checks named arguments, nested generic types such as
+`Command<List<string>>`, and target-typed `new(...)` in typed declarations and
+expression-bodied members. When the target type of `new(...)` with an async lambda
+is unclear, the rule reports uncertainty instead of assuming a void delegate.
 
 ## Valid example
 

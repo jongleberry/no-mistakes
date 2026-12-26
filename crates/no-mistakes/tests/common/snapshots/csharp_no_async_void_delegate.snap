@@ -104,6 +104,81 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "ordinary": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "JuniperPanel.cs",
+          "line": 12,
+          "message": "do not pass an async lambda to a void Action API; wrap as () => _ = FooAsync()",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "var rows = new Command<List<string>>(async value => await Task.Yield());"
+        },
+        {
+          "file": "JuniperPanel.cs",
+          "line": 13,
+          "message": "do not pass an async lambda to a void Action API; wrap as () => _ = FooAsync()",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "var load = new Command(execute: async () => await Task.Yield());"
+        },
+        {
+          "file": "JuniperPanel.cs",
+          "line": 14,
+          "message": "do not pass an async lambda to a void Action API; wrap as () => _ = FooAsync()",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "MainThread.BeginInvokeOnMainThread(action: async () => await Task.Yield());"
+        },
+        {
+          "file": "JuniperPanel.cs",
+          "line": 15,
+          "message": "do not pass an async lambda to a void Action API; wrap as () => _ = FooAsync()",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "Command next = new(async () => await Task.Yield());"
+        },
+        {
+          "file": "JuniperPanel.cs",
+          "line": 16,
+          "message": "do not pass an async lambda to a void Action API; wrap as () => _ = FooAsync()",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "var save = new Command(canExecute: () => true, execute: async () => await Task.Yield());"
+        },
+        {
+          "file": "JuniperPanel.cs",
+          "line": 8,
+          "message": "do not pass an async lambda to a void Action API; wrap as () => _ = FooAsync()",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "Command Refresh { get; } = new(async () => await Task.Yield());"
+        },
+        {
+          "file": "WillowPanel.cs",
+          "line": 10,
+          "message": "cannot verify csharp-no-async-void-delegate: cannot determine the target type of new(...) with an async lambda; write the constructor type explicitly so this check can verify the file",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "Refresh = new(async () => await Task.Yield());",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ordinary_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "pass": {
     "exitCode": 0,
     "report": {

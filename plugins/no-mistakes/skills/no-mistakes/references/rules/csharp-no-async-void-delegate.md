@@ -12,7 +12,10 @@ task, so exceptions never reach the caller.
 ## What it catches
 
 The rule recognizes configured constructor and method call names when their
-delegate argument is an `async` lambda that will be converted to `void Action`.
+delegate argument is an `async` lambda that will be converted to `void Action`. It checks named arguments, nested generic types such as
+`Command<List<string>>`, and target-typed `new(...)` in typed declarations and
+expression-bodied members. When the target type of `new(...)` with an async lambda
+is unclear, the rule reports uncertainty instead of assuming a void delegate.
 
 ## Valid example
 
@@ -56,6 +59,10 @@ new Command(async () => await RefreshAsync());
 Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ### Unanalyzable inputs
+
+For `Refresh = new(async () => await LoadAsync())`, the assignment alone does
+not identify the constructor. Write `new Command(...)` or another explicit type
+to make the target clear. This uncertainty follows `options.unanalyzable`.
 
 A selected file that cannot be read may hold a delegate, so it follows `options.unanalyzable`: `report` (default) fails with `cannot read source`, `advise` lists it as an advisory, and `ignore` omits it. Fix the file's permissions or type, or exclude it with `allow`. A tracked file that is deleted from the worktree is skipped. Invalid UTF-8 is decoded lossily and scanned, so an `async void` delegate next to a stray byte is still reported.
 

@@ -1,9 +1,10 @@
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::dotnet::csharp_http::parse_csharp;
 use crate::codebase::ts_source::SourceStore;
-use regex::Regex;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::Path;
+use tree_sitter::Node;
 
 pub(super) fn check_file(
     root: &Path,
@@ -23,42 +24,113 @@ pub(super) fn check_file(
         ),
         super::super::lexical_mask::csharp_code_mask,
         |_, code, rel| {
-            let mut seen = BTreeSet::new();
-            let mut findings = Vec::new();
-            for pattern in opts.constructors.iter().chain(opts.methods.iter()) {
-                collect_matches(code, pattern, rel, &opts.message, &mut seen, &mut findings);
+            let Some(tree) = parse_csharp(code) else {
+                return vec![super::super::source_access::unanalyzable_source(
+                    root,
+                    path,
+                    RULE_ID,
+                    "cannot parse C# delegates",
+                )];
+            };
+            let mut lines = BTreeSet::new();
+            let mut gaps = Vec::new();
+            let mut stack = vec![tree.root_node()];
+            while let Some(node) = stack.pop() {
+                stack.extend(node.named_children(&mut node.walk()));
+                if node.kind() != "argument_list" || !has_async_delegate(node, code) {
+                    continue;
+                }
+                let Some(call) = node.parent() else { continue };
+                let line = call.start_position().row + 1;
+                if call.kind() == "implicit_object_creation_expression"
+                    && target_type(call).is_none()
+                    && !opts.constructors.is_empty()
+                {
+                    let mut gap = no_mistakes_rule_kernel::source_access::input_failure(
+                        root,
+                        path,
+                        RULE_ID,
+                        "cannot determine the target type of new(...) with an async lambda",
+                        "write the constructor type explicitly",
+                    );
+                    gap.line = line;
+                    gaps.push(gap);
+                } else if configured(call, code, opts) {
+                    lines.insert(line);
+                }
             }
-            findings
+            lines
+                .into_iter()
+                .map(|line| RuleFinding {
+                    causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
+                    rule: RULE_ID.to_string(),
+                    file: rel.to_string(),
+                    line,
+                    message: opts.message.clone(),
+                    import: None,
+                    target: None,
+                })
+                .chain(gaps)
+                .collect()
         },
     )
 }
 
-fn collect_matches(
-    source: &str,
-    pattern: &Regex,
-    rel: &str,
-    message: &str,
-    seen: &mut BTreeSet<usize>,
-    findings: &mut Vec<RuleFinding>,
-) {
-    for mat in pattern.find_iter(source) {
-        let line = source[..mat.start()]
-            .bytes()
-            .filter(|&b| b == b'\n')
-            .count()
-            + 1;
-        if !seen.insert(line) {
-            continue;
-        }
-        findings.push(RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: RULE_ID.to_string(),
-            file: rel.to_string(),
-            line,
-            message: message.to_string(),
-            import: None,
-            target: None,
+fn has_async_delegate(args: Node<'_>, source: &str) -> bool {
+    let mut cursor = args.walk();
+    let found = args
+        .named_children(&mut cursor)
+        .filter(|arg| arg.kind() == "argument")
+        .any(|arg| {
+            let mut children = arg.walk();
+            let direct = arg.named_children(&mut children).any(|child| {
+                child.kind() == "lambda_expression"
+                    && child.named_children(&mut child.walk()).any(|modifier| {
+                        modifier.kind() == "modifier" && &source[modifier.byte_range()] == "async"
+                    })
+            });
+            direct
         });
+    found
+}
+
+fn configured(call: Node<'_>, source: &str, opts: &CompiledOptions) -> bool {
+    let (name, targets) = match call.kind() {
+        "invocation_expression" => (call.child_by_field_name("function"), &opts.methods),
+        "object_creation_expression" => (call.child_by_field_name("type"), &opts.constructors),
+        "implicit_object_creation_expression" => (target_type(call), &opts.constructors),
+        _ => return false,
+    };
+    let Some(name) = name else { return false };
+    let simple = name.child_by_field_name("name").unwrap_or(name);
+    let id = if simple.kind() == "generic_name" {
+        simple.named_child(0).unwrap_or(simple)
+    } else {
+        simple
+    };
+    let full = &source[name.start_byte()..id.end_byte()];
+    targets.iter().any(|target| {
+        full == target
+            || full
+                .strip_suffix(target)
+                .is_some_and(|prefix| prefix.ends_with('.'))
+    })
+}
+
+// Only use a type supplied directly by the enclosing declaration. A surrounding
+// declaration is not evidence for the type of a nested argument or lambda body.
+fn target_type(call: Node<'_>) -> Option<Node<'_>> {
+    let parent = call.parent()?;
+    match parent.kind() {
+        "variable_declarator" => parent.parent()?.child_by_field_name("type"),
+        "property_declaration" => parent.child_by_field_name("type"),
+        "arrow_expression_clause" => {
+            let owner = parent.parent()?;
+            owner
+                .child_by_field_name("returns")
+                .or_else(|| owner.child_by_field_name("type"))
+        }
+        _ => None,
     }
 }

@@ -71,6 +71,25 @@ fn unreadable_file_follows_the_policy() {
 }
 
 #[test]
+fn unresolved_constructor_target_follows_the_policy() {
+    let root = fixture("ordinary");
+    let files = vec![root.join("WillowPanel.cs")];
+    let sources = super::super::source_store_for_files(&files);
+    let diagnostics = |yaml: &str| {
+        diagnostics_with_files_and_sources(&root, &config(yaml), &files, &sources, false).unwrap()
+    };
+    let report = diagnostics("{}");
+    assert_eq!(report.findings.len(), 1);
+    assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
+    assert_eq!(report.findings[0].line, 10);
+    let advise = diagnostics("unanalyzable: advise");
+    assert!(advise.findings.is_empty());
+    assert_eq!(advise.advisories, report.findings);
+    let ignore = diagnostics("unanalyzable: ignore");
+    assert!(ignore.findings.is_empty() && ignore.advisories.is_empty());
+}
+
+#[test]
 fn flags_async_command_and_begin_invoke() {
     let findings = run(&fixture("fail"), "{}");
     let files: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();

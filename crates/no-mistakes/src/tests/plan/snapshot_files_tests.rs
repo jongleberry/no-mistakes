@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: included end-to-end plan cases for snapshot file filtering and runner ownership
 fn saved_snapshot_fixture(name: &str) -> (tempfile::TempDir, std::path::PathBuf) {
     let source = no_mistakes::codebase::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(

@@ -10,4 +10,7 @@ class AlderPanel
             BeginInvokeOnMainThread(() => _ = Task.CompletedTask);
         var refresh = new Command(delegate { _ = Task.CompletedTask; });
     }
+
+    Command Build() => new(() => _ = Task.CompletedTask);
+    Command Next => new(() => _ = Task.CompletedTask);
 }

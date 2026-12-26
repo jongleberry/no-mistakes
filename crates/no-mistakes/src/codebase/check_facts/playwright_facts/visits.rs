@@ -1,6 +1,6 @@
 use super::super::{CheckFileFacts, PlaywrightFactPlan};
 use crate::codebase::ts_source::FileIdMap;
-use no_mistakes_playwright::playwright_urls::visits::{calls, targets, Target, Visit};
+use no_mistakes_playwright::playwright_urls::visits::{calls, Target, Visit};
 use no_mistakes_playwright::test_calls::TestOccurrence;
 use std::path::Path;
 use std::sync::Arc;
@@ -17,14 +17,25 @@ impl Visits {
         path: &Path,
         program: &oxc_ast::ast::Program<'_>,
         source: &str,
-        semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
+        prepared: (
+            Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
+            Vec<Target>,
+        ),
     ) -> Option<Box<Self>> {
         let plan = plan?;
+        let (semantic, mut targets) = prepared;
+        let scope = semantic?.semantic.scoping();
+        targets.retain(|target| {
+            scope
+                .get_root_binding(target.export.as_str().into())
+                .is_some_and(|id| {
+                    !scope.symbol_is_mutated(id) && scope.symbol_redeclarations(id).is_empty()
+                })
+        });
         let calls = semantic
             .filter(|_| plan.file(path).is_some())
             .map(|built| calls(program, source, &built.semantic))
             .unwrap_or_default();
-        let targets = targets(program);
         (!calls.is_empty() || !targets.is_empty()).then(|| Box::new(Self { calls, targets }))
     }
 

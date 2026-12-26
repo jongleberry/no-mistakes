@@ -1,5 +1,8 @@
 use super::{awaited, Target};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, BindingPattern, Class, ClassElement, Declaration, Expression, Function,
+    MethodDefinitionKind, Program, PropertyKey, Statement,
+};
 
 /// Only publish a literal navigation on the supplied page. In particular,
 /// a nested function, a branch or a different receiver proves nothing.

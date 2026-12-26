@@ -1,5 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { visit } from "./visit";
+import { visit, replaced } from "./visit";
+
+test("skipped inside", async ({ page }) => {
+  test.skip(true, "disabled");
+  await visit(page);
+});
+
+test("fixed later", async ({ page }) => {
+  test.fixme(true, "disabled");
+  await visit(page);
+});
+
+test("changed binding", async ({ page }) => {
+  await replaced(page);
+});
 
 test("roost", async ({ page }) => {
   await visit(page);

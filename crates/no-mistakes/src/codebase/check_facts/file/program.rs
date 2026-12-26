@@ -1,4 +1,4 @@
-use super::super::CheckFileFacts;
+use super::super::{playwright_facts::Visits, CheckFileFacts};
 use super::{plan::ts_extract_plan, should_store_source, CheckFactVariant};
 use crate::codebase::playwright_hooks;
 use crate::codebase::ts_source::facts::react_analysis::{self, component::FileAnalysis};
@@ -96,10 +96,8 @@ pub(crate) fn collect_with_postgres(
         }
     });
     let playwright_fetch = prepared.playwright_fetch;
-    let semantic = prepared.semantic.as_ref();
-    let visits = super::super::playwright_facts::Visits::collect(
-        playwright, path, program, source, semantic,
-    );
+    let evidence = (prepared.semantic.as_ref(), prepared.visit_targets);
+    let visits = Visits::collect(playwright, path, program, source, evidence);
     let (mut playwright_source, playwright) = playwright
         .map(|plan| {
             let hooks = playwright_hooks::hooks();

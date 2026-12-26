@@ -2,7 +2,10 @@
 //! branches too, but a coverage edge requires the call to run the navigation.
 use crate::test_calls::{TestOccurrence, TestOccurrenceScope, TestStatus};
 use no_mistakes_ts_analysis::text::byte_offset_to_line;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, ArrowFunctionBody, CallExpression, Expression, ImportDeclarationSpecifier, Program,
+    Statement,
+};
 use oxc_semantic::{Semantic, SymbolId};
 use std::collections::HashMap;
 
@@ -102,12 +105,20 @@ pub fn calls(
         let Some(page) = crate::test_flow::page_parameter(&callback.params) else {
             continue;
         };
+        let mut status = status;
         for statement in &body.statements {
             if !matches!(
                 statement,
                 Statement::ExpressionStatement(_) | Statement::VariableDeclaration(_)
             ) {
                 break;
+            }
+            if let Statement::ExpressionStatement(expr) = statement {
+                if let Expression::CallExpression(call) = &expr.expression {
+                    if let Some(local) = crate::test_calls::annotation_status_for_call(call) {
+                        status = crate::test_calls::merge_annotation_status(status, local);
+                    }
+                }
             }
             let Some(call) = awaited(statement) else {
                 continue;

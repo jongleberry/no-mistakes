@@ -4,6 +4,12 @@ export async function visit(page: Page) {
   await page.goto("/roost");
 }
 
+export async function replaced(page: Page) {
+  await page.goto("/roost");
+}
+
+replaced = async () => {};
+
 export class Aviary {
   constructor(readonly page: Page) {}
 

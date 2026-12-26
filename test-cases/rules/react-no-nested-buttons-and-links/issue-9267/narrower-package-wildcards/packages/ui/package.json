@@ -1,0 +1,8 @@
+{
+  "name": "@acme/ui",
+  "private": true,
+  "exports": {
+    "./button": "./src/button.tsx",
+    "./icons/*": "./src/icons/*.tsx"
+  }
+}

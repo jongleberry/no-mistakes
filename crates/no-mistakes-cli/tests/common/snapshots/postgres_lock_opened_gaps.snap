@@ -1,0 +1,191 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "lock_inventory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clean.ts",
+          "line": 19,
+          "message": "new PostgreSQL lock site (for-update, 71901d671b36ad532bbbeaf68d286160#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 1 FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const repo = new Repo(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 21,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await opaque(tx.client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 22,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await opaque({ client: tx.client });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 23,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await opaque(tx.query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 25,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await opaque(client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 26,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(tx.client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 7,
+          "message": "new PostgreSQL lock site (for-update, 65b81501c8490e71d11faee0989f2722#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 1 FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.execute(\"SELECT id FROM accounts WHERE id = 1 FOR UPDATE\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "lock_reason": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/clean.ts",
+          "line": 19,
+          "message": "src/clean.ts:19: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 1 FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 14,
+          "message": "src/jobs.ts:14: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const repo = new Repo(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 21,
+          "message": "src/jobs.ts:21: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await opaque(tx.client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 22,
+          "message": "src/jobs.ts:22: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await opaque({ client: tx.client });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 23,
+          "message": "src/jobs.ts:23: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await opaque(tx.query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 25,
+          "message": "src/jobs.ts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await opaque(client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 26,
+          "message": "src/jobs.ts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(tx.client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 7,
+          "message": "src/jobs.ts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 1 FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 8,
+          "message": "src/jobs.ts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.execute(\"SELECT id FROM accounts WHERE id = 1 FOR UPDATE\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

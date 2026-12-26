@@ -105,8 +105,7 @@ fn parse_failed_record_exporter_stays_unexpanded_and_records_prerequisite_failur
         .get_mut(&exporter)
         .unwrap()
         .postgres_mut()
-        .embedded_sql[0]
-        .1
+        .embedded_mut(0)
         .exported_const_records
         .clear();
     let calls_count = Mutex::new(BTreeMap::new());

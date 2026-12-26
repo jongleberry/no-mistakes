@@ -1,0 +1,1752 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "disable_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sgconfig.yml",
+          "line": 1,
+          "message": "sgconfig.yml: config path `./missing/control` from `ruleDirs[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "ruleDirs: [./missing/control]",
+          "target": "./missing/control"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_line": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sgconfig.yaml",
+          "line": 1,
+          "message": "sgconfig.yaml: config path `./missing/control` from `ruleDirs[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "ruleDirs: [./missing/control]",
+          "target": "./missing/control"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "first_line_next_line_directive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sgconfig.yaml",
+          "line": 1,
+          "message": "sgconfig.yaml: config path `./missing/control` from `ruleDirs[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "ruleDirs: [./missing/control]",
+          "target": "./missing/control"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "folder_only_glob_outside_pnpm": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 12,
+          "message": ".no-mistakes.yml: config path `packages/*/docs` from `rules[1].options.bannedPatterns[0].files[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "files: [\"packages/*/docs\"]",
+          "target": "packages/*/docs"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "glob_outside_include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid_sgconfig": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sgconfig.yml",
+          "line": 1,
+          "message": "sgconfig.yml: failed to parse YAML (did not find expected key, while parsing a block mapping)",
+          "rule": "config-path-references",
+          "sourceLine": ":"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid_yaml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/invalid.yml",
+          "line": 1,
+          "message": "config/invalid.yml: failed to parse YAML (did not find expected node content at line 3 column 1, while parsing a flow node)",
+          "rule": "config-path-references",
+          "sourceLine": "paths:"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing_literal": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/app.yml",
+          "line": 4,
+          "message": "config/app.yml: config path `missing.json` from `paths.required` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- missing.json",
+          "target": "missing.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pnpm_bad_glob_beside_another_rule": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "config-path-references",
+          "message": "error parsing glob '{': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 2,
+          "message": ".github/workflows/check.yml: job \"check\" has no timeout-minutes (defaults to GitHub's 6-hour ceiling); add a literal number",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "check:",
+          "target": "check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pnpm_invalid_yaml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 1,
+          "message": ".github/workflows/check.yml: failed to parse YAML (did not find expected key, while parsing a block mapping)",
+          "rule": "config-path-references",
+          "sourceLine": ":"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pnpm_selector_expression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml: cannot check the folder in pnpm selector `./apps/${{matrix.app}}`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/${{ matrix.app }} --filter ./apps/gone build",
+          "target": "./apps/${{matrix.app}}"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 11,
+          "message": ".github/workflows/ci.yml: cannot check the folder in pnpm selector `{./apps/${{...}}}...`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"{./apps/${{ matrix.app || 'web' }}}...\" build",
+          "target": "{./apps/${{...}}}..."
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": ".github/workflows/ci.yml: cannot check the folder in pnpm selector `./${{matrix.app}}`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./${{ matrix.app }} build",
+          "target": "./${{matrix.app}}"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml: config path `./apps/gone` from `pnpm filter 0` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/${{ matrix.app }} --filter ./apps/gone build",
+          "target": "./apps/gone"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pnpm_selectors": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 11,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because `${{inputs.flags}}` before `--filter` may name a script. Write `${{inputs.flags}}` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm ${{ inputs.flags }} --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 12,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because `$FLAGS` before `--filter` may name a script. Write `$FLAGS` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $FLAGS --filter '{./apps/gone}' build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 13,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because `$(cat .pnpm-flags)` before `--filter` may name a script. Write `$(cat .pnpm-flags)` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $(cat .pnpm-flags) --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 14,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because ``cat .pnpm-flags`` before `--filter` may name a script. Write ``cat .pnpm-flags`` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm `cat .pnpm-flags` --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 15,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./apps/$(pick)`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"./apps/$(pick)\" build",
+          "target": "./apps/$(pick)"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 19,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-cd` from `pnpm filter 0`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd apps && pnpm --filter ./gone-after-cd build",
+          "target": "./gone-after-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 20,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-option` from `pnpm filter 1`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -C apps --filter ./gone-option build",
+          "target": "./gone-option"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 21,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-unknown` from `pnpm filter 2`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd \"$FOLDER\" && pnpm --filter ./gone-unknown build",
+          "target": "./gone-unknown"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 22,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-popd` from `pnpm filter 3`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pushd apps && popd && pnpm --filter ./gone-popd build",
+          "target": "./gone-popd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 23,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-setting` from `pnpm filter 4`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./gone-setting build",
+          "target": "./gone-setting"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 25,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-in-bash-c` from `pnpm filter 5`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: bash -c \"cd apps && pnpm --filter ./gone-in-bash-c build\"",
+          "target": "./gone-in-bash-c"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 26,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./web` from `pnpm filter 6`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd \"$(dirname \"$f\")\" && pnpm --filter ./web build",
+          "target": "./web"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 27,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./web` from `pnpm filter 7`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd apps/$(pick) && pnpm --filter ./web build",
+          "target": "./web"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 28,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` from `pnpm filter 8`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -C $(git rev-parse --show-toplevel) --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 29,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` from `pnpm filter 9`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -C `git rev-parse --show-toplevel` --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 30,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-not-cd` from `pnpm filter 10`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: if ! cd apps; then exit 1; fi; pnpm --filter ./gone-after-not-cd build",
+          "target": "./gone-after-not-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 31,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-elif-cd` from `pnpm filter 11`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: if false; then :; elif cd apps; then pnpm --filter ./gone-after-elif-cd build; fi",
+          "target": "./gone-after-elif-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 32,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-while-cd` from `pnpm filter 12`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./gone-after-while-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 37,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-until-cd` from `pnpm filter 13`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./gone-after-until-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 42,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-time-cd` from `pnpm filter 14`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: time cd apps && pnpm --filter ./gone-after-time-cd build",
+          "target": "./gone-after-time-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 6,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./$APP`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"./$APP\" build",
+          "target": "./$APP"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 7,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./apps/${{matrix.app}}`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=./apps/${{ matrix.app }} build",
+          "target": "./apps/${{matrix.app}}"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 8,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because `$FLAGS` before `--filter` may name a script. Write `$FLAGS` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $FLAGS --filter ./apps/gone build",
+          "target": "./apps/gone"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/apps.yml",
+          "line": 10,
+          "message": ".github/workflows/apps.yml: config path `./apps/gone-from-root` from `pnpm filter 1` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-from-root build",
+          "target": "./apps/gone-from-root"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 10,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-short` from `pnpm filter 4` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F ./apps/gone-short build",
+          "target": "./apps/gone-short"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 11,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-short-equals` from `pnpm filter 5` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F=./apps/gone-short-equals build",
+          "target": "./apps/gone-short-equals"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 12,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-prod` from `pnpm filter 6` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter-prod ./apps/gone-prod build",
+          "target": "./apps/gone-prod"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 13,
+          "message": ".github/workflows/missing.yml: config path `apps/gone-braces` from `pnpm filter 7` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{apps/gone-braces}' build",
+          "target": "apps/gone-braces"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 14,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dependencies` from `pnpm filter 8` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-dependencies^... build",
+          "target": "./apps/gone-dependencies"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 15,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dependents` from `pnpm filter 9` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...^./apps/gone-dependents build",
+          "target": "./apps/gone-dependents"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 16,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-both` from `pnpm filter 10` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '...{./apps/gone-both}...' build",
+          "target": "./apps/gone-both"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 17,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-changed` from `pnpm filter 11` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{./apps/gone-changed}[origin/main]' build",
+          "target": "./apps/gone-changed"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 18,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-named` from `pnpm filter 12` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '@acme/*{./apps/gone-named}' build",
+          "target": "./apps/gone-named"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 20,
+          "message": ".github/workflows/missing.yml: config path `./apps/web[origin/main]` from `pnpm filter 13` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter './apps/web[origin/main]' build",
+          "target": "./apps/web[origin/main]"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 21,
+          "message": ".github/workflows/missing.yml: config path `./apps/[gone]` from `pnpm filter 14` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{./apps/[gone]}' build",
+          "target": "./apps/[gone]"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 22,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-option` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --reporter append-only --filter ./apps/gone-after-option build",
+          "target": "./apps/gone-after-option"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 23,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-install` from `pnpm filter 16` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm install --filter ./apps/gone-install",
+          "target": "./apps/gone-install"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 24,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-run` from `pnpm filter 17` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm run --filter ./apps/gone-run build",
+          "target": "./apps/gone-run"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 25,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-exec` from `pnpm filter 18` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -r exec --filter ./apps/gone-exec pwd",
+          "target": "./apps/gone-exec"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 26,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-recursive` from `pnpm filter 19` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm recursive run --filter ./apps/gone-recursive build",
+          "target": "./apps/gone-recursive"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 27,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-redirect` from `pnpm filter 20` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-redirect"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 30,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-fd-redirect` from `pnpm filter 21` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-fd-redirect"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 33,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-assign` from `pnpm filter 22` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-assign"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 36,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-heredoc` from `pnpm filter 23` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-heredoc"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 42,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-two-heredocs` from `pnpm filter 24` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-two-heredocs"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 51,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-ansi-heredoc` from `pnpm filter 25` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-ansi-heredoc"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 57,
+          "message": ".github/workflows/missing.yml: config path `./apps/*-gone` from `pnpm filter 26` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/*-gone\" build",
+          "target": "./apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 58,
+          "message": ".github/workflows/missing.yml: config path `./apps/*-gone` from `pnpm filter 27` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F \"./apps/*-gone\" build",
+          "target": "./apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 59,
+          "message": ".github/workflows/missing.yml: config path `./apps/{gone,lost}` from `pnpm filter 28` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/{gone,lost}\" build",
+          "target": "./apps/{gone,lost}"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 6,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-space` from `pnpm filter 0` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-space build",
+          "target": "./apps/gone-space"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 60,
+          "message": ".github/workflows/missing.yml: config path `apps/*-gone` from `pnpm filter 29` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"{apps/*-gone}\" build",
+          "target": "apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 61,
+          "message": ".github/workflows/missing.yml: config path `./*-service` from `pnpm filter 30` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./*-service\" build",
+          "target": "./*-service"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 62,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-unlisted-option` from `pnpm filter 31` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --lockfile-dir . --filter ./apps/gone-unlisted-option build",
+          "target": "./apps/gone-unlisted-option"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 63,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dynamic-ref` from `pnpm filter 32` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"...{./apps/gone-dynamic-ref}[origin/${{ github.base_ref }}]\" build",
+          "target": "./apps/gone-dynamic-ref"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 64,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-sub-selector` from `pnpm filter 33` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...[$(git merge-base origin/main HEAD)] --filter ./apps/gone-after-sub-selector build",
+          "target": "./apps/gone-after-sub-selector"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 65,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-backtick-selector` from `pnpm filter 34` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...[`git merge-base origin/main HEAD`] --filter ./apps/gone-after-backtick-selector build",
+          "target": "./apps/gone-after-backtick-selector"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 66,
+          "message": ".github/workflows/missing.yml: config path `a,b` from `pnpm filter 35` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"{a,b}\" build",
+          "target": "a,b"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 67,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-arith` from `pnpm filter 36` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --workspace-concurrency $(( N + 1 )) --filter ./apps/gone-after-arith build",
+          "target": "./apps/gone-after-arith"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 7,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-equals` from `pnpm filter 1` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=./apps/gone-equals build",
+          "target": "./apps/gone-equals"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 8,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-quoted` from `pnpm filter 2` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/gone-quoted\" build",
+          "target": "./apps/gone-quoted"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 9,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-quoted-word` from `pnpm filter 3` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm \"--filter=./apps/gone-quoted-word\" build",
+          "target": "./apps/gone-quoted-word"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 47,
+          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
+          "target": "./apps/gone-root-again"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pnpm_selectors_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/apps.yml",
+          "line": 10,
+          "message": ".github/workflows/apps.yml: config path `./apps/gone-from-root` from `pnpm filter 1` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-from-root build",
+          "target": "./apps/gone-from-root"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 10,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-short` from `pnpm filter 4` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F ./apps/gone-short build",
+          "target": "./apps/gone-short"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 11,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-short-equals` from `pnpm filter 5` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F=./apps/gone-short-equals build",
+          "target": "./apps/gone-short-equals"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 12,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-prod` from `pnpm filter 6` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter-prod ./apps/gone-prod build",
+          "target": "./apps/gone-prod"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 13,
+          "message": ".github/workflows/missing.yml: config path `apps/gone-braces` from `pnpm filter 7` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{apps/gone-braces}' build",
+          "target": "apps/gone-braces"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 14,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dependencies` from `pnpm filter 8` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-dependencies^... build",
+          "target": "./apps/gone-dependencies"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 15,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dependents` from `pnpm filter 9` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...^./apps/gone-dependents build",
+          "target": "./apps/gone-dependents"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 16,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-both` from `pnpm filter 10` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '...{./apps/gone-both}...' build",
+          "target": "./apps/gone-both"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 17,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-changed` from `pnpm filter 11` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{./apps/gone-changed}[origin/main]' build",
+          "target": "./apps/gone-changed"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 18,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-named` from `pnpm filter 12` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '@acme/*{./apps/gone-named}' build",
+          "target": "./apps/gone-named"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 20,
+          "message": ".github/workflows/missing.yml: config path `./apps/web[origin/main]` from `pnpm filter 13` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter './apps/web[origin/main]' build",
+          "target": "./apps/web[origin/main]"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 21,
+          "message": ".github/workflows/missing.yml: config path `./apps/[gone]` from `pnpm filter 14` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{./apps/[gone]}' build",
+          "target": "./apps/[gone]"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 22,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-option` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --reporter append-only --filter ./apps/gone-after-option build",
+          "target": "./apps/gone-after-option"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 23,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-install` from `pnpm filter 16` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm install --filter ./apps/gone-install",
+          "target": "./apps/gone-install"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 24,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-run` from `pnpm filter 17` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm run --filter ./apps/gone-run build",
+          "target": "./apps/gone-run"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 25,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-exec` from `pnpm filter 18` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -r exec --filter ./apps/gone-exec pwd",
+          "target": "./apps/gone-exec"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 26,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-recursive` from `pnpm filter 19` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm recursive run --filter ./apps/gone-recursive build",
+          "target": "./apps/gone-recursive"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 27,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-redirect` from `pnpm filter 20` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-redirect"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 30,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-fd-redirect` from `pnpm filter 21` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-fd-redirect"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 33,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-assign` from `pnpm filter 22` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-assign"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 36,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-heredoc` from `pnpm filter 23` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-heredoc"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 42,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-two-heredocs` from `pnpm filter 24` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-two-heredocs"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 51,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-ansi-heredoc` from `pnpm filter 25` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-ansi-heredoc"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 57,
+          "message": ".github/workflows/missing.yml: config path `./apps/*-gone` from `pnpm filter 26` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/*-gone\" build",
+          "target": "./apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 58,
+          "message": ".github/workflows/missing.yml: config path `./apps/*-gone` from `pnpm filter 27` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F \"./apps/*-gone\" build",
+          "target": "./apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 59,
+          "message": ".github/workflows/missing.yml: config path `./apps/{gone,lost}` from `pnpm filter 28` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/{gone,lost}\" build",
+          "target": "./apps/{gone,lost}"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 6,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-space` from `pnpm filter 0` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-space build",
+          "target": "./apps/gone-space"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 60,
+          "message": ".github/workflows/missing.yml: config path `apps/*-gone` from `pnpm filter 29` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"{apps/*-gone}\" build",
+          "target": "apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 61,
+          "message": ".github/workflows/missing.yml: config path `./*-service` from `pnpm filter 30` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./*-service\" build",
+          "target": "./*-service"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 62,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-unlisted-option` from `pnpm filter 31` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --lockfile-dir . --filter ./apps/gone-unlisted-option build",
+          "target": "./apps/gone-unlisted-option"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 63,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dynamic-ref` from `pnpm filter 32` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"...{./apps/gone-dynamic-ref}[origin/${{ github.base_ref }}]\" build",
+          "target": "./apps/gone-dynamic-ref"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 64,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-sub-selector` from `pnpm filter 33` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...[$(git merge-base origin/main HEAD)] --filter ./apps/gone-after-sub-selector build",
+          "target": "./apps/gone-after-sub-selector"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 65,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-backtick-selector` from `pnpm filter 34` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...[`git merge-base origin/main HEAD`] --filter ./apps/gone-after-backtick-selector build",
+          "target": "./apps/gone-after-backtick-selector"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 66,
+          "message": ".github/workflows/missing.yml: config path `a,b` from `pnpm filter 35` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"{a,b}\" build",
+          "target": "a,b"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 67,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-arith` from `pnpm filter 36` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --workspace-concurrency $(( N + 1 )) --filter ./apps/gone-after-arith build",
+          "target": "./apps/gone-after-arith"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 7,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-equals` from `pnpm filter 1` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=./apps/gone-equals build",
+          "target": "./apps/gone-equals"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 8,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-quoted` from `pnpm filter 2` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/gone-quoted\" build",
+          "target": "./apps/gone-quoted"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 9,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-quoted-word` from `pnpm filter 3` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm \"--filter=./apps/gone-quoted-word\" build",
+          "target": "./apps/gone-quoted-word"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 47,
+          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
+          "target": "./apps/gone-root-again"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pnpm_selectors_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/apps.yml",
+          "line": 10,
+          "message": ".github/workflows/apps.yml: config path `./apps/gone-from-root` from `pnpm filter 1` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-from-root build",
+          "target": "./apps/gone-from-root"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 10,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-short` from `pnpm filter 4` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F ./apps/gone-short build",
+          "target": "./apps/gone-short"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 11,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-short-equals` from `pnpm filter 5` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F=./apps/gone-short-equals build",
+          "target": "./apps/gone-short-equals"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 12,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-prod` from `pnpm filter 6` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter-prod ./apps/gone-prod build",
+          "target": "./apps/gone-prod"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 13,
+          "message": ".github/workflows/missing.yml: config path `apps/gone-braces` from `pnpm filter 7` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{apps/gone-braces}' build",
+          "target": "apps/gone-braces"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 14,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dependencies` from `pnpm filter 8` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-dependencies^... build",
+          "target": "./apps/gone-dependencies"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 15,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dependents` from `pnpm filter 9` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...^./apps/gone-dependents build",
+          "target": "./apps/gone-dependents"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 16,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-both` from `pnpm filter 10` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '...{./apps/gone-both}...' build",
+          "target": "./apps/gone-both"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 17,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-changed` from `pnpm filter 11` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{./apps/gone-changed}[origin/main]' build",
+          "target": "./apps/gone-changed"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 18,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-named` from `pnpm filter 12` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '@acme/*{./apps/gone-named}' build",
+          "target": "./apps/gone-named"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 20,
+          "message": ".github/workflows/missing.yml: config path `./apps/web[origin/main]` from `pnpm filter 13` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter './apps/web[origin/main]' build",
+          "target": "./apps/web[origin/main]"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 21,
+          "message": ".github/workflows/missing.yml: config path `./apps/[gone]` from `pnpm filter 14` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter '{./apps/[gone]}' build",
+          "target": "./apps/[gone]"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 22,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-option` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --reporter append-only --filter ./apps/gone-after-option build",
+          "target": "./apps/gone-after-option"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 23,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-install` from `pnpm filter 16` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm install --filter ./apps/gone-install",
+          "target": "./apps/gone-install"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 24,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-run` from `pnpm filter 17` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm run --filter ./apps/gone-run build",
+          "target": "./apps/gone-run"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 25,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-exec` from `pnpm filter 18` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -r exec --filter ./apps/gone-exec pwd",
+          "target": "./apps/gone-exec"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 26,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-recursive` from `pnpm filter 19` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm recursive run --filter ./apps/gone-recursive build",
+          "target": "./apps/gone-recursive"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 27,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-redirect` from `pnpm filter 20` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-redirect"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 30,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-fd-redirect` from `pnpm filter 21` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-fd-redirect"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 33,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-assign` from `pnpm filter 22` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-assign"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 36,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-heredoc` from `pnpm filter 23` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-heredoc"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 42,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-two-heredocs` from `pnpm filter 24` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-two-heredocs"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 51,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-ansi-heredoc` from `pnpm filter 25` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./apps/gone-after-ansi-heredoc"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 57,
+          "message": ".github/workflows/missing.yml: config path `./apps/*-gone` from `pnpm filter 26` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/*-gone\" build",
+          "target": "./apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 58,
+          "message": ".github/workflows/missing.yml: config path `./apps/*-gone` from `pnpm filter 27` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -F \"./apps/*-gone\" build",
+          "target": "./apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 59,
+          "message": ".github/workflows/missing.yml: config path `./apps/{gone,lost}` from `pnpm filter 28` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/{gone,lost}\" build",
+          "target": "./apps/{gone,lost}"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 6,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-space` from `pnpm filter 0` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./apps/gone-space build",
+          "target": "./apps/gone-space"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 60,
+          "message": ".github/workflows/missing.yml: config path `apps/*-gone` from `pnpm filter 29` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"{apps/*-gone}\" build",
+          "target": "apps/*-gone"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 61,
+          "message": ".github/workflows/missing.yml: config path `./*-service` from `pnpm filter 30` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./*-service\" build",
+          "target": "./*-service"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 62,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-unlisted-option` from `pnpm filter 31` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --lockfile-dir . --filter ./apps/gone-unlisted-option build",
+          "target": "./apps/gone-unlisted-option"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 63,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dynamic-ref` from `pnpm filter 32` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"...{./apps/gone-dynamic-ref}[origin/${{ github.base_ref }}]\" build",
+          "target": "./apps/gone-dynamic-ref"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 64,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-sub-selector` from `pnpm filter 33` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...[$(git merge-base origin/main HEAD)] --filter ./apps/gone-after-sub-selector build",
+          "target": "./apps/gone-after-sub-selector"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 65,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-backtick-selector` from `pnpm filter 34` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ...[`git merge-base origin/main HEAD`] --filter ./apps/gone-after-backtick-selector build",
+          "target": "./apps/gone-after-backtick-selector"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 66,
+          "message": ".github/workflows/missing.yml: config path `a,b` from `pnpm filter 35` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"{a,b}\" build",
+          "target": "a,b"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 67,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-arith` from `pnpm filter 36` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --workspace-concurrency $(( N + 1 )) --filter ./apps/gone-after-arith build",
+          "target": "./apps/gone-after-arith"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 7,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-equals` from `pnpm filter 1` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=./apps/gone-equals build",
+          "target": "./apps/gone-equals"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 8,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-quoted` from `pnpm filter 2` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=\"./apps/gone-quoted\" build",
+          "target": "./apps/gone-quoted"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 9,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-quoted-word` from `pnpm filter 3` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm \"--filter=./apps/gone-quoted-word\" build",
+          "target": "./apps/gone-quoted-word"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 11,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because `${{inputs.flags}}` before `--filter` may name a script. Write `${{inputs.flags}}` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm ${{ inputs.flags }} --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 12,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because `$FLAGS` before `--filter` may name a script. Write `$FLAGS` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $FLAGS --filter '{./apps/gone}' build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 13,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because `$(cat .pnpm-flags)` before `--filter` may name a script. Write `$(cat .pnpm-flags)` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $(cat .pnpm-flags) --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 14,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because ``cat .pnpm-flags`` before `--filter` may name a script. Write ``cat .pnpm-flags`` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm `cat .pnpm-flags` --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 15,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./apps/$(pick)`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"./apps/$(pick)\" build",
+          "target": "./apps/$(pick)"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 19,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-cd` from `pnpm filter 0`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd apps && pnpm --filter ./gone-after-cd build",
+          "target": "./gone-after-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 20,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-option` from `pnpm filter 1`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -C apps --filter ./gone-option build",
+          "target": "./gone-option"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 21,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-unknown` from `pnpm filter 2`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd \"$FOLDER\" && pnpm --filter ./gone-unknown build",
+          "target": "./gone-unknown"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 22,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-popd` from `pnpm filter 3`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pushd apps && popd && pnpm --filter ./gone-popd build",
+          "target": "./gone-popd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 23,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-setting` from `pnpm filter 4`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter ./gone-setting build",
+          "target": "./gone-setting"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 25,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-in-bash-c` from `pnpm filter 5`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: bash -c \"cd apps && pnpm --filter ./gone-in-bash-c build\"",
+          "target": "./gone-in-bash-c"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 26,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./web` from `pnpm filter 6`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd \"$(dirname \"$f\")\" && pnpm --filter ./web build",
+          "target": "./web"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 27,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./web` from `pnpm filter 7`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd apps/$(pick) && pnpm --filter ./web build",
+          "target": "./web"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 28,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` from `pnpm filter 8`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -C $(git rev-parse --show-toplevel) --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 29,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` from `pnpm filter 9`: the command starts in a folder that is only known when it runs, and the folder is not in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm -C `git rev-parse --show-toplevel` --filter ./apps/gone build",
+          "target": "./apps/gone"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 30,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-not-cd` from `pnpm filter 10`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: if ! cd apps; then exit 1; fi; pnpm --filter ./gone-after-not-cd build",
+          "target": "./gone-after-not-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 31,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-elif-cd` from `pnpm filter 11`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: if false; then :; elif cd apps; then pnpm --filter ./gone-after-elif-cd build; fi",
+          "target": "./gone-after-elif-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 32,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-while-cd` from `pnpm filter 12`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./gone-after-while-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 37,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-until-cd` from `pnpm filter 13`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: |",
+          "target": "./gone-after-until-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 42,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./gone-after-time-cd` from `pnpm filter 14`: the command starts in `apps`, and the folder is neither there nor in the repository root. Run it from the root to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: time cd apps && pnpm --filter ./gone-after-time-cd build",
+          "target": "./gone-after-time-cd"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 47,
+          "message": ".github/workflows/unread.yml: config path `./apps/gone-root-again` from `pnpm filter 15` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build",
+          "target": "./apps/gone-root-again"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 6,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./$APP`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter \"./$APP\" build",
+          "target": "./$APP"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 7,
+          "message": ".github/workflows/unread.yml: cannot check the folder in pnpm selector `./apps/${{matrix.app}}`, because it is only known when the command runs. Write the folder out to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm --filter=./apps/${{ matrix.app }} build",
+          "target": "./apps/${{matrix.app}}"
+        },
+        {
+          "file": ".github/workflows/unread.yml",
+          "line": 8,
+          "message": ".github/workflows/unread.yml: cannot check pnpm selector `./apps/gone` because `$FLAGS` before `--filter` may name a script. Write `$FLAGS` out or move `--filter` ahead of it to have it checked.",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm $FLAGS --filter ./apps/gone build",
+          "target": "./apps/gone"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "presets_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".coverage-rules.yml",
+          "line": 2,
+          "message": ".coverage-rules.yml: config path `missing/**/*.rs` from `rules[0].paths` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- paths: missing/**/*.rs",
+          "target": "missing/**/*.rs"
+        },
+        {
+          "file": ".github/dependabot.yml",
+          "line": 4,
+          "message": ".github/dependabot.yml: config path `missing-app` from `updates[0].directory` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "directory: /missing-app",
+          "target": "missing-app"
+        },
+        {
+          "file": ".github/workflows/pnpm-filters.yml",
+          "line": 5,
+          "message": ".github/workflows/pnpm-filters.yml: config path `./missing-app` from `pnpm filter 0` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- run: pnpm install --filter '{./missing-app}...'",
+          "target": "./missing-app"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": ".no-mistakes.yml: config path `missing-playwright.config.ts` from `tests.playwright.configs[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "projects:",
+          "target": "missing-playwright.config.ts"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": ".no-mistakes.yml: config path `missing-project/src/missing.ts` from `testPlan.vitest.fullSuiteTriggers.projects.app[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "projects:",
+          "target": "missing-project/src/missing.ts"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": ".no-mistakes.yml: config path `missing-project` from `projects.app.root` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "projects:",
+          "target": "missing-project"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": ".no-mistakes.yml: config path `missing-trigger.ts` from `testPlan.vitest.fullSuiteTriggers.triggers[0].paths[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "projects:",
+          "target": "missing-trigger.ts"
+        },
+        {
+          "file": ".oxlintrc.json",
+          "line": 12,
+          "message": ".oxlintrc.json: config path `src/missing-baseline.ts` from `rules.custom/rule.baseline[0][0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "{ \"baseline\": [[\"src/missing-baseline.ts\"]] }",
+          "target": "src/missing-baseline.ts"
+        },
+        {
+          "file": ".oxlintrc.json",
+          "line": 3,
+          "message": ".oxlintrc.json: config path `./plugins/missing.js` from `jsPlugins[0].specifier` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "{ \"specifier\": \"./plugins/missing.js\" },",
+          "target": "./plugins/missing.js"
+        },
+        {
+          "file": ".oxlintrc.json",
+          "line": 7,
+          "message": ".oxlintrc.json: config path `src/missing.ts` from `overrides[0].files[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "{ \"files\": [\"src/missing.ts\", \"src/**/*.ts\"] }",
+          "target": "src/missing.ts"
+        },
+        {
+          "file": ".syncpackrc.json",
+          "line": 2,
+          "message": ".syncpackrc.json: config path `missing/*/package.json` from `source[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "\"source\": [\"missing/*/package.json\"]",
+          "target": "missing/*/package.json"
+        },
+        {
+          "file": "knip.jsonc",
+          "line": 5,
+          "message": "knip.jsonc: config path `src/root-missing.ts` from `workspaces...entry[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "\"entry\": [\"src/root-missing.ts\", \"!src/generated.ts\"]",
+          "target": "src/root-missing.ts"
+        },
+        {
+          "file": "knip.jsonc",
+          "line": 8,
+          "message": "knip.jsonc: config path `packages/app/src/missing.ts` from `workspaces.packages/app.entry[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "\"entry\": \"src/missing.ts\",",
+          "target": "packages/app/src/missing.ts"
+        },
+        {
+          "file": "packages/app/.oxlintrc.json",
+          "line": 2,
+          "message": "packages/app/.oxlintrc.json: config path `./plugins/nested-missing.js` from `jsPlugins[0].specifier` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "\"jsPlugins\": [{ \"specifier\": \"./plugins/nested-missing.js\" }]",
+          "target": "./plugins/nested-missing.js"
+        },
+        {
+          "file": "sgconfig.yml",
+          "line": 2,
+          "message": "sgconfig.yml: config path `missing-rules` from `ruleDirs[0]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- missing-rules",
+          "target": "missing-rules"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "presets_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -44,7 +44,13 @@ export interface PostgresSqlQueryScope {
   setQuantifier: string | null;
   span: PostgresSqlSpan | null;
 }
-export type PostgresSqlQueryRelationKind = "table" | "cte" | "derived" | "joined" | "unsupported";
+export type PostgresSqlQueryRelationKind =
+  | "table"
+  | "cte"
+  | "derived"
+  | "joined"
+  | "unnest"
+  | "unsupported";
 export interface PostgresSqlQueryRelation {
   id: number;
   scopeId: number;
@@ -56,6 +62,7 @@ export interface PostgresSqlQueryRelation {
   subqueryScopeId: number | null;
   members: number[];
   lateral: boolean;
+  withOrdinality?: boolean;
   span: PostgresSqlSpan | null;
 }
 export type PostgresSqlQueryJoinKind =

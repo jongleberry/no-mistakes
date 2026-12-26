@@ -109,7 +109,7 @@ pub(super) fn is_unconditional_in_scope<'a>(
     false
 }
 
-impl<'ast> Collector<'_, 'ast> {
+impl Collector<'_, '_> {
     pub(super) fn alias_target(&self, reference: NodeId) -> Option<SymbolId> {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();

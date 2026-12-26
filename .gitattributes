@@ -85,6 +85,7 @@ test-cases/rules/postgres-ddl-unanalyzable/fixture/copy/migrations/crlf.sql -tex
 fixtures/analysis-dataset/source-store/invalid-utf8.ts -text -whitespace
 test-cases/codebase-analysis/latin1-sources/** -text -whitespace
 test-cases/codebase-analysis/plan-unread-backend/** -text -whitespace
+test-cases/codebase-analysis/plan-unread-backend-relay/** -text -whitespace
 test-cases/codebase-analysis/plan-unread-backend-spawn/** -text -whitespace
 test-cases/codebase-analysis/plan-unread-backend-spawn-queue/** -text -whitespace
 test-cases/codebase-analysis/plan-unread-backend-unbridged/** -text -whitespace

@@ -20,7 +20,15 @@ const LEADING: &[&str] = &[
 
 /// Loops (`while`, `until`, `for`) whose condition or body sleeps and runs a
 /// configured poll command. Judge completed loops before an unfinished here-document.
-pub(super) fn poll_loops(script: &str, polls: &[Vec<String>], skip_for: bool) -> Vec<PollLoop> {
+pub(super) fn poll_loops(
+    script: &str,
+    polls: &[Vec<String>],
+    skip_for: bool,
+    bourne: bool,
+) -> Vec<PollLoop> {
+    if let Some(parsed) = crate::shell_commands::steps::step_commands(script, bourne) {
+        return from_tree(parsed, polls, skip_for);
+    }
     let mut stack: Vec<Frame> = Vec::new();
     let mut found = Vec::new();
     let script = commands(script);
@@ -125,4 +133,56 @@ fn at_command_position(flat: &str, wanted: &str) -> bool {
 
 fn basename(text: &str) -> &str {
     text.rsplit('/').next().unwrap_or(text)
+}
+
+fn from_tree(
+    parsed: crate::shell_commands::steps::Commands,
+    polls: &[Vec<String>],
+    skip_for: bool,
+) -> Vec<PollLoop> {
+    let mut frames: Vec<_> = parsed
+        .loops
+        .into_iter()
+        .map(|item| Frame {
+            line: item.line,
+            keyword: item.keyword,
+            sleeps: false,
+            poll: None,
+        })
+        .collect();
+    for (owner, words) in parsed.calls {
+        let Some(index) = owner else { continue };
+        let frame = &mut frames[index];
+        let mut args = words
+            .iter()
+            .skip_while(|word| is_leading(&word.text))
+            .peekable();
+        if args
+            .peek()
+            .is_some_and(|word| basename(&word.text) == "sleep")
+        {
+            frame.sleeps = true;
+        }
+        for poll in polls {
+            if args
+                .clone()
+                .take(poll.len())
+                .map(|word| &word.text)
+                .eq(poll)
+            {
+                frame.poll.get_or_insert_with(|| poll.join(" "));
+            }
+        }
+    }
+    frames
+        .into_iter()
+        .filter(|frame| frame.sleeps && !(skip_for && frame.keyword == "for"))
+        .filter_map(|frame| {
+            Some(PollLoop {
+                line: frame.line,
+                keyword: frame.keyword,
+                poll: frame.poll?,
+            })
+        })
+        .collect()
 }

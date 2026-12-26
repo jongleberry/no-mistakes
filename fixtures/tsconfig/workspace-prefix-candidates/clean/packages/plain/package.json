@@ -1,0 +1,5 @@
+{
+  "name": "@acme/plain",
+  "private": true,
+  "main": "./src/index.ts"
+}

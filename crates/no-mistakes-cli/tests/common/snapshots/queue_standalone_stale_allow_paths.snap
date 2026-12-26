@@ -1,0 +1,67 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "no-globs.yml",
+          "import": "job-state-as-record",
+          "line": 4,
+          "message": "stale job-state-as-record allowPaths entry `fixed/clean.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowPaths: [live.ts, fixed/clean.ts]",
+          "target": "fixed/clean.ts"
+        },
+        {
+          "file": "no-globs.yml",
+          "import": "unbounded-job-retention",
+          "line": 6,
+          "message": "stale unbounded-job-retention allowPaths entry `fixed/clean.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowPaths: [live.ts, fixed/clean.ts]",
+          "target": "fixed/clean.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "no-globs-report.yml",
+          "import": "job-state-as-record",
+          "line": 5,
+          "message": "stale job-state-as-record allowPaths entry `fixed/clean.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowPaths: [live.ts, fixed/clean.ts]",
+          "target": "fixed/clean.ts"
+        },
+        {
+          "file": "no-globs-report.yml",
+          "import": "unbounded-job-retention",
+          "line": 7,
+          "message": "stale unbounded-job-retention allowPaths entry `fixed/clean.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowPaths: [live.ts, fixed/clean.ts]",
+          "target": "fixed/clean.ts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

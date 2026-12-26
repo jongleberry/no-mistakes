@@ -1,0 +1,98 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "format",
+          "file": "src/format.ts",
+          "line": 1,
+          "message": "value export `format` is already exported from src/dates.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function format(value: Date): string;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "merged": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "type",
+          "exportName": "Currency",
+          "file": "src/types.ts",
+          "line": 1,
+          "message": "type export `Currency` is already exported from src/inline.ts:2; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export type Currency = \"GBP\" | \"USD\";"
+        },
+        {
+          "exportKind": "type",
+          "exportName": "Status",
+          "file": "src/types.ts",
+          "line": 2,
+          "message": "type export `Status` is already exported from src/merged.ts:4; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export type Status = \"active\" | \"inactive\";"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "Currency",
+          "file": "src/values.ts",
+          "line": 1,
+          "message": "value export `Currency` is already exported from src/inline.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const Currency = \"GBP\";"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "Status",
+          "file": "src/values.ts",
+          "line": 2,
+          "message": "value export `Status` is already exported from src/merged.ts:4; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const Status = \"active\";"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "export",
+          "exportName": "Currency",
+          "file": "src/status.ts",
+          "line": 4,
+          "message": "export `Currency` is already exported from src/money.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const Currency = { eur: \"EUR\", usd: \"USD\" } as const;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

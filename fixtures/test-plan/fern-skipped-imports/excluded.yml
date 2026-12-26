@@ -1,0 +1,5 @@
+filesystem:
+  followBuildOutput: true
+  skipDirectories:
+    - app/fixtures
+    - coverage

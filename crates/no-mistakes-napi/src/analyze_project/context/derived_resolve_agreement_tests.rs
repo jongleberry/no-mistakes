@@ -82,3 +82,86 @@ fn derived_resolve_check_matches_standalone_when_the_nearest_config_excludes_the
         .unwrap();
     assert_eq!(result, &standalone["results"][0], "{derived}");
 }
+
+#[test]
+fn derived_resolve_check_matches_standalone_where_an_alias_has_no_file() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/resolve-check-alias-fallthrough/fixture"),
+    );
+    let files = [
+        "emit/automatic/pragma.tsx",
+        "emit/classic.tsx",
+        "emit/decorated.ts",
+        "emit/namespaced.ts",
+        "emit/native/conditional.ts",
+        "emit/native/neutral.ts",
+        "emit/native/paired.ts",
+        "emit/native/view.tsx",
+        "emit/preserve/nullable.ts",
+        "emit/preserve/view.tsx",
+        "emit/rest.ts",
+        "src/ambient.d.ts",
+        "emit/automatic/comment.tsx",
+        "emit/ordinary.ts",
+        "emit/native/mixed.ts",
+        "emit/native/separate.ts",
+        "emit/native/different.ts",
+        "emit/native/nullable.ts",
+        "emit/array.ts",
+        "emit/automatic/view.tsx",
+        "src/correct.ts",
+        "src/missing.ts",
+        "src/nested.ts",
+        "src/shape-types.ts",
+        "src/shape-values.ts",
+        "src/unjudged.ts",
+        "strict/kept.ts",
+        "strict/typed.ts",
+        "strict/erase/erased.ts",
+    ];
+    let standalone: Value = serde_json::from_str(
+        &crate::queries::resolve_check_json_impl(crate::options::test_json_arg(
+            json!({ "root": root, "files": files }).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let output = analyze_project_json_impl(crate::options::test_json_arg(
+        json!({"root": root, "reports": [
+            {"type":"dependencies","id":"closure","files":files,"relationships":["import-static"]},
+            {"type":"resolveCheckDependencies","dependencyReportIds":["closure"]}
+        ]})
+        .to_string(),
+    ))
+    .unwrap();
+    let value: Value = serde_json::from_str(&output).unwrap();
+    let derived = &value["reports"][1]["result"];
+    let unresolved = json!([
+        "emit/automatic/pragma.tsx",
+        "emit/classic.tsx",
+        "emit/decorated.ts",
+        "emit/namespaced.ts",
+        "emit/native/conditional.ts",
+        "emit/native/neutral.ts",
+        "emit/native/paired.ts",
+        "emit/native/view.tsx",
+        "emit/preserve/nullable.ts",
+        "emit/preserve/view.tsx",
+        "emit/rest.ts",
+        "src/ambient.d.ts",
+        "src/missing.ts",
+        "src/nested.ts",
+        "src/shape-values.ts",
+        "strict/kept.ts"
+    ]);
+    assert_eq!(standalone["unresolvedFiles"], unresolved);
+    assert_eq!(derived["unresolvedFiles"], unresolved);
+    for expected in standalone["results"].as_array().unwrap() {
+        let results = derived["results"].as_array().unwrap();
+        let result = results
+            .iter()
+            .find(|result| result["file"] == expected["file"]);
+        assert_eq!(result, Some(expected));
+    }
+}

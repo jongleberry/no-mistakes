@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub(super) struct Request<'a> {
+    pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) root: &'a Path,
     pub(super) setup_files: &'a [PathBuf],
     pub(super) resolver: &'a crate::codebase::ts_resolver::ScopedImportResolver<'a>,
@@ -22,6 +23,7 @@ pub(super) struct Request<'a> {
 pub(super) fn with_facts(request: Request<'_>) -> Result<setup_low::Outcome> {
     if request.low {
         return setup_low::from_group(setup_low::Group {
+            audit: request.audit,
             files: request.setup_files,
             root: request.root,
             resolver: request.resolver,
@@ -41,6 +43,7 @@ pub(super) fn with_facts(request: Request<'_>) -> Result<setup_low::Outcome> {
 fn from_group(files: &[PathBuf], request: &Request<'_>) -> Result<HashSet<PathBuf>> {
     let mut mocks = HashSet::new();
     for setup in files {
+        request.audit.record(request.shared, setup);
         let Some(file_facts) = request.shared.ts.get(setup) else {
             anyhow::bail!("missing shared facts for {}", setup.display());
         };
@@ -61,6 +64,7 @@ fn from_group(files: &[PathBuf], request: &Request<'_>) -> Result<HashSet<PathBu
         ));
         mocks.extend(super::per_test::helper_mocks::collect_strict(
             super::per_test::helper_mocks::Request {
+                audit: request.audit,
                 test_file: setup,
                 graph: request.graph,
                 graph_files: request.graph_files,

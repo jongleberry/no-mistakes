@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 mod ambiguity;
 mod call_parity;
 mod csharp;
+mod csharp_dispatch;
+mod csharp_overloads;
 mod demand;
 mod local_fn_syntax_gaps;
 mod rust;
@@ -25,7 +27,9 @@ mod rust_visibility;
 mod shadowing;
 mod signature_syntax_gaps;
 mod swift;
+mod swift_dispatch;
 mod swift_local_fns;
+mod swift_review;
 
 pub(super) fn rel(root: &Path, path: &str) -> PathBuf {
     no_mistakes_invocation::RepoPath::resolve_os_path(root, path)

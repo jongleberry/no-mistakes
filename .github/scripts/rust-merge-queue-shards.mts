@@ -105,9 +105,9 @@ function resolveSelection(group, env, loadMetadata) {
 function codegenOverrides() {
   return [
     "--config",
-    "profile.dev.package.no-mistakes.codegen-units=64",
+    "profile.dev.package.no-mistakes-core.codegen-units=64",
     "--config",
-    "profile.test.package.no-mistakes.codegen-units=64",
+    "profile.test.package.no-mistakes-core.codegen-units=64",
     "--config",
     'profile.dev.package."*".opt-level=2',
     "--config",

@@ -368,6 +368,18 @@ fn coverage_producer_assertion_owner_builtins_require_runtime_class_fields() {
 }
 
 #[test]
+fn finite_set_generic_union_parameter_shadows_module_alias() {
+    let dir = "finite-set-consistency/sources";
+    assert_saved_fixture(
+        "finite_set_generic_alias",
+        &[
+            rule("shared", dir, "fixed.yml"),
+            rule("shadowed", dir, "shadowed.yml"),
+        ],
+    );
+}
+
+#[test]
 fn finite_set_consistency_forms_json_matches_snapshot() {
     let dir = "finite-set-consistency/forms";
     assert_saved_fixture(

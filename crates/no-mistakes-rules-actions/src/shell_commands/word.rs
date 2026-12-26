@@ -2,6 +2,7 @@
 //! command substitutions when their output can be modeled cleanly.
 
 use super::stdin::{self, StageOutput};
+use super::text::push_split_words;
 use super::{Text, Word};
 use crate::shell_escapes::{ansi_c, double_quoted, unquoted};
 use std::ops::Range;
@@ -9,45 +10,60 @@ use tree_sitter::Node;
 
 pub(super) fn decode(source: &Text, node: Node<'_>) -> Word {
     let mut unread = Vec::new();
-    decode_with_unread(source, node, usize::MAX, &mut unread)
+    decode_with_unread(source, node, usize::MAX, false, &mut unread)
 }
 
 pub(super) fn decode_command(
     source: &Text,
     nodes: &[Node<'_>],
     depth: usize,
+    ifs_modified: bool,
 ) -> (Vec<Word>, Vec<Text>) {
-    let mut words = Vec::new();
-    let mut unread = Vec::new();
+    let (mut words, mut unread) = (Vec::new(), Vec::new());
     for &node in nodes {
         if node.kind() == "command_substitution" && depth <= 8 {
-            if let Some(text) = read_substitution(source, node, depth, &mut unread) {
-                push_split_words(&text, &mut words);
-            } else {
-                let offset = source.offset(node.start_byte());
-                let mut word = Word {
-                    value: Text::default(),
-                    literal: false,
-                    splits: true,
-                    offset,
-                };
-                push_placeholder(&mut word, offset);
-                words.push(word);
+            let sub = read_substitution(source, node, depth, ifs_modified, &mut unread);
+            if let Some(text) = sub {
+                if !ifs_modified || !text.has_ascii_whitespace() {
+                    push_split_words(&text, &mut words);
+                    continue;
+                }
+                unread.push(text);
             }
+            push_sub_placeholder(source, node, &mut words);
             continue;
         }
-        words.push(decode_with_unread(source, node, depth, &mut unread));
+        words.push(decode_with_unread(
+            source,
+            node,
+            depth,
+            ifs_modified,
+            &mut unread,
+        ));
     }
     (words, unread)
+}
+
+fn push_sub_placeholder(source: &Text, node: Node<'_>, words: &mut Vec<Word>) {
+    let offset = source.offset(node.start_byte());
+    let mut word = Word {
+        value: Text::default(),
+        literal: false,
+        splits: true,
+        offset,
+    };
+    push_placeholder(&mut word, offset);
+    words.push(word);
 }
 
 fn read_substitution(
     source: &Text,
     node: Node<'_>,
     depth: usize,
+    ifs_modified: bool,
     unread: &mut Vec<Text>,
 ) -> Option<Text> {
-    match stdin::substitution_stdout(source, node, depth + 1) {
+    match stdin::substitution_stdout(source, node, depth + 1, ifs_modified) {
         StageOutput::Parsed(text) => Some(text),
         StageOutput::Unread(text) => {
             unread.push(text);
@@ -61,39 +77,21 @@ fn read_substitution(
     }
 }
 
-fn decode_with_unread(source: &Text, node: Node<'_>, depth: usize, unread: &mut Vec<Text>) -> Word {
+fn decode_with_unread(
+    source: &Text,
+    node: Node<'_>,
+    depth: usize,
+    ifs_modified: bool,
+    unread: &mut Vec<Text>,
+) -> Word {
     let mut word = Word {
         value: Text::default(),
         literal: true,
         splits: splits(source, node),
         offset: source.offset(node.start_byte()),
     };
-    decode_into(source, node, depth, unread, &mut word);
+    decode_into(source, node, depth, ifs_modified, unread, &mut word);
     word
-}
-
-fn push_split_words(text: &Text, words: &mut Vec<Word>) {
-    let mut push = |from: usize, to: usize| {
-        words.push(Word {
-            value: text.slice(from..to),
-            literal: false,
-            splits: true,
-            offset: text.offset(from),
-        });
-    };
-    let mut start = None;
-    for (index, ch) in text.text.char_indices() {
-        if ch.is_ascii_whitespace() {
-            if let Some(from) = start.take() {
-                push(from, index);
-            }
-        } else if start.is_none() {
-            start = Some(index);
-        }
-    }
-    if let Some(from) = start {
-        push(from, text.text.len());
-    }
 }
 
 /// An unquoted expansion, or a quoted list such as `"${OPTS[@]}"`.
@@ -110,6 +108,7 @@ fn decode_into(
     source: &Text,
     node: Node<'_>,
     depth: usize,
+    ifs_modified: bool,
     unread: &mut Vec<Text>,
     word: &mut Word,
 ) {
@@ -124,19 +123,24 @@ fn decode_into(
                 .push_from(source, start..start + raw.trim_matches('\'').len());
         }
         "ansi_c_string" => word.value.push_unescaped(source, range, ansi_c),
-        "string" => {
-            expanded_with_unread(source, node, inner_range(source, node), depth, unread, word);
-        }
+        "string" => expanded_with_unread(
+            source,
+            node,
+            inner_range(source, node),
+            depth,
+            ifs_modified,
+            unread,
+            word,
+        ),
         "command_name" | "concatenation" | "translated_string" => {
             for child in node.named_children(&mut node.walk()) {
-                decode_into(source, child, depth, unread, word);
+                decode_into(source, child, depth, ifs_modified, unread, word);
             }
         }
         "command_substitution" if depth <= 8 => {
-            if let Some(text) = read_substitution(source, node, depth, unread) {
-                word.value.push_text(&text);
-            } else {
-                push_placeholder(word, source.offset(range.start));
+            match read_substitution(source, node, depth, ifs_modified, unread) {
+                Some(text) => word.value.push_text(&text),
+                None => push_placeholder(word, source.offset(range.start)),
             }
             word.literal = false;
         }
@@ -166,11 +170,10 @@ fn inner_range(source: &Text, node: Node<'_>) -> Range<usize> {
 }
 
 /// Text in which the shell expands `$` and backticks: a double-quoted string or
-/// an unquoted here-document body. The text between expansions is taken from
-/// the source, since the grammar leaves some of it outside its child nodes.
+/// an unquoted here-document body.
 pub(super) fn expanded(source: &Text, node: Node<'_>, range: Range<usize>, word: &mut Word) {
     let mut unread = Vec::new();
-    expanded_with_unread(source, node, range, usize::MAX, &mut unread, word);
+    expanded_with_unread(source, node, range, usize::MAX, false, &mut unread, word);
 }
 
 fn expanded_with_unread(
@@ -178,6 +181,7 @@ fn expanded_with_unread(
     node: Node<'_>,
     range: Range<usize>,
     depth: usize,
+    ifs_modified: bool,
     unread: &mut Vec<Text>,
     word: &mut Word,
 ) {
@@ -188,7 +192,7 @@ fn expanded_with_unread(
         }
         word.value
             .push_unescaped(source, at..child.start_byte(), double_quoted);
-        decode_into(source, child, depth, unread, word);
+        decode_into(source, child, depth, ifs_modified, unread, word);
         at = child.end_byte();
     }
     word.value

@@ -83,6 +83,33 @@ pub(super) fn shell_script(args: &[Word]) -> Option<(&Word, bool)> {
     None
 }
 
+/// Index of the script file operand passed to a shell without `-c` or `-s`.
+pub(super) fn shell_file_operand(args: &[Word]) -> Option<usize> {
+    let mut reads_string = false;
+    let mut reads_stdin = false;
+    let mut index = 0;
+    while let Some(word) = args.get(index) {
+        let text = word.text();
+        if text == "--" {
+            return (!reads_string && !reads_stdin && index + 1 < args.len()).then_some(index + 1);
+        }
+        if !text.starts_with(['-', '+']) || text.len() == 1 {
+            return (!reads_string && !reads_stdin).then_some(index);
+        }
+        if !text.starts_with("--") {
+            if text.starts_with('-') {
+                reads_string |= text.contains('c');
+                reads_stdin |= text.contains('s');
+            }
+            if text.ends_with(['o', 'O']) {
+                index += 1;
+            }
+        }
+        index += 1;
+    }
+    None
+}
+
 pub(super) fn command_option(args: &[Word]) -> Option<Text> {
     const LONG: &str = "--command=";
     for (index, word) in args.iter().enumerate() {

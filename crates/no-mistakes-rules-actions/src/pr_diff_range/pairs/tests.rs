@@ -321,7 +321,7 @@ fn reports_unmodeled_shell_fed_formatting_as_unanalyzable() {
     let lines: Vec<_> = unknown.iter().map(|item| item.line).collect();
     assert_eq!(
         lines,
-        vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
         "{unknown:#?}"
     );
 }
@@ -337,7 +337,7 @@ fn reports_executed_printer_output_across_substitutions_groups_redirects_and_xar
     let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
     assert_eq!(
         lines,
-        vec![6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19],
+        vec![6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19, 21, 22, 23],
         "{findings:#?}"
     );
     assert!(unknown.is_empty(), "{unknown:#?}");

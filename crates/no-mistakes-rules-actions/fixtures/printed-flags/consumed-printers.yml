@@ -17,3 +17,7 @@ jobs:
       - run: tool --base="$(echo ${{ github.event.pull_request.base.sha }})" --head="$(echo ${{ github.sha }})"
       - run: |
           { printf 'tool '; echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}; } | sh
+      - run: |
+          { printf 'echo ok'; echo; echo 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'; } | sh
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" >&1 | sh
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" >/dev/stdout | sh

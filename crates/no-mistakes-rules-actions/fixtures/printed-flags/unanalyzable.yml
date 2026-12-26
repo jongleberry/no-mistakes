@@ -14,3 +14,7 @@ jobs:
       - run: tool $(echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | cat)
       - run: eval "$(printf '%d; tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 0)"
       - run: bash <(printf '%d; tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 0)
+      - run: echo 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' "$(echo suffix | cat)" | sh
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" >&"$FD" | sh
+      - run: IFS=; tool $(echo '--base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}')
+      - run: echo "'--base' ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" | xargs tool

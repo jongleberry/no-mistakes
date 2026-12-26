@@ -41,3 +41,6 @@ jobs:
       - run: eval "$(echo echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})"
       - run: bash <(echo "echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}")
       - run: echo --base HEAD^1 --head HEAD | xargs tool
+      - run: source /dev/null <(echo 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}')
+      - run: bash script.sh <(echo 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}')
+      - run: echo --head ${{ github.sha }} | xargs tool '--base ${{ github.event.pull_request.base.sha }}'

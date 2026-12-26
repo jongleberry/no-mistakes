@@ -1,12 +1,50 @@
 //! Whether an `xargs` pipeline stage forwards stdin as arguments to a command.
 
-use super::super::{stdin, Text};
+use super::super::{nested, read, stdin, text, Command, Place, Script, Text, Unread, Word};
 use crate::launchers::{launcher, Step};
 use tree_sitter::Node;
 
 pub(in crate::shell_commands) enum XargsTarget {
-    Append(Text),
-    Unread,
+    Append(Vec<Word>),
+    Unread(Text),
+}
+
+pub(in crate::shell_commands) fn push_xargs(
+    mut target: Vec<Word>,
+    text: Text,
+    place: Place,
+    script: &mut Script,
+) {
+    if text.text.contains(['\'', '"', '\\']) {
+        let value = Text::join(
+            target
+                .iter()
+                .map(|w| &w.value)
+                .chain(std::iter::once(&text)),
+        );
+        script.unread.push(Unread {
+            value,
+            parent: place.parent,
+        });
+        return;
+    }
+    text::push_split_words(&text, &mut target);
+    let command = Command {
+        words: target,
+        range: None,
+        parent: place.parent,
+    };
+    let inner = nested::scripts(&command);
+    let index = script.commands.len();
+    script.commands.push(command);
+    let inner_place = Place {
+        parent: Some(index),
+        depth: place.depth + 1,
+        ..place
+    };
+    for nested_source in inner {
+        read(nested_source, inner_place, script);
+    }
 }
 
 pub(super) fn xargs_consumer(source: &Text, node: Node<'_>) -> Option<XargsTarget> {
@@ -49,11 +87,11 @@ pub(super) fn xargs_consumer(source: &Text, node: Node<'_>) -> Option<XargsTarge
         return None;
     }
     if complex {
-        return Some(XargsTarget::Unread);
+        return Some(XargsTarget::Unread(Text::join(
+            target.iter().map(|word| &word.value),
+        )));
     }
-    Some(XargsTarget::Append(Text::join(
-        target.iter().map(|word| &word.value),
-    )))
+    Some(XargsTarget::Append(target.to_vec()))
 }
 
 fn is_complex_xargs_flag(text: &str) -> bool {

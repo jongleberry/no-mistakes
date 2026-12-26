@@ -37,7 +37,13 @@ pub(super) fn echo_stdout(args: &[Word]) -> Option<Stdout> {
         .count();
     let rest = &args[skip..];
     if rest.is_empty() {
-        return None;
+        if !trailing_newline {
+            return None;
+        }
+        let mut out = Text::default();
+        let off = args.last().map_or(0, |word| word.offset);
+        out.push('\n', off);
+        return Some(Stdout::Parsed(out));
     }
     let mut joined = Text::join(rest.iter().map(|word| &word.value));
     if !interpret_escapes {

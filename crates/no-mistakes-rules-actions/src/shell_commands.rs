@@ -21,6 +21,7 @@ pub use text::Text;
 use walk::{read, tree, walk};
 
 /// One decoded argument.
+#[derive(Clone)]
 pub struct Word {
     /// Text after quote removal. Variables stay as written; a command or
     /// process substitution is `$_`, and its commands are listed separately.
@@ -104,6 +105,7 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         parent: None,
         depth: 0,
         arrays,
+        ifs_modified: false,
     };
     walk(&Text::whole(source), tree.root_node(), place, &mut script);
     Some(script)
@@ -115,4 +117,5 @@ struct Place {
     parent: Option<usize>,
     depth: usize,
     arrays: bool,
+    ifs_modified: bool,
 }

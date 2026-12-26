@@ -14,25 +14,69 @@ pub(in crate::shell_commands) enum StageOutput {
     None,
 }
 
-pub(super) fn redirects_stdout(source: &Text, redirect: Node<'_>) -> bool {
+enum StdoutRedirect {
+    None,
+    Suppress,
+    Unknown,
+}
+
+fn stdout_redirect(source: &Text, redirect: Node<'_>) -> StdoutRedirect {
     if redirect.kind() != "file_redirect" {
-        return false;
+        return StdoutRedirect::None;
     }
-    let mut fd = None;
-    let mut op = None;
-    let mut cursor = redirect.walk();
-    for child in redirect.children(&mut cursor) {
+    let (mut fd, mut op) = (None, None);
+    for child in redirect.children(&mut redirect.walk()) {
         match child.kind() {
             "file_descriptor" => fd = Some(&source.text[child.byte_range()]),
             ">" | ">>" | ">|" | ">&" | ">&-" | "&>" | "&>>" => op = Some(child.kind()),
             _ => {}
         }
     }
-    match op {
-        Some("&>" | "&>>") => true,
-        Some(">" | ">>" | ">|" | ">&" | ">&-") => fd.is_none_or(|d| d == "1"),
-        _ => false,
+    let targets = matches!(op, Some("&>" | "&>>"))
+        || (matches!(op, Some(">" | ">>" | ">|" | ">&" | ">&-")) && fd.is_none_or(|d| d == "1"));
+    if !targets {
+        return StdoutRedirect::None;
     }
+    if op == Some(">&-") {
+        return StdoutRedirect::Suppress;
+    }
+    let Some(dest) = redirect
+        .child_by_field_name("destination")
+        .map(|node| word::decode(source, node))
+        .filter(|word| word.literal)
+    else {
+        return StdoutRedirect::Unknown;
+    };
+    let keeps = (op == Some(">&") && dest.text() == "1")
+        || (op != Some(">&")
+            && matches!(dest.text(), "/dev/stdout" | "/dev/fd/1" | "/proc/self/fd/1"));
+    if keeps {
+        StdoutRedirect::None
+    } else {
+        StdoutRedirect::Suppress
+    }
+}
+
+fn redirect_output<'a>(
+    source: &Text,
+    node: Node<'_>,
+    redirects: impl Iterator<Item = Node<'a>>,
+) -> Option<StageOutput> {
+    let mut unknown = false;
+    for redirect in redirects {
+        match stdout_redirect(source, redirect) {
+            StdoutRedirect::Suppress => return Some(StageOutput::Suppressed),
+            StdoutRedirect::Unknown => unknown = true,
+            StdoutRedirect::None => {}
+        }
+    }
+    unknown.then(|| {
+        if contains_printer(source, node) {
+            StageOutput::Unread(source.slice(node.byte_range()))
+        } else {
+            StageOutput::None
+        }
+    })
 }
 
 pub(in crate::shell_commands) fn contains_printer(source: &Text, node: Node<'_>) -> bool {
@@ -56,23 +100,25 @@ pub(in crate::shell_commands) fn stage_stdout(
     source: &Text,
     node: Node<'_>,
     depth: usize,
+    ifs_modified: bool,
 ) -> StageOutput {
     match node.kind() {
-        "command" => command_stdout(source, node, depth),
+        "command" => command_stdout(source, node, depth, ifs_modified),
         "redirected_statement" => {
-            if node
-                .children_by_field_name("redirect", &mut node.walk())
-                .any(|child| redirects_stdout(source, child))
-            {
-                return StageOutput::Suppressed;
+            if let Some(output) = redirect_output(
+                source,
+                node,
+                node.children_by_field_name("redirect", &mut node.walk()),
+            ) {
+                return output;
             }
             match node.child_by_field_name("body") {
-                Some(body) => stage_stdout(source, body, depth),
+                Some(body) => stage_stdout(source, body, depth, ifs_modified),
                 None => StageOutput::None,
             }
         }
         "compound_statement" | "subshell" | "command_substitution" | "process_substitution" => {
-            group_stdout(source, node, depth)
+            group_stdout(source, node, depth, ifs_modified)
         }
         _ => StageOutput::None,
     }
@@ -82,8 +128,9 @@ pub(in crate::shell_commands) fn substitution_stdout(
     source: &Text,
     node: Node<'_>,
     depth: usize,
+    ifs_modified: bool,
 ) -> StageOutput {
-    match stage_stdout(source, node, depth) {
+    match stage_stdout(source, node, depth, ifs_modified) {
         StageOutput::Parsed(mut text) => {
             text.trim_end_newlines();
             StageOutput::Parsed(text)
@@ -92,19 +139,19 @@ pub(in crate::shell_commands) fn substitution_stdout(
     }
 }
 
-fn command_stdout(source: &Text, node: Node<'_>, depth: usize) -> StageOutput {
-    if node
-        .named_children(&mut node.walk())
-        .any(|child| redirects_stdout(source, child))
-    {
-        return StageOutput::Suppressed;
+fn command_stdout(source: &Text, node: Node<'_>, depth: usize, ifs_modified: bool) -> StageOutput {
+    if let Some(output) = redirect_output(source, node, node.named_children(&mut node.walk())) {
+        return output;
     }
-    let (words, pending_unread) = word::decode_command(source, &command_words(node), depth);
+    let (words, pending_unread) =
+        word::decode_command(source, &command_words(node), depth, ifs_modified);
     let Some((printer, args)) = printed_command(&words) else {
         return StageOutput::None;
     };
     if !pending_unread.is_empty() {
-        return StageOutput::Unread(Text::join(pending_unread.iter()));
+        return StageOutput::Unread(Text::join(
+            args.iter().map(|w| &w.value).chain(pending_unread.iter()),
+        ));
     }
     let output = match printer {
         super::Printer::Echo => format::echo_stdout(args),
@@ -117,7 +164,7 @@ fn command_stdout(source: &Text, node: Node<'_>, depth: usize) -> StageOutput {
     }
 }
 
-fn group_stdout(source: &Text, node: Node<'_>, depth: usize) -> StageOutput {
+fn group_stdout(source: &Text, node: Node<'_>, depth: usize, ifs_modified: bool) -> StageOutput {
     let mut parsed = Text::default();
     let mut has_parsed = false;
     let mut unread = Vec::new();
@@ -125,7 +172,7 @@ fn group_stdout(source: &Text, node: Node<'_>, depth: usize) -> StageOutput {
         if child.kind() == "comment" {
             continue;
         }
-        match stage_stdout(source, child, depth) {
+        match stage_stdout(source, child, depth, ifs_modified) {
             StageOutput::Parsed(text) => {
                 parsed.push_text(&text);
                 has_parsed = true;

@@ -5,7 +5,7 @@ mod format;
 mod stage;
 
 use super::consumer::{feeds_shell, pipeline_consumer, Consumer, XargsTarget};
-use super::nested::{is_shell, shell_script};
+use super::nested::is_shell;
 use super::{read, word, Place, Script, Text, Unread, Word};
 use crate::gh_api_shell::redirect_words::command_words;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
@@ -17,8 +17,8 @@ pub(super) enum Printer {
     Printf,
 }
 
-/// Unwrap leading shell wrappers and return the command head and its arguments.
-pub(super) fn command_head(words: &[Word]) -> Option<(&Word, &[Word])> {
+/// Unwrap leading shell wrappers and return the index of the command head.
+fn command_head_index(words: &[Word]) -> Option<usize> {
     let wrapped: Vec<_> = words
         .iter()
         .map(|word| WrapperWord {
@@ -30,8 +30,13 @@ pub(super) fn command_head(words: &[Word]) -> Option<(&Word, &[Word])> {
     let WrapperOutcome::Command(command) = read_wrappers(&wrapped) else {
         return None;
     };
-    let head = words.get(command.command_index)?;
-    Some((head, &words[command.command_index + 1..]))
+    (command.command_index < words.len()).then_some(command.command_index)
+}
+
+/// Unwrap leading shell wrappers and return the command head and its arguments.
+pub(super) fn command_head(words: &[Word]) -> Option<(&Word, &[Word])> {
+    let index = command_head_index(words)?;
+    Some((&words[index], &words[index + 1..]))
 }
 
 /// Unwrap leading shell wrappers and identify `echo` or `printf`.
@@ -99,17 +104,15 @@ pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, scr
         let Some(consumer) = pipeline_consumer(source, &stages[index + 1..]) else {
             continue;
         };
-        let output = stage_stdout(source, *stage, place.depth);
+        let output = stage_stdout(source, *stage, place.depth, place.ifs_modified);
         match (consumer, output) {
             (Consumer::Shell, StageOutput::Parsed(text)) => run(text, place, script),
-            (Consumer::Xargs(XargsTarget::Append(mut cmd)), StageOutput::Parsed(text)) => {
-                cmd.push(' ', cmd.offset(cmd.text.len()));
-                cmd.push_text(&text.newlines_to_spaces());
-                run(cmd, place, script);
+            (Consumer::Xargs(XargsTarget::Append(target_words)), StageOutput::Parsed(text)) => {
+                super::consumer::push_xargs(target_words, text, place, script);
             }
-            (Consumer::Xargs(XargsTarget::Unread), StageOutput::Parsed(text)) => {
+            (Consumer::Xargs(XargsTarget::Unread(target)), StageOutput::Parsed(text)) => {
                 script.unread.push(Unread {
-                    value: text,
+                    value: Text::join([&target, &text].into_iter()),
                     parent: place.parent,
                 });
             }
@@ -131,32 +134,29 @@ pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, scr
 pub(super) fn process_substitutions(
     source: &Text,
     nodes: &[Node<'_>],
-    words: &[Word],
     depth: usize,
-) -> Vec<StageOutput> {
-    let Some((head, rest)) = command_head(words) else {
-        return Vec::new();
+    ifs_modified: bool,
+) -> Option<StageOutput> {
+    let raw_words: Vec<Word> = nodes.iter().map(|&n| word::decode(source, n)).collect();
+    let head_index = command_head_index(&raw_words)?;
+    let head = &raw_words[head_index];
+    let rest = &raw_words[head_index + 1..];
+    let arg_nodes = &nodes[head_index + 1..];
+    let operand_index = match head.base_name() {
+        "source" | "." => usize::from(rest.first().is_some_and(|w| w.text() == "--")),
+        name if is_shell(name) => super::nested::shell_file_operand(rest)?,
+        _ => return None,
     };
-    let executes_file = matches!(head.base_name(), "source" | ".")
-        || (is_shell(head.base_name()) && shell_script(rest).is_none());
-    if !executes_file {
-        return Vec::new();
+    let &node = arg_nodes.get(operand_index)?;
+    if node.kind() != "process_substitution" || !source.text[node.byte_range()].starts_with("<(") {
+        return None;
     }
-    let mut outputs = Vec::new();
-    for &node in nodes {
-        if node.kind() != "process_substitution"
-            || !source.text[node.byte_range()].starts_with("<(")
-        {
-            continue;
-        }
-        let output = stage_stdout(source, node, depth);
-        if matches!(output, StageOutput::None) && contains_printer(source, node) {
-            outputs.push(StageOutput::Unread(source.slice(node.byte_range())));
-        } else {
-            outputs.push(output);
-        }
+    let output = stage_stdout(source, node, depth, ifs_modified);
+    if matches!(output, StageOutput::None) && contains_printer(source, node) {
+        Some(StageOutput::Unread(source.slice(node.byte_range())))
+    } else {
+        Some(output)
     }
-    outputs
 }
 
 fn run(source: Text, place: Place, script: &mut Script) {

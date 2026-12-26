@@ -76,7 +76,8 @@ impl<'b, 'a> Evidence<'b, 'a> {
         let mut pending = vec![value];
         let mut selections = BTreeSet::new();
         while let Some(value) = pending.pop() {
-            if let Some(start) = self.changed(value) {
+            if let Some(start) = super::commonjs::module_load(value).or_else(|| self.changed(value))
+            {
                 return Some(start);
             }
             match value.get_inner_expression() {

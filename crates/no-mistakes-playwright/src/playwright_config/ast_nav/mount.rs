@@ -91,6 +91,10 @@ pub fn mount_object<'a>(
     let mut selections = BTreeSet::new();
     loop {
         let inner = value.get_inner_expression();
+        if let Some(start) = commonjs::module_load(inner) {
+            *evidence = Some(start);
+            return None;
+        }
         value = match inner {
             Expression::ObjectExpression(object) => return Some((object, shadowed)),
             Expression::Identifier(id) if !shadowed && seen.insert(id.name.as_str()) => {

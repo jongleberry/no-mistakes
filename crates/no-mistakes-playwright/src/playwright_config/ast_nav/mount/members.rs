@@ -15,6 +15,10 @@ pub(super) fn selected<'a>(
     let mut seen = BTreeSet::new();
     loop {
         let inner = value.get_inner_expression();
+        if let Some(start) = super::commonjs::module_load(inner) {
+            *evidence = Some(start);
+            return None;
+        }
         if !seen.insert((inner.span().start, inner.span().end)) {
             return None;
         }
@@ -24,6 +28,7 @@ pub(super) fn selected<'a>(
             continue;
         }
         match inner {
+            Expression::AwaitExpression(wait) => value = &wait.argument,
             Expression::Identifier(id) => {
                 if written.contains(id.name.as_str()) || written.overlaps(id.name.as_str(), &keys) {
                     *evidence = Some(id.span.start);

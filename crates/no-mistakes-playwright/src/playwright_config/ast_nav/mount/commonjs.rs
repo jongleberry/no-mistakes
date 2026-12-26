@@ -90,3 +90,24 @@ impl<'a> Visit<'a> for Export {
         walk::walk_call_expression(self, call);
     }
 }
+
+/// A module specifier names the source of the config. It is never the
+/// options object passed to a config wrapper.
+pub(super) fn module_load(value: &Expression<'_>) -> Option<u32> {
+    match value.get_inner_expression() {
+        Expression::ImportExpression(load) => Some(load.span.start),
+        Expression::CallExpression(call) => {
+            let callee = call.callee.get_inner_expression();
+            let require = match callee {
+                Expression::Identifier(id) => id.name == "require",
+                Expression::StaticMemberExpression(member) => {
+                    member.property.name == "require"
+                        && matches!(member.object.get_inner_expression(), Expression::Identifier(id) if id.name == "module")
+                }
+                _ => false,
+            };
+            require.then_some(call.span.start)
+        }
+        _ => None,
+    }
+}

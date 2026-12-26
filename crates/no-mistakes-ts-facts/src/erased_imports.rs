@@ -4,6 +4,7 @@
 //! runtime file. The walk compares names and not bindings: a name that is read as
 //! a value anywhere, even as a shadowing local, keeps its import.
 
+mod aliases;
 mod emit;
 mod metadata;
 pub use emit::EmitOptions;
@@ -71,6 +72,7 @@ pub fn collect(program: &Program<'_>) -> Candidates {
     }
     let mut imported: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     // Loaded at runtime, whatever another import of the same module does.
+    let mut aliases = aliases::Aliases::default();
     let mut loaded = BTreeSet::new();
     for statement in &program.body {
         match statement {
@@ -82,6 +84,8 @@ pub fn collect(program: &Program<'_>) -> Candidates {
                         .entry(crate::ast::js_literal(&reference.expression).into_owned())
                         .or_default()
                         .push(import.id.name.as_str());
+                } else {
+                    aliases.record(import);
                 }
             }
             Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
@@ -104,11 +108,16 @@ pub fn collect(program: &Program<'_>) -> Candidates {
             _ => {}
         }
     }
+    aliases.expand(&mut imported);
     let mut unused = Unused(
         imported.values().flatten().copied().collect(),
         Implicit::default(),
     );
-    unused.visit_program(program);
+    for statement in &program.body {
+        if !aliases.contains(statement) {
+            unused.visit_statement(statement);
+        }
+    }
     if unused.1.jsx {
         unused.1.pragmas = EmitOptions::pragmas(program);
     }

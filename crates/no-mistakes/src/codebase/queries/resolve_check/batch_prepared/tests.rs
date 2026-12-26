@@ -186,6 +186,21 @@ fn import_equals_reports_external_references_in_both_resolve_checks() {
     );
 }
 
+#[test]
+fn import_equals_alias_demand_and_versioned_types() {
+    assert_import_equals(
+        "local.cts",
+        &[],
+        &[("./shade", "require", Some("shade.d.ts"))],
+    );
+    assert_import_equals("runtime.cts", &["./shade"], &[("./shade", "require", None)]);
+    assert_import_equals(
+        "version.cts",
+        &[],
+        &[("agate/color", "type", Some("packages/agate/v6/color.d.ts"))],
+    );
+}
+
 fn assert_import_equals(file: &str, missing: &[&str], expected: &[(&str, &str, Option<&str>)]) {
     use super::super::super::{compute, ResolveCheckArgs};
 

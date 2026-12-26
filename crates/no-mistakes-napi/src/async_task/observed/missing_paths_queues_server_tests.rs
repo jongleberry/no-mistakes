@@ -39,6 +39,35 @@ const STANDALONE_APIS: [(&str, Api); 6] = [
 ];
 
 #[test]
+fn queue_topic_selectors_survive_unmatched_and_filtered_sites() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queues-server-missing-paths/topics");
+    for (name, api) in [
+        ("queueEdges", crate::queue_edges_json_impl as Api),
+        ("queueRelated", crate::queue_related_json_impl),
+    ] {
+        for (topic, filters, empty) in [
+            ("default#orders", json!([]), true),
+            ("billing#billing:invoices", json!([]), false),
+            ("billing#billing:invoices", json!(["orders/**"]), true),
+        ] {
+            let direct = call(api, json!({"root":root,"files":[topic],"filters":filters})).unwrap();
+            assert_eq!(
+                direct.as_array().unwrap().is_empty(),
+                empty,
+                "{name}: {topic}"
+            );
+            let batch = call(
+                crate::analyze_project::analyze_project_value_impl,
+                json!({"root":root,"reports":[{"type":name,"roots":[topic],"filters":filters}]}),
+            )
+            .unwrap();
+            assert_eq!(batch["reports"][0]["result"], direct, "{name}: {topic}");
+        }
+    }
+}
+
+#[test]
 fn standalone_queue_and_server_apis_reject_mistyped_paths() {
     let fixture = fixture_repo();
     let root = fixture.path();

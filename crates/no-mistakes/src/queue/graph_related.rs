@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 pub struct PreparedProjectReport {
     pub(crate) report: ProjectReport,
     pub(crate) relationships: PreparedRelationshipIndex<RelationshipNode, EdgeKind>,
+    pub(super) topic_clusters: crate::fx::FxHashSet<String>,
 }
 
 impl PreparedProjectReport {
@@ -62,6 +63,7 @@ pub(super) fn build_prepared_report(
     PreparedProjectReport {
         report,
         relationships,
+        topic_clusters: Default::default(),
     }
 }
 
@@ -88,9 +90,29 @@ pub fn related(report: &ProjectReport, roots: &[String], direction: RelatedDirec
 }
 
 impl PreparedProjectReport {
+    // A topic with only one endpoint, or with sites excluded by a filter,
+    // has no edge. Its cluster still identifies a topic selector.
+    pub(super) fn with_topic_clusters(
+        mut self,
+        config: &crate::config::v2::NoMistakesConfig,
+    ) -> Self {
+        self.topic_clusters.extend(
+            config
+                .projects
+                .values()
+                .filter_map(|project| project.queues.cluster.clone()),
+        );
+        self
+    }
+
     pub fn resolve_roots(&self, root: &Path, arguments: &[String]) -> anyhow::Result<Vec<String>> {
         crate::cli::checked_spellings(root, arguments, crate::cli::RootKind::Queue, |name| {
             self.relationships.has_node(name)
+                || name.split_once('#').is_some_and(|(cluster, topic)| {
+                    !topic.is_empty()
+                        && (cluster == super::lang::DEFAULT_CLUSTER
+                            || self.topic_clusters.contains(cluster))
+                })
         })
     }
 

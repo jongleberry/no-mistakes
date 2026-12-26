@@ -63,6 +63,34 @@ fn error(directory: &Path, args: &[&str]) -> String {
 }
 
 #[test]
+fn queue_topic_selectors_survive_unmatched_and_filtered_sites() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queues-server-missing-paths/topics");
+    let check = run(&root, &["queues", "check", "--format", "json"]);
+    assert_eq!(check.status.code(), Some(1), "{check:?}");
+    let findings: Value = serde_json::from_slice(&check.stdout).unwrap();
+    assert_eq!(findings[0]["kind"], "unmatched-producer");
+    assert_eq!(findings[0]["queueFile"], "default");
+    assert_eq!(findings[0]["job"], "orders");
+
+    for command in ["edges", "related"] {
+        let query = |topic: &str, filters: &[&str]| {
+            let mut args = vec!["queues", command, topic, "--format", "json"];
+            args.extend_from_slice(filters);
+            json_ok(&root, &args)
+        };
+        assert_eq!(query("default#orders", &[]), json!([]));
+        let named = "billing#billing:invoices";
+        assert!(!query(named, &[]).as_array().unwrap().is_empty());
+        assert_eq!(query(named, &["--filter", "orders/**"]), json!([]));
+        for (missing, path) in [("billing", "billing"), ("typo#orders", "typo")] {
+            let message = error(&root, &["queues", command, missing, "--format", "json"]);
+            assert_eq!(message, format!("error: not a file: {path}"));
+        }
+    }
+}
+
+#[test]
 fn queues_and_server_reject_mistyped_paths_in_git_repo() {
     let fixture = repository();
     let root = fixture.path();

@@ -110,6 +110,21 @@ impl QueryDiagnostics {
         self.partial = true;
     }
 
+    pub(crate) fn record_build_output_imports_skipped(&mut self, count: usize) {
+        if count == 0 {
+            return;
+        }
+        self.incomplete_files.push(QueryIncompleteFile {
+            file: ".".into(),
+            reason: Reason::BuildOutputImportsSkipped,
+            message: crate::codebase::dependencies::graph::build_output_imports_skipped_message(
+                count,
+            ),
+        });
+        self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
+        self.partial = true;
+    }
+
     pub(crate) fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         if self.partial {
             writeln!(w, "Partial analysis: references may be missing.")?;

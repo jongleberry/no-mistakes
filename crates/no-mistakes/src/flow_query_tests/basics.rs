@@ -1,6 +1,38 @@
 use super::*;
 
 #[test]
+fn rust_flow_keeps_each_imported_symbol_separate() {
+    for (target, consumers) in [
+        ("src/reed.rs#grow", vec!["src/lib.rs"]),
+        ("src/reed.rs#trim", vec!["src/lib.rs"]),
+        ("src/reed.rs#sleep", vec![]),
+        ("src/lib.rs#sprout", vec!["src/actual.rs"]),
+        ("src/actual.rs#branch", vec!["src/lib.rs"]),
+        ("src/grove.rs#branch", vec![]),
+        ("src/meadow.rs#pluck", vec!["src/lib.rs", "src/picker.rs"]),
+        ("src/meadow.rs#rest", vec![]),
+    ] {
+        let report = run(&FlowOptions {
+            target: target.to_owned(),
+            root: fixture_root("rust-lichen-symbols"),
+            tsconfig: None,
+            config: None,
+            direction: FlowDirection::Dependents,
+            depth: 1,
+            relationships: vec![RelationshipArg::Rust],
+        })
+        .unwrap();
+        let actual: Vec<_> = report
+            .edges
+            .iter()
+            .filter(|edge| edge.to == target && edge.kind == "rust-use")
+            .map(|edge| edge.from.as_str())
+            .collect();
+        assert_eq!(actual, consumers, "{target}");
+    }
+}
+
+#[test]
 fn flow_query_covers_deps_and_dependents_directions() {
     let root = fixture_root("tests-impact-symbol");
     for direction in [FlowDirection::Deps, FlowDirection::Dependents] {

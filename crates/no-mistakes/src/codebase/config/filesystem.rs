@@ -7,6 +7,8 @@ use std::path::Path;
 pub struct FilesystemConfig {
     #[serde(default)]
     pub skip_directories: Vec<String>,
+    #[serde(default)]
+    pub follow_build_output: bool,
     /// The entries of `skip_directories` that only `.gitignore` added.
     #[serde(skip)]
     pub gitignore_directories: Vec<String>,
@@ -52,3 +54,6 @@ impl Config {
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod filesystem_tests;

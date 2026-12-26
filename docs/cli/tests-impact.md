@@ -3,6 +3,11 @@
 The impact report connects changed files or symbols to affected tests. It helps
 explain the reach of an edit before a run.
 
+In a Cargo workspace, changing a module can break its own unit tests and
+the integration tests, examples and benchmarks that use it. Impact follows
+the same Rust module and static fixture links as Cargo planning. It names
+the reason when a manifest change or uncertain dependency requires a wider run.
+
 When MSBuild cannot evaluate a .NET project, or when a configured .NET project
 is missing, unreadable or invalid, the report warns with the project path and
 reason while preserving selections from readable projects. Without the .NET SDK,

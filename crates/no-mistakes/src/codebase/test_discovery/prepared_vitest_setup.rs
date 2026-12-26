@@ -4,7 +4,7 @@ impl PreparedTestProjects {
     pub(crate) fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
-        [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest]
+        [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest, TestRunner::Playwright]
             .into_iter()
             .flat_map(|runner| {
                 let projects = self.prepared_projects(runner).unwrap_or_default();
@@ -36,9 +36,7 @@ impl PreparedTestProjects {
                             .resolved_path
                             .iter()
                             .chain(
-                                setup
-                                    .resolved_path
-                                    .is_none()
+                                (runner != TestRunner::Playwright && setup.resolved_path.is_none())
                                     .then_some(&setup.resolver_candidate_paths)
                                     .into_iter()
                                     .flatten(),
@@ -47,9 +45,9 @@ impl PreparedTestProjects {
                             .map(move |path| (path, field))
                     })
                     .collect::<Vec<_>>();
-                if runner == TestRunner::Bun {
+                if matches!(runner, TestRunner::Bun | TestRunner::Playwright) {
                     if let Some(config) = &project.config {
-                        setups.push((self.root.join(config), crate::codebase::dependencies::graph::VitestSetupField::SetupFiles));
+                        setups.push((no_mistakes_invocation::RepoPath::resolve_os_path(&self.root, config), crate::codebase::dependencies::graph::VitestSetupField::SetupFiles));
                     }
                 }
                 setups.sort();

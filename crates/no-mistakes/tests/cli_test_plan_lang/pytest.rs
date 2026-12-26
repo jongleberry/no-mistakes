@@ -1,5 +1,8 @@
 use super::{fixture, plan, selected_files};
 
+#[path = "pytest_users.rs"]
+mod users;
+
 #[test]
 fn test_plan_python_fixture_import_and_provider() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -22,8 +25,15 @@ fn test_plan_python_fixture_override_uses_requesting_scope() {
     let chain = "ink/nested/test_chain.py";
     let inherited = "ink/other/test_inherited.py";
     let overridden = "ink/nested/test_override.py";
+    let traced: Vec<_> = outer["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|test| test["reasons"][0]["via"][0] != "native source fallback")
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
     assert_eq!(
-        selected_files(&outer),
+        traced,
         [
             chain,
             inherited,
@@ -31,7 +41,11 @@ fn test_plan_python_fixture_override_uses_requesting_scope() {
             "ink/test_database.py"
         ]
     );
+    // `ink/other/test_broken.py` cannot say which fixtures it uses.
+    assert_eq!(outer["fallback_triggered"], true);
+    assert_eq!(selected_files(&outer).len(), 8);
     assert_eq!(selected_files(&nested), [chain, overridden]);
+    assert_eq!(nested["fallback_triggered"], false);
     let warning = &nested["warnings"][0];
     assert_eq!(warning["type"], "python-fixture-unanalyzable");
     assert_eq!(warning["file"], "ink/other/test_broken.py");

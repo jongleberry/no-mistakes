@@ -1,0 +1,12 @@
+tests:
+  python: { packages: ["."] }
+  go: { modules: ["."] }
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      ignoreChangedTests: [python]
+      triggers:
+        - name: test-support
+          paths: ["tests/**"]
+    environments:
+      pre-push: { globalConfigFallback: true }

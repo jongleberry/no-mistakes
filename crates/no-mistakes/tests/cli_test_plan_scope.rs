@@ -389,12 +389,13 @@ fn playwright_explicit_roots_override_nextjs_default_selector_root() {
     );
     // Inventory includes web/src/billing.ts (projects: 1), e2e specs (runner_tests: 2),
     // web/app/users/page.tsx + web/components/SaveButton.tsx (framework_scope: 2),
-    // and excludes unreferenced web/scripts/seed.ts outside explicit Playwright roots.
+    // and their Playwright config. The unreferenced web/scripts/seed.ts stays outside.
     assert_eq!(
         route_plan["inventory"]["sources"]["framework_scope"], 2,
         "{route_plan:#}"
     );
-    assert_eq!(route_plan["inventory"]["total_files"], 5, "{route_plan:#}");
+    assert_eq!(route_plan["inventory"]["sources"]["runner_setups"], 1);
+    assert_eq!(route_plan["inventory"]["total_files"], 6, "{route_plan:#}");
 
     let (selector_plan, _) = run_plan(&[
         "tests",

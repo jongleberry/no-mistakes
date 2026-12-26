@@ -21,19 +21,35 @@ impl SharedTraversalContext {
         self.request_graph_shared(self.build_plan)
     }
 
+    /// The graph of the reports that do not follow skipped imports.
+    pub fn ordinary_graph_shared(&self) -> Result<std::sync::Arc<graph::DepGraph>> {
+        if std::ptr::eq(self.graph_files.ordinary(), &self.graph_files) {
+            return self.graph_shared();
+        }
+        self.request_graph_over(self.build_plan, self.graph_files.ordinary())
+    }
+
     fn request_graph_shared(
         &self,
         plan: graph::GraphBuildPlan,
     ) -> Result<std::sync::Arc<graph::DepGraph>> {
+        self.request_graph_over(plan, &self.graph_files)
+    }
+
+    fn request_graph_over(
+        &self,
+        plan: graph::GraphBuildPlan,
+        graph_files: &graph::GraphFiles,
+    ) -> Result<std::sync::Arc<graph::DepGraph>> {
         let vitest_setup_projects = self.prepared_vitest_setup_projects();
-        let key = EffectiveGraphPlanKey::new(plan, &self.graph_files);
+        let key = EffectiveGraphPlanKey::new(plan, graph_files);
         let (graph, built) = self.graph_cache.get_or_build_status(key, || {
             build_canonical_graph(CanonicalGraphBuild {
                 root: &self.root,
                 tsconfig: &self.tsconfig,
                 tsconfig_catalog: &self.tsconfig_catalog,
                 plan,
-                graph_files: &self.graph_files,
+                graph_files,
                 config_path: self.config_path.as_deref(),
                 prepared_graph: &self.prepared_graph,
                 facts: Some(self.prepared_facts() as &dyn graph::TsFactLookup),

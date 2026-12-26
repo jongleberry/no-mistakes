@@ -56,9 +56,8 @@ impl<'a> Loader<'a> {
             }
             Stmt::For(branch) => {
                 self.visit_expr(&branch.iter);
-                let paths = self.paths_for(&branch.iter);
                 let initial = self.scope.clone();
-                self.bind(&branch.target, paths);
+                self.bind_iteration(&branch.target, &branch.iter);
                 self.loop_body(initial, &branch.body, &branch.orelse);
             }
             Stmt::While(branch) => {

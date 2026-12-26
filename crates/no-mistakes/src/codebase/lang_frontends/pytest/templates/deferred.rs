@@ -1,10 +1,10 @@
-use super::{Bindings, Loader, Paths};
+use super::{Loader, Paths};
 use ruff_python_ast::visitor::Visitor;
 use ruff_python_ast::{Stmt, StmtFunctionDef};
 
 #[derive(Clone)]
 pub(super) enum Body<'a> {
-    Function(&'a StmtFunctionDef, Paths, Option<Box<Bindings>>),
+    Function(&'a StmtFunctionDef, Paths),
     Class {
         attributes: Paths,
         methods: Vec<Body<'a>>,
@@ -13,13 +13,13 @@ pub(super) enum Body<'a> {
 
 impl Body<'_> {
     fn is_setup(&self) -> bool {
-        matches!(self, Self::Function(f, _, _) if matches!(f.name.as_str(), "setup_method" | "setUp"))
+        matches!(self, Self::Function(f, _) if matches!(f.name.as_str(), "setup_method" | "setUp"))
     }
 }
 
 impl<'a> Loader<'a> {
     pub(super) fn defer_function(&mut self, function: &'a StmtFunctionDef) {
-        let defaults = function
+        let defaults: Paths = function
             .parameters
             .iter_non_variadic_params()
             .filter_map(|param| {
@@ -27,21 +27,46 @@ impl<'a> Loader<'a> {
                 Some((param.name().to_string(), paths))
             })
             .collect();
-        self.deferred.push(Body::Function(function, defaults, None));
+        if !self.in_class {
+            self.functions
+                .insert(function.name.to_string(), (function, defaults.clone()));
+        }
+        self.deferred.push(Body::Function(function, defaults));
     }
 
-    // A helper may run immediately and again after module initialization.
-    pub(super) fn capture_call(&mut self, name: &str) {
-        for item in self.deferred.iter_mut().rev() {
-            if let Body::Function(function, _, calls) = item {
-                if function.name.as_str() == name {
-                    calls
-                        .get_or_insert_with(Default::default)
-                        .merge(self.scope.clone());
-                    break;
-                }
+    pub(super) fn call_helper(&mut self, name: &str, args: &ruff_python_ast::Arguments) {
+        // Temporarily remove the callee to cut recursion. Bound repeated calls
+        // across nested helpers just as we bound repeated loop analysis.
+        if self.calls >= 256 {
+            return;
+        }
+        let Some((function, defaults)) = self.functions.remove(name) else {
+            return;
+        };
+        self.calls += 1;
+        let mut parameters = defaults.clone();
+        for (param, value) in function
+            .parameters
+            .posonlyargs
+            .iter()
+            .chain(&function.parameters.args)
+            .zip(&args.args)
+        {
+            parameters.insert(param.name().to_string(), self.paths_for(value));
+        }
+        for keyword in &args.keywords {
+            if let Some(key) = &keyword.arg {
+                parameters.insert(key.to_string(), self.paths_for(&keyword.value));
             }
         }
+        let saved = self.scope.clone();
+        let deferred = std::mem::take(&mut self.deferred);
+        let class = std::mem::take(&mut self.in_class);
+        self.run_body(Body::Function(function, parameters));
+        self.in_class = class;
+        self.deferred = deferred;
+        self.scope = saved;
+        self.functions.insert(name.to_owned(), (function, defaults));
     }
 
     pub(super) fn execute(&mut self, body: &'a [Stmt]) {
@@ -55,12 +80,14 @@ impl<'a> Loader<'a> {
 
     fn run_body(&mut self, item: Body<'a>) {
         match item {
-            Body::Function(function, defaults, calls) => {
-                if let Some(bindings) = calls {
-                    self.scope.merge(*bindings);
-                }
+            Body::Function(function, defaults) => {
+                let outer = std::mem::take(&mut self.returns);
+                let functions = self.functions.clone();
                 self.scope.paths.extend(defaults);
                 self.execute(&function.body);
+                self.scope
+                    .merge(std::mem::replace(&mut self.returns, outer));
+                self.functions = functions;
             }
             Body::Class {
                 mut attributes,

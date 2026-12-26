@@ -23,6 +23,9 @@ struct Bindings {
 #[derive(Default)]
 struct Loader<'a> {
     scope: Bindings,
+    functions: BTreeMap<String, (&'a ruff_python_ast::StmtFunctionDef, Paths)>,
+    calls: usize,
+    returns: Bindings,
     classes: BTreeMap<String, usize>,
     definitions: Vec<inheritance::Class<'a>>,
     in_class: bool,
@@ -87,6 +90,7 @@ impl<'a> Visitor<'a> for Loader<'a> {
                 self.branches(stmt);
                 return;
             }
+            Stmt::Return(_) => self.returns.merge(self.scope.clone()),
             Stmt::Break(_) => self.breaks.merge(self.scope.clone()),
             Stmt::Continue(_) => self.continues.merge(self.scope.clone()),
             Stmt::ClassDef(class) => {
@@ -118,7 +122,7 @@ impl<'a> Visitor<'a> for Loader<'a> {
     fn visit_expr(&mut self, expr: &'a Expr) {
         if let Expr::Call(call) = expr {
             if let Expr::Name(name) = call.func.as_ref() {
-                self.capture_call(name.id.as_str());
+                self.call_helper(name.id.as_str(), &call.arguments);
             }
             if matches!(
                 self.name(&call.func).as_deref(),

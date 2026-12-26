@@ -69,7 +69,7 @@ impl<'a> Loader<'a> {
             }
             for method in &definition.methods {
                 let include = match method {
-                    Body::Function(function, _, _) => seen.insert(function.name.as_str()),
+                    Body::Function(function, _) => seen.insert(function.name.as_str()),
                     Body::Class { .. } => base == id,
                 };
                 if include {

@@ -254,3 +254,18 @@ fn jinja_loaders_are_scoped_for_deleted_templates() {
     assert_eq!(super::selected(&plan), ["tests/test_card.py"]);
     assert_eq!(plan["fallback_triggered"], false);
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_loop_setup_and_helper_inputs() {
+    let root = fixture("python-template-loader");
+    for dir in [
+        "pair",
+        "before_return",
+        "after_return",
+        "positional",
+        "keyword",
+    ] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_arguments.py"]);
+    }
+}

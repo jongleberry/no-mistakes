@@ -84,7 +84,10 @@ fn spread_project_options_inner(
     match unwrap_ts_wrappers(expression) {
         Expression::ObjectExpression(object) => project_options(object, ctx).map(Some),
         Expression::ConditionalExpression(_) | Expression::LogicalExpression(_)
-            if conditional::preserves_selection(expression, ctx) =>
+            if !matches!(
+                conditional::effect(expression, ctx),
+                conditional::Effect::Opaque
+            ) =>
         {
             Ok(Some(super::entries::absent()))
         }

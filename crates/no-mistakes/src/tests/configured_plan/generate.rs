@@ -1,4 +1,3 @@
-
 pub(super) fn generate_configured_plan_with_prepared(
     inputs: ConfiguredPlanInputs<'_>,
     cargo_view: &mut Option<CargoPlanView>,
@@ -122,31 +121,36 @@ pub(super) fn generate_configured_plan_with_prepared(
         });
         let native_semantic_seeds = native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
-        if framework == TestFramework::Playwright {
-            let removed = super::plan::import_deletions(prepared);
-            targeted_candidates.extend(changed_files.iter().chain(&removed).flat_map(
-                |file| super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None),
-            ));
-            targeted_candidates.extend(storage_state::candidates(
-                root, graph, discovered_tests, changed_files.iter().chain(&removed),
-            ));
-        }
-        let mut groups = configured_groups(&env, framework);
-        let deleted = super::plan::configured_deleted_imports(
+        let (deleted, possible) = super::plan::configured_deleted_imports(
             prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,
         )?;
+        let mut continuations = Default::default();
+        if framework == TestFramework::Playwright {
+            let removed = super::plan::import_deletions(prepared);
+            let (projects, confirmed) = setup_projects::candidates(
+                root, graph, discovered_tests,
+                changed_files.iter().map(|file| (file, false)).chain(removed.iter().map(|file| (file, true))),
+                &all_test_set, deleted.iter().chain(&possible),
+            );
+            continuations = confirmed;
+            targeted_candidates.extend(projects);
+            let files = changed_files.iter().chain(&removed);
+            targeted_candidates.extend(files.clone().flat_map(|file|
+                super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));
+            targeted_candidates.extend(storage_state::candidates(root, graph, discovered_tests, files));
+        }
+        let mut groups = configured_groups(&env, framework);
         let has_semantic_dependency_candidates = !targeted_candidates.is_empty()
             || lockfile_seed_result
                 .as_ref()
                 .is_some_and(|result| !result.candidates.is_empty())
             || !native_semantic_seeds.candidates.is_empty();
-        let target_only_group_index =
-            insert_synthesized_dependency_group(&mut groups, has_semantic_dependency_candidates);
+        let target_only_group_index = insert_synthesized_dependency_group(&mut groups, has_semantic_dependency_candidates);
         let mut vitest_setup_fallback = VitestSetupFallback::new(VitestSetupFallbackInputs {
             framework, root, changed_files, deleted_files, projects: prepared.setup_projects(framework),
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
-        let selection = select_configured_groups(GroupSelectionInputs {
+        let mut selection = select_configured_groups(GroupSelectionInputs {
             framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
             all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
@@ -159,13 +163,15 @@ pub(super) fn generate_configured_plan_with_prepared(
             } else { global_limit }, warnings, warnings_seen,
             vitest_setup_fallback: &mut vitest_setup_fallback,
         })?;
+        if framework == TestFramework::Playwright {
+            project_traversal::restore_targets(root, discovered_tests, &targeted_candidates, continuations, &mut selection.selected_map);
+        }
         Ok((
             native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
             vitest_setup_fallback, selection,
         ))
     })?;
-    // A dependency group may consume a test before direct or fallback
-    // selection has a chance to record its broader ownership.
+    // A dependency group may consume a test before direct selection records all owners.
     let mut owners = dotnet_owners::Owners::default();
     if framework == TestFramework::Dotnet {
         owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));
@@ -182,9 +188,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         lockfile_seed_result, vitest_setup_fallback, selection,
     })?;
     if framework == TestFramework::Playwright {
-        plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(
-            root, graph, changed_files, discovered_tests, &plan.selected_tests,
-        ));
+        plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(root, graph, changed_files, discovered_tests, &plan.selected_tests));
         plan.warnings = sorted_warnings(plan.warnings);
     }
     if framework == TestFramework::Dotnet {

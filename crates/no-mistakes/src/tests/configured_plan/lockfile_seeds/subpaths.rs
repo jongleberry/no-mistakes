@@ -33,7 +33,7 @@ impl PackageSubpaths {
             for (_, imports) in graph.local_import_resolutions() {
                 for (specifier, target, _) in imports {
                     if let Some(path) = target {
-                        record(&mut files, specifier, || NodeId::file(path.to_owned()));
+                        record(&mut files, specifier, || NodeId::file(path));
                     }
                 }
             }

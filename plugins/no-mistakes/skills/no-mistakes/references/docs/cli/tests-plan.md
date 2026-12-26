@@ -15,6 +15,15 @@ For a changed config, `globalSetup`, `globalTeardown` or hook dependency,
 look for a low-confidence `playwright-setup` step in plan and impact reasons.
 It identifies a possible consumer when the matcher or directory is uncertain.
 
+Run `tests plan playwright --changed-file e2e/login.setup.ts` to include
+projects that depend on the changed setup project in the same config.
+In plan or impact reasons, `playwright-project-dependency` marks a confirmed
+dependency. A low-confidence `possible-playwright-project-dependency`
+marks a candidate without a proven graph edge. A project with
+`{ name: "seed", ...shared(), testDir: "e2e" }` keeps `seed` for targeted
+triggers and `--project seed`. Put the literal name after the spread to
+make the dependency name unambiguous.
+
 ```sh
 no-mistakes tests plan vitest --base origin/main --format json
 no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json

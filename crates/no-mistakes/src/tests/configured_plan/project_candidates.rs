@@ -25,10 +25,10 @@ pub(super) fn project_owners<'a>(
         .collect::<std::collections::HashSet<_>>();
     let mut hidden = Owners::new();
     let mut direct = Owners::new();
-    for (owner, setup) in graph.playwright_setup_projects() {
+    for (owner, _) in graph.playwright_setup_projects() {
         for test in &owner.tests {
             let owners = if owner.any_folder_tests.contains(test)
-                || !targets.contains(&(test, &owner.config, &setup.name))
+                || !targets.contains(&(test, &owner.config, &owner.runner_project))
             {
                 &mut hidden
             } else {
@@ -36,7 +36,7 @@ pub(super) fn project_owners<'a>(
             };
             owners.entry(test).or_default().push((
                 owner.config.as_deref(),
-                setup.name.as_deref(),
+                owner.runner_project.as_deref(),
                 !owner.matches_setup(&relative_path(root, test)),
             ));
         }
@@ -55,7 +55,7 @@ pub(super) fn deleted_owners<'a>(
     graph
         .playwright_setup_projects()
         .filter_map(|(owner, setup)| {
-            let name = setup.name.as_deref();
+            let name = owner.runner_project.as_deref();
             let regex_match = setup.patterns.as_ref().is_some_and(|patterns| {
                 if owner.scope.is_none() {
                     return patterns.may_match(file);
@@ -100,8 +100,8 @@ impl AffectedProjects<'_> {
         }
         let mut selected = Vec::new();
         let mut starts = BTreeMap::<_, BTreeSet<_>>::new();
-        for (project, setup) in graph.playwright_setup_projects() {
-            let key = (project.config.as_deref(), setup.name.as_deref());
+        for (project, _) in graph.playwright_setup_projects() {
+            let key = (project.config.as_deref(), project.runner_project.as_deref());
             let Some(files) = affected.get(&key) else {
                 continue;
             };

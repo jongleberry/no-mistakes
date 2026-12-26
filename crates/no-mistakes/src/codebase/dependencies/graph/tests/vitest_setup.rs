@@ -35,6 +35,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
                 playwright_storage_state: None,
                 playwright_patterns: None,
                 playwright_dependencies: Vec::new(),
+                playwright_name_unresolved: false,
                 vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
             },
@@ -265,6 +266,7 @@ fn runner_project(
         playwright_storage_state: None,
         playwright_patterns: None,
         playwright_dependencies: Vec::new(),
+        playwright_name_unresolved: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
     };

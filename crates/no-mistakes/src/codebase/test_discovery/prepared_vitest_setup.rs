@@ -21,7 +21,7 @@ impl PreparedTestProjects {
             .filter_map(|(runner, project, any_folder_tests)| {
                 let playwright_setup = (runner == TestRunner::Playwright && dependency_configs.contains(&project.config))
                     .then(|| crate::codebase::dependencies::graph::PlaywrightSetup {
-                        name: project.runner_project_arg.clone(),
+                        name: project.runner_project_arg.clone().filter(|_| !project.playwright_name_unresolved),
                         dependencies: project.playwright_dependencies.clone(),
                         patterns: project.playwright_patterns.as_ref().or(project.directory_fallback.as_ref()).map(|p| p.patterns.clone()),
                         certain: project.matcher_warnings.is_empty() && project.directory_fallback.is_none(),

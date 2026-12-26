@@ -128,8 +128,7 @@ fn merge_project(
 ) -> PlaywrightProject {
     let has_project = project.is_some();
     let project = project.unwrap_or_default();
-    let preserve = directory_unknown || !project.name_unresolved;
-    let runner_project_arg = project.name.clone().filter(|_| preserve);
+    let runner_project_arg = project.name.clone();
     let mut deadlines = if has_project { &project } else { root }.deadlines.clone();
     if has_project {
         let path = root
@@ -157,6 +156,7 @@ fn merge_project(
         dependencies: project.dependencies.unwrap_or_default(),
         policy_name: project.name.or_else(|| root.name.clone()),
         runner_project_arg,
+        name_unresolved: project.name_unresolved,
         storage_state: project.storage_state.effective(&root.storage_state),
         deadlines,
         config_dir: config_dir.to_path_buf(),

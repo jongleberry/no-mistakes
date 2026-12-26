@@ -80,6 +80,8 @@ pub struct ConfigProject<W, S, D, P> {
     pub playwright_patterns: Option<Box<P>>,
     /// Opaque entries can refer to any project name in this configuration.
     pub playwright_dependencies: Vec<Option<String>>,
+    /// A runner label is still usable when a later property could rename the project.
+    pub playwright_name_unresolved: bool,
     pub any_folder: AnyFolder,
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its
@@ -119,6 +121,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             playwright_storage_state: None,
             playwright_patterns: None,
             playwright_dependencies: Vec::new(),
+            playwright_name_unresolved: false,
             vitest_concurrent: false,
             declared_deadlines: D::default(),
             module_name_mapper: Vec::new(),

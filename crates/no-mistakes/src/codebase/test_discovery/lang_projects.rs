@@ -85,6 +85,7 @@ fn project_for(
         playwright_storage_state: None,
         playwright_patterns: None,
         playwright_dependencies: Vec::new(),
+        playwright_name_unresolved: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
     }

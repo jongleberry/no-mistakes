@@ -70,6 +70,7 @@ impl ParsedPlaywrightConfig {
                     runner_project_arg: project.runner_project_arg,
                     playwright_storage_state: project.storage_state,
                     playwright_dependencies: project.dependencies,
+                    playwright_name_unresolved: project.name_unresolved,
                     scope,
                     include,
                     exclude,

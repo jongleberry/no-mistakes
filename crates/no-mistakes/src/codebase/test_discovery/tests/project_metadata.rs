@@ -30,6 +30,7 @@ fn vitest_explicit_project_matches_playwright_owned_file() {
         playwright_storage_state: None,
         playwright_patterns: None,
         playwright_dependencies: Vec::new(),
+        playwright_name_unresolved: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
     }];
@@ -67,6 +68,7 @@ fn target_metadata_uses_executable_project_name_only() {
         playwright_storage_state: None,
         playwright_patterns: None,
         playwright_dependencies: Vec::new(),
+        playwright_name_unresolved: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
     }];

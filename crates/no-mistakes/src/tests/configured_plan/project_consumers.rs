@@ -20,6 +20,7 @@ struct Config<'a> {
     projects: Vec<(Name<'a>, bool)>,
     dependencies: BTreeMap<Name<'a>, BTreeSet<usize>>,
     fallback_labels: BTreeSet<Name<'a>>,
+    unresolved_labels: BTreeSet<Name<'a>>,
 }
 
 impl<'a> ProjectConsumers<'a> {
@@ -37,7 +38,12 @@ impl<'a> ProjectConsumers<'a> {
         }
         for (owner, setup) in graph.playwright_setup_projects() {
             let config = index.configs.entry(owner.config.as_deref()).or_default();
-            let name = setup.name.as_deref();
+            // Use the runner label to retain target provenance, even if it
+            // cannot establish a literal dependency relationship.
+            let name = owner.runner_project.as_deref();
+            if setup.name.is_none() {
+                config.unresolved_labels.insert(name);
+            }
             let key = (owner.config.as_deref(), name);
             for path in &owner.tests {
                 index.tests.entry(key).or_default().insert(path);
@@ -67,10 +73,15 @@ impl<'a> ProjectConsumers<'a> {
         let Some(group) = self.configs.get(&config) else {
             return Vec::new();
         };
-        let literal = name.and_then(|_| group.dependencies.get(&name));
+        let unresolved = name.is_none() || group.unresolved_labels.contains(&name);
+        let literal = if unresolved {
+            None
+        } else {
+            group.dependencies.get(&name)
+        };
         let exact = |id: &usize| literal.is_some_and(|ids| ids.contains(id));
         // A computed name can satisfy any dependency in this config.
-        if name.is_none() || group.fallback_labels.contains(&name) {
+        if unresolved || group.fallback_labels.contains(&name) {
             return group
                 .projects
                 .iter()

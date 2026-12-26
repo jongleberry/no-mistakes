@@ -138,6 +138,7 @@ pub(crate) fn configured_project(
         playwright_storage_state: None,
         playwright_patterns: None,
         playwright_dependencies: Vec::new(),
+        playwright_name_unresolved: false,
         vitest_setup: super::project_config::policy_setup_dependencies(root, policy),
         module_name_mapper: Vec::new(),
         declared_deadlines: Default::default(),

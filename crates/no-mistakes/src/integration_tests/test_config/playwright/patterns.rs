@@ -56,6 +56,7 @@ pub(in crate::integration_tests) struct PlaywrightProject {
     pub(super) storage_state: Option<(Vec<String>, bool)>,
     pub(super) policy_name: Option<String>,
     pub(super) runner_project_arg: Option<String>,
+    pub(super) name_unresolved: bool,
     pub(super) config_dir: std::path::PathBuf,
     pub(super) test_dir: String,
     pub(super) dependencies: Vec<Option<String>>,

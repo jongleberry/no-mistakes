@@ -85,24 +85,16 @@ impl TypeVersions {
             path.strip_prefix("./").unwrap_or(path)
         });
         let fallback = || normalize_path(&package.dir.join(key));
-        if !fallback().starts_with(&package.dir) {
-            return Some(VersionTargets {
-                certain: None,
-                possible: Vec::new(),
-            });
-        }
         let mut possible = Vec::new();
         for (index, (range, universal, paths)) in data.ranges.iter().enumerate() {
-            if version.is_some_and(|v| !range.satisfies(v)) {
+            if version.is_some_and(|v| !range.satisfies_with_prerelease(v, true)) {
                 continue;
             }
             let mapped = mapped_paths(paths, key);
             let target = match mapped {
                 Some(paths) => paths.into_iter().find_map(|path| {
                     let file = normalize_path(&package.dir.join(path));
-                    file.starts_with(&package.dir)
-                        .then(|| resolve(&file))
-                        .flatten()
+                    resolve(&file)
                 }),
                 None => resolve(&fallback()),
             };

@@ -58,12 +58,12 @@ fn classify_for_importer(
     }
     let classification =
         resolver.classify_import(&imp.specifier, importing_file, workspace, visible, imp.kind);
-    // A configured alias remains authoritative even when its spelling overlaps
-    // a workspace package. Workspace targets use the graph's visible projection.
+    // TypeScript falls through to package declarations when no paths target
+    // resolves. Keep runtime alias checks authoritative.
     let target_path = classification
         .resolver_path()
         .or_else(|| {
-            (!resolver.matches_alias(&imp.specifier))
+            (imp.kind == ImportKind::Type || !resolver.matches_alias(&imp.specifier))
                 .then(|| classification.workspace_path())
                 .flatten()
         })
@@ -71,7 +71,6 @@ fn classify_for_importer(
     let status = if target_path.is_some() {
         Status::Resolved
     } else if imp.kind == ImportKind::Type
-        && !resolver.matches_alias(&imp.specifier)
         && !workspace
             .version_candidates(importing_file, &imp.specifier)
             .is_empty()

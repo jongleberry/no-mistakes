@@ -26,6 +26,9 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/cove/modern/bar/index.d.ts",
         "modules/cove/modern/index.d.ts",
         "modules/spray/first.d.ts",
+        "modules/shared/foo.bar.d.ts",
+        "modules/shared/index.d.ts",
+        "modules/dune/index.d.ts",
     ]
     .iter()
     .enumerate()

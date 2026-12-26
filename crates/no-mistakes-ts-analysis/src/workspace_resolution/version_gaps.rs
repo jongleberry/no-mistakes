@@ -102,15 +102,19 @@ fn probe_versioned_target(
     let suffixes: &[&str] = match extension {
         Some("cjs") => &["cts", "d.cts"],
         Some("mjs") => &["mts", "d.mts"],
-        Some("js" | "jsx") | None => &["ts", "tsx", "d.ts"],
-        _ => return resolve(path),
+        Some("ts" | "tsx" | "cts" | "mts" | "json") => return resolve(path),
+        _ => &["ts", "tsx", "d.ts"],
     };
     for suffix in suffixes {
-        if let Some(file) = resolve(&path.with_extension(suffix)) {
+        let candidate = match extension {
+            Some("js" | "jsx" | "mjs" | "cjs") => path.with_extension(suffix),
+            _ => path.with_added_extension(suffix),
+        };
+        if let Some(file) = resolve(&candidate) {
             return Some(file);
         }
     }
-    if extension.is_none() {
+    if !matches!(extension, Some("js" | "jsx" | "mjs" | "cjs")) {
         for name in ["index.ts", "index.tsx", "index.d.ts"] {
             if let Some(file) = resolve(&path.join(name)) {
                 return Some(file);

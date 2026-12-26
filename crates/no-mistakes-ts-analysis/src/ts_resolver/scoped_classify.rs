@@ -28,10 +28,7 @@ impl ScopedImportResolver<'_> {
                     visible_files,
                     kind.into(),
                     conditions,
-                    || {
-                        resolver_target.is_some()
-                            || self.matches_paths_alias(specifier, importing_file)
-                    },
+                    || resolver_target.is_some(),
                 );
                 let resolver_target = resolver_target.or_else(|| {
                     (kind == ImportKind::Type && workspace_target.is_none())

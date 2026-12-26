@@ -36,7 +36,7 @@ impl ImportResolver<'_> {
                 visible_files,
                 load,
                 &[],
-                || resolver_target.is_some() || self.matches_alias(specifier),
+                || resolver_target.is_some(),
             );
             if kind == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
                 resolver_target = self.type_declaration(specifier, importing_file);

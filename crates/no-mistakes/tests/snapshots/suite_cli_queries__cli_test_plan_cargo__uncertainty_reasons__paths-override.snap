@@ -7,7 +7,7 @@ expression: "selection(fixture, &[\"--changed-file\", \"tool/src/lib.rs\"])"
     "app/tests/a.rs"
   ],
   "reasons": [
-    "`tool/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2",
+    "`tool/src/lib.rs` changed",
     "crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected"
   ]
 }

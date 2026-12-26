@@ -1,4 +1,5 @@
 #![no_implicit_prelude]
+extern crate std;
 extern crate subject;
 
 mod core {

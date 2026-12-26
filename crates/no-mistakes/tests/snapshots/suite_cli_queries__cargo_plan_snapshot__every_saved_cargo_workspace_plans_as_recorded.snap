@@ -282,12 +282,14 @@ conditional-bins hidden/Cargo.toml
   --manifest-path Cargo.toml -p forward-bins
   reason: `hidden/Cargo.toml` affects Cargo workspace dependencies
 conditional-bins hidden/src/lib.rs
-  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `hidden/src/lib.rs` changed; crate `hidden`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `forward-bins`, which depends on it, so the configured Cargo suite is selected
 conditional-bins image/Cargo.toml
   --manifest-path Cargo.toml -p forward-bins
   reason: `image/Cargo.toml` affects Cargo workspace dependencies
 conditional-bins image/src/lib.rs
   --manifest-path Cargo.toml -p forward-bins
+  reason: `image/src/lib.rs` changed; crate `image`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `forward-bins`, which depends on it, so the configured Cargo suite is selected
 conditional-bins src/bin/disabled.rs
   --manifest-path Cargo.toml -p forward-bins
   reason: `src/bin/disabled.rs` did not trace to a Cargo test outside its own inline tests
@@ -301,6 +303,8 @@ conditional-bins weak/Cargo.toml
   --manifest-path Cargo.toml -p forward-bins
   reason: `weak/Cargo.toml` affects Cargo workspace dependencies
 conditional-bins weak/src/lib.rs
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `weak/src/lib.rs` changed; crate `weak`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `forward-bins`, which depends on it, so the configured Cargo suite is selected
 conditional-forward Cargo.toml
   --manifest-path Cargo.toml -p optional-deps
   reason: `Cargo.toml` affects Cargo workspace dependencies
@@ -818,13 +822,17 @@ forward-bins hidden/Cargo.toml
   --manifest-path Cargo.toml -p forward-bins --bin explicit
   reason: `hidden/Cargo.toml` affects Cargo workspace dependencies
 forward-bins hidden/src/lib.rs
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
   --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `hidden/src/lib.rs` changed; crate `hidden`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `forward-bins`, which depends on it, so the configured Cargo suite is selected
 forward-bins image/Cargo.toml
   --manifest-path Cargo.toml -p forward-bins --bin enabled
   --manifest-path Cargo.toml -p forward-bins --bin explicit
   reason: `image/Cargo.toml` affects Cargo workspace dependencies
 forward-bins image/src/lib.rs
   --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `image/src/lib.rs` changed; crate `image`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `forward-bins`, which depends on it, so the configured Cargo suite is selected
 forward-bins src/bin/disabled.rs
   --manifest-path Cargo.toml -p forward-bins --bin enabled
   --manifest-path Cargo.toml -p forward-bins --bin explicit
@@ -842,6 +850,9 @@ forward-bins weak/Cargo.toml
   --manifest-path Cargo.toml -p forward-bins --bin explicit
   reason: `weak/Cargo.toml` affects Cargo workspace dependencies
 forward-bins weak/src/lib.rs
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `weak/src/lib.rs` changed; crate `weak`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `forward-bins`, which depends on it, so the configured Cargo suite is selected
 forward-extras Cargo.toml
   --manifest-path Cargo.toml -p forward-extras --bench enabled
   --manifest-path Cargo.toml -p forward-extras --bench explicit
@@ -1870,7 +1881,7 @@ legacy-patch tool/src/lib.rs
 legacy-patch tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+  reason: `tool/tests/tool.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 library-alias Cargo.toml
   --manifest-path Cargo.toml -p subject --test read
   reason: `Cargo.toml` manifest changed
@@ -1941,7 +1952,7 @@ member-config-patch tool/src/lib.rs
 member-config-patch tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+  reason: `tool/tests/tool.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 member-fixture Cargo.toml
   --manifest-path engine/Cargo.toml -p engine --bin standard
   --manifest-path engine/Cargo.toml -p engine --lib
@@ -2417,6 +2428,256 @@ other-binary engine/tests/code.rs
   --manifest-path engine/Cargo.toml -p engine --test code
 other-binary engine/tests/name.rs
   --manifest-path engine/Cargo.toml -p engine --test name
+output-absolute Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-absolute src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` requires dependent crate rebuild
+output-absolute tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 5
+output-absolute tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 5
+output-alias Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-alias src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-alias tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 5
+output-alias tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 5
+output-block Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-block src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` requires dependent crate rebuild
+output-block tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 6
+output-block tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 6
+output-dependency Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-dependency helper/Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `helper/Cargo.toml` affects Cargo workspace dependencies
+output-dependency helper/src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `helper/src/lib.rs` requires workspace fallback
+output-dependency src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-dependency tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-dependency tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-env Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-env src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-env tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-env tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-glob Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-glob src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` requires dependent crate rebuild
+output-glob tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 13
+output-glob tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 13
+output-imported Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-imported src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` requires dependent crate rebuild
+output-imported tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 6
+output-imported tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 6
+output-inherited Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-inherited src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-inherited tests/output/child.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-inherited tests/output/main.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output/main.rs` defines a macro at line 1
+output-inherited tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-invalid Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-invalid src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-invalid tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-invalid tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-legacy Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-legacy src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+output-legacy tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+output-legacy tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test unrelated
+output-local Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-local src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-local tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 7
+output-local tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 7
+output-macros Cargo.toml
+  --manifest-path Cargo.toml -p subject --test included
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test reader
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-macros src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+output-macros tests/included.rs
+  --manifest-path Cargo.toml -p subject --test included
+output-macros tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+output-macros tests/reader.rs
+  --manifest-path Cargo.toml -p subject --test reader
+output-macros tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test unrelated
+output-nested Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-nested src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-nested tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-nested tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-qualified Cargo.toml
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+output-qualified src/lib.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-qualified tests/output.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 9
+output-qualified tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test output
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/output.rs` contains a macro invocation Cargo cannot judge statically at line 9
+output-root Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-root src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` requires dependent crate rebuild
+output-root tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-root tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-root tests/render/child.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
 patched Cargo.toml
   --manifest-path consumer/Cargo.toml -p consumer --bench custom
   --manifest-path consumer/Cargo.toml -p consumer --bench fast
@@ -2521,22 +2782,21 @@ patched-reader tool/src/lib.rs
 patched-reader tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+  reason: `tool/tests/tool.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 paths-override Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   reason: `Cargo.toml` affects Cargo workspace dependencies
 paths-override app/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
-  reason: `tool/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+  reason: `app/Cargo.toml` manifest changed
 paths-override app/tests/a.rs
   --manifest-path app/Cargo.toml -p app --test a
-  reason: `tool/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 paths-override tool/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   reason: `tool/Cargo.toml` affects Cargo workspace dependencies
 paths-override tool/src/lib.rs
   --manifest-path app/Cargo.toml -p app --test a
-  reason: `tool/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 paths-override-none Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   reason: `Cargo.toml` affects Cargo workspace dependencies
@@ -3708,7 +3968,7 @@ unlisted-binary base/Cargo.toml
 unlisted-binary base/src/lib.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
-  reason: `base/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `base`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `tool`, which depends on it, so the configured Cargo suite is selected
+  reason: `base/src/lib.rs` changed; crate `base`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `tool`, which depends on it, so the configured Cargo suite is selected
 unlisted-binary binonly/Cargo.toml
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
@@ -3716,7 +3976,7 @@ unlisted-binary binonly/Cargo.toml
 unlisted-binary binonly/src/bin/x.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
-  reason: `binonly/src/bin/x.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `binonly`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+  reason: `binonly/src/bin/x.rs` changed; crate `binonly`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-binary declared/Cargo.toml
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
@@ -3724,7 +3984,7 @@ unlisted-binary declared/Cargo.toml
 unlisted-binary declared/cli/run.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
-  reason: `declared/cli/run.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `declared`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+  reason: `declared/cli/run.rs` changed; crate `declared`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-binary manual/Cargo.toml
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
@@ -3738,8 +3998,11 @@ unlisted-binary mixed/Cargo.toml
 unlisted-binary mixed/src/lib.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
-  reason: `mixed/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `mixed`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+  reason: `mixed/src/lib.rs` changed; crate `mixed`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-binary mixed/src/main.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `mixed/src/main.rs` changed; crate `mixed`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-binary other/Cargo.toml
   --manifest-path other/Cargo.toml -p other --test unit
   reason: `other/Cargo.toml` manifest changed
@@ -3762,7 +4025,7 @@ unlisted-binary tool/Cargo.toml
 unlisted-binary tool/src/main.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
-  reason: `tool/src/main.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+  reason: `tool/src/main.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-fixture-reader Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path client/Cargo.toml -p client --test a

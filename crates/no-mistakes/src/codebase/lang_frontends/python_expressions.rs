@@ -1,18 +1,38 @@
-impl Reader<'_> {
-    fn expression(&mut self, expr: &Expr) {
+enum Deferred<'a> {
+    Function(&'a ruff_python_ast::StmtFunctionDef),
+    Lambda(&'a ruff_python_ast::ExprLambda),
+}
+
+impl<'a> Reader<'a> {
+    // Signatures run immediately. Bodies see the completed enclosing namespace.
+    fn finish_scope(&mut self) {
+        for body in std::mem::take(&mut self.deferred) {
+            self.scopes.push(Scope::default());
+            let params = match body {
+                Deferred::Function(f) => Some(&*f.parameters),
+                Deferred::Lambda(f) => f.parameters.as_deref(),
+            };
+            if let Some(params) = params {
+                for param in params {
+                    self.bind(param.name().as_str(), None);
+                }
+            }
+            match body {
+                Deferred::Function(f) => self.visit_body(&f.body),
+                Deferred::Lambda(f) => self.visit_expr(&f.body),
+            }
+            self.finish_scope();
+            self.scopes.pop();
+        }
+    }
+
+    fn expression(&mut self, expr: &'a Expr) {
         match expr {
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_parameters(params);
                 }
-                self.scopes.push(Scope::default());
-                if let Some(params) = &lambda.parameters {
-                    for param in params {
-                        self.bind(param.name().as_str(), None);
-                    }
-                }
-                self.visit_expr(&lambda.body);
-                self.scopes.pop();
+                self.deferred.push(Deferred::Lambda(lambda));
                 return;
             }
             Expr::ListComp(list) => return self.comprehension(&list.generators, [&*list.elt]),
@@ -37,11 +57,12 @@ impl Reader<'_> {
         ruff_python_ast::visitor::walk_expr(self, expr);
     }
 
-    fn comprehension<'a>(
+    fn comprehension(
         &mut self,
-        generators: &[ruff_python_ast::Comprehension],
+        generators: &'a [ruff_python_ast::Comprehension],
         values: impl IntoIterator<Item = &'a Expr>,
     ) {
+        let outer = std::mem::take(&mut self.deferred);
         // Python evaluates only the outer iterable in the enclosing scope.
         for (i, generator) in generators.iter().enumerate() {
             self.visit_expr(&generator.iter);
@@ -56,6 +77,8 @@ impl Reader<'_> {
         for value in values {
             self.visit_expr(value);
         }
+        self.finish_scope();
+        self.deferred = outer;
         self.scopes.pop();
     }
 

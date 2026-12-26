@@ -18,6 +18,7 @@ struct Scope {
 
 struct Reader<'a> {
     file: Names,
+    deferred: Vec<Deferred<'a>>,
     scopes: Vec<Scope>,
     path: &'a Path,
     package: Option<&'a str>,
@@ -37,12 +38,14 @@ impl Names {
                 newlines: memchr::memchr_iter(b'\n', source.as_bytes()).collect(),
                 ..Self::default()
             },
+            deferred: Vec::new(),
             scopes: vec![Scope::default()],
             path,
             package,
             root,
         };
         reader.visit_body(&tree.body);
+        reader.finish_scope();
         reader.file.newlines = Vec::new();
         reader.file
     }
@@ -82,6 +85,9 @@ impl Reader<'_> {
                 return;
             };
             module = prefix_package(self.package, target);
+            if import.module.is_none() {
+                self.file.relative.insert(module.clone());
+            }
         }
         for alias in &import.names {
             let name = alias.name.as_str();
@@ -99,19 +105,15 @@ impl Reader<'_> {
         }
     }
 
-    fn declaration(&mut self, name: &str, class: bool) {
+    fn declaration(&mut self, name: &str) {
         if self.scopes.len() == 1 {
             self.file.declared.insert(name.to_owned());
         }
         self.bind(name, None);
-        self.scopes.push(Scope {
-            class,
-            ..Scope::default()
-        });
     }
 }
 
-impl<'a> Visitor<'a> for Reader<'_> {
+impl<'a> Visitor<'a> for Reader<'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::ClassDef(class) => {
@@ -124,7 +126,11 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 if let Some(args) = &class.arguments {
                     self.visit_arguments(args);
                 }
-                self.declaration(class.name.as_str(), true);
+                self.declaration(class.name.as_str());
+                self.scopes.push(Scope {
+                    class: true,
+                    ..Scope::default()
+                });
                 self.visit_body(&class.body);
                 self.scopes.pop();
             }
@@ -140,12 +146,8 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 if let Some(returns) = &function.returns {
                     self.visit_annotation(returns);
                 }
-                self.declaration(function.name.as_str(), false);
-                for param in &function.parameters {
-                    self.bind(param.name().as_str(), None);
-                }
-                self.visit_body(&function.body);
-                self.scopes.pop();
+                self.declaration(function.name.as_str());
+                self.deferred.push(Deferred::Function(function));
             }
             Stmt::Import(import) => {
                 for alias in &import.names {
@@ -162,6 +164,21 @@ impl<'a> Visitor<'a> for Reader<'_> {
             }
             Stmt::ImportFrom(import) => self.from(import),
             _ => walk_stmt(self, stmt),
+        }
+    }
+
+    fn visit_except_handler(&mut self, handler: &'a ruff_python_ast::ExceptHandler) {
+        let ruff_python_ast::ExceptHandler::ExceptHandler(handler) = handler;
+        if let Some(kind) = &handler.type_ {
+            self.visit_expr(kind);
+        }
+        if let Some(name) = &handler.name {
+            self.bind(name.as_str(), None);
+        }
+        self.visit_body(&handler.body);
+        // Python deletes the exception target on exit, even if previously bound.
+        if let Some(name) = &handler.name {
+            self.bind(name.as_str(), None);
         }
     }
 

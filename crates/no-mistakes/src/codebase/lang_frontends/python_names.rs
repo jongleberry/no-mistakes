@@ -14,6 +14,7 @@ pub(super) struct Names {
     lines: BTreeMap<(String, String), u32>,
     newlines: Vec<usize>,
     prefixes: BTreeSet<String>,
+    relative: BTreeSet<String>,
 }
 
 impl Names {
@@ -46,7 +47,7 @@ pub(super) fn link(facts: &mut LangFactMap, names: &BTreeMap<PathBuf, Names>, mo
             let mut seen = BTreeSet::new();
             let mut found = BTreeSet::new();
             while let Some((from, module, name)) = pending.pop() {
-                let Some(target) = imported_file(facts, modules, from, module) else {
+                let Some(target) = imported_file(facts, modules, names, from, module) else {
                     continue;
                 };
                 if !seen.insert((target, name)) {
@@ -90,6 +91,7 @@ pub(super) fn link(facts: &mut LangFactMap, names: &BTreeMap<PathBuf, Names>, mo
 fn imported_file<'a>(
     facts: &'a LangFactMap,
     modules: &'a Modules,
+    names: &BTreeMap<PathBuf, Names>,
     from: &Path,
     module: &str,
 ) -> Option<&'a PathBuf> {
@@ -112,7 +114,7 @@ fn imported_file<'a>(
                 .find(|p| **p == file || **p == init);
         }
     }
-    if !module.contains('/') {
+    if !module.contains('/') && !names.get(from)?.relative.contains(module) {
         return None;
     }
     // Relative imports in nested configured packages carry a path prefix.

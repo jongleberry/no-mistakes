@@ -32,13 +32,17 @@ impl LiteralObjects {
                 }
             }
         }
+        // Every binding of the name goes, not only the nearest: the alias
+        // edges are written by name, so a shadowed binding of the source in
+        // an inner scope must not shield the outer object the copy actually
+        // shares. Poisoning the shadow too is the safe direction — what is
+        // not proven at the use reports as unresolved either way.
         for name in &tainted {
             for (frame, scope) in self.holders.iter_mut().zip(scopes).rev() {
                 if scope.contains_key(name) {
                     if let Some(entry) = frame.get_mut(name) {
                         *entry = Holder::Unreadable;
                     }
-                    break;
                 }
             }
         }

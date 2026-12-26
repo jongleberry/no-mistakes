@@ -46,7 +46,10 @@ pub(in crate::embedded::walk) fn merge_assigned(
                     .literal_objects
                     .holder(&visitor.scopes, ident.name.as_str())
                 {
-                    Some(arg) => Some(arg),
+                    Some(Some(arg)) => Some(Some(arg)),
+                    // An unreadable record is not a plain value: it cannot
+                    // be judged at all.
+                    Some(None) => None,
                     None => Some(None),
                 }
             }
@@ -93,12 +96,11 @@ pub(in crate::embedded::walk) fn merge_assigned(
                 .note_holder(scope_index, name, Holder::Arg(merged));
         }
         // A plain replacement is the end of the fragment only when it is
-        // certain; in a branch the old value may still be the one.
+        // certain; anything else the branch may still run leaves the value
+        // unproven, so the uncertainty hides the record at the use.
         (Some(_), Some(None)) if overwrite => {
             visitor.literal_objects.forget_holder(scope_index, name);
         }
-        (Some(_), Some(None)) => {}
-        // What cannot be judged may hold a fragment either way.
         (Some(current), None) if !overwrite => {
             visitor.literal_objects.note_holder(
                 scope_index,
@@ -107,6 +109,15 @@ pub(in crate::embedded::walk) fn merge_assigned(
             );
         }
         (Some(_), None) => hidden(visitor),
+        // The plain non-overwrite case is what remains here, and it is the
+        // same uncertainty the branch above merges.
+        (Some(current), Some(None)) => {
+            visitor.literal_objects.note_holder(
+                scope_index,
+                name,
+                Holder::Arg(merge_arms(current, SiteArg::Hidden)),
+            );
+        }
         (None, _) => {}
     }
 }

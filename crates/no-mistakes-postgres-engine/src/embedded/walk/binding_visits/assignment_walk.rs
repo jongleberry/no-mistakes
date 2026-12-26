@@ -8,14 +8,6 @@ impl<'a> ScopeVisitor<'a> {
         assign: &oxc_ast::ast::AssignmentExpression<'a>,
     ) {
         if let AssignmentTarget::AssignmentTargetIdentifier(left) = &assign.left {
-            crate::embedded::walk::imported::args::holders::merge_assigned(
-                self,
-                left.name.as_str(),
-                &assign.right,
-                assign.operator == ast::AssignmentOperator::Assign,
-            );
-        }
-        if let AssignmentTarget::AssignmentTargetIdentifier(left) = &assign.left {
             if let ast::Expression::Identifier(right) =
                 no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&assign.right)
             {
@@ -41,6 +33,14 @@ impl<'a> ScopeVisitor<'a> {
         let identity = self.assignment_builder_identity(assign);
         let (variants, variants_limit) =
             crate::embedded::forms_limit::capture(|| self.assigned_variants(assign));
+        // Copying is a read, not a mutation: the right side of `options =
+        // source` must not poison what the source holds, exactly as a
+        // declaration copy is exempt.
+        if matches!(assign.left, AssignmentTarget::AssignmentTargetIdentifier(_))
+            && assign.operator == ast::AssignmentOperator::Assign
+        {
+            self.exempt_literal_read(&assign.right);
+        }
         if matches!(
             assign.left,
             AssignmentTarget::ArrayAssignmentTarget(_)
@@ -74,6 +74,15 @@ impl<'a> ScopeVisitor<'a> {
         self.note_assignment_fragment(assign);
         self.note_assignment_domain_taint(assign);
         if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assign.left {
+            // The right side has run by here, so the store it computes is the
+            // one the holder record publishes; publishing earlier would hand
+            // the new classification to queries inside the right side itself.
+            crate::embedded::walk::imported::args::holders::merge_assigned(
+                self,
+                ident.name.as_str(),
+                &assign.right,
+                assign.operator == ast::AssignmentOperator::Assign,
+            );
             self.mark_dynamic(ident.name.as_str());
             self.set_variants(ident.name.as_str(), variants, variants_limit);
             self.set_builder_identity(ident.name.as_str(), identity);

@@ -151,9 +151,22 @@ pub(in crate::embedded::walk) fn const_holder(
             if !shaped(&conditional.consequent) && !shaped(&conditional.alternate) {
                 return None;
             }
-            let then = arm_value(visitor, &conditional.consequent)?;
-            let otherwise = arm_value(visitor, &conditional.alternate)?;
-            Some(Holder::Arg(merge_arms(then, otherwise)))
+            // An arm without a fragment shape is proven plain, but the other
+            // may still be the one — the union is unproven, so it merges as
+            // hidden rather than dropping the holder whole.
+            let hidden = || SiteArg::Hidden;
+            match (
+                arm_value(visitor, &conditional.consequent),
+                arm_value(visitor, &conditional.alternate),
+            ) {
+                (Some(then), Some(otherwise)) => Some(Holder::Arg(merge_arms(then, otherwise))),
+                (Some(then), None) => Some(Holder::Arg(merge_arms(then, hidden()))),
+                (None, Some(otherwise)) => Some(Holder::Arg(merge_arms(hidden(), otherwise))),
+                // The shape check above guarantees one arm looked like a
+                // fragment; when neither yields a value that shape could not
+                // be read, which is hidden too.
+                (None, None) => Some(Holder::Arg(SiteArg::Hidden)),
+            }
         }
         _ => None,
     }

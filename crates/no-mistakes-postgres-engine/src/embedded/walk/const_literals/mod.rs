@@ -130,7 +130,7 @@ impl ScopeVisitor<'_> {
     pub(super) fn exempt_literal_read(&mut self, object: &Expression<'_>) {
         let Expression::Identifier(ident) = unwrap_ts_wrappers(object) else { return };
         let name = ident.name.as_str();
-        if self.literal_objects.object(&self.scopes, name).is_some() || self.literal_objects.stable_members.has(&self.scopes, name) || self.literal_objects.closed.has(&self.scopes, name) || super::closed_values::imported_record::is_import_binding(self, name) {
+        if self.literal_objects.object(&self.scopes, name).is_some() || self.literal_objects.stable_members.has(&self.scopes, name) || self.literal_objects.closed.has(&self.scopes, name) || self.literal_objects.holder(&self.scopes, name).is_some() || super::closed_values::imported_record::is_import_binding(self, name) {
             self.literal_objects.read_spans.push(ident.span.start);
         }
     }

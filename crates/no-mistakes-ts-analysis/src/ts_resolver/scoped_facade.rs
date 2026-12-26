@@ -39,23 +39,7 @@ pub trait ImportResolverFacade: Sync {
         importing_file: &Path,
         kind: ImportKind,
     ) -> Option<PathBuf> {
-        let target = self.resolve(specifier, importing_file)?;
-        if kind == ImportKind::Type {
-            let extension = match target.extension().and_then(|ext| ext.to_str()) {
-                Some("js" | "jsx") => "d.ts",
-                Some("mjs") => "d.mts",
-                Some("cjs") => "d.cts",
-                _ => return Some(target),
-            };
-            let declaration = target.with_extension(extension);
-            if self.visible_files().map_or_else(
-                || declaration.is_file(),
-                |files| files.contains_visible(&declaration),
-            ) {
-                return Some(declaration);
-            }
-        }
-        Some(target)
+        local_target(self, self.resolve(specifier, importing_file), kind)
     }
 
     /// True when the importing file's project uses `verbatimModuleSyntax`,
@@ -160,6 +144,7 @@ impl ImportResolverFacade for ImportResolver<'_> {
 }
 
 include!("scoped_facade/scoped_impl.rs");
+include!("scoped_facade/local_target.rs");
 
 /// Falls back to workspace package manifests for specifiers the wrapped
 /// resolver leaves unresolved, so `@scope/package`, its `exports` subpaths, and

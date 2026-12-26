@@ -42,7 +42,7 @@ pub fn installed_package(
             if !package.is_dir() {
                 continue;
             }
-            if subpath.is_empty() || has_path(&package, &subpath, importer, sources) {
+            if has_path(&package, &subpath, importer, sources) {
                 return InstalledPackage::Found;
             }
             answer = InstalledPackage::MissingPath;

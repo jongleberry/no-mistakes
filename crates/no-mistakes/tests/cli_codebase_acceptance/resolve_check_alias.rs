@@ -213,6 +213,9 @@ fn nested_entries_must_exist_and_export_stars_can_match_empty_text() {
             row("plain-kit/kept", "external", Value::Null),
             row("plain-kit/gone", "unresolved", Value::Null),
             row("star-kit/shade", "external", Value::Null),
+            row("faded-kit", "unresolved", Value::Null),
+            row("glaze-kit", "external", Value::Null),
+            row("plain-kit", "external", Value::Null),
         ]
     );
 }

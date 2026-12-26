@@ -43,6 +43,20 @@ pub(super) fn pattern_export<'a>(map: &'a Map<String, Value>, key: &str) -> Opti
 pub(in super::super) fn subpath_files(exports: &Value, subpath: &str) -> Result<Vec<String>, ()> {
     let key = format!("./{subpath}");
     let mut files = Vec::new();
+    if subpath.is_empty() {
+        // A bare export or condition map is shorthand for the "." entry.
+        if let Some(map) = exports
+            .as_object()
+            .filter(|m| m.keys().any(|key| key.starts_with('.')))
+        {
+            if let Some(root) = map.get(".") {
+                collect_files(root, &str::to_owned, &mut files)?;
+            }
+        } else {
+            collect_files(exports, &str::to_owned, &mut files)?;
+        }
+        return Ok(files);
+    }
     let Some(map) = exports.as_object() else {
         return Ok(files);
     };

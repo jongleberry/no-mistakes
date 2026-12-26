@@ -56,6 +56,7 @@ fn invoke(
             context: &context,
             condition,
             continue_on_error,
+            credit_projects: true,
         },
         &mut run::RunStepState {
             projects: &mut projects,

@@ -3,7 +3,7 @@
 use super::binding_updates::AssignedNames;
 use super::env::{apply_assignment, command_environment_expanding};
 use super::target_env::{insert_value, invalidate};
-use crate::shell_commands::{Assignment, Command};
+use crate::shell_commands::{executable, Assignment, Command};
 use rustc_hash::FxHashMap;
 
 mod eval;
@@ -168,7 +168,9 @@ impl<'a> Analyzer<'a> {
 }
 
 fn starts_ssh(command: &Command) -> bool {
-    command.words.iter().any(|word| word.base_name() == "ssh")
+    executable(&command.words, 0)
+        .and_then(|index| command.words.get(index))
+        .is_some_and(|word| word.base_name() == "ssh")
 }
 
 fn before(command: &Command) -> usize {

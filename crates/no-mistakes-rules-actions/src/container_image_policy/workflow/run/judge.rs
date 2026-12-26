@@ -158,6 +158,9 @@ pub(super) fn scan_step(
                             *unreadable || keys.len() != references.len(),
                         );
                     }
+                    docker::Fact::Pruned { target } => {
+                        pipeline_builds.prune(pipeline.end, target);
+                    }
                     _ => {}
                 }
             }

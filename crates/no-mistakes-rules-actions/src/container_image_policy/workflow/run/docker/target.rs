@@ -44,7 +44,7 @@ impl DockerTarget {
     }
 
     pub(in crate::container_image_policy::workflow::run) fn uses_default_context(&self) -> bool {
-        matches!(self.context, Selector::Unset)
+        matches!(self.context, Selector::Unset) && matches!(self.host, Selector::Unset)
     }
 
     pub(in crate::container_image_policy::workflow::run) fn key(&self) -> Option<String> {

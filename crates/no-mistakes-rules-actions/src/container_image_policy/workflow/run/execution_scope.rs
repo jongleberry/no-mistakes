@@ -1,7 +1,7 @@
 //! Execution boundaries that keep a Docker command out of the local daemon.
 
 use super::docker;
-use crate::shell_commands::{container_command_boundary, Command};
+use crate::shell_commands::{container_command_boundary, executable, Command};
 
 /// A command nested under `ssh` runs on the remote host. Marking its Docker
 /// target unknown keeps its builds from exempting local uses, at the cost of
@@ -25,10 +25,9 @@ pub(super) fn nested_under_trap(commands: &[Command], command: &Command) -> bool
 
 fn nested_under(commands: &[Command], command: &Command, program: &str) -> bool {
     nested_where(commands, command, |parent_command| {
-        parent_command
-            .words
-            .iter()
-            .any(|word| word.base_name() == program)
+        executable(&parent_command.words, 0)
+            .and_then(|index| parent_command.words.get(index))
+            .is_some_and(|word| word.base_name() == program)
     })
 }
 

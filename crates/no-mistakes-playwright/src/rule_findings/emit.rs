@@ -5,6 +5,7 @@ use crate::schema::{
     PLAYWRIGHT_UNIQUE_TEST_IDS,
 };
 use crate::selectors::HTML_ID_ATTRIBUTE;
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 
@@ -18,11 +19,12 @@ pub(super) fn coverage(
     report: &CoverageReport,
     options: CoverageFindingOptions,
     literal_selectors_only: bool,
+    uncertainty: (&mut AnalysisDiagnostics, Unanalyzable),
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     if options.routes {
         for route in report.routes.iter().filter(|route| !route.covered) {
-            findings.push(RuleFinding {
+            let mut finding = RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
                 rule: PLAYWRIGHT_COVERAGE.to_string(),
@@ -38,7 +40,13 @@ pub(super) fn coverage(
                 },
                 import: None,
                 target: Some(route.route.clone()),
-            });
+            };
+            if crate::routes::intercepted(&route.file) {
+                finding.message = crate::routes::interception_warning(&route.route);
+                uncertainty.0.unanalyzable(uncertainty.1, finding);
+            } else {
+                findings.push(finding);
+            }
         }
     }
     if !options.selectors {

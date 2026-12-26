@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+When a computed module path could change the answer, the traversal is partial.
+The `computed-import` diagnostic names the caller. The file list includes only
+known edges, so an empty list with this warning cannot rule out a dependency.
+
 Reverse traversal reveals the files, tests and modules that can be affected by
 an edit. A transitive consumer may be affected even without a direct import.
 

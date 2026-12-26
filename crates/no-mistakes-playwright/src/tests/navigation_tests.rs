@@ -3,6 +3,7 @@ use crate::test_support::fixture_path;
 use no_mistakes_ts_facts::ast::with_program;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Each spec of the fixture with the URLs it opens, and the `goto` calls whose
 /// URL is not readable or the files that do not parse.
@@ -265,7 +266,7 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
 
 struct FixtureModules {
     /// `None` for a file that does not parse.
-    files: BTreeMap<PathBuf, Option<FileNavigation>>,
+    files: BTreeMap<PathBuf, Option<Arc<FileNavigation>>>,
 }
 
 impl FixtureModules {
@@ -275,7 +276,9 @@ impl FixtureModules {
             for file in std::fs::read_dir(folder.expect("folder").path()).expect("files") {
                 let path = file.expect("file").path();
                 let source = std::fs::read_to_string(&path).expect("fixture source");
-                let facts = with_program(&path, &source, navigation::collect).ok();
+                let facts = with_program(&path, &source, navigation::collect)
+                    .ok()
+                    .map(Arc::new);
                 files.insert(path, facts);
             }
         }
@@ -297,8 +300,8 @@ impl NavigationModules for FixtureModules {
             .find(|path| self.files.contains_key(path))
     }
 
-    fn facts(&self, path: &Path) -> Option<&FileNavigation> {
-        self.files.get(path)?.as_ref()
+    fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>> {
+        self.files.get(path)?.as_ref().map(Arc::clone)
     }
 
     fn is_unparsed(&self, path: &Path) -> bool {
@@ -349,6 +352,72 @@ fn each_spec_opens_the_urls_of_the_code_it_uses() {
     assert_eq!(actual.len(), expected.len(), "every spec has a row");
 }
 
+struct CountingModules<'a> {
+    inner: &'a FixtureModules,
+    facts_calls: std::sync::atomic::AtomicUsize,
+}
+
+impl NavigationModules for CountingModules<'_> {
+    fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
+        self.inner.resolve(specifier, importer)
+    }
+
+    fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>> {
+        self.facts_calls
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.inner.facts(path)
+    }
+
+    fn is_unparsed(&self, path: &Path) -> bool {
+        self.inner.is_unparsed(path)
+    }
+}
+
+#[test]
+fn shared_bases_match_independent_evaluation_and_reuse_modules() {
+    use std::sync::atomic::Ordering;
+    let root = fixture_path(&["playwright", "navigation"]);
+    let modules = FixtureModules::load(&root);
+    let specs: Vec<_> = modules
+        .files
+        .keys()
+        .filter(|path| path.starts_with(root.join("specs")))
+        .map(PathBuf::as_path)
+        .collect();
+    let fresh_modules = CountingModules {
+        inner: &modules,
+        facts_calls: 0.into(),
+    };
+    let expected: Vec<_> = specs
+        .iter()
+        .map(|spec| navigation::evaluate(spec, &fresh_modules))
+        .collect();
+    let fresh_facts = fresh_modules.facts_calls.load(Ordering::Relaxed);
+
+    let shared_modules = CountingModules {
+        inner: &modules,
+        facts_calls: 0.into(),
+    };
+    let bases = navigation::prepare_shared_bases(&specs, &shared_modules);
+    let eval_modules = CountingModules {
+        inner: &modules,
+        facts_calls: 0.into(),
+    };
+    let actual: Vec<_> = specs
+        .iter()
+        .map(|spec| navigation::evaluate_with_bases(spec, &eval_modules, &bases))
+        .collect();
+    let eval_facts = eval_modules.facts_calls.load(Ordering::Relaxed);
+
+    for (spec, (got, want)) in specs.iter().zip(actual.iter().zip(expected.iter())) {
+        assert_eq!(got, want, "mismatch for {}", spec.display());
+    }
+    assert!(
+        eval_facts < fresh_facts,
+        "expected shared bases to reduce module loads ({eval_facts} < {fresh_facts})"
+    );
+}
+
 #[test]
 fn nested_star_export_barrel_before_each_matches_single_spec() {
     let root = no_mistakes_ts_analysis::ts_resolver::normalize_path(
@@ -361,7 +430,9 @@ fn nested_star_export_barrel_before_each_matches_single_spec() {
             no_mistakes_ts_analysis::ts_resolver::normalize_path(&entry.expect("entry").path());
         if path.extension().and_then(|ext| ext.to_str()) == Some("ts") {
             let source = std::fs::read_to_string(&path).expect("fixture source");
-            let facts = with_program(&path, &source, navigation::collect).ok();
+            let facts = with_program(&path, &source, navigation::collect)
+                .ok()
+                .map(Arc::new);
             files.insert(path, facts);
         }
     }

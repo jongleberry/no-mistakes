@@ -32,7 +32,7 @@ const CRATE_JOBS = [
   ],
   ["rule-kernel", ["no-mistakes-rule-kernel"]],
   ["queues-rules", ["no-mistakes-queue-engine", "no-mistakes-rules-queues"]],
-  ["testing-rules", ["no-mistakes-rules-testing"]],
+  ["testing-rules", ["no-mistakes-testing-engine", "no-mistakes-rules-testing"]],
   ["playwright", ["no-mistakes-playwright"]],
   ["impacted-checks", ["no-mistakes-impacted-checks"]],
   ["tsconfig-gate", ["no-mistakes-rules-tsconfig-gate"]],

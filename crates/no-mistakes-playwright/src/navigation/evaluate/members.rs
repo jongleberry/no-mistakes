@@ -3,7 +3,7 @@ use super::state::ANY_MEMBER;
 use super::{Arguments, Cell, Evaluator, FixtureKey, Memo, Receiver, Site, TextId, Value, Values};
 use crate::navigation::ir::{Expr, ExprId, Key};
 
-impl<'m> Evaluator<'m> {
+impl Evaluator<'_> {
     pub(super) fn member(&mut self, objects: &Values, name: TextId) -> Values {
         let mut values = Values::default();
         for object in objects.iter() {
@@ -53,24 +53,33 @@ impl<'m> Evaluator<'m> {
     fn read_property(&mut self, object: Site, name: TextId) -> Values {
         let mut values = Values::default();
         let mut closed = true;
-        let props = self.properties(object);
-        let facts = self.facts(object.0);
-        let named_end = if props
-            .last()
-            .is_some_and(|(key, _)| matches!(key, Key::Named(_) | Key::Getter(_)))
-        {
-            props.len()
-        } else {
-            props.partition_point(|(key, _)| matches!(key, Key::Named(_) | Key::Getter(_)))
+        let Expr::Object(list) = self.expression(object.0, object.1) else {
+            return Values::one(Value::Undefined);
         };
-        let target = &*self.texts[name as usize];
-        let key_text = |key| match key {
-            Key::Named(text) | Key::Getter(text) => facts.text(text),
-            Key::Computed | Key::Spread | Key::Setter(_) => "",
+        let facts = self.facts_arc(object.0);
+        let props = facts.properties(list);
+        let (named_end, start, end, dynamic_end) = {
+            let named_end = if props
+                .last()
+                .is_some_and(|(key, _)| matches!(key, Key::Named(_) | Key::Getter(_)))
+            {
+                props.len()
+            } else {
+                props.partition_point(|(key, _)| matches!(key, Key::Named(_) | Key::Getter(_)))
+            };
+            let target = self.texts[name as usize].as_str();
+            let key_text = |key| match key {
+                Key::Named(text) | Key::Getter(text) => facts.text(text),
+                Key::Computed | Key::Spread | Key::Setter(_) => "",
+            };
+            let start = props[..named_end].partition_point(|&(key, _)| key_text(key) < target);
+            let end = start
+                + props[start..named_end].partition_point(|&(key, _)| key_text(key) == target);
+            let dynamic_end = named_end
+                + props[named_end..]
+                    .partition_point(|(key, _)| matches!(key, Key::Computed | Key::Spread));
+            (named_end, start, end, dynamic_end)
         };
-        let start = props[..named_end].partition_point(|&(key, _)| key_text(key) < target);
-        let end =
-            start + props[start..named_end].partition_point(|&(key, _)| key_text(key) == target);
         for &(key, value) in &props[start..end] {
             match key {
                 Key::Named(_) => {
@@ -82,9 +91,6 @@ impl<'m> Evaluator<'m> {
                 Key::Computed | Key::Spread | Key::Setter(_) => {}
             }
         }
-        let dynamic_end = named_end
-            + props[named_end..]
-                .partition_point(|(key, _)| matches!(key, Key::Computed | Key::Spread));
         for &(key, value) in &props[named_end..dynamic_end] {
             match key {
                 Key::Computed => {
@@ -104,13 +110,6 @@ impl<'m> Evaluator<'m> {
             values.insert(Value::Undefined);
         }
         values
-    }
-
-    pub(super) fn properties(&self, (file, id): Site) -> &'m [(Key, ExprId)] {
-        match self.expression(file, id) {
-            Expr::Object(properties) => self.facts(file).properties(properties),
-            _ => &[],
-        }
     }
 
     /// A property value. Its functions see the object as `this`.

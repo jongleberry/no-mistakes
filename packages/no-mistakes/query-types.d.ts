@@ -46,6 +46,7 @@ export interface QueryDiagnostics {
 
 export interface ImportersResult extends QueryDiagnostics {
   file: string;
+  /** Includes literal module loads and TypeScript import expressions, even without a binding. */
   directImporters: string[];
   dependentsCount: number;
   testImpact?: ImportersTestImpact;

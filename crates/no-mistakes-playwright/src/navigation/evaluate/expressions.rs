@@ -57,7 +57,8 @@ impl Evaluator<'_> {
             }
             Expr::Union(options) => {
                 let mut values = Values::default();
-                for option in self.list(file, options) {
+                let facts = self.facts_arc(file);
+                for option in facts.list(options) {
                     values.extend(&self.eval(file, *option));
                 }
                 values
@@ -94,7 +95,7 @@ impl Evaluator<'_> {
     fn variable(&mut self, file: FileId, variable: VariableId) -> Values {
         let file = self.variable_file(file, variable);
         self.memoized(Memo::Variable((file, variable)), |evaluator| {
-            let facts = evaluator.facts(file);
+            let facts = evaluator.facts_arc(file);
             let definitions = entries(&facts.definitions, variable);
             let mut values = Values::default();
             if definitions.len() == 0 {
@@ -134,7 +135,8 @@ impl Evaluator<'_> {
 
     fn concat(&mut self, file: FileId, parts: List) -> Values {
         let mut texts = vec![String::new()];
-        for part in self.list(file, parts) {
+        let facts = self.facts_arc(file);
+        for part in facts.list(parts) {
             let options = self.eval(file, *part);
             if options.is_empty() && !self.assumes_unknown() {
                 return Values::default();
@@ -142,7 +144,7 @@ impl Evaluator<'_> {
             let mut options: Vec<_> = options
                 .iter()
                 .map(|value| match value {
-                    Value::Text(text) => &*self.texts[text as usize],
+                    Value::Text(text) => self.texts[text as usize].as_str(),
                     // `${tab && `/${tab}`}`: only an empty text makes a useful path.
                     Value::Falsy => "",
                     _ => UNREADABLE_PART,
@@ -163,7 +165,7 @@ impl Evaluator<'_> {
             values.insert(if text.starts_with(UNREADABLE_PART) {
                 Value::Unknown
             } else {
-                Value::Text(self.intern(text.into()))
+                Value::Text(self.intern(&text))
             });
         }
         values

@@ -1,26 +1,9 @@
-// Calls and side-effect imports have no named ESM binding. Only add file
-// dependencies for redirects so unrelated reverse queries keep their scope.
-fn file_redirect(import: &ExtractedImport) -> bool {
-    let file_only = matches!(import.kind, ImportKind::Require | ImportKind::Dynamic)
-        || (import.kind == ImportKind::Static && import.side_effect_only);
-    file_only && !import.computed && import.specifier.starts_with('#')
-}
-
-fn redirected_file_import<'a>(
-    key: &str,
-    kind: ImportKind,
-    path: &Path,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    resolver: &dyn ImportResolution,
-    graph_files: &'a GraphFiles,
-) -> Option<&'a Path> {
-    let package = workspace.nearest_package(path)?;
-    let load = crate::codebase::ts_resolver::workspace_import_kind(resolver, workspace, path, kind);
-    if !package.redirects_to_package(key, load.into(), resolver.custom_conditions(path)) {
-        return None;
-    }
-    let import_result = resolver.classify_import(key, path, workspace, graph_files, kind);
-    graph_files.visible_path(import_result.preferred_path()?)
+// These forms can name a file without introducing a local binding.
+fn file_import(import: &ExtractedImport) -> bool {
+    !import.computed
+        && (matches!(import.kind, ImportKind::Require | ImportKind::Dynamic)
+            || (import.kind == ImportKind::Type && !import.re_export)
+            || (import.kind == ImportKind::Static && import.side_effect_only))
 }
 
 fn created_require_file_import<'a>(

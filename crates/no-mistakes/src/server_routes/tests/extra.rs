@@ -246,6 +246,48 @@ fn hono_audit_default_export_composes_only_subsequent_prefixes() {
 }
 
 #[test]
+fn hono_factories_and_imported_handlers_preserve_registration_state() {
+    let report = analyze_project(&fixture("hono-lark"), None, &[]).unwrap();
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.line, r.method.as_str(), r.route.as_str()))
+        .collect();
+    routes.sort_unstable();
+    // Hono 4.13.27 stores one entry per handler. The inventory groups each call.
+    assert_eq!(
+        routes,
+        [
+            ("app.ts", 8, "all", "/*"),
+            ("app.ts", 9, "get", "/*"),
+            ("app.ts", 11, "post", "/nest"),
+            ("app.ts", 12, "patch", "/nest"),
+            ("app.ts", 16, "all", "/nest"),
+            ("app.ts", 17, "all", "/*"),
+            ("app.ts", 18, "put", "/*"),
+            ("app.ts", 19, "all", "/*"),
+            ("app.ts", 20, "delete", "/*"),
+            ("app.ts", 21, "all", "/*"),
+            ("app.ts", 22, "options", "/*"),
+            ("paths.ts", 7, "get", "/perch"),
+            ("paths.ts", 13, "get", "/brook"),
+        ]
+    );
+    let warnings: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|d| (d.line, d.message.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            (8, "Cannot resolve Hono route path"),
+            (11, "Cannot resolve Hono route path"),
+        ]
+    );
+}
+
+#[test]
 fn hono_audit_pathless_middleware_and_inline_children() {
     let report = analyze_project(&fixture("hono-wren"), None, &[]).unwrap();
     assert!(report.diagnostics.is_empty());

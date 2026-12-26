@@ -100,9 +100,14 @@ impl ServerRouteVisitor<'_> {
 
     fn handler_first(&self, args: &[Argument<'_>]) -> bool {
         match args.first() {
-            Some(Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_)) => true,
+            Some(
+                Argument::ArrowFunctionExpression(_)
+                | Argument::FunctionExpression(_)
+                | Argument::CallExpression(_),
+            ) => true,
             Some(Argument::Identifier(id)) => {
-                args.len() == 1
+                // A single unresolved string may select a path without registering a route.
+                self.hono.value_imports.contains(id.name.as_str())
                     || self
                         .named_handler_query_params
                         .contains_key(id.name.as_str())

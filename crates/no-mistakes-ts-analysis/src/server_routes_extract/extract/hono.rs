@@ -15,6 +15,7 @@ pub(super) struct HonoState {
     bindings: HashMap<String, usize>,
     apps: Vec<App>,
     middleware: HashSet<String>,
+    value_imports: HashSet<String>,
 }
 
 impl HonoState {
@@ -29,19 +30,25 @@ impl HonoState {
             let Statement::ImportDeclaration(import) = statement else {
                 continue;
             };
-            if import.import_kind != ImportOrExportKind::Value
-                || import.source.value != "hono/factory"
-            {
+            if import.import_kind != ImportOrExportKind::Value {
                 continue;
             }
             for specifier in import.specifiers.iter().flatten() {
-                if let ImportDeclarationSpecifier::ImportSpecifier(spec) = specifier {
-                    if spec.import_kind == ImportOrExportKind::Value
-                        && module_export_name(&spec.imported) == "createMiddleware"
+                let local = match specifier {
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => &spec.local,
+                    ImportDeclarationSpecifier::ImportSpecifier(spec)
+                        if spec.import_kind == ImportOrExportKind::Value =>
                     {
-                        self.middleware.insert(spec.local.name.to_string());
+                        if import.source.value == "hono/factory"
+                            && module_export_name(&spec.imported) == "createMiddleware"
+                        {
+                            self.middleware.insert(spec.local.name.to_string());
+                        }
+                        &spec.local
                     }
-                }
+                    _ => continue,
+                };
+                self.value_imports.insert(local.name.to_string());
             }
         }
     }

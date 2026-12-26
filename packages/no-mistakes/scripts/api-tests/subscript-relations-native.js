@@ -9,7 +9,7 @@ test(
   "subscript writes retain relations and the incomplete diagnostic on both surfaces",
   { skip: !addon?.endsWith(".node") },
   async () => {
-    const root = join(__dirname, "../../../test-cases/codebase-analysis/sql-relations/fixture");
+    const root = join(__dirname, "../../../../test-cases/codebase-analysis/sql-relations/fixture");
     const file = "src/subscript-targets.ts";
     const importSpecifier = "@example/db";
     const cli =
@@ -27,7 +27,7 @@ test(
       "json",
       file,
     ];
-    const report = await require("../index.js").sqlRelations({
+    const report = await require("../../index.js").sqlRelations({
       root,
       files: [file],
       importSpecifier,

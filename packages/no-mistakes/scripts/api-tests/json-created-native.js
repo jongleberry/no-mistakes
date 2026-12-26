@@ -7,7 +7,7 @@ test(
   { skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node") },
   async () => {
     const api = require("../../index.js");
-    const root = join(__dirname, "../../../../fixtures/json-created");
+    const root = join(__dirname, "../../../../fixtures/napi/json-created");
     const dependencies = async (file) => {
       const result = await api.dependencies({ root, files: [file] });
       return result.files.map(({ path, via }) => [path, via]);

@@ -66,7 +66,7 @@ fn fixture_command(program: impl AsRef<OsStr>) -> Command {
 
 #[test]
 fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/json-created");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/json-created");
     let query = |args: &[&str]| {
         let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
             .args(args)

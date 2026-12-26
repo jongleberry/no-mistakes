@@ -4,7 +4,7 @@ use anyhow::Context;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(super) type ConfigWithEmit = (
+pub(crate) type ConfigWithEmit = (
     Arc<TsConfig>,
     crate::codebase::ts_resolver::EmitOptions,
     Arc<[String]>,

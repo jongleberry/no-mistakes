@@ -12,6 +12,8 @@ pub(crate) use targets::{
     resolve_targets, resolve_targets_with_session,
 };
 
+type TargetConfig = (Arc<TsConfig>, bool, Arc<[String]>);
+
 /// Resolved root, tsconfig, and the single absolute target file. Shared setup
 /// for every lightweight query command so `--root`/`--tsconfig` fallback and
 /// path normalization behave identically (and match `SymbolIndex` keys, which
@@ -26,7 +28,7 @@ pub(crate) struct Target {
     explicit_tsconfig: Option<PathBuf>,
     pub(crate) explicit_config: Option<PathBuf>,
     visible_files: Arc<OnceLock<crate::fx::PathSet>>,
-    tsconfig: OnceLock<std::result::Result<(Arc<TsConfig>, bool, Arc<[String]>), String>>,
+    tsconfig: OnceLock<std::result::Result<TargetConfig, String>>,
 }
 
 /// Repository-wide inputs that only reverse queries require. Keeping these out

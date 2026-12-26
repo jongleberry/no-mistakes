@@ -10,6 +10,7 @@ mod identity;
 mod manifest_cache;
 mod tsconfig;
 use identity::manifest_key;
+pub(crate) use tsconfig::ConfigWithEmit;
 
 type LoadedConfig = (Arc<crate::config::v2::NoMistakesConfig>, Option<PathBuf>);
 

@@ -9,6 +9,11 @@ use crate::codebase::ts_resolver::normalize_path;
 use clap::Parser;
 use std::path::PathBuf;
 
+mod cases;
+
+type ExpectedRow<'a> = (&'a str, &'a str, &'a str, Option<&'a str>);
+type RowCase<'a> = (&'a str, Option<&'a str>, bool, &'a [ExpectedRow<'a>]);
+
 fn fixture_root() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -26,9 +31,7 @@ fn status_str(status: Status) -> &'static str {
     }
 }
 
-fn row_summary(
-    report: &super::ResolveCheckReport,
-) -> Vec<(&str, &str, &'static str, Option<&str>)> {
+fn row_summary(report: &super::ResolveCheckReport) -> Vec<ExpectedRow<'_>> {
     report
         .imports
         .iter()
@@ -43,12 +46,8 @@ fn row_summary(
         .collect()
 }
 
-fn assert_rows(
-    file: &str,
-    tsconfig: Option<&str>,
-    expected_all_resolve: bool,
-    expected: &[(&str, &str, &str, Option<&str>)],
-) {
+fn assert_rows(case: RowCase<'_>) {
+    let (file, tsconfig, expected_all_resolve, expected) = case;
     let root = fixture_root();
     let args = ResolveCheckArgs {
         files: vec![PathBuf::from(file)],
@@ -93,7 +92,7 @@ fn assert_rows(
         prepared_row["allResolve"], expected_all_resolve,
         "prepared {file}"
     );
-    let prepared_summary: Vec<(&str, &str, &str, Option<&str>)> = prepared_row["imports"]
+    let prepared_summary: Vec<ExpectedRow<'_>> = prepared_row["imports"]
         .as_array()
         .unwrap()
         .iter()
@@ -107,156 +106,6 @@ fn assert_rows(
         })
         .collect();
     assert_eq!(prepared_summary.as_slice(), expected, "prepared {file}");
-}
-
-#[test]
-fn resolve_check_applies_custom_conditions_across_modes_and_overrides() {
-    let cases: &[(
-        &str,
-        Option<&str>,
-        bool,
-        &[(&str, &str, &str, Option<&str>)],
-    )] = &[
-        (
-            "reader.cts",
-            None,
-            true,
-            &[
-                ("reef/tide", "static", "resolved", Some("tide.ts")),
-                ("#beacon", "static", "external", None),
-            ],
-        ),
-        (
-            "reader.cts",
-            Some("tsconfig.no-conditions.json"),
-            false,
-            &[
-                ("reef/tide", "static", "unresolved", None),
-                ("#beacon", "static", "unresolved", None),
-            ],
-        ),
-        (
-            "packages/kelp/src/use.ts",
-            None,
-            true,
-            &[(
-                "kelp/frond",
-                "static",
-                "resolved",
-                Some("packages/kelp/src/frond.ts"),
-            )],
-        ),
-        (
-            "inherited/entry.ts",
-            None,
-            true,
-            &[("reef/only-alpha", "static", "resolved", Some("alpha.ts"))],
-        ),
-        (
-            "replaced/entry.ts",
-            None,
-            false,
-            &[
-                ("reef/order-ab", "static", "resolved", Some("beta.ts")),
-                ("reef/only-beta", "static", "resolved", Some("beta.ts")),
-                ("reef/only-alpha", "static", "unresolved", None),
-            ],
-        ),
-        (
-            "cleared-null/entry.ts",
-            None,
-            false,
-            &[
-                ("reef/order-ab", "static", "resolved", Some("fallback.ts")),
-                ("reef/only-alpha", "static", "unresolved", None),
-            ],
-        ),
-        (
-            "cleared-empty/entry.ts",
-            None,
-            false,
-            &[
-                ("reef/order-ab", "static", "resolved", Some("fallback.ts")),
-                ("reef/only-alpha", "static", "unresolved", None),
-            ],
-        ),
-        (
-            "extends-array-clear/entry.ts",
-            None,
-            false,
-            &[
-                ("reef/order-ab", "static", "resolved", Some("fallback.ts")),
-                ("reef/only-alpha", "static", "unresolved", None),
-            ],
-        ),
-        (
-            "order/entry.ts",
-            None,
-            true,
-            &[
-                ("reef/order-ab", "static", "resolved", Some("alpha.ts")),
-                ("reef/order-ba", "static", "resolved", Some("beta.ts")),
-                (
-                    "reef/default-first",
-                    "static",
-                    "resolved",
-                    Some("fallback.ts"),
-                ),
-            ],
-        ),
-        (
-            "mode-node16/entry.ts",
-            None,
-            true,
-            &[("reef/only-alpha", "static", "resolved", Some("alpha.ts"))],
-        ),
-        (
-            "mode-implicit-bundler/entry.ts",
-            None,
-            true,
-            &[("reef/only-alpha", "static", "resolved", Some("alpha.ts"))],
-        ),
-        (
-            "mode-node10/entry.ts",
-            None,
-            false,
-            &[
-                ("reef/order-ab", "static", "resolved", Some("fallback.ts")),
-                ("reef/only-alpha", "static", "unresolved", None),
-            ],
-        ),
-        (
-            "mode-node10/entry.ts",
-            Some("base-alpha.json"),
-            true,
-            &[
-                ("reef/order-ab", "static", "resolved", Some("alpha.ts")),
-                ("reef/only-alpha", "static", "resolved", Some("alpha.ts")),
-            ],
-        ),
-        (
-            "mode-classic/entry.ts",
-            None,
-            false,
-            &[("reef/only-alpha", "static", "unresolved", None)],
-        ),
-        (
-            "mode-implicit-amd/entry.ts",
-            None,
-            false,
-            &[("reef/only-alpha", "static", "unresolved", None)],
-        ),
-        (
-            "mode-downgraded/entry.ts",
-            None,
-            false,
-            &[("reef/only-alpha", "static", "unresolved", None)],
-        ),
-    ];
-
-    for (file, tsconfig, all_resolve, expected) in cases {
-        assert_rows(file, *tsconfig, *all_resolve, expected);
-    }
 }
 
 #[test]

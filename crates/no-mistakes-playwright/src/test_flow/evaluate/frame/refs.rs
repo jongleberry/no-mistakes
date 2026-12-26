@@ -1,15 +1,28 @@
 use super::super::calls::{
     callback_kind, is_opaque, is_pending_or_awaited_callback, tracked_container_fixture,
 };
-use super::{Frame, Runtime};
+use super::{Effects, Frame, Modules, Runtime};
+use crate::test_flow::{evaluate::helpers, BindingTarget, Value};
 use crate::test_flow::{CallbackKind, ContainerFacts, ContainerReferences};
 
 impl<'a> Frame<'a> {
+    fn invokes_callback(&self, refs: &ContainerReferences) -> bool {
+        refs.invokes_inline
+            || refs.invoked_bindings.iter().any(|id| {
+                self.bindings
+                    .get(id)
+                    .is_some_and(|value| super::super::calls::is_immediate_call(value, &[]))
+            })
+    }
+
     pub(super) fn check_container_operations(
         &self,
         container: &ContainerFacts,
     ) -> Result<(), &'static str> {
-        if self.references_fixture_op(&container.operations)
+        if self.invokes_callback(&container.operations) {
+            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+        }
+        if self.touches_fixture(&container.operations)
             || container.locator_receivers.iter().any(|receiver| {
                 self.bindings.get(receiver).is_some_and(|binding| {
                     tracked_container_fixture(binding)
@@ -34,12 +47,11 @@ impl<'a> Frame<'a> {
         &self,
         refs: &ContainerReferences,
     ) -> bool {
+        self.invokes_callback(refs) || self.touches_fixture(refs)
+    }
+
+    fn touches_fixture(&self, refs: &ContainerReferences) -> bool {
         self.references_tracked(refs)
-            || refs.invoked_bindings.iter().any(|id| {
-                self.bindings
-                    .get(id)
-                    .is_some_and(|value| super::super::calls::is_immediate_call(value, &[]))
-            })
             || refs.active_hook_object
             || refs.active_bindings.iter().any(|id| {
                 self.bindings
@@ -99,5 +111,30 @@ impl<'a> Frame<'a> {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
         Ok(value)
+    }
+
+    pub(in crate::test_flow::evaluate) fn eval_binding(
+        &self,
+        target: &BindingTarget,
+        value: &Value,
+        line: u32,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        if let Value::Callback(references, usage) = value {
+            // Binding a function defers its effects until invocation.
+            return Ok(self
+                .eval_callback(references, *usage)
+                .unwrap_or(Runtime::Callback(CallbackKind::ImmediateOp)));
+        }
+        let result = self.value(value, Some(line), modules, effects)?;
+        if let (BindingTarget::Object(_), Value::Container(container)) = (target, value) {
+            if let Some(properties) = &container.record {
+                return helpers::eval_record(properties, result, &mut |field| {
+                    self.value(field, Some(line), modules, effects)
+                });
+            }
+        }
+        Ok(result)
     }
 }

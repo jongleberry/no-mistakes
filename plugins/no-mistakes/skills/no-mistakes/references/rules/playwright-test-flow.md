@@ -116,6 +116,18 @@ The rule tracks the whole collection after a write. For example,
 `tabs.push(p)` followed by `tabs[0].goto('/garden')` makes the test
 `incomplete`. The rule cannot distinguish individual slots or keys.
 
+An unused result can still hide an action. For example, if `act` clicks a
+button, `const result = { started: act(sessionPage) }` runs it immediately
+and makes the flow `incomplete`. The same applies inside array elements,
+computed keys, spreads, template substitutions, call arguments and class
+static initializers. The rule checks both possible branches when the value
+of a condition is unknown.
+
+Storing `{ start: () => act(sessionPage) }` does not run the function.
+Function bodies and parameter defaults wait for invocation. Class instance
+fields wait for construction, even though their computed keys run when the
+class is defined.
+
 A mapper can replace a page with an object whose methods have different
 effects. The rule reports `incomplete` when a callback constructs an object
 from a tracked value inside `map`, `flatMap`, `reduce` or `reduceRight`.

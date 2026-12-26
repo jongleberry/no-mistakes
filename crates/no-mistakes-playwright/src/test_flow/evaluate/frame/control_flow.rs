@@ -1,6 +1,6 @@
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::evaluate::helpers;
-use crate::test_flow::{BindingTarget, Statement, Value};
+use crate::test_flow::Statement;
 
 mod branches;
 
@@ -175,24 +175,5 @@ impl<'a> Frame<'a> {
                 )
             }
         }
-    }
-
-    pub(in crate::test_flow::evaluate) fn eval_binding(
-        &self,
-        target: &BindingTarget,
-        value: &Value,
-        line: u32,
-        modules: &dyn Modules<'a>,
-        effects: &mut Effects,
-    ) -> Result<Runtime<'a>, &'static str> {
-        let result = self.value(value, Some(line), modules, effects)?;
-        if let (BindingTarget::Object(_), Value::Container(container)) = (target, value) {
-            if let Some(properties) = &container.record {
-                return helpers::eval_record(properties, result, &mut |field| {
-                    self.value(field, Some(line), modules, effects)
-                });
-            }
-        }
-        Ok(result)
     }
 }

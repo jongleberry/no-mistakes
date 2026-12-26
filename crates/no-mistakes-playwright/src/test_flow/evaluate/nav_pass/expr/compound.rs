@@ -28,7 +28,7 @@ impl<'a> NavPass<'a, '_, '_> {
         Ok((val, NavCount::Exact(0)))
     }
 
-    pub(super) fn eval_callback(
+    pub(in super::super) fn eval_callback(
         &self,
         frame: &NavFrame<'a>,
         references: &ContainerReferences,

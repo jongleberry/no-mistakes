@@ -6,13 +6,12 @@ mod methods;
 mod tracks;
 use super::patterns::{
     collect_assignment_symbols, collect_binding_symbols, collect_for_of_head_symbols,
-    collect_param_symbols,
 };
-use crate::test_flow::{CallbackKind, CallbackParamUse};
+use crate::test_flow::CallbackKind;
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{
-    ArrowFunctionBody, AssignmentExpression, AwaitExpression, CallExpression, Expression,
-    ForOfStatement, NewExpression, VariableDeclarator,
+    AssignmentExpression, AwaitExpression, CallExpression, Expression, ForOfStatement,
+    NewExpression, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SymbolId};
@@ -22,46 +21,8 @@ const ROUTE_METHODS: &[&str] = &[
 ];
 const EVENT_VALUE_METHODS: &[&str] = &["status", "ok", "method", "accept", "dismiss"];
 
-pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> CallbackParamUse {
-    let (is_async, params, arrow_body, fn_body) = match expr.get_inner_expression() {
-        Expression::ArrowFunctionExpression(arrow) => {
-            (arrow.r#async, &arrow.params, Some(&arrow.body), None)
-        }
-        Expression::FunctionExpression(func) => {
-            (func.r#async, &func.params, None, func.body.as_ref())
-        }
-        _ => return CallbackParamUse::default(),
-    };
-    let symbols = collect_param_symbols(params, semantic);
-    if symbols.is_empty() {
-        return CallbackParamUse {
-            is_async,
-            ..CallbackParamUse::default()
-        };
-    }
-    let mut finder = CallbackParamFinder {
-        semantic,
-        tracked: symbols.into_iter().collect(),
-        constructed: FxHashSet::default(),
-        is_async,
-        await_depth: 0,
-        mapper_depth: 0,
-        found_unawaited: false,
-        kind: CallbackKind::Safe,
-    };
-    if let (Some(ArrowFunctionBody::FunctionBody(body)), _) | (_, Some(body)) =
-        (arrow_body, fn_body)
-    {
-        finder.visit_function_body(body);
-    } else if let Some(expr) = arrow_body.and_then(ArrowFunctionBody::as_expression) {
-        finder.visit_expression(expr);
-    }
-    CallbackParamUse {
-        unawaited: finder.found_unawaited,
-        kind: finder.kind,
-        is_async,
-    }
-}
+mod parameters;
+pub(in crate::test_flow) use parameters::{method_use, param_use};
 
 fn is_safe_callback_method(name: &str, constructed: bool) -> bool {
     ROUTE_METHODS.contains(&name)

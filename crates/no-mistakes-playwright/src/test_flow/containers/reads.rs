@@ -74,3 +74,10 @@ pub(super) fn is_operation(kind: AstKind<'_>) -> bool {
             | AstKind::ComputedMemberExpression(_)
     )
 }
+
+pub(super) fn is_function(kind: AstKind<'_>) -> bool {
+    matches!(
+        kind,
+        AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
+    )
+}

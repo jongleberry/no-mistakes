@@ -3,10 +3,7 @@ use crate::test_flow::{CallbackKind, ContainerFacts, ContainerReferences};
 
 impl NavFrame<'_> {
     /// A helper's condition may read the page; a test's may not touch it at all.
-    pub(in crate::test_flow::evaluate::nav_pass) fn refuses(
-        &self,
-        condition: &ContainerReferences,
-    ) -> bool {
+    pub(in super::super) fn refuses(&self, condition: &ContainerReferences) -> bool {
         let opaque = || {
             condition.calls_other
                 || condition.read_roots.iter().any(|id| {
@@ -19,11 +16,23 @@ impl NavFrame<'_> {
         (self.helper.is_none() || opaque()) && self.references_fixture_op(condition)
     }
 
+    fn invokes_callback(&self, refs: &ContainerReferences) -> bool {
+        refs.invokes_inline
+            || refs.invoked_bindings.iter().any(|id| {
+                self.bindings
+                    .get(id)
+                    .is_some_and(|value| is_immediate_call(value, &[]))
+            })
+    }
+
     pub(super) fn check_container_operations(
         &self,
         container: &ContainerFacts,
     ) -> Result<(), &'static str> {
-        if self.references_fixture_op(&container.operations)
+        if self.invokes_callback(&container.operations) {
+            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+        }
+        if self.touches_fixture(&container.operations)
             || container.locator_receivers.iter().any(|receiver| {
                 self.bindings.get(receiver).is_some_and(|binding| {
                     tracked_fixture(binding)
@@ -36,10 +45,7 @@ impl NavFrame<'_> {
         Ok(())
     }
 
-    pub(in crate::test_flow::evaluate::nav_pass) fn references_tracked(
-        &self,
-        refs: &ContainerReferences,
-    ) -> bool {
+    pub(in super::super) fn references_tracked(&self, refs: &ContainerReferences) -> bool {
         (refs.uses_this && self.object.is_some())
             || refs
                 .bindings
@@ -47,16 +53,12 @@ impl NavFrame<'_> {
                 .any(|id| self.bindings.get(id).is_some_and(tracked_fixture))
     }
 
-    pub(in crate::test_flow::evaluate::nav_pass) fn references_fixture_op(
-        &self,
-        refs: &ContainerReferences,
-    ) -> bool {
+    pub(in super::super) fn references_fixture_op(&self, refs: &ContainerReferences) -> bool {
+        self.invokes_callback(refs) || self.touches_fixture(refs)
+    }
+
+    fn touches_fixture(&self, refs: &ContainerReferences) -> bool {
         self.references_tracked(refs)
-            || refs.invoked_bindings.iter().any(|id| {
-                self.bindings
-                    .get(id)
-                    .is_some_and(|value| is_immediate_call(value, &[]))
-            })
             || refs.active_hook_object
             || refs.active_bindings.iter().any(|id| {
                 self.bindings
@@ -65,10 +67,7 @@ impl NavFrame<'_> {
             })
     }
 
-    pub(in crate::test_flow::evaluate::nav_pass) fn references_fixture(
-        &self,
-        refs: &ContainerReferences,
-    ) -> bool {
+    pub(in super::super) fn references_fixture(&self, refs: &ContainerReferences) -> bool {
         self.references_tracked(refs)
             || refs.uses_hook_object
             || refs
@@ -85,7 +84,7 @@ impl NavFrame<'_> {
             .unwrap_or(CallbackKind::Safe)
     }
 
-    pub(in crate::test_flow::evaluate::nav_pass) fn check_test_return(
+    pub(in super::super) fn check_test_return(
         &self,
         value: &NavValue<'_>,
     ) -> Result<(), &'static str> {

@@ -235,6 +235,8 @@ fn logged_values_and_collections() {
             "expressions",
             "storage",
             "summaries",
+            "eager",
+            "members",
         ]
         .map(|file| parse_incomplete_lines(&incomplete, &format!("{file}.spec.mts")));
         (lines, incomplete)
@@ -252,11 +254,19 @@ fn logged_values_and_collections() {
                 vec![21, 43, 65, 87, 109, 131, 153, 175, 197, 219, 241, 263, 285, 307],
                 vec![
                     23, 32, 41, 50, 59, 68, 86, 94, 102, 110, 118, 126, 134, 142, 166, 174, 196,
-                    205, 213
+                    205, 213, 222, 230, 238
+                ],
+                vec![
+                    11, 19, 27, 35, 43, 51, 59, 67, 75, 83, 91, 99, 107, 115, 123, 131, 139, 147,
+                    155, 163, 171, 179, 187, 195, 203, 211, 219, 227, 235, 243, 251, 259, 267, 275,
+                    283, 291, 299, 307, 315, 444, 452, 460, 476
+                ],
+                vec![
+                    7, 15, 23, 31, 39, 47, 55, 63, 111, 119, 127, 135, 143, 159, 167, 175, 183, 191
                 ]
             ],
             "{results:#?}"
         );
-        assert_eq!(incomplete.len(), 48);
+        assert_eq!(incomplete.len(), 112);
     }
 }

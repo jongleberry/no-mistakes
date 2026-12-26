@@ -6,6 +6,7 @@ use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 
 mod callback;
+pub(super) use callback::{method_use, param_use};
 mod console;
 mod control_flow;
 mod lower;

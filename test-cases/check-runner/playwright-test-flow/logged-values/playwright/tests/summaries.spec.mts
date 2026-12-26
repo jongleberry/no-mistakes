@@ -218,3 +218,35 @@ test('condition invokes a fallback callback', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('eager object field', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const result = { started: act(sessionPage) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('eager array element', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const result = [Boolean(act(sessionPage)) && true];
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('eager template substitution', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const result = `started: ${act(sessionPage)}`;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('storing a deferred call does not invoke it', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const result = { start: () => act(sessionPage) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

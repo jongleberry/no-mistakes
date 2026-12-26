@@ -65,6 +65,21 @@ struct LoggedCalls<'a, 'b, 'ast> {
 }
 
 impl<'ast> Visit<'ast> for LoggedCalls<'_, '_, 'ast> {
+    // Storing a function in a logged expression does not execute its body.
+    fn visit_function(&mut self, _: &oxc_ast::ast::Function<'ast>, _: oxc_semantic::ScopeFlags) {}
+
+    fn visit_arrow_function_expression(&mut self, _: &oxc_ast::ast::ArrowFunctionExpression<'ast>) {
+    }
+
+    fn visit_property_definition(&mut self, field: &oxc_ast::ast::PropertyDefinition<'ast>) {
+        self.visit_property_key(&field.key);
+        if field.r#static {
+            if let Some(value) = &field.value {
+                self.visit_expression(value);
+            }
+        }
+    }
+
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'ast>) {
         self.values
             .push(self.syntax.lower_call(call, false).or_else(|_| {

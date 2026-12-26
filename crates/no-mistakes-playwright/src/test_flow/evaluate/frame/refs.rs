@@ -89,7 +89,7 @@ impl<'a> Frame<'a> {
         effects: &mut super::Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let value = self.value(inner, line, modules, effects)?;
-        if is_pending_or_awaited_callback(&value) {
+        if !matches!(value, Runtime::Sequence(_)) && is_pending_or_awaited_callback(&value) {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
         Ok(value)

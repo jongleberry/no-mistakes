@@ -112,7 +112,8 @@ run a navigating callback. An operation it cannot follow makes the test
 
 In synchronous and asynchronous callbacks, storing a parameter in a local
 array (`push` or `unshift`), Set (`add`) or Map (`set`) is safe on its own.
-This assumes the collection is used directly for method calls or logging.
+This assumes the collection is used directly for recognized writes or
+logging. Installing an accessor can change what a later write does.
 If a method is replaced or the collection escapes through an alias, a call
 such as `tabs.push(p)` could navigate and the flow is `incomplete`.
 The rule tracks the whole collection after a write. For example,
@@ -154,6 +155,10 @@ Creating a nested function and leaving it unused does not run its body.
 `const ignored = pages.map(visit)` runs `visit` immediately.
 A possible page action there makes the flow `incomplete` even if the test
 never reads `ignored`.
+
+`Promise.all([act])` preserves the function. The check follows it through
+destructuring and checks a later call. In `Promise.all([act(sessionPage)])`
+the call has already run, even if the result is ignored.
 
 A getter runs on access, including through a local alias, destructuring
 or a spread. For example, `console.log({ ...source })` reads enumerable

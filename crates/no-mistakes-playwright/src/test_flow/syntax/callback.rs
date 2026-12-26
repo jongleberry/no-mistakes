@@ -1,4 +1,5 @@
 mod builtins;
+pub(super) use builtins::is_unshadowed_global;
 pub(in crate::test_flow) use builtins::{console_method, is_sync_builtin_call};
 mod collections;
 mod events;

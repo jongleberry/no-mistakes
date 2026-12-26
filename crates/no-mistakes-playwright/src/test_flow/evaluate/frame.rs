@@ -63,8 +63,8 @@ impl<'a> Frame<'a> {
             }
             Value::Callback(references, param_use) => self.eval_callback(references, *param_use)?,
             Value::OpaqueFixture => Runtime::OpaqueFixture,
-            Value::PromiseAll(elements, awaited) => {
-                self.eval_promise_all(elements, *awaited, line, modules, effects)?
+            Value::PromiseAll(elements, _) => {
+                self.eval_promise_all(elements, line, modules, effects)?
             }
             Value::Member(owner, name) => {
                 let receiver = self.value(owner, line, modules, effects)?;
@@ -136,7 +136,6 @@ impl<'a> Frame<'a> {
     fn eval_promise_all(
         &self,
         elements: &[Value],
-        awaited: bool,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
@@ -146,21 +145,19 @@ impl<'a> Frame<'a> {
         let unchecked_before = effects.unchecked.len();
         let values = elements
             .iter()
-            .map(|element| self.value(element, line, modules, effects))
-            .collect::<Result<Vec<_>, _>>()?;
-        if awaited
-            && values
-                .iter()
-                .any(super::calls::is_pending_or_awaited_callback)
-        {
-            return Err(super::handles::INLINE_CALLBACK);
-        }
-        if !awaited
-            && values.iter().any(|v| {
-                super::calls::callback_kind(v) >= crate::test_flow::CallbackKind::PendingOp
+            .map(|element| {
+                if let Value::Callback(refs, usage) = element {
+                    return Ok(self
+                        .eval_callback(refs, *usage)
+                        .unwrap_or(Runtime::Callback(
+                            crate::test_flow::CallbackKind::ImmediateOp,
+                        )));
+                }
+                self.value(element, line, modules, effects)
             })
-        {
-            return Ok(Runtime::PendingCallback);
+            .collect::<Result<Vec<_>, _>>()?;
+        if values.iter().any(super::contains_pending_callback) {
+            return Err(super::handles::INLINE_CALLBACK);
         }
         if effects.navigations > navs_before && effects.confirmations > confirmations_before {
             effects.unchecked.truncate(unchecked_before);
@@ -168,11 +165,7 @@ impl<'a> Frame<'a> {
                 "could not establish the order of navigation and assertion inside Promise.all",
             );
         }
-        Ok(if awaited {
-            Runtime::Sequence(values.into())
-        } else {
-            Runtime::Other
-        })
+        Ok(Runtime::Sequence(values.into()))
     }
 
     pub(super) fn in_object(

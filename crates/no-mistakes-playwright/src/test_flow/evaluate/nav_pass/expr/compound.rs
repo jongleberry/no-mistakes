@@ -1,4 +1,4 @@
-use super::{callback_kind, is_pending_or_awaited_callback};
+use super::is_pending_or_awaited_callback;
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::evaluate::handles::INLINE_CALLBACK;
 use crate::test_flow::{
@@ -54,26 +54,16 @@ impl<'a> NavPass<'a, '_, '_> {
         &mut self,
         frame: &NavFrame<'a>,
         elements: &[Value],
-        awaited: bool,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let (values, nav) = self.eval_args(frame, elements, line)?;
-        if awaited && values.iter().any(is_pending_or_awaited_callback) {
+        if values
+            .iter()
+            .any(crate::test_flow::evaluate::contains_pending_callback)
+        {
             return Err(INLINE_CALLBACK);
         }
-        if !awaited
-            && values
-                .iter()
-                .any(|v| callback_kind(v) >= CallbackKind::PendingOp)
-        {
-            return Ok((NavValue::PendingCallback, nav));
-        }
-        let value = if awaited {
-            NavValue::Sequence(values.into())
-        } else {
-            NavValue::Other
-        };
-        Ok((value, nav))
+        Ok((NavValue::Sequence(values.into()), nav))
     }
 
     pub(super) fn eval_await(
@@ -83,7 +73,7 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let (value, nav) = self.eval_value(frame, inner, line)?;
-        if is_pending_or_awaited_callback(&value) {
+        if !matches!(value, NavValue::Sequence(_)) && is_pending_or_awaited_callback(&value) {
             return Err(INLINE_CALLBACK);
         }
         Ok((value, nav))

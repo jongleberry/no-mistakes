@@ -57,14 +57,14 @@ const SYNC_DATE_METHODS: &[&str] = &["parse", "UTC", "now"];
 const SYNC_STRING_METHODS: &[&str] = &["fromCharCode", "fromCodePoint", "raw"];
 const SYNC_URL_METHODS: &[&str] = &["canParse", "parse"];
 
-pub(super) fn is_unshadowed_global(id: &IdentifierReference<'_>, semantic: &Semantic<'_>) -> bool {
-    id.reference_id.get().is_some_and(|ref_id| {
-        semantic
-            .scoping()
-            .get_reference(ref_id)
-            .symbol_id()
-            .is_none()
-    })
+pub(in crate::test_flow::syntax) fn is_unshadowed_global(
+    id: &IdentifierReference<'_>,
+    semantic: &Semantic<'_>,
+) -> bool {
+    let scope = semantic.scoping();
+    id.reference_id
+        .get()
+        .is_some_and(|id| scope.get_reference(id).symbol_id().is_none())
 }
 
 fn has_single_non_spread_arg(args: &[Argument<'_>]) -> bool {

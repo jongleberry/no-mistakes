@@ -98,22 +98,28 @@ impl Syntax<'_, '_> {
         ))
     }
 
+    pub(in crate::test_flow) fn is_promise_all(&self, call: &CallExpression<'_>) -> bool {
+        matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
+            if !member.optional && member.property.name == "all"
+            && matches!(member.object.get_inner_expression(), Expression::Identifier(id)
+                if id.name == "Promise" && super::callback::is_unshadowed_global(id, self.semantic)))
+    }
+
     fn promise_all(
         &self,
         call: &CallExpression<'_>,
         awaited: bool,
     ) -> Option<Result<Value, LowerError>> {
-        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-            return None;
-        };
-        if member.optional || member.property.name != "all" {
+        if !self.is_promise_all(call) {
             return None;
         }
-        let Expression::Identifier(id) = member.object.get_inner_expression() else {
-            return None;
-        };
-        if id.name != "Promise" || self.symbol(id).is_some() {
-            return None;
+        if let [Argument::Identifier(id)] = call.arguments.as_slice() {
+            let symbol = self.symbol(id)?;
+            if matches!(self.semantic.symbol_declaration(symbol).kind(), oxc_ast::AstKind::VariableDeclarator(decl)
+                if matches!(decl.init.as_ref().map(Expression::get_inner_expression), Some(Expression::ArrayExpression(_))))
+            {
+                return Some(Ok(Value::Binding(symbol)));
+            }
         }
         let [Argument::ArrayExpression(array)] = call.arguments.as_slice() else {
             return None;

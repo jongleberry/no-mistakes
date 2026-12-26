@@ -43,9 +43,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 self.eval_callback(frame, references, *param_use)
             }
             Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
-            Value::PromiseAll(elements, awaited) => {
-                self.eval_promise_all(frame, elements, *awaited, line)
-            }
+            Value::PromiseAll(elements, _) => self.eval_promise_all(frame, elements, line),
             Value::Template(operations, parts) => {
                 if frame.references_fixture_op(operations) {
                     return Err(
@@ -94,6 +92,14 @@ impl<'a> NavPass<'a, '_, '_> {
         let mut out = Vec::with_capacity(args.len());
         let mut total = NavCount::Exact(0);
         for arg in args {
+            if let Value::Callback(refs, usage) = arg {
+                let (value, _) = self.eval_callback(frame, refs, *usage).unwrap_or((
+                    NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
+                    NavCount::Exact(0),
+                ));
+                out.push(value);
+                continue;
+            }
             let (val, nav) = self.eval_value(frame, arg, line)?;
             out.push(val);
             total = total.add(nav);

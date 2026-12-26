@@ -61,7 +61,7 @@ impl<'ast> References<'_, '_, 'ast> {
 
     fn record_invocations(&mut self, call: &CallExpression<'ast>) {
         use crate::test_flow::syntax::{console_method, is_sync_builtin_call};
-        if super::stored::function_bind(call, self.syntax) {
+        if super::stored::function_bind(call, self.syntax) || self.syntax.is_promise_all(call) {
             return;
         }
         self.record_target(&call.callee);

@@ -2,18 +2,12 @@ use crate::codebase::lang_frontends::{
     scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig, RustMembers,
 };
 
+include!("rust_symbol_edges.rs");
+
 struct FrontendEdgeFlags {
+    symbols: bool,
     correspondence: bool,
     skip_rust: bool,
-}
-
-impl FrontendEdgeFlags {
-    fn new(correspondence: bool, skip_rust: bool) -> Self {
-        Self {
-            correspondence,
-            skip_rust,
-        }
-    }
 }
 
 fn collect_language_frontend_edges(
@@ -26,6 +20,7 @@ fn collect_language_frontend_edges(
     flags: FrontendEdgeFlags,
 ) -> Vec<Edge> {
     let FrontendEdgeFlags {
+        symbols,
         correspondence,
         skip_rust,
     } = flags;
@@ -78,6 +73,9 @@ fn collect_language_frontend_edges(
         });
         emit_go_package_edges(&facts.go, &mut edges, interner);
         if !skip_rust {
+            if symbols {
+                emit_rust_symbol_edges(&facts.rust, &mut edges, interner);
+            }
             emit_lang_edges(
                 &facts.rust,
                 EdgeKind::RustUse,

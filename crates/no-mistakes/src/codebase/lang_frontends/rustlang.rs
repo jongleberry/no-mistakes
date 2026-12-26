@@ -158,6 +158,7 @@ fn parse_rust_file(
             let links = ordinary_links(&file, module.as_deref(), path, pkg, |t| {
                 rust_module_from_path(src?, t)
             });
+            members.local_items = links.local_items;
             (links.imports, links.mods, links.external_paths)
         }
         None => {

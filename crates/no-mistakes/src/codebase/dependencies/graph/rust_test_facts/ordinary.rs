@@ -6,6 +6,7 @@ use std::path::Path;
 pub(crate) struct RustProjection(pub(super) syntax::Parsed);
 
 pub(crate) struct OrdinaryRustLinks {
+    pub(crate) local_items: BTreeSet<(String, String)>,
     pub(crate) imports: Vec<String>,
     pub(crate) mods: Vec<String>,
     pub(crate) external_paths: ExternalPaths,
@@ -20,6 +21,7 @@ pub(crate) fn ordinary_links(
 ) -> OrdinaryRustLinks {
     let parsed = syntax::project(file);
     let mut imports = BTreeSet::new();
+    let mut local_items = BTreeSet::new();
     let mut external_paths = BTreeSet::new();
     for path in parsed
         .paths
@@ -51,6 +53,12 @@ pub(crate) fn ordinary_links(
                 _ => unreachable!(),
             }
             parts.extend(rest.iter().map(String::as_str));
+            // Keep the leaf paired with its module before reducing paths to file edges.
+            if let [parents @ .., name] = parts.as_slice() {
+                if !parents.is_empty() {
+                    local_items.insert((parents.join("."), (*name).to_owned()));
+                }
+            }
             if path.import != Some(true) {
                 parts.pop();
             }
@@ -98,6 +106,7 @@ pub(crate) fn ordinary_links(
         }
     }
     OrdinaryRustLinks {
+        local_items,
         imports: imports.into_iter().collect(),
         mods: mods.into_iter().collect(),
         external_paths: ExternalPaths {

@@ -1,5 +1,21 @@
 use super::*;
 
+#[test]
+fn rust_flow_reverse_query_selects_only_imported_items() {
+    let root = fixture_root("rust-lichen-symbols");
+    for (name, count) in [("trim", 1), ("sleep", 0)] {
+        let args = TraverseArgs {
+            root: Some(root.clone()),
+            files: vec![format!("src/reed.rs#{name}").into()],
+            ..Default::default()
+        };
+        let mut timings = crate::codebase::timing::PhaseTimings::start();
+        let result =
+            collect_and_filter_entries(&args, Direction::Dependents, &root, &mut timings).unwrap();
+        assert_eq!(result.file_paths().count(), count, "{name}");
+    }
+}
+
 fn saved_graph() -> (PathBuf, DepGraph, graph::SymbolIndex) {
     let root = fixture_root("simple");
     let tsconfig = TsConfig {

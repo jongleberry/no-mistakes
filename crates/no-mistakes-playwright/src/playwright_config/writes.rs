@@ -112,7 +112,7 @@ pub(super) fn filter_bindings<'a>(
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
-    let profile = mount::filter(&mut writes, selection);
+    let profile = mount::filter(&mut writes, selection, program, bindings);
     writes.invalidate(profile);
     for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
         // Bare var and type declarations do not change the runtime value.

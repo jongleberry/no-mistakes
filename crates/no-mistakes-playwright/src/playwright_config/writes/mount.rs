@@ -27,15 +27,53 @@ pub fn exclude_config_writes<'a>(
 pub(super) fn filter<'a>(
     writes: &mut Writes<'_, '_>,
     selection: Option<Selection<'a>>,
+    program: &Program<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
 ) -> Option<&'a str> {
     match selection {
         Some(Selection::Profile(name)) => Some(name),
         Some(Selection::Mount) => {
-            writes.pending.retain(
-                |(target, _)| !matches!(target.path.first(), Some(Some(key)) if key != "basePath"),
-            );
+            let mut selected = Vec::new();
+            let mut next = super::super::ast_nav::export_expression(program);
+            let mut seen = std::collections::BTreeSet::new();
+            while let Some(expr) = next.map(Expression::get_inner_expression) {
+                selected.extend(
+                    writes
+                        .roots(expr)
+                        .into_iter()
+                        .filter(|root| !root.path.is_empty()),
+                );
+                next = match expr {
+                    Expression::CallExpression(call) => {
+                        call.arguments.first().and_then(|a| a.as_expression())
+                    }
+                    Expression::Identifier(id) if seen.insert(id.name.as_str()) => {
+                        bindings.get(id.name.as_str()).copied()
+                    }
+                    _ => None,
+                };
+            }
+            writes.pending.retain_mut(|(target, _)| {
+                if selected.iter().any(|root| overlaps(root, target)) {
+                    // The selected object or its mount changed. Invalidate the
+                    // binding even for keys ignored by runner option filtering.
+                    target.path.clear();
+                    return true;
+                }
+                !matches!(target.path.first(), Some(Some(key)) if key != "basePath")
+            });
             None
         }
         None => None,
     }
+}
+
+fn overlaps(root: &super::Target, target: &super::Target) -> bool {
+    root.symbol == target.symbol
+        && root
+            .path
+            .iter()
+            .zip(&target.path)
+            .all(|(a, b)| a.is_none() || b.is_none() || a == b)
+        && !matches!(target.path.get(root.path.len()), Some(Some(key)) if key != "basePath")
 }

@@ -12,7 +12,7 @@ impl Evidence<'_, '_> {
 impl<'a> Evidence<'_, 'a> {
     /// Each branch has its own locals. Calls can refer back to a factory
     /// through an alias, so stop when the same body is already being read.
-    pub(super) fn block(&self, body: &FunctionBody<'a>) -> Option<u32> {
+    pub(in super::super) fn block(&self, body: &FunctionBody<'a>) -> Option<u32> {
         if self.active.contains(&body.span.start) || self.active.len() >= 32 {
             return None;
         }

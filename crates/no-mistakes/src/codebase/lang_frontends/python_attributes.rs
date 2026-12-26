@@ -47,15 +47,18 @@ impl<'a> Reader<'a> {
         let Expr::Name(name) = &*call.func else {
             return false;
         };
-        if self.scopes.len() != 1 || !self.file.declared.contains(name.id.as_str()) {
+        if self.scopes.len() != 1 {
             return false;
         }
+        let Some(position) = self.file.functions.get(name.id.as_str()) else {
+            return false;
+        };
         let Some((function, called)) = self.deferred.iter_mut().rev().find_map(|body| match body {
-            Deferred::Function {
-                definition,
-                called,
-                module_level: true,
-            } if definition.name.as_str() == name.id.as_str() => Some((*definition, called)),
+            Deferred::Function { definition, called }
+                if definition.start().to_usize() == *position =>
+            {
+                Some((*definition, called))
+            }
             _ => None,
         }) else {
             return false;
@@ -103,6 +106,7 @@ impl Reader<'_> {
             }
             self.file.uncertain.remove(name);
             self.file.bindings.remove(name);
+            self.file.functions.remove(name);
             self.file.declared.remove(name);
             self.file
                 .bound

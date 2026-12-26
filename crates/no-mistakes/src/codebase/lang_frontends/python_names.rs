@@ -10,6 +10,7 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    functions: BTreeMap<String, usize>,
     classes: Vec<String>,
     nested: BTreeSet<String>,
     attributes: Vec<Attribute>,

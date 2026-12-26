@@ -5,6 +5,7 @@ struct Branch {
     modules: BTreeMap<String, Option<String>>,
     exports: super::exports::Exports,
     bindings: BTreeMap<String, (String, String)>,
+    functions: BTreeMap<String, usize>,
     declared: std::collections::BTreeSet<String>,
     bound: BTreeMap<String, usize>,
     stars: Vec<String>,
@@ -17,6 +18,7 @@ impl Branch {
             modules: reader.scopes.last().expect("module scope").modules.clone(),
             exports: file.exports.clone(),
             bindings: file.bindings.clone(),
+            functions: file.functions.clone(),
             declared: file.declared.clone(),
             bound: file.bound.clone(),
             stars: file.stars.clone(),
@@ -28,6 +30,7 @@ impl Branch {
         let file = &mut reader.file;
         file.exports = self.exports;
         file.bindings = self.bindings;
+        file.functions = self.functions;
         file.declared = self.declared;
         file.bound = self.bound;
         file.stars = self.stars;
@@ -59,6 +62,7 @@ impl Branch {
             let right = other.modules.get(&key);
             if !different_stars
                 && left == right
+                && self.functions.get(&key) == other.functions.get(&key)
                 && self.bound.get(&key) == other.bound.get(&key)
                 && self.bindings.get(&key) == other.bindings.get(&key)
                 && self.declared.contains(&key) == other.declared.contains(&key)
@@ -74,6 +78,7 @@ impl Branch {
             self.modules.insert(key.clone(), None);
             if reader.scopes.len() == 1 {
                 self.bindings.remove(&key);
+                self.functions.remove(&key);
                 self.declared.remove(&key);
                 self.bound.insert(key, self.stars.len());
             }
@@ -162,10 +167,7 @@ impl<'a> Reader<'a> {
             if !block.handlers.is_empty() {
                 initial.merge(Branch::save(self), self);
             }
-            if matches!(
-                stmt,
-                Stmt::Raise(_) | Stmt::Return(_) | Stmt::Break(_) | Stmt::Continue(_)
-            ) {
+            if terminates(stmt) {
                 break;
             }
         }

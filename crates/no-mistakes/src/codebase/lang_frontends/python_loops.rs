@@ -115,7 +115,7 @@ impl<'a> Reader<'a> {
                     }
                     break;
                 }
-                Stmt::Return(_) | Stmt::Raise(_) => break,
+                _ if terminates(stmt) => break,
                 _ => {}
             }
         }
@@ -151,5 +151,37 @@ impl Reader<'_> {
         if imported {
             self.file.uncertain.insert(name.to_owned());
         }
+    }
+}
+
+// An exhaustive conditional stops the enclosing block only when every
+// reachable arm stops. The visitor has already recorded individual exits.
+fn terminates(stmt: &Stmt) -> bool {
+    match stmt {
+        Stmt::Return(_) | Stmt::Raise(_) | Stmt::Break(_) | Stmt::Continue(_) => true,
+        Stmt::If(branch) => {
+            let first = (Some(&*branch.test), &branch.body);
+            let rest = branch
+                .elif_else_clauses
+                .iter()
+                .map(|arm| (arm.test.as_ref(), &arm.body));
+            for (test, body) in std::iter::once(first).chain(rest) {
+                if matches!(test, Some(Expr::BooleanLiteral(flag)) if !flag.value) {
+                    continue;
+                }
+                if !body.iter().any(terminates) {
+                    return false;
+                }
+                if test.is_none() || matches!(test, Some(Expr::BooleanLiteral(_))) {
+                    return true;
+                }
+            }
+            false
+        }
+        Stmt::Try(block) => {
+            block.finalbody.iter().any(terminates)
+                || (block.handlers.is_empty() && block.body.iter().any(terminates))
+        }
+        _ => false,
     }
 }

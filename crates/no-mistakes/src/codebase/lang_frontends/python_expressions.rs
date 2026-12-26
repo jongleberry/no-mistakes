@@ -4,7 +4,6 @@ enum Deferred<'a> {
     Function {
         definition: &'a ruff_python_ast::StmtFunctionDef,
         called: bool,
-        module_level: bool,
     },
     Lambda(&'a ruff_python_ast::ExprLambda),
 }
@@ -182,10 +181,14 @@ impl<'a> Reader<'a> {
             self.visit_annotation(returns);
         }
         self.declaration(function.name.as_str());
+        if self.scopes.len() == 1 {
+            self.file
+                .functions
+                .insert(function.name.to_string(), function.start().to_usize());
+        }
         self.deferred.push(Deferred::Function {
             definition: function,
             called: false,
-            module_level: self.scopes.len() == 1,
         });
     }
 }

@@ -67,10 +67,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         Default::default()
     };
-    let symbols = plan.symbols.then(|| {
-        let symbols = extract_planned_symbols(program, source, plan.member_reads);
-        Arc::new(symbols)
-    });
+    let symbols = plan
+        .symbols
+        .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads)));
     let is_pure_reexport_module = plan.symbols && is_pure_reexport_program(program);
     let domain = if plan.has_domain_facts() || plan.call_sites {
         let queue_waits = (record_waits, semantic.map(|built| &built.semantic));

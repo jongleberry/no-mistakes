@@ -6,6 +6,8 @@ use oxc_span::{GetSpan, Span};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+mod mutated;
+
 /// The runner loads these modules once for the config, outside any project's testDir.
 pub(super) fn dependencies<'a>(
     program: &'a Program<'a>,
@@ -14,7 +16,7 @@ pub(super) fn dependencies<'a>(
     source: &str,
     path: &Path,
 ) -> Vec<VitestSetupDependency> {
-    let mutated = mutated_root_bindings(program, bindings);
+    let (mutated, conservative) = mutated::mutated_root_bindings(program, bindings, source);
     let stable: BTreeMap<String, &'a Expression<'a>> = bindings
         .iter()
         .filter(|(name, _)| !mutated.contains(*name))
@@ -33,8 +35,12 @@ pub(super) fn dependencies<'a>(
             &Default::default(),
             &mut unresolved,
         ) {
-            Property::Unknown(span) if unresolved.is_some_and(|name| mutated.contains(name)) => {
-                setups.push(dynamic_setup(field, source, span, path));
+            Property::Unknown(span) if unresolved.is_some_and(|n| mutated.contains(n)) => {
+                let specs = unresolved
+                    .and_then(|n| conservative.get(n))
+                    .cloned()
+                    .unwrap_or_default();
+                setups.push(dynamic_setup(field, source, span, path, specs));
             }
             Property::Value(property, _) => {
                 let value =
@@ -43,11 +49,14 @@ pub(super) fn dependencies<'a>(
                     let value = shared::expression_value(value, &stable).get_inner_expression();
                     if let Some(specifier) = shared::optional_string(value, source) {
                         setups.push(literal_setup(field, specifier, property.span, source, path));
-                    } else if matches!(
-                        value,
-                        Expression::Identifier(id) if mutated.contains(id.name.as_str())
-                    ) {
-                        setups.push(dynamic_setup(field, source, value.span(), path));
+                    } else if let Expression::Identifier(id) = value {
+                        if mutated.contains(id.name.as_str()) {
+                            let specs = conservative
+                                .get(id.name.as_str())
+                                .cloned()
+                                .unwrap_or_default();
+                            setups.push(dynamic_setup(field, source, value.span(), path, specs));
+                        }
                     }
                 };
                 if let Expression::ArrayExpression(array) = value {
@@ -73,7 +82,15 @@ fn literal_setup(
     source: &str,
     path: &Path,
 ) -> VitestSetupDependency {
-    setup_dep(field, Some(specifier), None, span, source, path)
+    setup_dep(
+        field,
+        Some(specifier),
+        None,
+        BTreeSet::new(),
+        span,
+        source,
+        path,
+    )
 }
 
 fn dynamic_setup(
@@ -81,19 +98,29 @@ fn dynamic_setup(
     source: &str,
     span: Span,
     path: &Path,
+    conservative_specifiers: BTreeSet<String>,
 ) -> VitestSetupDependency {
     let snippet = source
         .get(span.start as usize..span.end as usize)
         .unwrap_or("<dynamic>")
         .trim()
         .to_string();
-    setup_dep(field, None, Some(snippet), span, source, path)
+    setup_dep(
+        field,
+        None,
+        Some(snippet),
+        conservative_specifiers,
+        span,
+        source,
+        path,
+    )
 }
 
 fn setup_dep(
     field: VitestSetupField,
     specifier: Option<String>,
     dynamic_expression: Option<String>,
+    conservative_specifiers: BTreeSet<String>,
     span: Span,
     source: &str,
     path: &Path,
@@ -111,27 +138,7 @@ fn setup_dep(
         declaration_line: super::projects::source_line(source, span.start),
         trigger_paths: BTreeSet::from([path.to_owned()]),
         resolver_candidate_paths: BTreeSet::new(),
-        conservative_specifiers: BTreeSet::new(),
+        conservative_specifiers,
         transitive_trigger_paths: BTreeSet::new(),
     }
-}
-
-fn mutated_root_bindings(
-    program: &Program<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-) -> BTreeSet<String> {
-    if bindings.is_empty() {
-        return BTreeSet::new();
-    }
-    let built = oxc_semantic::SemanticBuilder::new().build(program);
-    let scoping = built.semantic.scoping();
-    bindings
-        .keys()
-        .filter(|name| {
-            scoping
-                .get_root_binding(name.as_str().into())
-                .is_some_and(|symbol| scoping.symbol_is_mutated(symbol))
-        })
-        .cloned()
-        .collect()
 }

@@ -1,73 +1,59 @@
 //! Proven module-loader checks for `require` call targets.
 use super::is_require_key;
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    BindingPattern, Expression, ImportDeclarationSpecifier, ObjectExpression, ObjectPropertyKind,
-};
+use oxc_ast::ast::{BindingPattern, Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic, SymbolId};
 use oxc_span::GetSpan;
 
-#[derive(Default)]
-pub(super) struct ModuleImports {
-    factories: Vec<SymbolId>,
-    namespaces: Vec<SymbolId>,
-}
-
-impl ModuleImports {
-    pub(super) fn collect(semantic: &Semantic<'_>) -> Self {
-        let (mut imports, scoping) = (Self::default(), semantic.scoping());
-        for node in semantic.nodes().iter() {
-            let AstKind::ImportDeclaration(import) = node.kind() else {
-                continue;
-            };
-            if import.import_kind.is_type()
-                || !matches!(import.source.value.as_str(), Some("node:module" | "module"))
-            {
-                continue;
-            }
-            for spec in import.specifiers.iter().flatten() {
-                let (sym, is_factory) = match spec {
-                    ImportDeclarationSpecifier::ImportSpecifier(n)
-                        if !n.import_kind.is_type()
-                            && crate::ast::module_export_name(&n.imported).as_ref() == "createRequire" => (n.local.symbol_id.get(), true),
-                    ImportDeclarationSpecifier::ImportDefaultSpecifier(d) => (d.local.symbol_id.get(), false),
-                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(ns) => (ns.local.symbol_id.get(), false),
-                    _ => continue,
-                };
-                if let Some(sym) = sym.filter(|&s| !scoping.symbol_is_mutated(s)) {
-                    (if is_factory { &mut imports.factories } else { &mut imports.namespaces }).push(sym);
-                }
-            }
-        }
-        imports
-    }
-}
+mod flow;
+mod imports;
+use flow::straight_line_loader;
+use imports::is_create_require_call;
+pub(super) use imports::ModuleImports;
 
 pub(super) fn is_proven_loader_binding(
     semantic: &Semantic<'_>,
+    call_node: NodeId,
     symbol: SymbolId,
     imports: &ModuleImports,
 ) -> bool {
     let (scoping, nodes) = (semantic.scoping(), semantic.nodes());
-    if let AstKind::VariableDeclarator(decl) = nodes.kind(scoping.symbol_declaration(symbol)) {
-        if matches!(decl.id, BindingPattern::BindingIdentifier(_))
-            && decl
-                .init
-                .as_ref()
-                .is_some_and(|init| is_create_require_call(semantic, init, imports))
+    let decl_node = scoping.symbol_declaration(symbol);
+    let (has_init, init_is_loader) = match nodes.kind(decl_node) {
+        AstKind::VariableDeclarator(decl)
+            if matches!(decl.id, BindingPattern::BindingIdentifier(_)) =>
         {
-            return true;
+            (
+                decl.init.is_some(),
+                decl.init
+                    .as_ref()
+                    .is_some_and(|init| is_create_require_call(semantic, init, imports)),
+            )
         }
-    }
-    scoping
+        _ => (false, false),
+    };
+    let writes: Vec<(NodeId, bool)> = scoping
         .get_resolved_references(symbol)
         .filter(|r| r.is_write())
-        .any(|r| assigned_create_require(semantic, nodes.parent_id(r.node_id()), r.node_id(), imports))
+        .map(|r| {
+            let assign = nodes.parent_id(r.node_id());
+            let is_loader = assigned_create_require(semantic, assign, r.node_id(), imports);
+            (assign, is_loader)
+        })
+        .collect();
+    if writes.is_empty() {
+        return init_is_loader;
+    }
+    if (!has_init || init_is_loader) && writes.iter().all(|&(_, ok)| ok) {
+        return true;
+    }
+    straight_line_loader(semantic, decl_node, call_node, &writes)
 }
 
 pub(super) fn is_proven_loader_member(
     semantic: &Semantic<'_>,
+    call_node: NodeId,
     object: &Expression<'_>,
     imports: &ModuleImports,
 ) -> bool {
@@ -81,62 +67,33 @@ pub(super) fn is_proven_loader_member(
             if imports.namespaces.contains(&symbol) {
                 return true;
             }
-            if !scoping.symbol_is_mutated(symbol) {
-                if let AstKind::VariableDeclarator(decl) = semantic.nodes().kind(scoping.symbol_declaration(symbol)) {
-                    let init_is_obj = decl.init.as_ref().is_some_and(|init| {
-                        matches!(unwrap_ts_wrappers(init), Expression::ObjectExpression(obj) if obj_has_create_require(semantic, obj, imports))
-                    });
-                    if matches!(decl.id, BindingPattern::BindingIdentifier(_)) && init_is_obj {
-                        return true;
-                    }
-                }
+            if scoping.symbol_is_mutated(symbol) {
+                return false;
             }
-            has_member_require_create_require(semantic, symbol, imports)
+            let decl_node = scoping.symbol_declaration(symbol);
+            let init_is_loader = matches!(
+                semantic.nodes().kind(decl_node),
+                AstKind::VariableDeclarator(decl)
+                    if matches!(decl.id, BindingPattern::BindingIdentifier(_))
+                        && decl.init.as_ref().is_some_and(|init| matches!(
+                            unwrap_ts_wrappers(init),
+                            Expression::ObjectExpression(obj)
+                                if obj_has_create_require(semantic, obj, imports)
+                        ))
+            );
+            let Some(writes) = collect_member_require_writes(semantic, symbol, imports) else {
+                return false;
+            };
+            if writes.is_empty() {
+                return init_is_loader;
+            }
+            if init_is_loader && writes.iter().all(|&(_, ok)| ok) {
+                return true;
+            }
+            straight_line_loader(semantic, decl_node, call_node, &writes)
         }
         _ => false,
     }
-}
-
-fn is_create_require_call(
-    semantic: &Semantic<'_>,
-    expr: &Expression<'_>,
-    imports: &ModuleImports,
-) -> bool {
-    let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) else {
-        return false;
-    };
-    if call.optional {
-        return false;
-    }
-    let scoping = semantic.scoping();
-    match unwrap_ts_wrappers(&call.callee) {
-        Expression::Identifier(id) => scoping
-            .get_reference(id.reference_id())
-            .symbol_id()
-            .is_some_and(|sym| imports.factories.contains(&sym)),
-        Expression::StaticMemberExpression(m) if !m.optional && m.property.name == "createRequire" => {
-            match unwrap_ts_wrappers(&m.object) {
-                Expression::Identifier(id) => scoping
-                    .get_reference(id.reference_id())
-                    .symbol_id()
-                    .is_some_and(|sym| imports.namespaces.contains(&sym)),
-                Expression::CallExpression(req) => is_module_require(semantic, req),
-                _ => false,
-            }
-        }
-        _ => false,
-    }
-}
-
-fn is_module_require(semantic: &Semantic<'_>, req: &oxc_ast::ast::CallExpression<'_>) -> bool {
-    let scoping = semantic.scoping();
-    !req.optional
-        && matches!(unwrap_ts_wrappers(&req.callee), Expression::Identifier(id)
-            if id.name == "require" && scoping.get_reference(id.reference_id()).symbol_id().is_none())
-        && req.arguments.first().and_then(|a| a.as_expression()).is_some_and(|arg| {
-            matches!(unwrap_ts_wrappers(arg), Expression::StringLiteral(lit)
-                if matches!(lit.value.as_str(), Some("node:module" | "module")))
-        })
 }
 
 fn obj_has_create_require(
@@ -170,20 +127,43 @@ fn assigned_create_require(
     imports: &ModuleImports,
 ) -> bool {
     let nodes = semantic.nodes();
-    matches!(nodes.kind(parent), AstKind::AssignmentExpression(a)
-        if a.left.span() == nodes.kind(target).span()
-            && is_create_require_call(semantic, &a.right, imports))
+    matches!(
+        nodes.kind(parent),
+        AstKind::AssignmentExpression(a)
+            if a.left.span() == nodes.kind(target).span()
+                && is_create_require_call(semantic, &a.right, imports)
+    )
 }
 
-fn has_member_require_create_require(
+fn collect_member_require_writes(
     semantic: &Semantic<'_>,
     symbol: SymbolId,
     imports: &ModuleImports,
-) -> bool {
+) -> Option<Vec<(NodeId, bool)>> {
     let nodes = semantic.nodes();
-    semantic.scoping().get_resolved_references(symbol).any(|r| {
+    let mut writes = Vec::new();
+    for r in semantic.scoping().get_resolved_references(symbol) {
         let parent = nodes.parent_id(r.node_id());
-        matches!(nodes.kind(parent), AstKind::StaticMemberExpression(m) if m.property.name == "require")
-            && assigned_create_require(semantic, nodes.parent_id(parent), parent, imports)
-    })
+        let parent_span = nodes.kind(parent).span();
+        let grand = nodes.parent_id(parent);
+        let is_lhs = matches!(
+            nodes.kind(grand),
+            AstKind::AssignmentExpression(a) if a.left.span() == parent_span
+        );
+        if !is_lhs {
+            continue;
+        }
+        match nodes.kind(parent) {
+            AstKind::StaticMemberExpression(m) if m.property.name == "require" => {
+                writes.push((grand, assigned_create_require(semantic, grand, parent, imports)));
+            }
+            AstKind::ComputedMemberExpression(m)
+                if m.object.span() == nodes.kind(r.node_id()).span() =>
+            {
+                return None;
+            }
+            _ => {}
+        }
+    }
+    Some(writes)
 }

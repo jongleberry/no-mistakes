@@ -26,7 +26,12 @@ pub(super) fn collect(program: &Program<'_>) -> RequireTargetOffsets {
                     if let Some(symbol) = scoping.get_reference(ident.reference_id()).symbol_id() {
                         if is_known_non_loader_binding(semantic, symbol, &mut Vec::new()) {
                             non_loader.push(ident.span.start);
-                        } else if loaders::is_proven_loader_binding(semantic, symbol, &imports) {
+                        } else if loaders::is_proven_loader_binding(
+                            semantic,
+                            node.id(),
+                            symbol,
+                            &imports,
+                        ) {
                             proven_loader.push(ident.span.start);
                         }
                     }
@@ -34,7 +39,12 @@ pub(super) fn collect(program: &Program<'_>) -> RequireTargetOffsets {
                 Expression::StaticMemberExpression(member) if member.property.name == "require" => {
                     if members::is_known_non_loader_member(semantic, node.id(), &member.object) {
                         non_loader.push(member.property.span.start);
-                    } else if loaders::is_proven_loader_member(semantic, &member.object, &imports) {
+                    } else if loaders::is_proven_loader_member(
+                        semantic,
+                        node.id(),
+                        &member.object,
+                        &imports,
+                    ) {
                         proven_loader.push(member.property.span.start);
                     }
                 }

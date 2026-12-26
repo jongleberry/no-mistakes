@@ -4,4 +4,5 @@ tests:
       - cove/playwright.config.ts
       - dock/playwright.config.ts
       - harbor/playwright.config.ts
+      - nest/playwright.config.ts
       - pier/playwright.config.ts

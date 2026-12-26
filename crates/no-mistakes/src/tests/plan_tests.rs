@@ -100,6 +100,8 @@ fn reassigned_playwright_global_setup_and_teardown_preserve_recall_without_edges
         ("harbor/stale-teardown.ts", "harbor/e2e/dock.spec.ts"),
         ("pier/stale-hook.ts", "pier/e2e/ferry.spec.ts"),
         ("dock/stale-spread.ts", "dock/e2e/berth.spec.ts"),
+        ("shared/ext-setup.ts", "nest/e2e/owl.spec.ts"),
+        ("shared/ext-setup-ci.ts", "nest/e2e/owl.spec.ts"),
     ] {
         let mut args = vitest_setup_args(root.clone(), vec![changed.into()]);
         args.framework = Some(TestFramework::Playwright);

@@ -82,6 +82,15 @@ fn only_known_non_loader_and_proven_loader_targets_are_recorded() {
         "class StaticSub extends StaticHelper { static require(k) { return k; } }",
         "StaticSub.require('nock');",
         "registry.require('nock');",
+        "function overwrittenToFn() { let require = createRequire(import.meta.url); require = (k) => k; return require('nock'); }",
+        "function condOverwritten(c) { let require = createRequire(import.meta.url); if (c) { require = (k) => k; } return require('nock'); }",
+        "function condLoader(c) { let require = (k) => k; if (c) { require = createRequire(import.meta.url); } return require('nock'); }",
+        "function closureLoader() { let require = (k) => k; const init = () => { require = createRequire(import.meta.url); }; return require('nock'); }",
+        "function loopOverwrite() { let require = (k) => k; require = createRequire(import.meta.url); for (let i = 0; i < 2; i++) { require('nock'); require = (k) => k; } }",
+        "const wrappedOverwritten = { require: createRequire(import.meta.url) }; wrappedOverwritten.require = (k) => k; wrappedOverwritten.require('nock');",
+        "const condMutated = { require(k) { return k; } }; if (globalThis.x) { condMutated.require = createRequire(import.meta.url); } condMutated.require('nock');",
+        "const lateMutated = { require(k) { return k; } }; lateMutated.require('nock'); lateMutated.require = createRequire(import.meta.url);",
+        "let reassignedObj = { require: createRequire(import.meta.url) }; reassignedObj = { require: (k) => k }; reassignedObj.require('nock');",
     ]
     .join("\n");
     let (non_loader, proven_loader) = classify_lines(&source);

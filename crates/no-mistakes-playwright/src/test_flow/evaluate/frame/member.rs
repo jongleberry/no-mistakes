@@ -1,5 +1,6 @@
-use super::{Effects, Frame, Modules, Runtime};
+use super::{Effects, Frame, Modules, Object, Runtime};
 use crate::test_flow::evaluate::calls::carries_fixture;
+use std::rc::Rc;
 
 impl<'a> Frame<'a> {
     pub(super) fn member(
@@ -52,5 +53,30 @@ impl<'a> Frame<'a> {
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
             _ => Runtime::Other,
         })
+    }
+
+    pub(in crate::test_flow::evaluate) fn call_object(
+        &self,
+        object: Rc<Object<'a>>,
+        method: &str,
+        invocation: (&[Runtime<'a>], bool),
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        let (args, awaited) = invocation;
+        let body = object
+            .class
+            .methods
+            .get(method)
+            .and_then(Option::as_ref)
+            .filter(|body| !super::super::policy::contains_control_flow(body))
+            .ok_or("could not resolve a supported page-object method")?;
+        if !awaited || !args.is_empty() {
+            return Err("the page-object method must be awaited and called without arguments");
+        }
+        self.in_object(object, line, effects)?
+            .run(body, modules, effects)
+            .map_err(|(_, reason)| reason)
     }
 }

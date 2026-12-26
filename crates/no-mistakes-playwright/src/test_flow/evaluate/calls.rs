@@ -159,22 +159,11 @@ impl<'a> Frame<'a> {
                 return Err("could not analyze Playwright operations inside test.step");
             }
             Runtime::Object(object) => {
-                let body = object
-                    .class
-                    .methods
-                    .get(method)
-                    .and_then(Option::as_ref)
-                    .filter(|body| !super::policy::contains_control_flow(body))
-                    .ok_or("could not resolve a supported page-object method")?;
-                if !awaited || !args.is_empty() {
-                    return Err(
-                        "the page-object method must be awaited and called without arguments",
-                    );
-                }
-                return self
-                    .in_object(object, line, effects)?
-                    .run(body, modules, effects)
-                    .map_err(|(_, reason)| reason);
+                return self.call_object(object, method, invocation, line, modules, effects);
+            }
+            Runtime::Callback(awaited_uses_param) if method == "bind" => {
+                unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())))?;
+                return Ok(Runtime::Callback(awaited_uses_param));
             }
             receiver
                 if matches!(receiver, Runtime::ContainerWithFixture { .. })

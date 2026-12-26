@@ -197,3 +197,29 @@ test('const-bound url reader on popup listener stays incomplete', async ({ page 
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('const-bound formatter via bind in map stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  const boundNormalize = normalizeLabel.bind(null);
+  console.log(labels.map(boundNormalize));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback via bind awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const boundClick = clickAction.bind(null);
+  await boundClick(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound callback awaited via apply stays incomplete', async ({ page }) => {
+  const openRestricted = (p: Page) => visitRestricted(p);
+  await openRestricted.apply(null, [sessionPage]);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

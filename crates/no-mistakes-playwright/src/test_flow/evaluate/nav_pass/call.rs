@@ -117,6 +117,10 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Object(object) => {
                 self.eval_object_call(frame, object, method, args, awaited, line)
             }
+            NavValue::Callback(awaited_uses_param) if method == "bind" => {
+                check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
+                Ok((NavValue::Callback(awaited_uses_param), NavCount::Exact(0)))
+            }
             receiver if is_fixture_container(&receiver) => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }

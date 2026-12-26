@@ -127,7 +127,7 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
         let lines = parse_incomplete_lines(&incomplete, "value-callbacks.spec.mts");
         assert_eq!(
             lines,
-            vec![79, 89, 99, 108, 117, 125, 133, 143, 151, 161, 169, 177, 185, 193],
+            vec![79, 89, 99, 108, 117, 125, 133, 143, 151, 161, 169, 177, 185, 193, 210, 219],
             "{config_name}: expected only navigating/acting/awaited/popup callbacks incomplete, got: {incomplete:?}"
         );
         assert!(

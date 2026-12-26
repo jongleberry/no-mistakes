@@ -145,6 +145,11 @@ Each workspace directory's `package.json` is read for `name`, `exports`, `module
 
 ## Extension fallback
 
+When a local JavaScript implementation has an adjacent declaration, an explicit
+type-only import or re-export uses the declaration (`.d.ts`, `.d.mts` or
+`.d.cts`). A runtime load still uses the implementation. A TypeScript source
+already selected by extension substitution keeps priority.
+
 When a relative import has no extension, the resolver tries:
 `.mts` → `.ts` → `.tsx` → `.mjs` → `.js` → `.jsx`
 

@@ -18,6 +18,10 @@ Key options: `--root`, `--config`, `--tsconfig`, `--direction` (default
 
 The Node API exports `TraversalDirection` for this selector.
 
+Flow uses [dependency config selection](dependencies.md) for each importer.
+Use `--tsconfig <FILE>` to force one config across the traversal. Node callers
+can set `tsconfig` on `flow()` or at the top level of `analyzeProject()`.
+
 Use `--direction deps` to inspect what a file or symbol consumes,
 `--direction dependents` to inspect callers, and `--direction both` for a small
 bidirectional slice.

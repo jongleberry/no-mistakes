@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: trees, file: src/grove.ts, kind: ts-array-literal, target: TREES }
+        - { name: rows, file: src/grove.ts, kind: ts-const-array-property, target: ROWS, property: a }
+        - { name: records, file: src/grove.ts, kind: ts-const-object-property, target: RECORDS, property: a }
+        - { name: labels, file: src/grove.ts, kind: ts-const-object-values, target: LABELS }
+      comparisons:
+        - { left: trees, right: labels }
+        - { left: rows, right: labels }
+        - { left: records, right: labels }

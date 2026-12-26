@@ -125,7 +125,8 @@ pub fn diagnostics_prepared(
             session,
             defer_suppression,
         )?;
-        for finding in native.unknown {
+        for mut finding in native.unknown {
+            finding.message = rule.with_message(finding.message);
             diagnostics.unanalyzable(policy, finding);
         }
         native_by_rule.push((native.entries, files_vec, native.incomplete));

@@ -1,8 +1,41 @@
+#[path = "unread_sources_cross.rs"]
+mod cross;
+
 use super::relative_path;
 use crate::codebase::lang_frontends::source_text::SourceLanguage;
 use crate::codebase::ts_source::SourceStore;
-use crate::tests::{TestFramework, Warning};
-use std::path::Path;
+use crate::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::tests::{PlanArgs, TestFramework, TestPlan, Warning};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// Unreadable-source warnings for a finished plan. Union and language plans
+/// report unread files of their own language and queue sources; JS/TS, Swift,
+/// and .NET plans report only unread backend/queue files that could affect the
+/// plan's unselected tests.
+pub(crate) fn for_plan(
+    args: &PlanArgs,
+    prepared: &PreparedTestPlanRequest,
+    plan: &TestPlan,
+) -> Vec<Warning> {
+    match args.framework {
+        None => language_warnings(
+            &prepared.root,
+            None,
+            prepared.source_store(),
+            &plan.warnings,
+        ),
+        Some(framework) => match planned_language(framework) {
+            Some(language) => language_warnings(
+                &prepared.root,
+                Some(language),
+                prepared.source_store(),
+                &plan.warnings,
+            ),
+            None => cross::warnings(args, prepared, plan, framework),
+        },
+    }
+}
 
 /// One warning for each file a frontend could not read, for the language of
 /// the plan. A plan without a framework covers every language.
@@ -14,21 +47,53 @@ pub(crate) fn warnings(
 ) -> Vec<Warning> {
     let planned = match framework {
         None => None,
-        Some(TestFramework::Python) => Some(SourceLanguage::Python),
-        Some(TestFramework::Go) => Some(SourceLanguage::Go),
-        Some(TestFramework::Cargo) => Some(SourceLanguage::Rust),
-        Some(TestFramework::Rails) => Some(SourceLanguage::Ruby),
-        Some(TestFramework::Php) => Some(SourceLanguage::Php),
-        Some(TestFramework::Java) => Some(SourceLanguage::Java),
-        Some(TestFramework::Kotlin) => Some(SourceLanguage::Kotlin),
-        Some(TestFramework::Elixir) => Some(SourceLanguage::Elixir),
-        Some(TestFramework::Dart) => Some(SourceLanguage::Dart),
-        Some(_) => return Vec::new(),
+        Some(framework) => match planned_language(framework) {
+            Some(language) => Some(language),
+            None => return Vec::new(),
+        },
     };
-    sources
-        .unread_sources(|_, language| {
-            language == SourceLanguage::Queue || planned.is_none_or(|planned| planned == language)
-        })
+    language_warnings(root, planned, sources, reported)
+}
+
+fn planned_language(framework: TestFramework) -> Option<SourceLanguage> {
+    match framework {
+        TestFramework::Python => Some(SourceLanguage::Python),
+        TestFramework::Go => Some(SourceLanguage::Go),
+        TestFramework::Cargo => Some(SourceLanguage::Rust),
+        TestFramework::Rails => Some(SourceLanguage::Ruby),
+        TestFramework::Php => Some(SourceLanguage::Php),
+        TestFramework::Java => Some(SourceLanguage::Java),
+        TestFramework::Kotlin => Some(SourceLanguage::Kotlin),
+        TestFramework::Elixir => Some(SourceLanguage::Elixir),
+        TestFramework::Dart => Some(SourceLanguage::Dart),
+        TestFramework::Vitest
+        | TestFramework::Playwright
+        | TestFramework::Jest
+        | TestFramework::Bun
+        | TestFramework::Node
+        | TestFramework::Swift
+        | TestFramework::Dotnet => None,
+    }
+}
+
+fn language_warnings(
+    root: &Path,
+    planned: Option<SourceLanguage>,
+    sources: &SourceStore,
+    reported: &[Warning],
+) -> Vec<Warning> {
+    let unread = sources.unread_sources(|_, language| {
+        language == SourceLanguage::Queue || planned.is_none_or(|planned| planned == language)
+    });
+    to_warnings(root, unread, reported)
+}
+
+fn to_warnings(
+    root: &Path,
+    unread: BTreeMap<PathBuf, String>,
+    reported: &[Warning],
+) -> Vec<Warning> {
+    unread
         .into_iter()
         .map(|(path, error)| Warning {
             r#type: "unreadable-source".to_owned(),

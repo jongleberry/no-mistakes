@@ -9,10 +9,12 @@ mod classify;
 use classify::{classify_change, PackageManifestChange};
 mod revisions;
 use revisions::{read_manifest_after, read_manifest_before};
+mod resolution;
 mod scope;
 
 #[derive(Clone, Default)]
 pub(crate) struct PackageManifestAnalysis {
+    resolution_seeds: Vec<super::prepared_plan::LockfileChangedPackage>,
     /// Dependency names paired with the changed manifest that declared them.
     /// A package name alone is not a sound seed in a monorepo: two workspaces
     /// can both depend on it while only one declaration changed.
@@ -92,7 +94,26 @@ pub(crate) fn analyze_package_manifest_changes(
                 analysis.broad_trigger_exclusions.insert(manifest.clone());
                 analysis.handled_files.insert(manifest.clone());
             }
-            Ok(PackageManifestChange::Broad) => {
+            Ok(PackageManifestChange::Resolution) if !before_absent && !after_absent => {
+                if let Some(package) = manifest.parent().and_then(|dir| workspace_map.package_by_dir(dir)) {
+                    analysis.seed_consumers(&package.name, &file);
+                }
+                // The current graph cannot show consumers that lost their old resolution.
+                // Keep ordinary broad triggers and direct manifest imports eligible.
+                let message = format!(
+                    "Package resolution changed in `{file}`. Tests importing affected packages may be missing. Enable global configuration fallback to run all tests."
+                );
+                analysis.fallback_trigger.get_or_insert_with(|| {
+                    (message.clone(), manifest.clone())
+                });
+                analysis.warnings.push(Warning {
+                    r#type: "package-resolution-changed".into(),
+                    message,
+                    file,
+                    line: None,
+                });
+            }
+            Ok(PackageManifestChange::Broad | PackageManifestChange::Resolution) => {
                 if (before_absent || after_absent) && analysis.fallback_trigger.is_none() {
                     analysis.fallback_trigger = Some((
                         format!(

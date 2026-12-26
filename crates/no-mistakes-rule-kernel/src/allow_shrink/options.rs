@@ -12,8 +12,8 @@ struct Document {
 
 #[derive(Deserialize)]
 struct RuleRow {
-    #[serde(default)]
-    rule: String,
+    #[serde(flatten)]
+    id: crate::config::rules::RawRuleId,
     #[serde(default = "enabled")]
     enabled: bool,
     #[serde(default)]
@@ -40,7 +40,7 @@ pub fn enabled_rule_options(document: &str, path: &Path, rule_id: &str) -> Resul
     Ok(parsed
         .rules
         .into_iter()
-        .filter(|rule| rule.enabled && rule.rule == rule_id)
+        .filter(|rule| rule.enabled && rule.id.rule == rule_id)
         .map(|rule| rule.options)
         .collect())
 }

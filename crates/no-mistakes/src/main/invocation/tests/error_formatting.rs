@@ -53,7 +53,7 @@ fn error_report_formats_the_complete_line_before_writing_stderr() {
     let output = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
-            "invocation::tests::error_formatting::error_formatting_subprocess_helper",
+            &super::helper_filter(module_path!(), "error_formatting_subprocess_helper"),
             "--nocapture",
         ])
         .env("NO_MISTAKES_ERROR_FORMATTING_HELPER", "1")
@@ -92,7 +92,7 @@ fn error_report_json_preserves_controls_that_stderr_escapes() {
     let output = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
-            "invocation::tests::error_formatting::error_report_json_subprocess_helper",
+            &super::helper_filter(module_path!(), "error_report_json_subprocess_helper"),
             "--nocapture",
         ])
         .env("NO_MISTAKES_ERROR_JSON_HELPER", "1")

@@ -11,8 +11,12 @@ impl PreparedScopePlan {
         let has_non_check_report = demand_options.reports.iter().any(|r| r.report_type != "check");
         let include_check_demand = demand_options.reports.iter().any(|r| r.report_type == "check");
         let include_check_plan = options.reports.iter().any(|r| r.report_type == "check");
-        let (config, config_path) =
-            session.config_with_path(&root, options.config.as_deref().map(Path::new))?;
+        // Sibling scopes can share a graph, so account for all of their consumers.
+        let (config, config_path) = if scope_needs_config(demand_options) {
+            session.config_with_path(&root, options.config.as_deref().map(Path::new))?
+        } else {
+            (Default::default(), None)
+        };
         let check_options = include_check_plan
             .then(|| requested_check_preparation(demand_options, config_path.as_deref()))
             .transpose()?;
@@ -116,8 +120,13 @@ impl PreparedScopePlan {
             files.retain(|path| !configs.contains(path) || symbol_configs.contains(path));
         }
         sort_dedup_files(&mut files);
-        let playwright_fact_plan =
-            merge_playwright_fact_files(check.as_ref(), &playwright, &configs, &mut files);
+        let playwright_fact_plan = merge_playwright_fact_files(
+            &traversal, check.as_ref(), &playwright, &configs, &mut files,
+        );
+        // Route ownership follows static imports from each registered test.
+        check_plan.graph.imports |= playwright_fact_plan
+            .as_ref()
+            .is_some_and(|plan| plan.integration_route_settings().next().is_some());
         let graph_files = scope_graph_files(check.as_ref(), has_non_check_report, &traversal);
         check_plan
             .graph_context

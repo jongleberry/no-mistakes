@@ -12,7 +12,7 @@ enum CommandDispatch {
     Unhandled(Box<Command>),
 }
 
-pub(super) fn run_command(command: Command) -> Result<ExitCode> {
+pub fn run_command(command: Command) -> Result<ExitCode> {
     // Handled here, not in `run_domain_command`, to keep that match under the complexity cap.
     if let Command::Skill(args) = command {
         return skill_cmd::run(args);

@@ -8,7 +8,7 @@ use serde_yaml::Value;
 pub fn with_message(message: Option<&str>, generated: String) -> String {
     let Some(message) = message
         .map(str::trim_ascii)
-        .filter(|message| !message.trim().is_empty() && !generated.starts_with(message))
+        .filter(|message| !message.trim().is_empty())
     else {
         return generated;
     };

@@ -1,0 +1,13 @@
+version: 2
+tests:
+  python:
+    packages: [python]
+  vitest:
+    configs: [vitest.config.ts]
+test_plan:
+  vitest:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

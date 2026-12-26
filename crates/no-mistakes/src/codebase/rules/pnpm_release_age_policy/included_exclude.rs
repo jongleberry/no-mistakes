@@ -7,17 +7,17 @@ use std::path::Path;
 pub(super) fn included_exclude(
     root: &Path,
     workspace: &Path,
+    source: &str,
     sources: &SourceStore,
     fallback: Vec<ExcludeEntry>,
 ) -> (Vec<ExcludeEntry>, Vec<ClassifiedFinding>) {
     let Some(workspace_root) = workspace.parent() else {
         return (fallback, Vec::new());
     };
-    let Ok(source) = sources.read_path(workspace) else {
-        return (fallback, Vec::new());
-    };
     let Ok(resolved) =
-        crate::codebase::workspaces::resolve_pnpm_include(workspace_root, &source, |path| {
+        crate::codebase::workspaces::resolve_pnpm_include(workspace_root, source, |path| {
+            // `resolve_pnpm_include` records every missing include in `load_errors`.
+            // ast-grep-ignore: no-discarded-source-read
             sources.read_path(path).ok()
         })
     else {

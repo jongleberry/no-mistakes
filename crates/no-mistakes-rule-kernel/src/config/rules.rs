@@ -6,6 +6,7 @@ pub mod entry_message;
 #[doc(hidden)]
 pub mod postgres_executors;
 mod postgres_polymorphic_target;
+mod raw_id;
 #[doc(hidden)]
 pub mod strict_rule_options;
 mod string_or_list;
@@ -16,6 +17,7 @@ pub mod unused_allow_policies;
 pub use postgres_polymorphic_target::{
     PostgresPolymorphicTargetAllowEntry, PostgresPolymorphicTargetOptions,
 };
+pub use raw_id::RawRuleId;
 pub use strict_rule_options::invalid_option;
 pub use string_or_list::StringOrList;
 pub use types::{DisableDirectivePolicy, RuleScope, RuleSeverity, RuleTestTargets};
@@ -27,7 +29,7 @@ pub use unused_allow_policies::UnusedAllowPolicies;
 /// the same `rule` can be attached to different projects or test groups with
 /// different names and options.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
-#[serde(rename_all = "camelCase", from = "RawRuleDef")]
+#[serde(rename_all = "camelCase", try_from = "RawRuleDef")]
 pub struct RuleDef {
     #[serde(skip)]
     pub resolved_analysis: Option<EffectiveRuleAnalysis>,
@@ -61,6 +63,7 @@ pub struct RuleDef {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct RawRuleDef {
+    repository: Option<String>,
     name: Option<String>,
     rule: String,
     message: Option<String>,
@@ -80,6 +83,7 @@ struct RawRuleDef {
 impl Default for RawRuleDef {
     fn default() -> Self {
         Self {
+            repository: None,
             name: None,
             rule: String::new(),
             message: None,
@@ -96,12 +100,21 @@ impl Default for RawRuleDef {
     }
 }
 
-impl From<RawRuleDef> for RuleDef {
-    fn from(raw: RawRuleDef) -> Self {
+impl TryFrom<RawRuleDef> for RuleDef {
+    type Error = &'static str;
+
+    fn try_from(mut raw: RawRuleDef) -> Result<Self, Self::Error> {
+        if let Some(id) = raw.repository {
+            if !raw.rule.is_empty() || raw.scope.is_some() || id.trim().is_empty() {
+                return Err("use a nonempty rule ID in `repository` without `rule` or `scope`");
+            }
+            raw.rule = id;
+            raw.scope = Some(RuleScope::Repository);
+        }
         let severity = raw
             .severity
             .unwrap_or_else(|| RuleSeverity::default_for_rule(&raw.rule));
-        Self {
+        Ok(Self {
             resolved_analysis: None,
             resolved_application_index: None,
             selector_skipped: false,
@@ -118,12 +131,12 @@ impl From<RawRuleDef> for RuleDef {
             options: raw.options,
             severity,
             report_unused_allow_entries: raw.report_unused_allow_entries,
-        }
+        })
     }
 }
 
 impl RuleDef {
-    /// Every key a rule entry accepts. Config loading rejects anything else.
+    /// Canonical rule entry keys after expanding repository shorthand.
     pub const SUPPORTED_KEYS: &'static [&'static str] = &[
         "name",
         "rule",

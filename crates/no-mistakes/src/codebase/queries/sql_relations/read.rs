@@ -7,7 +7,7 @@ use crate::codebase::ts_source::facts::SqlRelationTargets;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use no_mistakes_postgres_engine::template_relations::{
-    template_relations_from_program, ParseFailure, TemplateRelationFacts,
+    template_relations_with_options, ParseFailure, TemplateRelationFacts,
 };
 use no_mistakes_postgres_sql::idents::relation_part_key;
 use rayon::prelude::*;
@@ -24,7 +24,7 @@ impl PreparedSqlRelations {
             .cloned()
             .collect();
         for path in &files {
-            add_target(targets, path, &self.tags);
+            add_target(targets, path, &self.target);
         }
         files
     }
@@ -70,7 +70,7 @@ impl PreparedSqlRelations {
         path: &Path,
     ) -> Option<TemplateRelationFacts> {
         let found = facts?.get_ts_facts(path)?.sql_relations.as_ref()?;
-        let fact = found.iter().find(|fact| fact.tags == self.tags)?;
+        let fact = found.iter().find(|fact| fact.target == self.target)?;
         Some(fact.facts.clone())
     }
 
@@ -88,7 +88,7 @@ impl PreparedSqlRelations {
                 let failure = parse_error.map(|_| ParseFailure {
                     offset: no_mistakes_ts_facts::ast::current_diagnostic_offset(),
                 });
-                template_relations_from_program(path, program, parsed, &self.tags, failure)
+                template_relations_with_options(path, program, parsed, &self.target, failure)
             })
             .map_err(|_| "unsupported-file")
     }

@@ -108,7 +108,6 @@ fn checks_edge_cases_fixture_composites_include_and_unreadable_paths() {
         source: "jobs:\n  a:\n    steps:\n      - run: ./scripts/fallback.sh\n",
         filters: &parsed.filters,
         unanalyzable: Unanalyzable::Report,
-        rule_message: None,
     };
     emit_hits(
         &emit_ctx,
@@ -158,7 +157,6 @@ fn checks_edge_cases_fixture_composites_include_and_unreadable_paths() {
         host: &run_host,
         compiled: &compiled,
         unanalyzable: Unanalyzable::Report,
-        rule_message: None,
         defer_suppression: false,
     };
     let no_jobs = workflow::check_source(

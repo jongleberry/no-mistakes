@@ -1,7 +1,6 @@
 "use strict";
 
 const {
-  dropHold,
   holdByName,
   identName,
   propName,
@@ -25,7 +24,7 @@ function scanExpr(node, holds, pools, ctx) {
       return;
     }
     if (current.type === "AwaitExpression") {
-      const ended = matchingEndIds(current, holds);
+      const ended = matchingEndIds(current, holds, ctx);
       if (ended) {
         for (const arg of ended.args) walk(arg, awaitDepth);
         dropHoldIds(holds, ended.ids);
@@ -44,13 +43,12 @@ function scanExpr(node, holds, pools, ctx) {
         return;
       }
       for (const arg of current.arguments ?? []) walk(arg, awaitDepth);
-      const ended = matchingEndIds(current, holds);
+      const ended = matchingEndIds(current, holds, ctx);
       if (ended) {
         dropHoldIds(holds, ended.ids);
         return;
       }
       const released = releaseName(current);
-      if (released) dropHold(holds, released);
       if (!released && !knownCall(current, holds, pools, ctx, awaitDepth)) uncertain = true;
       return;
     }
@@ -137,7 +135,7 @@ const PRESERVE_TX_BARRIER = new Set([
   "LabeledStatement",
 ]);
 
-function dropEndedInSubtree(node, holds) {
+function dropEndedInSubtree(node, holds, ctx) {
   if (!holds.length) return;
   const visit = (value) => {
     if (!value || typeof value !== "object" || !holds.length) return;
@@ -151,8 +149,8 @@ function dropEndedInSubtree(node, holds) {
       return;
     }
     if (value.type === "AwaitExpression" || value.type === "CallExpression") {
-      const ended = matchingEndIds(value, holds);
-      if (ended) dropHoldIds(holds, ended.ids);
+      const ended = matchingEndIds(value, holds, ctx);
+      if (ended && !ended.isHelper) dropHoldIds(holds, ended.ids);
     }
     for (const key of Object.keys(value)) {
       if (key === "parent" || key === "loc" || key === "range" || key === "typeAnnotation") {

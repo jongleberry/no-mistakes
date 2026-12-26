@@ -135,6 +135,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         selector_regexes: &selector_regexes,
         test_policy,
     };
+    let mount = super::mount::candidates(&direct_context, &prepared);
     let pending = crate::perf_trace::trace("playwright.test_direct_edges", || {
         analyze_direct_test_files(prepared, &direct_context)
     });
@@ -189,9 +190,9 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         facts,
         (snapshot, session, route_idx.config_warning.clone()),
     )?;
-    let warnings = &mut analysis.coverage.warnings;
-    warnings.extend(matcher_warnings.iter().cloned());
-    analysis.coverage.browser_setting_warnings =
-        lost.iter().map(|warning| warning.message(root)).collect();
+    let coverage = &mut analysis.coverage;
+    mount.apply(coverage);
+    coverage.warnings.extend(matcher_warnings.iter().cloned());
+    coverage.browser_setting_warnings = lost.iter().map(|warning| warning.message(root)).collect();
     Ok(analysis)
 }

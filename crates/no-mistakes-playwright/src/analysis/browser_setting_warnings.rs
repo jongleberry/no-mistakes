@@ -137,7 +137,11 @@ impl<'a> SettingUses<'a> {
     ) {
         for index in 0..self.readings.len() {
             let path = self.readings[index].app_path(url);
-            if path.is_some_and(|path| routes.can_open(&path)) {
+            if path.is_some_and(|path| {
+                routes
+                    .diagnostic_path(&path)
+                    .is_some_and(|local| routes.can_open(local))
+            }) {
                 self.push(index, file, line, url, true);
             }
         }

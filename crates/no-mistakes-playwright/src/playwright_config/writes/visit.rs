@@ -93,6 +93,19 @@ impl<'a> Visit<'a> for Writes<'_, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if self.next_mount.is_some() {
+            crate::property_writes::written_keys(call, |key| {
+                if let Some(object) = call.arguments.first().and_then(|arg| arg.as_expression()) {
+                    for target in self.roots(object) {
+                        if let Some(applied) =
+                            target.apply(&[key.map(str::to_owned)], Mutation::Write)
+                        {
+                            self.pending.push((applied, Mutation::Write));
+                        }
+                    }
+                }
+            });
+        }
         self.link_arguments(call);
         walk::walk_call_expression(self, call);
     }

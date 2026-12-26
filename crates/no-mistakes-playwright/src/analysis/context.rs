@@ -66,8 +66,20 @@ pub struct TestAnalysisContext<'a> {
     pub test_policy: playwright_tests::TestPolicy,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum AppMount {
+    #[default]
+    Absent,
+    Known(String),
+    Unresolved {
+        file: String,
+        line: u32,
+    },
+}
+
 #[derive(Default)]
 pub struct RouteIndex {
+    pub next_mount: AppMount,
     pub mappings: std::collections::BTreeMap<String, Option<String>>,
     pub before_rewrites: std::collections::BTreeMap<String, bool>,
     pub next_config: Option<PathBuf>,

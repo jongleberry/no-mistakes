@@ -57,6 +57,7 @@ rustc-hash = "2.1.3"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml = "0.9"
+url = "2.5"
 
 [dev-dependencies]
 insta = "1.49.0"

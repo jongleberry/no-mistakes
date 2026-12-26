@@ -12,6 +12,9 @@ mod imported;
 mod imported_exports;
 mod imported_resolve;
 mod known;
+mod mount;
+use mount::Selection;
+pub use mount::{exclude_config_writes, MountWrites};
 mod primitive;
 mod returns;
 mod roots;
@@ -65,18 +68,20 @@ pub fn exclude_written_profiles<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
-    filter_bindings(program, bindings, false, Some(member), None, |_, _| true);
+    let profile = Some(Selection::Profile(member));
+    filter_bindings(program, bindings, false, profile, None, |_, _| true);
 }
 
 pub(super) fn filter_bindings<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
-    profile: Option<&str>,
+    selection: Option<Selection<'_>>,
     imports: Option<ImportContext<'_>>,
     should_remove: impl Fn(&str, bool) -> bool,
 ) -> WriteFilter {
     if bindings.is_empty()
+        && !matches!(selection, Some(Selection::Mount(_)))
         && !matches!(
             super::ast_nav::export_expression(program).map(Expression::get_inner_expression),
             Some(Expression::CallExpression(_))
@@ -89,11 +94,13 @@ pub(super) fn filter_bindings<'a>(
         .build(program)
         .semantic;
     let scope = semantic.scoping();
+    let (profile, next_mount) = mount::split(selection);
     let mut writes = Writes {
         semantic: &semantic,
         invalid: BTreeMap::new(),
         name_only,
         strict_all: false,
+        next_mount,
         pending: Vec::new(),
         aliases: BTreeMap::new(),
         maps: Default::default(),
@@ -134,6 +141,7 @@ pub(super) fn filter_bindings<'a>(
         }
     }
     writes.check_generator_reads(profile);
+    writes.project_mount_writes();
     let opaque = super::ast_nav::export_value(program, bindings, |call| {
         writes.config_wrapper(call.callee.get_inner_expression())
     })
@@ -177,6 +185,7 @@ struct Writes<'s, 'a> {
     generator_reads: Vec<(oxc_span::Span, String, Target)>,
     name_only: bool,
     strict_all: bool,
+    next_mount: Option<&'s mut MountWrites>,
     imports: Option<ImportContext<'s>>,
     depth: usize,
     import_cache: import_cache::ImportCache,

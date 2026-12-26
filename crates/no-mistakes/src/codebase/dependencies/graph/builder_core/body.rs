@@ -6,7 +6,6 @@
         let plan = edge_inputs.plan;
         let graph_files = edge_inputs.graph_files;
         let config_options = edge_inputs.config_options;
-        let supplied_workspace = edge_inputs.workspace;
         let resolver = graph_import_resolver(&edge_inputs, &session);
         let mut fact_plan = effective_ts_fact_plan(plan, config_options);
         let config_paths = standalone_mapping_paths(plan, graph_files, facts);
@@ -123,11 +122,11 @@
             || plan.barrel_reexport_selectors
             || plan.calls
             || plan.extends;
-        let owned_workspace = (needs_workspace && supplied_workspace.is_none()).then(|| {
+        let owned_workspace = (needs_workspace && edge_inputs.workspace.is_none()).then(|| {
             load_indexed_from_files(root, graph_files.all()).unwrap_or_default()
         });
         let empty_workspace = crate::codebase::workspace_resolution::IndexedWorkspaceMap::default();
-        let workspace = supplied_workspace
+        let workspace = edge_inputs.workspace
             .or(owned_workspace.as_ref())
             .unwrap_or(&empty_workspace);
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);

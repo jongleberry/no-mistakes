@@ -57,6 +57,7 @@ pub(crate) fn collect_playwright_facts(
                     source,
                     &key.navigation_helpers,
                     &static_templates,
+                    semantic.scoping(),
                 ),
                 selectors,
                 helper_references: crate::playwright::selectors::extract_playwright_helper_reference_occurrences_from_program(

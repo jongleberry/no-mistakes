@@ -13,11 +13,9 @@ use crate::selectors;
 #[path = "types/summary.rs"]
 mod summary;
 pub use summary::Summary;
-
 #[path = "types/incomplete.rs"]
 mod incomplete;
 pub use incomplete::WithIncompleteFiles;
-
 #[path = "types/test_ref.rs"]
 mod test_ref;
 pub use test_ref::{RouteCoverageAttribution, TestRef};
@@ -25,6 +23,8 @@ pub use test_ref::{RouteCoverageAttribution, TestRef};
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverageRoute {
+    #[serde(skip)]
+    pub(crate) unresolved_mount: Option<(String, u32)>,
     pub route: String,
     pub file: String,
     pub covered: bool,

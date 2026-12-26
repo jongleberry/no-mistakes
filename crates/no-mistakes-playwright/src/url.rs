@@ -1,5 +1,78 @@
 use crate::matcher;
 
+/// A relative goto needs a concrete project base. Never interpret a sampled
+/// pattern or an authority reference as a path on the configured host.
+pub fn relative_goto(raw: &str) -> bool {
+    !raw.starts_with('/')
+        && !raw.contains(['*', '\\'])
+        && !raw.contains("${")
+        && url::Url::parse(raw) == Err(url::ParseError::RelativeUrlWithoutBase)
+}
+
+pub fn navigation_paths(raw: &str, bases: &[String]) -> Vec<String> {
+    if raw.starts_with('/') {
+        return normalize_url(raw, bases).into_iter().collect();
+    }
+    if raw.contains("${") {
+        return split_origin(raw)
+            .filter(|(origin, _)| {
+                bases
+                    .iter()
+                    .filter_map(|base| split_origin(base))
+                    .any(|(known, _)| comparable_origin(known) == comparable_origin(origin))
+            })
+            .map(|(_, path)| path.to_owned())
+            .into_iter()
+            .collect();
+    }
+    let mut paths = Vec::new();
+    for base in bases {
+        let Ok(base) = project_base(base, raw) else {
+            continue;
+        };
+        if !matches!(base.scheme(), "http" | "https") {
+            continue;
+        }
+        let Ok(target) = base.join(raw) else { continue };
+        if target.origin() == base.origin() {
+            // Route segments use the literal directory spelling. Decode each
+            // segment separately so an escaped slash cannot add a route level.
+            paths.push(
+                target
+                    .path()
+                    .split('/')
+                    .map(route_segment)
+                    .collect::<Vec<_>>()
+                    .join("/"),
+            );
+        }
+    }
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+fn route_segment(segment: &str) -> std::borrow::Cow<'_, str> {
+    let decoded = percent_encoding::percent_decode_str(segment).decode_utf8_lossy();
+    if decoded.contains(['/', '?', '#']) {
+        return std::borrow::Cow::Borrowed(segment);
+    }
+    decoded
+}
+
+fn project_base(base: &str, raw: &str) -> Result<url::Url, url::ParseError> {
+    // A templated port cannot be parsed as a URL, but a relative goto only
+    // needs its path. Never use a stand-in host to authorize an absolute URL.
+    if base.contains("${") && relative_goto(raw) {
+        if let Some((_, path)) = split_origin(base) {
+            if !path.contains("${") {
+                return url::Url::parse(&format!("https://base.invalid{path}"));
+            }
+        }
+    }
+    url::Url::parse(base)
+}
+
 pub fn normalize_url(raw: &str, base_urls: &[String]) -> Option<String> {
     if raw.starts_with("//") {
         return None;

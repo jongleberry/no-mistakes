@@ -19,7 +19,7 @@ fn prepare_index(
     routes: &[routes::Route],
     snapshot: &VisiblePathSnapshot,
 ) -> super::context::RouteIndex {
-    let mut index = route_index(root, routes);
+    let mut index = super::mount::route_index(root, settings, facts, snapshot, routes);
     if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
         let classifier = snapshot.classifier_for(root);
         let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
@@ -119,27 +119,9 @@ fn app_mappings<'a>(
     &'a no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings,
 )> {
     let facts = facts.filter(|_| settings.rewrites.is_empty())?;
-    let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
-    let parent = app.parent().filter(|_| app.ends_with("app"))?;
-    let package = parent
-        .parent()
-        .filter(|path| parent.ends_with("src") && path.starts_with(root))
-        .unwrap_or(parent);
-    let classifier = snapshot.classifier_for(root);
-    let mut configs = crate::codebase::config::NEXT_CONFIG_NAMES
-        .iter()
-        .map(|name| package.join(name))
-        .filter(|path| {
-            classifier
-                .classification_for(path)
-                .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
-        });
-    let path = configs.next()?;
-    if configs.next().is_some() {
-        return None;
-    }
+    let (package, path) = super::mount::app_config(root, settings, snapshot)?;
     let entries = facts.get_ts_facts(&path)?.next_mappings.as_deref()?;
-    (!entries.is_empty()).then(|| (package.to_owned(), entries))
+    (!entries.is_empty()).then_some((package, entries))
 }
 
 pub(crate) fn retain_browser_routes(

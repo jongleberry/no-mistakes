@@ -13,6 +13,7 @@ pub mod nextjs_no_api_routes;
 pub mod nextjs_no_caching;
 pub mod nextjs_redirect_destinations;
 pub mod playwright_config;
+mod property_writes;
 pub mod test_calls;
 #[doc(hidden)]
 pub use test_calls as playwright_tests;

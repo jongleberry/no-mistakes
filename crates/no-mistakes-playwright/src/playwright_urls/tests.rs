@@ -3,6 +3,18 @@ mod extract;
 mod patterns;
 
 #[test]
+fn step_info_preserves_the_captured_fixture_and_excludes_a_shadowed_page() {
+    let source = crate::test_support::fixture_source(&[
+        "codebase-analysis",
+        "playwright-relative-goto",
+        "specs",
+        "steps.spec.ts",
+    ]);
+    let urls = super::extract_playwright_url_literals_with_helpers(&source, &[]);
+    assert_eq!(urls, ["./tools", "tools"]);
+}
+
+#[test]
 fn route_builder_binds_literal_arguments_at_each_call() {
     let source = include_str!("../../../../test-cases/playwright/tern-paths/specs/wing.spec.ts");
     let urls = crate::ast::with_program(

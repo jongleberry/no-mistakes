@@ -1,4 +1,5 @@
 use super::UrlVisitor;
+use crate::test_calls::registration::Registration;
 use crate::{ast, playwright_tests};
 use oxc_ast::ast::{Argument, CallExpression};
 use oxc_ast_visit::Visit;
@@ -14,6 +15,8 @@ use crate::playwright_urls::literals::{
 
 impl<'a> UrlVisitor<'a, '_> {
     pub(super) fn collect_call_urls(&mut self, call: &CallExpression<'a>) {
+        self.has_base_override |= super::project_base::option_method(call) == Some("use")
+            && super::may_override_base(call, &self.test_bindings, self.scope);
         let callee = ast::expression_path(&call.callee);
 
         if callee_is_member_named(&call.callee, "goto") {
@@ -31,13 +34,22 @@ impl<'a> UrlVisitor<'a, '_> {
         let Some(argument) = call.arguments.first() else {
             return;
         };
+        // The literal visitor also walks nested helper arguments. Only a
+        // direct static argument can establish a relative destination.
+        let direct = matches!(argument, Argument::StringLiteral(_))
+            || matches!(argument, Argument::TemplateLiteral(t) if t.expressions.is_empty());
+        let relative = direct
+            && self
+                .project_page
+                .as_ref()
+                .is_some_and(|page| page.opens(call, self.scope));
         for url in argument_literals(
             argument,
             self.source,
             self.static_zero_arg_paths,
             self.static_templates,
         ) {
-            if is_candidate_url(&url) {
+            if is_candidate_url(&url) || (relative && crate::url::relative_goto(&url)) {
                 self.insert(url, call.span.start);
             }
         }
@@ -105,31 +117,7 @@ impl<'a> UrlVisitor<'a, '_> {
         }
     }
 
-    pub(super) fn visit_test_callback_call(&mut self, call: &CallExpression<'a>) -> bool {
-        let Some((callback_index, callback_status)) =
-            playwright_tests::test_callback_traversal(call, self.annotation_status)
-        else {
-            return false;
-        };
-
-        if let Some(describe) = playwright_tests::describe_name(call) {
-            self.describe_stack.push(describe);
-            self.visit_callback_arguments(call, callback_index, callback_status);
-            self.describe_stack.pop();
-            return true;
-        }
-
-        let test_name = playwright_tests::test_callback_identity(call);
-        let previous_test_name = std::mem::replace(&mut self.current_test_name, test_name);
-        let previous_scope = self.current_scope;
-        self.current_scope = playwright_tests::TestOccurrenceScope::Test;
-        self.visit_callback_arguments(call, callback_index, callback_status);
-        self.current_test_name = previous_test_name;
-        self.current_scope = previous_scope;
-        true
-    }
-
-    fn visit_callback_arguments(
+    pub(super) fn visit_callback_arguments(
         &mut self,
         call: &CallExpression<'a>,
         callback_index: usize,
@@ -146,8 +134,15 @@ impl<'a> UrlVisitor<'a, '_> {
         }
     }
 
-    pub(super) fn visit_hook_callback_call(&mut self, call: &CallExpression<'a>) -> bool {
-        let Some((callback_index, hook_kind)) = playwright_tests::hook_callback(call) else {
+    pub(super) fn visit_hook_callback_call(
+        &mut self,
+        call: &CallExpression<'a>,
+        registration: Option<&Registration>,
+    ) -> bool {
+        let Some((callback_index, hook_kind)) = registration
+            .and_then(|reg| reg.hook(call))
+            .or_else(|| playwright_tests::hook_callback(call))
+        else {
             return false;
         };
         let scope = match hook_kind {
@@ -166,12 +161,19 @@ impl<'a> UrlVisitor<'a, '_> {
         true
     }
 
-    pub(super) fn visit_annotation_call(&mut self, call: &CallExpression<'a>) -> bool {
-        if playwright_tests::annotation_status_for_call(call).is_none() {
+    pub(super) fn visit_annotation_call(
+        &mut self,
+        call: &CallExpression<'a>,
+        registration: Option<&Registration>,
+    ) -> bool {
+        let Some(status) = registration
+            .and_then(|reg| reg.annotation(call))
+            .or_else(|| playwright_tests::annotation_status_for_call(call))
+        else {
             return false;
-        }
+        };
         let callback_index = playwright_tests::callback_argument_index(call);
-        self.apply_annotation_call(call);
+        self.apply_annotation(status);
         self.visit_non_callback_arguments(&call.arguments, callback_index);
         true
     }

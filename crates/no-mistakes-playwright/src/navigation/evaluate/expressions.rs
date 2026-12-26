@@ -78,6 +78,13 @@ impl Evaluator<'_> {
                 self.add_declared_type(&mut values, (file, target));
                 values
             }
+            Expr::FixturePageWrite(target) => {
+                let objects = self.eval(file, target);
+                self.has_base_override |= objects
+                    .iter()
+                    .any(|value| matches!(value, Value::Fixtures(..)));
+                Values::default()
+            }
             Expr::Assign(object, name, value) => {
                 let objects = self.eval(file, object);
                 let values = self.eval(file, value);

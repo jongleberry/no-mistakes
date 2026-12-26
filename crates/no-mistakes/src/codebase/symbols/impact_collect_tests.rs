@@ -71,7 +71,7 @@ fn target_local_names_skips_type_only_imports_and_empty_export_sets() {
     };
     let mut target_symbols =
         BTreeMap::from([(target.clone(), BTreeSet::from(["parseDate".to_string()]))]);
-    let workspace = crate::codebase::workspaces::WorkspaceMap::default();
+    let workspace = crate::codebase::workspaces::IndexedWorkspaceMap::default();
     let visible = crate::fx::PathSet::default();
     let remapper = crate::codebase::ts_source::FrozenPathRemapper::from_paths(
         visible.iter().cloned(),
@@ -157,7 +157,8 @@ fn pass4b_signature_local_names_resolve_visible_workspace_subpath_fallback() {
         paths_dir: root.clone(),
         base_url: None,
     };
-    let workspace = crate::codebase::workspaces::load_from_files(&root, &visible_paths).unwrap();
+    let workspace =
+        crate::codebase::workspaces::load_indexed_from_files(&root, &visible_paths).unwrap();
     let remapper =
         crate::codebase::ts_source::FrozenPathRemapper::from_paths(visible.iter().cloned());
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();

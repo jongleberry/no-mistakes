@@ -26,7 +26,7 @@ mod request;
 use crate::codebase::rules::postgres_held_client::project::ProjectedGraph;
 use std::sync::OnceLock;
 
-pub(super) use request::GraphRuleRequest;
+pub use request::GraphRuleRequest;
 
 pub(super) fn graph_rule_findings_with_session(
     request: GraphRuleRequest<'_>,

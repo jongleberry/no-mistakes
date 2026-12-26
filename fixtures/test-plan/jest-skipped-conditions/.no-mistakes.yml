@@ -1,0 +1,5 @@
+filesystem:
+  skipDirectories: [generated]
+tests:
+  jest:
+    configs: [jest.config.js]

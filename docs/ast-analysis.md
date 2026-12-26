@@ -46,7 +46,8 @@ Resolution support:
 
 - Relative imports with extension fallback.
 - `compilerOptions.paths`, including `tsconfig.extends` chains, through
-  installed npm packages too. Path
+  installed npm packages too. The resolver reads the `tsconfig` field even when
+  the package’s `package.json` starts with a UTF-8 byte order mark. Path
   replacements are resolved relative to `baseUrl` when it is present, matching
   TypeScript behavior; otherwise they are resolved relative to the tsconfig that
   defines `paths`. Exact keys win over wildcard keys. Among matching wildcard

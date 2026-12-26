@@ -1,0 +1,4 @@
+{
+  "name": "estuary",
+  "exports": { "import": "./fixtures/modern.mts", "require": "./fixtures/classic.cts" }
+}

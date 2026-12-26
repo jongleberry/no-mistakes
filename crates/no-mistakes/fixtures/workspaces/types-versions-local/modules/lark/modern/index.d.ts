@@ -1,0 +1,1 @@
+export type Wing = 'gold';

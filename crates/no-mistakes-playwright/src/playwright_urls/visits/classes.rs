@@ -19,6 +19,9 @@ pub(super) fn page_field<'a>(class: &'a Class<'a>, target: &str) -> Option<&'a s
                 let PropertyKey::StaticIdentifier(key) = &property.key else {
                     return None;
                 };
+                if !property.r#static && !property.declare && key.name == target {
+                    return None;
+                }
                 if let Some(value) = &property.value {
                     if !value.is_literal() || !written.insert(key.name.as_str()) {
                         return None;

@@ -631,9 +631,10 @@ A plain `ns.work` or `ns["work"]` read remains proven even when `work` uses
 The namespace stays module-wide uncertainty if any reference passes or returns
 it as a value, aliases it, spreads it, uses destructuring (including rest), uses a
 computed non-string-literal key, re-exports it, or reassigns it. Mixed static and
-escaping uses also stay uncertain. Unused namespace imports, namespace type
-queries, writes to namespace members, and namespace re-exports (`export * as ns`)
-stay uncertain. Literal bracket keys are strings only: template literals and
+escaping uses also stay uncertain. A type query such as `typeof ns.name` counts
+only `name`. A bare `typeof ns`, unused namespace imports, writes to namespace
+members, and namespace re-exports (`export * as ns`) stay uncertain.
+Literal bracket keys are strings only: template literals and
 numeric keys are unsupported. A missing member in a plain read reports
 unresolved-symbol uncertainty. Only references to the imported binding count; shadowed locals do
 not establish a consumer. Rewrite uncertain imports and re-exports with explicit

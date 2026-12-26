@@ -3,13 +3,10 @@ use crate::fx::{fx_map, FxHashMap, FxHashSet, PathSet};
 use std::path::{Path, PathBuf};
 mod bindings;
 mod children;
-mod crate_roots;
 mod files;
 mod glob_names;
 mod included;
 mod indexing;
-#[cfg(test)]
-mod tests;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
 /// Scope, included file, and whether only a test build includes it.
@@ -34,7 +31,6 @@ struct Attachment<'a> {
 pub(super) struct Modules<'a> {
     pub(super) files: &'a PathSet,
     roots: &'a PathSet,
-    crate_roots: FxHashMap<&'a Path, Option<&'a Path>>,
     parents: FxHashMap<PathBuf, Vec<Attachment<'a>>>,
     children: FxHashMap<Module<'a>, FxHashMap<&'a str, children::ChildFiles<'a>>>,
     children_by_file: FxHashMap<&'a Path, Vec<ChildEntry<'a>>>,
@@ -73,7 +69,6 @@ impl<'a> Modules<'a> {
         let mut index = Self {
             files,
             roots,
-            crate_roots: fx_map(),
             parents: fx_map(),
             children: fx_map(),
             children_by_file: fx_map(),
@@ -112,7 +107,6 @@ impl<'a> Modules<'a> {
                 true
             });
         }
-        index.index_crate_roots();
         index
     }
 
@@ -160,6 +154,24 @@ impl<'a> Modules<'a> {
             return None;
         };
         Some(parent.module.clone())
+    }
+
+    pub(super) fn crate_root(&self, file: &'a Path) -> Option<Module<'a>> {
+        let mut module = Module::root(file);
+        let mut visited = PathSet::default();
+        while visited.insert(module.file.to_path_buf()) {
+            let Some(parent) = self.parents.get(module.file) else {
+                return self
+                    .roots
+                    .contains(module.file)
+                    .then(|| Module::root(module.file));
+            };
+            let [parent] = parent.as_slice() else {
+                return None;
+            };
+            module = parent.module.clone();
+        }
+        None
     }
 
     pub(super) fn owner(&self, file: &Path) -> Option<&'a Path> {

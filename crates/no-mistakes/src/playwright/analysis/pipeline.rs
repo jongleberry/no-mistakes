@@ -1,3 +1,4 @@
+use super::pipeline_occurrences::{prepare_test_files, PrepareTestFilesOptions};
 use crate::playwright::analysis::browser_setting_warnings::one_per_config_line;
 use crate::playwright::analysis::context::TestAnalysisContext;
 pub use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_and_facts_from_snapshot;
@@ -5,9 +6,6 @@ pub(crate) use crate::playwright::analysis::pipeline_entrypoints::analyze_with_p
 pub use crate::playwright::analysis::pipeline_facts::standalone_fact_plan;
 pub(crate) use crate::playwright::analysis::pipeline_facts::{
     extend_fact_plan_with_config, standalone_facts,
-};
-use crate::playwright::analysis::pipeline_occurrences::{
-    prepare_test_files, PrepareTestFilesOptions,
 };
 use crate::playwright::analysis::pipeline_options::AnalysisOptions;
 use crate::playwright::analysis::pipeline_routes::mapped_index;
@@ -32,7 +30,6 @@ use crate::playwright::analysis::types::{Analysis, UniqueSelectorPolicy};
 use crate::playwright::{config, playwright_tests, selectors};
 use anyhow::Result;
 use std::path::Path;
-
 #[cfg(test)]
 pub mod test_support;
 
@@ -192,6 +189,8 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         facts,
         (snapshot, session),
     )?;
+    let next_warnings = &mut analysis.next_config_warnings;
+    next_warnings.extend(route_idx.config_warning);
     let warnings = &mut analysis.coverage.warnings;
     warnings.extend(matcher_warnings.iter().cloned());
     analysis.coverage.browser_setting_warnings =

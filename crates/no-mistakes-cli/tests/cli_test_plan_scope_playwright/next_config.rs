@@ -119,8 +119,12 @@ fn next_config_local_paths_reach_the_destination_page() {
         "json",
     ]);
     assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 3);
-    let warning = &plan["warnings"][0];
-    assert_eq!(warning["type"], "playwright-navigation-unresolved");
+    let warning = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["type"] == "playwright-navigation-unresolved")
+        .unwrap();
     assert!(warning["message"]
         .as_str()
         .unwrap()
@@ -128,4 +132,75 @@ fn next_config_local_paths_reach_the_destination_page() {
     let coverage = run_plan(&["playwright", "check", "--root", root, "--json"]);
     assert_eq!(coverage["summary"]["totalRoutes"], 3);
     assert_eq!(coverage["summary"]["coveredRoutes"], 3);
+}
+
+#[test]
+fn next_config_change_selects_alias_visits_only() {
+    for (name, selected) in [
+        ("photo-config", "specs/navigation.spec.ts"),
+        ("photo-phases", "specs/aliases.spec.ts"),
+    ] {
+        let fixture = materialize("../test-cases/playwright", name);
+        let root = fixture.path().to_str().unwrap();
+        let config = if name == "photo-config" {
+            "next.config.ts"
+        } else {
+            "next.config.js"
+        };
+        let plan = run_plan(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root,
+            "--changed-file",
+            config,
+            "--format",
+            "json",
+        ]);
+        assert_eq!(
+            plan["selected_tests"].as_array().unwrap().len(),
+            1,
+            "{plan}"
+        );
+        assert_eq!(plan["selected_tests"][0]["test_file"], selected);
+        assert!(plan.get("unaccounted_changed_files").is_none());
+        let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
+        let edges = report["edges"].as_array().unwrap();
+        let expected = if name == "photo-config" {
+            assert!(report.get("nextConfigWarnings").is_none());
+            vec!["/old", "/alias"]
+        } else {
+            assert!(report["nextConfigWarnings"][0]
+                .as_str()
+                .unwrap()
+                .contains(config));
+            assert!(
+                plan["warnings"].as_array().unwrap().iter().any(
+                    |w| w["file"] == config && w["type"] == "playwright-next-config-unreadable"
+                ),
+                "{plan}"
+            );
+            assert!(!edges.iter().any(|edge| edge["url"] == "/maybe"));
+            vec!["/old", "/feed", "/last", "/photo/8", "/photo/9"]
+        };
+        for url in expected {
+            assert!(
+                edges
+                    .iter()
+                    .any(|edge| edge["url"] == url && edge["route"] == "/photo/:id"),
+                "{url}: {report}"
+            );
+        }
+    }
+}
+
+#[test]
+fn unread_config_warns_in_text_reports() {
+    let fixture = materialize("../test-cases/playwright", "photo-phases");
+    let root = fixture.path().to_str().unwrap();
+    let output = super::run(&["playwright", "tests", "--root", root]);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("next.config.js"), "{stderr}");
 }

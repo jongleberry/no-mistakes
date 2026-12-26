@@ -88,9 +88,6 @@ fn collect_playwright_route_edges_for_settings(
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
     let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
     let routes = pipeline_routes::shared_playwright_routes(root, settings, facts, snapshot);
-    if routes.is_empty() {
-        return PlaywrightRouteEdges::default();
-    }
     let Ok((test_files, _)) = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
         root,
         settings,
@@ -172,6 +169,8 @@ fn collect_playwright_route_edges_for_settings(
         navigations = reached.1;
     }
 
+    let config_edges =
+        config::dependencies(root, &route_idx, &test_edges, &mut navigations, interner);
     let opened: Vec<_> = test_edges
         .into_par_iter()
         .filter_map(|edge| {
@@ -189,6 +188,10 @@ fn collect_playwright_route_edges_for_settings(
                 .then_some((test_file, page_file))
         })
         .collect();
-    let edges = route_and_layout_edges(&opened, &frontend_root, &all_file_set, interner);
+    let mut edges = route_and_layout_edges(&opened, &frontend_root, &all_file_set, interner);
+    edges.extend(config_edges);
     PlaywrightRouteEdges { edges, navigations }
 }
+
+#[path = "next_config_edges.rs"]
+mod config;

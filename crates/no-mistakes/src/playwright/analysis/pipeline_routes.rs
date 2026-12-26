@@ -3,6 +3,7 @@ use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::routes;
+use no_mistakes_playwright::nextjs_redirect_destinations::mappings::Phase;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,7 +17,25 @@ pub(crate) fn mapped_index(
     snapshot: &VisiblePathSnapshot,
 ) -> super::context::RouteIndex {
     let mut index = route_index(root, routes);
-    if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
+    if let Some((path, mappings)) = app_mappings(root, settings, facts, snapshot) {
+        let Some(package) = path.parent() else {
+            return index;
+        };
+        index.next_config = Some(path.clone());
+        if mappings.incomplete {
+            let file = crate::codebase::ts_source::relative_slash_path(root, &path);
+            index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Use unconditional literal local paths."));
+        }
+        index.mappings.extend(
+            mappings
+                .unresolved
+                .iter()
+                .map(|source| (source.clone(), None)),
+        );
+        let entries = &mappings.entries;
+        if entries.is_empty() {
+            return index;
+        }
         let classifier = snapshot.classifier_for(root);
         let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
         let exists = |file: &Path| {
@@ -33,7 +52,10 @@ pub(crate) fn mapped_index(
         // Custom routes ignore case. Filesystem matches before array
         // rewrites still require the exact spelling of the requested URL.
         let mut record = |path: &str, page| {
-            if matches!(entries.get(&path.to_ascii_lowercase()), Some((_, false))) {
+            if matches!(
+                entries.get(&path.to_ascii_lowercase()),
+                Some((_, Phase::After | Phase::Fallback))
+            ) {
                 index.before_rewrites.insert(path.to_owned(), page);
             }
         };
@@ -63,7 +85,10 @@ pub(crate) fn mapped_index(
         }
         let handlers = route_index(root, &handlers);
         let public = |url: &str| exists(&package.join("public").join(url.trim_start_matches('/')));
-        for (source, (destination, _)) in entries {
+        for (source, (destination, phase)) in entries {
+            if *phase == Phase::Fallback {
+                index.fallback.insert(source.clone());
+            }
             let best = |index: &super::context::RouteIndex| {
                 index
                     .matching(destination)
@@ -75,6 +100,9 @@ pub(crate) fn mapped_index(
             index
                 .mappings
                 .insert(source.clone(), (!non_page).then(|| destination.clone()));
+        }
+        if !index.fallback.is_empty() {
+            index.fallback_handlers = Some(Box::new(handlers));
         }
     }
     index
@@ -110,7 +138,7 @@ fn app_mappings<'a>(
         return None;
     }
     let entries = facts.get_ts_facts(&path)?.next_mappings.as_deref()?;
-    (!entries.is_empty()).then(|| (package.to_owned(), entries))
+    Some((path, entries))
 }
 
 pub(crate) fn retain_browser_routes(
@@ -125,8 +153,8 @@ pub(crate) fn retain_browser_routes(
         // coverage obligations exclude pages owned by literal redirects.
         Arc::make_mut(routes).retain(|route| {
             !matches!(
-                entries.get(&route.pattern.to_ascii_lowercase()),
-                Some((_, true))
+                entries.entries.get(&route.pattern.to_ascii_lowercase()),
+                Some((_, Phase::Redirect))
             )
         });
     }

@@ -186,9 +186,15 @@ pub(crate) fn next_mappings(
     path: &std::path::Path,
     program: &oxc_ast::ast::Program<'_>,
     requested: bool,
+    failed: bool,
 ) -> Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>> {
     use no_mistakes_playwright::nextjs_redirect_destinations::mappings;
     let name = path.file_name()?.to_str()?;
-    (requested && crate::codebase::config::NEXT_CONFIG_NAMES.contains(&name))
-        .then(|| Box::new(mappings::collect(program)))
+    (requested && crate::codebase::config::NEXT_CONFIG_NAMES.contains(&name)).then(|| {
+        Box::new(if failed {
+            mappings::unreadable()
+        } else {
+            mappings::collect(program)
+        })
+    })
 }

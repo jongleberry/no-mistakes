@@ -2,6 +2,8 @@ import type { QueryIncompleteFile } from "./query-types";
 import type { RouteCoverageFramework } from "./resolve-config-types";
 
 export interface PlaywrightIncompleteFiles {
+  /** Next.js config paths whose routing could not be fully resolved. */
+  nextConfigWarnings?: string[];
   /**
    * Files a route reaches that could not be read or parsed, so their fetch
    * calls are missing. Omitted when every file was read.

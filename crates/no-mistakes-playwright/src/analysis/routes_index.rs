@@ -73,11 +73,19 @@ impl RouteIndex {
         let Some(url) = self.mapped_url(url) else {
             return Vec::new();
         };
+        self.filesystem_matches(url)
+    }
+
+    fn filesystem_matches(&self, url: &str) -> Vec<&RouteTarget> {
         let segments = matcher::reference_segments(url);
         self.candidates(&segments)
             .into_iter()
             .filter(|route| matcher::matches_segments(&segments, &route.segments))
             .collect()
+    }
+
+    pub fn uses_config(&self, url: &str) -> bool {
+        self.mapped_url(url).is_some_and(|mapped| mapped != url)
     }
 
     fn mapped_url<'a>(&'a self, url: &'a str) -> Option<&'a str> {
@@ -88,9 +96,20 @@ impl RouteIndex {
         if let Some(&page) = self.before_rewrites.get(path) {
             return page.then_some(url);
         }
-        self.mappings
-            .get(&path.to_ascii_lowercase())
-            .map_or(Some(url), Option::as_deref)
+        let key = path.to_ascii_lowercase();
+        if self.fallback.contains(&key) {
+            if self
+                .fallback_handlers
+                .as_ref()
+                .is_some_and(|handlers| !handlers.matching(url).is_empty())
+            {
+                return None;
+            }
+            if !self.filesystem_matches(url).is_empty() {
+                return Some(url);
+            }
+        }
+        self.mappings.get(&key).map_or(Some(url), Option::as_deref)
     }
 
     pub fn can_open(&self, url: &str) -> bool {

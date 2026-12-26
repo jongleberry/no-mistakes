@@ -22,7 +22,17 @@ pub(crate) fn for_plan(
     test_filter: &TestFileFilter,
     route_closures: Option<&FxHashMap<String, PathSet>>,
 ) -> Result<Vec<Warning>> {
-    let mut warnings = Vec::new();
+    let mut warnings: Vec<_> = graph
+        .playwright_navigations()
+        .config_warnings
+        .iter()
+        .map(|(path, message)| Warning {
+            r#type: "playwright-next-config-unreadable".into(),
+            message: message.clone(),
+            file: relative_path(root, path),
+            line: None,
+        })
+        .collect();
     let server_projects = ServerWarningProjects::new(root, config)?;
     let discovered_specs: HashSet<&Path> = discovered.tests.iter().map(PathBuf::as_path).collect();
     let backend_changes: Vec<_> = changed_files

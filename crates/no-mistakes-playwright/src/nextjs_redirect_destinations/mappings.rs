@@ -1,69 +1,36 @@
 //! Exact local destinations of unconditionally returned Next config rules.
 use super::static_values::{Environment, Evaluator, Value};
-use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, ObjectMethodKind, ObjectPropertyKind, Program, Statement};
+use oxc_ast::ast::Program;
 use std::collections::BTreeMap;
+mod config;
 
-pub type Mappings = BTreeMap<String, (String, bool)>;
-
-pub fn collect(program: &Program<'_>) -> Mappings {
-    from_default_export(program).unwrap_or_default()
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Phase {
+    Redirect,
+    Before,
+    After,
+    Fallback,
 }
 
-fn from_default_export(program: &Program<'_>) -> Option<Mappings> {
-    let expr = program.body.iter().find_map(|statement| match statement {
-        Statement::ExportDefaultDeclaration(export) => export.declaration.as_expression(),
-        _ => None,
-    })?;
-    let Expression::ObjectExpression(object) = unwrap_ts_wrappers(expr) else {
-        return None;
-    };
-    let mut ordered = Vec::new();
-    let mut visited = std::collections::BTreeSet::new();
-    for item in &object.properties {
-        if let ObjectPropertyKind::ObjectProperty(property) = item {
-            let key = static_property_key_name(&property.key)?;
-            if property.key.is_computed()
-                || !matches!(
-                    key.as_ref(),
-                    "reactStrictMode"
-                        | "poweredByHeader"
-                        | "compress"
-                        | "images"
-                        | "typescript"
-                        | "productionBrowserSourceMaps"
-                        | "devIndicators"
-                        | "generateEtags"
-                        | "logging"
-                        | "compiler"
-                )
-            {
-                return None;
-            }
-            continue;
-        }
-        let ObjectPropertyKind::MethodProperty(method) = item else {
-            return None;
-        };
-        let key = static_property_key_name(&method.key)?;
-        if !matches!(key.as_ref(), "redirects" | "rewrites")
-            || !visited.insert(key.to_string())
-            || method.key.is_computed()
-            || method.kind != ObjectMethodKind::Method
-        {
-            return None;
-        }
-        let Value::Array(rules) =
-            Evaluator::literals_only().function(&method.value, &Environment::new())
-        else {
-            return None;
-        };
-        let redirect = key.as_ref() == "redirects";
-        ordered.extend(rules.iter().map(|rule| Rule::read(rule, redirect)));
+#[derive(Default, Debug, Clone)]
+pub struct Mappings {
+    pub entries: BTreeMap<String, (String, Phase)>,
+    pub incomplete: bool,
+    pub unresolved: std::collections::BTreeSet<String>,
+}
+
+pub fn unreadable() -> Mappings {
+    Mappings {
+        incomplete: true,
+        ..Default::default()
     }
-    // Redirects run before rewrites regardless of the method declaration order.
-    ordered.sort_by_key(|rule| !rule.redirect);
-    let mut mappings = Mappings::new();
+}
+
+pub fn collect(program: &Program<'_>) -> Mappings {
+    let Some(ordered) = config::rules(program) else {
+        return unreadable();
+    };
+    let mut mappings = BTreeMap::new();
     for (index, rule) in ordered.iter().enumerate() {
         let (Some(source), Some(destination)) = (&rule.source, &rule.destination) else {
             continue;
@@ -84,24 +51,36 @@ fn from_default_export(program: &Program<'_>) -> Option<Mappings> {
         }
         mappings.insert(
             source.to_ascii_lowercase(),
-            (destination.to_owned(), rule.redirect),
+            (destination.to_owned(), rule.phase),
         );
     }
-    Some(mappings)
+    // Do not credit a filesystem page for a known alias with an unknown target.
+    let unresolved = ordered
+        .iter()
+        .filter_map(|rule| rule.source.as_deref())
+        .filter(|source| literal_path(source))
+        .map(|source| crate::matcher::reference_path(source).to_ascii_lowercase())
+        .filter(|source| !mappings.contains_key(source))
+        .collect();
+    Mappings {
+        incomplete: mappings.len() != ordered.len(),
+        entries: mappings,
+        unresolved,
+    }
 }
 
 struct Rule {
     source: Option<String>,
     destination: Option<String>,
-    redirect: bool,
+    phase: Phase,
 }
 
 impl Rule {
-    fn read(rule: &Value, redirect: bool) -> Self {
+    fn read(rule: &Value, phase: Phase) -> Self {
         let mut result = Self {
             source: None,
             destination: None,
-            redirect,
+            phase,
         };
         if let Value::Object(fields, true, _) = rule {
             if let Some((Value::String(source), _)) = fields.get("source") {

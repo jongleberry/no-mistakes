@@ -68,6 +68,10 @@ pub struct TestAnalysisContext<'a> {
 
 #[derive(Default)]
 pub struct RouteIndex {
+    pub next_config: Option<PathBuf>,
+    pub config_warning: Option<String>,
+    pub fallback: std::collections::BTreeSet<String>,
+    pub fallback_handlers: Option<Box<RouteIndex>>,
     pub mappings: std::collections::BTreeMap<String, Option<String>>,
     pub before_rewrites: std::collections::BTreeMap<String, bool>,
     pub root: Vec<RouteTarget>,

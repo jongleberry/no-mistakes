@@ -169,8 +169,8 @@ pub struct RelatedReport {
 pub struct Analysis {
     pub coverage: CoverageReport,
     pub edges: EdgeReport,
-    /// Files a route reaches that could not be read or parsed, so their fetch
-    /// calls are missing. [`WithIncompleteFiles`] adds them to each report.
+    #[serde(skip)]
+    pub next_config_warnings: Vec<String>,
     #[serde(skip)]
     pub incomplete_files: Vec<IncompleteFile>,
     /// Diagnostic-only records have root-relative paths and never enter coverage output.

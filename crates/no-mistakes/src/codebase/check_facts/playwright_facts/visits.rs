@@ -45,7 +45,9 @@ impl Visits {
         let scope = built.scoping();
         for candidate in candidates {
             let local = candidate.local;
-            let mut target = candidate.resolve(built);
+            let Some(mut target) = candidate.resolve(built) else {
+                continue;
+            };
             if !scope.get_root_binding(local.into()).is_some_and(|id| {
                 !scope.symbol_is_mutated(id)
                     && scope.symbol_redeclarations(id).is_empty()

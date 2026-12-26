@@ -3621,6 +3621,317 @@ rivals-beside-module engine/src/unix/paths.rs
   reason: `engine/src/unix/paths.rs` did not trace to any specific Cargo test
 rivals-beside-module engine/tests/other.rs
   --manifest-path engine/Cargo.toml -p engine --test other
+script-modules Cargo.toml
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  --manifest-path mist/Cargo.toml -p mist --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+script-modules glint/Cargo.toml
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/Cargo.toml` manifest changed
+script-modules glint/assets-other/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  reason: `glint/assets-other/build.rs` did not trace to any specific Cargo test
+script-modules glint/assets/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/assets/build.rs` requires dependent crate rebuild
+script-modules glint/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/build.rs` requires dependent crate rebuild
+script-modules glint/fixtures/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/fixtures/build.rs` requires dependent crate rebuild
+script-modules glint/helper/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/helper/build.rs` requires dependent crate rebuild
+script-modules glint/hidden/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/hidden/build.rs` requires dependent crate rebuild
+script-modules glint/local/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/local/build.rs` requires dependent crate rebuild
+script-modules glint/rows.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/rows.rs` requires dependent crate rebuild
+script-modules glint/src/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/src/build.rs` requires dependent crate rebuild
+script-modules glint/src/lib.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+script-modules kite/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/Cargo.toml` manifest changed
+script-modules kite/fixtures/seed.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/fixtures/seed.rs` is read by the build script in `glint`; fixture `kite/fixtures/seed.rs` matched no static Cargo test reference
+script-modules kite/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+script-modules loom/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/Cargo.toml` manifest changed
+script-modules loom/build/build.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/build/build.rs` requires dependent crate rebuild
+script-modules loom/build/emit.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/build/emit.rs` requires dependent crate rebuild
+script-modules loom/build/main.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/build/main.rs` requires dependent crate rebuild
+script-modules loom/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/src/lib.rs` requires dependent crate rebuild
+script-modules mist/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path mist/Cargo.toml -p mist --lib
+  reason: `mist/Cargo.toml` manifest changed
+script-modules mist/broken.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path mist/Cargo.toml -p mist --lib
+  reason: `mist/broken.rs` requires dependent crate rebuild
+script-modules mist/build.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path mist/Cargo.toml -p mist --lib
+  reason: `mist/build.rs` requires dependent crate rebuild
+script-modules mist/hidden.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path mist/Cargo.toml -p mist --lib
+  reason: `mist/hidden.rs` requires dependent crate rebuild
+script-modules mist/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path mist/Cargo.toml -p mist --lib
+  reason: `mist/src/lib.rs` requires dependent crate rebuild
+script-modules opal/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/Cargo.toml` manifest changed
+script-modules opal/build.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/build.rs` requires dependent crate rebuild
+script-modules opal/build/build.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/build/build.rs` requires dependent crate rebuild
+script-modules opal/helper.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/helper.rs` requires dependent crate rebuild
+script-modules opal/src/hidden.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/src/hidden.rs` requires dependent crate rebuild
+script-modules opal/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/src/lib.rs` requires dependent crate rebuild
+script-mounted-lib Cargo.toml
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+script-mounted-lib app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --lib
+  reason: `app/Cargo.toml` manifest changed
+script-mounted-lib app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --lib
+script-mounted-lib glint/Cargo.toml
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `glint/Cargo.toml` manifest changed
+script-mounted-lib glint/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `glint/build.rs` requires dependent crate rebuild
+script-mounted-lib glint/src/lib.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  reason: `glint/src/lib.rs` did not trace to a Cargo test outside its own inline tests
+script-mounted-lib glint/src/own.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `glint/src/own.rs` requires dependent crate rebuild
+script-mounted-lib kite/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/Cargo.toml` manifest changed
+script-mounted-lib kite/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/src/lib.rs` did not trace to any specific Cargo test
+script-mounted-lib kite/src/other.rs
+  --manifest-path kite/Cargo.toml -p kite --lib -- other::
+script-mounted-lib kite/src/x.rs
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib -- x::
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `kite/src/x.rs` is also compiled by the package in `glint`
+script-mounted-lib kite/src/x/nested.rs
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib -- x::
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `kite/src/x/nested.rs` is also compiled by the package in `glint`
+script-mounted-lib kite/src/y.rs
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib -- y::tests::
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `kite/src/y.rs` is also compiled by the package in `glint`
+script-mounted-lib reed/Cargo.toml
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `reed/Cargo.toml` manifest changed
+script-mounted-lib reed/src/lib.rs
+  --manifest-path reed/Cargo.toml -p reed --lib
+script-paths Cargo.toml
+  --manifest-path fern/Cargo.toml -p fern --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+script-paths fern/Cargo.toml
+  --manifest-path fern/Cargo.toml -p fern --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `fern/Cargo.toml` manifest changed
+script-paths fern/src/lib.rs
+  --manifest-path fern/Cargo.toml -p fern --lib
+script-paths glint/Cargo.toml
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/Cargo.toml` manifest changed
+script-paths glint/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `glint/build.rs` requires dependent crate rebuild
+script-paths glint/src/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib -- build::
+script-paths glint/src/lib.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  reason: `glint/src/lib.rs` did not trace to a Cargo test outside its own inline tests
+script-paths kite/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/Cargo.toml` manifest changed
+script-paths kite/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+script-paths loom/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/Cargo.toml` manifest changed
+script-paths loom/build.rs
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/build.rs` did not trace to any specific Cargo test
+script-paths loom/src/lib.rs
+  --manifest-path loom/Cargo.toml -p loom --lib
+script-paths loom/tools/emit.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/tools/emit.rs` requires dependent crate rebuild
+script-paths loom/tools/helpers.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/tools/helpers.rs` requires dependent crate rebuild
+script-paths loom/tools/prepare.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path loom/Cargo.toml -p loom --lib
+  reason: `loom/tools/prepare.rs` requires dependent crate rebuild
+script-paths reed/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `reed/Cargo.toml` manifest changed
+script-paths reed/build.rs
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `reed/build.rs` did not trace to any specific Cargo test
+script-paths reed/src/lib.rs
+  --manifest-path reed/Cargo.toml -p reed --lib
+script-shared Cargo.toml
+  --manifest-path cove/Cargo.toml -p cove --lib
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  --manifest-path dune/Cargo.toml -p dune --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+script-shared cove/Cargo.toml
+  --manifest-path cove/Cargo.toml -p cove --lib
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/Cargo.toml` manifest changed
+script-shared cove/fixtures/shared.rs
+  --manifest-path cove/Cargo.toml -p cove --lib
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/fixtures/shared.rs` is read by the build script in `cove/reader`; `cove/fixtures/shared.rs` is read by the build script in `cove/second`; fixture `cove/fixtures/shared.rs` matched no static Cargo test reference
+script-shared cove/reader/Cargo.toml
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/reader/Cargo.toml` manifest changed
+script-shared cove/reader/build.rs
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/reader/build.rs` requires dependent crate rebuild
+script-shared cove/reader/inputs.rs
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/reader/inputs.rs` requires dependent crate rebuild
+script-shared cove/reader/src/lib.rs
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+script-shared cove/second/Cargo.toml
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  reason: `cove/second/Cargo.toml` manifest changed
+script-shared cove/second/build.rs
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  reason: `cove/second/build.rs` requires dependent crate rebuild
+script-shared cove/second/src/lib.rs
+  --manifest-path cove/second/Cargo.toml -p second --lib
+script-shared cove/shared.rs
+  --manifest-path cove/Cargo.toml -p cove --lib
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/shared.rs` did not trace to any specific Cargo test; `cove/shared.rs` is also compiled by the package in `cove/reader`; `cove/shared.rs` is also compiled by the package in `cove/second`
+script-shared cove/src/lib.rs
+  --manifest-path cove/Cargo.toml -p cove --lib
+script-shared dune/Cargo.toml
+  --manifest-path dune/Cargo.toml -p dune --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `dune/Cargo.toml` manifest changed
+script-shared dune/src/build.rs
+  --manifest-path dune/Cargo.toml -p dune --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `dune/src/build.rs` requires dependent crate rebuild
+script-shared dune/src/build/helper.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+script-shared dune/src/helper.rs
+  --manifest-path dune/Cargo.toml -p dune --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `dune/src/helper.rs` requires dependent crate rebuild
+script-shared dune/src/lib.rs
+  --manifest-path dune/Cargo.toml -p dune --lib
+  reason: `dune/src/lib.rs` did not trace to a Cargo test outside its own inline tests
+script-shared kite/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/Cargo.toml` manifest changed
+script-shared kite/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
 shadow Cargo.toml
   --manifest-path Cargo.toml -p subject --lib
   --manifest-path Cargo.toml -p subject --test a

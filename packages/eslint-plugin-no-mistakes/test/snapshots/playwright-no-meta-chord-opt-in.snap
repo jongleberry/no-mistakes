@@ -1,3 +1,13 @@
+# .oxlintrc.custom.json helpers-invalid.spec.ts
+eslint
+  9: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  12: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  14: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+oxlint
+  9: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  12: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  14: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+
 # .oxlintrc.json pages-invalid.spec.ts
 eslint
   4: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.

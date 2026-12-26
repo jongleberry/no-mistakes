@@ -1,4 +1,18 @@
 impl TsConfigCatalog {
+    /// A runner can use aliases that an ordinary reverse query cannot,
+    /// even when both selected the same effective compiler options.
+    #[doc(hidden)]
+    pub fn same_reverse_scope(&self, other: &Self, file: &Path) -> bool {
+        self.reverse_scope(file) == other.reverse_scope(file)
+    }
+
+    fn reverse_scope(&self, file: &Path) -> (&TsConfig, bool) {
+        self.selection(file).map_or((&self.empty, false), |index| {
+            let owner = &self.configs[index];
+            (&owner.config, owner.paths_require_base_url_match)
+        })
+    }
+
     /// Build the nearest-covering catalog used by dependency traversal and
     /// test planning. Unlike the legacy automatic catalog, every valid visible
     /// primary config participates; when no config covers a file, ownership
@@ -27,23 +41,20 @@ impl TsConfigCatalog {
         CatalogBuilder::new(root, &[], visible_paths, Some(sources), Some(workspace))
             .with_visible_covering_ownership()
             .build_projected(|configs| {
-                // The directory defining paths survives extends, even when
-                // the child overrides baseUrl. Keep those rooted mappings.
+                // Sibling configs can define different paths in the same
+                // directory. Only inherit the actual rooted mappings.
+                configs.retain(|owner| owner.rooted || owner.config.base_url.is_some());
+                let mappings = |owner: &CatalogConfig| {
+                    (owner.config.paths_dir.clone(), owner.config.paths.clone())
+                };
                 let rooted_paths = configs.iter()
                     .filter(|owner| owner.rooted && !owner.config.paths.is_empty())
-                    .map(|owner| owner.config.paths_dir.clone())
+                    .map(mappings)
                     .collect::<BTreeSet<_>>();
-                configs.retain_mut(|owner| {
-                    if owner.rooted {
-                        return true;
-                    }
-                    if !rooted_paths.contains(&owner.config.paths_dir) {
-                        // Nested mappings can shadow an ordinary baseUrl edge,
-                        // but cannot introduce runner-only aliases.
-                        owner.paths_require_base_url_match = !owner.config.paths.is_empty();
-                    }
-                    owner.config.base_url.is_some()
-                });
+                for owner in configs.iter_mut().filter(|owner| !owner.rooted) {
+                    owner.paths_require_base_url_match = !owner.config.paths.is_empty()
+                        && !rooted_paths.contains(&mappings(owner));
+                }
             })
     }
 

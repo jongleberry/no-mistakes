@@ -180,6 +180,14 @@ fn resolved_call_site_sort_preserves_stable_occurrence_order() {
     sort_resolved_call_sites(&mut []);
 }
 
+thread_local! {
+    static CALL_SITE_SWAPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+pub(super) fn record_call_site_swap() {
+    CALL_SITE_SWAPS.set(CALL_SITE_SWAPS.get() + 1);
+}
+
 #[test]
 fn resolved_call_site_sort_moves_only_misplaced_payloads_and_skips_sorted_scratch() {
     let mut sites: Vec<_> = (0..1024)

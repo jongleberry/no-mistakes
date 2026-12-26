@@ -2,18 +2,23 @@ use super::*;
 
 #[test]
 fn audit_camel_file_shape_errors_keep_the_normalized_cause() {
-    let path = fixture("invalid-camel-observations.json");
-    let mut options = request();
-    options["observations"] = json!(path);
-    let reason = tests_audit_json_impl(options.clone())
-        .unwrap_err()
-        .reason
-        .clone();
-    assert!(reason.contains(&path), "{reason}");
-    assert!(reason.contains("expected a boolean"), "{reason}");
-    assert!(!reason.contains("schemaVersion"), "{reason}");
-    options["observations"] = json!(fixture("camel-observations.json"));
-    assert!(tests_audit_json_impl(options).is_ok());
+    for field in ["plan", "observations"] {
+        let path = fixture(&format!("invalid-camel-{field}.json"));
+        let mut options = request();
+        options[field] = json!(path);
+        let reason = tests_audit_json_impl(options.clone())
+            .unwrap_err()
+            .reason
+            .clone();
+        assert!(reason.contains(&path), "{reason}");
+        assert!(
+            reason.contains(r#"invalid type: string "yes", expected a boolean"#),
+            "{reason}"
+        );
+        assert!(!reason.contains("schemaVersion"), "{reason}");
+        options[field] = json!(fixture(&format!("camel-{field}.json")));
+        assert!(tests_audit_json_impl(options).is_ok());
+    }
 }
 
 #[test]

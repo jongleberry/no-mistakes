@@ -4,6 +4,27 @@ use crate::test_flow::Value;
 use std::rc::Rc;
 
 impl<'a> Frame<'a> {
+    pub(super) fn console_log(
+        &self,
+        method: &std::sync::Arc<str>,
+        args: &[Value],
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        let args = self.expand_args(args, false, line, modules, effects)?;
+        super::super::calls::unknown(&args.evaluated)
+            .inspect_err(|_| effects.note_call(Some(method)))?;
+        if args
+            .evaluated
+            .iter()
+            .any(|v| matches!(v, Runtime::PendingCallback))
+        {
+            return Err(super::super::handles::INLINE_CALLBACK);
+        }
+        Ok(Runtime::Other)
+    }
+
     pub(super) fn construct(
         &self,
         callee: &Value,

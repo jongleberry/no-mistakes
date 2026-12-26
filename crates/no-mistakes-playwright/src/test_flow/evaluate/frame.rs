@@ -54,10 +54,7 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match value {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
-            Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
-            Value::Import(import) if modules.registrar(self.file, import) == Ok(true) => {
-                Runtime::Registrar
-            }
+            Value::Import(import) => self.import_value(import, modules),
             Value::Boolean(value) => Runtime::Boolean(*value),
             Value::Text(text) => Runtime::Text(text.clone()),
             Value::Number(number) => Runtime::Number(*number),
@@ -75,17 +72,7 @@ impl<'a> Frame<'a> {
                 self.member(receiver, name, line, modules, effects)?
             }
             Value::ConsoleLog(method, args) => {
-                let args = self.expand_args(args, false, line, modules, effects)?;
-                super::calls::unknown(&args.evaluated)
-                    .inspect_err(|_| effects.note_call(Some(method)))?;
-                if args
-                    .evaluated
-                    .iter()
-                    .any(|v| matches!(v, Runtime::PendingCallback))
-                {
-                    return Err(super::handles::INLINE_CALLBACK);
-                }
-                Runtime::Other
+                self.console_log(method, args, line, modules, effects)?
             }
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?
@@ -102,6 +89,20 @@ impl<'a> Frame<'a> {
             }
             _ => Runtime::Other,
         })
+    }
+
+    fn import_value(
+        &self,
+        import: &crate::schema::ImportRef,
+        modules: &dyn Modules<'a>,
+    ) -> Runtime<'a> {
+        if modules.expect(self.file, import) {
+            Runtime::Expect
+        } else if modules.registrar(self.file, import) == Ok(true) {
+            Runtime::Registrar
+        } else {
+            Runtime::Other
+        }
     }
 
     fn eval_container(

@@ -146,19 +146,7 @@ impl Syntax<'_, '_> {
                 }
                 Value::Await(Box::new(self.value(inner)?))
             }
-            Expression::CallExpression(call) if !call.optional => {
-                if let Some(method) =
-                    callback::console_method(call, self.semantic).filter(|_| !awaited)
-                {
-                    let args = self.arguments(&call.arguments)?;
-                    return Ok(Value::ConsoleLog(method.into(), args));
-                }
-                if let Some(promise_all) = self.promise_all(call, awaited) {
-                    return promise_all;
-                }
-                let callee = Box::new(self.value(&call.callee)?);
-                Value::Call(callee, self.arguments(&call.arguments)?, awaited)
-            }
+            Expression::CallExpression(call) if !call.optional => self.lower_call(call, awaited)?,
             Expression::NewExpression(call) => Value::New(
                 Box::new(self.value(&call.callee)?),
                 self.arguments(&call.arguments)?,

@@ -76,7 +76,29 @@ impl Syntax<'_, '_> {
         }
     }
 
-    pub(super) fn promise_all(
+    pub(super) fn lower_call(
+        &self,
+        call: &CallExpression<'_>,
+        awaited: bool,
+    ) -> Result<Value, LowerError> {
+        if let Some(method) =
+            super::callback::console_method(call, self.semantic).filter(|_| !awaited)
+        {
+            let args = self.arguments(&call.arguments)?;
+            return Ok(Value::ConsoleLog(method.into(), args));
+        }
+        if let Some(promise_all) = self.promise_all(call, awaited) {
+            return promise_all;
+        }
+        let callee = Box::new(self.value(&call.callee)?);
+        Ok(Value::Call(
+            callee,
+            self.arguments(&call.arguments)?,
+            awaited,
+        ))
+    }
+
+    fn promise_all(
         &self,
         call: &CallExpression<'_>,
         awaited: bool,

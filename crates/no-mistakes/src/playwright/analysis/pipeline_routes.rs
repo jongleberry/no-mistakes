@@ -29,7 +29,7 @@ fn prepare_index(
             index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Use unconditional literal local paths."));
         }
         index.aliases = entries.clone();
-        if !entries.has_rules() {
+        if !entries.has_rules() && entries.mount.is_empty() {
             return index;
         }
         let exists = |file: &Path| {

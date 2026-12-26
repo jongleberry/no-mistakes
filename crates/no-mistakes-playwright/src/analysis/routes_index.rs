@@ -97,55 +97,6 @@ impl RouteIndex {
             .max()
     }
 
-    pub fn uses_config(&self, url: &str) -> bool {
-        let (target, alias, _) = self.resolve_visit(url);
-        alias
-            || (!self.aliases.mount.is_empty()
-                && target.is_some_and(|path| !self.filesystem_matches(&path).is_empty()))
-    }
-
-    pub fn uncertain_alias(&self, url: &str) -> bool {
-        self.resolve_visit(url).2
-    }
-
-    fn mapped_url<'a>(&self, url: &'a str) -> Option<std::borrow::Cow<'a, str>> {
-        self.resolve_visit(url).0
-    }
-
-    fn resolve_visit<'a>(&self, url: &'a str) -> (Option<std::borrow::Cow<'a, str>>, bool, bool) {
-        use crate::nextjs_redirect_destinations::mappings::Phase;
-        let path = matcher::reference_path(url);
-        let local = self.aliases.local(path);
-        let Some((phase, destination)) = self.aliases.resolve(path) else {
-            return (local.map(Into::into), false, false);
-        };
-        let handler = |path: &str| {
-            self.handlers
-                .as_ref()
-                .and_then(|h| h.best_filesystem_match(path))
-        };
-        if matches!(phase, Phase::After | Phase::Fallback) {
-            if let Some(&page) = local.and_then(|path| self.before_rewrites.get(path)) {
-                return (local.filter(|_| page).map(Into::into), false, false);
-            }
-        }
-        if let (Phase::Fallback, Some(local)) = (phase, local) {
-            let page = self.best_filesystem_match(local);
-            if handler(local) > page {
-                return (None, false, false);
-            }
-            if page.is_some() {
-                return (Some(local.into()), false, false);
-            }
-        }
-        let Some(target) = destination else {
-            return (None, true, true);
-        };
-        let non_page = self.public_files.contains(&target)
-            || handler(&target) > self.best_filesystem_match(&target);
-        ((!non_page).then(|| target.into()), true, false)
-    }
-
     pub fn can_open(&self, url: &str) -> bool {
         !self.matching(url).is_empty() || !self.unlinked(url).is_empty()
     }
@@ -195,3 +146,5 @@ impl RouteIndex {
 }
 
 mod partial;
+
+mod visits;

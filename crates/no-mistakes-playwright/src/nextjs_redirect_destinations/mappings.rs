@@ -56,7 +56,9 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
         if ordered[..index]
             .iter()
             .any(|prior| prior.could_match(source))
-            || ordered.iter().any(|next| next.could_match(&browser_target))
+            || ordered
+                .iter()
+                .any(|next| next.follows(rule.phase, &browser_target))
         {
             continue;
         }

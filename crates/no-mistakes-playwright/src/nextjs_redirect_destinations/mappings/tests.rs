@@ -144,3 +144,19 @@ fn a_required_id_cannot_shadow_the_mounted_root() {
     assert!(!mappings.shadows_page("/"));
     assert!(mappings.shadows_page("/:slug"));
 }
+
+#[test]
+fn incoming_rewrites_can_serve_a_redirected_page() {
+    let source = include_str!("../../../../../test-cases/playwright/larch-controls/incoming.ts");
+    let mappings = no_mistakes_ts_facts::ast::with_program(
+        std::path::Path::new("next.config.ts"),
+        source,
+        |program, _| super::collect(std::path::Path::new("next.config.ts"), Some(program)),
+    )
+    .unwrap();
+    assert!(!mappings.shadows_page("/old/:id"));
+    assert_eq!(
+        mappings.resolve("/alias/42").unwrap().1.as_deref(),
+        Some("/old/42")
+    );
+}

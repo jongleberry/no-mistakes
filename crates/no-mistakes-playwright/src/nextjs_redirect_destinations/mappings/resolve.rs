@@ -1,6 +1,10 @@
 use super::{capture::Capture, Mappings, Phase, Rule};
 
 impl Rule {
+    pub(super) fn follows(&self, phase: Phase, path: &str) -> bool {
+        (phase == Phase::Redirect || self.phase != Phase::Redirect) && self.could_match(path)
+    }
+
     pub(super) fn prepare(&mut self, mount: &str) {
         let Some(source) = &mut self.source else {
             return;
@@ -33,6 +37,16 @@ impl Mappings {
     }
 
     pub fn shadows_page(&self, page: &str) -> bool {
+        // A rewrite after the redirect phase can still serve the page.
+        if self.rules.iter().any(|rule| {
+            rule.phase != Phase::Redirect
+                && rule
+                    .destination
+                    .as_deref()
+                    .is_none_or(|target| overlaps(target, page))
+        }) {
+            return false;
+        }
         let browser = format!("{}{}", self.mount, page);
         let browser = crate::matcher::reference_path(&browser);
         if matches!(
@@ -90,7 +104,10 @@ impl Mappings {
                 Err(()) => return Some((rule.phase, None)),
                 Ok(Some(target)) => {
                     let browser = format!("{}{target}", self.mount);
-                    let chained = self.rules.iter().any(|next| next.could_match(&browser));
+                    let chained = self
+                        .rules
+                        .iter()
+                        .any(|next| next.follows(rule.phase, &browser));
                     return Some((rule.phase, (!chained).then_some(target)));
                 }
             }
@@ -147,4 +164,27 @@ fn covers(source: &str, page: &str) -> bool {
         }
     }
     segments.next().is_none()
+}
+
+// Literal mismatches before a capture prove disjointness.
+fn overlaps(target: &str, page: &str) -> bool {
+    if !target.starts_with('/') {
+        return false;
+    }
+    let mut route = crate::matcher::pattern_segments(page).into_iter();
+    for part in crate::matcher::pattern_segments(target) {
+        if part.starts_with(':') {
+            return true;
+        }
+        let Some(segment) = route.next() else {
+            return false;
+        };
+        if matches!(segment, "*" | "**") {
+            return true;
+        }
+        if !segment.starts_with(':') && part != segment {
+            return false;
+        }
+    }
+    matches!(route.next(), None | Some("**"))
 }

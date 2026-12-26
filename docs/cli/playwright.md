@@ -20,8 +20,9 @@ visit also depends on the config when the page needs its mount prefix. Redirects
 first. A `beforeFiles` rewrite can override a page, an array or `afterFiles`
 rewrite yields to static files, and a `fallback` rewrite also yields to dynamic
 routes. When routing depends on request conditions or cannot be read, the
-report names the config. A possible match keeps the spec in the config change
-plan even when the destination is too uncertain to count toward page coverage.
+report names the config. When a literal visit matches an uncertain rule, the
+config change plan keeps the spec without crediting a page. For a partially
+known visit, the plan warns about possible omissions.
 
 A direct, awaited call to an imported helper can cover the route it opens.
 The reports preserve the calling test and its describe path through named

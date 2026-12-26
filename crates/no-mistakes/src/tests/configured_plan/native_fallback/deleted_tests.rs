@@ -186,3 +186,79 @@ fn only_untraced_deleted_file_warning_belongs_on_stderr() {
     assert!(native.belongs_on_stderr());
     assert!(!generic.belongs_on_stderr());
 }
+
+#[test]
+fn edited_php_helper_self_reason_still_triggers_package_fallback() {
+    let root = Path::new("/repo");
+    let mut config = NoMistakesConfig::default();
+    config.tests.php.apps = vec!["bakery".to_string()];
+    let helper = root.join("bakery/tests/Support/LoafFactory.php");
+    let test = root.join("bakery/tests/Unit/LoafTest.php");
+    let all_tests = vec![helper.clone(), test.clone()];
+    let discovered = discovered_with_test(&test, "bakery");
+    let reason = |changed_file: &str, via: &str| crate::tests::ImpactReason {
+        changed_file: changed_file.to_string(),
+        path: vec![changed_file.to_string()],
+        via: vec![via.to_string()],
+        via_details: Vec::new(),
+    };
+    let selected = |path: &Path, r| {
+        BTreeMap::from([(
+            path.to_path_buf(),
+            SelectedTest {
+                test_file: relative_path(root, path),
+                kind: None,
+                native_scope: Default::default(),
+                confidence: crate::tests::Confidence::High,
+                reasons: vec![r],
+                targets: Vec::new(),
+            },
+        )])
+    };
+    let run = |changed: &PathBuf, map: &BTreeMap<PathBuf, SelectedTest>| {
+        native_fallback_selection(NativeFallbackSelectionInputs {
+            scope: NativeFallbackScope {
+                framework: TestFramework::Php,
+                root,
+                config: &config,
+                all_tests: &all_tests,
+                discovered: &discovered,
+                dotnet_facts: None,
+                allow_full_suite_fallback: false,
+                unknown_users: None,
+                graph: None,
+            },
+            changed_files: std::slice::from_ref(changed),
+            deleted_files: &[],
+            selected_map: map,
+            extra_traced_changed_files: &HashSet::new(),
+            owners: &mut Default::default(),
+            used: &HashSet::new(),
+        })
+    };
+
+    let helper_self = run(
+        &helper,
+        &selected(
+            &helper,
+            reason("bakery/tests/Support/LoafFactory.php", "self"),
+        ),
+    );
+    assert!(helper_self.fallback.is_some());
+    assert!(helper_self.warnings.is_empty());
+
+    let test_self = run(
+        &test,
+        &selected(&test, reason("bakery/tests/Unit/LoafTest.php", "self")),
+    );
+    assert!(test_self.fallback.is_none());
+
+    let helper_dep = run(
+        &helper,
+        &selected(
+            &test,
+            reason("bakery/tests/Support/LoafFactory.php", "dependency"),
+        ),
+    );
+    assert!(helper_dep.fallback.is_none());
+}

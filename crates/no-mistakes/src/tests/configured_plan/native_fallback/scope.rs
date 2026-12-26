@@ -128,7 +128,15 @@ pub(super) fn untraced_native_changes(
     }
     let mut traced: std::collections::HashSet<String> = selected_map
         .values()
-        .flat_map(|test| test.reasons.iter().map(|r| slash_path(&r.changed_file)))
+        .flat_map(|test| {
+            test.reasons.iter().filter_map(|r| {
+                let changed = slash_path(&r.changed_file);
+                let php_helper_self = framework == TestFramework::Php
+                    && r.via == ["self"]
+                    && !changed.ends_with("Test.php");
+                (!php_helper_self).then_some(changed)
+            })
+        })
         .collect();
     traced.extend(extra_traced_changed_files.iter().cloned());
     let supplemental_only = super::unknown_users::supplemental_only(scope);

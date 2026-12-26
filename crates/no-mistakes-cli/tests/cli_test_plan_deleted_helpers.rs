@@ -189,11 +189,7 @@ fn deleted_runner_collected_tests_do_not_trigger_fallback_or_warn() {
 #[test]
 fn deleted_helper_in_untested_package_warns_in_json_and_paths_stderr() {
     let cases = [
-        (
-            "php",
-            "php-nested",
-            "empty/tests/Support/EmptyFactory.php",
-        ),
+        ("php", "php-nested", "empty/tests/Support/EmptyFactory.php"),
         (
             "java",
             "java-nested",
@@ -354,4 +350,23 @@ fn generic_deleted_file_warning_stays_off_stderr() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
+}
+
+#[test]
+fn edited_php_test_helper_triggers_owning_package_fallback() {
+    let plan = plan_diff("php", "php-edited-helper", "edit-helper.diff");
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    let tests = selected(&plan);
+    assert!(
+        tests.contains(&"bakery/tests/Unit/LoafTest.php"),
+        "expected owning package test in selection: {plan:#}"
+    );
+    assert!(
+        !tests.contains(&"pantry/tests/Unit/FlourTest.php"),
+        "expected sibling package test to stay unselected: {plan:#}"
+    );
+    assert!(
+        plan["warnings"].as_array().unwrap().is_empty(),
+        "edited helper should not emit warnings: {plan:#}"
+    );
 }

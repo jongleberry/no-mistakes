@@ -1,5 +1,11 @@
 # Parse PostgreSQL source without a repository
 
+Use `drop.names` for every domain named by DROP DOMAIN and `drop.table`
+for the table protected by a dropped policy. View check options, materialized
+view storage and function attributes without a dedicated field remain in
+`statement.sql`. An `other` statement records syntax and location only.
+Check `diagnostics` per source before treating a batch as complete.
+
 For executed TypeScript SQL, use `check` with configured
 `postgres-require-query-annotation` instead. At default `effort: max`, it traces straight-line local/imported
 helpers and callback forwarding, and reports unknown leading SQL by default.

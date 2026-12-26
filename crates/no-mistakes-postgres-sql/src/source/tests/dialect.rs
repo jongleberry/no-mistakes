@@ -308,3 +308,83 @@ fn incomplete_ddl_diagnoses_and_recovers_at_the_next_statement() {
     assert_eq!(parsed.statements.len(), 1);
     assert!(matches!(parsed.statements[0].facts, Kind::Select { .. }));
 }
+
+#[test]
+fn postgres_utility_declarations_keep_typed_facts() {
+    let report = facts("utility-ddl-clean.sql");
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.statements.len(), 83);
+    let mut functions = 0;
+    for statement in &report.statements {
+        match &statement.facts {
+            Kind::Drop { drop } if drop.names.len() == 2 => {
+                assert_eq!(drop.object_type, "DOMAIN");
+                assert!(drop.if_exists && drop.cascade);
+                assert_eq!(drop.names[1].sql, "u");
+            }
+            Kind::CreateFunction { function } => {
+                functions += 1;
+                assert!(function.language.is_some() && function.body_sql.is_some());
+                if statement.sql.contains("EXTERNAL SECURITY") {
+                    assert!(function.security.is_some());
+                }
+            }
+            Kind::CreateView { view } => assert!(view.query.contains("SELECT")),
+            Kind::Drop { .. } | Kind::Other => {}
+            other => panic!("unexpected projection {other:?}"),
+        }
+    }
+    assert_eq!(functions, 9);
+    assert!(report.statements.iter().any(|s| matches!(&s.facts,
+        Kind::Drop { drop } if drop.names.len() == 2)));
+}
+
+#[test]
+fn utility_failures_leave_both_neighbors_visible() {
+    let report = facts("utility-ddl.sql");
+    assert_eq!(report.diagnostics.len(), 8, "{:?}", report);
+    assert_eq!(report.statements.len(), 2);
+    let Kind::Drop { drop } = &report.statements[0].facts else {
+        panic!()
+    };
+    assert_eq!(drop.object_type, "DOMAIN");
+    let Kind::Drop { drop } = &report.statements[1].facts else {
+        panic!()
+    };
+    assert_eq!(drop.object_type, "POLICY");
+    assert!(drop.cascade);
+    assert_eq!(drop.table.as_ref().unwrap().sql, "moss_seed");
+}
+
+#[test]
+fn grants_preserve_source_text_and_metadata_boundaries() {
+    let sql = fixture("grant.sql");
+    let result = facts("grant.sql");
+    assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
+    assert_eq!(result.statements.len(), 16);
+    let clean = facts("grant-clean.sql");
+    assert!(clean.diagnostics.is_empty(), "{:?}", clean.diagnostics);
+    assert_eq!(result.statements.len(), clean.statements.len());
+    for statement in &result.statements {
+        assert!(matches!(statement.facts, Kind::Other));
+        assert_eq!(
+            statement.sql,
+            sql[statement.span.start.offset..statement.span.end.offset]
+        );
+        assert!(statement.sql.starts_with("GRANT "));
+    }
+}
+
+#[test]
+fn malformed_grants_keep_diagnostics() {
+    for name in [
+        "grant-missing-recipient",
+        "grant-invalid-parameter",
+        "grant-bad-object",
+    ] {
+        let invalid = facts(&format!("{name}.sql"));
+        assert!(!invalid.diagnostics.is_empty(), "{name}");
+        let clean = facts(&format!("{name}-clean.sql"));
+        assert!(clean.diagnostics.is_empty(), "{:?}", clean.diagnostics);
+    }
+}

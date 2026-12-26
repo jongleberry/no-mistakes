@@ -165,7 +165,7 @@ raw parser nodes or internal imports.
   bodies remain bodies; the API does not infer their execution or interpret an
   embedded procedural language.
 - DROP facts preserve object names, behavior, function signatures, trigger
-  relations and statement order. Schema replay, collision handling and
+  and policy relations, domain name lists and statement order. Schema replay, collision handling and
   application naming rules remain consumer policies.
 
 ## Coordinates and partial results

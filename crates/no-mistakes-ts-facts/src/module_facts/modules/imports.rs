@@ -105,7 +105,7 @@ pub(super) fn qualifier_root(value: &TSImportType<'_>) -> Option<String> {
 }
 
 /// Members of a type namespace import, or `None` when any reference is not a
-/// `ns.Member` left operand (e.g. `typeof ns`).
+/// `ns.Member` left operand (e.g. `typeof ns`) or the namespace is unused.
 fn namespace_members(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<Vec<String>> {
     let mut members = Vec::new();
     for reference in semantic.scoping().get_resolved_references(symbol) {
@@ -116,5 +116,5 @@ fn namespace_members(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<Vec<St
         };
         members.push(qualified.right.name.to_string());
     }
-    Some(members)
+    (!members.is_empty()).then_some(members)
 }

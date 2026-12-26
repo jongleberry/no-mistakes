@@ -74,24 +74,25 @@ fn build_scoped_graph(
         Some(&import_cache),
         session.as_ref(),
     );
-    let discovery_playwright =
-        if request.graph_plan.playwright_routes || request.graph_plan.playwright_selectors {
-            let discovery_visible = request
-                .visible_paths
-                .with_request_paths(&request.root, &request.discovery_files);
-            request
-                .prepared_graph_config
-                .scoped_playwright_fact_plan(
-                    &request.root,
-                    &request.tsconfig,
-                    &discovery_visible,
-                    Some(&request.tsconfig_catalog),
-                )
-                .map_err(|error| format!("{error:#}"))?
-        } else {
-            None
-        };
-
+    let discovery_playwright = if request.graph_plan.playwright_routes
+        || request.graph_plan.playwright_integration_routes
+        || request.graph_plan.playwright_selectors
+    {
+        let discovery_visible = request
+            .visible_paths
+            .with_request_paths(&request.root, &request.discovery_files);
+        request
+            .prepared_graph_config
+            .scoped_playwright_fact_plan(
+                &request.root,
+                &request.tsconfig,
+                &discovery_visible,
+                Some(&request.tsconfig_catalog),
+            )
+            .map_err(|error| format!("{error:#}"))?
+    } else {
+        None
+    };
     let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
     let scope = ClosureScope {
         session: &session,
@@ -147,7 +148,6 @@ fn build_scoped_graph(
             })
         }
     })?;
-
     final_graph_files.project_skipped_imports(&discovery_lookup);
     let server_route_closures = collect_server_route_closures(request, facts.as_ref(), &scope);
     let final_visible = final_visible.unwrap_or_else(|| {

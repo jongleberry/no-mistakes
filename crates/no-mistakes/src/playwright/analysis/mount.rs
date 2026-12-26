@@ -41,7 +41,20 @@ fn from_program(program: &Program<'_>, source: &str) -> AppMount {
     let Some((config, shadowed)) =
         ast_nav::mount_object(program, &bindings, &written, &mut evidence)
     else {
-        return evidence.map_or(AppMount::Absent, unreadable);
+        // A wholesale imported config can supply every key, like an opaque
+        // spread. Importing a wrapper alone does not supply the config.
+        return evidence
+            .map(unreadable)
+            .or_else(|| {
+                no_mistakes_playwright::playwright_config::imported_default_line(
+                    program, &bindings, source,
+                )
+                .map(|line| AppMount::Unresolved {
+                    file: String::new(),
+                    line,
+                })
+            })
+            .unwrap_or_default();
     };
     if shadowed {
         bindings.clear();

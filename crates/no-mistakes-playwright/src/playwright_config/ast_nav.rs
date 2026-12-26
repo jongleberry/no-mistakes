@@ -148,7 +148,7 @@ pub fn projects_line(root: &ObjectExpression<'_>, source: &str) -> u32 {
     source_line(source, start)
 }
 
-pub(super) fn source_line(source: &str, start: u32) -> u32 {
+pub fn source_line(source: &str, start: u32) -> u32 {
     source[..start as usize]
         .bytes()
         .filter(|byte| *byte == b'\n')

@@ -17,10 +17,13 @@ For a project with `baseURL: 'https://example.org/docs/'`, a visit to
 `guide` opens `/docs/guide`. When the Next.js app declares a literal
 `basePath: '/docs'`, coverage and change plans credit `app/guide/page.tsx`.
 The mount applies at a segment boundary. Paths outside it, such as `/guide`
-and `/docs2/guide`, do not cover the mounted app. Without a known mount,
-coverage uses the full resolved path, including the Playwright base directory.
-If the configured mount depends on a runtime value, coverage withholds that
-match and the test plan warns that it may have missed the spec.
+and `/docs2/guide`, do not cover the mounted app. Projects with an origin-only
+base URL keep their existing route matching.
+
+A wrapped config without a `basePath` keeps the full resolved path. When a
+runtime value or an unknown spread could change which page opens, coverage
+reports the uncertainty once at the config. Visits that reach the same page
+either way still count. Plans warn about specs that might reach another page.
 
 A module that does not parse does not end a report when only network calls are
 read from it. The report names the file, because those calls are missing. A file

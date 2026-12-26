@@ -4,7 +4,7 @@ use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::{config::Settings, routes::Route};
 pub(super) use no_mistakes_playwright::analysis::mount_warnings::candidates;
-use no_mistakes_playwright::playwright_config::{ast_nav, exclude_written, Property};
+use no_mistakes_playwright::playwright_config::{ast_nav, writes::exclude_config_writes, Property};
 use oxc_ast::ast::{Expression, Program};
 use std::path::Path;
 
@@ -30,21 +30,27 @@ pub(crate) fn prepared(
 /// Project the mount from the same parsed program as the other TS facts.
 fn from_program(program: &Program<'_>, source: &str) -> AppMount {
     let mut bindings = ast_nav::top_level_object_bindings(program);
-    exclude_written(program, &mut bindings);
-    let Some(config) = ast_nav::matcher_export(program, &bindings, |_| false) else {
-        return AppMount::Unresolved;
+    exclude_config_writes(program, &mut bindings);
+    // A wrapper is not itself evidence of a mount. Follow its first
+    // argument through local aliases and nested wrapper calls.
+    let Some((config, _)) = ast_nav::default_export_object(program, &bindings) else {
+        return AppMount::Absent;
+    };
+    let unreadable = |start| AppMount::Unresolved {
+        file: String::new(),
+        line: ast_nav::source_line(source, start),
     };
     let entry = match ast_nav::lookup(config, &bindings, "basePath") {
         Property::Absent => return AppMount::Absent,
         Property::Value(entry, _) => entry,
-        Property::Unknown(_) | Property::Accessor(_) => return AppMount::Unresolved,
+        Property::Unknown(span) | Property::Accessor(span) => return unreadable(span.start),
     };
     let mut value = entry.value.get_inner_expression();
     let mut seen = std::collections::BTreeSet::new();
     while let Expression::Identifier(alias) = value {
         let name = alias.name.as_str();
         let Some(initializer) = bindings.get(name).filter(|_| seen.insert(name)) else {
-            return AppMount::Unresolved;
+            return unreadable(entry.span.start);
         };
         value = initializer.get_inner_expression();
     }
@@ -52,7 +58,7 @@ fn from_program(program: &Program<'_>, source: &str) -> AppMount {
     match mount {
         Some(path) if path.is_empty() => AppMount::Absent,
         Some(path) if path.starts_with('/') && !path.ends_with('/') => AppMount::Known(path),
-        _ => AppMount::Unresolved,
+        _ => unreadable(entry.span.start),
     }
 }
 
@@ -78,15 +84,15 @@ fn app_mount(
                 .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
         });
     let config = configs.next()?;
-    if configs.next().is_some() {
-        return Some(AppMount::Unresolved);
+    let entry = facts.get_ts_facts(&config)?;
+    if configs.next().is_some() || entry.parse_error.is_some() {
+        return None;
     }
-    Some(
-        facts
-            .get_ts_facts(&config)
-            .filter(|entry| entry.parse_error.is_none())
-            .map_or(AppMount::Unresolved, |entry| entry.next_mount.clone()),
-    )
+    let mut mount = entry.next_mount.clone();
+    if let AppMount::Unresolved { file, .. } = &mut mount {
+        *file = crate::codebase::ts_source::relative_slash_path(root, &config);
+    }
+    Some(mount)
 }
 
 pub(crate) fn route_index(

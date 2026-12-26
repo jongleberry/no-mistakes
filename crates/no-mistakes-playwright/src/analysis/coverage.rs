@@ -63,7 +63,7 @@ pub fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
             .cloned()
             .unwrap_or_default();
         coverage_routes.push(CoverageRoute {
-            unresolved_mount: false,
+            unresolved_mount: None,
             possible_tests: possible_routes
                 .get(&(file.as_str(), route.pattern.as_str()))
                 .map(|entry| candidates(&entry.0, &tests))

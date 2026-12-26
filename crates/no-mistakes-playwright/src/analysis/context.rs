@@ -71,7 +71,10 @@ pub enum AppMount {
     #[default]
     Absent,
     Known(String),
-    Unresolved,
+    Unresolved {
+        file: String,
+        line: u32,
+    },
 }
 
 #[derive(Default)]

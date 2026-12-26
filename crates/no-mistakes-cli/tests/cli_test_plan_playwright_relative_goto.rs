@@ -115,6 +115,88 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
 }
 
 #[test]
+fn wrapped_next_configs_and_pathless_bases_keep_route_credit() {
+    for case in [
+        "orchard-single",
+        "orchard-nested",
+        "orchard-local",
+        "orchard-factory",
+        "orchard-literal",
+        "orchard-origin",
+    ] {
+        let checked = report_for(case, &["check", "--format", "json"]);
+        for field in ["rules", "advisories", "warnings"] {
+            assert_eq!(checked[field], serde_json::json!([]), "{case}: {checked}");
+        }
+        let coverage = report_for(case, &["playwright", "check", "--json"]);
+        assert_eq!(
+            coverage["summary"]["coveredRoutes"], 1,
+            "{case}: {coverage}"
+        );
+        let plan = report_for(
+            case,
+            &[
+                "tests",
+                "plan",
+                "playwright",
+                "--changed-file",
+                "app/fruit/page.tsx",
+                "--format",
+                "json",
+            ],
+        );
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"], "specs/plum.spec.ts",
+            "{case}: {plan}"
+        );
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{case}: {plan}");
+    }
+}
+
+#[test]
+fn unreadable_mount_keeps_a_catch_all_reached_by_both_paths() {
+    let case = "orchard-invariant";
+    let coverage = report_for(case, &["playwright", "check", "--json"]);
+    assert_eq!(coverage["summary"]["coveredRoutes"], 1, "{coverage}");
+    let checked = report_for(case, &["check", "--format", "json"]);
+    assert_eq!(checked["rules"], serde_json::json!([]));
+    let plan = report_for(
+        case,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/[...parts]/page.tsx",
+            "--format",
+            "json",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "specs/plum.spec.ts",
+        "{plan}"
+    );
+    assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+}
+
+#[test]
+fn unreadable_spread_reports_once_on_config_for_both_possible_pages() {
+    let root = fixture("orchard-spread");
+    let output = run(&[
+        "check",
+        "--format",
+        "json",
+        "--root",
+        root.to_str().unwrap(),
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    let result: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(result["rules"].as_array().unwrap().len(), 1, "{result}");
+    assert_eq!(result["rules"][0]["file"], "next.config.ts");
+    assert_eq!(result["rules"][0]["target"], "basePath");
+}
+
+#[test]
 fn unreadable_next_mount_keeps_the_spec_in_the_planner_warning() {
     let report = |args: &[&str]| report_for("playwright-unknown-mount", args);
     let root = fixture("playwright-unknown-mount");
@@ -129,10 +211,18 @@ fn unreadable_next_mount_keeps_the_spec_in_the_planner_warning() {
     let coverage: Value = serde_json::from_str(&stdout(&checked)).unwrap();
     assert_eq!(
         coverage["warnings"].as_array().unwrap().len(),
-        3,
+        1,
         "{coverage}"
     );
+    assert!(coverage["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("next.config.ts:3"));
     for route in coverage["routes"].as_array().unwrap() {
+        if route["route"] == "/" {
+            assert_eq!(route["covered"], true, "{coverage}");
+            continue;
+        }
         if route["route"] == "/outside" {
             assert!(route.get("possibleTests").is_none());
             continue;
@@ -155,6 +245,12 @@ fn unreadable_next_mount_keeps_the_spec_in_the_planner_warning() {
     let result: Value = serde_json::from_str(&stdout(&checked)).unwrap();
     assert_eq!(result["rules"].as_array().unwrap().len(), 1, "{result}");
     assert_eq!(result["rules"][0]["target"], "/outside", "{result}");
+    assert_eq!(
+        result["advisories"].as_array().unwrap().len(),
+        1,
+        "{result}"
+    );
+    assert_eq!(result["advisories"][0]["file"], "next.config.ts");
     assert!(
         result["advisories"].to_string().contains("basePath"),
         "{result}"

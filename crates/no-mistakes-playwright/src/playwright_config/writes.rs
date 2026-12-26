@@ -42,6 +42,15 @@ pub fn exclude_written<'a>(
     filter_writes(program, bindings, false);
 }
 
+/// Next config wrappers receive the exported object. Treat the call as
+/// transparent for mount discovery, while excluding explicit writes.
+pub fn exclude_config_writes<'a>(
+    program: &'a Program<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+) {
+    filter_bindings(program, bindings, false, None, None, |_, written| written);
+}
+
 pub(super) fn filter_writes<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,

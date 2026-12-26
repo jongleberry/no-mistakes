@@ -55,22 +55,6 @@ pub fn route_specificity(segments: &[String]) -> Vec<u8> {
 }
 
 impl RouteIndex {
-    /// A literal Next basePath takes precedence over catch-alls and physical
-    /// routes that happen to carry the prefix themselves.
-    pub fn navigation_paths(&self, raw: &str, bases: &[String]) -> Vec<String> {
-        use super::context::AppMount;
-        if self.next_mount == AppMount::Unresolved {
-            return Vec::new();
-        }
-        if let AppMount::Known(mount) = &self.next_mount {
-            return crate::url::navigation_paths(raw, bases)
-                .into_iter()
-                .filter_map(|path| local_path(&path, mount).map(str::to_owned))
-                .collect();
-        }
-        crate::url::navigation_paths(raw, bases)
-    }
-
     pub fn candidates<'a>(&'a self, reference_segments: &[&str]) -> Vec<&'a RouteTarget> {
         if reference_segments.is_empty() {
             return self.root.iter().chain(&self.dynamic_first).collect();
@@ -122,10 +106,4 @@ impl RouteIndex {
         });
         unlinked
     }
-}
-
-fn local_path<'a>(path: &'a str, mount: &str) -> Option<&'a str> {
-    let suffix = path.split(['?', '#']).next()?.strip_prefix(mount)?;
-    let local = if suffix.is_empty() { "/" } else { suffix };
-    local.starts_with('/').then_some(local)
 }

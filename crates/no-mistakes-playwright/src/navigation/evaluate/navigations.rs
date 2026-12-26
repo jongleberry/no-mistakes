@@ -69,14 +69,14 @@ impl Evaluator<'_> {
                         continue;
                     }
                 };
-                if self.modules.unresolved_mount() || has_unreadable_host(text) {
+                if has_unreadable_host(text) {
                     readable = false;
                 } else if is_candidate_url(text) {
                     found.urls.insert(text.to_owned());
                     let calls = lines
                         .clone()
                         .map(|line| (text.to_owned(), path.clone(), line));
-                    if text.contains(UNREADABLE_PART) {
+                    if text.contains(UNREADABLE_PART) || self.modules.unresolved_mount() {
                         found.partial.extend(calls.clone());
                     }
                     if !text.starts_with('/') {

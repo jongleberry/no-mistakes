@@ -125,3 +125,26 @@ fn specs_reaching_navigation(modules: &Navigations<'_>, specs: &[PathBuf]) -> Ve
         .filter_map(|(i, spec)| reachable.contains(spec).then_some(i))
         .collect()
 }
+
+pub(super) fn resolve_relative(
+    modules: &Navigations<'_>,
+    spec: &super::DiscoveredTestFile,
+    found: &mut no_mistakes_playwright::navigation::Navigations,
+) -> std::collections::BTreeSet<String> {
+    let mut urls = std::mem::take(&mut found.urls);
+    for (raw, file, line) in std::mem::take(&mut found.relative) {
+        if spec.contexts.iter().any(|context| {
+            context.base_url.as_ref().is_none_or(|base| {
+                no_mistakes_playwright::url::navigation_paths(&raw, std::slice::from_ref(base))
+                    .is_empty()
+            })
+        }) {
+            found.unreadable.insert((file.clone(), line));
+        }
+        if modules.unresolved_mount() {
+            found.partial.insert((raw.clone(), file, line));
+        }
+        urls.insert(raw);
+    }
+    urls
+}

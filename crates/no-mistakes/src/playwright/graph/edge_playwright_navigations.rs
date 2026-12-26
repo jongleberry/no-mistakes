@@ -14,7 +14,6 @@ use no_mistakes_playwright::navigation::{FileNavigation, NavigationModules};
 
 #[path = "edge_playwright_navigation_reachability.rs"]
 mod reachability;
-use no_mistakes_playwright::url::navigation_paths;
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -32,8 +31,10 @@ pub(super) struct Navigations<'a> {
 
 impl NavigationModules for Navigations<'_> {
     fn unresolved_mount(&self) -> bool {
-        self.context.route_index.next_mount
-            == no_mistakes_playwright::analysis::context::AppMount::Unresolved
+        matches!(
+            self.context.route_index.next_mount,
+            no_mistakes_playwright::analysis::context::AppMount::Unresolved { .. }
+        )
     }
 
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
@@ -112,18 +113,8 @@ impl Navigations<'_> {
             .zip(evaluated.into_par_iter())
             .map(|(test_file, mut found)| {
                 crate::diagnostics::with_observer(observer.clone(), || {
-                    let mut urls = std::mem::take(&mut found.urls);
+                    let urls = reachability::resolve_relative(self, test_file, &mut found);
                     let base_urls = test_file.base_urls();
-                    for (raw, file, line) in std::mem::take(&mut found.relative) {
-                        if test_file.contexts.iter().any(|context| {
-                            context.base_url.as_ref().is_none_or(|base| {
-                                navigation_paths(&raw, std::slice::from_ref(base)).is_empty()
-                            })
-                        }) {
-                            found.unreadable.insert((file, line));
-                        }
-                        urls.insert(raw);
-                    }
                     let opened: Vec<_> = urls
                         .iter()
                         .flat_map(|url| {
@@ -168,20 +159,22 @@ impl Navigations<'_> {
             }
             let bases = test_file.base_urls();
             for (url, file, line) in found.partial {
-                let Some(url) = self
-                    .context
-                    .route_index
-                    .navigation_paths(&url, &bases)
-                    .into_iter()
-                    .next()
-                else {
-                    continue;
-                };
-                let pages = unlinked
-                    .entry(url)
-                    .or_insert_with_key(|url| with_layouts(self.unlinked_pages(url)));
-                if !pages.is_empty() {
-                    add(file, Some(line), pages);
+                let visits = self.context.route_index.visits(&url, &bases);
+                if !visits.uncertain.is_empty() {
+                    let paths = visits
+                        .uncertain
+                        .iter()
+                        .map(|page| RepoPath::resolve_os_path(self.context.root, page))
+                        .collect();
+                    add(file.clone(), Some(line), &with_layouts(paths));
+                }
+                for path in visits.paths.into_iter().filter(|path| path.contains("${")) {
+                    let pages = unlinked
+                        .entry(path)
+                        .or_insert_with_key(|url| with_layouts(self.unlinked_pages(url)));
+                    if !pages.is_empty() {
+                        add(file.clone(), Some(line), pages);
+                    }
                 }
             }
         }

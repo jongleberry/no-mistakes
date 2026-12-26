@@ -29,11 +29,9 @@ fn cargo_targets_resolve_explicit_library_entries_without_discovering_them_as_te
         assert_eq!(report.tests.len(), 1);
         assert_eq!(report.tests[0].test_file, "src/lib.rs");
         assert_eq!(report.tests[0].targets.len(), 1);
-        assert!(
-            report.tests[0].targets[0]
-                .runner_args
-                .ends_with(&["--lib".to_string()])
-        );
+        assert!(report.tests[0].targets[0]
+            .runner_args
+            .ends_with(&["--lib".to_string()]));
 
         let discovered = crate::codebase::test_discovery::discover_tests(
             &root,
@@ -57,21 +55,17 @@ fn cargo_targets_resolve_explicit_library_entries_without_discovering_them_as_te
     })
     .unwrap();
     assert_eq!(report.tests.len(), 1);
-    assert!(
-        report.tests[0].targets[0]
-            .runner_args
-            .ends_with(&["--lib".to_string()])
-    );
-    assert!(
-        crate::codebase::test_discovery::discover_tests(
-            &ordinary,
-            &no_mistakes::config::v2::schema::NoMistakesConfig::default(),
-            crate::codebase::test_discovery::TestRunner::Cargo,
-        )
-        .unwrap()
-        .tests
-        .is_empty()
-    );
+    assert!(report.tests[0].targets[0]
+        .runner_args
+        .ends_with(&["--lib".to_string()]));
+    assert!(crate::codebase::test_discovery::discover_tests(
+        &ordinary,
+        &no_mistakes::config::v2::schema::NoMistakesConfig::default(),
+        crate::codebase::test_discovery::TestRunner::Cargo,
+    )
+    .unwrap()
+    .tests
+    .is_empty());
 
     let disabled = crate::codebase::ts_resolver::normalize_path(
         &fixture_root.join("cargo-inline-lib-target-disabled"),

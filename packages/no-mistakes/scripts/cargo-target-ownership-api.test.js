@@ -94,7 +94,10 @@ test(
     });
     // A source without inline tests still triggers the existing package fallback.
     assert.equal(ordinaryPlan.fallbackTriggered, true);
-    assert.deepEqual(ordinaryPlan.selectedTests.map((row) => row.testFile), ["src/lib.rs"]);
+    assert.deepEqual(
+      ordinaryPlan.selectedTests.map((row) => row.testFile),
+      ["src/lib.rs"],
+    );
 
     const disabledRoot = join(
       __dirname,

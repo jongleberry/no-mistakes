@@ -29,7 +29,9 @@ pub(super) fn collect_awaited_calls(
             collect_awaited_calls(&cond.alternate, promise_is_global, out);
         }
         Expression::LogicalExpression(logic) => {
-            collect_awaited_calls(&logic.left, promise_is_global, out);
+            if logic.operator != oxc_syntax::operator::LogicalOperator::And {
+                collect_awaited_calls(&logic.left, promise_is_global, out);
+            }
             collect_awaited_calls(&logic.right, promise_is_global, out);
         }
         Expression::AssignmentExpression(assign) => {

@@ -66,6 +66,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "buffered-comments-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "build-metadata-comment": {
     "exitCode": 0,
     "report": {
@@ -502,15 +514,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 108,
-          "message": ".github/workflows/ci.yml:108: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "line": 1033,
+          "message": ".github/workflows/ci.yml:1033: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: actions/checkout@v4"
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 116,
-          "message": ".github/workflows/ci.yml:116: `uses` image `alpine:latest` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest",
+          "line": 1041,
+          "message": ".github/workflows/ci.yml:1041: `uses` image `alpine:latest` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: docker://alpine:latest"
         }

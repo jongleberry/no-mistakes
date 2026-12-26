@@ -24,6 +24,15 @@ impl ImportCollector {
                 self.keyed_write_keys(&call.arguments, true)
             }
             (Some("Object"), "defineProperties") => self.define_properties_keys(&call.arguments),
+            (_, "push" | "unshift") if is_member_target(&member.object) => {
+                self.array_mutator_keys(&call.arguments, 0, false)
+            }
+            (_, "fill") if is_member_target(&member.object) => {
+                self.array_mutator_keys(&call.arguments, 0, true)
+            }
+            (_, "splice") if is_member_target(&member.object) => {
+                self.array_mutator_keys(&call.arguments, 2, false)
+            }
             _ => return,
         };
         self.table_calls
@@ -80,13 +89,16 @@ impl ImportCollector {
         if args.iter().any(|a| matches!(a, Argument::SpreadElement(_))) {
             return vec![None];
         }
-        let plain = args.get(2).and_then(Argument::as_expression).is_some_and(|v| {
-            if descriptor {
-                self.is_plain_descriptor(v)
-            } else {
-                self.is_plain_write_value(v, 0)
-            }
-        });
+        let plain = args
+            .get(2)
+            .and_then(Argument::as_expression)
+            .is_some_and(|v| {
+                if descriptor {
+                    self.is_plain_descriptor(v)
+                } else {
+                    self.is_plain_write_value(v, 0)
+                }
+            });
         if plain {
             return Vec::new();
         }
@@ -113,4 +125,37 @@ impl ImportCollector {
             })
         })
     }
+
+    fn array_mutator_keys(
+        &self,
+        args: &[Argument<'_>],
+        skip: usize,
+        only_first: bool,
+    ) -> Vec<Option<String>> {
+        if args.iter().any(|a| matches!(a, Argument::SpreadElement(_))) {
+            return vec![None];
+        }
+        let values = args
+            .iter()
+            .skip(skip)
+            .take(if only_first { 1 } else { usize::MAX });
+        let plain = values.into_iter().all(|arg| {
+            arg.as_expression()
+                .is_some_and(|expr| self.is_plain_write_value(expr, 0))
+        });
+        if plain {
+            Vec::new()
+        } else {
+            vec![None]
+        }
+    }
+}
+
+fn is_member_target(expr: &Expression<'_>) -> bool {
+    matches!(
+        crate::syntax_helpers::unwrap_ts_wrappers(expr),
+        Expression::StaticMemberExpression(_)
+            | Expression::ComputedMemberExpression(_)
+            | Expression::ChainExpression(_)
+    )
 }

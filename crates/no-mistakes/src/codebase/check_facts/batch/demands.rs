@@ -25,6 +25,7 @@ pub(super) fn demands_by_path(
             test_reliability_paths: request.plan.test_reliability_paths.clone(),
             test_body_paths: request.plan.test_body_paths.clone(),
             playwright_fixture_support: request.plan.playwright_fixture_support,
+            test_reliability_project_lists: request.plan.test_reliability_project_lists,
             playwright_test_flow: request.plan.playwright_test_flow,
             graph_context: request.plan.graph_context.clone(),
             integration_runner_configs: request.plan.integration_runner_configs.clone(),
@@ -112,6 +113,7 @@ pub(super) fn demands_by_path(
                 test_reliability_paths: request.plan.test_reliability_paths.clone(),
                 test_body_paths: request.plan.test_body_paths.clone(),
                 playwright_fixture_support: request.plan.playwright_fixture_support,
+                test_reliability_project_lists: request.plan.test_reliability_project_lists,
                 ..CheckFactPlan::default()
             };
             plans.extend(

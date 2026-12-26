@@ -1,0 +1,67 @@
+use super::{Effects, Frame, Modules, Object, Runtime};
+use crate::schema::ImportRef;
+use crate::test_flow::evaluate::helpers::{self, ExpandedArgs};
+use crate::test_flow::Value;
+use std::rc::Rc;
+
+impl<'a> Frame<'a> {
+    pub(super) fn construct(
+        &self,
+        import: Option<&ImportRef>,
+        raw_args: &[Value],
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        let args = self.expand_args(raw_args, false, line, modules, effects)?;
+        let Some(constructed) =
+            helpers::resolve_object(modules, self.file, import, &args, |value| {
+                matches!(value, Runtime::Page(_))
+            })?
+        else {
+            return Ok(Runtime::Other);
+        };
+        effects.cross_file = true;
+        Ok(Runtime::Object(Rc::new(Object {
+            file: constructed.file,
+            class: constructed.class,
+            properties: constructed.properties.into(),
+            params: constructed.params,
+        })))
+    }
+
+    pub(in crate::test_flow::evaluate) fn expand_args<'v>(
+        &self,
+        args: &'v [Value],
+        awaited: bool,
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<ExpandedArgs<'v, Runtime<'a>>, &'static str> {
+        let mut evaluated = Vec::with_capacity(args.len());
+        let mut sources = Vec::with_capacity(args.len());
+        let mut opaque_spread = false;
+        for arg in args {
+            if let Value::Spread(inner) = arg {
+                let value = self.value(inner, line, modules, effects)?;
+                if let Runtime::Sequence(items) = value {
+                    evaluated.extend(items.iter().cloned());
+                    sources.extend(std::iter::repeat_n(None, items.len()));
+                } else {
+                    opaque_spread = true;
+                    evaluated.push(value);
+                    sources.push(None);
+                }
+            } else {
+                evaluated.push(self.value(arg, line, modules, effects)?);
+                sources.push(Some(arg));
+            }
+        }
+        Ok(ExpandedArgs {
+            evaluated,
+            sources,
+            opaque_spread,
+            awaited,
+        })
+    }
+}

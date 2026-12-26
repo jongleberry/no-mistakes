@@ -1,4 +1,5 @@
 pub(super) type ExprId = u32;
+mod sort;
 pub(super) type FunctionId = u32;
 pub(super) type ClassId = u32;
 pub(super) type VariableId = u32;
@@ -55,8 +56,8 @@ impl Text {
 /// A run of entries in one of the file's shared buffers.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct List {
-    start: u32,
-    end: u32,
+    pub(super) start: u32,
+    pub(super) end: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -140,12 +141,8 @@ pub(super) enum MemberKind {
 }
 
 impl FileNavigation {
-    pub(super) fn text(&self, Text(id): Text) -> &str {
-        let start = match id {
-            0 => 0,
-            id => self.text_ends[id as usize - 1],
-        };
-        &self.characters[start as usize..self.text_ends[id as usize] as usize]
+    pub(super) fn text(&self, text: Text) -> &str {
+        sort::text_at(&self.characters, &self.text_ends, text)
     }
 
     pub(super) fn text_count(&self) -> usize {
@@ -163,7 +160,7 @@ impl FileNavigation {
     }
 
     pub(super) fn push_list(&mut self, items: impl IntoIterator<Item = ExprId>) -> List {
-        push_all(&mut self.lists, items)
+        sort::push_all(&mut self.lists, items)
     }
 
     pub(super) fn properties(&self, list: List) -> &[(Key, ExprId)] {
@@ -174,16 +171,13 @@ impl FileNavigation {
         &mut self,
         items: impl IntoIterator<Item = (Key, ExprId)>,
     ) -> List {
-        push_all(&mut self.properties, items)
-    }
-}
-
-fn push_all<T>(buffer: &mut Vec<T>, items: impl IntoIterator<Item = T>) -> List {
-    let start = buffer.len() as u32;
-    buffer.extend(items);
-    List {
-        start,
-        end: buffer.len() as u32,
+        let list = sort::push_all(&mut self.properties, items);
+        sort::properties(
+            &self.characters,
+            &self.text_ends,
+            &mut self.properties[list.start as usize..list.end as usize],
+        );
+        list
     }
 }
 

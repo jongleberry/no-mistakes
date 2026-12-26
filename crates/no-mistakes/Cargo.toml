@@ -81,7 +81,7 @@ directories = "6"
 globset = "0.4"
 # Turbo parses its input globs with `wax`; reading them with it keeps both in step.
 wax = { version = "0.6", default-features = false }
-granit-parser = "=3.1.0"
+granit-parser = "=3.1.1"
 git2 = "0.21"
 hcl-rs = "0.20"
 ignore = "0.4"

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "test-helpers/lock.mts",
           "line": 11,
-          "message": "test-helpers/lock.mts:11: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template; known SQL prefix \"/* lockReference */ LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "test-helpers/lock.mts:11: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"/* lockReference */ LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await query(",
           "target": "test-state-mutation"

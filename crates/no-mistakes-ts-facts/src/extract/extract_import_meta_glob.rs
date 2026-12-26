@@ -35,7 +35,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
     };
     let Some(first) = first_argument.as_expression() else {
         // `import.meta.glob(...patterns)`: the patterns are not readable.
-        push_computed_glob(collector, "<computed>", offset, &[], false, None);
+        push_computed_glob(collector, "<computed>", offset, &[], false, None, false);
         return;
     };
     let patterns = match crate::syntax_helpers::unwrap_ts_wrappers(first) {
@@ -48,13 +48,13 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
     };
     let Some(patterns) = patterns else {
         // A computed exclusion can change every match, so never expand a partial array.
-        push_computed_glob(collector, &computed_import_specifier(first), offset, &[], false, None);
+        push_computed_glob(collector, &computed_import_specifier(first), offset, &[], false, None, false);
         return;
     };
     // Vite expands braces before it matches, so a form that cannot be expanded
     // exactly, or is not a glob at all, is unknown, never a partial guess.
     if let Some(pattern) = patterns.iter().find(|pattern| !glob_pattern_is_readable(pattern)) {
-        push_computed_glob(collector, pattern, offset, &patterns, false, None);
+        push_computed_glob(collector, pattern, offset, &patterns, false, None, false);
         return;
     }
     let mut glob = ImportMetaGlob {
@@ -71,7 +71,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
                 if apply_glob_options(object, &mut options).is_some() => {}
             _ => {
                 let specifier = options.unreadable_base.as_deref().unwrap_or("<computed>");
-                push_computed_glob(collector, specifier, offset, &glob.patterns, false, None);
+                push_computed_glob(collector, specifier, offset, &glob.patterns, false, None, false);
                 return;
             }
         }
@@ -84,6 +84,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
         glob.exhaustive = options.exhaustive;
         glob.base = options.base;
         glob.import_name = options.import_name;
+        glob.asset_query = options.asset_query;
     }
     // Vite scans a positive pattern that starts with `**` from the filesystem
     // root, so no file of this project is provable; other patterns still apply.
@@ -97,7 +98,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
         } else {
             (glob.patterns.as_slice(), None)
         };
-        push_computed_glob(collector, &specifier, offset, patterns, rooted, name);
+        push_computed_glob(collector, &specifier, offset, patterns, rooted, name, glob.asset_query);
     }
     glob.alias_inputs = glob
         .patterns

@@ -1,3 +1,4 @@
+mod add;
 mod amount;
 pub mod rounding;
 

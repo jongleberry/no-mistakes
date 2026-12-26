@@ -92,6 +92,7 @@ impl ConfigPaths {
                 standard_tests,
                 playwright_tests,
                 vitest_globals: !rule.tests.vitest.is_empty(),
+                retry_config: rule.rule == TEST_NO_RETRIES && (vitest_config || playwright_config),
             })
     }
 }

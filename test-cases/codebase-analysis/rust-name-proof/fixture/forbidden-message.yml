@@ -1,0 +1,18 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/kiosk
+      - crates/tally
+rules:
+  # A rule's own `message` is written for a real violation. It must not replace
+  # what says which file and name are undecided.
+  - rule: forbidden-dependencies
+    scope: repository
+    message: The kiosk must not read the tally's config.
+    options:
+      roots:
+        - crates/kiosk/src/factory.rs
+      forbiddenFiles:
+        - crates/tally/src/config.rs
+      relationships: [rust]

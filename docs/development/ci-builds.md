@@ -551,10 +551,14 @@ integration producer on a PR is scoped to that PR for subsequent builds.
 pnpm store snapshots save on main only. The
 action may still write its separate small lockfile-verification records.
 
-The cache-retention workflow removes closed-PR caches, retired workspace
+The cache-retention workflow removes closed-PR caches (both
+`refs/pull/<n>/(merge|head)` and merge-queue
+`refs/heads/gh-readonly-queue/main/pr-<n>-<sha>` refs), retired workspace
 versions, and superseded main snapshots of known families (including
-`v1-rust-release-*` release dependency caches and `pnpm-lockfile-verified-*`
-records). Exact-compatible pnpm snapshots share all three content hashes;
+`codeql-overlay-base-database-*` per language, `v1-rust-release-*` release
+dependency caches, and `pnpm-lockfile-verified-*` records). `oven-sh/setup-bun`
+runs with `no-cache: true` in `ci.yml` and `javascript-main.yml` so PR and
+merge-queue runs do not write duplicate Bun caches. Exact-compatible pnpm snapshots share all three content hashes;
 retention keeps the largest complete store, then deduplicates populated stores
 per platform, architecture, and Node runtime so superseded lockfile generations
 do not crowd out workspace snapshots. Different platforms, architectures, Node
@@ -582,10 +586,12 @@ same plan ([#5489](https://github.com/jongleberry/no-mistakes/issues/5489)).
 While the inventory exceeds 8 GiB, cleanup then evicts open PR coverage
 seeds (least recently accessed first), followed by main workspace snapshots.
 macOS and Windows native jobs run on pull requests and in the merge queue, so
-no platform goes first. Eviction follows queue minutes saved per GiB held,
+no platform goes first. Eviction puts CodeQL overlay base databases (`codeql-overlay-base-database-*`)
+first before any Rust workspace, then follows queue minutes saved per GiB held,
 lowest first: Linux runtime workspaces (`linux-runtime-workspace-v2-*`; cold Linux producers still finish before
-the coverage and native chains), then Windows native caches, the coverage
-workspace and executable, and macOS native caches last;
+the coverage and native chains), then Windows native caches, then macOS native
+caches, and the coverage workspace, coverage executable, and merge-queue
+workspace (`merge-queue-workspace-v2-*`) last;
 least recently accessed first within each rank. A cold macOS or Windows producer
 costs 15m versus 3m and 9m versus 2.5m (runs `43389713210` and `43393167734`).
 Other open PR records, unknown

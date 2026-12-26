@@ -8,6 +8,7 @@ export type TsConfigDiagnosticKind =
   | "unreadable-source"
   | "unread-rust-include"
   | "unreadable-launch-folder"
+  | "unplaced-rust-name"
   | "dotnet-msbuild-fallback"
   | "deleted-entrypoint"
   | "swift-manifest-incomplete"

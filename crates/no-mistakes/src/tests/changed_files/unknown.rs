@@ -12,6 +12,7 @@ impl Warning {
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
                 | "unreadable-launch-folder"
+                | "unplaced-rust-name"
                 | crate::tests::queue_globs::WARNING_TYPE
                 | crate::tests::unread_markdown::WARNING_TYPE
         ) || self.is_unknown_changed_file()

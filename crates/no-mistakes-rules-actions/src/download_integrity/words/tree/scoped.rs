@@ -27,9 +27,9 @@ pub(crate) fn scoped_commands(script: &str, root: Node<'_>) -> Option<Parse> {
     while let Some(node) = pending.pop() {
         match node.kind() {
             "command_substitution" | "process_substitution" | "heredoc_body" => continue,
-            // A redirect alone consumes a pipeline stage. Without its marker
-            // the next compound would inherit the pipe across a newline.
-            "redirected_statement" if node.child_by_field_name("body").is_none() => {
+            // A stage without argv still consumes an incoming pipe, and
+            // may feed the following compound through | or |&.
+            _ if wordless_stage(script, node) => {
                 let (pipeline, outgoing) = pipeline_position(node);
                 walker.push_command(node, Vec::new(), false, pipeline, outgoing);
             }
@@ -100,4 +100,12 @@ fn pipeline_position(mut node: Node<'_>) -> (bool, bool) {
         }
     }
     (false, false)
+}
+
+fn wordless_stage(script: &str, node: Node<'_>) -> bool {
+    match node.kind() {
+        "redirected_statement" => node.child_by_field_name("body").is_none(),
+        "compound_statement" => script[node.byte_range()].starts_with("(("),
+        _ => false,
+    }
 }

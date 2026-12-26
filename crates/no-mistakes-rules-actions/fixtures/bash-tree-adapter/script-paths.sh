@@ -6,6 +6,10 @@ echo '<(bash scripts/literal.sh)'
 ./scripts/after-redirect.sh
 < /dev/null | { cd scripts; }
 ./scripts/after-input.sh
+((1)) | { cd scripts; }
+./scripts/after-arithmetic.sh
+true | ((1))
+{ cd scripts; ./inside-braces.sh; cd ..; }
 bash "scripts/check\"name.sh"
 for x in a; do { cd scripts; }; ./scripts/check.sh; done | cat
 if test -n "$CI"; then cd scripts; fi

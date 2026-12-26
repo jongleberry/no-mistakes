@@ -128,6 +128,19 @@ test("smoke-tests single-binary native packages via addon.runCli", async () => {
   assert.deepEqual(seen, [["no-mistakes", "--version"]]);
   assert.equal(result.addon, "no-mistakes-darwin-arm64");
   assert.match(result.output, /1\.2\.3/);
+  await assert.rejects(
+    smokePublishedNative({
+      name: "no-mistakes-darwin-arm64",
+      version: "1.2.3",
+      cwd: "/virtual",
+      exists: () => false,
+      load: () => ({
+        version: async () => "1.2.3",
+        runCli: async () => 2,
+      }),
+    }),
+    /addon runCli --version failed with status 2/,
+  );
 });
 
 test("loads the published root package launcher", async () => {

@@ -164,6 +164,9 @@ pub fn run_cli(args: Vec<String>) -> AsyncTask<run_cli::RunCliTask> {
 }
 
 #[cfg(test)]
+mod run_cli_tests;
+
+#[cfg(test)]
 mod dynamodb_bindings_tests;
 
 #[cfg(test)]

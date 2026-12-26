@@ -363,6 +363,57 @@ test("runs the CLI in-process via addon.runCli when available", async () => {
   );
   assert.deepEqual(received, [["no-mistakes", "--version"]]);
   assert.equal(io.exitCode, 0);
+
+  const rejectIo = { exitCode: undefined, stderr: { write: (value) => (rejectIo.error = value) } };
+  await launchNative(
+    ["--version"],
+    undefined,
+    rejectIo,
+    process.kill,
+    () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
+    () => ({
+      runCli: async () => {
+        throw new Error("runCli exploded");
+      },
+    }),
+  );
+  assert.equal(rejectIo.exitCode, 1);
+  assert.match(rejectIo.error, /runCli exploded/);
+
+  const loadFailIo = {
+    exitCode: undefined,
+    stderr: { write: (value) => (loadFailIo.error = value) },
+  };
+  assert.equal(
+    launchNative(
+      ["--version"],
+      undefined,
+      loadFailIo,
+      process.kill,
+      () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
+      () => {
+        throw new Error("addon failed to load");
+      },
+    ),
+    undefined,
+  );
+  assert.equal(loadFailIo.exitCode, 1);
+  assert.match(loadFailIo.error, /addon failed to load/);
+
+  const noCliIo = { exitCode: undefined, stderr: { write: (value) => (noCliIo.error = value) } };
+  assert.equal(
+    launchNative(
+      ["--version"],
+      undefined,
+      noCliIo,
+      process.kill,
+      () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
+      () => ({}),
+    ),
+    undefined,
+  );
+  assert.equal(noCliIo.exitCode, 1);
+  assert.match(noCliIo.error, /did not provide a CLI entrypoint/);
 });
 
 test(

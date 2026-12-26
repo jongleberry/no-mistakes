@@ -19,8 +19,14 @@ async function regularFile(path) {
   if (!details.isFile() || details.size === 0) throw new Error(`${path} must be a non-empty file`);
 }
 
-async function stageNative({ packageName, binary, addon, platform = process.platform }) {
-  const destination = join(repositoryRoot, "packages", packageName, "bin");
+async function stageNative({
+  packageName,
+  binary,
+  addon,
+  platform = process.platform,
+  root = repositoryRoot,
+}) {
+  const destination = join(root, "packages", packageName, "bin");
   await regularFile(addon);
   if (binary) await regularFile(binary);
   await mkdir(destination, { recursive: true });

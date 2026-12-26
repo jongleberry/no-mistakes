@@ -137,15 +137,6 @@ pub enum Command {
     RegistryExtension(registry_extension::RegistryExtensionArgs),
 }
 
-pub fn cli_command() -> clap::Command {
-    Cli::command()
-}
-
-pub fn run_from_env() -> ExitCode {
-    let matches = Cli::command().get_matches();
-    run_matches(matches)
-}
-
 pub fn run_from_args(args: Vec<String>) -> u8 {
     let matches = match Cli::command().try_get_matches_from(args) {
         Ok(matches) => matches,
@@ -154,33 +145,21 @@ pub fn run_from_args(args: Vec<String>) -> u8 {
             return u8::try_from(error.exit_code()).unwrap_or(1);
         }
     };
-    exit_code_to_u8(run_matches(matches))
-}
-
-fn run_matches(matches: clap::ArgMatches) -> ExitCode {
     let output = crate::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
-    let cli = match Cli::from_arg_matches(&matches) {
-        Ok(cli) => cli,
-        Err(error) => {
-            let _ = error.print();
-            return ExitCode::from(u8::try_from(error.exit_code()).unwrap_or(1));
-        }
-    };
-    match invocation::run_with_output(cli, output.clone()) {
+    let cli = Cli::from_arg_matches(&matches).expect("clap matches parsed from Cli::command()");
+    let code = match invocation::run_with_output(cli, output.clone()) {
         Ok(code) => code,
         Err(error) => invocation::report_error(&error, &output),
-    }
-}
-
-fn exit_code_to_u8(code: ExitCode) -> u8 {
-    for candidate in 0u8..=255 {
-        if code == ExitCode::from(candidate) {
-            return candidate;
-        }
-    }
-    1
+    };
+    (0u8..=255)
+        .find(|&candidate| code == ExitCode::from(candidate))
+        .unwrap_or(1)
 }
 
 #[path = "main/dispatch.rs"]
 mod dispatch;
 pub use dispatch::run_command;
+
+#[cfg(test)]
+#[path = "cli_entry_tests.rs"]
+mod cli_entry_tests;

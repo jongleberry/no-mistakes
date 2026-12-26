@@ -61,6 +61,13 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
     // produce repo-relative paths (e.g. `packages/api/pnpm-lock.yaml` not `pnpm-lock.yaml`).
     let git_root = find_git_root(&root)?.unwrap_or_else(|| root.clone());
 
+    lockfile::validate_diff_inputs(
+        &git_root,
+        &root,
+        &args.base,
+        args.head.as_deref(),
+        args.lockfile.as_deref(),
+    )?;
     let lockfile_paths = if let Some(lf) = args.lockfile {
         vec![root.join(lf)]
     } else if let Some(head) = args.head.as_deref() {

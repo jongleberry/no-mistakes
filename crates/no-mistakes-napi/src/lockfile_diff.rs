@@ -51,6 +51,14 @@ pub(crate) fn lockfile_diff_json_impl(options: serde_json::Value) -> napi::Resul
         .map_err(git_io_to_napi)?
         .unwrap_or_else(|| root.clone());
 
+    lockfile::validate_diff_inputs(
+        &git_root,
+        &root,
+        &base,
+        options.head.as_deref(),
+        options.lockfile.as_deref().map(Path::new),
+    )
+    .map_err(to_napi_error)?;
     let lf_paths: Vec<PathBuf> = if let Some(lf) = options.lockfile {
         vec![root.join(lf)]
     } else if let Some(head) = options.head.as_deref() {

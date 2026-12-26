@@ -128,6 +128,37 @@ test(
 );
 
 test(
+  "saved plan renderers retain parse context and accept camelCase",
+  { skip: !compiled },
+  async () => {
+    const { testsComment, testsGraph, testsGraphMermaid } = require("../index.js");
+    const plan = join(fixture, "fern.ts");
+    const cause = "expected value at line 1 column 1";
+    await assert.rejects(testsComment({ plan }), {
+      message: `Failed to parse plan JSON. Make sure it is a valid output of \`tests plan\`.: ${cause}`,
+    });
+    for (const render of [testsGraph, testsGraphMermaid]) {
+      await assert.rejects(render({ plan }), { message: `Failed to parse plan JSON.: ${cause}` });
+    }
+    for (const render of [testsComment, testsGraph, testsGraphMermaid]) {
+      await assert.rejects(
+        render({ plan: join(fixture, "empty-plan.json") }),
+        /missing field `selected_tests` at line 1 column 2$/,
+      );
+      // CamelCase artifacts need key conversion before native validation.
+      await assert.rejects(
+        render({ plan: join(fixture, "../planning-temp-cleanup/plan.json") }),
+        /Failed to parse plan JSON.*missing field/,
+      );
+      assert.deepEqual(
+        await render({ plan: join(fixture, "camel-plan.json") }),
+        await render({ plan: join(fixture, "legacy-plan.json") }),
+      );
+    }
+  },
+);
+
+test(
   "legacy saved plans render and Node collects diagnostics around text outputs",
   { skip: !compiled },
   async () => {

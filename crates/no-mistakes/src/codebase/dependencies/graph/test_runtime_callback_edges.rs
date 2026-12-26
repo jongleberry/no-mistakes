@@ -87,11 +87,11 @@ impl TestRuntimeEdges {
             });
             let original = &graph.resolved_call_sites[index];
             if original.target_node.is_some() {
-                // A local call can independently supply the original callback.
-                for local in &graph.resolved_call_sites[indices.clone()] {
-                    if local.target_nodes().any(|node| node == target) {
+                // A caller in any module can independently supply the original callback.
+                for (caller, kind) in graph.edges.reverse_neighbors(target).into_iter().flatten() {
+                    if *kind == EdgeKind::Call {
                         pending.push(RuntimeCallback {
-                            caller: site_source_node(local),
+                            caller: caller.clone(),
                             index,
                             targets: vec![original.clone()],
                         });

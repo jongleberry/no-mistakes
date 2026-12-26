@@ -17,3 +17,5 @@ export function nested(cb) { return cb(); }
 export function stale(cb) { return cb(); }
 export function live(cb) { return cb(); }
 export function start() {}
+export function across(cb) { return cb(); }
+export function launch() {}

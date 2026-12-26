@@ -22,3 +22,6 @@ function scanUnused() { return readdirSync(process.cwd()); }
 function unused() { stale(scanUnused); }
 function scanActive() { return readdirSync(process.cwd()); }
 export function start() { live(scanActive); }
+export function across(cb) { return cb(); }
+import { launch as delegate } from "./launch.js";
+export function launch() { delegate(); }

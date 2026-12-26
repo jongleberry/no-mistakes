@@ -155,22 +155,43 @@ impl DepGraph {
             impl Iterator<Item = (&str, Option<&Path>, ImportKind)>,
         ),
     > {
-        self.import_targets.iter().map(|(importer, targets)| {
-            let imports = targets.records.iter().flat_map(|(specifier, records)| {
-                records.by_kind.iter().filter_map(|(kind, record)| {
-                    let resolved = match &record.target {
-                        ImportTarget::File(path) if record.dependency_eligible => {
-                            Some(path.as_path())
-                        }
-                        ImportTarget::Unresolved if record.dependency_eligible => None,
-                        ImportTarget::File(_)
-                        | ImportTarget::Unresolved
-                        | ImportTarget::External
-                        | ImportTarget::Ambiguous => return None,
-                    };
-                    Some((specifier.as_str(), resolved, *kind))
-                })
-            });
+        self.import_resolutions(false)
+    }
+
+    // Losing the last main can turn a baseUrl import into an external module.
+    pub(crate) fn import_resolutions(
+        &self,
+        include_external: bool,
+    ) -> impl Iterator<
+        Item = (
+            &Path,
+            impl Iterator<Item = (&str, Option<&Path>, ImportKind)>,
+        ),
+    > {
+        self.import_targets.iter().map(move |(importer, targets)| {
+            let imports = targets
+                .records
+                .iter()
+                .flat_map(move |(specifier, records)| {
+                    records.by_kind.iter().filter_map(move |(kind, record)| {
+                        let resolved = match &record.target {
+                            ImportTarget::File(path) if record.dependency_eligible => {
+                                Some(path.as_path())
+                            }
+                            ImportTarget::Unresolved if record.dependency_eligible => None,
+                            ImportTarget::External
+                                if include_external && record.dependency_eligible =>
+                            {
+                                None
+                            }
+                            ImportTarget::File(_)
+                            | ImportTarget::Unresolved
+                            | ImportTarget::External
+                            | ImportTarget::Ambiguous => return None,
+                        };
+                        Some((specifier.as_str(), resolved, *kind))
+                    })
+                });
             (importer.as_path(), imports)
         })
     }

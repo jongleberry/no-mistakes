@@ -11,6 +11,7 @@ const DEPENDENCY_FIELDS: [&str; 4] = [
 pub(super) enum PackageManifestChange {
     DependencyOnly(BTreeSet<String>),
     FormattingOnly,
+    Resolution,
     Broad,
 }
 
@@ -32,6 +33,12 @@ pub(super) fn classify_change(before: &str, after: &str) -> Result<PackageManife
     }
     if before == after {
         return Ok(PackageManifestChange::FormattingOnly);
+    }
+    if ["exports", "imports", "main", "module", "types", "workspaces"]
+        .iter()
+        .any(|key| before.get(*key) != after.get(*key))
+    {
+        return Ok(PackageManifestChange::Resolution);
     }
     let mut changed_packages = BTreeSet::new();
     for field in DEPENDENCY_FIELDS {

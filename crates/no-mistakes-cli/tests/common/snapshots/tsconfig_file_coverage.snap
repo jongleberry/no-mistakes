@@ -1,0 +1,568 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "absolute_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-absolute.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage allow entry `/src/index.ts` must be a repository-relative path without parent traversals",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: /src/index.ts",
+          "target": "/src/index.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "absolute_auxiliary": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-absolute.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage auxiliaryConfigs entry `/tsconfig.dependency-cruiser.json` must be a repository-relative path without parent traversals",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: /tsconfig.dependency-cruiser.json",
+          "target": "/tsconfig.dependency-cruiser.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "allow_orphan": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "auxiliary_array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.dependency-cruiser.json",
+          "line": 1,
+          "message": "tsconfig.dependency-cruiser.json: auxiliary tsconfig is not a JSON object",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "[]",
+          "target": "tsconfig.dependency-cruiser.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "auxiliary_basename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-basename.yml",
+          "line": 7,
+          "message": "tsconfig.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: tsconfig.json",
+          "target": "tsconfig.json"
+        },
+        {
+          "file": "src/index.ts",
+          "line": 1,
+          "message": "src/index.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const value: number = 1;",
+          "target": "src/index.ts"
+        },
+        {
+          "file": "src/legacy.cts",
+          "line": 1,
+          "message": "src/legacy.cts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const legacy: string = \"ok\";",
+          "target": "src/legacy.cts"
+        },
+        {
+          "file": "src/util.mts",
+          "line": 1,
+          "message": "src/util.mts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const util: string = \"ok\";",
+          "target": "src/util.mts"
+        },
+        {
+          "file": "src/widget.tsx",
+          "line": 1,
+          "message": "src/widget.tsx is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const Widget = () => null;",
+          "target": "src/widget.tsx"
+        },
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: auxiliary tsconfig must not declare files, include, exclude, or references",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "{",
+          "target": "tsconfig.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "auxiliary_excluded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "auxiliary_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "index.ts",
+          "line": 1,
+          "message": "index.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export {}",
+          "target": "index.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "auxiliary_program_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/index.ts",
+          "line": 1,
+          "message": "src/index.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const value: number = 1;",
+          "target": "src/index.ts"
+        },
+        {
+          "file": "src/legacy.cts",
+          "line": 1,
+          "message": "src/legacy.cts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const legacy: string = \"ok\";",
+          "target": "src/legacy.cts"
+        },
+        {
+          "file": "src/util.mts",
+          "line": 1,
+          "message": "src/util.mts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const util: string = \"ok\";",
+          "target": "src/util.mts"
+        },
+        {
+          "file": "src/widget.tsx",
+          "line": 1,
+          "message": "src/widget.tsx is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const Widget = () => null;",
+          "target": "src/widget.tsx"
+        },
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: auxiliary tsconfig must not declare files, include, exclude, or references",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "{",
+          "target": "tsconfig.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/control.ts",
+          "line": 1,
+          "message": "src/control.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const control = 1;",
+          "target": "src/control.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_file_auxiliary_array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "control/tsconfig.dependency-cruiser.json",
+          "line": 1,
+          "message": "control/tsconfig.dependency-cruiser.json: auxiliary tsconfig is not a JSON object",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "[]",
+          "target": "control/tsconfig.dependency-cruiser.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty_allow_path": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "empty_allow_reason": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-empty-reason.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage allow entry `scripts/generate.ts` has an empty reason; write the reason or remove the entry",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: scripts/generate.ts",
+          "target": "scripts/generate.ts"
+        },
+        {
+          "file": "scripts/generate.ts",
+          "line": 1,
+          "message": "scripts/generate.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export const generated: number = 1;",
+          "target": "scripts/generate.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty_auxiliary_reason": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-empty-reason.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage auxiliaryConfigs entry `tsconfig.dependency-cruiser.json` has an empty reason; write the reason or remove the entry",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: tsconfig.dependency-cruiser.json",
+          "target": "tsconfig.dependency-cruiser.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "files_and_include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "orphan.ts",
+          "line": 1,
+          "message": "orphan.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export {}",
+          "target": "orphan.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "included": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "malformed_options": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "line": 12,
+          "message": "helper.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: helper.json",
+          "target": "helper.json"
+        },
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "line": 12,
+          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry: helper.json; nothing needs it, so remove the entry",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: helper.json",
+          "target": "helper.json"
+        },
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage allow entry `/index.ts` must be a repository-relative path without parent traversals",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: /index.ts",
+          "target": "/index.ts"
+        },
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "line": 9,
+          "message": "tsconfig-file-coverage allow entry `index.ts` has an empty reason; write the reason or remove the entry",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: index.ts",
+          "target": "index.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing_tsconfig": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "parent_traversal_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-parent.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage allow entry `src/../src/index.ts` must be a repository-relative path without parent traversals",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: src/../src/index.ts",
+          "target": "src/../src/index.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "source_include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/extra.ts",
+          "line": 1,
+          "message": "src/extra.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "export {}",
+          "target": "src/extra.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stale_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-stale.yml",
+          "import": "tsconfig-file-coverage",
+          "line": 7,
+          "message": "stale tsconfig-file-coverage allow entry `missing.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: missing.ts",
+          "target": "missing.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tracked_auxiliary": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/tracked-auxiliary.yml",
+          "line": 7,
+          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry: foo.json; nothing needs it, so remove the entry",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: foo.json",
+          "target": "foo.json"
+        },
+        {
+          "file": "foo.json",
+          "line": 1,
+          "message": "foo.json: auxiliary tsconfig must not declare files, include, exclude, or references",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "{ \"include\": [\"index.ts\"] }",
+          "target": "foo.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "uncovered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "orphan.ts",
+          "line": 1,
+          "message": "orphan.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "// Intentionally outside tsconfig.json's \"include\": [\"src\"] to verify orphan detection.",
+          "target": "orphan.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "whitespace_required_basename": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "windows_absolute_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-windows.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage allow entry `C:/repo/scripts/generate.ts` must be a repository-relative path without parent traversals",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: 'C:\\repo\\scripts\\generate.ts'",
+          "target": "C:/repo/scripts/generate.ts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

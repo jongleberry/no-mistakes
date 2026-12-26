@@ -1,0 +1,114 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "all-policies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/mail.ts",
+          "line": 13,
+          "message": "queue job state from getJob() guards retry/remove/add; read durable work state from the database instead",
+          "rule": "queues-check",
+          "sourceLine": "if ((await job?.getState()) === \"failed\") {"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/mail.ts",
+          "job": "receipt",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing priority",
+          "queueFile": "src/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "await mailQueue.add(\"receipt\", { id });"
+        },
+        {
+          "file": "src/mail.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 3,
+          "message": "defaultJobOptions keeps removeOnComplete without a bound",
+          "queueFile": "src/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "export const mailQueue = new Queue(\"mail\", {"
+        },
+        {
+          "file": "src/maintenance.ts",
+          "job": "daily",
+          "kind": "unbounded-job-retention",
+          "line": 7,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/maintenance.ts",
+          "queueName": "maintenance",
+          "sourceLine": "await maintenanceQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        },
+        {
+          "file": "src/maintenance.ts",
+          "job": "tenant",
+          "kind": "unbounded-job-retention",
+          "line": 8,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/maintenance.ts",
+          "queueName": "maintenance",
+          "sourceLine": "await maintenanceQueue.add(\"tenant\", { tenant }, { attempts: 1, ordering: { key: \"tenant\" } });"
+        },
+        {
+          "file": "src/maintenance.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 7,
+          "message": "@shop/cleanup#sweep can run concurrently under ordering keys \"daily\" at src/maintenance.ts:7 and \"tenant\" at src/maintenance.ts:8. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await maintenanceQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "unbounded-job-retention",
+          "line": 8,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: web/Address.tsx:1 the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses.",
+        "queues-check: web/Banner.js:1 the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses."
+      ]
+    }
+  },
+  "nothing-to-report": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: web/Address.tsx:1 the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses.",
+        "queues-check: web/Banner.js:1 the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses."
+      ]
+    }
+  }
+}

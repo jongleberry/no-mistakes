@@ -1,4 +1,4 @@
 [package]
-name = "no-mistakes"
+name = "no-mistakes-core"
 version = "0.0.0"
 edition = "2024"

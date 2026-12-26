@@ -1,0 +1,1537 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "callback-plain-root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/reports.ts",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.REPORT_DIR`, with literal fallback \"\", but src/reports.test.ts:5 has no proven assignment of a fixture or owned mkdtemp root before reaching this scan. Fix: at src/reports.test.ts:5, use vi.stubEnv(\"REPORT_DIR\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdirSync(process.env.REPORT_DIR ?? '')",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "vitest.callback-plain-root.config.ts",
+          "message": "vitest.callback-plain-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration",
+          "file": "vitest.callback-plain-root.config.ts",
+          "message": "vitest.callback-plain-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "vitest.callback-plain-root.config.ts",
+          "message": "vitest.callback-plain-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.callback-plain-root.config.ts",
+          "message": "vitest.callback-plain-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.callback-plain-root.config.ts",
+          "message": "vitest.callback-plain-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "vitest.callback-plain-root.config.ts",
+          "message": "vitest.callback-plain-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.callback-plain-root.config.ts",
+          "message": "vitest.callback-plain-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [
+        {
+          "file": "src/assistant.test.ts",
+          "framework": "vitest",
+          "integration": "openai",
+          "line": 4,
+          "message": "vitest suite unit.unit allows only integration=aws; found integration=openai",
+          "sourceLine": "test('answers', async () => {",
+          "suite": "unit.unit",
+          "testName": "answers"
+        }
+      ],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ctsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ctsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.js: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.js"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.jsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.jsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mtsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mtsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.tsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.tsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ctsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ctsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.js: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.js"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.jsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.jsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mtsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mtsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.tsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.tsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.ctsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.ctsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.js: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.js"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.jsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.jsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mtsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mtsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.ts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.ts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.tsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.tsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "e2e/checkout.spec.ts: Vitest project `unit` test include path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "e2e/checkout.spec.ts"
+        },
+        {
+          "file": "client/src/checkout.test.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "client/src/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http, HttpResponse } from 'msw'"
+        },
+        {
+          "file": "client/src/checkout.test.ts",
+          "import": "msw",
+          "line": 2,
+          "message": "client/src/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { setupServer } from 'msw/node'"
+        },
+        {
+          "file": "e2e/checkout.spec.ts",
+          "import": "../src/heavy",
+          "line": 6,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('../src/heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        },
+        {
+          "file": "e2e/checkout.spec.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/assistant.test.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/heavy.test.ts",
+          "import": "./heavy",
+          "line": 4,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks",
+            "test-no-live-repository-scan",
+            "test-no-unmocked-dynamic-imports",
+            "vitest-ci-path-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "callback-root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "vitest.callback-root.config.ts",
+          "message": "vitest.callback-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration",
+          "file": "vitest.callback-root.config.ts",
+          "message": "vitest.callback-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "vitest.callback-root.config.ts",
+          "message": "vitest.callback-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.callback-root.config.ts",
+          "message": "vitest.callback-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.callback-root.config.ts",
+          "message": "vitest.callback-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "vitest.callback-root.config.ts",
+          "message": "vitest.callback-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.callback-root.config.ts",
+          "message": "vitest.callback-root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "vitest.include.config.ts",
+          "message": "vitest.include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration",
+          "file": "vitest.include.config.ts",
+          "message": "vitest.include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "vitest.include.config.ts",
+          "message": "vitest.include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.include.config.ts",
+          "message": "vitest.include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.include.config.ts",
+          "message": "vitest.include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "vitest.include.config.ts",
+          "message": "vitest.include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.include.config.ts",
+          "message": "vitest.include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [
+        {
+          "file": "src/assistant.test.ts",
+          "framework": "vitest",
+          "integration": "openai",
+          "line": 4,
+          "message": "vitest suite unit.unit allows only integration=aws; found integration=openai",
+          "sourceLine": "test('answers', async () => {",
+          "suite": "unit.unit",
+          "testName": "answers"
+        }
+      ],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/assistant.test.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include-only-unread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "vitest.include-only-unread.config.ts",
+          "message": "vitest.include-only-unread.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration",
+          "file": "vitest.include-only-unread.config.ts",
+          "message": "vitest.include-only-unread.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "vitest.include-only-unread.config.ts",
+          "message": "vitest.include-only-unread.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.include-only-unread.config.ts",
+          "message": "vitest.include-only-unread.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.include-only-unread.config.ts",
+          "message": "vitest.include-only-unread.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "vitest.include-only-unread.config.ts",
+          "message": "vitest.include-only-unread.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.include-only-unread.config.ts",
+          "message": "vitest.include-only-unread.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/checkout.spec.ts",
+          "line": 1,
+          "message": "e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include-read": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [
+        {
+          "file": "src/assistant.test.ts",
+          "framework": "vitest",
+          "integration": "openai",
+          "line": 4,
+          "message": "vitest suite unit.unit allows only integration=aws; found integration=openai",
+          "sourceLine": "test('answers', async () => {",
+          "suite": "unit.unit",
+          "testName": "answers"
+        }
+      ],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "client/src/checkout.test.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "client/src/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http, HttpResponse } from 'msw'"
+        },
+        {
+          "file": "client/src/checkout.test.ts",
+          "import": "msw",
+          "line": 2,
+          "message": "client/src/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { setupServer } from 'msw/node'"
+        },
+        {
+          "file": "e2e/checkout.spec.ts",
+          "import": "../src/heavy",
+          "line": 6,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('../src/heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        },
+        {
+          "file": "src/assistant.test.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks",
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include-written": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "vitest.include-written.config.ts",
+          "message": "vitest.include-written.config.ts:16: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration",
+          "file": "vitest.include-written.config.ts",
+          "message": "vitest.include-written.config.ts:16: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "vitest.include-written.config.ts",
+          "message": "vitest.include-written.config.ts:16: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.include-written.config.ts",
+          "message": "vitest.include-written.config.ts:16: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.include-written.config.ts",
+          "message": "vitest.include-written.config.ts:16: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "vitest.include-written.config.ts",
+          "message": "vitest.include-written.config.ts:16: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.include-written.config.ts",
+          "message": "vitest.include-written.config.ts:16: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [
+        {
+          "file": "src/assistant.test.ts",
+          "framework": "vitest",
+          "integration": "openai",
+          "line": 4,
+          "message": "vitest suite unit.unit allows only integration=aws; found integration=openai",
+          "sourceLine": "test('answers', async () => {",
+          "suite": "unit.unit",
+          "testName": "answers"
+        }
+      ],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "client/src/cart.test.ts",
+          "line": 1,
+          "message": "client/src/cart.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "client/src/checkout.test.ts",
+          "line": 1,
+          "message": "client/src/checkout.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { http, HttpResponse } from 'msw'"
+        },
+        {
+          "file": "e2e/checkout.spec.ts",
+          "line": 1,
+          "message": "e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "src/assistant.test.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "merge-root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "vitest.merge-root.config.ts",
+          "message": "vitest.merge-root.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration",
+          "file": "vitest.merge-root.config.ts",
+          "message": "vitest.merge-root.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "vitest.merge-root.config.ts",
+          "message": "vitest.merge-root.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.merge-root.config.ts",
+          "message": "vitest.merge-root.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.merge-root.config.ts",
+          "message": "vitest.merge-root.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "vitest.merge-root.config.ts",
+          "message": "vitest.merge-root.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.merge-root.config.ts",
+          "message": "vitest.merge-root.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/reports.ts",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.REPORT_DIR`, with literal fallback \"\", but src/reports.test.ts:5 has no proven assignment of a fixture or owned mkdtemp root before reaching this scan. Fix: at src/reports.test.ts:5, use vi.stubEnv(\"REPORT_DIR\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdirSync(process.env.REPORT_DIR ?? '')",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "vitest.projects.config.ts",
+          "message": "vitest.projects.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration",
+          "file": "vitest.projects.config.ts",
+          "message": "vitest.projects.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "vitest.projects.config.ts",
+          "message": "vitest.projects.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.projects.config.ts",
+          "message": "vitest.projects.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.projects.config.ts",
+          "message": "vitest.projects.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "vitest.projects.config.ts",
+          "message": "vitest.projects.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.projects.config.ts",
+          "message": "vitest.projects.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [
+        {
+          "file": "src/assistant.test.ts",
+          "framework": "vitest",
+          "integration": "openai",
+          "line": 4,
+          "message": "vitest suite unit.unit allows only integration=aws; found integration=openai",
+          "sourceLine": "test('answers', async () => {",
+          "suite": "unit.unit",
+          "testName": "answers"
+        }
+      ],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/checkout.spec.ts",
+          "import": "../src/heavy",
+          "line": 6,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('../src/heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        },
+        {
+          "file": "src/assistant.test.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/heavy.test.ts",
+          "import": "./heavy",
+          "line": 4,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan",
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/reports.ts",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.REPORT_DIR`, with literal fallback \"\", but src/reports.test.ts:5 has no proven assignment of a fixture or owned mkdtemp root before reaching this scan. Fix: at src/reports.test.ts:5, use vi.stubEnv(\"REPORT_DIR\", fixturePath) with a fixture or owned mkdtemp root before the call or dynamic import; do not clear it until the scan has finished. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdirSync(process.env.REPORT_DIR ?? '')",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "vitest.root.config.ts",
+          "message": "vitest.root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration",
+          "file": "vitest.root.config.ts",
+          "message": "vitest.root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "vitest.root.config.ts",
+          "message": "vitest.root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.root.config.ts",
+          "message": "vitest.root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.root.config.ts",
+          "message": "vitest.root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "vitest.root.config.ts",
+          "message": "vitest.root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.root.config.ts",
+          "message": "vitest.root.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [
+        {
+          "file": "src/assistant.test.ts",
+          "framework": "vitest",
+          "integration": "openai",
+          "line": 4,
+          "message": "vitest suite unit.unit allows only integration=aws; found integration=openai",
+          "sourceLine": "test('answers', async () => {",
+          "suite": "unit.unit",
+          "testName": "answers"
+        }
+      ],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.cts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ctsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ctsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.js: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.js"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.jsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.jsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mtsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.mtsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.tsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.tsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.cts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ctsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ctsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.js: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.js"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.jsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.jsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mtsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.mtsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.tsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__no_mistakes_witness__.test.tsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.cts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.ctsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.ctsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.js: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.js"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.jsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.jsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mjs: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mjs"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mjsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mjsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mtsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.mtsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.ts: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.ts"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.tsx: Vitest project `unit` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "__no_mistakes_witness__/nested/__tests__/__no_mistakes_witness__/nested/__no_mistakes_witness__.tsx"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "e2e/checkout.spec.ts: Vitest project `unit` test include path is not covered by CI path filters: .github/workflows/ci.yml:unit; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "e2e/checkout.spec.ts"
+        },
+        {
+          "file": "client/src/checkout.test.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "client/src/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http, HttpResponse } from 'msw'"
+        },
+        {
+          "file": "client/src/checkout.test.ts",
+          "import": "msw",
+          "line": 2,
+          "message": "client/src/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { setupServer } from 'msw/node'"
+        },
+        {
+          "file": "e2e/checkout.spec.ts",
+          "import": "../src/heavy",
+          "line": 6,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('../src/heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        },
+        {
+          "file": "e2e/checkout.spec.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/assistant.test.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/heavy.test.ts",
+          "import": "./heavy",
+          "line": 4,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks",
+            "test-no-live-repository-scan",
+            "test-no-unmocked-dynamic-imports",
+            "vitest-ci-path-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "workspace-json": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "packages/ui/vitest.config.ts",
+          "message": "packages/ui/vitest.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "integration-test-no-mocks",
+          "file": "packages/ui/vitest.config.ts",
+          "message": "packages/ui/vitest.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "packages/ui/vitest.config.ts",
+          "message": "packages/ui/vitest.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "packages/ui/vitest.config.ts",
+          "message": "packages/ui/vitest.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-ci-path-coverage",
+          "file": "packages/ui/vitest.config.ts",
+          "message": "packages/ui/vitest.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "packages/ui/vitest.config.ts",
+          "message": "packages/ui/vitest.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [
+        {
+          "file": "src/assistant.test.ts",
+          "framework": "vitest",
+          "integration": "openai",
+          "line": 4,
+          "message": "vitest suite unit.unit allows only integration=aws; found integration=openai",
+          "sourceLine": "test('answers', async () => {",
+          "suite": "unit.unit",
+          "testName": "answers"
+        }
+      ],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "client/src/cart.test.ts",
+          "line": 1,
+          "message": "client/src/cart.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "client/src/checkout.test.ts",
+          "line": 1,
+          "message": "client/src/checkout.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { http, HttpResponse } from 'msw'"
+        },
+        {
+          "file": "e2e/checkout.spec.ts",
+          "import": "../src/heavy",
+          "line": 6,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('../src/heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        },
+        {
+          "file": "e2e/checkout.spec.ts",
+          "line": 1,
+          "message": "e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "src/assistant.test.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports",
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

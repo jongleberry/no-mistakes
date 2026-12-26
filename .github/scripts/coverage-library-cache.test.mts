@@ -21,7 +21,7 @@ import { cacheKey } from "./coverage-library-cache.mts";
 const script = join(import.meta.dirname, "coverage-library-cache.mts");
 const fixture = resolve(import.meta.dirname, "../../fixtures/ci-coverage-cache/library");
 const workspaceKey = "coverage-workspace-v3-Linux-X64-compiler-and-source";
-const path = "debug/deps/no_mistakes-abcd";
+const path = "debug/deps/no_mistakes_core-abcd";
 
 function scenario(t) {
   const root = mkdtempSync(join(tmpdir(), "coverage-library-cache-"));
@@ -85,7 +85,7 @@ test(
 
     copyFileSync(join(fixture, "cargo-cache-inputs.json"), manifest);
     const paired = readFileSync(identity, "utf8");
-    writeFileSync(identity, JSON.stringify({ ...JSON.parse(paired), path: "../no_mistakes-abcd" }));
+    writeFileSync(identity, JSON.stringify({ ...JSON.parse(paired), path: "../no_mistakes_core-abcd" }));
     assert.match(invoke("restore", target, root).stderr, /Unexpected cached coverage/);
     writeFileSync(identity, paired);
     const restore = invoke("restore", target, root);

@@ -1,0 +1,17 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_dotnet/custom_attributes.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "changed": "tests/Shop.Scenarios/Checkout.feature",
+  "selected": [
+    [
+      "tests/Shop.Scenarios/Checkout.feature",
+      true,
+      "Scenarios in .feature files have no class to list"
+    ]
+  ],
+  "commands": [
+    "dotnet test tests/Shop.Scenarios/Shop.Scenarios.csproj --no-restore"
+  ]
+}

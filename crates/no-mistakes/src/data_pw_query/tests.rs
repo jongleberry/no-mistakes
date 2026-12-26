@@ -209,6 +209,24 @@ fn attribute_override_restricts_scan() {
 }
 
 #[test]
+fn explicit_scan_distinguishes_missing_roots_from_no_hits() {
+    let scan = |paths: &[String]| {
+        run(
+            &fixture(),
+            None,
+            "no-matching-selector",
+            &[],
+            paths,
+            &DataPwInclude::default(),
+        )
+    };
+    let mut paths = vec!["other".to_string()];
+    assert!(scan(&paths).unwrap().paths().is_empty());
+    paths.push("othre".to_string());
+    assert_eq!(scan(&paths).unwrap_err().to_string(), "not a file: othre");
+}
+
+#[test]
 fn scan_override_changes_source_roots() {
     let report = run(
         &fixture(),

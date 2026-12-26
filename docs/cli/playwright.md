@@ -3,6 +3,10 @@
 Browser coverage depends on the relationship between application behavior and
 assertions. The reports connect tests to routes, selectors and network calls.
 
+A direct, awaited call to an imported helper can cover the route it opens.
+The report attributes that visit to the calling test, including when the test
+constructs a page object and immediately calls its navigation method.
+
 When a local constant arrow function returns a URL template, a call such as
 `page.goto(wing("silver"))` can identify a specific destination. Each call
 uses its own string arguments and the definition in scope at that call.

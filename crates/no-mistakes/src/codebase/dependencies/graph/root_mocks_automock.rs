@@ -45,7 +45,15 @@ impl GraphFiles {
         file.manual_mock_specifiers
             .iter()
             .flat_map(|specifier| resolve(specifier))
-            .flat_map(|target| self.adjacent_manual_mocks(&target))
+            .flat_map(|target| adjacent_mock_paths(&target))
+            .filter(|path| {
+                // Plans retain non-skipped deletions as resource targets only.
+                self.contains_visible(path) || self.resource_candidates()
+                    .binary_search_by(|candidate| {
+                        crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
+                    })
+                    .is_ok()
+            })
             .collect()
     }
 }

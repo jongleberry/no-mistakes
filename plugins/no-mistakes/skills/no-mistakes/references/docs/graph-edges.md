@@ -479,11 +479,14 @@ canonical graph.
 Factory-free Vitest and Jest mock calls create `resource` edges from the
 calling file to adjacent manual mocks of the resolved module. This includes
 `vi.mock` and `jest.mock` inside `describe` or `test`, and `jest.doMock`.
+Optional calls can also load a mock, so they retain these dependencies.
 Jest project mappings determine the module before candidate lookup. If both
 `__mocks__/clock.ts` and `__mocks__/clock.js` are visible, both are possible
 dependencies. Changing either can select the test. These edges do not claim
 which implementation runs or suppress calls to the real module. Explicit
-factories and ordinary imports alone add no manual mock edge.
+factories and ordinary imports alone add no manual mock edge. Test plans
+also trace deleted manual mocks back to their consumers without treating
+the deleted files as live modules.
 
 Literal runtime filesystem access produces `resource` edges. Plain relative
 paths resolve from the analysis root, while `new URL("./schema.sql",

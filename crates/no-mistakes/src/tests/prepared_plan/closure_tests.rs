@@ -49,8 +49,11 @@ fn nested_manual_mocks_keep_all_visible_extensions_without_factory_consumers() {
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
     for (framework, expected) in [
-        (TestFramework::Vitest, vec!["fern.test.ts"]),
-        (TestFramework::Jest, vec!["moss.test.ts", "reed.test.ts"]),
+        (TestFramework::Vitest, vec!["elm.test.ts", "fern.test.ts"]),
+        (
+            TestFramework::Jest,
+            vec!["moss.test.ts", "pine.test.ts", "reed.test.ts"],
+        ),
     ] {
         let mut args = framework_args(&root, framework);
         for changed in ["__mocks__/clock.ts", "__mocks__/clock.js"] {
@@ -65,6 +68,52 @@ fn nested_manual_mocks_keep_all_visible_extensions_without_factory_consumers() {
             assert_eq!(selected, expected, "{changed}");
             assert!(!plan.fallback_triggered);
         }
+    }
+}
+
+#[test]
+fn deleted_manual_mocks_select_only_consumers_in_the_owning_project() {
+    use no_mistakes_invocation::RepoPath;
+    for (fixture_name, changed, framework, expected) in [
+        (
+            "manual-mock-impact",
+            "__mocks__/clock.ts",
+            TestFramework::Vitest,
+            "manual-vitest.test.ts",
+        ),
+        (
+            "manual-mock-impact",
+            "__mocks__/clock.ts",
+            TestFramework::Jest,
+            "manual-jest.test.ts",
+        ),
+        (
+            "jest-mapped-manual-mock",
+            "src/__mocks__/clock.ts",
+            TestFramework::Jest,
+            "primary.test.ts",
+        ),
+    ] {
+        let source =
+            no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+                Path::new(env!("CARGO_MANIFEST_DIR")),
+                &format!("../../fixtures/test-plan/{fixture_name}"),
+            ));
+        let fixture = crate::test_support::materialize_saved_fixture(&source);
+        let root = fixture.path().canonicalize().unwrap();
+        crate::test_support::git_init(&root);
+        crate::test_support::git_commit_all(&root, "baseline");
+        std::fs::remove_file(RepoPath::resolve_os_path(&root, changed)).unwrap();
+        crate::test_support::git_commit_all(&root, "delete manual mock");
+        let mut args = framework_args(&root, framework);
+        args.changed_file.clear();
+        args.base = Some("HEAD~1".to_owned());
+        args.head = Some("HEAD".to_owned());
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{fixture_name} {expected}");
+        assert_eq!(plan.selected_tests[0].test_file, expected);
+        assert_eq!(plan.selected_tests[0].reasons[0].changed_file, changed);
+        assert!(!plan.fallback_triggered);
     }
 }
 

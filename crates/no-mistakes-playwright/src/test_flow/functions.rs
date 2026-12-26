@@ -108,20 +108,20 @@ fn lower_expression<'ast>(
 }
 
 fn lower_arrow<'ast>(syntax: &Syntax<'_, 'ast>, arrow: &ArrowFunctionExpression<'ast>) -> Lowered {
-    let params = params(syntax, &arrow.params)?;
+    let (params, rest) = params(syntax, &arrow.params)?;
     let body = match &arrow.body {
         ArrowFunctionBody::FunctionBody(body) => {
             reject_hidden_code(syntax, &body.statements)?;
-            syntax.statements(&body.statements)
+            syntax
+                .statements(&body.statements)
+                .map_err(|_| UNSUPPORTED)?
         }
-        body => body
-            .as_expression()
-            .and_then(|expression| syntax.concise_body(expression)),
+        body => {
+            let expression = body.as_expression().ok_or(UNSUPPORTED)?;
+            syntax.concise_body(expression).map_err(|_| UNSUPPORTED)?
+        }
     };
-    Ok(Function {
-        params,
-        body: body.ok_or(UNSUPPORTED)?,
-    })
+    Ok(Function { params, rest, body })
 }
 
 /// `None` for a signature without a body, such as a TypeScript overload.
@@ -134,11 +134,14 @@ fn lower_function<'ast>(
         if function.generator {
             return Err("the helper is a generator");
         }
-        let params = params(syntax, &function.params)?;
+        let (params, rest) = params(syntax, &function.params)?;
         reject_hidden_code(syntax, &body.statements)?;
         Ok(Function {
             params,
-            body: syntax.statements(&body.statements).ok_or(UNSUPPORTED)?,
+            rest,
+            body: syntax
+                .statements(&body.statements)
+                .map_err(|_| UNSUPPORTED)?,
         })
     })())
 }

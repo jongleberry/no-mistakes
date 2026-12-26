@@ -2,11 +2,14 @@
 
 mod dynamic_loads;
 mod escaped;
+mod found;
+mod globs;
 mod slot;
 mod tail;
 mod tail_index;
 mod unresolved;
 
+pub(super) use found::EscapeCause;
 pub(super) use slot::Slot;
 
 use slot::Placements;
@@ -29,7 +32,7 @@ pub(super) struct Link<'a> {
     root: Option<&'a Path>,
     workspace: Option<Arc<IndexedWorkspaceMap>>,
     selected: Option<FxHashSet<PathBuf>>,
-    escaped: OnceCell<FxHashSet<Key>>,
+    escaped: OnceCell<FxHashMap<Key, EscapeCause>>,
     tails: OnceCell<tail_index::TailIndex>,
     /// What each `(module, export)` means, cached for lookups through `exported`.
     exported: RefCell<FxHashMap<Key, Option<Key>>>,

@@ -1,8 +1,8 @@
 use super::batch_expr::{extract_request_items, extract_transact_items};
+use super::command_input::CommandInput;
 use super::literals::{
     capture_static_expr, extract_attr_s, ConstBindings, ObjectEntry, StaticExpr,
 };
-use super::scalar_fields::apply_scalar_field;
 use crate::facts::{DynamoOperationFact, StaticValue};
 use oxc_ast::ast::Expression;
 use std::collections::BTreeSet;
@@ -25,36 +25,15 @@ pub fn populate_from_static_expr(captured: StaticExpr, fact: &mut DynamoOperatio
         return;
     };
 
-    let mut written_attrs = BTreeSet::new();
-    let mut has_dynamic_write_shape = false;
-
-    for entry in entries {
-        match entry {
-            ObjectEntry::DynamicSpread => {
-                fact.unresolved_builder = true;
-                has_dynamic_write_shape = true;
-                reset_fact_fields(fact, &mut written_attrs);
-            }
-            ObjectEntry::Prop(key, val) => {
-                if !apply_scalar_field(key.as_str(), &val, fact) {
-                    apply_structured_field(
-                        key.as_str(),
-                        val,
-                        fact,
-                        &mut written_attrs,
-                        &mut has_dynamic_write_shape,
-                    );
-                }
-            }
-        }
-    }
-
-    if !has_dynamic_write_shape && !written_attrs.is_empty() && fact.operation.is_single_keyed() {
-        fact.written_attributes = StaticValue::Known(written_attrs);
-    }
+    let mut input = CommandInput::new(std::mem::take(fact));
+    input.apply(entries);
+    *fact = input.finish();
 }
 
-fn reset_fact_fields(fact: &mut DynamoOperationFact, written_attrs: &mut BTreeSet<String>) {
+pub(super) fn reset_fact_fields(
+    fact: &mut DynamoOperationFact,
+    written_attrs: &mut BTreeSet<String>,
+) {
     fact.table = StaticValue::Unknown;
     fact.possible_tables.clear();
     fact.index_name = StaticValue::Unknown;
@@ -77,7 +56,7 @@ fn reset_fact_fields(fact: &mut DynamoOperationFact, written_attrs: &mut BTreeSe
     written_attrs.clear();
 }
 
-fn apply_structured_field(
+pub(super) fn apply_structured_field(
     key: &str,
     val: StaticExpr,
     fact: &mut DynamoOperationFact,
@@ -94,7 +73,7 @@ fn apply_structured_field(
             if let StaticExpr::Object { entries: map, .. } = val {
                 for entry in map {
                     match entry {
-                        ObjectEntry::DynamicSpread => {
+                        ObjectEntry::DynamicSpread | ObjectEntry::Choice(_) => {
                             fact.expression_attribute_names.clear();
                             uncertain = true;
                         }

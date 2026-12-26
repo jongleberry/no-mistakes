@@ -1,0 +1,6 @@
+{
+  "name": "@acme/monorepo",
+  "private": true,
+  "imports": { "#internal/*": "./internal/*" },
+  "workspaces": ["packages/*"]
+}

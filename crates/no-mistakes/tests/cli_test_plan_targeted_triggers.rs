@@ -2,6 +2,8 @@
 mod config_invalidation;
 #[path = "cli_test_plan_targeted_triggers/group_order.rs"]
 mod group_order;
+#[path = "cli_test_plan_targeted_triggers/playwright_setup.rs"]
+mod playwright_setup;
 use crate::saved_fixture;
 
 use std::path::{Path, PathBuf};

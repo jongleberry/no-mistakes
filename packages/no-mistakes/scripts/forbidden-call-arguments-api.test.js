@@ -102,3 +102,69 @@ test(
     await assert.rejects(check("spelling"), /Rust requires function targets/);
   },
 );
+
+test("compiled C# forbidden calls use project identities", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(
+    __dirname,
+    "../../../test-cases/rules/forbidden-calls/csharp-call-identity/fixture",
+  );
+  const options = (name) => {
+    const dir = name === "suppressed" ? join(root, "..", name) : root;
+    return { root: dir, config: join(dir, "configs", `${name}.yml`) };
+  };
+  const check = (name) => api.check(options(name));
+  const pending = check("direct");
+  assert.ok(pending instanceof Promise);
+  const direct = await pending;
+  const prepared = await api.analyzeProject({ ...options("direct"), reports: [{ type: "check" }] });
+  assert.deepEqual(prepared.reports[0].result, direct);
+  const sites = (result) => result.rules.map(({ file, line, target }) => [file, line, target]);
+  const mark = "repository function `Ledger/Stamp.cs#Ledger.Stamp.Mark(int)`";
+  assert.deepEqual(sites(direct), [["Desk/Entry.cs", 10, mark]]);
+  assert.deepEqual(
+    (await check("mixed")).rules.map(({ file }) => file),
+    ["Desk/Entry.cs", "clock.ts"],
+  );
+  assert.deepEqual(sites(await check("transitive")), [
+    ["Desk/Entry.cs", 10, mark],
+    ["Ledger/Stamp.cs", 8, mark],
+  ]);
+  assert.deepEqual(sites(await check("construct")), [
+    ["Desk/Entry.cs", 17, "repository function `Ledger/Stamp.cs#Ledger.Stamp..ctor`"],
+  ]);
+  for (const name of ["same-name", "suppressed", "ignore", "disabled"]) {
+    const result = await check(name);
+    assert.deepEqual(result.rules, []);
+    assert.deepEqual(result.advisories, []);
+  }
+  const unknown = await check("unknown");
+  assert.deepEqual(unknown.rules, []);
+  assert.deepEqual(
+    unknown.advisories.map(({ line }) => line),
+    [16],
+  );
+  assert.match(unknown.advisories[0].target, /^unknown call \(C# /);
+  assert.match((await check("syntax")).advisories[0].target, /^unknown C# syntax/);
+  assert.deepEqual(sites(await check("this")), [
+    ["Desk/Chain.cs", 6, "repository function `Desk/Chain.cs#Desk.Chain..ctor(int)`"],
+  ]);
+  assert.deepEqual(sites(await check("base")), [
+    ["Desk/Chain.cs", 7, "repository function `Ledger/Stamp.cs#Ledger.Stamp..ctor`"],
+  ]);
+  const branches = await check("branches");
+  assert.deepEqual(sites(branches), [["Desk/Chain.cs", 14, mark]]);
+  assert.deepEqual(
+    branches.advisories.map(({ line }) => line),
+    [19],
+  );
+  const unrelated = await check("unrelated");
+  assert.deepEqual(sites(unrelated), sites(direct));
+  assert.deepEqual(
+    unrelated.incomplete.map(({ consumer }) => consumer),
+    ["dotnet"],
+  );
+  assert.match((await check("missing")).incomplete[0].message, /cannot resolve C# function root/);
+  assert.match((await check("outside")).incomplete[0].message, /outside configured/);
+  await assert.rejects(check("spelling"), /C# requires function targets/);
+});

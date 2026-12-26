@@ -32,6 +32,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
                 any_folder: Default::default(),
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
+                playwright_storage_state: None,
                 vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
             },
@@ -39,6 +40,9 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
         .unwrap(),
         tests: Vec::new(),
         any_folder_tests: Default::default(),
+        storage_state: None,
+        runner_project: None,
+        needs_confirmation: false,
         setups: vec![(setup.clone(), VitestSetupField::SetupFiles)],
         module_name_mapper: Vec::new(),
     }]);
@@ -255,6 +259,7 @@ fn runner_project(
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
+        playwright_storage_state: None,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
     };
@@ -266,6 +271,9 @@ fn runner_project(
             .unwrap(),
         tests: Vec::new(),
         any_folder_tests: Default::default(),
+        storage_state: None,
+        runner_project: None,
+        needs_confirmation: false,
         setups: vec![(setup.to_path_buf(), VitestSetupField::SetupFiles)],
         module_name_mapper: Vec::new(),
     }

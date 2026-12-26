@@ -1,0 +1,3 @@
+tests:
+  jest: { projects: { unit: { include: ["*.test.ts"] } } }
+  vitest: { projects: { unit: { include: ["*.test.ts"] } } }

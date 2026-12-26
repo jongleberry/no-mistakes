@@ -33,6 +33,34 @@ pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {
 }
 
 pub(super) fn construction(node: Node<'_>, source: &str) -> (String, CSharpCallKind) {
+    if node.kind() == "constructor_initializer" {
+        let mut cursor = node.walk();
+        for keyword in node.children(&mut cursor) {
+            let member = ".ctor".to_string();
+            match keyword.kind() {
+                "this" => {
+                    return (
+                        "this".into(),
+                        CSharpCallKind::Member {
+                            receiver_chain: vec![],
+                            receiver_created_type: None,
+                            is_this: true,
+                            member,
+                        },
+                    )
+                }
+                "base" => {
+                    return (
+                        "base".into(),
+                        base_type(node, source).map_or(CSharpCallKind::Unknown, |owner| {
+                            CSharpCallKind::Base { owner, member }
+                        }),
+                    )
+                }
+                _ => {}
+            }
+        }
+    }
     if let Some(type_name) = construction_type(node, source) {
         return (type_name.clone(), CSharpCallKind::Construct { type_name });
     }

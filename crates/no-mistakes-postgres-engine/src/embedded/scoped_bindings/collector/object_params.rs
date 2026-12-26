@@ -49,7 +49,7 @@ impl ScopeCollector {
                 continue;
             };
             let annotated = &annotation.type_annotation;
-            let opaque = self.opaque.intersection(annotated);
+            let opaque = self.opaque_intersection(annotated);
             match &param.pattern {
                 BindingPattern::BindingIdentifier(ident) => {
                     if self.typed {
@@ -149,8 +149,11 @@ impl ScopeCollector {
                     &annotation.type_annotation,
                 );
                 let ty = &annotation.type_annotation;
-                uncertain |= self.opaque.member(ty);
+                uncertain |= self.opaque_intersection(ty);
                 types.push(ty);
+            }
+            if types.len() > 1 {
+                uncertain |= types.iter().any(|ty| !self.known_constituent(ty));
             }
             let hit = owners::members_hit(&self.types, &self.provisional_types, types);
             if uncertain {

@@ -8,3 +8,5 @@ type Hidden = unknown;
 export function indirect(run: QueryExecutor & Hidden) { run("SELECT 1"); }
 type Identity<T> = T;
 export function substituted(run: QueryExecutor & Identity<any>) { run("SELECT 1"); }
+import type { ImportedOpaque } from "../postgres-scoped/opaque-types";
+export function imported(run: QueryExecutor & ImportedOpaque) { run("SELECT 1"); }

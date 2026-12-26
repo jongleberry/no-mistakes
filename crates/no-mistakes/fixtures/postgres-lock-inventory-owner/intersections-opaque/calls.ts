@@ -52,3 +52,8 @@ export function typeParameter<T>(run: Run & T) {
 export function indexed(run: Run & Extra['run']) {
   return run('SELECT id FROM indexed FOR UPDATE')
 }
+
+import type { ImportedOpaque } from './opaque-types'
+export function imported(run: Run & ImportedOpaque) {
+  return run('SELECT id FROM imported FOR UPDATE')
+}

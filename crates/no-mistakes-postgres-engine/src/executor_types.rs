@@ -6,8 +6,6 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, Program, TSType, TSTypeName, VariableDeclaration};
 use oxc_ast_visit::{walk, Visit};
 
-mod opaque;
-pub(crate) use opaque::OpaqueAliases;
 pub mod possible;
 pub mod runtime;
 pub mod strict;

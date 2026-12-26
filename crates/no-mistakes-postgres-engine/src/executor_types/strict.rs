@@ -75,12 +75,25 @@ impl Proof<'_> {
             Shape::Generic(id) => self.imported.contains(id),
             Shape::Value(id) => self.values.contains(id),
             Shape::Factory(id) => self.factories.contains(id),
-            Shape::Intersection(parts) => parts.iter().any(|part| self.accepts(part)),
-            Shape::Unknown => false,
+            Shape::Intersection(parts) => {
+                let mut executor = false;
+                for part in parts {
+                    if matches!(part, Shape::Object) {
+                        continue;
+                    }
+                    if !self.accepts(part) {
+                        return false;
+                    }
+                    executor = true;
+                }
+                executor
+            }
+            Shape::Object | Shape::Unknown => false,
         }
     }
 }
 enum Shape {
+    Object,
     Intersection(Vec<Shape>),
     Type(usize),
     Generic(usize),
@@ -89,7 +102,6 @@ enum Shape {
     Unknown,
 }
 struct Lower<'a> {
-    opaque: &'a super::OpaqueAliases,
     bindings: &'a FxHashMap<Span, usize>,
 }
 impl Lower<'_> {
@@ -97,13 +109,16 @@ impl Lower<'_> {
         if let Some(parts) = crate::executor_types::parts(ty) {
             if !matches!(ty, TSType::TSTypeReference(reference) if !self.builtin(reference, "Readonly"))
             {
-                if self.opaque.intersection(ty) {
-                    return Shape::Unknown;
-                }
-                return Shape::Intersection(parts.iter().map(|part| self.shape(part)).collect());
+                let shapes: Vec<_> = parts.iter().map(|part| self.shape(part)).collect();
+                return if shapes.iter().all(|part| matches!(part, Shape::Object)) {
+                    Shape::Object
+                } else {
+                    Shape::Intersection(shapes)
+                };
             }
         }
         match ty {
+            TSType::TSTypeLiteral(_) => Shape::Object,
             TSType::TSTypeReference(reference) => {
                 let TSTypeName::IdentifierReference(name) = &reference.type_name else {
                     return Shape::Unknown;

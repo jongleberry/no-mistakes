@@ -14,7 +14,6 @@ pub(super) struct Facts<'b> {
     pub constants: Vec<(usize, usize)>,
     pub annotations: Vec<(Span, Shape)>,
     pub writes: FxHashSet<usize>,
-    opaque: crate::executor_types::OpaqueAliases,
     immutable: bool,
 }
 impl<'b> Facts<'b> {
@@ -27,43 +26,16 @@ impl<'b> Facts<'b> {
             initializers: Vec::new(),
             annotations: Vec::new(),
             writes: FxHashSet::default(),
-            opaque: Default::default(),
             immutable: false,
         }
     }
 }
 impl<'a> Visit<'a> for Facts<'_> {
-    fn visit_function(
-        &mut self,
-        function: &oxc_ast::ast::Function<'a>,
-        flags: oxc_syntax::scope::ScopeFlags,
-    ) {
-        let previous = self.opaque.parameters(function.type_parameters.as_deref());
-        walk::walk_function(self, function, flags);
-        self.opaque.restore(previous);
-    }
-    fn visit_arrow_function_expression(
-        &mut self,
-        arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
-    ) {
-        let previous = self.opaque.parameters(arrow.type_parameters.as_deref());
-        walk::walk_arrow_function_expression(self, arrow);
-        self.opaque.restore(previous);
-    }
-    fn visit_statements(
-        &mut self,
-        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
-    ) {
-        let previous = self.opaque.enter(statements);
-        walk::walk_statements(self, statements);
-        self.opaque.restore(previous);
-    }
     fn visit_ts_type(&mut self, ty: &TSType<'a>) {
         self.annotations.push((
             span(ty.span()),
             Lower {
                 bindings: self.bindings,
-                opaque: &self.opaque,
             }
             .shape(ty),
         ));
@@ -76,7 +48,6 @@ impl<'a> Visit<'a> for Facts<'_> {
                     *id,
                     Lower {
                         bindings: self.bindings,
-                        opaque: &self.opaque,
                     }
                     .shape(&alias.type_annotation),
                 ));
@@ -95,7 +66,6 @@ impl<'a> Visit<'a> for Facts<'_> {
                             *id,
                             Lower {
                                 bindings: self.bindings,
-                                opaque: &self.opaque,
                             }
                             .shape(&ty.type_annotation),
                         ));
@@ -123,7 +93,6 @@ impl<'a> Visit<'a> for Facts<'_> {
             if let Some(id) = self.bindings.get(&span(binding.span)) {
                 if let Some(factory) = (Lower {
                     bindings: self.bindings,
-                    opaque: &self.opaque,
                 })
                 .factory_call(init)
                 {

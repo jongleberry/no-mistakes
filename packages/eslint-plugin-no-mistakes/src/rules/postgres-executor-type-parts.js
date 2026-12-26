@@ -46,72 +46,56 @@ function declaredChildren(node, checker) {
   return null;
 }
 
-// Follow aliases only to disprove a contract. Their names cannot introduce
-// executor identity. Stop at fields and unrelated generic arguments.
-function opaque(node, context, children, inspect, seen = new Map(), depth = 0) {
-  if (!node) return false;
-  if (seen.has(node)) return seen.get(node);
-  if (depth >= 64) return true;
-  const parts = children(node, context) ?? inspect(node, context);
-  if (parts === true) return true;
-  if (!parts) return false;
-  seen.set(node, true);
-  const result = parts.some((part) => opaque(part, context, children, inspect, seen, depth + 1));
-  seen.set(node, result);
-  return result;
+// An object literal adds fields. Every other intersection constituent must
+// independently prove executor identity. In particular, an imported type
+// can erase the contract even if a sibling names a configured executor.
+function known(node, context, children, literal, matches) {
+  const parts = children(node, context);
+  return parts
+    ? parts.every((part) => known(part, context, children, literal, matches))
+    : literal(node) || Boolean(matches?.(node));
 }
 
-function opaqueSyntax(node, context) {
-  return opaque(node, context, syntaxChildren, (part) => {
-    if (["TSAnyKeyword", "TSUnknownKeyword", "TSNeverKeyword"].includes(part.type)) return true;
-    if (["TSIndexedAccessType", "TSConditionalType", "TSImportType"].includes(part.type))
-      return true;
-    if (part.type === "TSUnionType") return part.types;
-    if (part.type !== "TSTypeReference") return null;
-    const defs = resolveVariable(part.typeName, context)?.defs;
-    if (defs?.some((def) => def.node.type === "TSTypeParameter")) return true;
-    const alias = defs?.find((def) => def.node.type === "TSTypeAliasDeclaration");
-    if (alias?.node.typeParameters) return true;
-    return alias ? [alias.node.typeAnnotation] : null;
-  });
+function knownSyntax(node, context, matches) {
+  return known(
+    node,
+    context,
+    syntaxChildren,
+    (part) => part?.type === "TSTypeLiteral",
+    (part) => part?.type !== "TSUnionType" && matches?.(part),
+  );
 }
 
-function syntaxParts(node, context) {
+// [] distinguishes an opaque intersection from a leaf (null). Wrappers
+// around a single reference preserve the existing leaf matching rules.
+function syntaxParts(node, context, matches) {
   const parts = syntaxChildren(node, context);
-  return parts && opaqueSyntax(node, context) ? [] : parts;
+  if (!parts) return null;
+  if (node.type === "TSIntersectionType") return knownSyntax(node, context, matches) ? parts : [];
+  return syntaxParts(parts[0], context, matches)?.length === 0 ? [] : parts;
 }
 
-function opaqueDeclared(node, checker) {
-  const ts = require("typescript");
-  const { AnyKeyword, UnknownKeyword, NeverKeyword } = ts.SyntaxKind;
-  return opaque(node, checker, declaredChildren, (part) => {
-    if ([AnyKeyword, UnknownKeyword, NeverKeyword].includes(part.kind)) return true;
-    if (
-      ts.isIndexedAccessTypeNode(part) ||
-      ts.isConditionalTypeNode(part) ||
-      ts.isImportTypeNode(part)
-    )
-      return true;
-    if (ts.isUnionTypeNode(part)) return part.types;
-    if (!ts.isTypeReferenceNode(part)) return null;
-    const symbol = checker.getSymbolAtLocation(part.typeName);
-    if (symbol?.declarations?.some(ts.isTypeParameterDeclaration)) return true;
-    const alias = symbol?.declarations?.find(ts.isTypeAliasDeclaration);
-    if (alias?.typeParameters) return true;
-    return alias ? [alias.type] : null;
-  });
-}
-
-function declaredParts(node, checker) {
+function declaredParts(node, checker, matches) {
   if (!node) return null;
   const parts = declaredChildren(node, checker);
-  return parts && opaqueDeclared(node, checker) ? [] : parts;
+  if (!parts) return null;
+  const ts = require("typescript");
+  if (ts.isIntersectionTypeNode(node)) {
+    return known(node, checker, declaredChildren, ts.isTypeLiteralNode, matches) ? parts : [];
+  }
+  return declaredParts(parts[0], checker, matches)?.length === 0 ? [] : parts;
 }
 
 function someDeclaredType(node, checker, matches) {
   if (!node) return false;
-  const parts = declaredParts(node, checker);
-  return parts ? parts.some((part) => someDeclaredType(part, checker, matches)) : matches(node);
+  const ts = require("typescript");
+  let found = false;
+  const complete = known(node, checker, declaredChildren, ts.isTypeLiteralNode, (part) => {
+    if (!matches(part)) return false;
+    found = true;
+    return true;
+  });
+  return complete && found;
 }
 
-module.exports = { opaqueSyntax, opaqueDeclared, syntaxParts, declaredParts, someDeclaredType };
+module.exports = { knownSyntax, syntaxParts, declaredParts, someDeclaredType };

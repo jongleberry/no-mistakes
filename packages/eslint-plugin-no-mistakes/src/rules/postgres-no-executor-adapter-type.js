@@ -45,7 +45,7 @@ function localNamespace(name, context, options, runtime) {
 }
 
 function localExecutorType(type, context, options) {
-  const parts = syntaxParts(type, context);
+  const parts = syntaxParts(type, context, (part) => localExecutorType(part, context, options));
   if (parts) return parts.some((part) => localExecutorType(part, context, options));
   if (type?.type === "TSUnionType") {
     return (

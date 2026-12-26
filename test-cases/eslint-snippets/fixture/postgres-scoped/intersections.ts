@@ -49,3 +49,6 @@ function hiddenMember(options: Extra & { run: Run }) { options.run("BEGIN"); }
 function typeParameter<T>(run: Run & T) { run("BEGIN"); }
 typeParameter<any>(console.log);
 function indexed(run: Run & Extra["run"]) { run("BEGIN"); }
+import type { ImportedOpaque } from "./opaque-types";
+function imported(run: Run & ImportedOpaque) { run("BEGIN"); }
+imported(console.log);

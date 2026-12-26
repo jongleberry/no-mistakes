@@ -36,7 +36,9 @@ function localTarget(fn, index, property, context, options, facts) {
   const param = fn.params[index];
   if (!param) return false;
   const target = param.type === "AssignmentPattern" ? param.left : param;
-  if (syntaxParts(target.typeAnnotation?.typeAnnotation, context)?.length === 0) return null;
+  const matches = (part) => localExecutorType(part, context, options);
+  if (syntaxParts(target.typeAnnotation?.typeAnnotation, context, matches)?.length === 0)
+    return null;
   if (!property) {
     return (
       target.type === "Identifier" &&
@@ -88,7 +90,8 @@ function localTarget(fn, index, property, context, options, facts) {
         !entry.optional &&
         entry.key.name === property,
     );
-  if (syntaxParts(member?.typeAnnotation?.typeAnnotation, context)?.length === 0) return null;
+  if (syntaxParts(member?.typeAnnotation?.typeAnnotation, context, matches)?.length === 0)
+    return null;
   return (
     localExecutorType(member?.typeAnnotation?.typeAnnotation, context, options) &&
     localOptionBody(fn, bound.value, context, facts)
@@ -130,7 +133,8 @@ function importedTarget(call, index, property, context, options, facts) {
   const params = declaration?.parameters;
   if (!params || params.some((param) => param.dotDotDotToken)) return false;
   const type = params[index]?.type;
-  if (declaredParts(type, checker)?.length === 0) return null;
+  const matches = (part) => importedExecutorType(part, checker, options);
+  if (declaredParts(type, checker, matches)?.length === 0) return null;
   if (property) {
     const pattern = params[index]?.name;
     const bound =

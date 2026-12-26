@@ -1,10 +1,6 @@
 "use strict";
 
-const {
-  someDeclaredType,
-  declaredParts,
-  opaqueDeclared,
-} = require("./postgres-executor-type-parts");
+const { someDeclaredType, declaredParts } = require("./postgres-executor-type-parts");
 const { matchesConfiguredModule } = require("./postgres-scoped-executors");
 const { declaredInConfiguredModule } = require("./postgres-no-executor-adapter-module");
 const { importedExecutorOption } = require("./postgres-no-executor-adapter-reexport");
@@ -54,7 +50,7 @@ function declaredOptionType(annotation, property, checker, options, supplied = f
   const symbol = type.getProperty(property);
   if (
     symbol?.declarations?.length > 1 &&
-    symbol.declarations.some((member) => opaqueDeclared(member.type, checker))
+    symbol.declarations.some((member) => !member.type?.typeName)
   )
     return null;
   if (symbol?.declarations?.length !== 1) return false;
@@ -67,12 +63,13 @@ function declaredOptionType(annotation, property, checker, options, supplied = f
     !member.type
   )
     return false;
-  if (declaredParts(member.type, checker)?.length === 0) return null;
   const from = annotation.getSourceFile().fileName;
+  const matches = (part) =>
+    Boolean(part.typeName && configuredImport(part.typeName, checker, options, new Set(), from));
+  if (declaredParts(member.type, checker, matches)?.length === 0) return null;
   return (
-    someDeclaredType(member.type, checker, (part) =>
-      Boolean(part.typeName && configuredImport(part.typeName, checker, options, new Set(), from)),
-    ) || importedExecutorOption(annotation, property, type, checker, options)
+    someDeclaredType(member.type, checker, matches) ||
+    importedExecutorOption(annotation, property, type, checker, options)
   );
 }
 

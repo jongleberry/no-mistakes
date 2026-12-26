@@ -1,6 +1,6 @@
 "use strict";
 
-const { syntaxParts, opaqueSyntax } = require("./postgres-executor-type-parts");
+const { syntaxParts, knownSyntax } = require("./postgres-executor-type-parts");
 const { unwrapExpression } = require("./async-ast");
 const { resolveModuleBinding } = require("./postgres-module-binding");
 const { resolveVariable } = require("./postgres-query-text");
@@ -20,7 +20,7 @@ function isExecutorTypeQuery(identifier, context, options) {
 
 function typeMatches(annotation, types, context, options) {
   const node = annotation?.type === "TSTypeAnnotation" ? annotation.typeAnnotation : annotation;
-  const parts = syntaxParts(node, context);
+  const parts = syntaxParts(node, context, (part) => typeMatches(part, types, context, options));
   if (parts) return parts.some((part) => typeMatches(part, types, context, options));
   if (node?.type === "TSTypeReference") {
     return node.typeName?.type === "Identifier" && types.has(node.typeName.name);
@@ -57,7 +57,12 @@ function inlineExecutorKeys(annotation, types, context, options) {
     if (member.computed && unwrapExpression(member.key)?.type !== "Literal") continue;
     const key = propertyKeyName(member.key);
     if (!key) continue;
-    if (opaqueSyntax(member.typeAnnotation?.typeAnnotation, context)) opaque.add(key);
+    if (
+      !knownSyntax(member.typeAnnotation?.typeAnnotation, context, (part) =>
+        typeMatches(part, types, context, options),
+      )
+    )
+      opaque.add(key);
     else if (typeMatches(member.typeAnnotation, types, context, options)) keys.add(key);
   }
   for (const key of opaque) keys.delete(key);

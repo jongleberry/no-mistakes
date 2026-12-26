@@ -30,11 +30,18 @@ impl<'a> Visit<'a> for ScopeCollector {
         self.delayed.write = target.binding.span;
         walk::walk_assignment_target_property_identifier(self, target);
     }
+    fn visit_statements(
+        &mut self,
+        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
+    ) {
+        self.record_delayed_statements(statements);
+        walk::walk_statements(self, statements);
+    }
+
     scope_visits!();
 
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
         self.exclude_dynamic_this(function);
-        let previous = self.opaque.parameters(function.type_parameters.as_deref());
         self.record_type_parameters(function.type_parameters.as_deref(), function.span);
         if self.track_resource_transactions {
             self.record_callback_function_shadow(function);
@@ -55,12 +62,10 @@ impl<'a> Visit<'a> for ScopeCollector {
         }
         self.bind_params(&function.params, function.span);
         walk::walk_function(self, function, flags);
-        self.opaque.restore(previous);
         self.delayed.functions.pop();
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-        let previous = self.opaque.parameters(arrow.type_parameters.as_deref());
         self.record_type_parameters(arrow.type_parameters.as_deref(), arrow.span);
         self.delayed.functions.push(arrow.span);
         if self.track_resource_transactions {
@@ -73,7 +78,6 @@ impl<'a> Visit<'a> for ScopeCollector {
         }
         self.bind_params(&arrow.params, arrow.span);
         walk::walk_arrow_function_expression(self, arrow);
-        self.opaque.restore(previous);
         self.delayed.functions.pop();
     }
 

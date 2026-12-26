@@ -135,18 +135,21 @@ fn import_reads(import: &ModuleImport, facts: &TypeScriptModuleFacts) -> Vec<Mod
     }
     let namespaces = import.bindings.iter().filter(|b| b.kind == "namespace");
     namespaces
-        .map(|binding| {
+        .flat_map(|binding| {
             let names = binding.namespace_members.clone();
             let unused = facts
                 .bindings
                 .get(binding.binding_id)
                 .is_some_and(|local| local.id == binding.binding_id && local.references.is_empty());
-            read(
-                binding.type_only,
-                names,
-                Some(binding.local.clone()),
-                unused,
-            )
+            let local = || Some(binding.local.clone());
+            let types = &binding.namespace_type_members;
+            let typed = (names.is_some() && !types.is_empty())
+                .then(|| read(true, Some(types.clone()), local(), false));
+            let ordinary = names
+                .as_ref()
+                .is_none_or(|values| !values.is_empty())
+                .then(|| read(binding.type_only, names, local(), unused));
+            ordinary.into_iter().chain(typed)
         })
         .collect()
 }

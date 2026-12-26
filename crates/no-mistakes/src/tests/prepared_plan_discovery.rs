@@ -1,7 +1,7 @@
 use super::{test_framework, test_runner, PreparedTestPlanRequest, TestFramework};
 use crate::tests::{config_invalidation, plan};
 use anyhow::Result;
-use no_mistakes::codebase::test_discovery::{DiscoveredTests, TestRunner};
+use no_mistakes::codebase::test_discovery::{split_python_support, DiscoveredTests, TestRunner};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
@@ -96,6 +96,9 @@ impl PreparedTestPlanRequest {
                             .classification_for(&self.root, path)
                             .is_some_and(|classification| classification.target_is_file())
                     });
+                    if framework == TestFramework::Python {
+                        split_python_support(&self.root, &self.sources, &mut discovered);
+                    }
                     discovered
                         .targets_by_path
                         .retain(|path, _| discovered.tests.binary_search(path).is_ok());

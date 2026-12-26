@@ -3,14 +3,19 @@ use super::{
 };
 
 pub(super) fn finish(
-    root: &Path,
+    (root, config): (&Path, &super::NoMistakesConfig),
     impact_graph: &crate::tests::impact_graph::ImpactGraph,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
+    inputs: &Inputs,
     mut selected_map: HashMap<PathBuf, SelectedTest>,
     mut warnings: Vec<Warning>,
     mut warnings_seen: HashSet<WarningKey>,
 ) -> TestPlan {
+    let Inputs {
+        changed_files,
+        deleted_files,
+        whole_files,
+        uncertain_files,
+    } = inputs;
     let (unread_page_tests, unread_pages) = crate::tests::unread_markdown::unread_page_tests(
         root,
         &impact_graph.unread_markdown,
@@ -30,6 +35,14 @@ pub(super) fn finish(
         !queried.contains(&warning.file) && warnings_seen.insert(warning_key(warning))
     }));
     let mut fallback_reasons = Vec::new();
+    fallback_reasons.extend(crate::tests::configured_plan::CargoPlanView::add_impact(
+        root,
+        config,
+        impact_graph,
+        (whole_files, uncertain_files),
+        &mut selected_map,
+        (&mut warnings, &mut warnings_seen),
+    ));
     for (framework, projects, discovered) in [
         (
             crate::tests::TestFramework::Vitest,
@@ -81,8 +94,14 @@ pub(super) fn finish(
 
     let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
     for test in &mut selected_tests {
-        test.reasons
-            .sort_by(|a, b| a.changed_file.cmp(&b.changed_file));
+        // A package fallback adds its directory as a synthetic trigger. Keep
+        // the actual path from a queried file first when both are available.
+        test.reasons.sort_by(|a, b| {
+            queried
+                .contains(&b.changed_file)
+                .cmp(&queried.contains(&a.changed_file))
+                .then_with(|| a.changed_file.cmp(&b.changed_file))
+        });
     }
     selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings.sort_by(|a, b| {
@@ -115,4 +134,52 @@ pub(super) fn finish(
         &mut plan,
     );
     plan
+}
+
+#[derive(Default)]
+pub(super) struct Inputs {
+    pub(super) changed_files: Vec<PathBuf>,
+    pub(super) deleted_files: Vec<PathBuf>,
+    pub(super) whole_files: Vec<PathBuf>,
+    pub(super) uncertain_files: Vec<PathBuf>,
+}
+
+impl Inputs {
+    /// Uncertain dependencies can widen the listed suite without opening
+    /// ordinary traversal to unlisted packages.
+    pub(super) fn record(
+        &mut self,
+        root: &Path,
+        config: &super::NoMistakesConfig,
+        impact: &crate::tests::impact_graph::ImpactGraph,
+        file: &Path,
+        whole: bool,
+    ) -> bool {
+        if impact.visible_files.contains(file) {
+            self.changed_files.push(file.to_owned());
+        } else {
+            self.deleted_files.push(file.to_owned());
+        }
+        let packages = &config.tests.rust.packages;
+        let in_scope = packages.is_empty()
+            || file.extension().is_none_or(|ext| ext != "rs")
+            || impact
+                .graph
+                .rust_test_facts()
+                .owner(file)
+                .is_none_or(|owner| {
+                    packages.iter().any(|package| {
+                        crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                            root,
+                            Path::new(package),
+                        )) == owner
+                    })
+                });
+        if in_scope && whole {
+            self.whole_files.push(file.to_owned());
+        } else if whole && impact.graph.rust_test_facts().condition(file).is_some() {
+            self.uncertain_files.push(file.to_owned());
+        }
+        in_scope
+    }
 }

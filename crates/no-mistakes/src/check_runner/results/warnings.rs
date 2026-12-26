@@ -47,3 +47,13 @@ pub(super) fn collect(
         analysis_warning_count,
     }
 }
+
+pub(super) fn record_inferred_root_failures(
+    root: &Path,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
+    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
+) {
+    for failure in sources.inferred_root_failures(root) {
+        session.record_check_failure(failure);
+    }
+}

@@ -62,7 +62,7 @@ pub struct Cli {
     reason = "cli_entry is doc(hidden) internal glue for the binary tests and N-API runCli"
 )]
 pub enum Command {
-    /// Generate independent PostgreSQL catalogs.
+    /// Parse PostgreSQL SQL, generate catalogs, and inventory locks.
     Postgres(postgres::PostgresArgs),
     /// Find files that the given files depend on.
     Dependencies(TraverseArgs),

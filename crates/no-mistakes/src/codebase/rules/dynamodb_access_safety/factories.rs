@@ -18,7 +18,10 @@ pub(crate) fn resolver(
     }
 }
 
+use no_mistakes_dynamodb_engine::ts::ProviderLookup;
+
 pub(crate) fn project(
+    root: &Path,
     map: &CheckFactMap,
     file: &Path,
     wrappers: &[String],
@@ -32,7 +35,19 @@ pub(crate) fn project(
             .find(|(w, _)| w == wrappers)
             .map(|(_, scan)| scan)
     };
-    Some(prepared(file)?.project(|source| prepared(&resolver.resolve(source, file)?)))
+    let lookup = |source: &str| {
+        let target = resolver.resolve(source, file)?;
+        if let Some(scan) = prepared(&target) {
+            return Some(ProviderLookup::Prepared(scan));
+        }
+        let op_err = map.ts.get(&target)?.ts.operational_error.as_deref()?;
+        let detail = op_err.split_once(": ").map_or(op_err, |(_, tail)| tail);
+        let rel = crate::codebase::ts_source::relative_slash_path(root, &target);
+        Some(ProviderLookup::Unreadable(format!(
+            "could not read imported provider `{rel}`: {detail}"
+        )))
+    };
+    Some(prepared(file)?.project(lookup))
 }
 
 // Scope limits findings, not the evidence for a selected sender. Prepare SDK
@@ -54,10 +69,18 @@ pub(crate) fn include_providers(
         {
             continue;
         }
-        if sources.read_source_path(file).is_ok_and(|s| {
-            s.contains("export")
-                && (s.contains("@aws-sdk/client-dynamodb") || s.contains("@aws-sdk/lib-dynamodb"))
-        }) {
+        // Unreadable TS files are scheduled so `CheckFactMap` records their read error
+        // and `factories::project` surfaces it when a selected sender imports them.
+        // ast-grep-ignore: no-discarded-source-read
+        let should_scan = match sources.read_source_path(file) {
+            Ok(s) => {
+                s.contains("export")
+                    && (s.contains("@aws-sdk/client-dynamodb")
+                        || s.contains("@aws-sdk/lib-dynamodb"))
+            }
+            Err(_) => true,
+        };
+        if should_scan {
             scans
                 .entry(file.clone())
                 .or_default()

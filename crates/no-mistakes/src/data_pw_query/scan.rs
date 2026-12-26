@@ -13,69 +13,6 @@ fn explicit_roots(root: &Path, scan: &[String]) -> Result<Vec<String>> {
     Ok(crate::cli::with_root_relative_spellings(root, scan))
 }
 
-fn build_globset(patterns: &[String]) -> Result<GlobSet> {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        let glob = GlobBuilder::new(pattern.trim_start_matches("./"))
-            .literal_separator(false)
-            .build()?;
-        builder.add(glob);
-    }
-    Ok(builder.build()?)
-}
-
-/// Apply the scanner's existing match and skip-descent semantics to the shared
-/// ignore-aware candidate list.
-fn discover_files_from_visible_paths(
-    root: &Path,
-    files: &[PathBuf],
-    extra_skip: &[String],
-) -> Vec<PathBuf> {
-    files
-        .iter()
-        .filter(|path| {
-            path.strip_prefix(root)
-                .is_ok_and(|rel| !rel_path_under_skip_dir(rel, extra_skip))
-        })
-        .filter(|path| has_source_extension(path))
-        // Keep the scanner's non-link-following discovery semantics. Source
-        // text itself is still read only through the request SourceStore.
-        .filter(|path| std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file()))
-        .cloned()
-        .collect()
-}
-
-fn has_source_extension(path: &Path) -> bool {
-    let ext = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
-    SOURCE_EXTENSIONS.contains(&ext)
-}
-
-/// True if any ancestor directory component of `rel` (a path relative to the
-/// discovery root, as returned by `git ls-files`) is a skip directory. This
-/// mirrors [`is_skip_dir`]'s per-directory-entry check during a live
-/// filesystem walk, where descent stops at the first skip dir: a match at
-/// any depth disqualifies the file.
-fn rel_path_under_skip_dir(rel: &Path, extra_skip: &[String]) -> bool {
-    rel.parent()
-        .into_iter()
-        .flat_map(Path::components)
-        .any(|component| {
-            let name = component.as_os_str().to_str().unwrap_or_default();
-            is_skip_dir_name(name, extra_skip)
-        })
-}
-
-/// Skip dot-directories and the usual build artifacts, plus any directory named
-/// in the configured `filesystem.skip_directories`.
-fn is_skip_dir_name(name: &str, extra_skip: &[String]) -> bool {
-    name.starts_with('.')
-        || matches!(
-            name,
-            "node_modules" | "target" | "dist" | "build" | "coverage"
-        )
-        || extra_skip.iter().any(|skip| skip == name)
-}
-
 /// Inputs shared across every per-file scan in a run.
 struct ScanConfig<'a> {
     value: &'a str,
@@ -88,69 +25,104 @@ struct ScanConfig<'a> {
     exclude_globs: &'a GlobSet,
 }
 
+type ScanOutput = (
+    Vec<(FileKind, DataPwHit)>,
+    Vec<no_mistakes_ts_facts::unread::IncompleteFile>,
+);
+
 fn scan_files(
     files: &[PathBuf],
     root: &Path,
     scan: &ScanConfig<'_>,
+    include: &DataPwInclude,
     session: &crate::codebase::analysis_session::AnalysisSession,
-) -> Result<Vec<(FileKind, DataPwHit)>> {
-    scan_files_with_timeout_check(files, root, scan, session, &crate::invocation::check_timeout)
+) -> Result<ScanOutput> {
+    scan_files_with_timeout_check(
+        files,
+        root,
+        scan,
+        include,
+        session,
+        &crate::invocation::check_timeout,
+    )
 }
 
 fn scan_files_with_timeout_check(
     files: &[PathBuf],
     root: &Path,
     scan: &ScanConfig<'_>,
+    include: &DataPwInclude,
     session: &crate::codebase::analysis_session::AnalysisSession,
     check_timeout: &(impl Fn() -> Result<()> + Sync),
-) -> Result<Vec<(FileKind, DataPwHit)>> {
+) -> Result<ScanOutput> {
     files
         .par_iter()
-        .try_fold(Vec::new, |mut hits, path| -> Result<_> {
-            check_timeout()?;
-            let rel = relative_slash_path(root, path);
-            hits.extend(scan_file(path, &rel, scan, session, check_timeout)?);
-            Ok(hits)
-        })
-        .try_reduce(Vec::new, |mut left, mut right| -> Result<_> {
-            left.append(&mut right);
-            Ok(left)
-        })
+        .try_fold(
+            || (Vec::new(), Vec::new()),
+            |(mut hits, mut incomplete), path| -> Result<_> {
+                check_timeout()?;
+                let rel = relative_slash_path(root, path);
+                let (file_hits, file_incomplete) =
+                    scan_file(path, &rel, scan, include, session, check_timeout)?;
+                hits.extend(file_hits);
+                incomplete.extend(file_incomplete);
+                Ok((hits, incomplete))
+            },
+        )
+        .try_reduce(
+            || (Vec::new(), Vec::new()),
+            |(mut lh, mut li), (mut rh, mut ri)| -> Result<_> {
+                lh.append(&mut rh);
+                li.append(&mut ri);
+                Ok((lh, li))
+            },
+        )
 }
+
+type FileScanOutput = (
+    Vec<(FileKind, DataPwHit)>,
+    Option<no_mistakes_ts_facts::unread::IncompleteFile>,
+);
 
 fn scan_file(
     path: &Path,
     rel: &str,
     scan: &ScanConfig,
+    include: &DataPwInclude,
     session: &crate::codebase::analysis_session::AnalysisSession,
     check_timeout: &(impl Fn() -> Result<()> + Sync),
-) -> Result<Vec<(FileKind, DataPwHit)>> {
+) -> Result<FileScanOutput> {
     check_timeout()?;
     let matches_test = scan.test_globs.is_match(rel);
     if matches_test {
-        // Test files are filtered only by `testExclude`; `selectorExclude` is a
-        // source-scanning setting and must not drop legitimate test usages.
-        if scan.test_exclude_globs.is_match(rel) {
-            return Ok(Vec::new());
+        if !include.test || scan.test_exclude_globs.is_match(rel) {
+            return Ok((Vec::new(), None));
         }
     } else {
-        let in_source_root =
+        let in_root =
             scan.roots.is_empty() || scan.roots.iter().any(|root| path_in_root(rel, root));
         let included = scan
             .selector_include_globs
             .is_none_or(|globs| globs.is_match(rel));
-        if !in_source_root || !included || scan.exclude_globs.is_match(rel) {
-            return Ok(Vec::new());
+        if !include.source || !in_root || !included || scan.exclude_globs.is_match(rel) {
+            return Ok((Vec::new(), None));
         }
     }
-    let is_test = matches_test;
-    let kind = if is_test {
+    let kind = if matches_test {
         FileKind::Test
     } else {
         FileKind::Source
     };
-    let Ok(source) = session.read_source(path) else {
-        return Ok(Vec::new());
+    let source = match session.read_source(path) {
+        Ok(source) => source,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok((Vec::new(), None))
+        }
+        Err(error) => {
+            let unread =
+                no_mistakes_ts_facts::unread::Unread::source(error.to_string()).at(rel.to_string());
+            return Ok((Vec::new(), Some(unread)));
+        }
     };
     let mut hits = Vec::new();
     // Check on the first scanned line, then periodically while traversing a
@@ -178,7 +150,7 @@ fn scan_file(
             }
         }
     }
-    Ok(hits)
+    Ok((hits, None))
 }
 
 fn check_scan_timeout(

@@ -76,7 +76,9 @@ pub(super) fn collect(
             let (source, tree) = match input {
                 Ok(pair) => pair,
                 Err(reason) => {
-                    let message=format!("Cannot check queue submissions because analysis failed to {reason}. Fix the file and rerun the check.");
+                    let message = rule.with_message(format!(
+                        "Cannot check queue submissions because analysis failed to {reason}. Fix the file and rerun the check."
+                    ));
                     output.unanalyzable(policy, finding(1, message, None, "unanalyzable".into()));
                     continue;
                 }

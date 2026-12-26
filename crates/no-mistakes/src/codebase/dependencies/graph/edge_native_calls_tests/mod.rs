@@ -12,6 +12,7 @@ mod rust_call_scopes;
 mod rust_cargo_deps;
 mod rust_cfg_globs;
 mod rust_cfg_inline_and_self;
+mod rust_generic_calls;
 mod rust_path_attr;
 mod rust_path_attr_globs;
 mod rust_test_helpers;

@@ -43,7 +43,7 @@ pub(super) fn check_file(
                 let Some(call) = node.parent() else { continue };
                 let line = call.start_position().row + 1;
                 if call.kind() == "implicit_object_creation_expression"
-                    && target_type(call).is_none()
+                    && target_type(call, code).is_none()
                     && !opts.constructors.is_empty()
                 {
                     let mut gap = no_mistakes_rule_kernel::source_access::input_failure(
@@ -101,7 +101,7 @@ fn configured(call: Node<'_>, source: &str, opts: &CompiledOptions) -> bool {
     let (name, targets) = match call.kind() {
         "invocation_expression" => (call.child_by_field_name("function"), &opts.methods),
         "object_creation_expression" => (call.child_by_field_name("type"), &opts.constructors),
-        "implicit_object_creation_expression" => (target_type(call), &opts.constructors),
+        "implicit_object_creation_expression" => (target_type(call, source), &opts.constructors),
         _ => return false,
     };
     let Some(name) = name else { return false };
@@ -129,13 +129,20 @@ fn configured(call: Node<'_>, source: &str, opts: &CompiledOptions) -> bool {
 
 // Only use a type supplied directly by the enclosing declaration. A surrounding
 // declaration is not evidence for the type of a nested argument or lambda body.
-fn target_type(call: Node<'_>) -> Option<Node<'_>> {
+fn target_type<'a>(call: Node<'a>, source: &str) -> Option<Node<'a>> {
     let parent = call.parent()?;
     match parent.kind() {
         "variable_declarator" => parent.parent()?.child_by_field_name("type"),
         "property_declaration" => parent.child_by_field_name("type"),
         "arrow_expression_clause" => {
             let owner = parent.parent()?;
+            // An async member declares a task-like wrapper, not the constructed type.
+            if owner
+                .named_children(&mut owner.walk())
+                .any(|part| part.kind() == "modifier" && &source[part.byte_range()] == "async")
+            {
+                return None;
+            }
             owner
                 .child_by_field_name("returns")
                 .or_else(|| owner.child_by_field_name("type"))

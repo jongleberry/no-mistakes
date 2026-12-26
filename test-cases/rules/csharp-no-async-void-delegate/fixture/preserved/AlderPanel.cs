@@ -22,4 +22,6 @@ class AlderPanel
     }
 
     void BeginInvokeOnMainThread(System.Action action) => action();
+
+    async Task<Command> Later() => new(async () => await Task.Yield());
 }

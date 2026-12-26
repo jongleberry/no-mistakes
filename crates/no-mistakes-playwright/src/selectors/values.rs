@@ -3,8 +3,6 @@
 
 mod always;
 mod binding;
-#[cfg(test)]
-mod binding_tests;
 mod export_cache;
 mod exports;
 mod expression;

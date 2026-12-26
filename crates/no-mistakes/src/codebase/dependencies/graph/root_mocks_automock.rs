@@ -1,4 +1,22 @@
 impl DepGraph {
+    // The base graph already resolved local mocks. Traverse these edges without
+    // materializing project edges recursively or adding a second resource edge.
+    fn follow_local_manual_mocks(&self, source: &Path, mut follow: impl FnMut(&Path)) {
+        let Some(edges) = self.edges.forward_neighbors(&NodeId::file(source)) else {
+            return;
+        };
+        for (target, kind) in edges {
+            if *kind != EdgeKind::Resource {
+                continue;
+            }
+            if let Some(path) = target.as_file().filter(|path| {
+                path.parent().and_then(Path::file_name).is_some_and(|dir| dir == "__mocks__")
+            }) {
+                follow(path);
+            }
+        }
+    }
+
     fn root_automock_manual_factories(
         &self,
         inputs: &GraphEdgeBuildInputs<'_>,

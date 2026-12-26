@@ -106,16 +106,19 @@ impl DepGraph {
             if !seen.insert(source.clone()) {
                 continue;
             }
-            let mut follow = |path: &PathBuf| {
+            let mut follow = |path: &Path| {
                 parents
-                    .entry(path.clone())
+                    .entry(path.to_path_buf())
                     .or_default()
                     .push(source.clone());
-                pending.push(path.clone());
+                pending.push(path.to_path_buf());
             };
             let Some(targets) = self.import_targets.get(&source) else {
                 continue;
             };
+            if !targets.manual_mocks.is_empty() {
+                self.follow_local_manual_mocks(&source, &mut follow);
+            }
             for specifier in &targets.manual_mocks {
                 for mock in mapped_jest_path(mapper, specifier, known_files)
                     .into_iter()

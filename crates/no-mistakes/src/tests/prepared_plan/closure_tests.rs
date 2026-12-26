@@ -21,6 +21,25 @@ fn jest_project_mapper_selects_only_the_owner_of_the_adjacent_manual_mock() {
 }
 
 #[test]
+fn local_manual_mock_follows_only_its_owning_jest_mapper() {
+    use no_mistakes_invocation::RepoPath;
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/jest-local-manual-mock",
+    ));
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Jest);
+    for (changed, expected) in [("dawn.ts", "fern.test.ts"), ("dusk.ts", "ash.test.ts")] {
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{changed}");
+        assert_eq!(plan.selected_tests[0].test_file, expected);
+        assert!(!plan.fallback_triggered);
+    }
+}
+
+#[test]
 fn nested_manual_mocks_keep_all_visible_extensions_without_factory_consumers() {
     use no_mistakes_invocation::RepoPath;
     let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(

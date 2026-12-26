@@ -34,6 +34,7 @@ fn signature_impact_suggests_recovered_private_test_callers() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn signature_impact_remaps_scoped_alias_callers_to_the_symlink_namespace() {
     let root = crate::codebase::ts_resolver::normalize_path(

@@ -74,7 +74,6 @@ fn signature_impact_recovers_private_callers_imported_through_barrels() {
     }));
 }
 
-#[cfg(unix)]
 #[test]
 fn signature_impact_recovers_private_callers_imported_through_aliased_barrels() {
     let out = run_capture(impact_args("parseDate", Format::Json));

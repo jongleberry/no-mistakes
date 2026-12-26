@@ -67,7 +67,7 @@ impl<'a> Frame<'a> {
                     helpers::bind_target(&mut self.bindings, target, value)?;
                 }
                 Statement::Call(_, value) => {
-                    self.value(value, self.call_line, modules, effects)?;
+                    self.discard(value, self.call_line, modules, effects)?;
                 }
                 Statement::Throw(_, value) => {
                     let val = self.value(value, self.call_line, modules, effects)?;

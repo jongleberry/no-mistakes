@@ -59,6 +59,18 @@ impl<'a> NavPass<'a, '_, '_> {
                 let (member, m_nav) = self.eval_member(frame, receiver, name, line)?;
                 Ok((member, nav.add(m_nav)))
             }
+            Value::ConsoleLog(args) => {
+                let (args, nav) = self.expand_args(frame, args, false, line)?;
+                check_unknown_args(&args.evaluated)?;
+                if args
+                    .evaluated
+                    .iter()
+                    .any(|v| matches!(v, NavValue::PendingCallback))
+                {
+                    return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+                }
+                Ok((NavValue::Other, nav))
+            }
             Value::Call(callee, args, awaited) => {
                 self.eval_call(frame, callee, args, *awaited, line)
             }

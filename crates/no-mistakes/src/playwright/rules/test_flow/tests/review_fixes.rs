@@ -189,3 +189,29 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
         );
     }
 }
+
+#[test]
+fn discarded_callbacks_under_default_and_nav_configs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/discarded-callbacks")
+        .canonicalize()
+        .unwrap();
+    let expected = vec![
+        13, 21, 29, 37, 45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 125, 133, 141, 149, 157, 164,
+        171, 179, 187, 195, 203, 211, 219, 227, 235, 244, 260, 267, 275, 283,
+    ];
+    let results = [".no-mistakes.yml", ".no-mistakes-nav.yml"].map(|config_name| {
+        let config =
+            crate::config::v2::load_v2_config(&root, Some(&root.join(config_name))).unwrap();
+        let (findings, incomplete) = run_flow_fixture(&root, &config);
+        assert!(findings.is_empty(), "{config_name}: {findings:?}");
+        assert!(
+            incomplete
+                .iter()
+                .all(|(_, reason)| reason.contains("inside an inline callback")),
+            "{config_name}: {incomplete:?}"
+        );
+        parse_incomplete_lines(&incomplete, "discarded.spec.mts")
+    });
+    assert_eq!(results, [expected.clone(), expected]);
+}

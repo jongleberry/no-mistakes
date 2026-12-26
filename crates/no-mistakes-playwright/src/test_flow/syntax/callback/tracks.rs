@@ -60,7 +60,11 @@ impl CallbackParamFinder<'_, '_> {
             pending |= is_async;
         }
         if CALLBACK_COLLECTION_METHODS.contains(&member.property.name.as_str()) {
-            if let Some(first) = call.arguments.first().and_then(Argument::as_expression) {
+            if let Some(arg) = call.arguments.first() {
+                let Some(first) = arg.as_expression() else {
+                    // A spread can supply the callback even when its contents are opaque.
+                    return true;
+                };
                 let inline_fn = matches!(
                     first.get_inner_expression(),
                     Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)

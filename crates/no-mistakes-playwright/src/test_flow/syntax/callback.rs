@@ -1,4 +1,6 @@
 mod builtins;
+pub(super) use builtins::is_console_call;
+mod formatter;
 mod methods;
 mod tracks;
 use super::patterns::{
@@ -153,7 +155,7 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
         } else if !is_console {
             if self.callee_is_immediate_op(call) || receiver_callback_pending {
                 self.kind = CallbackKind::ImmediateOp;
-            } else if tracked_non_builtin_arg {
+            } else if tracked_non_builtin_arg && !formatter::is_formatter(call, self.semantic) {
                 self.kind = self.kind.max(CallbackKind::PendingOp);
             } else if self.callee_may_navigate(call, true) {
                 self.kind = self.kind.max(CallbackKind::Awaited);

@@ -156,6 +156,7 @@ pub enum Value {
     Text(Arc<str>),
     Number(f64),
     Member(Box<Value>, String),
+    ConsoleLog(Vec<Value>),
     Call(Box<Value>, Vec<Value>, bool),
     Await(Box<Value>),
     Spread(Box<Value>),

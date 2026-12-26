@@ -147,6 +147,9 @@ impl Syntax<'_, '_> {
                 Value::Await(Box::new(self.value(inner)?))
             }
             Expression::CallExpression(call) if !call.optional => {
+                if !awaited && callback::is_console_call(call, self.semantic) {
+                    return Ok(Value::ConsoleLog(self.arguments(&call.arguments)?));
+                }
                 if let Some(promise_all) = self.promise_all(call, awaited) {
                     return promise_all;
                 }

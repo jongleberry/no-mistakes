@@ -66,7 +66,7 @@ impl<'a> Frame<'a> {
             }
             Statement::Call(line, value) => {
                 let line = self.call_line.unwrap_or(*line);
-                self.value(value, Some(line), modules, effects)
+                self.discard(value, Some(line), modules, effects)
                     .map_err(|reason| (line, reason))?;
                 Ok(RunFlow::Continue)
             }

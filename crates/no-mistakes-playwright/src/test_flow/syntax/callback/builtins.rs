@@ -152,7 +152,10 @@ fn matches_unshadowed_call(
     )
 }
 
-pub(super) fn is_console_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
+pub(in crate::test_flow::syntax) fn is_console_call(
+    call: &CallExpression<'_>,
+    semantic: &Semantic<'_>,
+) -> bool {
     matches!(
         call.callee.get_inner_expression(),
         Expression::StaticMemberExpression(member)

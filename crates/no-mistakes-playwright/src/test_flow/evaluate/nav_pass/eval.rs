@@ -28,9 +28,10 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 Statement::Call(line, value) => {
                     let line = frame.call_line.unwrap_or(*line);
-                    let (_, nav) = self
-                        .eval_value(frame, value, line)
-                        .map_err(|reason| (line, reason))?;
+                    let (val, nav) = self.eval_value(frame, value, line).map_err(|r| (line, r))?;
+                    if matches!(val, NavValue::PendingCallback) {
+                        return Err((line, super::super::handles::INLINE_CALLBACK));
+                    }
                     BlockOutcome::one(nav)
                 }
                 Statement::Return(line, value) => {

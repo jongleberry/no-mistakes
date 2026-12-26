@@ -31,6 +31,20 @@ impl<'a> Frame<'a> {
         }
     }
 
+    // A pending result can no longer be checked by a later await or return.
+    pub(super) fn discard(
+        &self,
+        value: &Value,
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<(), &'static str> {
+        match self.value(value, line, modules, effects)? {
+            Runtime::PendingCallback => Err(super::handles::INLINE_CALLBACK),
+            _ => Ok(()),
+        }
+    }
+
     pub(super) fn value(
         &self,
         value: &Value,
@@ -59,6 +73,18 @@ impl<'a> Frame<'a> {
             Value::Member(owner, name) => {
                 let receiver = self.value(owner, line, modules, effects)?;
                 self.member(receiver, name, line, modules, effects)?
+            }
+            Value::ConsoleLog(args) => {
+                let args = self.expand_args(args, false, line, modules, effects)?;
+                super::calls::unknown(&args.evaluated)?;
+                if args
+                    .evaluated
+                    .iter()
+                    .any(|v| matches!(v, Runtime::PendingCallback))
+                {
+                    return Err(super::handles::INLINE_CALLBACK);
+                }
+                Runtime::Other
             }
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?

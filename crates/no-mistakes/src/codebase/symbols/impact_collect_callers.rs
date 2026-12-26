@@ -29,14 +29,14 @@ fn local_caller_entries(
         let target_calls = facts
             .function_calls()
             .iter()
-            .filter(|call| call.callee_binding_scope.is_none_or(|scope| scope == 0))
+            .filter(|call| impact_collect_caller_helpers::matches_module_binding(call, facts))
             .filter(|call| legacy_call_matches_local_target(call, &local_names, facts));
         let target_function_call_callers: BTreeSet<_> = target_calls
             .clone()
             .filter_map(|call| call.caller.as_deref())
             .collect();
         let references = facts.symbol_references().iter().filter(|call| {
-            if call.callee_binding_scope.is_some_and(|scope| scope != 0) {
+            if !impact_collect_caller_helpers::matches_module_binding(call, facts) {
                 return false;
             }
             let Some(caller) = call.caller.as_deref() else {

@@ -31,7 +31,7 @@ impl<'ast> Collector<'_, 'ast> {
         choices: &Choices<'ast>,
     ) -> ChoicesFeasibility {
         let mut seen = Choices::default();
-        let mut saw_uncomparable = false;
+        let mut saw_uncomparable = choices.is_uncertain();
         for choice in choices.iter() {
             match self.compare_condition(choice.test, &seen) {
                 BranchOutcome::Forced(val) if val != choice.taken => {

@@ -17,6 +17,12 @@ pub(super) struct SymbolWrites<'ast> {
     pub(super) guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
 }
 
+pub(super) enum PrimitiveMembers {
+    None,
+    ArrayLength,
+    Object(FxHashMap<String, bool>),
+}
+
 pub(super) enum ConstWrites<'ast> {
     None,
     Direct {
@@ -34,12 +40,14 @@ pub(in super::super) struct ReadConstants<'ast> {
     configs: RefCell<FxHashMap<(usize, bool), Configs<'ast>>>,
     immutable_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     symbol_writes: RefCell<FxHashMap<SymbolId, SymbolWrites<'ast>>>,
+    primitive_members: RefCell<FxHashMap<SymbolId, PrimitiveMembers>>,
     pub(super) top_level_returns: std::cell::OnceCell<Vec<u32>>,
     pub(super) non_direct_cjs_exports: std::cell::OnceCell<bool>,
     pub(in super::super) write_scans: std::cell::Cell<usize>,
     pub(in super::super) return_scans: std::cell::Cell<usize>,
     pub(in super::super) export_ref_scans: std::cell::Cell<usize>,
     pub(in super::super) write_effects_applied: std::cell::Cell<usize>,
+    pub(in super::super) primitive_prop_visits: std::cell::Cell<usize>,
 }
 
 impl<'ast> ReadConstants<'ast> {
@@ -79,6 +87,27 @@ impl<'ast> ReadConstants<'ast> {
     pub(super) fn record_write_effects(&self, count: usize) {
         self.write_effects_applied
             .set(self.write_effects_applied.get() + count);
+    }
+
+    pub(super) fn check_primitive_member(
+        &self,
+        symbol: SymbolId,
+        build: impl FnOnce() -> PrimitiveMembers,
+        check: impl FnOnce(&PrimitiveMembers) -> bool,
+    ) -> bool {
+        if !self.primitive_members.borrow().contains_key(&symbol) {
+            let members = build();
+            self.primitive_members.borrow_mut().insert(symbol, members);
+        }
+        self.primitive_members
+            .borrow()
+            .get(&symbol)
+            .is_some_and(check)
+    }
+
+    pub(super) fn record_primitive_prop_visit(&self) {
+        self.primitive_prop_visits
+            .set(self.primitive_prop_visits.get() + 1);
     }
 
     pub(super) fn record_return_scan(&self) {

@@ -1,7 +1,7 @@
 use super::super::super::Collector;
 use super::super::choices::{Choice, Choices};
 use super::is_transparent_wrapper;
-use oxc_ast::ast::{IfStatement, TryStatement};
+use oxc_ast::ast::IfStatement;
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
@@ -42,14 +42,11 @@ fn expr_guard(parent: AstKind<'_>, child: Span) -> Option<Choice<'_>> {
 fn if_guard<'ast>(stmt: &'ast IfStatement<'ast>, child: Span) -> Option<Choice<'ast>> {
     if stmt.consequent.span() == child {
         Some(Choice::new(&stmt.test, true))
-    } else if stmt
-        .alternate
-        .as_ref()
-        .is_some_and(|alt| alt.span() == child)
-    {
-        Some(Choice::new(&stmt.test, false))
     } else {
-        None
+        stmt.alternate
+            .as_ref()
+            .filter(|alt| alt.span() == child)
+            .map(|_| Choice::new(&stmt.test, false))
     }
 }
 
@@ -57,9 +54,7 @@ pub(in super::super) fn write_guard<'ast>(
     parents: impl Iterator<Item = AstKind<'ast>>,
     write_span: Span,
 ) -> WriteGuard<'ast> {
-    let mut child_span = write_span;
-    let mut guard: Option<Choice<'ast>> = None;
-    let mut seen_expr_stmt = false;
+    let (mut child_span, mut guard, mut seen_expr_stmt) = (write_span, None, false);
     for parent in parents {
         if is_transparent_wrapper(parent) {
             child_span = parent.span();
@@ -67,14 +62,10 @@ pub(in super::super) fn write_guard<'ast>(
         }
         if !seen_expr_stmt {
             if let AstKind::ExpressionStatement(stmt) = parent {
-                seen_expr_stmt = true;
-                child_span = stmt.span;
+                (seen_expr_stmt, child_span) = (true, stmt.span);
                 continue;
             }
-            let Some(choice) = expr_guard(parent, child_span) else {
-                return WriteGuard::Complex;
-            };
-            if !record_guard(&mut guard, choice) {
+            if expr_guard(parent, child_span).is_none_or(|c| !record_guard(&mut guard, c)) {
                 return WriteGuard::Complex;
             }
             child_span = parent.span();
@@ -83,10 +74,7 @@ pub(in super::super) fn write_guard<'ast>(
         match parent {
             AstKind::BlockStatement(block) => child_span = block.span,
             AstKind::IfStatement(stmt) => {
-                let Some(choice) = if_guard(stmt, child_span) else {
-                    return WriteGuard::Complex;
-                };
-                if !record_guard(&mut guard, choice) {
+                if if_guard(stmt, child_span).is_none_or(|c| !record_guard(&mut guard, c)) {
                     return WriteGuard::Complex;
                 }
                 child_span = stmt.span;
@@ -100,9 +88,34 @@ pub(in super::super) fn write_guard<'ast>(
     WriteGuard::Complex
 }
 
-fn try_passthrough_span(stmt: &TryStatement<'_>, child: Span) -> Option<Span> {
-    (stmt.block.span == child || stmt.finalizer.as_ref().is_some_and(|fin| fin.span == child))
-        .then_some(stmt.span)
+fn stmt_guard(parent: AstKind<'_>, child: Span) -> Option<(Option<Choice<'_>>, Span)> {
+    match parent {
+        AstKind::IfStatement(s) => if_guard(s, child).map(|c| (Some(c), s.span)),
+        AstKind::WhileStatement(s) if s.body.span() == child => {
+            Some((Some(Choice::new(&s.test, true)), s.span))
+        }
+        AstKind::ForStatement(s) if s.body.span() == child => {
+            Some((s.test.as_ref().map(|t| Choice::new(t, true)), s.span))
+        }
+        _ => None,
+    }
+}
+
+fn passthrough_stmt_span(parent: AstKind<'_>, child: Span) -> Option<Span> {
+    let ok = match parent {
+        AstKind::BlockStatement(_) | AstKind::SwitchStatement(_) => true,
+        AstKind::DoWhileStatement(s) => s.body.span() == child,
+        AstKind::ForInStatement(s) => s.body.span() == child,
+        AstKind::ForOfStatement(s) => s.body.span() == child,
+        AstKind::LabeledStatement(s) => s.body.span() == child,
+        AstKind::TryStatement(s) => {
+            s.block.span == child
+                || s.handler.as_ref().is_some_and(|h| h.span == child)
+                || s.finalizer.as_ref().is_some_and(|f| f.span == child)
+        }
+        _ => false,
+    };
+    ok.then_some(parent.span())
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -110,10 +123,12 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         parents: &mut impl Iterator<Item = AstKind<'ast>>,
     ) -> Option<Span> {
-        let Some(AstKind::ArrowFunctionExpression(_) | AstKind::Function(_)) = parents.next()
-        else {
+        if !matches!(
+            parents.next(),
+            Some(AstKind::ArrowFunctionExpression(_) | AstKind::Function(_))
+        ) {
             return None;
-        };
+        }
         let Some(AstKind::CallExpression(call)) = parents.next() else {
             return None;
         };
@@ -126,7 +141,7 @@ impl<'ast> Collector<'_, 'ast> {
     ) -> Choices<'ast> {
         let nodes = self.bindings.semantic.nodes();
         let mut child_span = nodes.kind(call_node).span();
-        let mut seen_expr_stmt = false;
+        let (mut seen_expr_stmt, mut uncertain) = (false, false);
         let mut found = Vec::new();
         let mut parents = nodes.ancestor_kinds(call_node);
         while let Some(parent) = parents.next() {
@@ -136,8 +151,7 @@ impl<'ast> Collector<'_, 'ast> {
             }
             if !seen_expr_stmt {
                 if let AstKind::ExpressionStatement(stmt) = parent {
-                    seen_expr_stmt = true;
-                    child_span = stmt.span;
+                    (seen_expr_stmt, child_span) = (true, stmt.span);
                     continue;
                 }
                 if let Some(choice) = expr_guard(parent, child_span) {
@@ -145,36 +159,30 @@ impl<'ast> Collector<'_, 'ast> {
                     child_span = parent.span();
                     continue;
                 }
+                uncertain |=
+                    matches!(parent, AstKind::LogicalExpression(l) if l.right.span() == child_span);
                 break;
             }
-            match parent {
-                AstKind::BlockStatement(block) => child_span = block.span,
-                AstKind::IfStatement(stmt) => {
-                    let Some(choice) = if_guard(stmt, child_span) else {
-                        break;
-                    };
-                    found.push(choice);
-                    child_span = stmt.span;
-                }
-                AstKind::TryStatement(stmt) => {
-                    let Some(span) = try_passthrough_span(stmt, child_span) else {
-                        break;
-                    };
-                    child_span = span;
-                }
-                AstKind::FunctionBody(_) => {
-                    let Some(span) = self.enclosing_describe_call(&mut parents) else {
-                        break;
-                    };
-                    seen_expr_stmt = false;
-                    child_span = span;
-                }
-                _ => break,
+            if let Some((choice, span)) = stmt_guard(parent, child_span) {
+                found.extend(choice);
+                child_span = span;
+            } else if let Some(span) = passthrough_stmt_span(parent, child_span) {
+                child_span = span;
+            } else if matches!(parent, AstKind::SwitchCase(_) | AstKind::CatchClause(_)) {
+                (uncertain, child_span) = (true, parent.span());
+            } else if matches!(parent, AstKind::FunctionBody(_)) {
+                let Some(span) = self.enclosing_describe_call(&mut parents) else {
+                    break;
+                };
+                (seen_expr_stmt, child_span) = (false, span);
+            } else {
+                break;
             }
         }
         let mut choices = Choices::default();
-        for choice in found.into_iter().rev() {
-            choices.push(choice);
+        found.into_iter().rev().for_each(|c| choices.push(c));
+        if uncertain {
+            choices.mark_uncertain();
         }
         choices
     }

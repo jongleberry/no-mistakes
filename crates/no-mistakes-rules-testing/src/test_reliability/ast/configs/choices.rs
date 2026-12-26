@@ -31,15 +31,26 @@ impl<'ast> Choice<'ast> {
 /// The branches that a configuration needs. Deduplicated by AST identity so
 /// shadowed bindings with identical text never collide.
 #[derive(Clone, Default)]
-pub(in super::super) struct Choices<'ast>(Vec<Choice<'ast>>);
+pub(in super::super) struct Choices<'ast> {
+    items: Vec<Choice<'ast>>,
+    uncertain: bool,
+}
 
 impl<'ast> Choices<'ast> {
     pub(super) fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.items.is_empty()
+    }
+
+    pub(super) fn is_uncertain(&self) -> bool {
+        self.uncertain
+    }
+
+    pub(super) fn mark_uncertain(&mut self) {
+        self.uncertain = true;
     }
 
     pub(super) fn iter(&self) -> std::slice::Iter<'_, Choice<'ast>> {
-        self.0.iter()
+        self.items.iter()
     }
 
     pub(super) fn with(&self, choice: Choice<'ast>) -> Self {
@@ -50,17 +61,18 @@ impl<'ast> Choices<'ast> {
 
     pub(super) fn push(&mut self, choice: Choice<'ast>) {
         if !self
-            .0
+            .items
             .iter()
             .any(|known| known.taken == choice.taken && std::ptr::eq(known.test, choice.test))
         {
-            self.0.push(choice);
+            self.items.push(choice);
         }
     }
 
     pub(super) fn and(&self, other: &Self) -> Self {
         let mut both = self.clone();
-        for choice in &other.0 {
+        both.uncertain |= other.uncertain;
+        for choice in &other.items {
             both.push(*choice);
         }
         both

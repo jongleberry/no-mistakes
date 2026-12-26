@@ -127,8 +127,7 @@ impl<'ast> Collector<'_, 'ast> {
             }
             let guard = write_guard(rest.into_iter(), write_span);
             let unconditional = matches!(guard, WriteGuard::Unconditional);
-            let effect = classify_write_effect(&path, true, false, guard);
-            return Some((write_span.end, unconditional, effect));
+            return Some((write_span.end, unconditional, WriteEffect::Opaque));
         }
         None
     }

@@ -23,6 +23,7 @@ fn plain_value(value: &Val) -> bool {
             !object.open && object.props.iter().all(|(_, value)| plain_value(value))
         }
         Val::Scalar | Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => true,
+        Val::ScalarArray => true,
         Val::Sql(_) | Val::Unknown | Val::Plain | Val::Hidden(_) | Val::Free => false,
     }
 }
@@ -77,7 +78,7 @@ impl Machine<'_> {
             }
             Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) | Val::Free => None,
             Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => None,
-            Val::Obj(_) | Val::Arr(_) => None,
+            Val::Obj(_) | Val::Arr(_) | Val::ScalarArray => None,
         }
     }
 
@@ -106,7 +107,12 @@ impl Machine<'_> {
                 return None
             }
             Val::Unknown | Val::Plain if self.strict && !proven => return None,
-            Val::Unknown | Val::Scalar | Val::Plain | Val::Arr(_) | Val::Obj(_) => {}
+            Val::Unknown
+            | Val::Scalar
+            | Val::Plain
+            | Val::Arr(_)
+            | Val::Obj(_)
+            | Val::ScalarArray => {}
             Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
         }
         Some(self.bind(mark, index, (plain_value(value) || proven) && !relation))

@@ -77,7 +77,9 @@ impl Machine<'_> {
                 // Free is not a bound value, so the fallback is not published.
                 Val::Free => out.push((path, value)),
                 Val::Str(_) | Val::Bool(_) | Val::Num(_) => out.push((path, value)),
-                Val::Obj(_) | Val::Arr(_) | Val::Sql(_) => out.push((path, value)),
+                Val::Obj(_) | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray => {
+                    out.push((path, value))
+                }
             }
         }
         Some(out)
@@ -153,7 +155,10 @@ impl Machine<'_> {
                         object.props.push((SPREAD.to_string(), value));
                     }
                     (Entry::Spread(_), Val::Str(_) | Val::Bool(_) | Val::Num(_)) => return None,
-                    (Entry::Spread(_), Val::Free | Val::Arr(_) | Val::Sql(_)) => return None,
+                    (
+                        Entry::Spread(_),
+                        Val::Free | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray,
+                    ) => return None,
                 }
             }
             out.push((path, Val::Obj(object)));

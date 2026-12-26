@@ -138,10 +138,7 @@ impl Machine<'_> {
         match expr {
             Expr::Lit(_) | Expr::Bool(_) | Expr::Null | Expr::Num | Expr::Number(_) => true,
             Expr::Ident(name) => match path.lookup(name) {
-                Some(value) => matches!(
-                    value,
-                    Val::Scalar | Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef
-                ),
+                Some(value) => scalar_data(value),
                 None => self.callees.scalar_constant(name),
             },
             Expr::Template(_, holes) => {
@@ -163,5 +160,17 @@ impl Machine<'_> {
             }
             _ => false,
         }
+    }
+}
+
+/// A value that can never be or hold SQL: scalar data, or an array whose
+/// elements are all scalar data. The array still binds as one value, unlike
+/// a container with an unknown or SQL-holding element.
+fn scalar_data(value: &Val) -> bool {
+    match value {
+        Val::Scalar | Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => true,
+        Val::ScalarArray => true,
+        Val::Arr(elements) => elements.iter().all(scalar_data),
+        _ => false,
     }
 }

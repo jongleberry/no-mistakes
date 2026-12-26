@@ -44,6 +44,10 @@ pub(super) enum Val {
     Obj(Obj),
     /// An array whose elements are all known.
     Arr(Vec<Val>),
+    /// An array of scalar data whose length and items are not known: the
+    /// annotation proves no element can be or hold SQL, so it binds as one
+    /// value, but reads of its length or items stay unknown.
+    ScalarArray,
     /// A builder, by heap index.
     Sql(usize),
 }
@@ -53,6 +57,7 @@ impl Val {
     pub(super) fn is_unknown(&self) -> bool {
         match self {
             Self::Unknown | Self::Scalar | Self::Plain | Self::Hidden(_) | Self::Free => true,
+            Self::ScalarArray => true,
             Self::Str(_) | Self::Bool(_) | Self::Num(_) | Self::Null | Self::Undef => false,
             Self::Obj(_) | Self::Arr(_) | Self::Sql(_) => false,
         }

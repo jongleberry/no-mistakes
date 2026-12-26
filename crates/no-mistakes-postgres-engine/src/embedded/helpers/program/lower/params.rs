@@ -65,6 +65,7 @@ fn param(scope: &mut Scope<'_, '_>, param: &FormalParameter<'_>) -> Option<Param
         name,
         builder: fields.is_none() && annotation.is_some_and(|ty| is_builder(ty, types)),
         scalar: annotation.is_some_and(is_scalar),
+        array: annotation.is_some_and(is_scalar_array),
         default,
         fields,
     })
@@ -89,6 +90,7 @@ fn field(
         name: name.to_string(),
         builder: typed || builds,
         scalar: member.is_some_and(is_scalar),
+        array: member.is_some_and(is_scalar_array),
         default,
     })
 }
@@ -121,8 +123,7 @@ fn is_builder(ty: &TSType<'_>, types: &HashSet<String>) -> bool {
 
 /// A primitive type, so a value of it can never be or hold SQL. Type
 /// references stay unknown: an enum or alias may be scalar, but the local
-/// module does not prove that here. An array of scalars is scalar data too:
-/// it binds as one value, and no element of it can be or hold SQL.
+/// module does not prove that here.
 fn is_scalar(ty: &TSType<'_>) -> bool {
     match ty {
         TSType::TSBigIntKeyword(_)
@@ -134,9 +135,19 @@ fn is_scalar(ty: &TSType<'_>) -> bool {
         | TSType::TSUndefinedKeyword(_)
         | TSType::TSLiteralType(_)
         | TSType::TSTemplateLiteralType(_) => true,
-        TSType::TSArrayType(array) => is_scalar(&array.element_type),
         TSType::TSUnionType(union) => union.types.iter().all(is_scalar),
         TSType::TSParenthesizedType(inner) => is_scalar(&inner.type_annotation),
+        _ => false,
+    }
+}
+
+/// An array of primitives. No element can be or hold SQL, so the array binds
+/// as one value, but it stays a container: a helper that reads or passes it
+/// on is not decided by the annotation.
+fn is_scalar_array(ty: &TSType<'_>) -> bool {
+    match ty {
+        TSType::TSArrayType(array) => is_scalar(&array.element_type),
+        TSType::TSParenthesizedType(inner) => is_scalar_array(&inner.type_annotation),
         _ => false,
     }
 }

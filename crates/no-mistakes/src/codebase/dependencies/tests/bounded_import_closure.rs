@@ -116,6 +116,39 @@ fn sorted_graph_paths(value: &Value) -> Vec<String> {
 }
 
 #[test]
+fn covering_imports_match_forward_and_reverse_traversals() {
+    for (fixture, reader, target) in [
+        (
+            "citrine-shadow",
+            "reef/src/reader.ts",
+            "reef/src/other/citrine.ts",
+        ),
+        ("quartz-data", "stone.ts", "fixtures/quartz.json"),
+        ("pearl-owner", "reef/src/deep/shell.ts", "reef/src/pearl.ts"),
+    ] {
+        let root = crate::codebase::ts_resolver::normalize_path(
+            &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fixtures/importers")
+                .join(fixture),
+        );
+        for (file, direction, expected) in [
+            (reader, Direction::Deps, target),
+            (target, Direction::Dependents, reader),
+        ] {
+            let args = TraverseArgs {
+                files: vec![file.into()],
+                root: Some(root.clone()),
+                depth: Some(1),
+                ..Default::default()
+            };
+            let json = run_json(args, direction).unwrap();
+            let report = serde_json::from_str::<Value>(&json).unwrap();
+            assert_eq!(sorted_graph_paths(&report), [expected], "{json}");
+        }
+    }
+}
+
+#[test]
 fn candidate_include_flag_is_repeatable() {
     let args = TraverseArgs::parse_from([
         "deps",

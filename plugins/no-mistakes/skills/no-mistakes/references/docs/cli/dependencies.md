@@ -172,3 +172,6 @@ is for [`dependents`](dependents.md), including its deprecated
 [`related`](related.md) compatibility alias.
 
 Node API: `dependencies(options)`.
+
+A literal import can bring a tracked JSON module in a skipped `fixtures`
+folder into the result. Unreferenced neighbors stay outside the graph.

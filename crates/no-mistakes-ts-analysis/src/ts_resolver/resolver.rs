@@ -1,4 +1,5 @@
 pub struct ImportResolver<'a> {
+    paths_require_base_url_match: bool,
     tsconfig: ResolverTsConfig<'a>,
     visible: Option<ResolverVisible<'a>>,
     alias_order: Vec<usize>,
@@ -66,6 +67,7 @@ enum ImportResolutionPolicy<'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ResolveKey {
+    paths_require_base_url_match: bool,
     importing_file: Arc<Path>,
     specifier: Arc<str>,
 }
@@ -80,6 +82,7 @@ enum ClassificationPolicy {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct ClassificationKey {
+    paths_require_base_url_match: bool,
     importing_file: Arc<Path>,
     specifier: Arc<str>,
     policy: ClassificationPolicy,

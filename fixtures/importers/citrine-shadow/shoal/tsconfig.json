@@ -1,0 +1,1 @@
+{"extends":"../tsconfig.colors.json","compilerOptions":{"baseUrl":"src","ignoreDeprecations":"6.0"}}

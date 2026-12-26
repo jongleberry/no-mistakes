@@ -102,6 +102,7 @@ export interface SymbolEntrypoint {
 
 export interface DependencyResult {
   roots: string[];
+  /** Includes referenced JSON modules in tracked fixtures. */
   files: DependencyFile[];
   diagnostics: TsConfigDiagnostic[];
   tsconfig_provenance: TsConfigProvenance[];

@@ -64,6 +64,7 @@ impl<'a> ImportResolver<'a> {
             tsconfig,
             visible: None,
             alias_order,
+            paths_require_base_url_match: false,
             bundler: false,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,

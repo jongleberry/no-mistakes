@@ -22,3 +22,9 @@ scope; an unproven base stays conservative. External redirects add no workspace
 importer.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/importers.md)
+
+A nested project's `baseUrl` can resolve a bare name for its callers.
+If a nested `paths` mapping shadows that file, the mapped file gets the edge.
+Aliases that have no matching file under `baseUrl` stay scoped to root and
+workspace projects.
+An explicit `--tsconfig` selects one configuration for all callers.

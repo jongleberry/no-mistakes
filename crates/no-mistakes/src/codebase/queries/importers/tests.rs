@@ -43,6 +43,80 @@ fn args(file: &str, tests: bool) -> ImportersArgs {
 }
 
 #[test]
+fn covering_imports_honor_paths_before_the_nested_base_url() {
+    for (target, reader, shadowed) in [
+        (
+            "reef/src/other/citrine.ts",
+            "reef/src/reader.ts",
+            &["reef/src/citrine.ts"][..],
+        ),
+        (
+            "shoal/src/other/beryl.ts",
+            "shoal/src/reader.ts",
+            &["shoal/src/beryl.ts"][..],
+        ),
+        (
+            "shoal/src/rare/jasper.ts",
+            "shoal/src/jeweler.ts",
+            &[
+                "shoal/src/stones/jasper.ts",
+                "shoal/src/other/stones/jasper.ts",
+            ][..],
+        ),
+    ] {
+        for tests in [false, true] {
+            let mut query = args(target, tests);
+            query.root = Some(importers_fixture_root("citrine-shadow"));
+            assert_eq!(
+                compute(&query).unwrap().direct_importers,
+                [reader],
+                "{target}"
+            );
+            for path in shadowed {
+                query.file = path.into();
+                assert!(
+                    compute(&query).unwrap().direct_importers.is_empty(),
+                    "{path}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn covering_imports_keep_inherited_root_paths_alongside_the_nested_base_url() {
+    for target in ["shared/amber.ts", "reef/coral.ts"] {
+        let mut query = args(target, false);
+        query.root = Some(importers_fixture_root("amber-inheritance"));
+        assert_eq!(
+            compute(&query).unwrap().direct_importers,
+            ["reef/reader.ts"]
+        );
+    }
+}
+
+#[test]
+fn covering_imports_respect_nested_base_url_and_forced_config() {
+    let mut query = args("reef/src/pearl.ts", false);
+    query.root = Some(importers_fixture_root("pearl-owner"));
+    assert_eq!(
+        compute(&query).unwrap().direct_importers,
+        ["reef/src/deep/shell.ts"]
+    );
+    query.tsconfig = Some("tsconfig.json".into());
+    assert!(compute(&query).unwrap().direct_importers.is_empty());
+}
+
+#[test]
+fn covering_imports_include_the_referenced_json_module() {
+    let mut query = args("fixtures/quartz.json", false);
+    query.root = Some(importers_fixture_root("quartz-data"));
+    assert_eq!(compute(&query).unwrap().direct_importers, ["stone.ts"]);
+    query.file = "fixtures/unused.json".into();
+    assert!(compute(&query).unwrap().direct_importers.is_empty());
+}
+
+#[test]
 fn lists_direct_importers_and_count() {
     let json = run_json(args("util.ts", false)).unwrap();
     let value: serde_json::Value = serde_json::from_str(&json).unwrap();

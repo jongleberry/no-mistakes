@@ -81,3 +81,9 @@ all runtime references or unsupported syntax were resolved. When `partial` is
 true, treat empty lists and zero counts as known results, not proof of absence.
 Human output prints the same warnings. `--format paths` retains the path list
 without diagnostics; use JSON before making decisions that depend on absence.
+
+A nested project's `baseUrl` can resolve a bare name for its callers.
+If a nested `paths` mapping shadows that file, the mapped file gets the edge.
+Aliases that have no matching file under `baseUrl` stay scoped to root and
+workspace projects.
+An explicit `--tsconfig` selects one configuration for all callers.

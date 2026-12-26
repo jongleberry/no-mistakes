@@ -41,7 +41,7 @@ fn direct_and_file_importer_projections_preserve_their_distinct_meaning() {
 }
 
 #[test]
-fn reverse_analysis_does_not_eagerly_read_the_target_nested_tsconfig() {
+fn reverse_analysis_shares_the_nested_base_url_read_with_target_resolution() {
     let fixture =
         crate::codebase::queries::test_support::materialize_root_fixture("nested-target-alias");
     let root = normalize_path(fixture.path());
@@ -51,13 +51,11 @@ fn reverse_analysis_does_not_eagerly_read_the_target_nested_tsconfig() {
 
     build_reverse_analysis(&target).unwrap();
 
-    // Ordinary reverse resolution is rooted in root/workspace scope. Only
-    // `exports-of` should consult this target-local config for re-exports.
+    // Discovering a nested baseUrl and then rendering a target re-export
+    // must share the same request-owned config source.
+    assert!(target.tsconfig().unwrap().base_url.is_some());
     let reads = target.session.work_snapshot().source_reads;
-    assert!(
-        !reads.contains_key(&root.join("nested/tsconfig.json")),
-        "reverse analysis must not eagerly load the target config: {reads:#?}"
-    );
+    assert_eq!(reads.get(&root.join("nested/tsconfig.json")), Some(&1));
 }
 
 #[test]

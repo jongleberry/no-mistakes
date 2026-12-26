@@ -72,6 +72,13 @@ impl ImportResolver<'_> {
         }
 
         for (capture, replacements) in self.matching_aliases(specifier) {
+            // Ordinary reverse queries admit a nested bare name through baseUrl.
+            // Check eligibility against the inventory without publishing the
+            // shadowed file as a candidate, then apply TypeScript precedence.
+            if self.paths_require_base_url_match {
+                let base = self.tsconfig().base_url.as_ref()?.join(specifier);
+                self.try_path(&base, &mut |path, kind| kind.matches(self, path))?;
+            }
             for replacement in replacements {
                 let resolved = replacement.replace('*', &capture);
                 let base = self

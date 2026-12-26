@@ -2,17 +2,19 @@
 
 mod dynamic_loads;
 mod escaped;
+mod found;
+mod globs;
 mod slot;
 mod tail;
 mod tail_index;
 mod unresolved;
 
+pub(super) use found::EscapeCause;
 pub(super) use slot::Slot;
 
 use slot::Placements;
 
 use super::extract::{Component, Export, FileControls, Target};
-use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
@@ -28,10 +30,9 @@ pub(super) struct Link<'a> {
     /// Without it only components of the same file are followed.
     graph: Option<&'a DepGraph>,
     root: Option<&'a Path>,
-    session: Option<&'a AnalysisSession>,
     workspace: Option<Arc<IndexedWorkspaceMap>>,
     selected: Option<FxHashSet<PathBuf>>,
-    escaped: OnceCell<FxHashSet<Key>>,
+    escaped: OnceCell<FxHashMap<Key, EscapeCause>>,
     tails: OnceCell<tail_index::TailIndex>,
     /// What each `(module, export)` means, cached for lookups through `exported`.
     exported: RefCell<FxHashMap<Key, Option<Key>>>,

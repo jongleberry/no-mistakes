@@ -198,7 +198,10 @@ unknown bare imports stay silent.
 A use of the configured trusted tag itself is not a fragment; other
 bindings from the same project specifier still follow the ordinary fragment
 checks. `check` exits 1 when the report contains an incomplete entry, even if
-the report has zero findings.
+the report has zero findings. These coverage gaps follow
+`options.unanalyzable`: `report` (default) adds the `incomplete` entry,
+`advise` lists an advisory on line 1 of the file instead, and `ignore` omits it.
+A proven escape is a finding under every value.
 
 ## Valid example
 

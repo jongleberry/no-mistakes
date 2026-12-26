@@ -1,0 +1,9 @@
+version: 2
+tests:
+  jest:
+    configs: [filter.config.js]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+    options:
+      unanalyzable: ignore

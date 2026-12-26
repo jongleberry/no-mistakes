@@ -1,15 +1,23 @@
+mod node;
+
+use node::ValueNode;
 use std::collections::BTreeSet;
 
 pub fn extract_yaml_sequence_value(value: &serde_yaml::Value, key: &str) -> BTreeSet<String> {
-    let Some(serde_yaml::Value::Sequence(items)) = value_at_key(value, key) else {
+    extract_sequence(value, key)
+}
+
+pub fn extract_json_sequence_value(value: &serde_json::Value, key: &str) -> BTreeSet<String> {
+    extract_sequence(value, key)
+}
+
+fn extract_sequence<V: ValueNode>(value: &V, key: &str) -> BTreeSet<String> {
+    let Some(items) = value_at_key(value, key).and_then(ValueNode::as_seq) else {
         return BTreeSet::new();
     };
     items
         .iter()
-        .filter_map(|item| match item {
-            serde_yaml::Value::String(value) => Some(value.clone()),
-            _ => None,
-        })
+        .filter_map(|item| item.as_str().map(str::to_owned))
         .collect()
 }
 
@@ -25,6 +33,17 @@ pub fn extract_yaml_string_selector_value(
     value: &serde_yaml::Value,
     selector: &str,
 ) -> BTreeSet<String> {
+    extract_string_selector(value, selector)
+}
+
+pub fn extract_json_string_selector_value(
+    value: &serde_json::Value,
+    selector: &str,
+) -> BTreeSet<String> {
+    extract_string_selector(value, selector)
+}
+
+fn extract_string_selector<V: ValueNode>(value: &V, selector: &str) -> BTreeSet<String> {
     let Some(segments) = parse_selector(selector) else {
         return BTreeSet::new();
     };
@@ -32,10 +51,7 @@ pub fn extract_yaml_string_selector_value(
     select_values(value, &segments, &mut selected);
     selected
         .into_iter()
-        .filter_map(|value| match value {
-            serde_yaml::Value::String(value) => Some(value.clone()),
-            _ => None,
-        })
+        .filter_map(|value| value.as_str().map(str::to_owned))
         .collect()
 }
 
@@ -123,10 +139,10 @@ fn parse_quoted_key_segment(selector: &str, index: usize) -> Option<(SelectorSeg
     Some((SelectorSegment::Key(key), quote_end + 2))
 }
 
-fn select_values<'a>(
-    value: &'a serde_yaml::Value,
+fn select_values<'a, V: ValueNode>(
+    value: &'a V,
     segments: &[SelectorSegment],
-    selected: &mut Vec<&'a serde_yaml::Value>,
+    selected: &mut Vec<&'a V>,
 ) {
     let Some((segment, remaining)) = segments.split_first() else {
         selected.push(value);
@@ -134,33 +150,27 @@ fn select_values<'a>(
     };
     let next = match segment {
         SelectorSegment::Each => {
-            if let serde_yaml::Value::Sequence(items) = value {
+            if let Some(items) = value.as_seq() {
                 for item in items {
                     select_values(item, remaining, selected);
                 }
             }
             return;
         }
-        SelectorSegment::Index(index) => match value {
-            serde_yaml::Value::Sequence(items) => items.get(*index),
-            _ => None,
-        },
-        SelectorSegment::Key(key) => value.get(key),
+        SelectorSegment::Index(index) => value.get_index(*index),
+        SelectorSegment::Key(key) => value.get_key(key),
     };
     if let Some(next) = next {
         select_values(next, remaining, selected);
     }
 }
 
-fn value_at_key<'a>(value: &'a serde_yaml::Value, key: &str) -> Option<&'a serde_yaml::Value> {
+fn value_at_key<'a, V: ValueNode>(value: &'a V, key: &str) -> Option<&'a V> {
     key.split('.').try_fold(value, |current, part| {
         if let Ok(index) = part.parse::<usize>() {
-            match current {
-                serde_yaml::Value::Sequence(items) => items.get(index),
-                _ => None,
-            }
+            current.get_index(index)
         } else {
-            current.get(part)
+            current.get_key(part)
         }
     })
 }

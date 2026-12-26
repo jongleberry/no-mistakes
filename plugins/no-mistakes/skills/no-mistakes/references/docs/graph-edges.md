@@ -35,6 +35,9 @@ readers report such an alias; other rules and readers of computed imports do not
 - `no-cross-package-relative-imports` treats it as computed.
 - `production-exports-only-used-by-tests` reports it as unanalyzable, when it may
   match a JS/TS file and production can load the file with the call.
+- `react-no-nested-buttons-and-links` reports it as unanalyzable at the call in
+  a selected file, or on matching definitions from an unselected file, when it
+  may match a JS/TS file.
 
 A computed pattern, an extglob group (`?(`, `*(`, `+(`, `@(`, `!(`; plain
 parentheses such as a `(marketing)` route group stay literal), a brace group that
@@ -414,6 +417,15 @@ because one node for two different jobs would join their producers and
 processors. An import that does not show which queue it is counts for every
 queue of the file: a wrong edge costs a test run, and a missing one could skip a
 test.
+
+The `projects.<name>.queues.enqueues` and `workers` globs narrow these edges to
+the folders a project declares as its queue code: an edge needs its producer file
+in `enqueues` and its worker file in `workers`. Only test selection (`tests plan`,
+`tests impact`, `impacted-checks`) keeps every edge, because a missed test costs
+more than an extra one. A side is not narrowed when
+one of its globs matches no file, or when none matches a TypeScript or JavaScript
+file, because losing edges to a typo would hide affected files.
+Commands that read the edges also name a glob that matches no file.
 
 Static tRPC routers and client calls produce virtual procedure nodes:
 

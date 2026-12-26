@@ -1,5 +1,7 @@
 use super::calls::carries_fixture;
-use super::helpers::{self, bind, impl_helper_value, Arguments, MAX_DEPTH, UNAWAITED};
+use super::helpers::{
+    self, bind, impl_helper_value, ExpandedArgs, MAX_DEPTH, OPAQUE_SPREAD, UNAWAITED,
+};
 use super::{Effects, Frame, Modules, Runtime, MAX_OBJECT_EXPANSIONS};
 use crate::test_flow::{Function, Value};
 use std::{path::Path, sync::Arc};
@@ -13,7 +15,7 @@ impl<'a> Frame<'a> {
     pub(super) fn call_function(
         &self,
         callee: &Value,
-        mut args: Arguments<'_, Runtime<'a>>,
+        mut args: ExpandedArgs<'_, Runtime<'a>>,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
@@ -21,7 +23,10 @@ impl<'a> Frame<'a> {
         let (name, target) = helpers::resolve(modules, self.file, callee);
         let result = match (name.clone(), target) {
             (Some(name), Some(target)) => target.and_then(|target| {
-                helpers::with_records(args.values, &mut args.evaluated, |value| {
+                if args.opaque_spread {
+                    return Err(OPAQUE_SPREAD);
+                }
+                helpers::with_records(&args.sources, &mut args.evaluated, |value| {
                     self.value(value, line, modules, effects)
                 })?;
                 self.follow((name, target), &args, line, modules, effects)
@@ -34,12 +39,12 @@ impl<'a> Frame<'a> {
     fn follow(
         &self,
         (name, (file, function)): (Arc<str>, (&'a Path, &'a Function)),
-        args: &Arguments<'_, Runtime<'a>>,
+        args: &ExpandedArgs<'_, Runtime<'a>>,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
-        let bindings = bind(&function.params, &args.evaluated)?;
+        let bindings = bind(&function.params, function.rest, &args.evaluated)?;
         if self.depth >= MAX_DEPTH {
             return Err("exceeded the helper nesting limit");
         }

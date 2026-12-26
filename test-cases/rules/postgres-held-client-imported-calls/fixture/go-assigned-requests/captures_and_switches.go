@@ -336,3 +336,49 @@ func ClosureSelectReceiveShadowedStillHeld(ctx context.Context, pool *pgxpool.Po
 	_, _ = http.Get(undecidedURL) // reported
 	return nil
 }
+
+type literalResult struct {
+	rows any
+}
+
+func loadLiteral(resp *http.Response, err error) any {
+	return resp
+}
+
+func CompositeLiteralCommentBeforeCall(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	_ = literalResult{rows: /* cached */ loadLiteral(http.Get(undecidedURL))} // reported
+	return nil
+}
+
+func CompositeLiteralCommentBeforeHeldConn(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	u := &unit{tx: /* owner */ tx}
+	if err := u.Commit(ctx); err != nil {
+		return err
+	}
+	resp, err := http.Get(undecidedURL) // unproven
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	return nil
+}
+
+func SwitchTypeCaseNilDeferred(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	switch err.(type) {
+	case nil:
+	default:
+		return err
+	}
+	defer conn.Release()
+	defer mailer.Send() // reported
+	return nil
+}

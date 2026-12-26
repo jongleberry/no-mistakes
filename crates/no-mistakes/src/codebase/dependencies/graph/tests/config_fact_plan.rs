@@ -28,6 +28,7 @@ fn effective_fact_plan_skips_config_dependent_domains_without_required_config() 
 
     let queue_options = GraphConfigOptions {
         assertion_owners: Vec::new(),
+        queue_file_scope: Default::default(),
         route: crate::codebase::config::RouteOptions::default(),
         queue: crate::codebase::config::QueueOptions {
             queue_pattern: "src/**/*.ts".to_string(),

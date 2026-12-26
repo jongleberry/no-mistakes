@@ -24,6 +24,8 @@ mod registration;
 mod setters;
 mod snapshot;
 mod state;
+#[cfg(test)]
+mod tests;
 mod values;
 pub use navigations::Navigations;
 pub use snapshot::{evaluate_with_bases, prepare_shared_bases, BaseSnapshots};

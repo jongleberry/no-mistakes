@@ -1,10 +1,11 @@
 use crate::extract::FileFacts;
+use crate::file_scope;
 use crate::graph_model::{
     dedup_sorted, diagnostics, node_name, InternalProducer, InternalWorker, ProjectReport,
 };
 use crate::source::relative_string;
 use crate::types::{Edge, EdgeKind, JobKey, QueueJobNode, RelationshipEdge, RelationshipNode};
-use crate::TestScopeMatcher;
+use crate::{QueueSide, TestScopeMatcher};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -31,6 +32,11 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     let producer_index = checks::index_producers(&producers);
     let worker_index = checks::index_workers(&workers);
     let wildcards = checks::wildcard_queues(&workers);
+    let scoped_wildcards = checks::wildcard_queues(
+        workers
+            .iter()
+            .filter(|worker| file_scope::worker_in_scope(root, worker, test_scope)),
+    );
     let field_only = crate::factory_resolve::field_only_queue_names(facts);
     let mut relationships = Vec::new();
     let (mut check, single_flight_diagnostics) =
@@ -50,14 +56,23 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
             );
             continue;
         }
-        add_matched_job(
+        let scoped = file_scope::matched_job(
             root,
-            job,
             producers_for_job,
             &workers_for_job,
+            scoped_wildcards.contains(&checks::queue_key(job)),
             test_scope,
-            &mut relationships,
         );
+        if let Some((producers_in, workers_in)) = scoped {
+            add_matched_job(
+                root,
+                job,
+                &producers_in,
+                &workers_in,
+                test_scope,
+                &mut relationships,
+            );
+        }
     }
     check.extend(checks::unmatched_workers(
         root,
@@ -71,6 +86,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     let (job_state_checks, job_state_diagnostics) =
         crate::job_state::findings_and_diagnostics(root, facts, test_scope);
     check.extend(job_state_checks);
+    let mut producer_diagnostics = job_state_diagnostics;
     check.extend(crate::job_options::local_checks(root, facts, test_scope));
     check.extend(crate::cycles::queue_cycles(
         root, &producers, &workers, test_scope,
@@ -84,14 +100,16 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
         &producers,
         facts,
         test_scope,
-        &mut report_diagnostics,
+        &mut producer_diagnostics,
     ));
+    file_scope::retain_findings(&mut check, test_scope);
     check.sort();
-    report_diagnostics.extend(job_state_diagnostics);
+    file_scope::retain_diagnostics(&mut producer_diagnostics, QueueSide::Enqueues, test_scope);
+    report_diagnostics.extend(producer_diagnostics);
     report_diagnostics.extend(dedup_diagnostics);
     let mut report = ProjectReport {
-        producers: producers.iter().map(|p| p.public(root)).collect(),
-        workers: workers.iter().map(|w| w.public(root)).collect(),
+        producers: file_scope::public_producers(root, &producers, test_scope),
+        workers: file_scope::public_workers(root, &workers, test_scope),
         jobs: public_jobs(root, &relationships),
         edges: public_edges(root, &relationships),
         diagnostics: dedup_sorted(report_diagnostics),

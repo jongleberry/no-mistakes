@@ -1,7 +1,7 @@
 //! Go closure captures and field or composite-literal stores that may release a connection.
 use super::super::model::StmtIr;
 use super::exprs::extract_expr_effects;
-use super::paths::{named_children, selector_path};
+use super::paths::{named_children, non_comment_children, selector_path};
 use super::scopes::declared_names;
 use super::GoCtx;
 use std::collections::BTreeSet;
@@ -31,19 +31,23 @@ pub(super) fn mark_stored_expr(mut expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Ve
 
 /// Lowers the entries of a Go composite literal, marking values stored in it.
 pub(super) fn extract_literal_value(body: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    for entry in named_children(body) {
+    for entry in non_comment_children(body) {
         match entry.kind() {
             "keyed_element" => {
-                if let Some(key) = entry.named_child(0) {
+                let parts = non_comment_children(entry);
+                if let Some(&key) = parts.first() {
                     extract_expr_effects(key, ctx, out);
                 }
-                if let Some(val) = entry.named_child(1).and_then(|elem| elem.named_child(0)) {
+                if let Some(val) = parts
+                    .get(1)
+                    .and_then(|&elem| non_comment_children(elem).first().copied())
+                {
                     mark_stored_expr(val, ctx, out);
                     extract_expr_effects(val, ctx, out);
                 }
             }
             "literal_element" => {
-                if let Some(val) = entry.named_child(0) {
+                if let Some(&val) = non_comment_children(entry).first() {
                     mark_stored_expr(val, ctx, out);
                     extract_expr_effects(val, ctx, out);
                 }
@@ -172,9 +176,9 @@ fn capture_may_release(node: Node<'_>, ctx: &GoCtx<'_>) -> bool {
         | "var_spec"
         | "label_name"
         | "field_declaration" => false,
-        "literal_element" => !parent
-            .parent()
-            .is_some_and(|gp| gp.kind() == "keyed_element" && gp.named_child(0) == Some(parent)),
+        "literal_element" => !parent.parent().is_some_and(|gp| {
+            gp.kind() == "keyed_element" && non_comment_children(gp).first() == Some(&parent)
+        }),
         "expression_list" => {
             let Some(gp) = parent
                 .parent()

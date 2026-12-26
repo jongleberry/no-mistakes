@@ -210,8 +210,8 @@ export function widenedElementMember(options: { sort: (typeof COLUMNS)[number] }
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }
 
-// An open member of an imported interface stays open, and so does one that the
-// interface only inherits.
+// An open member of an imported interface stays open; an inherited closed
+// member (`extends`) is read from its base interface.
 import type { Extended, One } from './shapes';
 import type { Barrelled } from './barrel';
 

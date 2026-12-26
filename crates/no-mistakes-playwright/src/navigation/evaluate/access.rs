@@ -25,22 +25,36 @@ impl Evaluator<'_> {
 
     /// The evaluator's id of a text of this file.
     pub(super) fn text_id(&mut self, file: FileId, text: Text) -> TextId {
-        let file = self.files[file as usize].origin;
-        let known = self.files[file as usize].texts[text.0 as usize];
-        if known != MISSING {
+        let origin = self.files[file as usize].origin;
+        let slot = self.files[origin as usize]
+            .texts
+            .get(text.0 as usize)
+            .copied();
+        if let Some(known) = slot.filter(|&id| id != MISSING) {
             return known;
         }
-        let id = if let Some(&existing) = self.text_ids.get(self.facts(file).text(text)) {
+        let id = if let Some(&existing) = self.text_ids.get(self.facts(origin).text(text)) {
             existing
         } else {
-            let owned = self.facts(file).text(text).to_owned();
+            let owned = self.facts(origin).text(text).to_owned();
             let id = self.texts.len() as TextId;
             self.texts.push(owned.clone());
             self.text_ids.insert(owned, id);
             id
         };
-        self.files[file as usize].texts[text.0 as usize] = id;
+        if let Some(entry) = self.files[origin as usize].texts.get_mut(text.0 as usize) {
+            *entry = id;
+        }
         id
+    }
+
+    pub(super) fn text_matches(&self, file: FileId, text: Text, name: TextId) -> bool {
+        let origin = self.files[file as usize].origin;
+        let data = &self.files[origin as usize];
+        if let Some(&known) = data.texts.get(text.0 as usize).filter(|&&id| id != MISSING) {
+            return known == name;
+        }
+        data.facts.text(text) == self.texts[name as usize].as_str()
     }
 
     pub(super) fn intern(&mut self, text: &str) -> TextId {

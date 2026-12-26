@@ -52,7 +52,7 @@ impl Evaluator<'_> {
                     continue;
                 }
                 // A computed name can be this one, but does not hide a base class.
-                let named = self.text_id(class.0, member.name) == name;
+                let named = self.text_matches(class.0, member.name, name);
                 if named || member.name == Text::ANY_MEMBER {
                     values.extend(&self.read_method(class, member, receiver));
                 }
@@ -102,7 +102,7 @@ impl Evaluator<'_> {
         for class in self.ancestry(class).0 {
             let facts = self.facts_arc(class.0);
             for &(field, target) in &facts.classes[class.1 as usize].field_types {
-                if self.text_id(class.0, field) == name {
+                if self.text_matches(class.0, field, name) {
                     self.add_declared_type(values, (class.0, target));
                 }
             }

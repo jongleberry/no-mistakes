@@ -8,8 +8,8 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::ScopeFlags;
 
 /// Refuses a body whose lowering would leave out code that can run: a hoisted
-/// declaration after a `return`, a default in a loop or `catch` pattern, a
-/// thrown expression that cannot be lowered, or `arguments`.
+/// declaration after a `return`, a pattern default that makes a call, a
+/// thrown expression that makes a call and cannot be lowered, or `arguments`.
 pub(super) fn reject_hidden_code<'ast>(
     syntax: &Syntax<'_, 'ast>,
     statements: &[Statement<'ast>],
@@ -36,7 +36,9 @@ impl<'ast> Visit<'ast> for Hidden<'_, '_, 'ast> {
     }
 
     fn visit_assignment_pattern(&mut self, pattern: &AssignmentPattern<'ast>) {
-        self.found = true;
+        let mut calls = Calls(false);
+        calls.visit_expression(&pattern.right);
+        self.found |= calls.0;
         walk::walk_assignment_pattern(self, pattern);
     }
 
@@ -45,7 +47,7 @@ impl<'ast> Visit<'ast> for Hidden<'_, '_, 'ast> {
     }
 
     fn visit_throw_statement(&mut self, statement: &ThrowStatement<'ast>) {
-        if self.syntax.value(&statement.argument).is_none() {
+        if self.syntax.value(&statement.argument).is_err() {
             let mut calls = Calls(false);
             calls.visit_expression(&statement.argument);
             self.found |= calls.0;

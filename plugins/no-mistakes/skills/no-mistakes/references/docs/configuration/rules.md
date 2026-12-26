@@ -30,6 +30,40 @@ YAML merge keys (`<<: *base`) are not supported on rule entries: `<<` is
 rejected as an unknown key, and the error adds a hint to write the shared keys
 out on each entry instead.
 
+### Message
+
+`message` is shown first in every finding, advisory and "could not check"
+report of its entry, and the rule's own text stays after it:
+
+```text
+Keep exports unique so agents can trace symbols: <the rule's own text>
+```
+
+It never replaces the rule's text, so the file, name or reason in it is not
+lost. A message that ends in `.`, `!`, `?`, `:` or `;` is followed by a space
+instead of `: `.
+
+- An `options` message that is more specific, such as `forbiddenPathsMessage`
+  or a `message` on one list item, is used instead of the entry's `message`
+  for the findings it covers.
+- `unused-allow-entry` reports do not show it.
+- `message` is a configuration error (exit code 2) on an entry that could never
+  show it. `route-consistency`, `queue-dashboard-reachability`,
+  `http-route-static-paths` and `http-call-static-paths` entries report no
+  findings. `assert-no-fetch` findings come from `reactTraits.assertNoFetch`,
+  not from the entry.
+- When several entries of one rule cover the same file and the rule does not
+  record which one reported it, the different messages are all shown, in
+  config order. If one of those entries has no message, none is added.
+- Suppressions and current-format baselines match the rule's own text, so
+  changing `message` does not bring back a baselined finding. Older-format
+  baselines (0.117.0 or earlier) compare the finding text, so any entry with a
+  `message` can show new and stale rows after upgrading — including where
+  `message` used to replace the rule's text (and previously collapsed findings
+  on one line separate into distinct rows), where only the separator or
+  placement changed, or where the rule previously ignored `message`. Review them
+  and run `no-mistakes check --write-baseline --allow-growth`.
+
 ### Targets
 
 A rule entry runs only when it has a target: `scope: repository`, or
@@ -607,7 +641,8 @@ unresolved call reports `unknown call` even when no target matches. Set
 accepts `options.contracts`, an opt-in list of named producer/consumer JSON
 Schema references. Paths are relative to the invocation root; optional RFC 6901
 pointers select each declaration. It checks supported declaration compatibility
-and, at `max`, reports unsupported schemas as unproven, without inferring
+and, at `max`, treats unsupported schemas as unproven, which follows
+`options.unanalyzable`, without inferring
 runtime adoption. The rule supports `effort: low` for scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use `options.unanalyzable`; document integrity and reference/configuration
@@ -960,8 +995,8 @@ For [`github-actions-cache-key-policy`](../../rules/github-actions-cache-key-pol
 `caches` lists each portable cache `path`, the `lockfile` that must be digested, and the
 `keyParts` expression fragments (such as `runner.os`) that the key must contain.
 `forbiddenPaths` lists normalized cache paths whose `actions/cache`, `actions/cache/restore`, and
-`actions/cache/save` steps are forbidden entirely, with optional `forbiddenPathsMessage` (or
-rule-level `message`) to customize the finding. At least one of `caches` or `forbiddenPaths` must
+`actions/cache/save` steps are forbidden entirely, with optional `forbiddenPathsMessage` to
+replace the finding text. At least one of `caches` or `forbiddenPaths` must
 be configured.
 `rejectRestoreKeys` defaults to true. `allowHashFiles` defaults to false. Set
 `forbidBroadHashFiles: true` to report broad literal `hashFiles` patterns in `key` and

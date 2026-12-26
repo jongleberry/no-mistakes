@@ -84,7 +84,7 @@ fn analyze_file_inner(
         ) {
             return Ok(cached_file.is_client);
         }
-        // Own calls only. Imports are walked per route, so one call site is counted once.
+        // Own calls only. Imports are walked per route, so one call site is counted once per side.
         fetches.extend(cached_file.fetches);
         let imports = cache.imports.get(&abs_path).cloned().unwrap_or_default();
         for import in imports {

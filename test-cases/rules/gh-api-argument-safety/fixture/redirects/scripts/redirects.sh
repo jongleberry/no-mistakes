@@ -21,3 +21,5 @@ gh api >out.json repos/x/y&per_page=1
 env >out.json GH_HOST=example.com gh api repos/x/y?l=1
 gh api repos/x/y >out.json $EXTRA
 true && gh api repos/x/y&per_page=1
+>out.log gh api repos/x/y?m=1
+2>/dev/null gh api "repos/x/y" -f name=foo

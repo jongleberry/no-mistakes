@@ -1,0 +1,106 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scalar_subquery_key": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 111,
+          "message": "queries.sql:111: SELECT can return every row of channel_slots; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "JOIN channel_slots slot ON slot.channel_id = (",
+          "target": "table:channel_slots"
+        },
+        {
+          "file": "queries.sql",
+          "line": 123,
+          "message": "queries.sql:123: SELECT can return every row of categories; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of entries; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FROM entries entry",
+          "target": "table:categories, table:channels, table:entries"
+        },
+        {
+          "file": "queries.sql",
+          "line": 136,
+          "message": "queries.sql:136: SELECT can return every row of channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FROM channels primary_channel",
+          "target": "table:channels"
+        },
+        {
+          "file": "queries.sql",
+          "line": 173,
+          "message": "queries.sql:173: SELECT can return every row of categories; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "JOIN categories cat ON true",
+          "target": "table:categories, table:channels"
+        },
+        {
+          "file": "queries.sql",
+          "line": 18,
+          "message": "queries.sql:18: SELECT can return every row of categories; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of entry_channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "JOIN channels primary_channel ON primary_channel.id IN (",
+          "target": "table:categories, table:channels, table:entry_channels"
+        },
+        {
+          "file": "queries.sql",
+          "line": 201,
+          "message": "queries.sql:201: SELECT can return every row of channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "JOIN channels primary_channel ON primary_channel.id = (",
+          "target": "table:channels"
+        },
+        {
+          "file": "queries.sql",
+          "line": 211,
+          "message": "queries.sql:211: SELECT can return every row of entries; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; Select can read unbounded rows from view channel_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FROM entries entry",
+          "target": "table:entries, view:channel_view"
+        },
+        {
+          "file": "queries.sql",
+          "line": 44,
+          "message": "queries.sql:44: SELECT can return every row of channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "RIGHT JOIN channels primary_channel ON primary_channel.id = (",
+          "target": "table:channels"
+        },
+        {
+          "file": "queries.sql",
+          "line": 57,
+          "message": "queries.sql:57: SELECT can return every row of channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FULL OUTER JOIN channels primary_channel ON primary_channel.id = (",
+          "target": "table:channels"
+        },
+        {
+          "file": "queries.sql",
+          "line": 83,
+          "message": "queries.sql:83: SELECT can return every row of channels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "LEFT JOIN channels primary_channel ON primary_channel.slug IS NOT DISTINCT FROM (",
+          "target": "table:channels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

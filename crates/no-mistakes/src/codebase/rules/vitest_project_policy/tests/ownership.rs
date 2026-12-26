@@ -11,10 +11,9 @@ fn legacy_borrowed_source_entrypoint_matches_diagnostics_and_custom_message() {
         assert_eq!(findings, run(case).findings);
         assert_eq!(findings.len(), 1);
         if case == "custom-advisory" {
-            assert_eq!(
-                findings[0].message,
-                "Declare both worker settings so project execution stays consistent."
-            );
+            assert!(findings[0].message.starts_with(
+                "Declare both worker settings so project execution stays consistent. Vitest project missing-workers:"
+            ));
         }
     }
 }

@@ -15,8 +15,6 @@ pub(super) type InstanceId = u32;
 /// With more instances than this, the ones a class creates for itself are no
 /// longer told apart by the instance that creates them.
 const LIMIT: usize = 256;
-/// Dense expression-result slots are kept only for small primary files.
-const DENSE_RESULTS_LIMIT: usize = 256;
 
 #[derive(Clone, Default)]
 pub(super) struct Instances {
@@ -30,7 +28,7 @@ pub(super) struct Instances {
 impl File {
     /// A file without a path, imports or texts. Copies use those of `origin`.
     pub(super) fn new(origin: FileId, facts: Arc<FileNavigation>, primary: bool) -> Self {
-        let results = if primary && facts.expressions.len() <= DENSE_RESULTS_LIMIT {
+        let results = if primary && facts.expressions.len() <= super::state::DENSE_LIMIT {
             vec![MISSING; facts.expressions.len()]
         } else {
             Vec::new()

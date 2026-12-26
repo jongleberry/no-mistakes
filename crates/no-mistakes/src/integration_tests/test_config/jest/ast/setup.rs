@@ -2,23 +2,38 @@ use super::{
     extract_setup_list, extract_single_setup, BTreeMap, Expression, JestRawOptions,
     VitestSetupField,
 };
+use crate::integration_tests::types::VitestSetupDependency;
 use std::path::Path;
-pub(super) fn unknown(
-    options: &mut JestRawOptions,
+
+/// One unread dependency for each setup option that `key` names, or for all without a key.
+pub(super) fn unread(
+    key: Option<&str>,
     source: &str,
     value: &Expression<'_>,
     path: &Path,
     line: u32,
+) -> Vec<VitestSetupDependency> {
+    use VitestSetupField::{GlobalSetup, GlobalTeardown, SetupFiles, SetupFilesAfterEnv};
+    [SetupFiles, SetupFilesAfterEnv, GlobalSetup, GlobalTeardown]
+        .into_iter()
+        .filter(|field| key.is_none_or(|key| key == field.as_str()))
+        .map(|field| super::super::ast_extract::dynamic_setup(field, source, value, path, line))
+        .collect()
+}
+
+pub(super) fn add(
+    options: &mut JestRawOptions,
+    setups: impl IntoIterator<Item = VitestSetupDependency>,
 ) {
     use VitestSetupField::{GlobalSetup, GlobalTeardown, SetupFiles, SetupFilesAfterEnv};
-    for field in [SetupFiles, SetupFilesAfterEnv, GlobalSetup, GlobalTeardown] {
-        let dep = super::super::ast_extract::dynamic_setup(field, source, value, path, line);
-        match field {
-            SetupFiles | SetupFilesAfterEnv => options.setup_files.push(dep),
-            GlobalSetup | GlobalTeardown => options.global_setup.push(dep),
+    for setup in setups {
+        match setup.field {
+            SetupFiles | SetupFilesAfterEnv => options.setup_files.push(setup),
+            GlobalSetup | GlobalTeardown => options.global_setup.push(setup),
         }
     }
 }
+
 pub(super) fn replace(
     key: &str,
     value: &Expression<'_>,

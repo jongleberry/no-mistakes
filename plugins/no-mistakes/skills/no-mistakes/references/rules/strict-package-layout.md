@@ -85,7 +85,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it checks the file inventory against the configured layout, so `options.unanalyzable` has no effect on it.
+Nothing is silently treated as clean; this rule has no unanalyzable inputs because it checks the file inventory against the configured layout, so `options.unanalyzable` has no effect on it.
 
 ## Suppression
 

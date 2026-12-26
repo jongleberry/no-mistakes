@@ -188,3 +188,62 @@ fn jest_dynamic_regex_keeps_all_candidates_in_roots() {
     assert_eq!(selected(&plan), vec!["src/app.test.js"]);
     assert_eq!(plan["fallback_triggered"], false);
 }
+
+#[test]
+fn jest_assigned_test_match_selects_its_test() {
+    let plan = run_plan("jest-test-match-assigned", "src/login.check.js");
+    assert_eq!(selected(&plan), vec!["src/login.check.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+}
+
+#[test]
+fn jest_test_match_assigned_in_a_condition_widens_and_warns() {
+    let plan = run_plan(
+        "jest-test-match-assigned-in-condition",
+        "src/login.check.js",
+    );
+    assert_eq!(selected(&plan), vec!["src/login.check.js"]);
+    assert_eq!(plan["fallback_triggered"], true);
+    assert_eq!(plan["warnings"][0]["file"], "jest.config.js");
+    assert_eq!(plan["warnings"][0]["line"], 4);
+}
+
+/// The files of the plan are all below `rootDir`, so a test must not be lost.
+#[test]
+fn jest_root_dir_above_the_analyzed_root_selects_the_tests_below_it() {
+    let plan = run_plan("jest-root-dir-above/default", "src/login.test.js");
+    assert_eq!(selected(&plan), vec!["src/login.test.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+
+    let plan = run_plan("jest-root-dir-above/anchored", "src/login.check.js");
+    assert_eq!(selected(&plan), vec!["src/login.check.js"]);
+    let plan = run_plan("jest-root-dir-above/anchored", "src/login.test.js");
+    assert!(selected(&plan).is_empty());
+}
+
+/// What cannot be read next to a config takes nothing from what can be read in it.
+#[test]
+fn jest_partly_read_configs_keep_their_tests() {
+    for (fixture, changed, expected) in [
+        ("coverage-call", "src/login.js", "test/login.test.js"),
+        ("merge-call", "src/login.js", "test/login.test.js"),
+        ("projects-call", "packages/a/setup.js", "packages/a/a.check.js"),
+        ("mapped-projects", "jest.setup.js", "test/login.test.js"),
+        ("next-two-roots", "api/orders.js", "api/orders.test.js"),
+        ("assigned-root-dir", "jest.setup.js", "test/login.test.js"),
+    ] {
+        let plan = run_plan(&format!("jest-partly-read/{fixture}"), changed);
+        assert_eq!(selected(&plan), vec![expected], "{fixture}");
+    }
+}
+
+/// `__dirname` in a base config is the folder of that file, and the options of the whole
+/// file, which only rules use, give a plan no warning.
+#[test]
+fn jest_base_folder_and_merged_config_select_without_a_fallback() {
+    for fixture in ["base-folder", "merge-assigned"] {
+        let plan = run_plan(&format!("jest-partly-read/{fixture}"), "src/login.js");
+        assert_eq!(selected(&plan), vec!["src/login.check.js"], "{fixture}");
+        assert_eq!(plan["fallback_triggered"], false, "{fixture}");
+    }
+}

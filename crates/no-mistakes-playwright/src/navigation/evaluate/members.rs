@@ -53,19 +53,46 @@ impl Evaluator<'_> {
     fn read_property(&mut self, object: Site, name: TextId) -> Values {
         let mut values = Values::default();
         let mut closed = true;
-        let properties = self.expression(object.0, object.1);
-        let Expr::Object(list) = properties else {
+        let Expr::Object(list) = self.expression(object.0, object.1) else {
             return Values::one(Value::Undefined);
         };
         let facts = self.facts_arc(object.0);
-        for &(key, value) in facts.properties(list) {
+        let props = facts.properties(list);
+        let (named_end, start, end, dynamic_end) = {
+            let named_end = if props
+                .last()
+                .is_some_and(|(key, _)| matches!(key, Key::Named(_) | Key::Getter(_)))
+            {
+                props.len()
+            } else {
+                props.partition_point(|(key, _)| matches!(key, Key::Named(_) | Key::Getter(_)))
+            };
+            let target = self.texts[name as usize].as_str();
+            let key_text = |key| match key {
+                Key::Named(text) | Key::Getter(text) => facts.text(text),
+                Key::Computed | Key::Spread | Key::Setter(_) => "",
+            };
+            let start = props[..named_end].partition_point(|&(key, _)| key_text(key) < target);
+            let end = start
+                + props[start..named_end].partition_point(|&(key, _)| key_text(key) == target);
+            let dynamic_end = named_end
+                + props[named_end..]
+                    .partition_point(|(key, _)| matches!(key, Key::Computed | Key::Spread));
+            (named_end, start, end, dynamic_end)
+        };
+        for &(key, value) in &props[start..end] {
             match key {
-                Key::Named(key) if self.text_id(object.0, key) == name => {
+                Key::Named(_) => {
                     values.extend(&self.property(object, value));
                 }
-                Key::Getter(key) if self.text_id(object.0, key) == name => {
+                Key::Getter(_) => {
                     values.extend(&self.getter(object, value));
                 }
+                Key::Computed | Key::Spread | Key::Setter(_) => {}
+            }
+        }
+        for &(key, value) in &props[named_end..dynamic_end] {
+            match key {
                 Key::Computed => {
                     closed = false;
                     values.extend(&self.property(object, value));

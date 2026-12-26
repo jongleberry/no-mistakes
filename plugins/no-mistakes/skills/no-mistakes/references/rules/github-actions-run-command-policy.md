@@ -176,7 +176,7 @@ code 2.
 | `commands[].requireEnv` | `[]` | Environment variable names required on every matched invocation. A literal name in step, job, or workflow `env` satisfies it, as does a leading `NAME=value` assignment on the command. Malformed or dynamic env mappings produce an uncertainty diagnostic rather than proof of absence, as does an earlier step in the job that uses an action or writes to `$GITHUB_ENV`. |
 | `commands[].message` | Omitted | Optional policy explanation appended to findings from this entry. |
 | `requireWrapper.command` | Unset | Command that every external command must run under, such as `timeout`. |
-| `requireWrapper.except` | `[]` | Commands that may run without it, each a token list matched like `commands[].command`. |
+| `requireWrapper.except` | `[]` | Commands that may run without it, each a token list matched like `commands[].command`. Operands after the first token may hold `$GITHUB_WORKSPACE`, `${GITHUB_WORKSPACE}`, `$GITHUB_ACTION_PATH`, or `${GITHUB_ACTION_PATH}` (without `..`) for exact quoted source matching when the variable is not assigned, unset, or uncertain. |
 | `requireWrapper.maxPerStep` | Unset (no limit) | Most wrapped commands one `run` step may start one after another. A whole number of at least 1; anything else is an options error. |
 | `include` | `[]` | Optional repo-relative globs narrowing the checked workflow and action files. |
 | `shellFiles` | `[]` | Optional repo-relative globs selecting standalone shell scripts to check with the same command policies. |
@@ -232,7 +232,7 @@ rules:
 
 It works alone or beside `commands`, on the same files (`include`,
 `shellFiles`). A finding names the command and the wrapper. The rule's
-`message` replaces the default advice. The advice names `except` only when an
+`message` is shown before the default advice. The advice names `except` only when an
 entry can excuse the command, and gives the file name to list for a path.
 
 The wrapper covers the one command it starts, with everything that command
@@ -261,6 +261,7 @@ first is not covered: `timeout 5 x "$(y)"` reports `y`.
 | A call before the definition, or of a function defined in a branch, subshell or background job, or removed by `unset` | Reported |
 | `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `"$DIR/$SCRIPT"`, `"$DIR/name-$X.sh"`, `"$DIR"/{a,b}.sh` | Reported, whatever `except` holds: the file name is only known at run time |
 | `"$DIR/build.sh"`, `"${DIR}"/build.sh`, `$DIR/build.sh`, `${{ github.action_path }}/build.sh` | Reported. `except: [[build.sh]]` passes all of them |
+| `bash "$GITHUB_WORKSPACE/ci/bounded.sh"` with `except: [[bash, "$GITHUB_WORKSPACE/ci/bounded.sh"]]` | Pass for `$GITHUB_WORKSPACE`, `${GITHUB_WORKSPACE}`, `$GITHUB_ACTION_PATH`, and `${GITHUB_ACTION_PATH}` with exact source match (double-quoted or concatenated without unquoted splitting). Unquoted forms, `..`, other scripts, longer paths, mismatched `$VAR`/`${VAR}`, single-quoted literals, other variables, and steps, jobs, workflows, wrappers, or scripts that assign or unset that variable stay reported |
 | `git status` with `except: [[git, status]]` | Pass. `git $VERB` is reported. So is `git -C dir status`; run that one under the wrapper |
 | Text that does not parse as Bash | An `unanalyzable` diagnostic. Commands that did parse are still checked |
 

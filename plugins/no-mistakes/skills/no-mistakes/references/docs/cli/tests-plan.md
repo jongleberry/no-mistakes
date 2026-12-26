@@ -653,6 +653,11 @@ Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and
 transitive project references, including when there is no symbol reference.
 
+For `unreadable-source` in `warnings`, fix the encoding or permissions of the
+source or manifest in `file`, then plan again. A test connected through that
+file can be missing from the selection. See
+[source encodings](../../limits-and-fallbacks.md#source-encodings).
+
 For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not be
 read, so its links are unknown and could lead to a changed file. Every test that
 depends on the page is selected, with the page as `changed_file` in the reason. Fix
@@ -673,6 +678,14 @@ statically, and missing, unreadable or invalid project files carry their own
 on `stderr`. Install the SDK and put `dotnet` on PATH. Tests from readable
 projects remain selected, and the warning does not trigger a full-suite run or
 change the exit code.
+
+For `empty-queue-glob` in `warnings`, correct the `projects.<name>.queues` glob at
+`file` and `line`. It matches no file, so queue edges of Kafka topics and of
+languages other than TypeScript and JavaScript, and the tests behind them, can be
+missing. Queue edges between TypeScript and JavaScript files do not depend on the
+globs here, so tests of a producer outside `enqueues` are selected too.
+`--format commands` and `--format paths` print this warning on `stderr`. The exit
+code is unchanged.
 
 For `dotnet-incomplete-project`, repair the indicated project or imported
 MSBuild XML, make a skipped import readable and inside the visit cap, or

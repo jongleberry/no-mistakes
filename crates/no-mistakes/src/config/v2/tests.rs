@@ -106,8 +106,8 @@ fn multi_project_config_parsed() {
     let cfg = load_v2_config(&fixture("multi-project"), None).unwrap();
     assert_eq!(cfg.projects["web"].type_, Some(ProjectType::Nextjs));
     let queues = &cfg.projects["backend"].queues;
-    assert_eq!(queues.enqueues, vec!["backend/queues/**"]);
-    assert_eq!(queues.workers, vec!["backend/workers/**"]);
+    assert_eq!(queues.enqueue_globs(), ["backend/queues/**"]);
+    assert_eq!(queues.worker_globs(), ["backend/workers/**"]);
     assert_eq!(
         cfg.filesystem.skip_directories,
         vec![".next", "node_modules"]
@@ -355,9 +355,12 @@ fn v2_rule_applications_require_rule_id() {
 fn rule_def_options_deserialized() {
     let cfg = load_v2_config(&fixture("multi-project"), None).unwrap();
     let rule = cfg.rule_applications("http-route-static-paths")[0];
+    assert_eq!(rule.message, None);
     assert_eq!(
-        rule.message.as_deref(),
-        Some("Route paths must be static literals")
+        cfg.rule_applications("nextjs-no-caching")[0]
+            .message
+            .as_deref(),
+        Some("Require a declared caching policy")
     );
     assert!(rule.enabled);
 

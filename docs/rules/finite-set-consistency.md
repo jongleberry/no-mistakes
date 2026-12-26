@@ -46,9 +46,12 @@ reveals both an omission and a stale value. The findings point to the
 declarations that lack the respective members.
 
 The TypeScript extractors read the named declaration from the syntax tree.
-Imported names, computed properties, spreads and other nonliteral members leave
-the inventory uncertain, so the check reports their locations as unanalyzable
-and skips comparisons that depend on either incomplete set. For example, if the
+Same-file module-level `const` string literals and non-generic type aliases are
+followed when they resolve to static values. Imported names, mutable or
+ambient bindings, generic or cyclic aliases, computed properties, spreads and
+other nonliteral members leave the inventory uncertain, so the check reports
+their locations as unanalyzable and skips comparisons that depend on either
+incomplete set. For example, if the
 registry is built by an imported function, the check cannot tell which pigments
 are missing: `pick({ a: 'ochre' })` can return fewer keys than it is given. It
 reads the literal in the call only when a function in the same file shows that
@@ -60,8 +63,9 @@ import { ARCHIVED } from './shared';
 export const STATUS = ['open', 'closed', ARCHIVED] as const;
 ```
 
-An SQL enum is found by name, quoted or not. If two schemas have an enum with
-that name, the check asks for the schema instead of picking one.
+An SQL enum is found by name, quoted or not. If multiple schema-qualified
+enums share that name without an unqualified declaration, the check asks for
+the schema instead of picking one.
 
 ## Related rules
 
@@ -118,8 +122,9 @@ first set to `backend`'s own subpackages with their shared prefix removed,
 and `excludePrefix: "../"` narrows the second to the members it declares
 directly, so an `equal-set` comparison checks only the overlap the two files
 are actually meant to agree on. `backend/package.json` is plain JSON rather
-than YAML, but `yaml-string-selector` reads it unmodified because JSON is
-valid YAML 1.2; no separate JSON selector kind is needed.
+than YAML; `yaml-string-selector` and `yaml-sequence` parse `.json` files
+directly as JSON (supporting keys longer than YAML's 1,024-character simple-key
+limit), so no separate JSON selector kind is needed.
 
 `ts-call-first-string-argument` extracts the first argument from every matching
 call in the configured file. The argument must be a quoted string or an

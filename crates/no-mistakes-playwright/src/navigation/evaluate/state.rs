@@ -11,6 +11,8 @@ pub(super) type Dependencies = u128;
 
 /// The evaluator's id of `Text::ANY_MEMBER`.
 pub(super) const ANY_MEMBER: TextId = 0;
+/// Larger files use sparse maps instead of dense per-spec tables.
+pub(super) const DENSE_LIMIT: usize = 64;
 
 /// Read by a result that depends on itself.
 const CYCLE: Dependencies = 1 << 127;
@@ -38,13 +40,8 @@ impl Evaluator<'_> {
     /// Where the result of `key` is stored.
     fn result(&mut self, key: Memo) -> usize {
         let place = match key {
-            Memo::Expression((file, id)) => {
-                let results = &mut self.files[file as usize].results;
-                if results.is_empty() {
-                    self.memo.entry(key).or_insert(MISSING)
-                } else {
-                    &mut results[id as usize]
-                }
+            Memo::Expression((file, id)) if !self.files[file as usize].results.is_empty() => {
+                &mut self.files[file as usize].results[id as usize]
             }
             key => self.memo.entry(key).or_insert(MISSING),
         };

@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    message: Release it first.
+    options:
+      externalModules: [courier]

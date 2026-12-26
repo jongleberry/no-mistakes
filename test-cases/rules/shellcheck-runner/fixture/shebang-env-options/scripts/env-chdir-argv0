@@ -1,0 +1,2 @@
+#!/usr/bin/env -C /tmp -a mysh bash
+echo ok

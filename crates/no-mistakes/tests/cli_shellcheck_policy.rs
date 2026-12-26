@@ -56,10 +56,10 @@ fn shellcheck_missing_executable_routes_selected_scripts_through_policy_at_max()
                 "scripts/check.sh" | "scripts/next-disabled.sh"
             ));
             if config == "custom.yml" {
-                assert_eq!(
-                    finding["message"],
-                    "Install the project ShellCheck dependency."
-                );
+                assert!(finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("Install the project ShellCheck dependency. scripts/",));
             }
         }
     }

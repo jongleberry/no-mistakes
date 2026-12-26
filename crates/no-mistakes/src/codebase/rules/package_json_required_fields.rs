@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -48,7 +49,7 @@ pub fn diagnostics_with_files_and_sources(
                 continue;
             }
             if let Some(message) = &rule.message {
-                finding.message = format!("{message} {}", finding.message);
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
             }
             if finding.target.as_deref() == Some("unanalyzable") {
                 diagnostics.unanalyzable(policy, finding);

@@ -256,6 +256,12 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     // `${}` matches only a dynamic segment such as `[id]`.
     ("dynamic-segment", &["/team/${}"], &[]),
     ("recursive-values", &["/first", "/recursive"], &[]),
+    ("helper-commonjs-unsorted-first", &["/zebra"], &[]),
+    ("helper-commonjs-unsorted-second", &["/alpha"], &[]),
+    ("helper-mixed-esm-commonjs", &["/mixed-zebra"], &[]),
+    ("helper-mixed-esm-commonjs-write", &["/mixed-alpha"], &[]),
+    ("constant-namespace-unsorted-zebra", &["/ns-zebra"], &[]),
+    ("constant-namespace-unsorted-alpha", &["/ns-alpha"], &[]),
 ];
 
 struct FixtureModules {

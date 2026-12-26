@@ -166,7 +166,7 @@ fn usage_reports_of_one_batch_share_the_parse_of_a_broken_target() {
 }
 
 #[test]
-fn usage_reports_of_one_batch_share_the_second_parse() {
+fn usage_reports_of_one_batch_parse_a_js_file_with_jsx_once() {
     let saved = category_fixture("react-traits-usages", "js-jsx");
     let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
     let root = fixture.path().canonicalize().unwrap();
@@ -186,7 +186,28 @@ fn usage_reports_of_one_batch_share_the_second_parse() {
     assert_eq!(three[0], one[0]);
     assert_eq!(three[2], one[0]);
     assert_eq!(three[1]["callsites"][0]["file"], "src/TsxPage.tsx");
-    // The shared pass, and once more with JSX.
-    assert_eq!(parsed_for_one[&root.join("src/JsPage.js")], 2);
+    assert_eq!(parsed_for_one[&root.join("src/JsPage.js")], 1);
     assert_eq!(parsed_for_three, parsed_for_one);
+}
+
+/// Flow is not supported, but the parser recovers and knows the declared types.
+#[test]
+fn a_js_component_with_flow_types_keeps_its_prop_types_both_ways() {
+    let root = category_fixture("react-traits-usages", "recovered-target");
+    let target = "lib/Card.js#Card";
+    for targets in [json!([]), json!(["src/CardPage.tsx"])] {
+        let options = json!({ "root": root, "target": target, "targets": targets });
+        let standalone = parse_json(
+            crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
+                .unwrap(),
+        );
+        assert_eq!(standalone["propTypes"], json!(["CardProps"]), "{targets}");
+        assert_eq!(standalone["callsites"][0]["file"], "src/CardPage.tsx");
+
+        let report = json!({ "type": "reactUsages", "target": target, "targets": targets });
+        let request = json!({ "root": root, "reports": [report] });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), [standalone], "{targets}");
+    }
 }

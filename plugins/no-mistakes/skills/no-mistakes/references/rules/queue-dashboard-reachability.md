@@ -18,6 +18,10 @@ Workers: `new Worker("queue-name", handler)` with a defined name. Its processors
 
 A job becomes edges only when it has both an enqueue and a worker on the same queue. The queue of an enqueue is the one its import names: a top-level `const` queue that the definition file exports, also renamed or as the default, or one created in the export itself, as in `export default createQueue("emails")`. Any other import from the file counts for every queue of the file, such as a `let`, a wrapped queue, or a re-export of another file's queue. An exported queue of these forms whose name cannot be read, as in `createQueue(NAMES.emails)`, gives no edge. A job is known by its definition file and job name, as in `queues.ts#cleanup`. When two queues of one file both add and handle a job of the same name, each has its own job: its id is `queues.ts#emails:cleanup` and its JSON entry has `queueName`. As a `dependents` root, `queues.ts#cleanup` finds both and `queues.ts#emails:cleanup` only one.
 
+The `projects.<name>.queues.enqueues` and `workers` globs apply to these edges
+too: the caller must be in `enqueues` and the worker registration in `workers`.
+See [File scope](../docs/configuration/queues.md#file-scope).
+
 ## Options and defaults
 
 Every field defaults to an empty string. Unknown option keys fail configuration validation. Keys such as `entrypoint` and `tsconfig` are not options of this rule.

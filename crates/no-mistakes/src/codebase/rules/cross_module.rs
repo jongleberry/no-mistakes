@@ -118,7 +118,7 @@ impl Reporter<'_> {
             rule: self.rule.rule.clone(),
             file: relative_slash_path(self.root, self.path),
             line: line as usize,
-            message: self.rule.message.clone().unwrap_or(message),
+            message: self.rule.with_message(message),
             import: None,
             target: Some(target.unwrap_or("unanalyzable").to_owned()),
             causes: Vec::new(),

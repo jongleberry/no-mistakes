@@ -1,12 +1,13 @@
 use super::builtins::BUILTINS;
 use super::order::Runs;
+use super::runner_var::{self, ExceptMatch};
 use super::under::{findings, is_shell};
 use super::words::Words;
 use super::{unparsed, Script};
 use super::{Hit, Node};
 use crate::download_integrity::words::basename;
 use crate::launchers::{launcher, Launcher};
-use crate::run_command_policy::matcher::{self, MatchOutcome};
+use crate::run_command_policy::matcher;
 use std::cell::Cell;
 
 /// Words that are never a command. The grammar reads one as a command name only
@@ -120,17 +121,22 @@ impl Run<'_, '_> {
         let own = name == self.script.context.wrapper.command;
         let mut except = (!own && !name.contains(char::is_whitespace)).then_some(name);
         let mut reason = reason.map(str::to_string);
+        let env = runner_var::uses_runner_var(&self.script.context.wrapper.except)
+            .then(|| self.shell_env(index));
         for entry in &self.script.context.wrapper.except {
-            let dynamic = self.words.dynamic[index];
-            match matcher::match_command(&words, index, dynamic, entry) {
-                MatchOutcome::Matched(_) => return,
-                MatchOutcome::DynamicSubcommand { token, .. } => {
+            let outcome = runner_var::match_except(&words, index, self.words, entry, |var| {
+                env.as_ref()
+                    .is_some_and(|state| state.runner_var_assigned(var))
+            });
+            match outcome {
+                ExceptMatch::Matched => return,
+                ExceptMatch::DynamicSubcommand(token) => {
                     reason = Some(format!(
                         "its subcommand `{token}` is only known at run time, so `except` cannot match it"
                     ));
                     except = None;
                 }
-                MatchOutcome::NoMatch => {}
+                ExceptMatch::NoMatch => {}
             }
         }
         let word = &self.words.words[index];

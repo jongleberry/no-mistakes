@@ -203,7 +203,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/producers.mts",
           "line": 21,
-          "message": "Assert the worker result: src/producers.mts#unrelatedDispatch",
+          "message": "Assert the worker result: coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: src/producers.mts#unrelatedDispatch",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function unrelatedDispatch() { execute(); }",
           "target": "unrelatedDispatch"

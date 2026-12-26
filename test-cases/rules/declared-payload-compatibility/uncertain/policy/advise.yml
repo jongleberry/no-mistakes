@@ -1,0 +1,15 @@
+rules:
+  - rule: declared-payload-compatibility
+    scope: repository
+    options:
+      unanalyzable: advise
+      contracts:
+        - name: unsupported keyword
+          producer: {file: schemas.json, pointer: /limited}
+          consumer: {file: schemas.json, pointer: /text}
+        - name: control incompatible
+          producer: {file: schemas.json, pointer: /count}
+          consumer: {file: schemas.json, pointer: /text}
+        - name: control invalid declaration behind unsupported one
+          producer: {file: schemas.json, pointer: /limited}
+          consumer: {file: schemas.json, pointer: /typo}

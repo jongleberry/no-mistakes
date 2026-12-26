@@ -1,6 +1,7 @@
 //! Classify transaction APIs and callback receivers from prepared TypeScript facts.
 
 use crate::call_graph::CallSiteView;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
@@ -120,9 +121,7 @@ fn finding_at<H: TransactionRuleHost>(
     body: &str,
     target: String,
 ) -> RuleFinding {
-    let message = ctx
-        .message_prefix
-        .map_or_else(|| body.to_owned(), |p| format!("{p}: {body}"));
+    let message = with_message(ctx.message_prefix, body.to_owned());
     RuleFinding {
         rule: RULE_ID.into(),
         file: relative_slash_path(ctx.root, file),

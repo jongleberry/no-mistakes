@@ -71,6 +71,10 @@ fn saved_single_flight_fixtures_report_their_configured_targets() {
             "module-reexport-default",
             &["shared/maintenance.ts#default"],
         ),
+        (
+            "module-reexport-default-list",
+            &["shared/maintenance.ts#sweep"],
+        ),
         ("module-reexport-default-counter", &[]),
         ("module-reexport-unresolved", &[]),
         ("module-reexport-unresolved-counter", &[]),

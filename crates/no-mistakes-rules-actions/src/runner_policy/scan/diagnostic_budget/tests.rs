@@ -115,7 +115,7 @@ fn budget_charges_original_and_configured_text_for_retained_diagnostics() {
         let candidate = finding(".github/workflows/ci.yml", 12, "visible", original.into());
         let base_bytes = DiagnosticBudget::new(Some(&suppress), None).finding_bytes(&candidate)
             - candidate.message.len();
-        let message_bytes = candidate.message.len().max(configured.len());
+        let message_bytes = candidate.message.len() + configured.len() + 2;
         for (room, retained) in [(message_bytes - 1, false), (message_bytes, true)] {
             let mut budget = DiagnosticBudget::new(Some(&suppress), Some(configured));
             budget.remaining = Some(base_bytes + room);

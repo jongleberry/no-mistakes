@@ -36,6 +36,7 @@ fn variant(sql: &str) -> EmbeddedSqlVariant {
     EmbeddedSqlVariant {
         invocations: Default::default(),
         variants_truncated: false,
+        poisoned_member: false,
         closed_domain: false,
         type_annotation: false,
         sql_text: sql.to_string(),

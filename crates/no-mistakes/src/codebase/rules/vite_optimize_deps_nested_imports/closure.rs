@@ -18,12 +18,11 @@ pub(super) fn runtime_imports(
     all_files: &[PathBuf],
     declared: &BTreeSet<String>,
 ) -> Result<Vec<RuntimeImport>, Box<RuleFinding>> {
+    let tsconfig = TsConfig::default();
+    let resolver = ImportResolver::new(&tsconfig);
     let mut seeds = BTreeSet::new();
     if let Some(entry) = published_entry(manifest_value) {
-        let path = entry_path(dir, &entry);
-        if is_script_module(&path) {
-            seeds.insert(path);
-        }
+        seed_published_entry(dir, &entry, &resolver, &mut seeds);
     }
     if let Some(exports) = manifest_value.get("exports") {
         for file in all_files {
@@ -45,8 +44,6 @@ pub(super) fn runtime_imports(
             }
         }
     }
-    let tsconfig = TsConfig::default();
-    let resolver = ImportResolver::new(&tsconfig);
     let mut pending: VecDeque<PathBuf> = seeds.into_iter().collect();
     let mut seen = BTreeSet::new();
     let mut imports = Vec::new();
@@ -90,6 +87,54 @@ pub(super) fn runtime_imports(
         imports.extend(collected.imports);
     }
     Ok(imports)
+}
+
+fn seed_published_entry(
+    dir: &Path,
+    entry: &str,
+    resolver: &ImportResolver<'_>,
+    seeds: &mut BTreeSet<PathBuf>,
+) {
+    let path = entry_path(dir, entry);
+    if is_script_module(&path) {
+        seeds.insert(path);
+        return;
+    }
+    if path.extension().is_some() {
+        return;
+    }
+    let importer = dir.join("package.json");
+    let specifier = entry_specifier(entry);
+    match resolver.resolve(&specifier, &importer) {
+        Some(target) => {
+            let normalized = ts_resolver::normalize_path(&target);
+            if is_script_module(&normalized) {
+                seeds.insert(normalized);
+            }
+        }
+        None => {
+            if !non_script_entry_target_exists(&path) {
+                seeds.insert(path);
+            }
+        }
+    }
+}
+
+fn non_script_entry_target_exists(path: &Path) -> bool {
+    ["json", "node"]
+        .iter()
+        .any(|extension| path.with_extension(extension).is_file())
+        || ["index.json", "index.node"]
+            .iter()
+            .any(|name| path.join(name).is_file())
+}
+
+fn entry_specifier(entry: &str) -> String {
+    if entry.starts_with("./") || entry.starts_with("../") || entry.starts_with('/') {
+        entry.to_string()
+    } else {
+        format!("./{entry}")
+    }
 }
 
 const SCRIPT_EXTENSIONS: &[&str] = &["js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx"];

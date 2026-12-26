@@ -1,0 +1,39 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .: {}
+
+  packages/app:
+    dependencies:
+      '@fixture/kit':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@fixture/extra':
+        specifier: ^1.1.0
+        version: 1.1.0
+
+  packages/other:
+    dependencies:
+      '@fixture/kit':
+        specifier: ^1.0.0
+        version: 1.0.0
+
+packages:
+
+  '@fixture/extra@1.1.0':
+    resolution: {integrity: sha512-extra-110}
+
+  '@fixture/kit@1.0.0':
+    resolution: {integrity: sha512-kit-100}
+
+  '@fixture/kit@1.1.0':
+    resolution: {integrity: sha512-kit-110}
+
+snapshots:
+
+  '@fixture/extra@1.1.0': {}
+
+  '@fixture/kit@1.0.0': {}
+
+  '@fixture/kit@1.1.0': {}

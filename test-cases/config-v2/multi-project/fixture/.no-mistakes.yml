@@ -42,7 +42,6 @@ rules:
   - rule: http-route-static-paths
     projects:
       - backend
-    message: Route paths must be static literals
     options:
       backendPattern: backend/api/**
   - rule: nextjs-no-caching

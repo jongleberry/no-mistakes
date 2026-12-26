@@ -1,5 +1,6 @@
 use super::declaration_lines::{named_declarations, DeclarationLines};
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
+use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "php_http.rs"]
 mod http;
@@ -31,8 +32,8 @@ pub(crate) fn collect_php_facts(
         files.extend(files_under(all_files, &roots, "yaml"));
         files.extend(files_under(all_files, &roots, "yml"));
     }
-    super::facts::collect_files_parallel(files, |path| {
-        parse_php_file(path, &roots, apps, laravel, symfony, sources)
+    collect_files_parallel(files, SourceLanguage::Php, sources, |path, source| {
+        parse_php_file(path, &roots, apps, laravel, symfony, source)
     })
 }
 
@@ -42,18 +43,17 @@ fn parse_php_file(
     apps: &[String],
     laravel: bool,
     symfony: bool,
-    sources: &SourceStore,
-) -> Option<LangFileFacts> {
-    let source = sources.read_path(path).ok()?;
+    source: &str,
+) -> LangFileFacts {
     let ext = path
         .extension()
         .and_then(|name| name.to_str())
         .unwrap_or("");
     if matches!(ext, "yaml" | "yml") {
-        return symfony.then(|| http::yaml_route_facts(path, roots, apps, &source));
+        return http::yaml_route_facts(path, roots, apps, source);
     }
-    let text = strip_comments_keep_strings(&source);
-    let declaration_lines = php_classes(&super::syntax_mask::php(&source));
+    let text = strip_comments_keep_strings(source);
+    let declaration_lines = php_classes(&super::syntax_mask::php(source));
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let queue_workers = if laravel && queue::php_should_queue_re().is_match(&text) {
         queue::laravel_queue_identities(&classes)
@@ -62,7 +62,7 @@ fn parse_php_file(
     } else {
         Vec::new()
     };
-    Some(LangFileFacts {
+    LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         module: classes.first().cloned().or_else(|| {
@@ -91,7 +91,7 @@ fn parse_php_file(
         queue_workers,
         mods: Vec::new(),
         ..Default::default()
-    })
+    }
 }
 
 fn php_classes(source: &str) -> DeclarationLines {

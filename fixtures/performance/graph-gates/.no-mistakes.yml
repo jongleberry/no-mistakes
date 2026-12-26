@@ -26,9 +26,6 @@ projects:
     root: apps/worker
     include:
       - apps/worker/**
-    queues:
-      workers:
-        - apps/api/src/workers/**
 tests:
   vitest:
     configs: vitest.config.ts

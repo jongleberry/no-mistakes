@@ -1,4 +1,4 @@
-use super::{imported_helpers, resolve_mock_specifiers};
+use super::{imported_helpers, imported_helpers::resolve_mock_specifiers};
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::rules::test_no_unmocked_dynamic_imports::{ast, config, reachable};
 use crate::codebase::ts_resolver::ImportResolution;

@@ -1,4 +1,4 @@
-use super::super::resolve_mock_specifiers;
+use super::super::runtime::resolve_loads;
 use super::setup_low;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
@@ -64,11 +64,12 @@ fn from_group(
         let Some(facts) = file_facts.dynamic_imports.as_ref() else {
             anyhow::bail!("missing dynamic import facts for {}", setup.display());
         };
-        mocks.extend(resolve_mock_specifiers(
+        mocks.extend(resolve_loads(
             &facts.mock_specifiers,
             setup,
             request.resolver,
-            Some(request.graph_files),
+            request.graph_files,
+            request.runtime,
         ));
         mocks.extend(super::per_test::helper_mocks::collect_strict(
             super::per_test::helper_mocks::Request {

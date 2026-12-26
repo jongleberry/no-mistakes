@@ -1,6 +1,6 @@
 use super::super::checker::{check_dynamic_import, DynamicCheckContext};
 use super::super::RULE_ID;
-use super::super::{reachable, resolve_mock_specifiers};
+use super::super::{reachable, runtime::resolve_loads};
 use super::PerTestResult;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
@@ -73,22 +73,26 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     audit.record(shared, &file);
     let mut mocks = manual_mocks.clone();
     mocks.extend(setup_mocks.iter().cloned());
-    mocks.extend(resolve_mock_specifiers(
+    mocks.extend(resolve_loads(
         &facts.mock_specifiers,
         &file,
         resolver,
-        Some(graph_files),
-    ));
-    mocks.extend(helper_mocks::collect(helper_mocks::Request {
-        audit,
-        test_file: &file,
-        graph,
         graph_files,
-        visible_files,
-        resolver,
-        shared,
-        excluded: &mocks,
-    }, runtime.map(|r| r.0))?);
+        runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
+    ));
+    mocks.extend(helper_mocks::collect(
+        helper_mocks::Request {
+            audit,
+            test_file: &file,
+            graph,
+            graph_files,
+            visible_files,
+            resolver,
+            shared,
+            excluded: &mocks,
+        },
+        runtime.map(|r| r.0),
+    )?);
     let mut direct_findings = Vec::new();
     {
         let mut check_context = DynamicCheckContext {

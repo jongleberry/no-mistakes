@@ -121,7 +121,13 @@ fn finding(root: &Path, file: &Path, shape: &classify::Rejected) -> RuleFinding 
 }
 
 fn resolved(specifiers: &[String], file: &Path, group: &Group<'_>) -> HashSet<PathBuf> {
-    super::super::resolve_mock_specifiers(specifiers, file, group.resolver, Some(group.graph_files))
+    super::super::runtime::resolve_loads(
+        specifiers,
+        file,
+        group.resolver,
+        group.graph_files,
+        group.runtime,
+    )
 }
 
 include!("prepared_classification.rs");

@@ -1,7 +1,8 @@
 use super::super::checker::{check_dynamic_import, DynamicCheckContext};
 use super::super::{ast, config, reachable, RULE_ID};
 use super::{
-    imported_helpers, matching_test_files_with_filter, resolve_mock_specifiers, setup_mocks,
+    imported_helpers, imported_helpers::resolve_mock_specifiers, matching_test_files_with_filter,
+    setup_mocks,
 };
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};

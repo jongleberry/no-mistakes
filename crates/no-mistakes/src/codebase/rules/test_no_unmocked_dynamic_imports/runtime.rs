@@ -55,3 +55,23 @@ fn runtime_deps_with_cuts(
     }
     files
 }
+
+pub(super) fn resolve_loads(
+    specifiers: &[String],
+    file: &Path,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    files: &crate::codebase::dependencies::graph::GraphFiles,
+    runtime: &crate::codebase::dependencies::graph::TestRuntimeEdges,
+) -> HashSet<PathBuf> {
+    let mut targets = HashSet::new();
+    for specifier in specifiers {
+        let source = super::standalone::resolve_one(specifier, file, resolver, Some(files));
+        targets.extend(
+            runtime
+                .entries_for(&source, specifier)
+                .map(Path::to_path_buf),
+        );
+        targets.insert(source);
+    }
+    targets
+}

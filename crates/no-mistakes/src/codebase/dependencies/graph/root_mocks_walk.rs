@@ -89,15 +89,20 @@ impl DepGraph {
         max_depth: Option<usize>,
         runtime: Option<&TestRuntimeEdges>,
     ) -> std::collections::BTreeSet<PathBuf> {
-        let mut groups: FxHashMap<Vec<&PathBuf>, Vec<NodeId>> = fx_map();
+        let mut groups: FxHashMap<Vec<&Path>, Vec<NodeId>> = fx_map();
         for root in roots {
             let Some(file) = root.as_file() else { continue };
-            let mut blocked: Vec<_> = self
-                .root_mock_boundaries
-                .get(file)
-                .into_iter()
-                .flat_map(|value| value.blocked.iter())
-                .collect();
+            let mut blocked = Vec::new();
+            if let Some(boundaries) = self.root_mock_boundaries.get(file) {
+                blocked.extend(boundaries.blocked.iter().map(PathBuf::as_path));
+                if let Some(overlay) = runtime {
+                    for (target, name) in &boundaries.specifiers {
+                        if boundaries.blocked.contains(target) {
+                            blocked.extend(overlay.entries_for(target, name));
+                        }
+                    }
+                }
+            }
             blocked.sort_unstable();
             groups.entry(blocked).or_default().push(NodeId::file(file));
         }
@@ -106,13 +111,7 @@ impl DepGraph {
             .into_par_iter()
             .map(|(blocked, roots)| {
                 let mut files = std::collections::BTreeSet::new();
-                let mut blocked: FxHashSet<_> = blocked.into_iter().map(PathBuf::as_path).collect();
-                if let Some(overlay) = runtime {
-                    let entries: Vec<_> = blocked.iter()
-                        .filter_map(|path| overlay.entries_by_source.get(*path))
-                        .flatten().map(|entry| entry.as_ref()).collect();
-                    blocked.extend(entries);
-                }
+                let blocked: FxHashSet<_> = blocked.into_iter().collect();
                 let edges = runtime.map(|projection| self.test_runtime_edges(Some(projection)));
                 let mut seen = fx_set();
                 let mut queue = VecDeque::new();

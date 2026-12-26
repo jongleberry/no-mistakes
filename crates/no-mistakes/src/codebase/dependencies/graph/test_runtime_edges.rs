@@ -3,7 +3,7 @@
 pub(crate) struct TestRuntimeEdges {
     pub(crate) uncertain: FxHashSet<PathBuf>,
     overlay: crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>,
-    entries_by_source: FxHashMap<PathBuf, Vec<FileNode>>,
+    entries_by_source: FxHashMap<PathBuf, Vec<(String, FileNode)>>,
 }
 
 impl DepGraph {
@@ -19,7 +19,7 @@ impl DepGraph {
         let mut uncertain = fx_set();
         // The rules supply their setup roots and follow only load edges.
         let mut edges = Vec::new();
-        let mut entries_by_source: FxHashMap<PathBuf, Vec<FileNode>> = fx_map();
+        let mut entries_by_source: FxHashMap<PathBuf, Vec<(String, FileNode)>> = fx_map();
         for (path, file) in &self.import_targets {
             for (specifier, spec) in &file.records {
                 for record in spec.by_kind.values() {
@@ -54,7 +54,7 @@ impl DepGraph {
                         entries_by_source
                             .entry(mapped.clone())
                             .or_default()
-                            .push(entry.clone());
+                            .push((specifier.to_string(), entry.clone()));
                     }
                 }
             }
@@ -92,40 +92,29 @@ impl DepGraph {
         file_universe: Option<&crate::fx::PathSet>,
         excluded: Option<&HashSet<PathBuf>>,
     ) -> Vec<NodeEntry> {
-        // A mock of the mapped source replaces the package body as well.
-        let aliases = &projection
-            .unwrap_or_else(|| self.test_runtime_overlay())
-            .entries_by_source;
-        let expanded = excluded.and_then(|cuts| Self::expanded_cuts(aliases, cuts));
         bfs_with_file_universe(
             &normalize_nodes(roots),
             self.test_runtime_edges(projection),
             None,
             Some(allowed),
             file_universe,
-            expanded.as_ref().or(excluded),
+            excluded,
         )
-    }
-
-    fn expanded_cuts(
-        aliases: &FxHashMap<PathBuf, Vec<FileNode>>,
-        cuts: &HashSet<PathBuf>,
-    ) -> Option<HashSet<PathBuf>> {
-        if !cuts.iter().any(|path| aliases.contains_key(path)) {
-            return None;
-        }
-        let mut files = cuts.clone();
-        for path in cuts {
-            if let Some(entries) = aliases.get(path) {
-                files.extend(entries.iter().map(|entry| entry.to_path_buf()));
-            }
-        }
-        Some(files)
     }
 }
 
 impl TestRuntimeEdges {
-    pub(crate) fn expand(&self, paths: &HashSet<PathBuf>) -> Option<HashSet<PathBuf>> {
-        DepGraph::expanded_cuts(&self.entries_by_source, paths)
+    // Two load specifiers can share a TypeScript target but execute different files.
+    pub(crate) fn entries_for<'a>(
+        &'a self,
+        source: &Path,
+        specifier: &'a str,
+    ) -> impl Iterator<Item = &'a Path> {
+        self.entries_by_source
+            .get(source)
+            .into_iter()
+            .flatten()
+            .filter(move |(name, _)| name == specifier)
+            .map(|(_, entry)| entry.as_ref())
     }
 }

@@ -1,5 +1,4 @@
 use super::super::reachable;
-use super::resolve_mock_specifiers;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::ts_resolver::ImportResolution;
 use anyhow::Result;
@@ -60,4 +59,15 @@ pub(super) fn collect_setup(
         |_| HashSet::new(),
         |_| {},
     )
+}
+pub(crate) fn resolve_mock_specifiers(
+    specifiers: &[String],
+    file: &Path,
+    resolver: &dyn ImportResolution,
+    graph_files: Option<&super::GraphFiles>,
+) -> HashSet<PathBuf> {
+    specifiers
+        .iter()
+        .map(|name| super::resolve_one(name, file, resolver, graph_files))
+        .collect()
 }

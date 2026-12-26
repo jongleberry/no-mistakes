@@ -101,6 +101,9 @@ fn test_runtime_overlay_indexes_both_directions_and_respects_mocks() {
     assert!(!graph.dependencies_of_node(&test).unwrap().iter().any(|(to, _)| to == &entry));
     let excluded = HashSet::from([root.join("packages/sprig/src/index.ts")]);
     let allowed = HashSet::from([EdgeKind::Import, EdgeKind::WorkspaceImport]);
+    assert!(graph.test_runtime_deps(None, std::slice::from_ref(&test), &allowed, None, Some(&excluded))
+        .iter().any(|row| row.node == entry));
+    let excluded = HashSet::from([root.join("packages/sprig/index.js")]);
     assert!(!graph.test_runtime_deps(None, &[test], &allowed, None, Some(&excluded))
         .iter().any(|row| row.node == entry));
 }

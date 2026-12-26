@@ -15,17 +15,12 @@ pub(super) fn collect(
     let edges = runtime.map(|overlay| graph.test_runtime_edges(Some(overlay)));
     let mut requires = HashMap::new();
     let helper_files = |excluded: &HashSet<PathBuf>| {
-        let expanded = runtime.and_then(|overlay| overlay.expand(excluded));
-        let excluded = expanded.as_ref().unwrap_or(excluded);
         let mut seen = HashSet::from([setup.to_path_buf()]);
         let mut queue = VecDeque::from([setup.to_path_buf()]);
         while let Some(file) = queue.pop_front() {
-            let eager = requires.entry(file.clone()).or_insert_with(|| {
-                let paths = eager_requires(&file);
-                runtime
-                    .and_then(|overlay| overlay.expand(&paths))
-                    .unwrap_or(paths)
-            });
+            let eager = requires
+                .entry(file.clone())
+                .or_insert_with(|| eager_requires(&file));
             let node = NodeId::file(file);
             let neighbors = match &edges {
                 Some(edges) => edges.forward_neighbors(&node),

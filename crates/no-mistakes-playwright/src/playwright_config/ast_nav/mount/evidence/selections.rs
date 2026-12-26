@@ -46,11 +46,15 @@ impl<'a> Evidence<'_, 'a> {
         name: &str,
         keys: &[Option<String>],
     ) -> Option<u32> {
-        let body = self.functions.get(name).copied().or_else(|| {
-            super::super::declarations::find(self.program, Some(name))?
-                .body
-                .as_deref()
-        })?;
+        let body = self
+            .functions
+            .get(name)
+            .and_then(|f| f.body.as_deref())
+            .or_else(|| {
+                super::super::declarations::find(self.program, Some(name))?
+                    .body
+                    .as_deref()
+            })?;
         self.selected_block(body, keys)
     }
 

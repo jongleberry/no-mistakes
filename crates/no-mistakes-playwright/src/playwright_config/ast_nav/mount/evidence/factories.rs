@@ -1,14 +1,14 @@
 use super::Evidence;
-use oxc_ast::ast::{Expression, FunctionBody, Statement};
+use oxc_ast::ast::{Expression, Function, FunctionBody, Statement};
 use oxc_ast_visit::Visit;
 
-pub(super) type Functions<'a> = std::collections::BTreeMap<String, &'a FunctionBody<'a>>;
+pub(super) type Functions<'a> = std::collections::BTreeMap<String, &'a Function<'a>>;
 
 pub(super) fn collect<'a>(statements: &'a [Statement<'a>], functions: &mut Functions<'a>) {
     for statement in statements {
         if let Statement::FunctionDeclaration(function) = statement {
-            if let (Some(id), Some(body)) = (&function.id, function.body.as_deref()) {
-                functions.insert(id.name.to_string(), body);
+            if let Some(id) = &function.id {
+                functions.insert(id.name.to_string(), function);
             }
         }
     }
@@ -16,8 +16,8 @@ pub(super) fn collect<'a>(statements: &'a [Statement<'a>], functions: &mut Funct
 
 impl Evidence<'_, '_> {
     pub(super) fn declared(&self, name: &str) -> Option<u32> {
-        if let Some(body) = self.functions.get(name) {
-            return self.block(body);
+        if let Some(function) = self.functions.get(name) {
+            return self.block(function.body.as_deref()?);
         }
         let function = super::super::declarations::find(self.program, Some(name))?;
         self.block(function.body.as_deref()?)
@@ -33,8 +33,13 @@ impl<'a> Evidence<'_, 'a> {
     ) -> Option<u32> {
         if let Expression::CallExpression(call) = expr {
             let args = super::super::arguments::values(call, self.bindings);
-            let factory =
-                super::super::calls::parameters(self.program, self.bindings, call, &args.values);
+            let factory = super::super::calls::parameters(
+                self.program,
+                self.bindings,
+                call,
+                &args.values,
+                Some(&self.functions),
+            );
             if args.uncertain(factory) {
                 return Some(call.span.start);
             }
@@ -49,11 +54,6 @@ impl<'a> Evidence<'_, 'a> {
                 child.active.insert(call.span.end);
                 child.functions.clone_from(&self.functions);
                 return child.at(&call.callee, keys);
-            }
-            if !call.arguments.is_empty()
-                && matches!(call.callee.get_inner_expression(), Expression::Identifier(id) if self.functions.contains_key(id.name.as_str()))
-            {
-                pending.push(&call.callee);
             }
         }
         super::results::expand(expr, pending);

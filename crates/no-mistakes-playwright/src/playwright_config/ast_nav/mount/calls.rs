@@ -11,6 +11,7 @@ pub(super) fn parameters<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     call: &'a CallExpression<'a>,
     arguments: &[Option<&'a Expression<'a>>],
+    locals: Option<&BTreeMap<String, &'a oxc_ast::ast::Function<'a>>>,
 ) -> Option<&'a FormalParameters<'a>> {
     let use_defaults = |params: &FormalParameters<'_>| {
         params.items.iter().enumerate().any(|(index, param)| {
@@ -26,6 +27,9 @@ pub(super) fn parameters<'a>(
         if let Some(value) = bindings.get(id.name.as_str()) {
             callee = value.get_inner_expression();
         } else {
+            if let Some(function) = locals.and_then(|map| map.get(id.name.as_str())) {
+                return Some(&function.params);
+            }
             return declarations::find(program, Some(id.name.as_str()))
                 .filter(|function| {
                     use_defaults(&function.params)

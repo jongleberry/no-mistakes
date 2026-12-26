@@ -152,23 +152,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::BooleanLiteral(literal) => SiteArg::Bool(literal.value),
         Expression::NullLiteral(_) => SiteArg::Null,
         Expression::Identifier(ident) if ident.name == "undefined" => SiteArg::Undefined,
-        Expression::Identifier(ident) => {
-            if is_builder(visitor, ident.name.as_str()) {
-                return None;
-            }
-            let name = ident.name.as_str();
-            if let Some(held) = visitor.literal_objects.holder(&visitor.scopes, name) {
-                return holders::captured_read(visitor, name, ident.span.start, held);
-            }
-            // An import's export is the completion's to read: a proven scalar
-            // binds, a fragment is read, anything else refuses the text.
-            if visitor.imported_names.contains(ident.name.as_str())
-                && !visitor.shadowed_locally(ident.name.as_str())
-            {
-                return Some(SiteArg::Imported(ident.name.to_string()));
-            }
-            SiteArg::Scalar
-        }
+        Expression::Identifier(ident) => holders::identifier_arg(visitor, ident)?,
         Expression::StaticMemberExpression(member) => {
             value(visitor, &member.object, false)?;
             SiteArg::Scalar

@@ -10,19 +10,18 @@
 //! value still reads the query, only one writing a fragment into the text
 //! refuses it.
 
-use super::held;
 use super::holder_arms::{arm_value, merge_arms};
 use super::shaped::shaped_value;
 
+mod containers;
 pub(in crate::embedded::walk) use super::assigned::merge_assigned;
 pub(in crate::embedded::walk) use super::capture_guard::captured_read;
 pub(in crate::embedded::walk) use super::holder_copy::note_visited_holder;
-use crate::embedded::helpers::program::exec::ops::SPREAD;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind, PropertyKey};
+use oxc_ast::ast::Expression;
 
 /// The holder entry for a `const` object or array initializer, when something
 /// in the value looks like a fragment. Plain values stay unrecorded, so an
@@ -33,103 +32,8 @@ pub(in crate::embedded::walk) fn const_holder(
 ) -> Option<Holder> {
     let shaped = |expr: &Expression<'_>| shaped_value(visitor, expr);
     match unwrap_ts_wrappers(init) {
-        Expression::ObjectExpression(object) => {
-            let mut props = Vec::with_capacity(object.properties.len());
-            let mut open = false;
-            let mut fragment_shaped = false;
-            for property in &object.properties {
-                let ObjectPropertyKind::ObjectProperty(property) = property else {
-                    if let ObjectPropertyKind::SpreadProperty(spread) = property {
-                        if shaped(&spread.argument) {
-                            fragment_shaped = true;
-                        }
-                    }
-                    open = true;
-                    // The spread marker stays in position: a property written
-                    // before it may survive, one written after is certain.
-                    let spread = match property {
-                        ObjectPropertyKind::SpreadProperty(spread) => {
-                            held(visitor, &spread.argument)
-                        }
-                        _ => None,
-                    };
-                    props.push((SPREAD.to_string(), spread.unwrap_or(SiteArg::Scalar)));
-                    continue;
-                };
-                if shaped(&property.value) {
-                    fragment_shaped = true;
-                }
-                let key = match &property.key {
-                    PropertyKey::StaticIdentifier(ident) if !property.key.is_computed() => {
-                        ident.name.to_string()
-                    }
-                    PropertyKey::StaticStringLiteral(literal) if !property.key.is_computed() => {
-                        no_mistakes_ts_facts::ast::js_literal(literal).into_owned()
-                    }
-                    _ => {
-                        open = true;
-                        // A computed key may overwrite a property written before
-                        // it, so it takes the spread marker with its value, the
-                        // same way an object spread does.
-                        props.push((
-                            SPREAD.to_string(),
-                            held(visitor, &property.value).unwrap_or(SiteArg::Scalar),
-                        ));
-                        continue;
-                    }
-                };
-                if let Some(arg) = held(visitor, &property.value) {
-                    props.push((key, arg));
-                } else {
-                    // The key is present; only its value is not known.
-                    props.push((key, SiteArg::Hidden));
-                }
-            }
-            if !fragment_shaped {
-                return None;
-            }
-            let arg = if open {
-                SiteArg::OpenObject(props)
-            } else {
-                SiteArg::Object(props)
-            };
-            Some(Holder::Arg(arg))
-        }
-        Expression::ArrayExpression(array) => {
-            let mut items = Vec::with_capacity(array.elements.len());
-            let mut fragment_shaped = false;
-            let mut open = false;
-            for element in &array.elements {
-                if let ArrayExpressionElement::SpreadElement(spread) = element {
-                    if shaped(&spread.argument) {
-                        fragment_shaped = true;
-                    }
-                    open = true;
-                    continue;
-                }
-                match element.as_expression() {
-                    Some(item) => {
-                        if shaped(item) {
-                            fragment_shaped = true;
-                        }
-                        match held(visitor, item) {
-                            Some(arg) => items.push(arg),
-                            None => open = true,
-                        }
-                    }
-                    None => open = true,
-                }
-            }
-            if !fragment_shaped {
-                return None;
-            }
-            if open {
-                // No spread-marker array exists, so the positions are not
-                // provable; what is known is that it may hold a fragment.
-                return Some(Holder::Arg(SiteArg::Hidden));
-            }
-            Some(Holder::Arg(SiteArg::Array(items)))
-        }
+        Expression::ObjectExpression(object) => containers::object_holder(visitor, object),
+        Expression::ArrayExpression(array) => containers::array_holder(visitor, array),
         // A copy of a variable holds exactly what its original does, and an
         // imported name is what its export is, which the completion settles.
         Expression::Identifier(ident) => {
@@ -177,4 +81,28 @@ pub(in crate::embedded::walk) fn const_holder(
         }
         _ => None,
     }
+}
+
+/// An identifier argument: a builder refuses the text, a recorded holder
+/// answers with what it holds, an import is its export to read, anything
+/// else binds as a scalar.
+pub(super) fn identifier_arg(
+    visitor: &ScopeVisitor<'_>,
+    ident: &oxc_ast::ast::IdentifierReference<'_>,
+) -> Option<SiteArg> {
+    if super::is_builder(visitor, ident.name.as_str()) {
+        return None;
+    }
+    let name = ident.name.as_str();
+    if let Some(held) = visitor.literal_objects.holder(&visitor.scopes, name) {
+        return captured_read(visitor, name, ident.span.start, held);
+    }
+    // An import's export is the completion's to read: a proven scalar
+    // binds, a fragment is read, anything else refuses the text.
+    if visitor.imported_names.contains(ident.name.as_str())
+        && !visitor.shadowed_locally(ident.name.as_str())
+    {
+        return Some(SiteArg::Imported(ident.name.to_string()));
+    }
+    Some(SiteArg::Scalar)
 }

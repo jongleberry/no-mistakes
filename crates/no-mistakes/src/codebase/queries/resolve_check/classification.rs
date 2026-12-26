@@ -37,10 +37,10 @@ pub(super) struct Importer<'a> {
 impl Importer<'_> {
     /// Whether the import needs no runtime module: it is a type import, its names
     /// are only used as types, or the importing file has no output itself.
-    fn is_erased(&self, imp: &ExtractedImport) -> bool {
+    fn is_erased(&self, imp: &ExtractedImport, equals: bool) -> bool {
         imp.kind == ImportKind::Type
             || is_declaration_file(self.file)
-            || (imp.kind == ImportKind::Static
+            || ((equals || imp.kind == ImportKind::Static)
                 && self.facts.erased_imports.erased(&imp.specifier, self.emit))
     }
 }
@@ -49,6 +49,7 @@ impl Importer<'_> {
 /// project analysis both use this, with the same resolver selection.
 pub(super) fn classify(
     imp: &ExtractedImport,
+    equals: bool,
     importer: Importer<'_>,
     resolver: &ImportResolver,
     workspace: &IndexedWorkspaceMap,
@@ -66,11 +67,15 @@ pub(super) fn classify(
         };
     }
     let specifier = imp.specifier.as_str();
-    let classification =
-        resolver.classify_import(specifier, importer.file, workspace, visible, imp.kind);
+    let erased = importer.is_erased(imp, equals);
+    let classification = if equals && erased {
+        resolver.classify_type_require(specifier, importer.file, workspace, visible)
+    } else {
+        resolver.classify_import(specifier, importer.file, workspace, visible, imp.kind)
+    };
     // An alias with a file comes before a workspace package of the same name.
     // Workspace targets use the graph's visible projection.
-    let answers = |path: &&Path| !is_declaration_file(path) || importer.is_erased(imp);
+    let answers = |path: &&Path| !is_declaration_file(path) || erased;
     let target_path = classification
         .resolver_path()
         .filter(answers)
@@ -115,15 +120,26 @@ pub(super) fn classify(
     }
 }
 
-/// Classify the static operation and, for a mixed inline declaration, its
-/// synthetic type operation in deterministic source order.
-pub(super) fn classify_resolution_operations(
-    imp: &ExtractedImport,
-    mut classify: impl FnMut(&ExtractedImport) -> ImportRow,
+/// Keep the declaration form separate from its reported kind. An ordinary
+/// require call can never be elided just because an alias uses the same path.
+pub(super) fn import_rows(
+    importer: Importer<'_>,
+    resolver: &ImportResolver,
+    workspace: &IndexedWorkspaceMap,
+    visible: &dyn VisiblePathLookup,
 ) -> Vec<ImportRow> {
-    let mut rows = vec![classify(imp)];
-    if let Some(type_import) = imp.mixed_type_operation() {
-        rows.push(classify(&type_import));
+    let row = |imp: &ExtractedImport, equals| {
+        classify(imp, equals, importer, resolver, workspace, visible)
+    };
+    let mut rows = Vec::new();
+    for imp in &importer.facts.imports {
+        rows.push(row(imp, false));
+        if let Some(type_import) = imp.mixed_type_operation() {
+            rows.push(row(&type_import, false));
+        }
+    }
+    for imp in &importer.facts.namespaces.import_equals {
+        rows.push(row(imp, true));
     }
     rows
 }

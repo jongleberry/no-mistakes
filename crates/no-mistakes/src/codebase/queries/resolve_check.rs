@@ -86,9 +86,7 @@ mod classification;
 mod ignored;
 use ignored::IgnoredBy;
 mod module_urls;
-use classification::{
-    classify, classify_resolution_operations, unresolved_glob_alias_rows, Importer,
-};
+use classification::{import_rows, unresolved_glob_alias_rows, Importer};
 use module_urls::module_url_rows;
 
 fn compute(args: &ResolveCheckArgs) -> Result<ResolveCheckReport> {

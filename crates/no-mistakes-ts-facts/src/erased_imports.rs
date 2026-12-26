@@ -74,6 +74,16 @@ pub fn collect(program: &Program<'_>) -> Candidates {
     let mut loaded = BTreeSet::new();
     for statement in &program.body {
         match statement {
+            Statement::TSImportEqualsDeclaration(import) if !import.import_kind.is_type() => {
+                if let oxc_ast::ast::TSModuleReference::ExternalModuleReference(reference) =
+                    &import.module_reference
+                {
+                    imported
+                        .entry(crate::ast::js_literal(&reference.expression).into_owned())
+                        .or_default()
+                        .push(import.id.name.as_str());
+                }
+            }
             Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
                 let specifier = crate::ast::js_literal(&import.source).into_owned();
                 if import.specifiers.iter().flatten().next().is_none() {

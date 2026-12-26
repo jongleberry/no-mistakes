@@ -6,6 +6,8 @@ identifies imports whose targets could not be resolved.
 TypeScript `import lamp = require("./lamp")` declarations can hide broken
 paths. The report includes these references and their type-only forms. A
 local alias such as `import light = lamp.light` names no additional file.
+When TypeScript erases an import-equals declaration, a declaration file
+suffices. Conditional exports then use `require` and `types` in manifest order.
 
 It follows TypeScript, so that a reported import is one to fix. A path alias that
 matches every name does not make packages and builtins missing, and an import that

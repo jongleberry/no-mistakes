@@ -166,6 +166,27 @@ fn prepared_batch_keeps_distinct_nearest_visible_tsconfig_scopes() {
 
 #[test]
 fn import_equals_reports_external_references_in_both_resolve_checks() {
+    assert_import_equals(
+        "entry.ts",
+        &["./missing"],
+        &[
+            ("./lantern.js", "require", Some("lantern.ts")),
+            ("./shade", "type", Some("shade.d.ts")),
+            ("./missing", "require", None),
+        ],
+    );
+    assert_import_equals(
+        "erased.cts",
+        &[],
+        &[
+            ("./shade", "require", Some("shade.d.ts")),
+            ("prism", "type", Some("packages/prism/night.d.cts")),
+            ("prism/color", "type", Some("packages/prism/ink.d.ts")),
+        ],
+    );
+}
+
+fn assert_import_equals(file: &str, missing: &[&str], expected: &[(&str, &str, Option<&str>)]) {
     use super::super::super::{compute, ResolveCheckArgs};
 
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -173,7 +194,7 @@ fn import_equals_reports_external_references_in_both_resolve_checks() {
         .canonicalize()
         .unwrap();
     let args = ResolveCheckArgs {
-        files: vec![PathBuf::from("entry.ts")],
+        files: vec![PathBuf::from(file)],
         root: Some(root.clone()),
         tsconfig: None,
         format: None,
@@ -197,21 +218,14 @@ fn import_equals_reports_external_references_in_both_resolve_checks() {
     )
     .unwrap();
 
-    assert!(!direct.all_resolve);
-    assert_eq!(direct.unresolved, ["./missing"]);
+    assert_eq!(direct.all_resolve, missing.is_empty());
+    assert_eq!(direct.unresolved, missing);
     let rows = direct
         .imports
         .iter()
         .map(|row| (row.specifier.as_str(), row.kind, row.resolved.as_deref()))
         .collect::<Vec<_>>();
-    assert_eq!(
-        rows,
-        [
-            ("./lantern.js", "require", Some("lantern.ts")),
-            ("./shade", "type", Some("shade.d.ts")),
-            ("./missing", "require", None),
-        ]
-    );
+    assert_eq!(rows, expected);
     assert_eq!(
         serde_json::to_value(prepared.results).unwrap(),
         serde_json::json!([direct])

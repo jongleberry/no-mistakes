@@ -207,6 +207,50 @@ fn changed_playwright_storage_state_retains_directory_fallback() {
 }
 
 #[test]
+fn changed_playwright_storage_state_synthesizes_missing_directory_targets() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("kestrel-storage"));
+    let root = copy.path();
+    let diff = root.join("removed-ridge.diff");
+    for input in [
+        ["--changed-file", "ridge.json"],
+        ["--diff", diff.to_str().unwrap()],
+    ] {
+        if input[0] == "--diff" {
+            std::fs::remove_file(root.join("ridge.json")).unwrap();
+        }
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            input[0],
+            input[1],
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "ridge.yml",
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{plan}");
+        assert_eq!(tests[0]["test_file"], "ridge/e2e/ridge.spec.ts");
+        assert_eq!(tests[0]["confidence"], "low");
+        assert_eq!(
+            tests[0]["reasons"][0]["via"],
+            json!(["playwright-storage-state"])
+        );
+        assert_eq!(
+            tests[0]["targets"][0]["config"],
+            "ridge/playwright.config.ts"
+        );
+        assert_eq!(plan["execution_targets"][0]["project"], "ridge");
+        assert!(plan.get("unaccounted_changed_files").is_none(), "{plan}");
+    }
+}
+
+#[test]
 fn changed_playwright_storage_state_deleted_after_an_opaque_spread() {
     let root = fixture("kestrel-storage");
     let diff = root.join("removed.diff");

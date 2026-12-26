@@ -69,7 +69,7 @@ impl Trace<'_> {
                 let Some((chain, via)) = inputs.get(hook) else {
                     continue;
                 };
-                for test in graph.unconfirmed_hook_tests(project) {
+                for test in graph.unconfirmed_playwright_tests(project) {
                     if !project.any_folder_tests.contains(test)
                         && filter.is_some_and(|f| !f.is_match(root, test))
                     {

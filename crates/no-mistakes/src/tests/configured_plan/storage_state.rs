@@ -1,6 +1,7 @@
 use super::super::{Confidence, ImpactReason, SelectedTest};
 use super::{relative_path, DiscoveredTests};
-use crate::codebase::dependencies::graph::DepGraph;
+use crate::codebase::dependencies::graph::{DepGraph, VitestSetupProject};
+use crate::codebase::test_discovery::playwright_fallback_target;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -16,10 +17,14 @@ pub(super) fn candidates<'a>(
     }
     let changed = changed.collect::<BTreeSet<_>>();
     let mut owners = BTreeMap::new();
-    for (config, state) in projects {
+    let mut selected = Vec::new();
+    for (project, state) in projects {
         if changed.contains(&state.file) {
+            if !project.any_folder_tests.is_empty() {
+                selected.extend(directory_candidates(root, graph, project, &state.file));
+            }
             owners
-                .entry((config, &state.project))
+                .entry((&project.config, &state.project))
                 .or_insert_with(BTreeSet::new)
                 .insert(relative_path(root, &state.file));
         }
@@ -27,7 +32,6 @@ pub(super) fn candidates<'a>(
     if owners.is_empty() {
         return Vec::new();
     }
-    let mut selected = Vec::new();
     for (path, targets) in &discovered.targets_by_path {
         let mut files = BTreeSet::<&String>::new();
         let targets = targets
@@ -65,4 +69,41 @@ pub(super) fn candidates<'a>(
         });
     }
     selected
+}
+
+// Discovery cannot emit a target for an unreadable testDir. Use the same
+// possible project ownership as hook selection, including nested exclusions.
+fn directory_candidates(
+    root: &Path,
+    graph: &DepGraph,
+    project: &VitestSetupProject,
+    file: &Path,
+) -> Vec<SelectedTest> {
+    let changed_file = relative_path(root, file);
+    graph
+        .unconfirmed_playwright_tests(project)
+        .filter(|test| project.any_folder_tests.contains(*test))
+        .map(|test| {
+            let test_file = relative_path(root, test);
+            let target = playwright_fallback_target(
+                project.config.as_deref(),
+                project.runner_project.as_deref(),
+                &test_file,
+            );
+            let reason = ImpactReason {
+                changed_file: changed_file.clone(),
+                path: vec![changed_file.clone(), test_file.clone()],
+                via: vec!["playwright-storage-state".into()],
+                via_details: vec![None],
+            };
+            SelectedTest {
+                kind: None,
+                native_scope: Default::default(),
+                test_file,
+                confidence: Confidence::Low,
+                reasons: vec![reason],
+                targets: vec![target],
+            }
+        })
+        .collect()
 }

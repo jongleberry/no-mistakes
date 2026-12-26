@@ -46,9 +46,9 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn storage_state_projects(&self) -> impl Iterator<Item = (&Option<String>, &StorageState)> {
+    pub(crate) fn storage_state_projects(&self) -> impl Iterator<Item = (&VitestSetupProject, &StorageState)> {
         self.vitest_setup_projects.iter().flat_map(|project| {
-            project.storage_state.iter().flatten().map(|state| (&project.config, state))
+            project.storage_state.iter().flatten().map(move |state| (project, state))
         })
     }
 
@@ -60,7 +60,7 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn unconfirmed_hook_tests<'a>(&'a self, project: &'a VitestSetupProject) -> impl Iterator<Item = &'a PathBuf> {
+    pub(crate) fn unconfirmed_playwright_tests<'a>(&'a self, project: &'a VitestSetupProject) -> impl Iterator<Item = &'a PathBuf> {
         project.tests.iter().filter(move |test| {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, test);
             if project.matches_setup(&relative) {

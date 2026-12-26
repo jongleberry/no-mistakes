@@ -336,3 +336,32 @@ fn import_only_union_merges_distinct_relationships() {
     );
     assert_eq!(value["reports"].as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn lumora_preserves_dotted_edges_in_both_scope_orders() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/lumora/scopes");
+    let run = |reports: Value| {
+        let output = analyze_project_json_impl(crate::options::test_json_arg(
+            json!({"root": root, "reports": reports}).to_string(),
+        ))
+        .unwrap();
+        let value: Value = serde_json::from_str(&output).unwrap();
+        value["reports"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|report| report["result"].clone())
+            .collect::<Vec<_>>()
+    };
+    let legacy = json!({"type": "check"});
+    let covering = json!({"type": "dependents", "files": ["cove/shimmer.css.js"], "relationships": ["import"]});
+    let check = run(json!([legacy])).remove(0);
+    let dependents = run(json!([covering])).remove(0);
+    let forward = run(json!([legacy, covering]));
+    let reverse = run(json!([covering, legacy]));
+    assert_eq!(check["rules"], json!([]));
+    assert_eq!(dependents["files"][0]["path"], "cove/prism.ts");
+    assert_eq!(forward, [check.clone(), dependents.clone()]);
+    assert_eq!(reverse, [dependents, check]);
+}

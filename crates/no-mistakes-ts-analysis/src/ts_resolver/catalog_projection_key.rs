@@ -23,7 +23,7 @@ impl TsConfigCatalog {
                         ResolverCacheScopeKey::for_lookup(
                             &config.config,
                             None,
-                            config.module_resolution.as_deref(),
+                            config.resolution_mode(),
                             &config.identity,
                         ),
                     )

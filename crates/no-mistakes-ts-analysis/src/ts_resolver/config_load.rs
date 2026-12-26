@@ -71,6 +71,7 @@ fn load_tsconfig_inner(
             &mut unloaded,
         )?
         else {
+            emit.missing_base();
             continue;
         };
         emit.overlay(base.emit.clone());

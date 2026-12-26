@@ -49,6 +49,7 @@ impl CatalogBuilder<'_> {
             let base = match self.resolve_extends(&dir, &extends) {
                 Ok(base) => base,
                 Err(error) if package_extends => {
+                    effective.missing_base();
                     self.invalid_config(path, error);
                     continue;
                 }
@@ -57,6 +58,7 @@ impl CatalogBuilder<'_> {
             let base = match self.load_for(normalize_path(&base), config_dir) {
                 Ok(base) => base,
                 Err(error) if package_extends => {
+                    effective.missing_base();
                     self.invalid_config(
                         path,
                         format!("loading extended tsconfig {}: {error}", base.display()),

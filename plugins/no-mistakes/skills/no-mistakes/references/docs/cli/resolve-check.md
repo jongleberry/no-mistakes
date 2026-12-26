@@ -20,6 +20,12 @@ sorted, deduplicated union of resolved local targets. Human and Markdown output
 use a separate block for each file. Any unresolved import exits 1; an invalid
 input or operational error exits 2 without a partial report.
 
+If an npm package in `extends` is missing, restore the package and rerun the
+check. When that base could determine module resolution, the check skips
+bundler suffix lookup. If the project explicitly uses bundler resolution,
+setting `compilerOptions.moduleResolution` to `"bundler"` in the child also
+settles the mode.
+
 Each import is classified `resolved` (points at a local file), `external` (a bare
 third-party npm package, Node builtin, or unknown package import), or
 `unresolved` (a relative or recognized workspace import whose target is missing,

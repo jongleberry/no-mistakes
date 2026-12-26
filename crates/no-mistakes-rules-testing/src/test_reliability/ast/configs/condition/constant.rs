@@ -28,6 +28,13 @@ impl<'ast> Collector<'_, 'ast> {
             Expression::CallExpression(call) => {
                 self.const_bool(self.boolean_call_arg(call)?, depth + 1)
             }
+            Expression::Identifier(ident) if self.bindings.symbol(ident).is_none() => {
+                match ident.name.as_str() {
+                    "NaN" => Some(false),
+                    "Infinity" => Some(true),
+                    _ => None,
+                }
+            }
             Expression::Identifier(ident) => {
                 self.const_bool(self.immutable_const_init(ident)?, depth + 1)
             }

@@ -1,5 +1,5 @@
 use super::super::Collector;
-use super::constants::{ConstWrites, SymbolWrites};
+use super::constants::ConstWrites;
 use super::member_path::{is_transparent_wrapper, is_unconditional_in_scope, MemberPath};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
@@ -7,7 +7,10 @@ use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
-use rustc_hash::FxHashSet;
+
+#[cfg(test)]
+mod tests;
+mod writes;
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn is_changed(&self, name: &IdentifierReference<'ast>) -> bool {
@@ -38,71 +41,6 @@ impl<'ast> Collector<'_, 'ast> {
             }
         }
         ConstWrites::Direct(invalidated)
-    }
-
-    fn symbol_writes(&self, symbol: SymbolId) -> SymbolWrites<'ast> {
-        let mut visiting = FxHashSet::default();
-        self.symbol_writes_inner(symbol, &mut visiting).0
-    }
-
-    fn merge_alias_writes(
-        &self,
-        alias: SymbolId,
-        visiting: &mut FxHashSet<SymbolId>,
-        result: &mut SymbolWrites<'ast>,
-        hit_cycle: &mut bool,
-    ) {
-        let (alias_writes, cycle) = self.symbol_writes_inner(alias, visiting);
-        *hit_cycle |= cycle;
-        if alias_writes.any_write {
-            result.any_write = true;
-            result.alias_mutated = true;
-        }
-    }
-
-    fn symbol_writes_inner(
-        &self,
-        symbol: SymbolId,
-        visiting: &mut FxHashSet<SymbolId>,
-    ) -> (SymbolWrites<'ast>, bool) {
-        if let Some(cached) = self.read_constants.get_symbol_writes(symbol) {
-            return (cached, false);
-        }
-        if !visiting.insert(symbol) {
-            return (SymbolWrites::default(), true);
-        }
-        let scope = self.bindings.semantic.scoping();
-        let symbol_scope = scope.symbol_scope_id(symbol);
-        let mut result = SymbolWrites::default();
-        let mut hit_cycle = false;
-        for reference in scope.get_resolved_references(symbol) {
-            if let Some((write_end, prop)) =
-                self.classify_write(reference.node_id(), reference.scope_id() == symbol_scope)
-            {
-                result.any_write = true;
-                if let Some(p) = prop {
-                    result.direct_writes.push((write_end, p));
-                }
-            }
-            if let Some(alias_sym) = self.alias_target(reference.node_id()) {
-                self.merge_alias_writes(alias_sym, visiting, &mut result, &mut hit_cycle);
-            }
-        }
-        if let Some(Expression::Identifier(src)) = self
-            .bindings
-            .any_var_initializer(symbol)
-            .map(unwrap_ts_wrappers)
-        {
-            if let Some(src_sym) = self.bindings.symbol(src) {
-                self.merge_alias_writes(src_sym, visiting, &mut result, &mut hit_cycle);
-            }
-        }
-        visiting.remove(&symbol);
-        if !hit_cycle {
-            self.read_constants
-                .insert_symbol_writes(symbol, result.clone());
-        }
-        (result, hit_cycle)
     }
 
     pub(super) fn reads_changed(&self, value: &Expression<'ast>) -> bool {

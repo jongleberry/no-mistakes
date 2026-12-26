@@ -121,3 +121,8 @@ test.describe.configure({ mode: falseAndEnv ? "serial" : "parallel" });
 test.describe.configure({ mode: trueOrEnv ? "parallel" : "serial" });
 test.describe.configure({ mode: nullCoalesceFalse ? "serial" : "parallel" });
 test.describe.configure({ mode: strCoalesceEnv ? "parallel" : "serial" });
+
+const nanMode = NaN ? "serial" : "parallel";
+const infMode = Infinity ? "parallel" : "serial";
+test.describe.configure({ mode: nanMode });
+test.describe.configure({ mode: infMode });

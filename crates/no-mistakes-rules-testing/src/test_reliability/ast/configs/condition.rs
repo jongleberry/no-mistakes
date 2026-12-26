@@ -116,7 +116,7 @@ impl<'ast> Collector<'_, 'ast> {
             }
             Expression::Identifier(ident) => {
                 let Some(symbol) = self.bindings.symbol(ident) else {
-                    return ident.name != "undefined";
+                    return !matches!(ident.name.as_str(), "undefined" | "NaN" | "Infinity");
                 };
                 if !self.is_immutable_symbol(symbol) {
                     return false;

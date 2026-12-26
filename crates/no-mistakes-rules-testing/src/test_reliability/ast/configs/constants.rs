@@ -28,6 +28,8 @@ pub(in super::super) struct ReadConstants<'ast> {
     configs: RefCell<FxHashMap<(usize, bool), Configs<'ast>>>,
     immutable_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     symbol_writes: RefCell<FxHashMap<SymbolId, SymbolWrites<'ast>>>,
+    #[cfg(test)]
+    write_scans: std::cell::Cell<usize>,
 }
 
 impl<'ast> ReadConstants<'ast> {
@@ -50,6 +52,16 @@ impl<'ast> ReadConstants<'ast> {
 
     pub(super) fn insert_symbol_writes(&self, symbol: SymbolId, writes: SymbolWrites<'ast>) {
         self.symbol_writes.borrow_mut().insert(symbol, writes);
+    }
+
+    #[cfg(test)]
+    pub(super) fn record_write_scan(&self) {
+        self.write_scans.set(self.write_scans.get() + 1);
+    }
+
+    #[cfg(test)]
+    pub(super) fn write_scans(&self) -> usize {
+        self.write_scans.get()
     }
 }
 

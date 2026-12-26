@@ -148,6 +148,7 @@ pub(super) fn materialize_project(
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
         vitest_concurrent: false,
+        playwright_storage_state: None,
         vitest_setup: setups,
         module_name_mapper,
     })

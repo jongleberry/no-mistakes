@@ -79,6 +79,17 @@ pub(super) fn scan_nested(
                     .push((next_anchor, ctx.dir.clone(), ctx.pipeline));
             }
         }
+        if can_change_parent
+            && bash_scope
+                .directory_functions
+                .get(name.as_str())
+                .is_some_and(|end| *end <= command.anchor)
+        {
+            ctx.dir = WorkingDir::Dynamic(format!("directory change in function {name}"));
+            ctx.history = Default::default();
+            ctx.timeline
+                .push((next_anchor, ctx.dir.clone(), ctx.pipeline));
+        }
         if is_directory_command(&name, &command.words[at + 1..], command.dynamic) {
             if !can_change_parent {
                 ctx.depth = (ctx.depth - closes as i32).max(0);

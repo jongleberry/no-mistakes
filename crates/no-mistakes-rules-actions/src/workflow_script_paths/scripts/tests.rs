@@ -446,3 +446,24 @@ fn process_substitutions_and_subshells_keep_their_directory_scope() {
         );
     }
 }
+
+#[test]
+fn called_function_can_change_the_callers_directory() {
+    let script = include_str!("../../../fixtures/bash-tree-adapter/called-directory.sh");
+    for shell in ["bash", "sh"] {
+        let root = WorkingDir::Known(String::new());
+        for hits in [
+            scan_run(script, Some(shell), root.clone(), &dirs()),
+            super::scan_run_all(script, Some(shell), root, true),
+        ] {
+            assert!(hits.iter().any(invocation("scripts/before.sh")), "{hits:?}");
+            assert!(
+                matches!(
+                    hits.last().unwrap().kind,
+                    ScriptHitKind::Unanalyzable { .. }
+                ),
+                "{hits:?}"
+            );
+        }
+    }
+}

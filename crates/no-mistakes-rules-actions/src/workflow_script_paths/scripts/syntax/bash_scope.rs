@@ -11,6 +11,7 @@ use locations::{guarded_directory, is_option_builtin, wrapper_prefix};
 pub(in super::super) struct BashScope {
     pub(in super::super) subshells: Vec<(usize, usize)>,
     pub(in super::super) parsed: Option<words::Parse>,
+    pub(in super::super) directory_functions: std::collections::BTreeMap<String, usize>,
     plain_offsets: Vec<usize>,
     guarded_directories: Vec<usize>,
     uncertain: VecDeque<(usize, PipelineUncertainty, bool)>,
@@ -59,6 +60,14 @@ impl BashScope {
                 scope
                     .subshells
                     .push((char_offset(node.start_byte()), char_offset(node.end_byte())));
+            }
+            if scope.parsed.is_some() && node.kind() == "command" {
+                if let Some((name, end)) = directory_function(script, node) {
+                    scope
+                        .directory_functions
+                        .entry(name.to_owned())
+                        .or_insert(char_offset(end));
+                }
             }
             if bash && node.kind() == "command" {
                 if let Some(byte) = guarded_directory(script, node) {
@@ -153,4 +162,24 @@ fn inspect_command(
         }
     }
     Ok(None)
+}
+
+// A brace body runs in the caller's shell. An intervening subshell
+// confines the directory change even when the function is called.
+fn directory_function<'a>(script: &'a str, mut node: Node<'_>) -> Option<(&'a str, usize)> {
+    let name = node.child_by_field_name("name")?;
+    if !matches!(&script[name.byte_range()], "cd" | "pushd" | "popd") {
+        return None;
+    }
+    while let Some(parent) = node.parent() {
+        match parent.kind() {
+            "subshell" => return None,
+            "function_definition" => {
+                let name = parent.child_by_field_name("name")?;
+                return Some((&script[name.byte_range()], parent.end_byte()));
+            }
+            _ => node = parent,
+        }
+    }
+    None
 }

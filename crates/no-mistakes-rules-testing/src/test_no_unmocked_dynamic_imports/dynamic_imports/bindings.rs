@@ -54,7 +54,9 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
     while visited.insert(id) {
         let node = scopes.symbol_declaration(id);
         match semantic.nodes().kind(node) {
-            AstKind::ImportSpecifier(_) | AstKind::ImportNamespaceSpecifier(_) => {
+            AstKind::ImportSpecifier(_)
+            | AstKind::ImportDefaultSpecifier(_)
+            | AstKind::ImportNamespaceSpecifier(_) => {
                 let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(node) else {
                     break;
                 };
@@ -67,6 +69,7 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                         binding.imported.name().to_string()
                     }
                     (AstKind::ImportNamespaceSpecifier(_), Some(name)) => name,
+                    (AstKind::ImportDefaultSpecifier(_), _) => "default".to_owned(),
                     _ => break,
                 };
                 if framework_export(&module, &imported, receiver) {

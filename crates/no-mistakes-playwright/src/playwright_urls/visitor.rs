@@ -7,11 +7,23 @@ use std::collections::HashMap;
 
 mod calls;
 mod context;
-fn may_override_base(argument: Option<&oxc_ast::ast::Argument<'_>>) -> bool {
+fn may_override_base(call: &CallExpression<'_>) -> bool {
+    use super::callee::callee_is_member_named;
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
     use oxc_ast::ast::{Argument, ObjectPropertyKind};
 
-    let Some(Argument::ObjectExpression(options)) = argument else {
+    if ["newPage", "newContext", "launchPersistentContext"]
+        .iter()
+        .any(|name| callee_is_member_named(&call.callee, name))
+    {
+        return true;
+    }
+    if !callee_is_member_named(&call.callee, "use")
+        && !callee_is_member_named(&call.callee, "extend")
+    {
+        return false;
+    }
+    let Some(Argument::ObjectExpression(options)) = call.arguments.first() else {
         return true;
     };
     options.properties.iter().any(|entry| match entry {

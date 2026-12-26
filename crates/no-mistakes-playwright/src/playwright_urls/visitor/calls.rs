@@ -14,11 +14,7 @@ use crate::playwright_urls::literals::{
 
 impl<'a> UrlVisitor<'a, '_> {
     pub(super) fn collect_call_urls(&mut self, call: &CallExpression<'a>) {
-        if callee_is_member_named(&call.callee, "use")
-            || callee_is_member_named(&call.callee, "extend")
-        {
-            self.has_base_override |= super::may_override_base(call.arguments.first());
-        }
+        self.has_base_override |= super::may_override_base(call);
         let callee = ast::expression_path(&call.callee);
 
         if callee_is_member_named(&call.callee, "goto") {

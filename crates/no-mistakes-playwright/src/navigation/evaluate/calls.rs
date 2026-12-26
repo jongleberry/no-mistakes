@@ -122,6 +122,12 @@ impl Evaluator<'_> {
                 return self.require(file, &arguments.get(0));
             }
             Expr::Member(object, name) => {
+                // A manually created page or context does not inherit the
+                // test runner's use.baseURL. Even omitted options can differ.
+                self.has_base_override |= matches!(
+                    facts.text(name),
+                    "newPage" | "newContext" | "launchPersistentContext"
+                );
                 if let Expr::Global(global) = self.expression(file, object) {
                     match (facts.text(global), facts.text(name)) {
                         ("Promise", "all" | "resolve") | ("Object", "freeze") => {

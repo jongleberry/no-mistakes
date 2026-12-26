@@ -208,9 +208,9 @@ fn assignment_keeps_parenthesized_infix_precedence() {
 }
 
 #[test]
-fn mixed_alter_rejects_incomplete_temporal_constraints() {
+fn mixed_ddl_rejects_incomplete_temporal_constraints() {
     let parsed = facts("table-ddl-review.sql");
-    assert_eq!(parsed.diagnostics.len(), 2, "{parsed:?}");
+    assert_eq!(parsed.diagnostics.len(), 3, "{parsed:?}");
     assert!(parsed
         .diagnostics
         .iter()

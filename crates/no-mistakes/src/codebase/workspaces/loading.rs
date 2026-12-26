@@ -149,10 +149,11 @@ fn load_from_files_with_sources(
         root_package_pair(root, metadata.root_package, &visible);
 
     if let WorkspaceSources::Store(store) = sources {
-        let mut seen = std::collections::HashSet::new();
-        for directory in std::iter::once(root).chain(workspace_dirs.iter().map(PathBuf::as_path)) {
-            versions.add_consumer_chain(root, directory, store, &mut seen);
-        }
+        let directories = visible
+            .iter()
+            .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
+            .filter_map(|file| file.parent());
+        versions.add_consumer_chains(root, directories, store);
     }
     Ok(IndexedWorkspaceMap::new(
         WorkspaceMap {

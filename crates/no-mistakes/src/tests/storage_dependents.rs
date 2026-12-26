@@ -53,7 +53,9 @@ pub(super) fn extend(
         }
         starts.extend(confirmed);
         let state = no_mistakes_invocation::RepoPath::resolve_os_path(root, &file);
-        for (test, reader) in super::configured_plan::storage_consumers(&index, &state, &starts) {
+        for (test, reader) in
+            super::configured_plan::storage_consumers(graph, &index, &state, &starts)
+        {
             if !filter.is_match(root, test)
                 || selected.get(test).is_some_and(|selection| {
                     selection

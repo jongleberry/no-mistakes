@@ -106,14 +106,18 @@ pub(super) fn candidates<'a>(
             &index,
             file,
             &origins,
+            &mut BTreeSet::new(),
             pending,
             &mut affected,
             &mut possible,
         );
     }
     super::possible_consumers::expand_shared(
+        graph,
         &index,
-        &[&readers_by_project, &affected],
+        std::iter::empty(),
+        &readers_by_project,
+        &affected,
         &mut possible,
     );
     let mut candidates = affected.candidates(
@@ -140,11 +144,11 @@ pub(super) fn expand_dependents<'a>(
     index: &super::ProjectConsumers<'a>,
     file: &'a PathBuf,
     origins: &BTreeSet<Key<'a>>,
+    seen: &mut BTreeSet<Seed<'a>>,
     mut pending: Vec<Seed<'a>>,
     affected: &mut AffectedProjects<'a>,
     possible: &mut AffectedProjects<'a>,
 ) {
-    let mut seen = BTreeSet::new();
     while let Some((config, name, uncertain)) = pending.pop() {
         if !seen.insert((config, name, uncertain)) {
             continue;

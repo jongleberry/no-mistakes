@@ -129,11 +129,11 @@ fn add_deleted_transitive(
     let trace = crate::tests::setup_candidates::Trace::from_node(&start, &parents, rel_deleted).deleted();
     match hooks {
         deleted_imports::HookScope::Generic => { trace.merge(root, graph, test_filter, selected_map); }
-        deleted_imports::HookScope::Playwright(discovered, targeted, possible) => {
+        deleted_imports::HookScope::Playwright(discovered, targeted, possible, prerequisites) => {
             targeted.extend(trace.candidates(root, graph, Some(discovered), None));
             // Keep possible prerequisites separate from proven discovery targets.
-            for test in graph.playwright_setup_projects().flat_map(|(owner, _)| &owner.tests) {
-                if test == neighbor_path || parents.contains_key(&NodeId::file(test)) {
+            for test in std::iter::once(neighbor_path).chain(parents.keys().filter_map(NodeId::as_file)) {
+                if prerequisites.contains(test) {
                     add_deleted_direct(test, rel_deleted, root, possible);
                 }
             }

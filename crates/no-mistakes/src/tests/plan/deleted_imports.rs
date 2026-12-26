@@ -10,6 +10,7 @@ pub(in crate::tests) enum HookScope<'a> {
         &'a DiscoveredTests,
         &'a mut Vec<SelectedTest>,
         &'a mut HashMap<PathBuf, SelectedTest>,
+        HashSet<PathBuf>,
     ),
     Other,
 }
@@ -27,6 +28,13 @@ pub(in crate::tests) fn deleted_import_tests(
     }
     let mut selected = HashMap::new();
     let graph = prepared.graph()?;
+    if let HookScope::Playwright(_, _, _, prerequisites) = &mut hooks {
+        prerequisites.extend(
+            graph
+                .playwright_setup_projects()
+                .flat_map(|(owner, _)| owner.tests.iter().cloned()),
+        );
+    }
     for (path, importers) in prepared.deleted_import_dependents(deleted.iter().cloned())? {
         let relative = relative_path(&prepared.root, &path);
         for importer in importers {
@@ -114,7 +122,7 @@ pub(in crate::tests) fn configured_deleted_imports(
     // Route them through the same target and budget handling as edits.
     let mut possible = HashMap::new();
     let hooks = if framework == TestFramework::Playwright {
-        HookScope::Playwright(discovered, targeted, &mut possible)
+        HookScope::Playwright(discovered, targeted, &mut possible, HashSet::new())
     } else {
         HookScope::Other
     };

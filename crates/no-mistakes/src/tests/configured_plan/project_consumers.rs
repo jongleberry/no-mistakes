@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 type Name<'a> = Option<&'a str>;
 type Key<'a> = (Name<'a>, Name<'a>);
-type Owners<'a> = BTreeMap<&'a PathBuf, Vec<(Key<'a>, bool)>>;
+type Owners<'a> = BTreeMap<&'a std::path::Path, Vec<(Key<'a>, bool)>>;
 
 #[derive(Default)]
 pub(in crate::tests) struct ProjectConsumers<'a> {

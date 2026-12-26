@@ -44,7 +44,12 @@ fn changed_playwright_setup_wrapped_arrays_preserve_proven_edges() {
 
 #[test]
 fn changed_playwright_setup_inferred_consumer_reseeds_shared_owners() {
-    let root = fixture("grebe-projects");
+    check_relay("grebe-projects", "relay.yml", "coast/bay.spec.ts");
+    check_relay("siskin-channel", "imported.yml", "channel/bridge.spec.ts");
+}
+
+fn check_relay(case: &str, config: &str, bridge: &str) {
+    let root = fixture(case);
     for mut args in [
         vec!["tests", "plan", "playwright", "--changed-file"],
         vec!["tests", "plan", "--changed-file"],
@@ -56,7 +61,7 @@ fn changed_playwright_setup_inferred_consumer_reseeds_shared_owners() {
             "--root",
             root.to_str().unwrap(),
             "--config",
-            "relay.yml",
+            config,
             "--format",
             "json",
         ]);
@@ -65,7 +70,7 @@ fn changed_playwright_setup_inferred_consumer_reseeds_shared_owners() {
         let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
         let selected = plan["selected_tests"].as_array().unwrap();
         assert_eq!(selected.len(), 3, "{plan}");
-        assert_eq!(selected[0]["test_file"], "coast/bay.spec.ts");
+        assert_eq!(selected[0]["test_file"], bridge);
         assert_eq!(selected[1]["test_file"], "delta/leaf.spec.ts");
         assert_eq!(selected[1]["confidence"], "low");
         assert_eq!(selected[2]["test_file"], "start/seed.spec.ts");

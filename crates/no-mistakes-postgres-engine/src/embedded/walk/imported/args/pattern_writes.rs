@@ -75,47 +75,48 @@ pub(in crate::embedded::walk) fn contains_mutation(
         found: bool,
         visitor: &'c crate::embedded::walk::ScopeVisitor<'c>,
     }
-    impl<'a> Visit<'a> for Calls<'_> {
-        fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-            match unwrap_ts_wrappers(&call.callee) {
+    impl Calls<'_> {
+        // A callee nothing local proves pure may mutate what it receives: a
+        // bare one the file itself declares exactly as the escape scan
+        // answers, a member one exactly as a member-callee call — no local
+        // proof either way exists for it. An undeclared bare callee is an
+        // import or a global — the analyzable helpers — and stays out.
+        fn note_callee(&mut self, callee: &Expression<'_>, position: u32) {
+            match unwrap_ts_wrappers(callee) {
                 Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
                     self.found = true;
                 }
-                // A bare callee the file itself declares is unproven exactly
-                // as the escape scan answers: its body may mutate what it
-                // receives. An undeclared one is an import or a global — the
-                // analyzable helpers — and stays out.
                 Expression::Identifier(callee)
                     if self
                         .visitor
-                        .declares_locally(callee.name.as_str(), call.span.start) =>
+                        .declares_locally(callee.name.as_str(), position) =>
                 {
                     self.found = true;
                 }
                 _ => {}
             }
+        }
+    }
+    impl<'a> Visit<'a> for Calls<'_> {
+        fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+            self.note_callee(&call.callee, call.span.start);
             walk::walk_call_expression(self, call);
         }
 
         fn visit_new_expression(&mut self, expression: &oxc_ast::ast::NewExpression<'a>) {
-            // A constructor is the same kind of callee: its body may mutate
-            // what it is given exactly as a function's may, a bare one when
-            // the file declares it, a member one exactly as a member-callee
-            // call — no local proof either way exists for it.
-            match unwrap_ts_wrappers(&expression.callee) {
-                Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
-                    self.found = true;
-                }
-                Expression::Identifier(callee)
-                    if self
-                        .visitor
-                        .declares_locally(callee.name.as_str(), expression.span.start) =>
-                {
-                    self.found = true;
-                }
-                _ => {}
-            }
+            self.note_callee(&expression.callee, expression.span.start);
             walk::walk_new_expression(self, expression);
+        }
+
+        // A tagged-template invocation is the same kind of call: the tag may
+        // mutate every interpolation exactly as a callee may mutate its
+        // arguments, and a bare tag the file declares is unproven as far.
+        fn visit_tagged_template_expression(
+            &mut self,
+            template: &oxc_ast::ast::TaggedTemplateExpression<'a>,
+        ) {
+            self.note_callee(&template.tag, template.span.start);
+            walk::walk_tagged_template_expression(self, template);
         }
     }
     let mut calls = Calls {

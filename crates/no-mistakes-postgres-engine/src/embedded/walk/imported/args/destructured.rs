@@ -81,10 +81,7 @@ pub(in crate::embedded::walk) fn note_destructured(
     for property in &pattern.properties {
         let simple = match &property.value {
             oxc_ast::ast::BindingPattern::BindingIdentifier(local) => {
-                match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
-                    Some(key) => Some((local, key)),
-                    None => None,
-                }
+                no_mistakes_ts_facts::ast::property_key_name(&property.key).map(|key| (local, key))
             }
             _ => None,
         };

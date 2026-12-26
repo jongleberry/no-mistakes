@@ -95,6 +95,13 @@ pub(super) fn classify_cargo_trigger(
     };
 
     if let Some((pkg_reason, global_reason, self_only)) = reason {
+        // Keep the conservative package selection even for a removed test
+        // entry. Only helpers need the warning about unknown test users.
+        let entry = deleted
+            && is_rs
+            && owner
+                .as_deref()
+                .is_some_and(|pkg| facts.integration_entry(path, pkg));
         match owner {
             Some(pkg) => {
                 let list = if self_only {
@@ -106,7 +113,7 @@ pub(super) fn classify_cargo_trigger(
             }
             None => full_suite_reasons.push(global_reason),
         }
-        return true;
+        return !entry;
     }
     false
 }

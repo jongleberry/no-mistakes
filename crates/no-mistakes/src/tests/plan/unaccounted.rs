@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-include!("unaccounted/tsconfig_tests.rs");
+include!("../prepared_plan/tsconfig_warnings_tests.rs");
 
 impl TestPlan {
     pub(crate) fn unaccounted_warning(&self) -> Option<String> {

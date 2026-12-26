@@ -14,10 +14,17 @@ impl PreparedTestPlanRequest {
         {
             return;
         }
-        let paths = self.tsconfig_catalog.config_paths();
+        let catalog = &self.tsconfig_catalog;
+        let paths = catalog.config_paths();
         for file in &plan.unaccounted_changed_files {
             let absolute = crate::config::resolve(&self.root, Path::new(file));
-            if paths.iter().any(|(_, path)| *path == absolute) {
+            if paths.iter().any(|(index, path)| {
+                *path == absolute
+                    || catalog
+                        .resolver_scope_at(Some(*index))
+                        .2
+                        .contains(&absolute)
+            }) {
                 plan.warnings.push(Warning {
                     r#type: "typescript-config-unaccounted".into(),
                     file: file.clone(),

@@ -49,6 +49,8 @@ function blockReturnsBoolean(context, block) {
 
 function handlerReturnsBoolean(context, handler) {
   const current = unwrapSequence(handler);
+  // Calling a generator hands the promise an iterator without running its body.
+  if (current.generator) return false;
   if (current.type === "ArrowFunctionExpression" && current.body.type !== "BlockStatement") {
     return isBooleanLiteral(current.body);
   }

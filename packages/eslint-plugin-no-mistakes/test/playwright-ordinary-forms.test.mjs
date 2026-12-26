@@ -13,6 +13,7 @@ const { rules } = JSON.parse(readFileSync(resolve(root, config), "utf8"));
 it("agrees on ordinary Playwright calls, JSX and shadowed visibility results", async () => {
   const files = ["spec.ts", "tsx"].flatMap((suffix) => [`valid.${suffix}`, `invalid.${suffix}`]);
   files.push("shadow-valid.spec.ts", "shadow-invalid.spec.ts");
+  files.push("generator-valid.spec.ts", "generator-invalid.spec.ts");
   const ox = runOxlint({
     cwd: root,
     config,

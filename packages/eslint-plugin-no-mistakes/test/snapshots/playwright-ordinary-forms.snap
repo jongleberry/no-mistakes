@@ -300,5 +300,36 @@
       }
     ],
     "filename": "e2e/shadow-invalid.spec.ts"
+  },
+  {
+    "eslint": [],
+    "filename": "e2e/generator-valid.spec.ts"
+  },
+  {
+    "eslint": [
+      {
+        "column": 7,
+        "endColumn": 3,
+        "endLine": 4,
+        "file": "e2e/generator-invalid.spec.ts",
+        "line": 1,
+        "message": "A failed Playwright state check is turned into a boolean. Seed the state, then assert with expect(locator).toBeVisible() or expect(locator).toBeHidden().",
+        "messageId": "swallowed",
+        "ruleId": "no-mistakes/playwright-no-swallowed-visibility",
+        "severity": 2
+      },
+      {
+        "column": 7,
+        "endColumn": 3,
+        "endLine": 8,
+        "file": "e2e/generator-invalid.spec.ts",
+        "line": 5,
+        "message": "A failed Playwright state check is turned into a boolean. Seed the state, then assert with expect(locator).toBeVisible() or expect(locator).toBeHidden().",
+        "messageId": "swallowed",
+        "ruleId": "no-mistakes/playwright-no-swallowed-visibility",
+        "severity": 2
+      }
+    ],
+    "filename": "e2e/generator-invalid.spec.ts"
   }
 ]

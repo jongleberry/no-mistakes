@@ -31,7 +31,7 @@ fn imported_file<'a>(
         let start = scope.bound.get(child).copied().unwrap_or_default();
         let (provider, alias) =
             match star_alias(modules, names, provider, child, scope.stars.get(start..)?)? {
-                Some(binding) => binding,
+                Some((provider, scope)) => (provider, scope.aliases.get(child)?),
                 None => {
                     let Some(alias) = scope.aliases.get(child) else {
                         if !provider.ends_with("__init__.py") {
@@ -91,17 +91,30 @@ struct Attribute {
 impl Attribute {
     // Resolve against the stars visible at the use, before falling back to
     // the lexical alias. A non-module export also shadows that alias.
-    fn resolve<'a>(
-        &'a self,
+    fn resolve(
+        &self,
+        facts: &LangFactMap,
         modules: &Modules,
-        names: &'a BTreeMap<PathBuf, Names>,
-        source: &'a PathBuf,
-    ) -> Option<(&'a PathBuf, &'a String, String, u32)> {
+        names: &BTreeMap<PathBuf, Names>,
+        source: &Path,
+    ) -> Option<(PathBuf, String)> {
         let (path, module) = match star_alias(modules, names, source, &self.local, &self.stars)? {
-            Some((path, alias)) => (path, alias.clone() + &self.suffix),
+            Some((path, scope)) => {
+                if scope.declared.contains(&self.local) {
+                    let nested = format!("{}{}.{}", self.local, self.suffix, self.name);
+                    return scope
+                        .nested
+                        .contains(&nested)
+                        .then(|| (path.clone(), self.name.clone()));
+                }
+                (
+                    path.as_path(),
+                    scope.aliases.get(&self.local)?.clone() + &self.suffix,
+                )
+            }
             None => (source, self.fallback.clone()?),
         };
-        Some((path, &self.name, module, self.line))
+        declaration(facts, names, modules, path, &[module], &self.name, false)
     }
 }
 
@@ -112,7 +125,7 @@ fn star_alias<'a>(
     source: &'a Path,
     local: &str,
     stars: &'a [String],
-) -> Option<Option<(&'a PathBuf, &'a String)>> {
+) -> Option<Option<(&'a PathBuf, &'a Names)>> {
     enum Step<'a> {
         Star(&'a Path, &'a str),
         Binding(&'a PathBuf, &'a Names),
@@ -123,7 +136,7 @@ fn star_alias<'a>(
         let (from, star) = match step {
             Step::Star(from, star) => (from, star),
             Step::Binding(path, scope) => {
-                return Some(Some((path, scope.aliases.get(local)?)));
+                return Some(Some((path, scope)));
             }
         };
         // The gap is reported by exports::gaps. A lexical alias alone

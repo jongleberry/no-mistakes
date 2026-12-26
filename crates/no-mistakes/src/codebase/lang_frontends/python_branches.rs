@@ -63,13 +63,13 @@ impl Branch {
             reader.file.uncertain.insert("*".into());
         }
         self.uncertain_globals.extend(other.uncertain_globals);
-        for key in self
+        let globals: std::collections::BTreeSet<_> = self
             .global_writes
             .keys()
             .chain(other.global_writes.keys())
             .cloned()
-            .collect::<std::collections::BTreeSet<_>>()
-        {
+            .collect();
+        for key in globals {
             if self.global_writes.get(&key) != other.global_writes.get(&key)
                 || self.global_imports.get(&key) != other.global_imports.get(&key)
             {

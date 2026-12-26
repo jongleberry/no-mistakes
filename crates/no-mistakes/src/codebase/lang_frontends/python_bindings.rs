@@ -19,6 +19,7 @@ struct Scope {
     global_imports: BTreeMap<String, (String, String)>,
     globals: std::collections::BTreeSet<String>,
     returns: Vec<Branch>,
+    lambda: bool,
     executing: bool,
     class: bool,
     comprehension: bool,

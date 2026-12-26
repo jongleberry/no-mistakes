@@ -55,14 +55,6 @@ pub(super) fn link(
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
-        let attributes = scope
-            .attributes
-            .iter()
-            .filter_map(|attr| attr.resolve(modules, names, source))
-            .collect::<Vec<_>>();
-        let attributes = attributes.iter().map(|(from, name, module, line)| {
-            (*from, *name, std::slice::from_ref(module), *line, false)
-        });
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)
         });
@@ -70,16 +62,25 @@ pub(super) fn link(
             .loads
             .iter()
             .map(|(name, range, line)| (source, name, range.as_slice(), *line, true));
-        for (from, name, providers, line, star) in imports.chain(loads).chain(attributes) {
-            // Keep the existing reference surface (type-like names).
-            if !facts.files[source].references.contains(name) {
-                continue;
+        let ordinary = imports
+            .chain(loads)
+            .filter_map(|(from, name, providers, line, star)| {
+                if !facts.files[source].references.contains(name) {
+                    return None;
+                }
+                Some((
+                    declaration(facts, names, modules, from, providers, name, star)?,
+                    line,
+                ))
+            });
+        let attributes = scope.attributes.iter().filter_map(|attr| {
+            if !facts.files[source].references.contains(&attr.name) {
+                return None;
             }
-            let Some((target, original)) =
-                declaration(facts, names, modules, from, providers, name, star)
-            else {
-                continue;
-            };
+            Some((attr.resolve(facts, modules, names, source)?, attr.line))
+        });
+        let resolved: Vec<_> = ordinary.chain(attributes).collect();
+        for ((target, original), line) in resolved {
             if source == &target {
                 continue;
             }

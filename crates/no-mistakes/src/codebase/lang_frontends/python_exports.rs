@@ -93,6 +93,11 @@ impl Exports {
     }
 
     pub(super) fn mutation(&mut self, expr: &Expr) {
+        if let Expr::Named(named) = expr {
+            if is_all(&named.target) {
+                *self = literal(&named.value).map_or(Self::Unknown, Self::Known);
+            }
+        }
         let mutated = match expr {
             Expr::Call(call) => matches!(&*call.func, Expr::Attribute(attr) if is_all(&attr.value)),
             Expr::Subscript(sub) => !sub.ctx.is_load() && is_all(&sub.value),

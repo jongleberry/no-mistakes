@@ -9,6 +9,7 @@ impl<'a> Reader<'a> {
         self.visit_arguments(&call.arguments);
         let pending = self.deferred.len();
         self.scopes.push(Scope {
+            lambda: true,
             executing: self.executing(),
             ..Scope::default()
         });

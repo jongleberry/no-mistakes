@@ -73,6 +73,7 @@ fn python_visibility_resolves_ordered_and_qualified_uses() {
         ("deleted.py", "Status", "reopened.py", true),
         ("shop/orders.py", "Status", "reopened.py", false),
         ("models.py", "Inner", "qualified.py", true),
+        ("models.py", "Inner", "star_class.py", true),
     ] {
         let report = reports
             .entry((target, name))
@@ -99,14 +100,22 @@ fn python_visibility_respects_function_and_loop_exits() {
                 "chain.py",
                 "local.py",
                 "via_list.py",
+                "via_named.py",
                 "via_tuple.py",
             ],
         ),
         (
             "users.py",
-            vec!["assigned.py", "caller.py", "finalized.py", "immediate.py"],
+            vec![
+                "assigned.py",
+                "caller.py",
+                "closure.py",
+                "finalized.py",
+                "immediate.py",
+            ],
         ),
         ("tuple_exports.py", vec![]),
+        ("named_exports.py", vec![]),
         ("list_exports.py", vec![]),
     ] {
         let report = python_report("python-flow", &["call-sites", target, "Status"]);

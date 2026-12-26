@@ -1,10 +1,12 @@
 //! Rust `gh-api-argument-safety` check rule for shell scripts and GitHub Actions workflows.
 
-use crate::codebase::rules::{self, analysis_policy::AnalysisDiagnostics, source_access};
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_core::codebase::rules::host as rules;
+use no_mistakes_core::codebase::rules::rule_set::ActionsRule;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::sort_findings;
 use no_mistakes_rule_kernel::validate_options::{nonblank, option};
 use no_mistakes_rules_actions::download_integrity::gha_kind;
 use no_mistakes_rules_actions::gh_api_shell::{
@@ -31,7 +33,7 @@ pub(crate) fn validate_rule(
     validate_options(&options)
 }
 
-pub(super) fn validate_options(options: &Options) -> Result<()> {
+pub(crate) fn validate_options(options: &Options) -> Result<()> {
     if let Some(message) = options.method_message.as_deref() {
         nonblank(RULE_ID, option("methodMessage"), message)?;
     }
@@ -41,15 +43,12 @@ pub(super) fn validate_options(options: &Options) -> Result<()> {
     Ok(())
 }
 
-pub fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    let sources = rules::source_access::complete_source_store_for_files(files);
-    diagnostics_with_files_and_sources(root, config, files, &sources, false)
-        .map(|output| output.findings)
-}
+pub(super) const RULE: ActionsRule = ActionsRule {
+    validate: |rule, context| validate_rule(rule, context),
+    diagnostics: |host, files, defer| {
+        diagnostics_with_files_and_sources(host.root, host.config, files, host.sources, defer)
+    },
+};
 
 pub fn diagnostics_with_files_and_sources(
     root: &Path,
@@ -87,9 +86,9 @@ pub fn diagnostics_with_files_and_sources(
         rules::suppress_rule_findings_with_sources(root, &mut output.findings, sources);
         rules::suppress_rule_findings_with_sources(root, &mut output.advisories, sources);
     }
-    rules::sort_findings(&mut output.findings);
+    sort_findings(&mut output.findings);
     output.findings.dedup();
-    rules::sort_findings(&mut output.advisories);
+    sort_findings(&mut output.advisories);
     output.advisories.dedup();
     Ok(output)
 }
@@ -116,7 +115,7 @@ fn scan_path(ctx: &ScanCtx<'_>, path: &Path) -> Option<AnalysisDiagnostics> {
         }));
     }
     if ctx.has_include {
-        let source = source_access::checked_source(ctx.sources, path, ctx.root, RULE_ID).ok()?;
+        let source = rules::checked_source(ctx.sources, path, ctx.root, RULE_ID).ok()?;
         return has_shebang(&source)
             .then(|| check_shell_source(&rel, &source, ctx.policy, ctx.messages));
     }
@@ -128,7 +127,7 @@ fn read_and_check(
     path: &Path,
     run: impl FnOnce(&str) -> AnalysisDiagnostics,
 ) -> AnalysisDiagnostics {
-    match source_access::checked_source(ctx.sources, path, ctx.root, RULE_ID) {
+    match rules::checked_source(ctx.sources, path, ctx.root, RULE_ID) {
         Ok(source) => run(&source),
         Err(mut err) => {
             err.message = no_mistakes_rule_kernel::config::rules::entry_message::with_message(
@@ -142,18 +141,15 @@ fn read_and_check(
     }
 }
 
-fn is_shell_extension(path: &Path) -> bool {
+pub(crate) fn is_shell_extension(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| matches!(e, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh"))
 }
 
-fn is_custom_action_manifest(rel: &str) -> bool {
+pub(crate) fn is_custom_action_manifest(rel: &str) -> bool {
     rel == "action.yml"
         || rel == "action.yaml"
         || rel.ends_with("/action.yml")
         || rel.ends_with("/action.yaml")
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

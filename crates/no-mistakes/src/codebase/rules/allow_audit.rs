@@ -20,7 +20,7 @@ mod missing;
 pub(crate) mod queues;
 pub use queues::QueueAuditResult;
 mod scope;
-pub(crate) use exceptions::ExceptionAudit;
+pub use exceptions::ExceptionAudit;
 pub(crate) use missing::{
     findings as missing_file_findings,
     findings_with_inferred as missing_file_findings_with_inferred, is_literal_file, MissingFiles,
@@ -29,8 +29,8 @@ pub(crate) use scope::CheckedScope;
 
 pub(crate) use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;
 
-pub(crate) struct AllowAudit {
-    pub(crate) usage: AllowUsage,
+pub struct AllowAudit {
+    pub usage: AllowUsage,
     anchor: ConfigAnchor,
     rule: String,
     option: String,
@@ -116,7 +116,7 @@ impl AllowAudit {
         self
     }
 
-    pub(crate) fn reports_unused(&self) -> bool {
+    pub fn reports_unused(&self) -> bool {
         self.policy != DisableDirectivePolicy::Ignore
     }
 

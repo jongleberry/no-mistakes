@@ -18,7 +18,7 @@ impl ConfigProvenance {
     pub(crate) fn insert(&mut self, global: ConfigPath, path: PathBuf, local: ConfigPath) {
         self.0.insert(global, (path, local));
     }
-    pub(crate) fn origin(&self, path: &ConfigPath) -> Option<(&Path, ConfigPath)> {
+    pub fn origin(&self, path: &ConfigPath) -> Option<(&Path, ConfigPath)> {
         let mut prefix = path.clone();
         let mut suffix = Vec::new();
         let (file, local) = loop {

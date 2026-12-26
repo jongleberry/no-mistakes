@@ -10,11 +10,8 @@ pub(super) struct Cache {
 }
 
 impl super::SourceStore {
-    pub(crate) fn dockerfile_document(
-        &self,
-        path: &Path,
-        source: Arc<str>,
-    ) -> Arc<DockerfileDocument> {
+    #[doc(hidden)]
+    pub fn dockerfile_document(&self, path: &Path, source: Arc<str>) -> Arc<DockerfileDocument> {
         let cache = self.dockerfiles.get_or_init(Cache::default);
         self.increment("dockerfile.requests", 1);
         super::once_lock_slot(&cache.slots, normalize_discovery_path(path))

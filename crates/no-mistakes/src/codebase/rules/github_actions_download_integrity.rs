@@ -2,11 +2,9 @@ use super::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::{discover_files_from_visible, SourceStore, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_DOWNLOAD_INTEGRITY as RULE_ID;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub(super) use no_mistakes_rules_actions::download_integrity::compile_hosts;
-pub use no_mistakes_rules_actions::download_integrity::RULE_ID;
-use no_mistakes_rules_actions::rules::download_integrity as moved;
 use std::path::{Path, PathBuf};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
@@ -50,5 +48,5 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let host = NoMistakesActionsHost::with_snapshot(root, config, sources, snapshot);
-    moved::diagnostics_with_files_and_sources(&host, files, defer_suppression)
+    (crate::codebase::rules::rule_set::actions().download_integrity.diagnostics)(&host, files, defer_suppression)
 }

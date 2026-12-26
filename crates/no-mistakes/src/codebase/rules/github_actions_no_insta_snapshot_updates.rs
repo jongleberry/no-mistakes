@@ -1,11 +1,8 @@
-use super::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_NO_INSTA_SNAPSHOT_UPDATES as RULE_ID;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub use no_mistakes_rules_actions::no_insta_snapshot_updates::RULE_ID;
-use no_mistakes_rules_actions::rules::no_insta_snapshot_updates as moved;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn check_with_files(
@@ -28,13 +25,4 @@ pub(crate) fn check_with_files_and_sources(
         .map(|output| output.findings)
 }
 
-pub fn diagnostics_with_files_and_sources(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-    sources: &SourceStore,
-    defer_suppression: bool,
-) -> Result<AnalysisDiagnostics> {
-    let host = NoMistakesActionsHost::new(root, config, sources);
-    moved::diagnostics_with_files_and_sources(&host, all_files, defer_suppression)
-}
+super::rule_set::action_diagnostics!(no_insta_snapshot_updates);

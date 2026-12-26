@@ -2,11 +2,9 @@ use super::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_VITEST_PROJECT_SELECTION as RULE_ID;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_actions::rules::vitest_project_selection as moved;
-pub(crate) use no_mistakes_rules_actions::vitest_project_selection::options;
-pub use no_mistakes_rules_actions::vitest_project_selection::RULE_ID;
 use std::path::{Path, PathBuf};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
@@ -24,5 +22,5 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let host = NoMistakesActionsHost::new(root, config, sources);
-    moved::diagnostics_with_files_and_sources(&host, all_files, defer_suppression)
+    (crate::codebase::rules::rule_set::actions().vitest_project_selection.diagnostics)(&host, all_files, defer_suppression)
 }

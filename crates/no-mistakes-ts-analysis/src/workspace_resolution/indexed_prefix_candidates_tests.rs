@@ -36,7 +36,8 @@ fn load_populated_workspace() -> (PathBuf, IndexedWorkspaceMap) {
     let legacy = load_package(&root_dir.join("packages/legacy"));
     let string_exports = load_package(&root_dir.join("packages/string-exports"));
     let workspace = IndexedWorkspaceMap::new(
-        WorkspaceMap::from_packages(vec![kit, legacy, string_exports]).with_root_package(Some(root)),
+        WorkspaceMap::from_packages(vec![kit, legacy, string_exports])
+            .with_root_package(Some(root)),
         HashSet::new(),
         BTreeMap::new(),
     );
@@ -118,7 +119,11 @@ fn imports_prefix_paths_resolve_redirects_and_skip_unmatched_or_external_entries
         workspace.named_prefix_paths("#widgets/", &importer, WorkspaceLoadKind::Require, &[]);
     require_paths.sort();
     let mut expected_require = vec![
-        (populated.join("src/local-cjs"), true, Some(populated.clone())),
+        (
+            populated.join("src/local-cjs"),
+            true,
+            Some(populated.clone()),
+        ),
         (populated.join("src/ui"), true, Some(populated.clone())),
         (legacy.join("src"), true, Some(legacy)),
         (kit.join("src/public-cjs"), true, Some(kit.clone())),

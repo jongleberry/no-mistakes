@@ -21,6 +21,7 @@ members = [
     "crates/no-mistakes-impacted-checks",
     "crates/no-mistakes-workflow-topology",
     "crates/no-mistakes-rules-tsconfig-gate",
+    "crates/no-mistakes-testing-engine",
     "crates/no-mistakes-rules-testing",
     "crates/no-mistakes-playwright",
 ]
@@ -44,6 +45,7 @@ no-mistakes-queue-engine = { version = "=0.118.0", path = "crates/no-mistakes-qu
 no-mistakes-rules-queues = { version = "=0.118.0", path = "crates/no-mistakes-rules-queues" }
 no-mistakes-workflow-topology = { version = "=0.118.0", path = "crates/no-mistakes-workflow-topology" }
 no-mistakes-rules-tsconfig-gate = { version = "=0.118.0", path = "crates/no-mistakes-rules-tsconfig-gate" }
+no-mistakes-testing-engine = { version = "=0.118.0", path = "crates/no-mistakes-testing-engine" }
 no-mistakes-rules-testing = { version = "=0.118.0", path = "crates/no-mistakes-rules-testing" }
 no-mistakes-playwright = { version = "=0.118.0", path = "crates/no-mistakes-playwright" }
 no-mistakes-invocation = { version = "=0.118.0", path = "crates/no-mistakes-invocation" }

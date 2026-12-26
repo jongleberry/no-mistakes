@@ -3,7 +3,7 @@ use super::manifests::{Manifest, Package};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
-use no_mistakes_rules_testing::test_no_skips::RustModuleRootKind;
+use no_mistakes_testing_engine::test_no_skips::RustModuleRootKind;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

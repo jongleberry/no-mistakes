@@ -46,7 +46,13 @@ impl<'a> Loader<'a> {
             return;
         };
         for (function, defaults, depth) in &helpers {
-            let paths = self.invoke(function, defaults, *depth, &call.arguments);
+            let paths = self.invoke(
+                function,
+                defaults,
+                *depth,
+                &call.arguments,
+                name.starts_with("self."),
+            );
             if !paths.is_empty() {
                 self.call_paths
                     .entry(call.arguments.range.start())
@@ -63,14 +69,17 @@ impl<'a> Loader<'a> {
         defaults: &Paths,
         depth: usize,
         args: &ruff_python_ast::Arguments,
+        method: bool,
     ) -> std::collections::BTreeSet<std::path::PathBuf> {
         self.calls += 1;
         let mut parameters = defaults.clone();
+        let bound = method && !function.decorator_list.iter().any(|d| matches!(&d.expression, ruff_python_ast::Expr::Name(n) if n.id.as_str() == "staticmethod"));
         for (param, value) in function
             .parameters
             .posonlyargs
             .iter()
             .chain(&function.parameters.args)
+            .skip(usize::from(bound))
             .zip(&args.args)
         {
             parameters.insert(param.name().to_string(), self.paths_for(value));
@@ -84,6 +93,9 @@ impl<'a> Loader<'a> {
         // Resolve arguments in the caller, then enter the defining namespace.
         if let Some(enclosing) = self.frames.get(depth) {
             self.scope = enclosing.clone();
+            if method {
+                self.scope.attributes = saved.attributes.clone();
+            }
         }
         let deferred = std::mem::take(&mut self.deferred);
         let class = std::mem::take(&mut self.in_class);

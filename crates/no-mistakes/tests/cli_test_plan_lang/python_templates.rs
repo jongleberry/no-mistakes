@@ -344,3 +344,12 @@ fn jinja_loaders_are_scoped_to_helper_results_and_generator_globals() {
         assert_traced(&root, DEFAULT, &file, &["tests/test_lazy.py"]);
     }
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_class_inputs() {
+    let root = fixture("python-template-loader");
+    for dir in ["override/pages", "method", "inherited_a", "inherited_b"] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_class_inputs.py"]);
+    }
+}

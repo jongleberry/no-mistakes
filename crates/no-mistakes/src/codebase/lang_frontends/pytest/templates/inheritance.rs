@@ -4,6 +4,7 @@ use std::collections::{BTreeSet, VecDeque};
 
 pub(super) struct Class<'a> {
     order: Vec<usize>,
+    alternatives: Vec<usize>,
     marks: Vec<String>,
     attributes: Paths,
     methods: Vec<Body<'a>>,
@@ -18,7 +19,10 @@ impl<'a> Loader<'a> {
             .iter()
             .flat_map(|args| &args.args)
             .filter_map(|base| match base {
-                Expr::Name(name) => self.classes.get(name.id.as_str()).copied(),
+                Expr::Name(name) => self
+                    .classes
+                    .get(name.id.as_str())
+                    .and_then(|ids| ids.last().copied()),
                 _ => None,
             })
             .collect();
@@ -52,9 +56,14 @@ impl<'a> Loader<'a> {
         let id = self.definitions.len();
         let mut order = vec![id];
         order.extend(self.bases(class));
-        self.classes.insert(class.name.to_string(), id);
+        self.classes
+            .entry(class.name.to_string())
+            .or_default()
+            .push(id);
+        let alternatives = self.classes[class.name.as_str()].clone();
         self.definitions.push(Class {
             order: order.clone(),
+            alternatives,
             marks: self.fixture_marks(&class.decorator_list),
             attributes,
             methods,
@@ -64,13 +73,21 @@ impl<'a> Loader<'a> {
         let mut seen = BTreeSet::new();
         let mut marks = Vec::new();
         for base in order {
-            marks.extend(self.definitions[base].marks.iter().cloned());
-            let definition = &self.definitions[base];
-            for (key, paths) in &definition.attributes {
-                attributes
-                    .entry(key.clone())
-                    .or_insert_with(|| paths.clone());
+            let mut possible = Paths::new();
+            for &alternative in &self.definitions[base].alternatives {
+                let definition = &self.definitions[alternative];
+                marks.extend(definition.marks.iter().cloned());
+                for (key, paths) in &definition.attributes {
+                    possible
+                        .entry(key.clone())
+                        .or_default()
+                        .extend(paths.iter().cloned());
+                }
             }
+            for (key, paths) in possible {
+                attributes.entry(key).or_insert(paths);
+            }
+            let definition = &self.definitions[base];
             for method in &definition.methods {
                 let include = match method {
                     Body::Function(function, _) => seen.insert(function.name.as_str()),

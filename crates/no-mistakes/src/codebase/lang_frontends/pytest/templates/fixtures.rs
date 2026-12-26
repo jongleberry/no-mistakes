@@ -29,6 +29,7 @@ impl<'a> Loader<'a> {
                 Some((self.names.declared(f)?.name?, item))
             })
             .collect();
+        self.module_fixtures = remaining.values().map(|item| (*item).clone()).collect();
         while let Some(name) = remaining.iter().find_map(|(name, item)| {
             let Body::Function(f, _) = item else {
                 return None;
@@ -53,6 +54,22 @@ impl<'a> Loader<'a> {
         marks: Vec<String>,
     ) {
         let module_providers = self.providers.clone();
+        let functions = self.functions.clone();
+        for method in &methods {
+            if let Body::Function(f, defaults) = method {
+                self.functions.insert(
+                    format!("self.{}", f.name),
+                    vec![(f, defaults.clone(), self.frames.len())],
+                );
+            }
+        }
+        let offset = self.module_fixtures.len();
+        let methods = self
+            .module_fixtures
+            .iter()
+            .cloned()
+            .chain(methods)
+            .collect::<Vec<_>>();
         let mut providers = BTreeMap::new();
         let mut setup = Vec::new();
         let mut requests = vec![Vec::new(); methods.len()];
@@ -80,7 +97,7 @@ impl<'a> Loader<'a> {
         setup.extend(marks.iter().filter_map(|name| providers.get(name)).copied());
         // Give each method its own setup chain. Run dependencies before the
         // requesting fixture, and share instance attributes only within this chain.
-        for index in 0..methods.len() {
+        for index in offset..methods.len() {
             self.providers = module_providers.clone();
             let mut active = BTreeSet::new();
             let mut pending = vec![(index, false)];
@@ -108,5 +125,6 @@ impl<'a> Loader<'a> {
             }
         }
         self.providers = module_providers;
+        self.functions = functions;
     }
 }

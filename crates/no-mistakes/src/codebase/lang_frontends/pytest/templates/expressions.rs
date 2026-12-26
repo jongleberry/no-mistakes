@@ -37,6 +37,10 @@ impl<'a> Loader<'a> {
         if let Expr::Call(call) = expr {
             if let Expr::Name(name) = call.func.as_ref() {
                 self.call_helper(name.id.as_str(), call);
+            } else if let Expr::Attribute(attr) = call.func.as_ref() {
+                if matches!(attr.value.as_ref(), Expr::Name(name) if name.id.as_str() == "self") {
+                    self.call_helper(&format!("self.{}", attr.attr), call);
+                }
             }
             if self.named(&call.func, "jinja2.FileSystemLoader")
                 || self.named(&call.func, "jinja2.loaders.FileSystemLoader")

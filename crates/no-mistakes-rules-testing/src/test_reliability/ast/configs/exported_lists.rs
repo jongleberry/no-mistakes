@@ -121,11 +121,11 @@ fn record_expr<'ast>(
         collector.locations.clear();
         let vitest_list = ProjectList::read(collector, expr, Runner::Vitest);
         collector.vitest_projects(vitest_list);
-        drop_repeated_unverified(&mut collector.locations);
+        drop_repeated_unverified(&mut collector.locations, 0);
         let vitest = std::mem::take(&mut collector.locations);
         let pw_list = ProjectList::read(collector, expr, Runner::Playwright);
         collector.playwright_project_list(pw_list);
-        drop_repeated_unverified(&mut collector.locations);
+        drop_repeated_unverified(&mut collector.locations, 0);
         let playwright = std::mem::take(&mut collector.locations);
         result.lists.insert(
             exported_name.to_owned(),

@@ -12,6 +12,8 @@ mod playwright_wrappers;
 pub use playwright_fixture_initializers::fixture_initializers;
 mod configs;
 pub use configs::{collect_exported_project_lists, has_local_project_list_exports};
+mod dedup;
+use dedup::drop_repeated_unverified;
 mod factories;
 
 #[cfg(test)]
@@ -39,6 +41,7 @@ pub fn collect<'a>(
     };
     if demand.vitest_config || demand.playwright_config {
         collector.collect_config(program, demand);
+        drop_repeated_unverified(&mut collector.locations, 0);
     }
     if demand.playwright_factory {
         collector.collect_playwright_factory(program);
@@ -46,44 +49,7 @@ pub fn collect<'a>(
     if demand.standard_tests || demand.playwright_tests {
         collector.collect_calls();
     }
-    drop_repeated_unverified(&mut collector.locations);
     collector.locations
-}
-
-/// A setting that some configuration proves needs no second, unverified result
-/// from another one.
-fn drop_repeated_unverified(locations: &mut Vec<Location>) {
-    let has_removable = locations.iter().any(|loc| {
-        matches!(
-            loc.shape,
-            Shape::ReplaceableRetry(..) | Shape::ReplaceableSerial(_) | Shape::UnreadSerial(_)
-        )
-    });
-    if !has_removable {
-        return;
-    }
-    let mut proven_retries = rustc_hash::FxHashSet::default();
-    let mut proven_serial = rustc_hash::FxHashSet::default();
-    for known in locations.iter() {
-        match known.shape {
-            Shape::Retry(target, count) => {
-                proven_retries.insert((target, count, known.line, known.project.clone()));
-            }
-            Shape::Serial(target) => {
-                proven_serial.insert((target, known.line, known.project.clone()));
-            }
-            _ => {}
-        }
-    }
-    locations.retain(|loc| match loc.shape {
-        Shape::ReplaceableRetry(target, count) => {
-            !proven_retries.contains(&(target, count, loc.line, loc.project.clone()))
-        }
-        Shape::ReplaceableSerial(target) | Shape::UnreadSerial(target) => {
-            !proven_serial.contains(&(target, loc.line, loc.project.clone()))
-        }
-        _ => true,
-    });
 }
 
 struct Collector<'scope, 'ast> {

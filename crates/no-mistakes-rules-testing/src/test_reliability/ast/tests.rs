@@ -136,3 +136,57 @@ fn nan_and_infinity_conditions_do_not_produce_false_positives() {
         }
     }
 }
+
+fn collect_full(source: &str) -> Vec<Location> {
+    let path = Path::new("spec.ts");
+    let allocator = Allocator::default();
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
+    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(&parsed.program);
+    let demand = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    super::collect(demand, source, &parsed.program, &built.semantic)
+}
+
+#[test]
+fn same_line_configure_calls_preserve_other_receiver_unread_serial() {
+    let source = "\
+import { test } from \"@playwright/test\";
+import { customA, customB } from \"./helpers\";
+declare const flag: boolean;
+declare function chooseMode(): boolean;
+const other = flag ? customA : customB;
+other.describe.configure({ mode: \"serial\" }); test.describe.configure({ mode: chooseMode() ? \"serial\" : \"parallel\" });
+";
+    let locations = collect_full(source);
+    assert_eq!(locations.len(), 2, "expected both call locations");
+    assert!(locations.iter().any(|loc| matches!(
+        loc.shape,
+        Shape::Serial("Playwright describe serial mode")
+    ) && !loc.playwright_candidates.is_empty()));
+    assert!(locations.iter().any(|loc| matches!(
+        loc.shape,
+        Shape::UnreadSerial("Playwright describe serial mode")
+    ) && loc.playwright_candidates.is_empty()));
+
+    let same_call = "\
+import { test } from \"@playwright/test\";
+declare const flag: boolean;
+declare function chooseMode(): boolean;
+test.describe.configure(flag ? { mode: \"serial\" } : { mode: chooseMode() ? \"serial\" : \"parallel\" });
+";
+    let same_call_locations = collect_full(same_call);
+    assert_eq!(
+        same_call_locations.len(),
+        1,
+        "expected dedup within one call"
+    );
+    assert!(matches!(
+        same_call_locations[0].shape,
+        Shape::Serial("Playwright describe serial mode")
+    ));
+}

@@ -38,6 +38,7 @@ impl<'ast> Collector<'_, 'ast> {
             {
                 let start = self.locations.len();
                 self.record_call(call, kind);
+                super::drop_repeated_unverified(&mut self.locations, start);
                 if let Some(pending) = pending {
                     for location in &mut self.locations[start..] {
                         location.origin = origin;

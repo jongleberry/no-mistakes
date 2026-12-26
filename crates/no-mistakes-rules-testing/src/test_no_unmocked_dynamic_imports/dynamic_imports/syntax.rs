@@ -40,14 +40,22 @@ fn note_expr(spans: &mut HashSet<u32>, expression: &Expression<'_>) {
     }
 }
 
-pub(super) fn mock_method<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
+pub(super) fn mock_method<'a>(
+    call: &'a CallExpression<'_>,
+    shadowed: &HashSet<oxc_semantic::ReferenceId>,
+) -> Option<&'a str> {
     let Expression::StaticMemberExpression(member) = &call.callee else {
         return None;
     };
     let Expression::Identifier(object) = &member.object else {
         return None;
     };
-    if !matches!(object.name.as_str(), "vi" | "jest") {
+    if !matches!(object.name.as_str(), "vi" | "jest")
+        || object
+            .reference_id
+            .get()
+            .is_some_and(|id| shadowed.contains(&id))
+    {
         return None;
     }
     Some(member.property.name.as_str())

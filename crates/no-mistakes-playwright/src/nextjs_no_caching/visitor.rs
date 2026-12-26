@@ -1,10 +1,13 @@
 use super::ast::is_cache_directive;
 use super::bindings::TopLevelBindings;
-use super::const_values::{record_const, ConstMap};
-use super::patterns::{banned_segment_config, fetch_cache_findings, single_binding_name};
+use super::const_values::{record_const, ConstScopes};
+use super::fetch_options::{evaluate_summary, resolve_fetch_options, MAX_UNANALYZABLE_MESSAGE};
+use super::patterns::{banned_segment_config, single_binding_name};
 use super::NextjsCachingFinding;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{AssignmentExpression, CallExpression, Declaration, Expression, FunctionBody};
+use oxc_span::GetSpan;
+use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
 
 pub struct NextjsCachingVisitor<'a> {
@@ -17,7 +20,8 @@ pub struct NextjsCachingVisitor<'a> {
     local_fetch: bool,
     segment_config: bool,
     next_config: bool,
-    pub(super) const_scopes: Vec<ConstMap>,
+    pub(super) const_scopes: ConstScopes,
+    pub(super) mutated_objects: FxHashSet<u32>,
 }
 
 impl<'a> NextjsCachingVisitor<'a> {
@@ -39,6 +43,7 @@ impl<'a> NextjsCachingVisitor<'a> {
             segment_config,
             next_config,
             const_scopes: bindings.static_consts,
+            mutated_objects: bindings.mutated_objects,
         }
     }
 
@@ -49,23 +54,31 @@ impl<'a> NextjsCachingVisitor<'a> {
             message: message.into(),
         });
     }
-
+    pub(super) fn push_unanalyzable(&mut self, byte_offset: u32, message: impl Into<String>) {
+        self.push(byte_offset, message);
+        if let Some(last) = self.findings.last_mut() {
+            last.unanalyzable = true;
+        }
+    }
     pub fn check_fetch_call(&mut self, call: &CallExpression<'a>) {
-        let Expression::Identifier(callee) = &call.callee else {
-            return;
-        };
-        if callee.name.as_str() != "fetch" || self.local_fetch {
+        if !matches!(&call.callee, Expression::Identifier(callee) if callee.name == "fetch")
+            || self.local_fetch
+        {
             return;
         }
-        let Some(options) = call
+        let Some(summary) = call
             .arguments
             .get(1)
-            .and_then(super::patterns::fetch_options)
+            .and_then(|arg| resolve_fetch_options(arg, &self.const_scopes))
         else {
             return;
         };
-        for finding in fetch_cache_findings(options, &self.const_scopes) {
+        let eval = evaluate_summary(summary);
+        for finding in eval.findings {
             self.push(call.span.start, finding);
+        }
+        if eval.max_unanalyzable {
+            self.push_unanalyzable(call.span.start, MAX_UNANALYZABLE_MESSAGE);
         }
     }
 
@@ -113,7 +126,8 @@ impl<'a> NextjsCachingVisitor<'a> {
                 continue;
             };
             if var_decl.kind == oxc_ast::ast::VariableDeclarationKind::Const {
-                record_const(&mut self.const_scopes, &name, init);
+                let mutated = self.mutated_objects.contains(&decl.id.span().start);
+                record_const(&mut self.const_scopes, &name, init, mutated);
             }
             if banned_segment_config(name.as_str(), init, &self.const_scopes) {
                 self.push(decl.span.start, segment_config_message(&name));
@@ -172,10 +186,7 @@ impl<'a> NextjsCachingVisitor<'a> {
     }
 
     fn is_next_cache_namespace(&self, expr: &Expression<'a>) -> bool {
-        matches!(
-            expr,
-            Expression::Identifier(id) if self.next_cache_namespaces.contains(id.name.as_str())
-        )
+        matches!(expr, Expression::Identifier(id) if self.next_cache_namespaces.contains(id.name.as_str()))
     }
 }
 

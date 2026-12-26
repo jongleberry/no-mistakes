@@ -11,3 +11,5 @@ tests:
       - rooted
       - words
       - runner
+      - shared
+      - bare

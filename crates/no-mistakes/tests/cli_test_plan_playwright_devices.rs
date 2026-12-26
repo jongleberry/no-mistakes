@@ -469,14 +469,24 @@ fn changed_playwright_storage_state_preserves_root_inheritance() {
         "lark-projects",
         &["playwright", "--changed-file", "feather/common.json"],
     );
-    let files = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap())
-        .collect::<Vec<_>>();
-    assert_eq!(
-        files,
-        ["feather/e2e/seed.spec.ts", "feather/e2e/wren.spec.ts"]
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 2, "{plan}");
+    assert_eq!(tests[0]["test_file"], "feather/e2e/seed.spec.ts");
+    assert_eq!(tests[0]["confidence"], "high");
+    assert_eq!(tests[1]["test_file"], "feather/e2e/wren.spec.ts");
+    assert_eq!(tests[1]["confidence"], "low");
+}
+
+#[test]
+fn changed_playwright_storage_state_requires_a_confirmed_match() {
+    let report = plan(
+        "pipit-storage",
+        &["playwright", "--changed-file", "session.json"],
     );
+    let tests = report["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 2, "{report}");
+    assert_eq!(tests[0]["test_file"], "birch/e2e/wing.spec.ts");
+    assert_eq!(tests[0]["confidence"], "low");
+    assert_eq!(tests[1]["test_file"], "elm/e2e/wing.spec.ts");
+    assert_eq!(tests[1]["confidence"], "high");
 }

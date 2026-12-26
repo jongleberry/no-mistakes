@@ -32,6 +32,7 @@ impl PreparedTestProjects {
                         project: project.runner_project_arg.clone(),
                         file: crate::codebase::ts_resolver::normalize_path(&absolute),
                         certain: *certain && project.directory_fallback.is_none(),
+                        projected_by_target: false,
                     }
                 }).collect());
                 let filter = compile_candidate_filter(project).ok()?;

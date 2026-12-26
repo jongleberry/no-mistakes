@@ -31,10 +31,9 @@ pub(super) fn prepare<'a>(
     let mut comments = Comments::new();
     for (position, prefix) in significant.windows(3).enumerate() {
         let keyword = |index: usize, expected: Keyword| matches!(&tokens[index].token, Token::Word(word) if word.quote_style.is_none() && word.keyword == expected);
-        if !keyword(prefix[0], Keyword::COMMENT)
-            || !keyword(prefix[1], Keyword::ON)
-            || !statement_position(&tokens, &significant, position)
-        {
+        let comment = keyword(prefix[0], Keyword::COMMENT) && keyword(prefix[1], Keyword::ON);
+        let drop_domain = keyword(prefix[0], Keyword::DROP) && keyword(prefix[1], Keyword::DOMAIN);
+        if (!comment && !drop_domain) || !statement_position(&tokens, &significant, position) {
             continue;
         }
         let start = prefix[0];
@@ -60,7 +59,14 @@ pub(super) fn prepare<'a>(
         if parser.index() > end
             || !matches!(parser.peek_token().token, Token::SemiColon | Token::EOF)
         {
-            facts = Err("COMMENT has no complete original statement boundary".into());
+            let kind = if drop_domain {
+                "DROP DOMAIN"
+            } else {
+                "COMMENT"
+            };
+            facts = Err(format!(
+                "{kind} has no complete original statement boundary"
+            ));
         }
         let original_end = tokens[start..end]
             .iter()

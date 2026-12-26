@@ -45,6 +45,14 @@ helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
 a Bun test imports Vitest.
 
+A Go command names the folder of its module, or the package's path from the root
+when a `go.work` there lists the module. It then runs from the root as printed,
+and two modules with the same package path keep a command each. The exception is
+a module that an existing root `go.work` leaves out. Go refuses its tests, so the
+plan has a warning that names the module. A `go.work` that cannot be read gets a
+warning with the error. `tests targets go` prints the same commands, without
+these warnings.
+
 A design system often exports every component from one barrel file. When one of
 them changes, a Vitest or Playwright plan selects the pages that import that
 name, so a change to a dialog does not run the tests of every page with a
@@ -202,7 +210,7 @@ tests, so finding those says nothing about a test in another folder that starts
 the program with `go run` or as a built binary. When a program uses the changed
 file and the plan found only tests of the file's own package or of a program,
 it keeps them and adds the tests of the whole module, and of the program's
-module when that is another one. A library that no program uses stays narrow.
+module when that is another one and has tests. A library that no program uses stays narrow.
 
 One test of a third package is enough to keep a Go plan narrow, even when it
 uses only an unexported function there. For example, `cmd/server` imports

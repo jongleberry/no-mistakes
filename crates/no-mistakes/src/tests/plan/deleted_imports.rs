@@ -21,7 +21,7 @@ pub(in crate::tests) fn deleted_import_tests(
     catalog: Option<(TestFramework, &HashSet<PathBuf>)>,
     mut hooks: HookScope<'_>,
 ) -> Result<Vec<SelectedTest>> {
-    let deleted = &prepared.collected.deleted;
+    let deleted = import_deletions(prepared);
     if deleted.is_empty() {
         return Ok(Vec::new());
     }
@@ -46,7 +46,7 @@ pub(in crate::tests) fn deleted_import_tests(
     if let Some((framework, _)) = catalog {
         let include_setup_edges = framework == TestFramework::Bun;
         use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId};
-        for path in deleted {
+        for path in &deleted {
             let relative = relative_path(&prepared.root, path);
             if let Some(neighbors) = graph.dependents_of_node(&NodeId::file(path)) {
                 for (neighbor, kind) in neighbors {
@@ -75,6 +75,29 @@ pub(in crate::tests) fn deleted_import_tests(
         .collect();
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     Ok(tests)
+}
+
+/// Explicit paths have no diff status. The prepared request already separated
+/// live files and warned about missing paths unknown to Git. Reuse both facts
+/// without assigning Git diff provenance to the caller's input.
+fn import_deletions(prepared: &PreparedTestPlanRequest) -> Vec<PathBuf> {
+    let collected = &prepared.collected;
+    let mut deleted = collected.deleted.clone();
+    if collected.manual_files.is_empty() || collected.files.len() == prepared.changed_files.len() {
+        return deleted;
+    }
+    let live: HashSet<_> = prepared.changed_files.iter().collect();
+    let unknown: HashSet<_> = collected
+        .unknown_files
+        .iter()
+        .map(|w| w.file.as_str())
+        .collect();
+    for path in &collected.manual_files {
+        if !live.contains(path) && !unknown.contains(relative_path(&prepared.root, path).as_str()) {
+            deleted.push(path.clone());
+        }
+    }
+    deleted
 }
 
 pub(in crate::tests) fn configured_deleted_imports(

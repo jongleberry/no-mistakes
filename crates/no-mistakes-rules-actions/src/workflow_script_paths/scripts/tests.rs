@@ -407,3 +407,66 @@ fn shell_nesting_past_four_levels_is_unanalyzable() {
         "{deep:?}"
     );
 }
+
+#[test]
+fn process_substitutions_and_subshells_keep_their_directory_scope() {
+    let script = include_str!("../../../fixtures/bash-tree-adapter/script-paths.sh");
+    for shell in ["bash", "sh"] {
+        let hits = scan_run(
+            script,
+            Some(shell),
+            WorkingDir::Known(String::new()),
+            &dirs(),
+        );
+        for name in [
+            "input",
+            "output",
+            "inside",
+            "outside",
+            "after-redirect",
+            "after-input",
+            "after-piped-definition",
+            "after-definition",
+            "after-heredoc",
+            "after-arithmetic",
+            "inside-braces",
+            "check\"name",
+        ] {
+            assert!(
+                hits.iter().any(invocation(&format!("scripts/{name}.sh"))),
+                "{shell}: {hits:?}"
+            );
+        }
+        assert_eq!(hits.len(), 14, "{shell}: {hits:?}");
+        assert!(
+            hits[12..]
+                .iter()
+                .all(|hit| matches!(hit.kind, ScriptHitKind::Unanalyzable { .. })),
+            "{hits:?}"
+        );
+    }
+}
+
+#[test]
+fn called_function_can_change_the_callers_directory() {
+    for script in
+        include_str!("../../../fixtures/bash-tree-adapter/called-directory.sh").split("# case")
+    {
+        for shell in ["bash", "sh"] {
+            let root = WorkingDir::Known(String::new());
+            for hits in [
+                scan_run(script, Some(shell), root.clone(), &dirs()),
+                super::scan_run_all(script, Some(shell), root, true),
+            ] {
+                assert!(hits.iter().any(invocation("scripts/before.sh")), "{hits:?}");
+                assert!(
+                    matches!(
+                        hits.last().unwrap().kind,
+                        ScriptHitKind::Unanalyzable { .. }
+                    ),
+                    "{hits:?}"
+                );
+            }
+        }
+    }
+}

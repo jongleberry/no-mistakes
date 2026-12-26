@@ -1,0 +1,12 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      Parcel:
+        project: Parcel/Parcel.csproj
+      Outbox:
+        project: Outbox/Outbox.csproj
+      Unrelated:
+        project: Unrelated/Unrelated.csproj
+      Missing:
+        project: Missing/Missing.csproj

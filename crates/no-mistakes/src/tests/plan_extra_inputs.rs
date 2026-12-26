@@ -1,5 +1,5 @@
 pub(crate) fn trace_deleted_files(
-    deleted_files: &[PathBuf],
+    prepared: &super::prepared_plan::PreparedTestPlanRequest,
     graph: &DepGraph,
     test_filter: &TestFileFilter,
     root: &Path,
@@ -7,7 +7,7 @@ pub(crate) fn trace_deleted_files(
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) {
-    for deleted in deleted_files {
+    for deleted in &import_deletions(prepared) {
         crate::tests::storage_candidates::select(root, graph, test_filter, deleted, selected_map);
         let start_node = NodeId::file(deleted.clone());
         let rel_deleted = relative_path(root, deleted);
@@ -22,6 +22,10 @@ pub(crate) fn trace_deleted_files(
                 );
             }
         }
+    }
+    // A manual input has no diff status, even when its tracked file is missing.
+    for deleted in &prepared.collected.deleted {
+        let rel_deleted = relative_path(root, deleted);
         let warn = Warning {
             r#type: "deleted-file".to_string(),
             message: format!("File `{}` was deleted.", rel_deleted),
@@ -124,17 +128,13 @@ fn add_deleted_transitive(
     let (reachable, parents) = bfs_path_find(graph, &start, test_filter, root);
     let trace = crate::tests::setup_candidates::Trace::from_node(&start, &parents, rel_deleted).deleted();
     match hooks {
-        deleted_imports::HookScope::Generic => {
-            trace.merge(root, graph, test_filter, selected_map);
-        }
+        deleted_imports::HookScope::Generic => { trace.merge(root, graph, test_filter, selected_map); }
         deleted_imports::HookScope::Playwright(discovered, targeted, possible) => {
             targeted.extend(trace.candidates(root, graph, Some(discovered), None));
             // Keep possible prerequisites separate from proven discovery targets.
-            for (owner, _) in graph.playwright_setup_projects() {
-                for test in &owner.tests {
-                    if test == neighbor_path || parents.contains_key(&NodeId::file(test)) {
-                        add_deleted_direct(test, rel_deleted, root, possible);
-                    }
+            for test in graph.playwright_setup_projects().flat_map(|(owner, _)| &owner.tests) {
+                if test == neighbor_path || parents.contains_key(&NodeId::file(test)) {
+                    add_deleted_direct(test, rel_deleted, root, possible);
                 }
             }
         }

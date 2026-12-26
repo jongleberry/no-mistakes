@@ -42,6 +42,107 @@ fn assert_consumer(root: &Path, args: &[&str], changed: &str) {
 }
 
 #[test]
+fn changed_playwright_manual_storage_deletion() {
+    let copy = saved_fixture::materialize_path(&fixture("lark-projects"));
+    let root = copy.path();
+    git_init(root);
+    let changed = "feather/common.json";
+    std::fs::remove_file(root.join(changed)).unwrap();
+    for mut args in [
+        vec!["tests", "plan"],
+        vec!["tests", "plan", "playwright"],
+        vec!["tests", "plan", "playwright", "--direct-test-owner"],
+        vec!["impacted-checks"],
+    ] {
+        if args[0] != "impacted-checks" {
+            args.push("--changed-file");
+        }
+        args.extend([
+            changed,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        let output = run(&args);
+        assert!(output.status.success(), "{args:?} {output:?}");
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let seed = "feather/e2e/seed.spec.ts";
+        let wren = "feather/e2e/wren.spec.ts";
+        if args[0] == "impacted-checks" {
+            let mut files = report["checks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|check| check["files"].as_array().unwrap())
+                .map(|file| file.as_str().unwrap())
+                .collect::<Vec<_>>();
+            files.sort_unstable();
+            assert_eq!(files, [seed, wren], "{report}");
+            continue;
+        }
+        let tests = report["selected_tests"].as_array().unwrap();
+        let direct = args.contains(&"--direct-test-owner");
+        assert_eq!(tests.len(), if direct { 1 } else { 2 }, "{args:?} {report}");
+        assert_eq!(tests[0]["test_file"], seed, "{report}");
+        assert_eq!(tests[0]["confidence"], "high");
+        if !direct {
+            assert_eq!(tests[1]["test_file"], wren, "{report}");
+            assert_eq!(tests[1]["confidence"], "low");
+        }
+        assert_eq!(report["warnings"], json!([]), "{report}");
+    }
+}
+
+#[test]
+fn changed_playwright_overlapping_consumers_share_nested_ownership() {
+    let root = fixture("mallard-storage");
+    let output = run(&[
+        "tests",
+        "impact",
+        "amber.json",
+        "overlap.config.ts",
+        "--config",
+        "overlap.yml",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests = report["selected_tests"].as_array().unwrap();
+    // The confirmed pond owner displaces both parent projects. The
+    // unresolved reef matcher cannot prove that same exclusion.
+    let mut files = tests
+        .iter()
+        .map(|t| t["test_file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    files.sort_unstable();
+    assert_eq!(
+        files,
+        [
+            "e2e/getter.spec.ts",
+            "e2e/plain.spec.ts",
+            "e2e/reef/specs/fallback.spec.ts",
+            "e2e/shared.spec.ts",
+        ],
+        "{report}"
+    );
+    for test in tests {
+        assert_eq!(test["confidence"], "low", "{report}");
+        let mut inputs = test["reasons"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|reason| reason["changed_file"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        inputs.sort_unstable();
+        assert_eq!(inputs, ["amber.json", "overlap.config.ts"], "{report}");
+    }
+}
+
+#[test]
 fn changed_playwright_setup_entrypoints() {
     let root = fixture("pipit-setup");
     for entry in ["birch/label.ts", "birch/label.ts#announce"] {

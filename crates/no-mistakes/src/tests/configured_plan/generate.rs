@@ -125,16 +125,16 @@ pub(super) fn generate_configured_plan_with_prepared(
             prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,
         )?;
         if framework == TestFramework::Playwright {
+            let removed = super::plan::import_deletions(prepared);
             targeted_candidates.extend(setup_projects::candidates(
                 root, graph, discovered_tests,
-                changed_files.iter().map(|file| (file, false))
-                    .chain(deleted_files.iter().map(|file| (file, true))),
+                changed_files.iter().map(|file| (file, false)).chain(removed.iter().map(|file| (file, true))),
                 &all_test_set, deleted.iter().chain(&possible),
             ));
-            targeted_candidates.extend(changed_files.iter().chain(deleted_files).flat_map(
+            let files = changed_files.iter().chain(&removed);
+            targeted_candidates.extend(files.clone().flat_map(
                 |file| super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None),
             ));
-            let files = changed_files.iter().chain(deleted_files);
             targeted_candidates.extend(storage_state::candidates(root, graph, discovered_tests, files));
         }
         let mut groups = configured_groups(&env, framework);

@@ -3,6 +3,7 @@ impl DepGraph {
     /// canonical graph. Expansion is deferred until adjacency is requested.
     pub(crate) fn with_vitest_setup_projects(mut self, projects: Vec<VitestSetupProject>) -> Self {
         self.vitest_setup_projects = projects;
+        self.playwright_owners = OnceLock::new();
         self.effective_edges = OnceLock::new();
         self
     }
@@ -22,9 +23,7 @@ impl DepGraph {
                 _ => None,
             })
             .collect::<std::collections::BTreeSet<_>>();
-        for path in self.import_targets.keys() {
-            known_files.insert(path.clone());
-        }
+        known_files.extend(self.import_targets.keys().cloned());
         if let Some(previous) = previous {
             known_files.extend(previous.iter().cloned());
         }

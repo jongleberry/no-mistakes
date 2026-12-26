@@ -85,7 +85,10 @@ A config that chooses between settings, such as retries in CI and none locally,
 is judged once for each branch. Retries in one branch hide a flaky test there,
 so another branch without them does not excuse the config. Conditions with the
 same text count as one condition, so a condition that changes between two reads
-is not covered. The
+is not covered. Nested conditionals carry each branch's condition into inner
+branches, and a nested condition that cannot be compared safely (such as a call
+expression or reassigned binding) is reported through `options.unanalyzable`
+instead of as an ordinary finding. The
 [saved example](../../test-cases/rules/test-no-retries/fixture/choices) shows
 the forms.
 

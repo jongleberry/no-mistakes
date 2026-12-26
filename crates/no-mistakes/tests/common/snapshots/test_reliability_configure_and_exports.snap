@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 156
 ---
 {
   "configure-and-exports": {
@@ -251,6 +250,54 @@ assertion_line: 156
           "rule": "playwright-no-serial",
           "sourceLine": "fullyParallel: parallel,",
           "target": "Playwright fullyParallel: false"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 10,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: distinctCondReachable });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 11,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ retries: distinctRetries });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 9,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: sameCondReachable });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 12,
+          "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: callMode });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 13,
+          "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: mutableMode });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 15,
+          "message": "cannot determine Playwright retries: a nested branch condition cannot be compared safely, so whether a retry count above 0 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ retries: callRetries });",
+          "target": "unanalyzable"
         },
         {
           "file": "tests/configure-options.spec.ts",
@@ -571,6 +618,30 @@ assertion_line: 156
           "target": "unanalyzable"
         },
         {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 12,
+          "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: callMode });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 13,
+          "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: mutableMode });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 15,
+          "message": "cannot determine Playwright retries: a nested branch condition cannot be compared safely, so whether a retry count above 0 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ retries: callRetries });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "tests/configure-options.spec.ts",
           "line": 16,
           "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
@@ -807,6 +878,30 @@ assertion_line: 156
           "rule": "playwright-no-serial",
           "sourceLine": "fullyParallel: parallel,",
           "target": "Playwright fullyParallel: false"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 10,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: distinctCondReachable });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 11,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ retries: distinctRetries });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 9,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: sameCondReachable });",
+          "target": "Playwright describe serial mode"
         },
         {
           "file": "tests/configure-options.spec.ts",
@@ -1066,6 +1161,30 @@ assertion_line: 156
           "rule": "playwright-no-serial",
           "sourceLine": "fullyParallel: parallel,",
           "target": "Playwright fullyParallel: false"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 10,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: distinctCondReachable });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 11,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ retries: distinctRetries });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/configure-nested-choice.spec.ts",
+          "line": 9,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: sameCondReachable });",
+          "target": "Playwright describe serial mode"
         },
         {
           "file": "tests/configure-options.spec.ts",

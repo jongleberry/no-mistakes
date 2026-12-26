@@ -6,8 +6,8 @@ use oxc_syntax::operator::UnaryOperator;
 /// The branch of a condition that a configuration belongs to.
 #[derive(Clone, Copy)]
 pub(super) struct Choice<'ast> {
-    test: &'ast Expression<'ast>,
-    taken: bool,
+    pub(super) test: &'ast Expression<'ast>,
+    pub(super) taken: bool,
 }
 
 impl<'ast> Choice<'ast> {
@@ -36,6 +36,20 @@ impl<'ast> Choice<'ast> {
 pub(super) struct Choices<'ast>(Vec<Choice<'ast>>);
 
 impl<'ast> Choices<'ast> {
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub(super) fn iter(&self) -> std::slice::Iter<'_, Choice<'ast>> {
+        self.0.iter()
+    }
+
+    pub(super) fn with(&self, choice: Choice<'ast>) -> Self {
+        let mut next = self.clone();
+        next.push(choice);
+        next
+    }
+
     pub(super) fn push(&mut self, choice: Choice<'ast>) {
         let mut known = self.0.iter();
         if !known.any(|known| known.taken == choice.taken && known.test.content_eq(choice.test)) {

@@ -61,7 +61,8 @@ fn drop_repeated_unverified(locations: &mut Vec<Location>) {
                 (Shape::ReplaceableRetry(target, count), Shape::Retry(known, proven)) => {
                     target == known && count == proven
                 }
-                (Shape::ReplaceableSerial(target), Shape::Serial(known)) => target == known,
+                (Shape::ReplaceableSerial(target), Shape::Serial(known))
+                | (Shape::UnreadSerial(target), Shape::Serial(known)) => target == known,
                 _ => false,
             };
             same && *line == location.line && *project == location.project

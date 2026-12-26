@@ -74,8 +74,7 @@ impl<'ast> Config<'ast> {
                 }
                 continue;
             }
-            if let Some(mut property) = layer.property(name) {
-                property.value = property.value.map(|value| self.choices.branch(value));
+            if let Some(property) = layer.property(name) {
                 let certain = layer.certain && found.is_empty();
                 found.push(Setting { property, certain });
                 if layer.certain {
@@ -130,7 +129,10 @@ impl<'ast> Config<'ast> {
     /// one of them must not cover the settings of another.
     pub(super) fn project_name(&self) -> Option<String> {
         let settings = self.settings("name").into_iter();
-        let mut names = settings.map(|name| super::literal_name(name.property.value?));
+        let mut names = settings.map(|name| {
+            let value = self.choices.branch(name.property.value?);
+            super::literal_name(value)
+        });
         let first = names.next()??;
         names
             .all(|name| name.as_ref() == Some(&first))

@@ -27,11 +27,23 @@ pub fn finding_details(
                 "cannot determine {target}: the rule cannot read this argument to `test.describe.configure`, so a retry count above {max_retries} in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it."
             ),
         )),
+        Shape::UnreadRetry(target, Position::Condition) if id == TEST_NO_RETRIES => Some((
+            "unanalyzable",
+            format!(
+                "cannot determine {target}: a nested branch condition cannot be compared safely, so whether a retry count above {max_retries} applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals."
+            ),
+        )),
         Shape::UnreadRetry(target, position) if id == TEST_NO_RETRIES => Some((
             "unanalyzable",
             format!(
                 "cannot determine {target}: the rule cannot read this part of the config, so a retry count above {max_retries} in it would pass unseen. {}",
                 unread_advice(position, location.project.is_some())
+            ),
+        )),
+        Shape::UnreadSerial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((
+            "unanalyzable",
+            format!(
+                "cannot determine {target}: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals."
             ),
         )),
         Shape::Serial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((

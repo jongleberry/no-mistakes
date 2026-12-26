@@ -118,6 +118,10 @@ in a later argument, to clear it. Conditions with the same text count as one
 condition, so the rule never combines opposite branches of them. When such a
 condition can change between two reads, as in `flag() ? ... : ...` written
 twice, a clean result does not cover that case: read it once into a `const`.
+Nested conditionals carry each branch's condition into inner branches; when a
+nested condition cannot be compared safely (such as a call expression or
+reassigned binding), the rule reports it through `options.unanalyzable`
+(`report`, `advise`, or `ignore`) instead of as an ordinary finding.
 When the choices combine to more than 64 configurations, the rule reports a
 count above the cap as an unverified retry count if a choice may replace it: use
 fewer conditions, or put the count in the last argument. A count that no choice

@@ -1,13 +1,16 @@
 use super::{bindings::Runner, Collector, Shape, SourceDemand};
+use crate::test_reliability::Position;
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, Expression, Program};
 use oxc_span::GetSpan;
 
+mod alternatives;
 mod changes;
 mod choices;
 mod combinations;
 mod commonjs;
+mod condition;
 mod constants;
 mod exported_lists;
 mod exports;
@@ -21,6 +24,7 @@ mod read;
 mod returns;
 mod unread;
 
+use alternatives::{RetryEval, SerialMatch};
 pub(super) use combinations::Configs;
 pub(super) use constants::ReadConstants;
 pub use exported_lists::{collect_exported_project_lists, has_local_project_list_exports};
@@ -116,7 +120,7 @@ impl<'ast> Collector<'_, 'ast> {
             Some(expression) => self.configs(expression, Runner::Playwright),
             None => Configs::unread_part(unread::Unread::at(argument.span())),
         }
-        .standing(crate::test_reliability::Position::Configure);
+        .standing(Position::Configure);
         for config in &configs.0 {
             self.playwright_retry_options(config, None);
             self.serial_setting(
@@ -151,11 +155,15 @@ impl<'ast> Collector<'_, 'ast> {
             _ => "Playwright retries",
         };
         let value = setting.property.value;
-        let count = value.and_then(|value| self.count(value, choices));
-        let shape = if setting.certain {
-            Shape::Retry(target, count)
-        } else {
-            Shape::ReplaceableRetry(target, count)
+        let eval = value.map_or(RetryEval::Unverified, |v| {
+            self.retry_count_under(v, choices)
+        });
+        let shape = match eval {
+            RetryEval::Known(count) if setting.certain => Shape::Retry(target, Some(count)),
+            RetryEval::Known(count) => Shape::ReplaceableRetry(target, Some(count)),
+            RetryEval::Unverified if setting.certain => Shape::Retry(target, None),
+            RetryEval::Unverified => Shape::ReplaceableRetry(target, None),
+            RetryEval::Unanalyzable => Shape::UnreadRetry(target, Position::Condition),
         };
         self.record(shape, setting.property.key_span, project);
     }
@@ -170,17 +178,16 @@ impl<'ast> Collector<'_, 'ast> {
         serial: impl Fn(&Expression<'_>) -> bool,
     ) {
         for setting in config.settings(name) {
-            let value = setting.property.value;
-            if value.is_some_and(|value| {
-                self.matches_static_alternative(value, &config.choices, &serial)
-            }) {
-                let shape = if setting.certain {
-                    Shape::Serial(target)
-                } else {
-                    Shape::ReplaceableSerial(target)
-                };
-                self.record(shape, setting.property.key_span, project);
-            }
+            let Some(value) = setting.property.value else {
+                continue;
+            };
+            let shape = match self.serial_alternative(value, &config.choices, &serial) {
+                SerialMatch::Clean => continue,
+                SerialMatch::Serial if setting.certain => Shape::Serial(target),
+                SerialMatch::Serial => Shape::ReplaceableSerial(target),
+                SerialMatch::Unanalyzable => Shape::UnreadSerial(target),
+            };
+            self.record(shape, setting.property.key_span, project);
         }
     }
 }

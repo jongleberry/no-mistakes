@@ -1,0 +1,15 @@
+import { test } from "@playwright/test";
+
+declare function isCI(): boolean;
+let mutableCi = Boolean(process.env.CI);
+if (process.env.OVERRIDE) mutableCi = false;
+
+const callMode = isCI() ? "parallel" : (isCI() ? "serial" : "parallel");
+const mutableMode = mutableCi ? "parallel" : (mutableCi ? "serial" : "parallel");
+const callCleanMode = isCI() ? "parallel" : (isCI() ? "default" : "parallel");
+const callRetries = isCI() ? 0 : (isCI() ? 2 : 0);
+
+test.describe.configure({ mode: callMode });
+test.describe.configure({ mode: mutableMode });
+test.describe.configure({ mode: callCleanMode });
+test.describe.configure({ retries: callRetries });

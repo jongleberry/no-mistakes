@@ -1,5 +1,4 @@
-use super::super::{bindings::Runner, retry_count, Collector};
-use super::choices::Choices;
+use super::super::{bindings::Runner, Collector};
 use super::combinations::Configs;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
@@ -75,53 +74,5 @@ impl<'ast> Collector<'_, 'ast> {
             value = initializer;
         }
         value
-    }
-
-    /// Follows local `const`s and applies `choices` until neither narrows `value`.
-    fn resolve_under_choices(
-        &self,
-        value: &'ast Expression<'ast>,
-        choices: &Choices<'ast>,
-    ) -> &'ast Expression<'ast> {
-        let mut value = unwrap_ts_wrappers(self.resolve_const(value));
-        loop {
-            let branched = unwrap_ts_wrappers(choices.branch(value));
-            if std::ptr::eq(branched, value) {
-                return value;
-            }
-            value = unwrap_ts_wrappers(self.resolve_const(branched));
-        }
-    }
-
-    /// The highest retry count that `value` can have under `choices`.
-    pub(super) fn count(
-        &self,
-        value: &'ast Expression<'ast>,
-        choices: &Choices<'ast>,
-    ) -> Option<u64> {
-        match self.resolve_under_choices(value, choices) {
-            Expression::ConditionalExpression(choice) => {
-                let highest = self.count(&choice.consequent, choices)?;
-                Some(highest.max(self.count(&choice.alternate, choices)?))
-            }
-            value => retry_count(value),
-        }
-    }
-
-    /// Whether any static branch of `value` (following local `const`s under
-    /// `choices`) satisfies `predicate`.
-    pub(super) fn matches_static_alternative(
-        &self,
-        value: &'ast Expression<'ast>,
-        choices: &Choices<'ast>,
-        predicate: &impl Fn(&Expression<'_>) -> bool,
-    ) -> bool {
-        match self.resolve_under_choices(value, choices) {
-            Expression::ConditionalExpression(branch) => {
-                self.matches_static_alternative(&branch.consequent, choices, predicate)
-                    || self.matches_static_alternative(&branch.alternate, choices, predicate)
-            }
-            leaf => predicate(leaf),
-        }
     }
 }

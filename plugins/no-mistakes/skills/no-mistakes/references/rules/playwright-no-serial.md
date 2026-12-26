@@ -84,7 +84,11 @@ or two spread objects is a choice: the rule
 reports a serial setting that applies in at least one branch, so clear it in
 every branch or in a later argument. Conditions with the same text count as one
 condition, so a clean result does not cover one that changes between two reads,
-as in `flag() ? ... : ...` written twice: read it once into a `const`. When the
+as in `flag() ? ... : ...` written twice: read it once into a `const`. Nested
+conditionals carry each branch's condition into inner branches; when a nested
+condition cannot be compared safely (such as a call expression or reassigned
+binding), the rule reports it through `options.unanalyzable` (`report`, `advise`,
+or `ignore`) instead of as an ordinary finding. When the
 choices combine to more than 64 configurations, it reports a serial setting as
 unverified if a choice may replace it, and any other one as usual. The rule also reads statically identifiable calls to Playwright's `test`. Local imports, re-exports, static `test.extend()` chains, repository-local
 wrapper functions that return their argument or its `.extend(...)` result, and

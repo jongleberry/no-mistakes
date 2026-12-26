@@ -16,7 +16,7 @@ pub(super) fn findings(
         let entry_relative = relative_slash_path(root, &entry.file);
         let project = entry.location.project.as_deref();
         match entry.location.shape {
-            Shape::UnreadRetry(..) => {
+            Shape::UnreadRetry(..) | Shape::UnreadSerial(..) => {
                 *complete = false;
                 let entry_excused = ctx.suppress(&entry_relative, project);
                 let config_excused = ctx.suppress_path(config_relative);

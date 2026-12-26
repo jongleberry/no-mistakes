@@ -41,3 +41,5 @@ rules:
       unanalyzable: advise
   - rule: playwright-no-serial
     scope: repository
+    options:
+      unanalyzable: advise

@@ -79,6 +79,8 @@ pub enum Shape {
     ReplaceableSerial(&'static str),
     /// A part of the configuration that may set a count out of sight.
     UnreadRetry(&'static str, Position),
+    /// A serial setting whose branch condition cannot be compared safely.
+    UnreadSerial(&'static str),
     /// A factory function whose configurations are all read.
     ReadFactory,
 }
@@ -96,6 +98,8 @@ pub enum Position {
     Project,
     /// As the argument to Playwright's `test.describe.configure()`.
     Configure,
+    /// Behind a nested branch condition that cannot be compared safely.
+    Condition,
 }
 
 #[derive(Clone, Copy, Default)]

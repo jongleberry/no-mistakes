@@ -41,3 +41,5 @@ rules:
       unanalyzable: ignore
   - rule: playwright-no-serial
     scope: repository
+    options:
+      unanalyzable: ignore

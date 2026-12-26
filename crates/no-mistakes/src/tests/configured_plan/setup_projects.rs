@@ -67,7 +67,7 @@ pub(in crate::tests) fn candidates<'a, 'g>(
     for (file, removed) in changed {
         let mut pending = direct.get(file.as_path()).cloned().unwrap_or_default();
         if removed {
-            pending.extend(super::project_candidates::deleted_owners(root, graph, file));
+            pending.extend(index.deleted_owners(root, file));
         }
         if let Some(readers) = storage.get(file) {
             pending.extend(readers.iter().copied());

@@ -2,14 +2,17 @@ mod tsconfig_gate;
 
 use no_mistakes_core::codebase::rules::rule_set::{install, RuleSet};
 
-static RULES: RuleSet = RuleSet {
-    tsconfig_gate_coverage: &tsconfig_gate::RULE,
-};
+fn rules() -> &'static RuleSet {
+    static RULES: RuleSet = RuleSet {
+        tsconfig_gate_coverage: &tsconfig_gate::RULE,
+    };
+    &RULES
+}
 
 ctor::declarative::ctor! {
     // SAFETY: Only publish an immutable static. No allocation, I/O or worker startup.
     #[ctor(unsafe)]
     fn install_rules() {
-        install(&RULES);
+        install(rules());
     }
 }

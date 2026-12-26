@@ -25,7 +25,11 @@ pub(in crate::embedded::walk) fn note_destructured(
     // properties after it read: one that writes reorders what every sibling
     // captures, exactly as a writey object literal does for its own readers.
     // Nothing the pattern binds is proven then.
-    let writey = pattern_writey(pattern);
+    // Writes in the initializer's own evaluation reorder what it reads
+    // exactly as writes in the pattern do: a property value read after the
+    // write is not what the pre-evaluation classification saw.
+    let writey = pattern_writey(pattern)
+        || crate::embedded::walk::variants::switch::labels::contains_write(init);
     for property in &pattern.properties {
         let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
             (&property.value, &property.key)

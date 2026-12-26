@@ -184,6 +184,7 @@ impl Assigned {
         }
         if let Some(target) = left.as_assignment_target() {
             for_each_assigned_name(target, &mut |name| self.write(name));
+            self.note_target_roots(target);
         }
     }
 }

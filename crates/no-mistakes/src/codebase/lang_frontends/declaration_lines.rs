@@ -6,10 +6,30 @@ pub(crate) type DeclarationRecords = BTreeMap<(String, &'static str), u32>;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ReExportAlias {
+    pub source_paths: Vec<std::path::PathBuf>,
     pub exported: String,
     pub original: String,
     pub source_module: Option<String>,
     pub line: u32,
+}
+
+/// Match the logical name in a use tree to the physical file selected by `#[path]`.
+pub(super) fn bind_path_modules(
+    exports: &mut [ReExportAlias],
+    module: Option<&str>,
+    overrides: Vec<(String, std::path::PathBuf)>,
+) {
+    for (name, path) in overrides {
+        let name = match module {
+            Some(parent) => format!("{parent}.{name}"),
+            None => name,
+        };
+        for export in exports.iter_mut() {
+            if export.source_module.as_deref() == Some(&name) {
+                export.source_paths.push(path.clone());
+            }
+        }
+    }
 }
 
 pub(crate) fn named_declarations(source: &str, pattern: &Regex) -> DeclarationLines {

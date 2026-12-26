@@ -29,6 +29,7 @@ pub(super) fn collect_use_exports(
             record_str(out, &ident, line, "re-export");
             re_exports.push(ReExportAlias {
                 exported: ident.clone(),
+                source_paths: Vec::new(),
                 original: ident,
                 source_module: qualify_use_prefix(src_prefix, module),
                 line,
@@ -52,6 +53,7 @@ pub(super) fn collect_use_exports(
             };
             re_exports.push(ReExportAlias {
                 exported: rename.rename.to_string(),
+                source_paths: Vec::new(),
                 original,
                 source_module: qualify_use_prefix(src_prefix, module),
                 line,

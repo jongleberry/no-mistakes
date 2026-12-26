@@ -6,6 +6,7 @@ use std::path::Path;
 pub(crate) struct RustProjection(pub(super) syntax::Parsed);
 
 pub(crate) struct OrdinaryRustLinks {
+    pub(crate) overrides: Vec<(String, std::path::PathBuf)>,
     pub(crate) imports: Vec<String>,
     pub(crate) mods: Vec<String>,
     pub(crate) external_paths: ExternalPaths,
@@ -72,10 +73,14 @@ pub(crate) fn ordinary_links(
     }
     let parent = source.parent().unwrap_or(source);
     let mut mods = BTreeSet::new();
+    let mut overrides = Vec::new();
     for child in &parsed.modules {
         if let Some(path) = &child.path {
             let target = normalize_path(&parent.join(&child.directory).join(path));
             mods.extend(module_name(&target));
+            let mut names = child.scope.clone();
+            names.push(child.name.clone());
+            overrides.push((names.join("."), target));
         } else {
             let mut parts = child.scope.clone();
             parts.push(child.name.clone());
@@ -98,6 +103,7 @@ pub(crate) fn ordinary_links(
         }
     }
     OrdinaryRustLinks {
+        overrides,
         imports: imports.into_iter().collect(),
         mods: mods.into_iter().collect(),
         external_paths: ExternalPaths {

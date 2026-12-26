@@ -1,4 +1,4 @@
-use super::declaration_lines::unzip_declaration_records;
+use super::declaration_lines::{bind_path_modules, unzip_declaration_records};
 use super::facts::{
     configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts, RustMembers,
 };
@@ -121,7 +121,8 @@ fn parse_rust_file(
     let parsed_rs = syntax.ok();
     let (mut capture_lines, mut members, mut syn_paths) = Default::default();
     let has_deps = loc.local_deps.is_some_and(|d| !d.is_empty());
-    let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
+    let (records, mut re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref()
+    {
         let parsed = rust_syn::extract_rust_syn(file, module.as_deref(), has_deps);
         capture_lines = parsed.capture_lines;
         members = parsed.members;
@@ -158,6 +159,7 @@ fn parse_rust_file(
             let links = ordinary_links(&file, module.as_deref(), path, pkg, |t| {
                 rust_module_from_path(src?, t)
             });
+            bind_path_modules(&mut re_exports, module.as_deref(), links.overrides);
             (links.imports, links.mods, links.external_paths)
         }
         None => {

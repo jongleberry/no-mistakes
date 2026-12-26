@@ -5,6 +5,18 @@ use super::{
 use crate::codebase::symbols::ExportKindArg;
 
 #[test]
+fn rust_signature_follows_path_module_re_export() {
+    let report = impact_val(&root().join("orchid"), "src/bloom.rs", "bud");
+    assert_eq!(
+        caller_files(&report["productionCallers"]),
+        ["src/lib.rs", "src/garden.rs"]
+    );
+    assert!(report["exports"].as_array().unwrap().iter().any(|row| {
+        row["file"] == "src/lib.rs" && row["symbol"] == "flower" && row["line"] == 2
+    }));
+}
+
+#[test]
 fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
     let root = root();
     let syms = symbols_val(&root, "rustpkg/src/greeter.rs", Vec::new());

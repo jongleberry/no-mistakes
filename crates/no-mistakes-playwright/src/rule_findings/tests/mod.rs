@@ -465,6 +465,7 @@ pub(super) fn analysis(report: CoverageReport, edges: Vec<Edge>) -> Analysis {
             edges,
             possible_edges: Vec::new(),
         },
+        next_config_warnings: Vec::new(),
         unanalyzable_html_ids,
     }
 }

@@ -30,7 +30,6 @@ use crate::playwright::analysis::types::{Analysis, UniqueSelectorPolicy};
 use crate::playwright::{config, playwright_tests, selectors};
 use anyhow::Result;
 use std::path::Path;
-
 #[cfg(test)]
 pub mod test_support;
 
@@ -189,7 +188,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         setup,
         test_analysis,
         facts,
-        (snapshot, session),
+        (snapshot, session, route_idx.config_warning.clone()),
     )?;
     let coverage = &mut analysis.coverage;
     mount.apply(coverage);

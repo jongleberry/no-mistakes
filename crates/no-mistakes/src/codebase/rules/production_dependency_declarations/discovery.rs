@@ -12,11 +12,24 @@ pub(super) fn compute_owners(
     workspace: &WorkspaceMap,
     files: &[PathBuf],
 ) -> HashMap<PathBuf, PathBuf> {
+    owners_from_dirs(workspace.packages.iter().map(|p| p.dir.as_path()), files)
+}
+
+fn owners_from_dirs<'a>(
+    dirs: impl Iterator<Item = &'a Path>,
+    files: &[PathBuf],
+) -> HashMap<PathBuf, PathBuf> {
+    // Only the normalized owner path is observable here. Duplicate manifests
+    // keep their original resolution order in the manual workspace itself.
+    let packages: crate::fx::FxHashSet<_> = dirs.map(normalize_path).collect();
     files
         .iter()
         .filter_map(|file| {
             let file = normalize_path(file);
-            nearest_package_dir(workspace, &file).map(|dir| (file, dir))
+            let owner = file
+                .ancestors()
+                .find_map(|dir| packages.get(&normalize_path(dir)))?;
+            Some((file, owner.clone()))
         })
         .collect()
 }

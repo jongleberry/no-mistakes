@@ -17,7 +17,7 @@ pub struct EffectiveConfig {
     default_allow_js: bool,
     pub out_dir: Option<PathBuf>,
     custom_conditions: Option<Vec<String>>,
-    pub module_resolution: Option<String>,
+    pub module_resolution: Option<Option<String>>,
     module: Option<Option<String>>,
     resolve_json: Option<Option<bool>>,
     verbatim_module_syntax: Option<bool>,
@@ -94,7 +94,7 @@ impl EffectiveConfig {
         let module = self.module.as_ref().and_then(|value| value.as_deref());
         self.resolve_json.flatten().unwrap_or_else(|| {
             matches!(module, Some("node20" | "nodenext"))
-                || self.module_resolution.as_deref().map_or(
+                || self.module_resolution.as_ref().and_then(|value| value.as_deref()).map_or(
                     !matches!(module, Some("none" | "amd" | "umd" | "system" | "node16" | "node18")),
                     |resolution| resolution == "bundler",
                 )

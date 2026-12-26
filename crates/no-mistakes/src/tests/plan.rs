@@ -21,7 +21,7 @@ pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_b
 mod deleted_imports;
 mod dependency_seeds;
 pub(super) use deleted_imports::{
-    configured_deleted_imports, deleted_group_candidates, deleted_import_tests, import_deletions,
+    configured_deleted_imports, deleted_group_candidates, import_deletions,
 };
 pub(crate) mod dotnet_warnings;
 mod fallback;
@@ -129,7 +129,7 @@ fn generate_plan_with_prepared_inner(
     crate::perf_trace::trace("tests_plan.select", || -> Result<()> {
         warnings::extend_analysis_warnings(prepared, &mut warnings, &mut warnings_seen);
 
-        // 5. Trace deleted files (phantom node lookup in reverse map)
+        // Trace deleted files and affected setup consumers.
         trace_deleted_files(
             prepared,
             graph,
@@ -139,12 +139,10 @@ fn generate_plan_with_prepared_inner(
             &mut warnings,
             &mut warnings_seen,
         );
-
-        for test in deleted_import_tests(prepared, None, deleted_imports::HookScope::Generic)? {
+        for test in deleted_imports::generic(prepared, &all_test_files)? {
             merge_selected_by_test_file(root, &mut selected_map, &test);
         }
 
-        // 6. Trace entrypoints (file#export)
         trace_entrypoints(
             &args.entrypoints,
             &args.entrypoint_symbols,
@@ -153,7 +151,8 @@ fn generate_plan_with_prepared_inner(
             root,
             &mut selected_map,
             args.include_symbols,
-        )
+        )?;
+        super::storage_dependents::for_plan(prepared, args, &changed_files, &mut selected_map)
     })?;
 
     let vitest_fallback_reason = crate::perf_trace::trace("tests_plan.fallback", || {

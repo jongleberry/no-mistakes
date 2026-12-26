@@ -164,3 +164,17 @@ pub(super) fn resolve_relative(
     }
     urls
 }
+
+impl Navigations<'_> {
+    pub(super) fn unlinked_pages(&self, url: &str) -> Vec<PathBuf> {
+        let routes = self.context.route_index.unlinked(url);
+        let files = routes.iter().map(|route| route.route_file.as_str());
+        files
+            .map(|file| no_mistakes_invocation::RepoPath::resolve_os_path(self.context.root, file))
+            .chain(super::super::config::possible(
+                self.context.route_index,
+                Some(url),
+            ))
+            .collect()
+    }
+}

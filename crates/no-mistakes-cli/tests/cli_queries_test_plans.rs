@@ -1,3 +1,5 @@
+#[path = "cli_playwright_conditional_dependencies.rs"]
+mod cli_playwright_conditional_dependencies;
 #[path = "cli_playwright_unread_settings.rs"]
 mod cli_playwright_unread_settings;
 #[path = "cli_playwright_unread_settings_evidence.rs"]
@@ -52,6 +54,10 @@ mod cli_test_plan_scope_playwright;
 mod cli_test_plan_playwright_devices;
 #[path = "cli_test_plan_playwright_relative_goto.rs"]
 mod cli_test_plan_playwright_relative_goto;
+#[path = "cli_test_plan_playwright_setup_projects.rs"]
+mod cli_test_plan_playwright_setup_projects;
+#[path = "cli_test_plan_playwright_storage_projects.rs"]
+mod cli_test_plan_playwright_storage_projects;
 #[path = "cli_test_plan_playwright_computed_accessors.rs"]
 mod cli_test_plan_playwright_computed_accessors;
 #[path = "cli_test_plan_playwright_uncertain_ids.rs"]

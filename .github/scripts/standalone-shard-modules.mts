@@ -1,5 +1,5 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { dirname, basename, join, normalize, relative } from "node:path";
+import { dirname, basename, join, normalize, relative, isAbsolute } from "node:path";
 
 // #[test] attributes rustc does not compile into the library or the binary.
 // Name a path only after its module is cfg-off for every shard, or after
@@ -274,6 +274,7 @@ function libraryShardCoverage(root, options = {}) {
   const incomplete = [];
   const seen = new Set();
   const censused = new Set();
+  const foreignTestFiles = [];
   let testCount = 0;
   let postgresSourceTestCount = 0;
   const includeStack = [];
@@ -360,7 +361,17 @@ function libraryShardCoverage(root, options = {}) {
     const tokens = tokenize(readFileSync(file, "utf8"));
     const dir = childDir ?? initialChildDir(file);
     const countThis = countsTests(file) && !censused.has(file);
-    if (countThis) censused.add(file);
+    if (countThis) {
+      censused.add(file);
+      // Counts alone miss a foreign module replacing an unlinked local one.
+      const path = relativeSrc(file);
+      if (
+        (path.startsWith("../") || isAbsolute(path)) &&
+        tokens.some((token) => token.kind === "attr" && isTestAttr(token.value))
+      ) {
+        foreignTestFiles.push(file);
+      }
+    }
     if (included) includeStack.push(file);
     try {
       walkTokens(
@@ -577,6 +588,7 @@ function libraryShardCoverage(root, options = {}) {
     incomplete,
     testCount,
     plainTestCount,
+    foreignTestFiles,
   };
 }
 

@@ -10,6 +10,7 @@ impl GraphBuildPlan {
             native_calls: false,
             rust_calls: false,
             csharp_calls: false,
+            swift_calls: false,
             native_call_traversal: None,
             jsx_renders: false,
             mock_boundaries: false,
@@ -37,9 +38,12 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::WorkspaceTypeImport),
             package: allowed.contains(&EdgeKind::PackageDependency),
             tests: allowed.contains(&EdgeKind::TestOf)
-                || allowed
-                    .iter()
-                    .any(|kind| matches!(kind, EdgeKind::VitestSetup(_))),
+                || allowed.iter().any(|kind| {
+                    matches!(
+                        kind,
+                        EdgeKind::VitestSetup(_) | EdgeKind::PlaywrightProjectDependency
+                    )
+                }),
             markdown: allowed.contains(&EdgeKind::MarkdownLink),
             ci: allowed.contains(&EdgeKind::CiInvocation),
             workflow_topology: allowed.contains(&EdgeKind::WorkflowJob)

@@ -7,7 +7,9 @@ import type { TestNoUnfailableAssertionCode as UnfailableAssertionCode } from ".
 
 declare const plugin: ESLint.Plugin;
 declare namespace plugin {
-  export type PlaywrightNoMetaChordOptions = import("./portable-options").MetaChordOptions;
+  export type PlaywrightNoMetaChordOptions = import("./portable-options").MetaChordOptions & {
+    pageCallbackFixtures?: string[];
+  };
   export type AsyncOperationImport = import("./portable-options").AsyncOperationImport;
   export type AsyncOperationImportPattern =
     import("./portable-options").AsyncOperationImportPattern;
@@ -85,8 +87,9 @@ declare namespace plugin {
     unanalyzable?: PlaywrightRuleUnanalyzable;
   }
 
-  export type PlaywrightAssertAfterNavigationOptions = PlaywrightNoMetaChordOptions;
-  export type PlaywrightNoVoidedLocatorOptions = PlaywrightNoMetaChordOptions;
+  export type PlaywrightAssertAfterNavigationOptions =
+    import("./portable-options").MetaChordOptions;
+  export type PlaywrightNoVoidedLocatorOptions = import("./portable-options").MetaChordOptions;
   export type PlaywrightRequireInteractionOptions = import("./portable-options").InteractionOptions;
 
   export interface PlaywrightNoRawScrollPaginationOptions {

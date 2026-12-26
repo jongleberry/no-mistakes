@@ -145,7 +145,7 @@ impl ImportCollector {
     }
 }
 
-fn import_equals_root<'a>(
+pub(crate) fn import_equals_root<'a>(
     qualified: &'a TSQualifiedName<'a>,
 ) -> Option<(&'a IdentifierReference<'a>, &'a str)> {
     let mut current = qualified;

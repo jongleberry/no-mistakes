@@ -79,14 +79,17 @@ impl EffectiveConfig {
                 "compilerOptions.outDir",
             )?);
         }
-        if let Some(module_resolution) = compiler.get("moduleResolution") {
-            let Some(parsed) = module_resolution.as_str() else {
-                return Err(format!(
-                    "{} compilerOptions.moduleResolution must be a string",
-                    path.display()
-                ));
+        if let Some(resolution) = compiler.get("moduleResolution") {
+            self.module_resolution = match resolution {
+                serde_json::Value::Null => Some(None),
+                serde_json::Value::String(parsed) => Some(Some(parsed.to_ascii_lowercase())),
+                _ => {
+                    return Err(format!(
+                        "{} compilerOptions.moduleResolution must be a string or null",
+                        path.display()
+                    ));
+                }
             };
-            self.module_resolution = Some(parsed.to_ascii_lowercase());
         }
         if let Some(module) = compiler.get("module") {
             self.module = match module {

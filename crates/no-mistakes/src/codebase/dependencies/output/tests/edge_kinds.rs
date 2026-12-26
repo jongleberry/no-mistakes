@@ -24,6 +24,7 @@ fn edge_kind_str_all_variants() {
     assert_eq!(EdgeKind::ConditionalRequire.as_str(), "conditional-require");
     assert_eq!(EdgeKind::RequireResolve.as_str(), "require-resolve");
     assert_eq!(EdgeKind::TestOf.as_str(), "test");
+    assert_eq!(EdgeKind::PlaywrightProjectDependency.as_str(), "playwright-project-dependency");
     assert_eq!(
         EdgeKind::VitestSetup(crate::codebase::dependencies::graph::VitestSetupField::SetupFiles,)
             .as_str(),
@@ -75,6 +76,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::ConditionalRequire,
         EdgeKind::RequireResolve,
         EdgeKind::TestOf,
+        EdgeKind::PlaywrightProjectDependency,
         EdgeKind::VitestSetup(crate::codebase::dependencies::graph::VitestSetupField::SetupFiles),
         EdgeKind::VitestSetup(crate::codebase::dependencies::graph::VitestSetupField::GlobalSetup),
         EdgeKind::RouteRef,
@@ -152,6 +154,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::ConditionalRequire
             | EdgeKind::RequireResolve
             | EdgeKind::TestOf
+            | EdgeKind::PlaywrightProjectDependency
             | EdgeKind::VitestSetup(_)
             | EdgeKind::RouteRef
             | EdgeKind::QueueEnqueue

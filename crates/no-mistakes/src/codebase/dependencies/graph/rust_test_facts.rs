@@ -103,7 +103,8 @@ pub(super) fn collect(
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
     let mut test_roots = facts.explicit_tests.clone();
     manifests::include_inferred_targets(&prep.crates, &parsed, &mut prep.roots, &mut test_roots);
-    let modules = Modules::new(&parsed, &inventory, &prep.roots, plan_mode);
+    let build_files = facts.target_owners.build_files();
+    let modules = Modules::new(&parsed, &inventory, &prep.roots, &build_files, plan_mode);
     if !test_roots.is_empty() {
         facts.test_helpers.extend(
             parsed
@@ -118,10 +119,8 @@ pub(super) fn collect(
     let mut crate_names: FxHashMap<&str, Vec<&Path>> = fx_map();
     for pkg in prep.crates.values() {
         if let Some(lib) = &pkg.library {
-            crate_names
-                .entry(pkg.library_name.as_str())
-                .or_default()
-                .push(lib.as_path());
+            let libraries = crate_names.entry(pkg.library_name.as_str()).or_default();
+            libraries.push(lib.as_path());
         }
     }
     let dep_aliases_owned =

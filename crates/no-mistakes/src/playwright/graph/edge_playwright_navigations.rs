@@ -144,7 +144,14 @@ impl Navigations<'_> {
         let mut edges = Vec::new();
         let mut navigations = PlaywrightNavigations::default();
         let every_page = std::cell::LazyCell::new(|| {
-            with_layouts(routes.iter().map(|route| route.file.clone()).collect())
+            let config = super::config::possible(self.context.route_index, None);
+            with_layouts(
+                routes
+                    .iter()
+                    .map(|route| route.file.clone())
+                    .chain(config)
+                    .collect(),
+            )
         });
         // Many specs open the same pattern.
         let mut unlinked = HashMap::new();
@@ -188,13 +195,5 @@ impl Navigations<'_> {
             }
         }
         (edges, navigations)
-    }
-
-    fn unlinked_pages(&self, url: &str) -> Vec<PathBuf> {
-        let routes = self.context.route_index.unlinked(url);
-        let files = routes.iter().map(|route| route.route_file.as_str());
-        files
-            .map(|file| RepoPath::resolve_os_path(self.context.root, file))
-            .collect()
     }
 }

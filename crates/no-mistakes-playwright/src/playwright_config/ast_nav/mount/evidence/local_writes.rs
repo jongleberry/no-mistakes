@@ -95,6 +95,7 @@ impl<'a> Evidence<'_, 'a> {
             for &(name, replacement) in &self.replacements {
                 bindings.insert(name.to_owned(), replacement);
                 let mut branch = Evidence::new(self.program, &bindings, self.written);
+                branch.functions.clone_from(&self.functions);
                 branch.active.clone_from(&self.active);
                 branch.changes.clone_from(&self.changes);
                 if let Some(start) = branch.result(value) {

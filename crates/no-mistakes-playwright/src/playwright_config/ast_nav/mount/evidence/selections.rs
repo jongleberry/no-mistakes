@@ -59,7 +59,7 @@ impl<'a> Evidence<'_, 'a> {
         use oxc_span::GetSpan;
         let child = self.branch(value.span().start)?;
         let mut choices = Vec::new();
-        super::results::expand(value, &mut choices);
+        self.expand(value, &mut choices);
         choices
             .into_iter()
             .find_map(|candidate| child.at(candidate, keys))
@@ -72,6 +72,7 @@ impl<'a> Evidence<'_, 'a> {
         let mut child = Self::new(self.program, self.bindings, self.written);
         child.locals.clone_from(&self.locals);
         child.changes.clone_from(&self.changes);
+        child.functions.clone_from(&self.functions);
         child.active.clone_from(&self.active);
         child.active.insert(start);
         Some(child)

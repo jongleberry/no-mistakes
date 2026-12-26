@@ -14,6 +14,7 @@ mod selections;
 pub(super) struct Evidence<'b, 'a> {
     program: &'a oxc_ast::ast::Program<'a>,
     active: BTreeSet<u32>,
+    functions: factories::Functions<'a>,
     scopes: Vec<scopes::Frame<'a>>,
     changes: local_writes::Writes,
     replacements: Vec<(&'a str, &'a Expression<'a>)>,
@@ -33,6 +34,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
         Self {
             program,
             active: BTreeSet::new(),
+            functions: Default::default(),
             scopes: Vec::new(),
             changes: Default::default(),
             replacements: Vec::new(),
@@ -125,7 +127,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
                         }
                     }
                 }
-                expression => results::expand(expression, &mut pending),
+                expression => self.expand(expression, &mut pending),
             }
         }
         None

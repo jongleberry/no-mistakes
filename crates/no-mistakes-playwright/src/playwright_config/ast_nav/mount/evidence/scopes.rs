@@ -4,6 +4,7 @@ use oxc_ast::ast::{Expression, Statement};
 pub(super) struct Frame<'a> {
     bindings: BTreeMap<String, &'a Expression<'a>>,
     written: MountWrites,
+    functions: super::factories::Functions<'a>,
     previous: BTreeMap<String, Option<Option<u32>>>,
 }
 
@@ -20,6 +21,12 @@ impl<'a> Evidence<'_, 'a> {
             Some(parent) => (parent.bindings.clone(), parent.written.clone()),
             None => (self.bindings.clone(), self.written.clone()),
         };
+        let mut functions = self
+            .scopes
+            .last()
+            .map_or(&self.functions, |parent| &parent.functions)
+            .clone();
+        super::factories::collect(statements, &mut functions);
         let mut previous = BTreeMap::new();
         for statement in statements {
             if let Statement::VariableDeclaration(vars) = statement {
@@ -41,6 +48,7 @@ impl<'a> Evidence<'_, 'a> {
             bindings,
             written,
             previous,
+            functions,
         });
     }
 
@@ -77,6 +85,7 @@ impl<'a> Evidence<'_, 'a> {
             return self.returned_value(value);
         };
         let mut child = Evidence::new(self.program, &frame.bindings, &frame.written);
+        child.functions.clone_from(&frame.functions);
         child.active.clone_from(&self.active);
         child.changes.clone_from(&self.changes);
         child.replacements.clone_from(&self.replacements);

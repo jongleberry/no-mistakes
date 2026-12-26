@@ -5,7 +5,7 @@
   "enqueues": 7,
   "workers": 6,
   "route_handlers": 89,
-  "edges": 481,
+  "edges": 490,
   "queue_edges": 266,
   "glob_matches": 263
 }

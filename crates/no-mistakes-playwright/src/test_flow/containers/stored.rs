@@ -51,3 +51,66 @@ pub(in crate::test_flow) fn only_stored(node: NodeId, semantic: &Semantic<'_>) -
     }
     true
 }
+
+pub(super) fn bind_receiver<'a, 'ast>(
+    call: &'a super::CallExpression<'ast>,
+) -> Option<&'a super::Expression<'ast>> {
+    use super::Expression;
+    match call.callee.get_inner_expression() {
+        Expression::StaticMemberExpression(member) if member.property.name == "bind" => {
+            Some(&member.object)
+        }
+        Expression::ComputedMemberExpression(member)
+            if super::members::computed_key(member) == Some("bind") =>
+        {
+            Some(&member.object)
+        }
+        _ => None,
+    }
+}
+
+/// Only a function receiver makes bind a deferred call. A custom method
+/// named bind may execute its arguments immediately.
+pub(super) fn function_bind<'ast>(
+    call: &super::CallExpression<'ast>,
+    syntax: &super::Syntax<'_, 'ast>,
+) -> bool {
+    use super::Expression;
+    let Some(mut receiver) = bind_receiver(call) else {
+        return false;
+    };
+    let mut seen = FxHashSet::default();
+    loop {
+        let id = match receiver.get_inner_expression() {
+            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
+                return true
+            }
+            Expression::Identifier(id) => id,
+            _ => return false,
+        };
+        let Some(symbol) = syntax.symbol(id) else {
+            return false;
+        };
+        if !seen.insert(symbol)
+            || !syntax
+                .semantic
+                .scoping()
+                .symbol_redeclarations(symbol)
+                .is_empty()
+        {
+            return false;
+        }
+        match syntax.semantic.symbol_declaration(symbol).kind() {
+            AstKind::Function(function) => return function.body.is_some(),
+            AstKind::VariableDeclarator(decl)
+                if matches!(decl.id, BindingPattern::BindingIdentifier(_)) =>
+            {
+                let Some(init) = &decl.init else {
+                    return false;
+                };
+                receiver = init;
+            }
+            _ => return false,
+        }
+    }
+}

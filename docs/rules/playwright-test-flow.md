@@ -154,7 +154,10 @@ Serialization and conversion can call user code. For example,
 `JSON.stringify(report)` may call `report.toJSON()` and `String(report)`
 may call `report.toString()`. When a callback passes a tracked parameter
 to such a conversion without evidence of plain data, the flow is
-`incomplete`. Serializing an ordinary string stays clean.
+`incomplete`. Serializing an ordinary string stays clean. The same check
+applies to conversions made by `items.map(String)`, `items.join()` and
+default sorting. A method named `bind` can also invoke its arguments.
+The rule treats binding as deferred only on a known function.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

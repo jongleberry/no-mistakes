@@ -17,6 +17,18 @@ impl CallbackParamFinder<'_, '_> {
         loop {
             expr = match expr {
                 Expression::Identifier(id) => return self.ident_in(id, &self.value_params),
+                Expression::ArrayExpression(array) => {
+                    return array.elements.iter().all(|item| {
+                        item.as_expression()
+                            .is_some_and(|value| value.is_literal() || self.plain_value(value))
+                    });
+                }
+                Expression::CallExpression(call) if array_result(call, self.semantic) => {
+                    return call.arguments.iter().all(|item| {
+                        item.as_expression()
+                            .is_some_and(|value| value.is_literal() || self.plain_value(value))
+                    });
+                }
                 Expression::StaticMemberExpression(member) => &member.object,
                 Expression::ComputedMemberExpression(member) => &member.object,
                 Expression::CallExpression(call) if maps_state_read(call) => return true,

@@ -61,8 +61,7 @@ impl<'ast> References<'_, '_, 'ast> {
 
     fn record_invocations(&mut self, call: &CallExpression<'ast>) {
         use crate::test_flow::syntax::{console_method, is_sync_builtin_call};
-        if matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member) if member.property.name == "bind")
-        {
+        if super::stored::function_bind(call, self.syntax) {
             return;
         }
         self.record_target(&call.callee);
@@ -115,15 +114,11 @@ impl<'ast> References<'_, '_, 'ast> {
                     choice.right.get_inner_expression()
                 }
                 Expression::CallExpression(call) => {
-                    let Expression::StaticMemberExpression(member) =
-                        call.callee.get_inner_expression()
-                    else {
+                    let Some(receiver) = super::stored::bind_receiver(call) else {
                         return;
                     };
-                    if member.property.name != "bind" {
-                        return;
-                    }
-                    member.object.get_inner_expression()
+                    self.record_arguments(&call.arguments);
+                    receiver.get_inner_expression()
                 }
                 Expression::SequenceExpression(sequence) => {
                     let Some(last) = sequence.expressions.last() else {

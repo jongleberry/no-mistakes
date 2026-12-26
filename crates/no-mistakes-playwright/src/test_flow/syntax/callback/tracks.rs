@@ -35,6 +35,13 @@ impl CallbackParamFinder<'_, '_> {
         if !self.expr_tracks_handle(&member.object) {
             return false;
         }
+        let name = member.property.name.as_str();
+        if (matches!(name, "join" | "toString" | "toLocaleString")
+            || (matches!(name, "sort" | "toSorted") && call.arguments.is_empty()))
+            && !self.plain_value(&member.object)
+        {
+            return true;
+        }
         let mut pending = false;
         for arg in &call.arguments {
             let Some(expr) = arg.as_expression() else {
@@ -59,8 +66,10 @@ impl CallbackParamFinder<'_, '_> {
                     first.get_inner_expression(),
                     Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
                 );
-                if !inline_fn && !super::builtins::is_sync_builtin_global_expr(first, self.semantic)
-                {
+                let safe_builtin =
+                    super::builtins::is_sync_builtin_global_expr(first, self.semantic)
+                        && (first.is_specific_id("Boolean") || self.plain_value(&member.object));
+                if !inline_fn && !safe_builtin {
                     pending = true;
                 }
             }

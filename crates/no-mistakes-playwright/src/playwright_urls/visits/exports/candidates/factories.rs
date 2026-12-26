@@ -7,9 +7,27 @@ use oxc_ast_visit::Visit;
 use oxc_semantic::{ScopeFlags, Semantic};
 use std::collections::HashSet;
 
+pub(super) fn callee<'a>(
+    binding: &'a VariableDeclarator<'a>,
+    program: &Program<'a>,
+    factories: &mut Option<HashSet<&'a str>>,
+) -> Option<&'a Expression<'a>> {
+    let Expression::CallExpression(call) = binding.init.as_ref()?.get_inner_expression() else {
+        return None;
+    };
+    let callee = call.callee.get_inner_expression();
+    let Expression::Identifier(id) = callee else {
+        return None;
+    };
+    factories
+        .get_or_insert_with(|| names(program))
+        .contains(id.name.as_str())
+        .then_some(callee)
+}
+
 // Walk statements so a hoisted var in a block and a named default export
 // are visible too. Only semantic resolution can confirm the actual binding.
-pub(super) fn names<'a>(program: &Program<'a>) -> HashSet<&'a str> {
+fn names<'a>(program: &Program<'a>) -> HashSet<&'a str> {
     let mut factories = Factories(HashSet::new());
     factories.visit_program(program);
     factories.0

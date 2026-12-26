@@ -78,24 +78,15 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                 let BindingPattern::BindingIdentifier(id) = &binding.id else {
                     continue;
                 };
-                let Some(Expression::CallExpression(call)) =
-                    binding.init.as_ref().map(Expression::get_inner_expression)
-                else {
-                    continue;
-                };
                 let local = id.name.as_str();
-                let callee = call.callee.get_inner_expression();
-                let Expression::Identifier(name) = callee else {
-                    continue;
-                };
-                if (!direct && !aliases.contains_key(local))
-                    || !factories
-                        .get_or_insert_with(|| factories::names(program))
-                        .contains(name.name.as_str())
-                {
+                let exports = names(local);
+                if exports.clone().next().is_none() {
                     continue;
                 }
-                found.extend(names(local).map(|name| Candidate {
+                let Some(callee) = factories::callee(binding, program, &mut factories) else {
+                    continue;
+                };
+                found.extend(exports.map(|name| Candidate {
                     local,
                     export: name.to_string(),
                     method: None,

@@ -14,7 +14,9 @@ fn main() -> ExitCode {
     let output = no_mistakes::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches(&matches)
         .unwrap_or_else(|error| error.exit());
-    match invocation::run_with_output(cli, output.clone()) {
+    let result = invocation::ensure_root(&matches)
+        .and_then(|()| invocation::run_with_output(cli, output.clone()));
+    match result {
         Ok(code) => code,
         Err(error) => invocation::report_error(&error, &output),
     }

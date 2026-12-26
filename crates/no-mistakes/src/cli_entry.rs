@@ -152,7 +152,9 @@ pub fn run_from_args_with_options(args: Vec<String>, own_process: bool) -> u8 {
         };
         let output = crate::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
         let cli = Cli::from_arg_matches(&matches).expect("clap matches parsed from Cli::command()");
-        let code = match invocation::run_with_options(cli, output.clone(), own_process) {
+        let result = invocation::ensure_root(&matches)
+            .and_then(|()| invocation::run_with_options(cli, output.clone(), own_process));
+        let code = match result {
             Ok(code) => code,
             Err(error) => invocation::report_error(&error, &output),
         };

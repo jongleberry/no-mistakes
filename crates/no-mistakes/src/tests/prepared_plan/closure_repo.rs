@@ -179,7 +179,9 @@ pub(super) fn build_dep_graph(
         }
         let mut graph = graph
             .with_vitest_setup_projects(request.prepared_test_projects.vitest_setup_projects());
-        if request.args.framework == Some(crate::tests::TestFramework::Playwright) {
+        if !request.args.direct_test_owner
+            && request.args.framework == Some(crate::tests::TestFramework::Playwright)
+        {
             graph.project_storage_by_target();
         }
         Ok(graph)

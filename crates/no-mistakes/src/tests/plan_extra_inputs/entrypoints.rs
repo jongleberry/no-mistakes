@@ -31,6 +31,11 @@ pub(crate) fn trace_entrypoints(
                 format!("{}#{}", relative_path(root, &normalized), symbol)
             });
 
+        if symbol.is_none() {
+            crate::tests::storage_candidates::select_storage(
+                root, graph, test_filter, &normalized, selected_map,
+            );
+        }
         if test_filter.is_match(root, &normalized) {
             let rel_test = relative_path(root, &normalized);
             let entry = selected_map

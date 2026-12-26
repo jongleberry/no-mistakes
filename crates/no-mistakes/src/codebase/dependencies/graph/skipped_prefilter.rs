@@ -25,7 +25,7 @@ impl<'a> SkippedPreFilter<'a> {
         let mut has_unrestricted_active = false;
         let (fallback_rule, config_rules, any_config_active) = match catalog {
             Some(catalog) => {
-                let rules = catalog.map_config_scopes(|cfg, dir, real_dir, _| {
+                let rules = catalog.map_config_scopes(|cfg, dir, real_dir| {
                     let rule = skipped_config_rule(root, dir_mask, cfg);
                     if rule.is_active() {
                         active_dir_set.insert(dir.to_path_buf());

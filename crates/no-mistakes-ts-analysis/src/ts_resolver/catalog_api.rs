@@ -83,20 +83,11 @@ impl TsConfigCatalog {
     #[doc(hidden)]
     pub fn map_config_scopes<T>(
         &self,
-        mut f: impl FnMut(&TsConfig, &Path, &Path, bool) -> T,
+        mut f: impl FnMut(&TsConfig, &Path, &Path) -> T,
     ) -> Vec<T> {
         self.configs
             .iter()
-            .enumerate()
-            .map(|(index, entry)| {
-                let unrestricted = self.forced || self.unrestricted_ownership.contains(&index);
-                f(
-                    &entry.config,
-                    &entry.matcher.dir,
-                    &entry.matcher.real_dir,
-                    unrestricted,
-                )
-            })
+            .map(|entry| f(&entry.config, &entry.matcher.dir, &entry.matcher.real_dir))
             .collect()
     }
 

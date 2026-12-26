@@ -28,10 +28,8 @@ fn collect_resource_edges_for_plan(
         edge_inputs.plan.vitest_barrel_runtime,
         &module_urls,
     );
-    if edge_inputs.plan.tests {
-        let ((edges, _, _), _) = &mut batch;
-        edges.extend(snapshot_owner_edges(edge_inputs));
-    }
+    let ((edges, _, _), _) = &mut batch;
+    edges.extend(snapshot_owner_edges(edge_inputs));
     Ok(Some(batch))
 }
 

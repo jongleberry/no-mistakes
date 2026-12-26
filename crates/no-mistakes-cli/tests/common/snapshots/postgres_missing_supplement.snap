@@ -1,0 +1,1283 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "binding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "binding/copies.sql",
+          "line": 12,
+          "message": "binding/copies.sql:12: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM children;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/copies.sql",
+          "line": 7,
+          "message": "binding/copies.sql:7: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM clones;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/names.sql",
+          "line": 11,
+          "message": "binding/names.sql:11: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM switches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/names.sql",
+          "line": 5,
+          "message": "binding/names.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM toggles;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 11,
+          "message": "binding/paths.sql:11: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 14,
+          "message": "binding/paths.sql:14: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 17,
+          "message": "binding/paths.sql:17: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 19,
+          "message": "binding/paths.sql:19: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.indicators;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 24,
+          "message": "binding/paths.sql:24: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 32,
+          "message": "binding/paths.sql:32: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 6,
+          "message": "binding/paths.sql:6: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(l.active) FROM public.lamps AS l;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 8,
+          "message": "binding/paths.sql:8: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 12,
+          "message": "binding/transactions.sql:12: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 20,
+          "message": "binding/transactions.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 6,
+          "message": "binding/transactions.sql:6: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "binding-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "binding/copies.sql",
+          "line": 12,
+          "message": "binding/copies.sql:12: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM children;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/copies.sql",
+          "line": 7,
+          "message": "binding/copies.sql:7: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM clones;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/names.sql",
+          "line": 11,
+          "message": "binding/names.sql:11: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM switches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/names.sql",
+          "line": 5,
+          "message": "binding/names.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM toggles;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 11,
+          "message": "binding/paths.sql:11: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 14,
+          "message": "binding/paths.sql:14: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 17,
+          "message": "binding/paths.sql:17: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 19,
+          "message": "binding/paths.sql:19: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.indicators;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 24,
+          "message": "binding/paths.sql:24: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 32,
+          "message": "binding/paths.sql:32: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 6,
+          "message": "binding/paths.sql:6: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(l.active) FROM public.lamps AS l;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/paths.sql",
+          "line": 8,
+          "message": "binding/paths.sql:8: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lamps;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 12,
+          "message": "binding/transactions.sql:12: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 20,
+          "message": "binding/transactions.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "binding/transactions.sql",
+          "line": 6,
+          "message": "binding/transactions.sql:6: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM lights;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bounded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "columns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "uncertain.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-no-generated-column-writes: CREATE TABLE AS SELECT columns are not statically enumerated. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "CREATE TABLE measures AS SELECT 1 AS id;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "counts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "counts.sql",
+          "line": 1,
+          "message": "counts.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "counts.sql",
+          "line": 3,
+          "message": "counts.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(id > 0) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "counts.sql",
+          "line": 4,
+          "message": "counts.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(p.active) FROM parcels AS p;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "counts-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "counts.sql",
+          "line": 1,
+          "message": "counts.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "counts.sql",
+          "line": 3,
+          "message": "counts.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(id > 0) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "counts.sql",
+          "line": 4,
+          "message": "counts.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(p.active) FROM parcels AS p;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "descendants": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "descendants/tables.sql",
+          "line": 10,
+          "message": "descendants/tables.sql:10: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.signals;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 17,
+          "message": "descendants/tables.sql:17: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.markers;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 18,
+          "message": "descendants/tables.sql:18: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.unrelated;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 20,
+          "message": "descendants/tables.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.leaves;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 25,
+          "message": "descendants/tables.sql:25: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.branches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 33,
+          "message": "descendants/tables.sql:33: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.section_a;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 9,
+          "message": "descendants/tables.sql:9: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.markers;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "descendants-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "descendants/tables.sql",
+          "line": 10,
+          "message": "descendants/tables.sql:10: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.signals;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 17,
+          "message": "descendants/tables.sql:17: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.markers;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 18,
+          "message": "descendants/tables.sql:18: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.unrelated;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 20,
+          "message": "descendants/tables.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.leaves;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 25,
+          "message": "descendants/tables.sql:25: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.branches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 33,
+          "message": "descendants/tables.sql:33: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.section_a;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "descendants/tables.sql",
+          "line": 9,
+          "message": "descendants/tables.sql:9: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.markers;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "history": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02-count.sql",
+          "line": 3,
+          "message": "02-count.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "COUNT(active > 0) FROM public.signals;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "outside.sql",
+          "line": 1,
+          "message": "outside.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.signals;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "history-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02-count.sql",
+          "line": 3,
+          "message": "02-count.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "COUNT(active > 0) FROM public.signals;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "outside.sql",
+          "line": 1,
+          "message": "outside.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.signals;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 2,
+    "stderr": "error: schemaCatalogPath invalid.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with \"public\" and CATALOG_PATH with the path shown above\n"
+  },
+  "local-gap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "uncertain.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-no-generated-column-writes: CREATE TABLE AS SELECT columns are not statically enumerated. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "CREATE TABLE measures AS SELECT 1 AS id;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 1,
+          "message": "query.sql:1: SELECT can return every row of public.parcels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
+          "target": "table:public.parcels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 1,
+          "message": "query.sql:1: SELECT can return every row of public.parcels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
+          "target": "table:public.parcels"
+        },
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: column:public.parcels.label: column name matches forbidden pattern ^label$; Use a more specific name.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE parcels (id bigint PRIMARY KEY, label text NOT NULL);",
+          "target": "column:public.parcels.label"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath.",
+        "Skipped postgres-conflict-ordering: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "mixed-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 1,
+          "message": "query.sql:1: SELECT can return every row of public.parcels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
+          "target": "table:public.parcels"
+        },
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: column:public.parcels.label: column name matches forbidden pattern ^label$; Use a more specific name.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE parcels (id bigint PRIMARY KEY, label text NOT NULL);",
+          "target": "column:public.parcels.label"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": [
+        "Skipped postgres-conflict-ordering: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "no-trigger": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "old": {
+    "exitCode": 2,
+    "stderr": "error: schemaCatalogPath old.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with \"public\" and CATALOG_PATH with the path shown above\n"
+  },
+  "only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "failed to read schemaCatalogPath absent.json: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 1,
+          "message": "query.sql:1: SELECT can return every row of public.parcels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
+          "target": "table:public.parcels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "project-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 1,
+          "message": "query.sql:1: SELECT can return every row of public.parcels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
+          "target": "table:public.parcels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "separate": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "separate-static": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 1,
+          "message": "shared/part-02-report.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 3,
+          "message": "shared/part-02-report.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(id > 0) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 4,
+          "message": "shared/part-02-report.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(p.active) FROM parcels AS p;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-03-update.sql",
+          "line": 2,
+          "message": "shared/part-03-update.sql:2: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active), COUNT(stable) FROM switches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-03-update.sql",
+          "line": 4,
+          "message": "shared/part-03-update.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM switches;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "shared-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 1,
+          "message": "shared/part-02-report.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 3,
+          "message": "shared/part-02-report.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(id > 0) FROM parcels;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-02-report.sql",
+          "line": 4,
+          "message": "shared/part-02-report.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(p.active) FROM parcels AS p;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-03-update.sql",
+          "line": 2,
+          "message": "shared/part-03-update.sql:2: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active), COUNT(stable) FROM switches;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "shared/part-03-update.sql",
+          "line": 4,
+          "message": "shared/part-03-update.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM switches;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 1,
+          "message": "query.sql:1: SELECT can return every row of public.parcels; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
+          "target": "table:public.parcels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "strict-writes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 1,
+          "message": "update.sql:1: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE measures SET doubled = 4;",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 2,
+          "message": "update.sql:2: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO measures (id, doubled) VALUES (1, 2);",
+          "target": "doubled"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "trigger": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "trigger.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-no-generated-column-writes: trigger function cannot be resolved. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "CREATE TRIGGER touch BEFORE UPDATE ON measures",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "trigger-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "trigger.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-no-generated-column-writes: trigger function cannot be resolved. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "CREATE TRIGGER touch BEFORE UPDATE ON measures",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched": {
+    "exitCode": 2,
+    "stderr": "error: failed to read schemaCatalogPath absent.json: <io-error>\n"
+  },
+  "writes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 1,
+          "message": "update.sql:1: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE measures SET doubled = 4;",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 2,
+          "message": "update.sql:2: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO measures (id, doubled) VALUES (1, 2);",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "line": 3,
+          "message": "update.sql:3: LIMIT 7 is a literal batch size that cannot be tuned without a deploy; bind it (LIMIT $1) or list 7 in shapeOptions.literalLimit.allowedValues",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM measures LIMIT 7;",
+          "target": "literal-limit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
+      ]
+    }
+  },
+  "writes-static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 1,
+          "message": "update.sql:1: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE measures SET doubled = 4;",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "import": "measures.doubled",
+          "line": 2,
+          "message": "update.sql:2: do not write generated column `measures.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO measures (id, doubled) VALUES (1, 2);",
+          "target": "doubled"
+        },
+        {
+          "file": "update.sql",
+          "line": 3,
+          "message": "update.sql:3: LIMIT 7 is a literal batch size that cannot be tuned without a deploy; bind it (LIMIT $1) or list 7 in shapeOptions.literalLimit.allowedValues",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM measures LIMIT 7;",
+          "target": "literal-limit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

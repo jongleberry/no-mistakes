@@ -366,7 +366,7 @@ fn collect_dotnet_facts_indexes_declarations_and_test_files() {
     let all_files = crate::codebase::ts_source::discover_files(&root, &[]);
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let projects = configured_projects(&root, &config.tests.dotnet);
-    let facts = collect_dotnet_facts(&root, &all_files, &projects);
+    let facts = collect_dotnet_facts_with_sources(&root, &all_files, &projects, None);
 
     assert!(facts.declarations.contains_key("FeedService"));
     assert!(facts
@@ -436,7 +436,7 @@ fn collect_dotnet_facts_warns_about_unreadable_projects() {
         exclude: Vec::new(),
         test: true,
     }];
-    let facts = collect_dotnet_facts(&root, &[], &projects);
+    let facts = collect_dotnet_facts_with_sources(&root, &[], &projects, None);
 
     assert!(facts.projects.is_empty());
     assert!(facts.warnings.iter().any(|warning| {
@@ -447,7 +447,7 @@ fn collect_dotnet_facts_warns_about_unreadable_projects() {
 
 #[test]
 fn collect_dotnet_facts_is_empty_without_projects() {
-    let facts = collect_dotnet_facts(&fixture(), &[], &[]);
+    let facts = collect_dotnet_facts_with_sources(&fixture(), &[], &[], None);
 
     assert!(facts.projects.is_empty());
     assert!(facts.files.is_empty());

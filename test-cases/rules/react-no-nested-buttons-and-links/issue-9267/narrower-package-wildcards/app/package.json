@@ -1,0 +1,9 @@
+{
+  "name": "@acme/app",
+  "private": true,
+  "imports": {
+    "#ui/button": "./src/button.tsx",
+    "#ui/icons/*": "./src/icons/*.tsx",
+    "#ui/ext/*": "@acme/ext/*"
+  }
+}

@@ -1,0 +1,5 @@
+tests:
+  playwright:
+    projects:
+      sunbird:
+        include: ["e2e/*.spec.ts"]

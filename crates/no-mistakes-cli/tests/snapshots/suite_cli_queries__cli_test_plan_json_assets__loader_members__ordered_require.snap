@@ -1,0 +1,89 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_json_asset_loader_members.rs
+expression: "serde_json::to_string_pretty(&reports).unwrap()"
+---
+{
+  "later-default": [
+    [
+      "display.test.ts"
+    ],
+    [
+      {
+        "type": "dynamic-resource-path",
+        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "file": "reader.test.ts",
+        "line": 8
+      }
+    ]
+  ],
+  "later-types": [
+    [
+      "display.test.ts"
+    ],
+    [
+      {
+        "type": "dynamic-resource-path",
+        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "file": "reader.test.ts",
+        "line": 8
+      }
+    ]
+  ],
+  "earlier-custom": [
+    [
+      "display.test.ts",
+      "reader.test.ts"
+    ],
+    [
+      {
+        "type": "json-asset-key-fallback",
+        "message": "Using whole-file test selection for catalog/phrases.json: untraceable catalog namespace in reader.test.ts.",
+        "file": "catalog/phrases.json"
+      },
+      {
+        "type": "dynamic-resource-path",
+        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "file": "reader.test.ts",
+        "line": 8
+      }
+    ]
+  ],
+  "empty": [
+    [
+      "display.test.ts",
+      "reader.test.ts"
+    ],
+    [
+      {
+        "type": "json-asset-key-fallback",
+        "message": "Using whole-file test selection for catalog/phrases.json: untraceable catalog namespace in reader.test.ts.",
+        "file": "catalog/phrases.json"
+      },
+      {
+        "type": "dynamic-resource-path",
+        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "file": "reader.test.ts",
+        "line": 8
+      }
+    ]
+  ],
+  "ordered": [
+    [
+      "display.test.ts",
+      "reader.test.ts"
+    ],
+    [
+      {
+        "type": "json-asset-key-fallback",
+        "message": "Using whole-file test selection for catalog/phrases.json: untraceable catalog namespace in reader.test.ts.",
+        "file": "catalog/phrases.json"
+      },
+      {
+        "type": "dynamic-resource-path",
+        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "file": "reader.test.ts",
+        "line": 8
+      }
+    ]
+  ]
+}

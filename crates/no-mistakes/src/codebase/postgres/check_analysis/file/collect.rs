@@ -93,7 +93,7 @@ pub(crate) fn collect_program(
             caller_alias: super::super::caller_alias::collect(program, !embedded_sql.is_empty()),
             ratchet_profiles,
             ratchet_calls,
-            embedded_sql,
+            embedded_sql: super::share_profiles(embedded_sql),
             query_annotation,
             query_annotation_heads,
             lock_reason_syntax,
@@ -135,7 +135,7 @@ pub(crate) fn recover_program(input: FileInput<'_, '_>, recovery: RecoveryPath) 
         lock_reason_syntax: super::lock_syntax(&embedded_sql, source, program),
         ratchet_profiles,
         ratchet_calls,
-        embedded_sql,
+        embedded_sql: super::share_profiles(embedded_sql),
         sql_identifier_syntax,
         ..Default::default()
     }

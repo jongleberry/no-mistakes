@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "destructured-guarded-return": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 33,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options.query ?? write)",
+          "sourceLine": "const result = await (options.query ?? write)(sql`/* guardInlineAlt */ SELECT 1 WHERE id = ${raw}`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  }
+}

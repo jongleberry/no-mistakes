@@ -18,17 +18,17 @@ impl NativeSyntaxGap {
     /// Returns true if this syntax gap can affect a call at `byte_offset`
     /// inside `caller_scope`.
     pub fn is_relevant_to(&self, caller_scope: Option<&str>, byte_offset: usize) -> bool {
-        if self.affects_file_scope {
-            return true;
-        }
-        if self.start_byte <= byte_offset && byte_offset <= self.end_byte {
-            return true;
-        }
-        match (self.enclosing_scope.as_deref(), caller_scope) {
-            (None, _) => true,
-            (Some(gap_scope), Some(caller)) => scope_contains(gap_scope, caller),
-            (Some(_), None) => false,
-        }
+        (self.start_byte <= byte_offset && byte_offset <= self.end_byte)
+            || self.affects_scope(caller_scope)
+    }
+
+    pub(crate) fn affects_scope(&self, caller_scope: Option<&str>) -> bool {
+        self.affects_file_scope
+            || match (self.enclosing_scope.as_deref(), caller_scope) {
+                (None, _) => true,
+                (Some(gap_scope), Some(caller)) => scope_contains(gap_scope, caller),
+                (Some(_), None) => false,
+            }
     }
 }
 

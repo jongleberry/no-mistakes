@@ -20,6 +20,7 @@ pub struct Rejected {
 }
 
 pub struct Scan<'a> {
+    pub(super) bindings: super::bindings::Bindings,
     source: &'a str,
     accepted_require_spans: HashSet<u32>,
     mock_import_starts: HashSet<u32>,
@@ -32,12 +33,17 @@ pub struct Scan<'a> {
 
 impl<'a> Scan<'a> {
     /// Top-level require spans are noted before the shared program walk.
-    pub fn new(source: &'a str, program: &Program<'_>) -> Self {
+    pub fn new(
+        source: &'a str,
+        program: &Program<'_>,
+        semantic: Option<&oxc_semantic::Semantic<'_>>,
+    ) -> Self {
         let mut accepted_require_spans = HashSet::new();
         for statement in &program.body {
             syntax::note_statement(&mut accepted_require_spans, statement);
         }
         Self {
+            bindings: semantic.map(super::bindings::bindings).unwrap_or_default(),
             source,
             accepted_require_spans,
             mock_import_starts: HashSet::new(),
@@ -88,8 +94,12 @@ impl Scan<'_> {
         }
     }
 
+    pub(super) fn mock_method<'c>(&self, call: &'c CallExpression<'_>) -> Option<&'c str> {
+        syntax::mock_method(call, &self.bindings.shadowed)
+    }
+
     pub(crate) fn record_call(&mut self, call: &CallExpression<'_>) {
-        if let Some(method) = syntax::mock_method(call) {
+        if let Some(method) = self.mock_method(call) {
             self.note_mock_carrier(call);
             if method == "mock" {
                 if let Some(specifier) = syntax::mock_specifier(call) {

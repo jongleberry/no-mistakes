@@ -56,7 +56,8 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             explain_write_rollback: Vec::new(),
             composed_builders: Vec::new(),
             unread_executor_lines: Vec::new(),
-        },
+        }
+        .into(),
     ));
     facts.ts.insert(listed.clone(), std::sync::Arc::new(file));
     facts.postgres_mut().embedded.insert(

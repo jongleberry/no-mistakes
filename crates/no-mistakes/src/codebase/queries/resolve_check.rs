@@ -81,12 +81,13 @@ impl ResolveCheckReport {
     }
 }
 
+mod alias_fallthrough;
 mod classification;
 mod ignored;
 use ignored::IgnoredBy;
 mod module_urls;
 use classification::{
-    classify, classify_prepared, classify_resolution_operations, unresolved_glob_alias_rows,
+    classify, classify_resolution_operations, unresolved_glob_alias_rows, Importer,
 };
 use module_urls::module_url_rows;
 

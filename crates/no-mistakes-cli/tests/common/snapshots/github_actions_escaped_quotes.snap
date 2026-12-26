@@ -1,0 +1,609 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "download-integrity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 13,
+          "message": ".github/workflows/reported.yml:13: job `build` step 2 downloads `https://downloads.example.com/abandoned.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -fsSLO https://downloads.example.com/abandoned.tar",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 17,
+          "message": ".github/workflows/reported.yml:17: job `build` step 3 downloads `https://downloads.example.com/silent.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -fsSLO https://downloads.example.com/silent.tar",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 22,
+          "message": ".github/workflows/reported.yml:22: job `build` step 4 downloads `https://downloads.example.com/apostrophe.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -fsSLO https://downloads.example.com/apostrophe.tar",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 25,
+          "message": ".github/workflows/reported.yml:25: job `build` step 5 downloads `https://downloads.example.com/single.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "echo 'C:\\'; curl -fsSLO https://downloads.example.com/single.tar",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 28,
+          "message": ".github/workflows/reported.yml:28: job `build` step 6 downloads `https://downloads.example.com/even.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "echo \"a\\\\\"; curl -fsSLO https://downloads.example.com/even.tar",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 9,
+          "message": ".github/workflows/reported.yml:9: job `build` step 1 downloads `https://downloads.example.com/control.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -fsSLO https://downloads.example.com/control.tar",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/windows.yml",
+          "line": 14,
+          "message": ".github/workflows/windows.yml:14: job `windows` step 2 downloads `https://downloads.example.com/windows-pwsh.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -fsSLo \"$env:TEMP\\\" https://downloads.example.com/windows-pwsh.tar",
+          "target": "windows"
+        },
+        {
+          "file": ".github/workflows/windows.yml",
+          "line": 19,
+          "message": ".github/workflows/windows.yml:19: job `windows` step 3 downloads `https://downloads.example.com/windows-cmd.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -fsSLO https://downloads.example.com/windows-cmd.tar",
+          "target": "windows"
+        },
+        {
+          "file": ".github/workflows/windows.yml",
+          "line": 9,
+          "message": ".github/workflows/windows.yml:9: job `windows` step 1 downloads `https://downloads.example.com/windows-path.tar` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -fsSLo a.tar https://downloads.example.com/windows-path.tar",
+          "target": "windows"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "env-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 15,
+          "message": ".github/workflows/ci.yml: job \"build\" step 2 sets env `NEVER_READ_NESTED`, but no step, action input, or tracked script in its scope reads it. Remove `NEVER_READ_NESTED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NEVER_READ_NESTED: c",
+          "target": "NEVER_READ_NESTED"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": ".github/workflows/ci.yml: job \"build\" step 1 sets env `NEVER_READ`, but no step, action input, or tracked script in its scope reads it. Remove `NEVER_READ` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NEVER_READ: b",
+          "target": "NEVER_READ"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 11,
+          "message": ".github/workflows/expansions.yml: job \"build\" step 2 env `HIDDEN_BY_A_BARE_SCRIPT` may be read by opaque or unanalyzable code in scope (passes a dynamic script to `sh -c`, so nested shell environment reads cannot be proven absent; passes a dynamic script to `sh -c`, which cannot be statically checked by environment-reader analysis. Run the script directly with a literal path.), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "HIDDEN_BY_A_BARE_SCRIPT: value",
+          "target": "HIDDEN_BY_A_BARE_SCRIPT"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 8,
+          "message": ".github/workflows/expansions.yml: job \"build\" step 1 sets env `NEVER_READ_BESIDE`, but no step, action input, or tracked script in its scope reads it. Remove `NEVER_READ_BESIDE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NEVER_READ_BESIDE: value",
+          "target": "NEVER_READ_BESIDE"
+        },
+        {
+          "file": ".github/workflows/inner.yml",
+          "line": 8,
+          "message": ".github/workflows/inner.yml: job \"build\" step 1 sets env `NEVER_READ_BY_THE_INNER_SHELL`, but no step, action input, or tracked script in its scope reads it. Remove `NEVER_READ_BY_THE_INNER_SHELL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NEVER_READ_BY_THE_INNER_SHELL: value",
+          "target": "NEVER_READ_BY_THE_INNER_SHELL"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-insta-snapshot-updates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 11,
+          "message": "job \"build\" step 3 invokes a shell with an opaque script, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && cargo insta test --accept $ARGS\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 13,
+          "message": "job \"build\" step 4 invokes a shell with an opaque script, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && cargo insta test $ARGS\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 13,
+          "message": "job \"build\" step 4 passes dynamic arguments to cargo-insta, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && cargo insta test $ARGS\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 11,
+          "message": "job \"build\" step 2 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: |",
+          "target": "--accept"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 7,
+          "message": "job \"build\" step 1 enables cargo-insta snapshot acceptance with `accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: |",
+          "target": "accept"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 11,
+          "message": "job \"build\" step 3 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && cargo insta test --accept $ARGS\"",
+          "target": "--accept"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 7,
+          "message": "job \"build\" step 1 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && cargo insta test --accept\"",
+          "target": "--accept"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-insta-snapshot-updates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "run-command-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 17,
+          "message": ".github/workflows/expansions.yml:17: job `build` step 6 passes dynamic expansion `$A` to `tar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash -c \"bash -c \\\"tar -xf \\\\\\\"$A\\\\\\\"\\\"\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 19,
+          "message": ".github/workflows/expansions.yml:19: job `build` step 7 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo $X; tar -xf bare.tar\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 21,
+          "message": ".github/workflows/expansions.yml:21: job `build` step 8 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" $Y; tar -xf beside.tar\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 23,
+          "message": ".github/workflows/expansions.yml:23: job `build` step 9 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo '$X'; tar -xf single.tar\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 25,
+          "message": ".github/workflows/expansions.yml:25: job `build` step 10 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c 'echo \"${{ inputs.name }}\"; tar -xf literal.tar'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 33,
+          "message": ".github/workflows/expansions.yml:33: job `build` step 14 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && tar -xf mixed.tar $EXTRA\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 33,
+          "message": ".github/workflows/expansions.yml:33: job `build` step 14 passes dynamic expansion `$EXTRA` to `tar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && tar -xf mixed.tar $EXTRA\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 35,
+          "message": ".github/workflows/expansions.yml:35: job `build` step 15 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && tar --verbose -xf clean-mixed.tar $EXTRA\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 9,
+          "message": ".github/workflows/expansions.yml:9: job `build` step 2 passes dynamic expansion `$ARCHIVE` to `tar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"tar -xf \\\"$ARCHIVE\\\"\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/inner.yml",
+          "line": 11,
+          "message": ".github/workflows/inner.yml:11: job `build` step 3 passes dynamic expansion `$ARCHIVE` to `tar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash -c \"tar -xf \\\"\\$ARCHIVE\\\"\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/inner.yml",
+          "line": 19,
+          "message": ".github/workflows/inner.yml:19: job `build` step 7 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && tar -xf expression.tar \\${{ github.sha }}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/inner.yml",
+          "line": 19,
+          "message": ".github/workflows/inner.yml:19: job `build` step 7 passes dynamic expansion `${{ github.sha }}` to `tar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && tar -xf expression.tar \\${{ github.sha }}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/inner.yml",
+          "line": 21,
+          "message": ".github/workflows/inner.yml:21: job `build` step 8 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && tar --verbose -xf clean-expression.tar \\${{ github.sha }}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 44,
+          "message": ".github/workflows/reported.yml:44: job `build` step 11 contains an unterminated quote, so configured command policies could not be checked. Fix the shell syntax in this step.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo \"a\\\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 11,
+          "message": ".github/workflows/expansions.yml:11: job `build` step 3 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash -c \"tar -cf \\\"${{ matrix.name }}.tar\\\" dist\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 13,
+          "message": ".github/workflows/expansions.yml:13: job `build` step 4 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"$(date)\\\"; tar -xf substitution.tar\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 15,
+          "message": ".github/workflows/expansions.yml:15: job `build` step 5 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"$(tar -xf inside.tar)\\\"\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 21,
+          "message": ".github/workflows/expansions.yml:21: job `build` step 8 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" $Y; tar -xf beside.tar\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 7,
+          "message": ".github/workflows/expansions.yml:7: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"a $X\\\" && tar -xf quoted.tar\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/inner.yml",
+          "line": 7,
+          "message": ".github/workflows/inner.yml:7: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash -c \"echo \\\"\\$(tar -xf inner-substitution.tar)\\\"\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/inner.yml",
+          "line": 9,
+          "message": ".github/workflows/inner.yml:9: job `build` step 2 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash -c \"echo \\\"\\`tar -xf inner-backticks.tar\\`\\\"\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 13,
+          "message": ".github/workflows/reported.yml:13: job `build` step 2 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf abandoned.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 17,
+          "message": ".github/workflows/reported.yml:17: job `build` step 3 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf silent.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 22,
+          "message": ".github/workflows/reported.yml:22: job `build` step 4 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf apostrophe.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 25,
+          "message": ".github/workflows/reported.yml:25: job `build` step 5 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo 'C:\\'; tar -xf single.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 28,
+          "message": ".github/workflows/reported.yml:28: job `build` step 6 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo \"a\\\\\"; tar -xf even.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 32,
+          "message": ".github/workflows/reported.yml:32: job `build` step 7 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf three.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 35,
+          "message": ".github/workflows/reported.yml:35: job `build` step 8 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo \"$(echo \\\")\"; tar -xf substitution.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 38,
+          "message": ".github/workflows/reported.yml:38: job `build` step 9 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c \"bash -c \\\"tar -xf nested.tar\\\"\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 41,
+          "message": ".github/workflows/reported.yml:41: job `build` step 10 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sh -c \"echo \\\"don't\\\"; tar -xf inner.tar\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/reported.yml",
+          "line": 9,
+          "message": ".github/workflows/reported.yml:9: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf control.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/windows.yml",
+          "line": 14,
+          "message": ".github/workflows/windows.yml:14: job `windows` step 2 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf windows-pwsh.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/windows.yml",
+          "line": 19,
+          "message": ".github/workflows/windows.yml:19: job `windows` step 3 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf windows-cmd.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/windows.yml",
+          "line": 9,
+          "message": ".github/workflows/windows.yml:9: job `windows` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf windows-path.tar -C \"C:\\tools\\\"",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "workflow-script-paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 14,
+          "message": ".github/workflows/expansions.yml:14: job `build` step 3 passes a dynamic script to `sh -c`, which cannot be statically checked against workflow path filters. Run the script directly with a literal path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && bash scripts/missing-mixed.sh $TAG\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 16,
+          "message": ".github/workflows/expansions.yml:16: job `build` step 4 passes a dynamic script to `sh -c`, which cannot be statically checked against workflow path filters. Run the script directly with a literal path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && bash scripts/present.sh $TAG\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 12,
+          "message": ".github/workflows/ci.yml:12: job `build` step 1 runs repository script `scripts/missing-after-apostrophe.sh`, which is not covered by on.push.paths. Add `scripts/missing-after-apostrophe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/missing-after-apostrophe.sh",
+          "target": "scripts/missing-after-apostrophe.sh"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 15,
+          "message": ".github/workflows/ci.yml:15: job `build` step 2 runs repository script `scripts/missing-nested.sh`, which is not covered by on.push.paths. Add `scripts/missing-nested.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash -c \"sh -c \\\"bash scripts/missing-nested.sh\\\"\"",
+          "target": "scripts/missing-nested.sh"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 10,
+          "message": ".github/workflows/expansions.yml:10: job `build` step 1 runs repository script `scripts/missing-quoted.sh`, which is not covered by on.push.paths. Add `scripts/missing-quoted.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && bash scripts/missing-quoted.sh\"",
+          "target": "scripts/missing-quoted.sh"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 14,
+          "message": ".github/workflows/expansions.yml:14: job `build` step 3 runs repository script `scripts/missing-mixed.sh`, which is not covered by on.push.paths. Add `scripts/missing-mixed.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && bash scripts/missing-mixed.sh $TAG\"",
+          "target": "scripts/missing-mixed.sh"
+        },
+        {
+          "file": ".github/workflows/windows.yml",
+          "line": 12,
+          "message": ".github/workflows/windows.yml:12: job `windows` step 1 runs repository script `scripts/missing-windows.sh`, which is not covered by on.push.paths. Add `scripts/missing-windows.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/missing-windows.sh \"C:\\tools\\\"",
+          "target": "scripts/missing-windows.sh"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

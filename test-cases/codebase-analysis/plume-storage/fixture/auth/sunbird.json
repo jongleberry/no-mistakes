@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "colour",
+      "value": "amber",
+      "domain": "bird.example",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

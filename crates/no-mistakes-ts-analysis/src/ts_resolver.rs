@@ -84,6 +84,10 @@ mod aliases_tests;
 mod extends_tests;
 
 #[cfg(test)]
+#[path = "ts_resolver/extends_dot_tests.rs"]
+mod extends_dot_tests;
+
+#[cfg(test)]
 #[path = "ts_resolver/normalize_path_tests.rs"]
 mod normalize_path_tests;
 

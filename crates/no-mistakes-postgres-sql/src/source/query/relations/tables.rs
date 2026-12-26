@@ -2,7 +2,16 @@ use super::{
     identifier, name, Collector, CteEnvironment, PostgresSqlQueryClause, PostgresSqlQueryRelation,
     PostgresSqlQueryRelationKind, Spanned,
 };
-use sqlparser::ast::TableFactor;
+use crate::statements::table_function::catalog_function;
+use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, TableFactor, TableFunctionArgs};
+
+fn positional(arg: &FunctionArg) -> Option<&Expr> {
+    match arg {
+        FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) => Some(expr),
+        _ => None,
+    }
+}
+
 impl Collector<'_, '_> {
     pub(in super::super) fn relation(
         &mut self,
@@ -22,9 +31,42 @@ impl Collector<'_, '_> {
             subquery_scope_id: None,
             members: Vec::new(),
             lateral: false,
+            with_ordinality: None,
             span: self.locations.span(table.span()),
         };
         let alias = match table {
+            TableFactor::Function {
+                lateral: true,
+                name: function,
+                args,
+                alias,
+                with_ordinality,
+            }
+            | TableFactor::Table {
+                name: function,
+                args:
+                    Some(TableFunctionArgs {
+                        args,
+                        settings: None,
+                    }),
+                alias,
+                with_ordinality,
+                sample: None,
+                ..
+            } if catalog_function(function).as_deref() == Some("unnest")
+                && !args.is_empty()
+                && (args.len() == 1 || function.0.len() == 1)
+                && args.iter().all(|arg| positional(arg).is_some()) =>
+            {
+                self.unnest(
+                    &mut relation,
+                    args.iter().filter_map(positional),
+                    *with_ordinality,
+                    env,
+                );
+                relation.name = Some(name(function));
+                alias.as_ref()
+            }
             TableFactor::Table {
                 name: table_name,
                 alias,
@@ -94,6 +136,19 @@ impl Collector<'_, '_> {
                         table.span(),
                     );
                 }
+                alias.as_ref()
+            }
+            TableFactor::UNNEST {
+                array_exprs,
+                alias,
+                with_ordinality,
+                with_offset: false,
+                with_offset_alias: None,
+            } => {
+                self.unnest(&mut relation, array_exprs, *with_ordinality, env);
+                relation.name = Some(name(&sqlparser::ast::ObjectName::from(
+                    sqlparser::ast::Ident::new("unnest"),
+                )));
                 alias.as_ref()
             }
             TableFactor::NestedJoin {

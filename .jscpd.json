@@ -11,7 +11,7 @@
   "failOnEmpty": true,
   "reporters": ["console"],
   "ignore": [
-    "**/crates/no-mistakes/tests/**",
+    "**/crates/no-mistakes-cli/tests/**",
     "**/src/?*/tests/**",
     "**/test/**",
     "**/tests.rs",

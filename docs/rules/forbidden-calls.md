@@ -1,7 +1,26 @@
 # `forbidden-calls`
 
-Prevents configured roots from invoking selected JavaScript or TypeScript
-functions.
+Prevents configured roots from invoking selected JavaScript, TypeScript, Rust or C# functions.
+
+Rust applications follow proven declarations across workspace packages. If
+`use crate::ledger::send as dispatch` imports a protected function, calling
+`dispatch()` reaches it. Calling `preview::send()` reaches a different
+declaration and stays clean. Calls to external crates and standard library
+constructors such as `Some(x)` and `Vec::new()` also stay clean. A local
+declaration that shadows one of those names still gets checked.
+A missing target declaration makes the check incomplete, so a renamed or
+deleted function cannot silently disable the policy.
+A method on an unknown receiver goes through
+the unanalyzable policy. Transitive checks follow resolved helpers and
+stop at calls whose binding cannot be proven.
+
+C# applications follow declarations in configured .NET projects and their
+project references. A ban on `Ledger.Stamp.Mark(int)` catches
+`Stamp.Mark(1)` but leaves `Stamp.Mark("copy")` and `Desk.Entry.Mark(1)`
+alone. A transitive check also catches a call inside `Stamp.Forward()`.
+When an interface or dynamic receiver has no proven implementation, the
+rule sends the unknown call and its reason through `unanalyzable`.
+Missing declarations make the check incomplete.
 
 ## Why and when
 

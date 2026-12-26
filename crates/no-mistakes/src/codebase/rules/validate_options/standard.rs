@@ -124,10 +124,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::tsconfig_file_coverage::RULE_ID,
         decode::<rules::tsconfig_file_coverage::Options>,
     ),
-    (
-        rules::tsconfig_gate_coverage::RULE_ID,
-        decode::<rules::tsconfig_gate_coverage::application::Options>,
-    ),
+    (rules::tsconfig_gate_coverage::RULE_ID, |rule, _| {
+        rules::tsconfig_gate_coverage::validate_options(rule)
+    }),
     (
         rules::vite_optimize_deps_nested_imports::RULE_ID,
         decode::<rules::vite_optimize_deps_nested_imports::Options>,

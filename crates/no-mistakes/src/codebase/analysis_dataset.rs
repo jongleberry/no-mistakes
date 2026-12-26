@@ -8,6 +8,7 @@ use manifest_cache::ManifestCache;
 
 mod identity;
 mod manifest_cache;
+mod tsconfig;
 use identity::manifest_key;
 
 type LoadedConfig = (Arc<crate::config::v2::NoMistakesConfig>, Option<PathBuf>);
@@ -22,7 +23,7 @@ pub(crate) struct AnalysisDataset {
     workspace: std::sync::OnceLock<Arc<IndexedWorkspaceMap>>,
     config_path: ManifestCache<crate::config::v2::discover::ConfigSelection>,
     config: ManifestCache<crate::config::v2::NoMistakesConfig>,
-    tsconfig: ManifestCache<super::ts_resolver::TsConfig>,
+    tsconfig: ManifestCache<tsconfig::ConfigWithEmit>,
 }
 
 impl AnalysisDataset {
@@ -135,38 +136,6 @@ impl AnalysisDataset {
                     .map(|(path, _)| path.clone())
             }),
         ))
-    }
-
-    pub(crate) fn tsconfig(
-        &self,
-        tsconfig_path: Option<&Path>,
-    ) -> anyhow::Result<Arc<super::ts_resolver::TsConfig>> {
-        self.increment("manifest.requests", 1);
-        let visible_paths = self.paths_for(&self.root);
-        let key = tsconfig_path
-            .and_then(|path| manifest_key(&self.root, Some(path)))
-            .or_else(|| super::ts_resolver::find_tsconfig_from_visible(&self.root, &visible_paths));
-        let loaded = self.tsconfig.load(key, || {
-            super::ts_resolver::resolve_tsconfig_from_visible_and_sources(
-                tsconfig_path,
-                &self.root,
-                &visible_paths,
-                &self.root_sources,
-            )
-            .map(Arc::new)
-            .map_err(|error| Arc::<str>::from(format!("{error:#}")))
-        });
-        if loaded.loaded {
-            self.increment("manifest.parses", 1);
-            if loaded.value.is_err() {
-                self.increment("manifest.errors", 1);
-            }
-        } else {
-            self.increment("manifest.cache_hits", 1);
-        }
-        loaded
-            .value
-            .map_err(|error| anyhow::anyhow!(error.to_string()))
     }
 
     pub(crate) fn workspace(&self) -> Arc<IndexedWorkspaceMap> {

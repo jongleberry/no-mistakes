@@ -44,7 +44,13 @@ const AGENT_FOOTER: &str = "Are you an AI? Use these resources ONLY IF your task
     SKIP if a matching *-rules skill is already in your context. List them with: no-mistakes skill";
 
 #[derive(Parser)]
-#[command(author, version, about, after_help = AGENT_FOOTER)]
+#[command(
+    name = "no-mistakes",
+    author,
+    version,
+    about = "Static analysis tools for codebase dependency and symbol queries",
+    after_help = AGENT_FOOTER
+)]
 pub struct Cli {
     #[command(flatten)]
     pub invocation: InvocationArgs,

@@ -6,6 +6,8 @@ use tree_sitter::{Node, Parser};
 mod heredoc;
 #[cfg(test)]
 mod parity_tests;
+mod scoped;
+pub(crate) use scoped::scoped_commands;
 mod skips;
 mod statements;
 mod test_cmd;
@@ -73,6 +75,7 @@ pub(super) struct Walker<'a> {
     pub(super) arithmetic_ranges: Vec<Range<usize>>,
     unread_heredoc_substitution: Option<usize>,
     pub(super) unsupported: bool,
+    scoped: bool,
 }
 
 impl<'a> Walker<'a> {
@@ -93,6 +96,7 @@ impl<'a> Walker<'a> {
             arithmetic_ranges: Vec::new(),
             unread_heredoc_substitution: None,
             unsupported: false,
+            scoped: false,
         }
     }
 

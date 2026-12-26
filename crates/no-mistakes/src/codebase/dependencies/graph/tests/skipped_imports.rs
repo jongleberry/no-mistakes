@@ -447,40 +447,22 @@ fn paths_prefilter_skips_ordinary_src_aliases_and_keeps_skipped_or_partial() {
         paths: vec![(pattern.to_string(), vec![target.to_string()])],
     };
 
+    let session = AnalysisSession::disabled();
     let src_alias = tsconfig("@app/*", "src/*");
-    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &src_alias, None);
-    assert!(!filter.specifier_may_target_skipped(
-        "@app/core",
-        Path::new("/repo/src/a.ts"),
-        false,
-        None
-    ));
-    assert!(filter.specifier_may_target_skipped(
-        "@app/dist/foo",
-        Path::new("/repo/src/a.ts"),
-        false,
-        None
-    ));
+    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &src_alias, None, &session);
+    let mut rule = None;
+    let file = Path::new("/repo/src/a.ts");
+    assert!(!filter.specifier_may_target_skipped("@app/core", file, false, None, &mut rule));
+    assert!(filter.specifier_may_target_skipped("@app/dist/foo", file, false, None, &mut rule));
 
-    let dist_alias = tsconfig("@dist/*", "dist/*");
-    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &dist_alias, None);
-    assert!(filter.specifier_may_target_skipped(
-        "@dist/chunk",
-        Path::new("/repo/src/a.ts"),
-        false,
-        None
-    ));
-
-    let partial_pattern = tsconfig("@p*", "src/*");
-    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &partial_pattern, None);
-    assert!(filter.specifier_may_target_skipped("@pkg", Path::new("/repo/src/a.ts"), false, None));
-
-    let partial_target = tsconfig("@x/*", "src/d*");
-    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &partial_target, None);
-    assert!(filter.specifier_may_target_skipped(
-        "@x/ist/a",
-        Path::new("/repo/src/a.ts"),
-        false,
-        None
-    ));
+    for (pattern, target, spec) in [
+        ("@dist/*", "dist/*", "@dist/chunk"),
+        ("@p*", "src/*", "@pkg"),
+        ("@x/*", "src/d*", "@x/ist/a"),
+    ] {
+        let cfg = tsconfig(pattern, target);
+        let filter = super::super::SkippedPreFilter::new(root, dist_bit, &cfg, None, &session);
+        let mut rule = None;
+        assert!(filter.specifier_may_target_skipped(spec, file, false, None, &mut rule), "{spec}");
+    }
 }

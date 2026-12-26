@@ -21,7 +21,7 @@ fn nextjs_scope_skips_actual_visitor_work_and_preserves_other_fused_consumers() 
         let collect = |path: &Path, plan: &CheckFactPlan| {
             take_work_counts();
             let facts = ast::with_program(path, &source, |program, source| {
-                collect_fused_check_program(path, source, program, plan)
+                collect_fused_check_program(path, source, program, plan, None)
             })
             .unwrap();
             (facts, take_work_counts())
@@ -71,7 +71,7 @@ fn nextjs_mixed_scope_prepares_both_collectors_in_one_walk() {
     };
     take_work_counts();
     let facts = ast::with_program(&path, &source, |program, source| {
-        collect_fused_check_program(&path, source, program, &plan)
+        collect_fused_check_program(&path, source, program, &plan, None)
     })
     .unwrap();
     assert_eq!(take_work_counts(), (2, 1));

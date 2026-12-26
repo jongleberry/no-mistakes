@@ -283,3 +283,41 @@ fn import_meta_main_reachability_check_json_snapshot() {
         &cases,
     );
 }
+
+#[test]
+fn shadowed_workspace_entries_are_visible_only_to_runtime_test_rules() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis/thistle-runtime")
+        .canonicalize()
+        .unwrap();
+    let cases = [("thistle", root.clone(), root.join(".no-mistakes.yml"))];
+    for (rule, name, target) in [
+        (RULE, "thistle_scan", "live repository scan"),
+        (
+            "test-no-unmocked-dynamic-imports",
+            "thistle_dynamic",
+            "packages/sprig/pollen.js",
+        ),
+        (
+            "required-entrypoint-reachability",
+            "thistle_entry",
+            "garden.test.js",
+        ),
+    ] {
+        let mut args = vec!["--only", rule];
+        for snapshot in [name.to_owned(), format!("{name}_combined")] {
+            let result = crate::check_json_snapshot::assert_saved_fixture_report(
+                &snapshot,
+                &cases,
+                &[],
+                &args,
+            );
+            let rows = &result["thistle"]["report"]["rules"];
+            assert_eq!(rows.as_array().unwrap().len(), 1, "{result}");
+            assert_eq!(rows[0]["rule"], rule);
+            assert_eq!(rows[0]["file"], "packages/sprig/index.js");
+            assert_eq!(rows[0]["target"], target);
+            args.extend(["--only", "forbidden-dependencies"]);
+        }
+    }
+}

@@ -33,17 +33,8 @@ fn runtime_deps_with_cuts(
     ]
     .into();
     let roots = [NodeId::file(target)];
-    let entries = match (file_universe, mocks) {
-        (Some(universe), Some(mocks)) => {
-            graph.deps_of_in_file_universe_excluding_files(&roots, Some(&allowed), universe, mocks)
-        }
-        (None, Some(mocks)) => graph.deps_of_excluding_files(&roots, Some(&allowed), mocks),
-        (Some(universe), None) => {
-            graph.deps_of_in_file_universe(&roots, None, Some(&allowed), universe)
-        }
-        (None, None) => graph.deps_of(&roots, None, Some(&allowed)),
-    };
-    entries
+    graph
+        .test_runtime_deps(&roots, &allowed, file_universe, mocks)
         .into_iter()
         .filter_map(|entry| entry.node.as_file().map(Path::to_path_buf))
         .collect()

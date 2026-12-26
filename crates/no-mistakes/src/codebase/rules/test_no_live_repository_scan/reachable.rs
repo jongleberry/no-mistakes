@@ -36,7 +36,7 @@ pub(super) fn sources(
     // module-scope calls start a call chain of their own.
     let loads = load_kinds();
     let test_modules: Vec<PathBuf> = graph
-        .deps_of(&entries, None, Some(&loads))
+        .test_runtime_deps(&entries, &loads, None, None)
         .into_iter()
         .filter_map(|entry| entry.node.as_file().map(std::path::Path::to_path_buf))
         .collect();
@@ -110,7 +110,7 @@ pub(super) fn module_files(graph: &DepGraph, roots: &[PathBuf]) -> FxHashSet<Pat
     let entries: Vec<NodeId> = roots.iter().map(NodeId::file).collect();
     files.extend(
         graph
-            .deps_of(&entries, None, Some(&load_kinds()))
+            .test_runtime_deps(&entries, &load_kinds(), None, None)
             .into_iter()
             .filter_map(|entry| entry.node.as_file().map(std::path::Path::to_path_buf)),
     );

@@ -61,7 +61,7 @@ fn excluded_file_cuts_only_paths_through_that_file() {
     .collect();
     let excluded = HashSet::from([p("/repo/mocked.ts")]);
     assert!(graph
-        .deps_of_in_file_universe_excluding_files(std::slice::from_ref(&test), None, &universe, &excluded)
+        .test_runtime_deps(std::slice::from_ref(&test), &HashSet::from([EdgeKind::Import, EdgeKind::DynamicImport]), Some(&universe), Some(&excluded))
         .is_empty());
 
     // The shared descendant remains reachable by an independent import.
@@ -77,7 +77,7 @@ fn excluded_file_cuts_only_paths_through_that_file() {
     forward.insert(shared.clone(), vec![(leaf.clone(), EdgeKind::DynamicImport)]);
     let graph = from_typed_maps(p("/repo"), forward, EdgeMap::default());
     let nodes = graph
-        .deps_of_in_file_universe_excluding_files(&[test], None, &universe, &excluded)
+        .test_runtime_deps(&[test], &HashSet::from([EdgeKind::Import, EdgeKind::DynamicImport]), Some(&universe), Some(&excluded))
         .into_iter()
         .map(|entry| entry.node)
         .collect::<HashSet<_>>();

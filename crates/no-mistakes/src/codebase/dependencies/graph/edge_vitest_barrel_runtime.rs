@@ -101,7 +101,10 @@ fn eager_vitest_imports(
                         let from = FileNode::new(inputs.interner.intern_path(path));
                         let preferred = FileNode::new(inputs.interner.intern_path(target));
                         std::iter::once(preferred)
-                            .chain(record.workspace_entry.clone())
+                            .chain(record.workspace_entry.as_deref().and_then(|node| match node {
+                                NodeId::File(file) => Some(file.clone()),
+                                _ => None,
+                            }))
                             .map(move |to| (from.clone(), to))
                     })
                 })

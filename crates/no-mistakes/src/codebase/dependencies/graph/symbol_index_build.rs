@@ -60,7 +60,7 @@ impl SymbolIndex {
                     }
                     for (key, base) in &file.namespaces.created_require_redirects {
                         let require = |from: &Path| resolve_created(key, ImportKind::Require, from);
-                        if let Some(from) = loader_path(base, path) {
+                        if let Some(from) = crate::codebase::dependencies::extract::loader_path(base, path) {
                             if let Some(target) = require(&from) {
                                 record(target);
                             }

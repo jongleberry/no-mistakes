@@ -163,6 +163,10 @@ triggers a full suite run. The plan also sets `incomplete` to
 means dependency coverage is unfinished; `fallback_triggered` alone does not. See
 [tests plan](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#dependency-manifests-and-lockfiles).
 
+A package manifest can also be an input to application code. Vitest and Jest
+plans follow explicit JSON reads of `package.json` even when the previous
+manifest is unavailable. The baseline warning still applies to version changes.
+
 Binary lockfiles (`bun.lockb`) cannot be parsed and always trigger a warning. Full-suite
 selection still requires explicit global fallback opt-in.
 

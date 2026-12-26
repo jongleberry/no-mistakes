@@ -171,6 +171,11 @@ fn may_repeat(iter: &Expr) -> bool {
     let items = match iter {
         Expr::List(list) => &list.elts,
         Expr::Tuple(tuple) => &tuple.elts,
+        Expr::Set(set) => &set.elts,
+        Expr::Dict(dict) => {
+            return dict.items.len() > 1
+                || dict.items.first().is_some_and(|item| item.key.is_none());
+        }
         Expr::StringLiteral(text) => return text.value.to_str().chars().nth(1).is_some(),
         _ => return true,
     };
@@ -183,6 +188,11 @@ fn populated_iterable(iter: &Expr) -> Option<bool> {
         Expr::List(list) => populated(&list.elts),
         Expr::Set(set) => populated(&set.elts),
         Expr::Dict(dict) if dict.items.is_empty() => Some(false),
+        Expr::Dict(dict) => dict
+            .items
+            .iter()
+            .any(|item| item.key.is_some())
+            .then_some(true),
         Expr::StringLiteral(text) => Some(!text.value.to_str().is_empty()),
         _ => None,
     }

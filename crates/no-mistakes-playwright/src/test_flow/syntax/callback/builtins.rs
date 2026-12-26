@@ -1,13 +1,12 @@
 use oxc_ast::ast::{Argument, CallExpression, Expression, IdentifierReference};
 use oxc_semantic::Semantic;
 
-const SYNC_BUILTIN_GLOBALS: &[&str] = &[
+const SYNC_PRIMITIVE_GLOBALS: &[&str] = &[
     "String",
     "Number",
     "Boolean",
     "BigInt",
     "Symbol",
-    "structuredClone",
     "atob",
     "btoa",
     "encodeURIComponent",
@@ -20,6 +19,8 @@ const SYNC_BUILTIN_GLOBALS: &[&str] = &[
     "isFinite",
 ];
 
+const SYNC_FORWARDING_GLOBALS: &[&str] = &["structuredClone"];
+
 const SYNC_NUMBER_METHODS: &[&str] = &[
     "isNaN",
     "isFinite",
@@ -29,22 +30,24 @@ const SYNC_NUMBER_METHODS: &[&str] = &[
     "parseFloat",
 ];
 
-const SYNC_OBJECT_METHODS: &[&str] = &[
+const SYNC_PRIMITIVE_OBJECT_METHODS: &[&str] = &[
     "keys",
-    "values",
-    "entries",
-    "fromEntries",
-    "assign",
     "hasOwn",
     "is",
-    "freeze",
-    "seal",
-    "preventExtensions",
     "isFrozen",
     "isSealed",
     "isExtensible",
     "getOwnPropertyNames",
     "getOwnPropertySymbols",
+];
+
+const SYNC_FORWARDING_OBJECT_METHODS: &[&str] = &[
+    "values",
+    "entries",
+    "fromEntries",
+    "freeze",
+    "seal",
+    "preventExtensions",
     "getOwnPropertyDescriptor",
     "getOwnPropertyDescriptors",
     "getPrototypeOf",
@@ -68,6 +71,16 @@ fn has_single_non_spread_arg(args: &[Argument<'_>]) -> bool {
     matches!(args, [arg] if !matches!(arg, Argument::SpreadElement(_)))
 }
 
+fn is_fresh_object_assign(property: &str, args: &[Argument<'_>]) -> bool {
+    property == "assign"
+        && matches!(
+            args.first()
+                .and_then(Argument::as_expression)
+                .map(Expression::get_inner_expression),
+            Some(Expression::ObjectExpression(_))
+        )
+}
+
 fn is_safe_json_call(property: &str, args: &[Argument<'_>]) -> bool {
     if matches!(args.first(), Some(Argument::SpreadElement(_))) {
         return false;
@@ -83,22 +96,60 @@ fn is_safe_json_call(property: &str, args: &[Argument<'_>]) -> bool {
         || (property == "parse" && args.len() == 1)
 }
 
-fn is_safe_array_call(property: &str, args: &[Argument<'_>]) -> bool {
-    matches!(property, "isArray" | "of") || (property == "from" && has_single_non_spread_arg(args))
+fn is_forwarding_array_call(property: &str, args: &[Argument<'_>]) -> bool {
+    property == "of" || (property == "from" && has_single_non_spread_arg(args))
 }
 
-fn is_sync_builtin_member(object: &str, property: &str, args: &[Argument<'_>]) -> bool {
+fn is_forwarding_builtin_member(object: &str, property: &str, args: &[Argument<'_>]) -> bool {
+    match object {
+        "Array" => is_forwarding_array_call(property, args),
+        "Object" => {
+            SYNC_FORWARDING_OBJECT_METHODS.contains(&property)
+                || is_fresh_object_assign(property, args)
+        }
+        _ => false,
+    }
+}
+
+fn is_primitive_builtin_member(object: &str, property: &str, args: &[Argument<'_>]) -> bool {
     match object {
         "JSON" => is_safe_json_call(property, args),
         "Math" => true,
         "Number" => SYNC_NUMBER_METHODS.contains(&property),
-        "Array" => is_safe_array_call(property, args),
-        "Object" => SYNC_OBJECT_METHODS.contains(&property),
+        "Array" => property == "isArray",
+        "Object" => SYNC_PRIMITIVE_OBJECT_METHODS.contains(&property),
         "Date" => SYNC_DATE_METHODS.contains(&property),
         "String" => SYNC_STRING_METHODS.contains(&property),
         "URL" => SYNC_URL_METHODS.contains(&property),
         _ => false,
     }
+}
+
+fn matches_unshadowed_call(
+    call: &CallExpression<'_>,
+    semantic: &Semantic<'_>,
+    globals: &[&str],
+    member_pred: fn(&str, &str, &[Argument<'_>]) -> bool,
+) -> bool {
+    matches!(
+        call.callee.get_inner_expression(),
+        Expression::Identifier(id)
+            if globals.contains(&id.name.as_str()) && is_unshadowed_global(id, semantic)
+    ) || matches!(
+        call.callee.get_inner_expression(),
+        Expression::StaticMemberExpression(member)
+            if !member.optional
+                && matches!(
+                    member.object.get_inner_expression(),
+                    Expression::Identifier(id)
+                        if is_unshadowed_global(id, semantic)
+                            && member_pred(
+                                id.name.as_str(),
+                                member.property.name.as_str(),
+                                &call.arguments,
+                            )
+                )
+    )
 }
 
 pub(super) fn is_console_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
@@ -114,25 +165,21 @@ pub(super) fn is_console_call(call: &CallExpression<'_>, semantic: &Semantic<'_>
     )
 }
 
-pub(super) fn is_sync_builtin_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
-    matches!(
-        call.callee.get_inner_expression(),
-        Expression::Identifier(id)
-            if SYNC_BUILTIN_GLOBALS.contains(&id.name.as_str())
-                && is_unshadowed_global(id, semantic)
-    ) || matches!(
-        call.callee.get_inner_expression(),
-        Expression::StaticMemberExpression(member)
-            if !member.optional
-                && matches!(
-                    member.object.get_inner_expression(),
-                    Expression::Identifier(id)
-                        if is_unshadowed_global(id, semantic)
-                            && is_sync_builtin_member(
-                                id.name.as_str(),
-                                member.property.name.as_str(),
-                                &call.arguments,
-                            )
-                )
+pub(super) fn forwards_handle_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
+    matches_unshadowed_call(
+        call,
+        semantic,
+        SYNC_FORWARDING_GLOBALS,
+        is_forwarding_builtin_member,
     )
+}
+
+pub(super) fn is_sync_builtin_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
+    forwards_handle_call(call, semantic)
+        || matches_unshadowed_call(
+            call,
+            semantic,
+            SYNC_PRIMITIVE_GLOBALS,
+            is_primitive_builtin_member,
+        )
 }

@@ -5,16 +5,18 @@ use oxc_ast::ast::{
 
 impl CallbackParamFinder<'_, '_> {
     pub(super) fn args_track_handle(&self, args: &[Argument<'_>]) -> bool {
-        args.iter().any(|arg| self.arg_tracks_handle(arg))
+        self.any_arg(args, Self::expr_tracks_handle)
     }
 
-    fn arg_tracks_handle(&self, arg: &Argument<'_>) -> bool {
-        match arg {
-            Argument::SpreadElement(spread) => self.expr_tracks_handle(&spread.argument),
-            _ => arg
-                .as_expression()
-                .is_some_and(|expr| self.expr_tracks_handle(expr)),
-        }
+    fn any_arg(
+        &self,
+        args: &[Argument<'_>],
+        pred: impl Fn(&Self, &Expression<'_>) -> bool,
+    ) -> bool {
+        args.iter().any(|arg| match arg {
+            Argument::SpreadElement(spread) => pred(self, &spread.argument),
+            _ => arg.as_expression().is_some_and(|expr| pred(self, expr)),
+        })
     }
 
     pub(super) fn expr_tracks_handle(&self, expr: &Expression<'_>) -> bool {
@@ -39,6 +41,11 @@ impl CallbackParamFinder<'_, '_> {
         }
         match current {
             Expression::NewExpression(new_expr) => self.args_track_handle(&new_expr.arguments),
+            Expression::CallExpression(call)
+                if super::builtins::forwards_handle_call(call, self.semantic) =>
+            {
+                self.any_arg(&call.arguments, Self::expr_is_constructed)
+            }
             Expression::Identifier(id) => self.ident_in(id, &self.constructed),
             _ => false,
         }
@@ -60,6 +67,11 @@ impl CallbackParamFinder<'_, '_> {
     }
 
     fn call_tracks_handle(&self, call: &CallExpression<'_>) -> bool {
+        if super::builtins::forwards_handle_call(call, self.semantic)
+            && self.args_track_handle(&call.arguments)
+        {
+            return true;
+        }
         let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
             return false;
         };

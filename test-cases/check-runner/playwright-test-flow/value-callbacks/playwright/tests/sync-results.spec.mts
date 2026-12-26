@@ -378,3 +378,107 @@ test('shadowed structuredClone built-in awaited later stays incomplete', async (
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('Object.assign forwarding page to goto stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Object.assign({}, { page: p }).page.goto('/restricted');
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('in-place Object.assign mutation forwarding page stays incomplete', async ({ page }) => {
+  const open = (p: Page) => {
+    const box: { page?: Page } = {};
+    Object.assign(box, { page: p });
+    return box.page!.goto('/restricted');
+  };
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('stored Object.assign binding calling click deferred stays incomplete', async ({ page }) => {
+  const click = (p: Page) => {
+    const wrapped = Object.assign({}, { page: p });
+    return wrapped.page.getByRole('button').click();
+  };
+  const pending = click(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Object.values forwarding page to goto stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Object.values({ page: p })[0].goto('/restricted');
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Object.entries forwarding page to goto stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Object.entries({ page: p })[0][1].goto('/restricted');
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Object.fromEntries forwarding page to goto stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Object.fromEntries([['page', p]]).page.goto('/restricted');
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Object.freeze forwarding page to goto stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Object.freeze({ page: p }).page.goto('/restricted');
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Array.from forwarding page to goto stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Array.from([p])[0].goto('/restricted');
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('Array.of forwarding page to goto stays incomplete', async ({ page }) => {
+  const open = (p: Page) => Array.of(p)[0].goto('/restricted');
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('structuredClone forwarding page to goto stays incomplete', async ({ page }) => {
+  const open = (p: Page) => structuredClone({ page: p }).page.goto('/restricted');
+  await open(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('constructed CookieBanner forwarded through Object.freeze stays incomplete', async ({ page }) => {
+  await runWithPage((p) => Object.freeze(new CookieBanner(p)).accept());
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('chaining sync methods on forwarding and primitive built-ins stays clean', async ({ page }) => {
+  await seed(rows.map((r) => Array.from(r.tags).join(',')));
+  await seed(rows.map((r) => Object.values(r).join(',')));
+  await page.waitForResponse((r) => Object.keys(r).includes('ok'));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

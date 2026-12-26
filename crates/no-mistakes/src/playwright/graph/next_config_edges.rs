@@ -17,20 +17,26 @@ pub(super) fn dependencies(
             .config_warnings
             .insert(path.clone(), message.clone());
     }
-    visits
+    let node = NodeId::file_in(interner, path);
+    let dependency = |spec: &Path| {
+        (
+            NodeId::file_in(interner, spec),
+            node.clone(),
+            EdgeKind::RouteTest,
+        )
+    };
+    let pages = visits.iter().filter_map(|visit| {
+        let PlaywrightEdge::Route { test_file, url, .. } = visit else {
+            return None;
+        };
+        index
+            .uses_config(url)
+            .then(|| dependency(&RepoPath::resolve_os_path(root, test_file.as_str())))
+    });
+    let opened = navigations
+        .opened
         .iter()
-        .filter_map(|visit| {
-            let PlaywrightEdge::Route { test_file, url, .. } = visit else {
-                return None;
-            };
-            index.uses_config(url).then(|| {
-                let spec = RepoPath::resolve_os_path(root, test_file.as_str());
-                (
-                    NodeId::file_in(interner, &spec),
-                    NodeId::file_in(interner, path),
-                    EdgeKind::RouteTest,
-                )
-            })
-        })
-        .collect()
+        .filter(|(_, url)| index.uses_config(url))
+        .map(|(spec, _)| dependency(spec));
+    pages.chain(opened).collect()
 }

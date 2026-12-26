@@ -1,4 +1,4 @@
-use super::routes_index::{route_index, route_specificity};
+use super::routes_index::route_index;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::VisiblePathSnapshot;
@@ -26,14 +26,14 @@ pub(crate) fn mapped_index(
             let file = crate::codebase::ts_source::relative_slash_path(root, &path);
             index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Use unconditional literal local paths."));
         }
-        index.mappings.extend(
-            mappings
-                .unresolved
-                .iter()
-                .map(|source| (source.clone(), None)),
-        );
+        for (source, phase) in &mappings.unresolved {
+            index.mappings.insert(source.clone(), None);
+            if *phase == Phase::Fallback {
+                index.fallback.insert(source.clone());
+            }
+        }
         let entries = &mappings.entries;
-        if entries.is_empty() {
+        if entries.is_empty() && mappings.unresolved.is_empty() {
             return index;
         }
         let classifier = snapshot.classifier_for(root);
@@ -52,9 +52,13 @@ pub(crate) fn mapped_index(
         // Custom routes ignore case. Filesystem matches before array
         // rewrites still require the exact spelling of the requested URL.
         let mut record = |path: &str, page| {
+            let key = path.to_ascii_lowercase();
             if matches!(
-                entries.get(&path.to_ascii_lowercase()),
-                Some((_, Phase::After | Phase::Fallback))
+                entries
+                    .get(&key)
+                    .map(|(_, phase)| phase)
+                    .or_else(|| mappings.unresolved.get(&key)),
+                Some(Phase::After | Phase::Fallback)
             ) {
                 index.before_rewrites.insert(path.to_owned(), page);
             }
@@ -89,14 +93,10 @@ pub(crate) fn mapped_index(
             if *phase == Phase::Fallback {
                 index.fallback.insert(source.clone());
             }
-            let best = |index: &super::context::RouteIndex| {
-                index
-                    .matching(destination)
-                    .iter()
-                    .map(|r| route_specificity(&r.segments))
-                    .max()
-            };
-            let non_page = public(destination) || best(&handlers) > best(&index);
+            index.proven_aliases.insert(source.clone());
+            let non_page = public(destination)
+                || handlers.best_filesystem_match(destination)
+                    > index.best_filesystem_match(destination);
             index
                 .mappings
                 .insert(source.clone(), (!non_page).then(|| destination.clone()));

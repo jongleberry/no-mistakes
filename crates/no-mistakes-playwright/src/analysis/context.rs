@@ -70,6 +70,7 @@ pub struct TestAnalysisContext<'a> {
 pub struct RouteIndex {
     pub next_config: Option<PathBuf>,
     pub config_warning: Option<String>,
+    pub proven_aliases: std::collections::BTreeSet<String>,
     pub fallback: std::collections::BTreeSet<String>,
     pub fallback_handlers: Option<Box<RouteIndex>>,
     pub mappings: std::collections::BTreeMap<String, Option<String>>,

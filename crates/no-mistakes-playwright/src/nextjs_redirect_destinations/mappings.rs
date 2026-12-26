@@ -16,7 +16,7 @@ pub enum Phase {
 pub struct Mappings {
     pub entries: BTreeMap<String, (String, Phase)>,
     pub incomplete: bool,
-    pub unresolved: std::collections::BTreeSet<String>,
+    pub unresolved: BTreeMap<String, Phase>,
 }
 
 pub fn unreadable() -> Mappings {
@@ -55,13 +55,15 @@ pub fn collect(program: &Program<'_>) -> Mappings {
         );
     }
     // Do not credit a filesystem page for a known alias with an unknown target.
-    let unresolved = ordered
-        .iter()
-        .filter_map(|rule| rule.source.as_deref())
-        .filter(|source| literal_path(source))
-        .map(|source| crate::matcher::reference_path(source).to_ascii_lowercase())
-        .filter(|source| !mappings.contains_key(source))
-        .collect();
+    let mut unresolved = BTreeMap::new();
+    for rule in &ordered {
+        if let Some(source) = rule.source.as_deref().filter(|s| literal_path(s)) {
+            let key = crate::matcher::reference_path(source).to_ascii_lowercase();
+            if !mappings.contains_key(&key) {
+                unresolved.entry(key).or_insert(rule.phase);
+            }
+        }
+    }
     Mappings {
         incomplete: mappings.len() != ordered.len(),
         entries: mappings,

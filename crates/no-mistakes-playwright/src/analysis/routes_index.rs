@@ -84,32 +84,48 @@ impl RouteIndex {
             .collect()
     }
 
+    pub fn best_filesystem_match(&self, url: &str) -> Option<Vec<u8>> {
+        self.filesystem_matches(url)
+            .iter()
+            .map(|route| route_specificity(&route.segments))
+            .max()
+    }
+
     pub fn uses_config(&self, url: &str) -> bool {
-        self.mapped_url(url).is_some_and(|mapped| mapped != url)
+        self.resolve_visit(url).1
     }
 
     fn mapped_url<'a>(&'a self, url: &'a str) -> Option<&'a str> {
+        self.resolve_visit(url).0
+    }
+
+    // A proven alias may lead to a handler or asset without covering a page.
+    fn resolve_visit<'a>(&'a self, url: &'a str) -> (Option<&'a str>, bool) {
         if self.mappings.is_empty() {
-            return Some(url);
+            return (Some(url), false);
         }
         let path = matcher::reference_path(url);
         if let Some(&page) = self.before_rewrites.get(path) {
-            return page.then_some(url);
+            return (page.then_some(url), false);
         }
         let key = path.to_ascii_lowercase();
         if self.fallback.contains(&key) {
-            if self
+            let page = self.best_filesystem_match(url);
+            let handler = self
                 .fallback_handlers
                 .as_ref()
-                .is_some_and(|handlers| !handlers.matching(url).is_empty())
-            {
-                return None;
+                .and_then(|handlers| handlers.best_filesystem_match(url));
+            if handler > page {
+                return (None, false);
             }
-            if !self.filesystem_matches(url).is_empty() {
-                return Some(url);
+            if page.is_some() {
+                return (Some(url), false);
             }
         }
-        self.mappings.get(&key).map_or(Some(url), Option::as_deref)
+        (
+            self.mappings.get(&key).map_or(Some(url), Option::as_deref),
+            self.proven_aliases.contains(&key),
+        )
     }
 
     pub fn can_open(&self, url: &str) -> bool {

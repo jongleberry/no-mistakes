@@ -204,3 +204,36 @@ fn unread_config_warns_in_text_reports() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("next.config.js"), "{stderr}");
 }
+
+#[test]
+fn next_config_redirect_to_a_handler_selects_the_login_spec() {
+    let fixture = materialize("../test-cases/playwright", "larch-endpoint");
+    let root = fixture.path().to_str().unwrap();
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root,
+        "--changed-file",
+        "next.config.ts",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "specs/login.spec.ts",
+        "{plan}"
+    );
+}
+
+#[test]
+fn unresolved_after_files_preserves_the_static_page() {
+    let fixture = materialize("../test-cases/playwright", "photo-unresolved");
+    let root = fixture.path().to_str().unwrap();
+    let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
+    assert_eq!(report["edges"][0]["route"], "/feed", "{report}");
+    assert!(report["nextConfigWarnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("next.config.ts"));
+}

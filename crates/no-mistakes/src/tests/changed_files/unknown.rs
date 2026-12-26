@@ -6,11 +6,22 @@ use std::path::{Path, PathBuf};
 const UNKNOWN_CHANGED_FILE_TYPE: &str = "unknown-changed-file";
 
 impl Warning {
+    pub(in crate::tests) fn unknown_changed_file(file: String) -> Self {
+        Self {
+            r#type: UNKNOWN_CHANGED_FILE_TYPE.into(),
+            message: UNKNOWN_CHANGED_FILE.into(),
+            file,
+            line: None,
+        }
+    }
+
     /// Whether formats without a place for warnings print this one to stderr.
     pub(crate) fn belongs_on_stderr(&self) -> bool {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
+                | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
+                | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "python-import-unresolved"
                 | "unreadable-launch-folder"
                 | "unplaced-rust-name"
@@ -37,11 +48,10 @@ pub(super) fn unknown_file_warnings(
     let unknown = unknown_paths(root, candidates, base)?;
     let warnings = named.iter().filter(|file| unknown.contains(*file));
     Ok(warnings
-        .map(|file| Warning {
-            r#type: UNKNOWN_CHANGED_FILE_TYPE.into(),
-            message: UNKNOWN_CHANGED_FILE.into(),
-            file: crate::codebase::ts_source::relative_slash_path(root, file),
-            line: None,
+        .map(|file| {
+            Warning::unknown_changed_file(crate::codebase::ts_source::relative_slash_path(
+                root, file,
+            ))
         })
         .collect())
 }

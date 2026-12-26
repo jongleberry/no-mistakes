@@ -69,6 +69,7 @@ pub(crate) struct MemberQueryProof {
     capture_indices: FxHashMap<u32, FxHashMap<String, Vec<usize>>>,
     captured_calls: Vec<captures::CapturedCall>,
     pub(in crate::embedded::walk) calls: Vec<MemberCall>,
+    pub(in crate::embedded::walk) unread_executor_lines: Vec<u32>,
 }
 
 impl ScopeVisitor<'_> {

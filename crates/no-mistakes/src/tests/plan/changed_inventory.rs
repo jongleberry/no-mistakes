@@ -71,6 +71,24 @@ pub(crate) fn generate_plan_with_prepared(
                 test.kind = Some(crate::tests::SelectedTestKind::Support);
             }
         }
+        if !args.entrypoints.is_empty() {
+            use crate::tests::entrypoint_diagnostics::SymbolScope;
+            let scope = if args.framework.is_some() {
+                SymbolScope::Framework
+            } else if args.include_symbols && prepared.graph_is_initialized() {
+                SymbolScope::Graph(prepared.graph()?)
+            } else {
+                SymbolScope::Disabled
+            };
+            let warnings = crate::tests::entrypoint_diagnostics::warnings(
+                &prepared.root,
+                &args.entrypoints,
+                &args.entrypoint_symbols,
+                scope,
+                args.base.as_deref(),
+            )?;
+            append_unique_warnings(&mut plan.warnings, &warnings);
+        }
         // Last, because the steps above can be the first to build the graph.
         append_unique_warnings(
             &mut plan.warnings,

@@ -10,6 +10,7 @@ pub mod configured_plan;
 pub mod configured_plan_candidates;
 pub mod diff_parser;
 pub mod dotnet_dependency_changes;
+mod entrypoint_diagnostics;
 pub mod git_diff;
 pub mod graph;
 pub mod impact;

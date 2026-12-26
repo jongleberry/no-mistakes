@@ -51,7 +51,7 @@ pub fn project_calls(file_name: &str, calls: Vec<EmbeddedSqlCall>) -> Vec<Execut
     statements
 }
 
-fn only_value_binds(text: Option<&str>, positions: &[(u32, u32)]) -> bool {
+pub(crate) fn only_value_binds(text: Option<&str>, positions: &[(u32, u32)]) -> bool {
     let Some(text) = text.filter(|_| !positions.is_empty()) else {
         return false;
     };

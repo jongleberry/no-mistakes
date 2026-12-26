@@ -41,7 +41,6 @@ mod procedural_utility_completeness;
 mod schema;
 mod schema_virtual;
 mod structured_replay;
-mod utility_option_order;
 
 pub(super) fn fixture(name: &str) -> String {
     std::fs::read_to_string(

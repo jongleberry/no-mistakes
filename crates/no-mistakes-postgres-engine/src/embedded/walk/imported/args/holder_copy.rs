@@ -103,18 +103,20 @@ pub(in crate::embedded::walk) fn note_visited_holder(
     }
 }
 
-/// What a holder read sees. A mutable binding captured across a function
-/// boundary may be replaced before the nested function runs, so the value at
-/// the declaration is not the value at the read: only the unproven reading is
-/// honest there.
+/// What a holder read sees. A read across a function boundary cannot know
+/// what the invocation sees: a mutable binding may be replaced, and an object
+/// any member write targets — const or not — may have been mutated, before
+/// the nested function runs. Only the unproven reading is honest there.
 pub(in crate::embedded::walk) fn captured_read(
     visitor: &ScopeVisitor<'_>,
     name: &str,
+    position: u32,
     held: Option<SiteArg>,
 ) -> Option<SiteArg> {
     if held.is_some()
-        && visitor.literal_objects.mutable_holders.contains(name)
         && visitor.append_crosses_function(name)
+        && (visitor.literal_objects.mutable_holders.contains(name)
+            || visitor.mutates_object(name, position))
     {
         return Some(SiteArg::Hidden);
     }

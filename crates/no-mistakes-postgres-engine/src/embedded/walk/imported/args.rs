@@ -155,11 +155,9 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             if is_builder(visitor, ident.name.as_str()) {
                 return None;
             }
-            if let Some(held) = visitor
-                .literal_objects
-                .holder(&visitor.scopes, ident.name.as_str())
-            {
-                return holders::captured_read(visitor, ident.name.as_str(), held);
+            let name = ident.name.as_str();
+            if let Some(held) = visitor.literal_objects.holder(&visitor.scopes, name) {
+                return holders::captured_read(visitor, name, ident.span.start, held);
             }
             // An import's export is the completion's to read: a proven scalar
             // binds, a fragment is read, anything else refuses the text.

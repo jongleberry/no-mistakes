@@ -21,6 +21,17 @@ pub(in crate::embedded::walk) fn note_destructured(
     if let Expression::Identifier(source) = unwrap_ts_wrappers(init) {
         visitor.literal_objects.read_spans.push(source.span.start);
     }
+    // A default evaluates when its property is undefined, before the
+    // properties after it read: one that writes reorders what every sibling
+    // captures, exactly as a writey object literal does for its own readers.
+    // Nothing the pattern binds is proven then.
+    let writey = pattern.properties.iter().any(|property| {
+        matches!(
+            &property.value,
+            oxc_ast::ast::BindingPattern::AssignmentPattern(default)
+                if crate::embedded::walk::variants::switch::labels::contains_write(&default.right)
+        )
+    });
     for property in &pattern.properties {
         let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
             (&property.value, &property.key)
@@ -31,6 +42,14 @@ pub(in crate::embedded::walk) fn note_destructured(
             oxc_ast::ast::PropertyKey::StaticIdentifier(name) => name.name.as_str(),
             _ => continue,
         };
+        if writey {
+            visitor.literal_objects.note_holder(
+                scope_index,
+                local.name.as_str(),
+                crate::embedded::walk::const_literals::Holder::Unreadable,
+            );
+            continue;
+        }
         if let Some(holder) = destructured_holder(visitor, init, key) {
             // A destructured object is the one object behind the source's
             // property, not a copy of it: a mutation reaching the source

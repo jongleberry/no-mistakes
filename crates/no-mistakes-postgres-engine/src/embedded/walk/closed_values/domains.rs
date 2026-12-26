@@ -91,6 +91,10 @@ impl Domains {
     fn rows_of(&self, name: &str) -> Option<&Rows> {
         self.arrays.get(name).map(Arc::as_ref)
     }
+    pub(in crate::embedded::walk) fn mutates_object(&self, name: &str, position: u32) -> bool {
+        self.reassigned.mutates_object(name, position)
+    }
+
     pub(super) fn push(&mut self) {
         self.deferred.aliases.push(Default::default());
         self.deferred.bindings.push(Default::default());

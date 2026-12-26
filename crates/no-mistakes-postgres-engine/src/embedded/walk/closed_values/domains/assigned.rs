@@ -17,6 +17,8 @@ struct Scope {
     reads: FxHashSet<String>,
     /// Names declared here that a nested function mentions.
     captured: FxHashSet<String>,
+    /// Bindings whose object a member write targets in or under this scope.
+    mutated: FxHashSet<String>,
 }
 
 #[derive(Default)]
@@ -27,6 +29,9 @@ pub(super) struct Assigned {
     current: usize,
     deferred_inits: usize,
     pending: Vec<(usize, String)>,
+    /// Member-write roots with the scope the write walks in, resolved to
+    /// their bindings once every declaration is known.
+    pending_mutations: Vec<(usize, String)>,
 }
 
 impl Assigned {
@@ -36,6 +41,10 @@ impl Assigned {
         for (scope, name) in std::mem::take(&mut assigned.pending) {
             let owner = assigned.owner(scope, &name);
             assigned.scopes[owner].writes.insert(name);
+        }
+        for (scope, name) in std::mem::take(&mut assigned.pending_mutations) {
+            let owner = assigned.owner(scope, &name);
+            assigned.scopes[owner].mutated.insert(name);
         }
         for scope in 0..assigned.scopes.len() {
             for name in std::mem::take(&mut assigned.scopes[scope].reads) {
@@ -68,6 +77,36 @@ impl Assigned {
         self.sites
             .get(&position)
             .is_none_or(|&scope| self.scopes[self.owner(scope, name)].captured.contains(name))
+    }
+
+    /// Whether the binding `name` resolves to at `position` has its object
+    /// targeted by a member write anywhere in the program. A read across a
+    /// function boundary cannot know whether the mutation ran before the
+    /// invocation, whatever order the statements walk in.
+    pub(super) fn mutates_object(&self, name: &str, position: u32) -> bool {
+        self.sites
+            .get(&position)
+            .is_none_or(|&scope| self.scopes[self.owner(scope, name)].mutated.contains(name))
+    }
+
+    pub(super) fn note_member_write_root(&mut self, expression: &oxc_ast::ast::Expression<'_>) {
+        let mut current = expression;
+        loop {
+            match unwrap_ts_wrappers(current) {
+                oxc_ast::ast::Expression::Identifier(id) => {
+                    self.pending_mutations
+                        .push((self.current, id.name.to_string()));
+                    return;
+                }
+                oxc_ast::ast::Expression::StaticMemberExpression(member) => {
+                    current = &member.object;
+                }
+                oxc_ast::ast::Expression::ComputedMemberExpression(member) => {
+                    current = &member.object;
+                }
+                _ => return,
+            }
+        }
     }
 
     pub(super) fn is_module_binding(&self, name: &str, position: u32) -> bool {

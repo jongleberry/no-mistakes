@@ -62,14 +62,21 @@ impl Reader<'_> {
                 .insert(name.to_owned(), self.file.stars.len());
         }
         let scope = self.scopes.last_mut().expect("module scope");
-        scope.uncertain_globals.remove(name);
-        scope.global_imports.remove(name);
-        scope.modules.insert(name.to_owned(), module);
+        if scope.globals.contains(name) {
+            scope.global_writes.insert(name.to_owned(), module);
+            scope.uncertain_globals.remove(name);
+            scope.global_imports.remove(name);
+        } else {
+            scope.modules.insert(name.to_owned(), module);
+        }
     }
 
     fn lookup(&self, name: &str) -> Option<&Option<String>> {
         for (depth, scope) in self.scopes.iter().rev().enumerate() {
             if depth == 0 || !scope.class {
+                if scope.globals.contains(name) {
+                    return self.global_binding(name);
+                }
                 if let Some(binding) = scope.modules.get(name) {
                     return Some(binding);
                 }
@@ -88,12 +95,12 @@ impl Reader<'_> {
         if self.scopes.len() > 1 {
             for name in &stmt.names {
                 let module = self.global_binding(name.as_str()).cloned().flatten();
-                self.bind(name.as_str(), module);
                 self.scopes
                     .last_mut()
                     .expect("function scope")
                     .globals
                     .insert(name.to_string());
+                self.bind(name.as_str(), module);
             }
         }
     }

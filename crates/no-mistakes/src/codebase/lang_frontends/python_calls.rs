@@ -118,15 +118,13 @@ impl<'a> Reader<'a> {
         if !self.executing() {
             return;
         }
-        for name in scope.globals {
-            let binding = scope.modules.remove(&name).flatten();
+        for (name, binding) in scope.global_writes {
             let changed = self.global_binding(&name).and_then(Option::as_ref) != binding.as_ref();
             let uncertain = scope.uncertain_globals.contains(&name) || (decorated && changed);
             if self.scopes.len() > 1 {
                 if changed || uncertain {
                     let parent = self.scopes.last_mut().expect("executing scope");
-                    parent.globals.insert(name.clone());
-                    parent.modules.insert(name.clone(), binding);
+                    parent.global_writes.insert(name.clone(), binding);
                     parent.global_imports.remove(&name);
                     if let Some(import) = scope.global_imports.remove(&name) {
                         parent.global_imports.insert(name.clone(), import);
@@ -162,10 +160,8 @@ impl Reader<'_> {
             .iter()
             .skip(1)
             .rev()
-            .find(|scope| scope.globals.contains(name))
-            .unwrap_or(&self.scopes[0])
-            .modules
-            .get(name)
+            .find_map(|scope| scope.global_writes.get(name))
+            .or_else(|| self.scopes[0].modules.get(name))
     }
 
     fn writes_exports(&self) -> bool {

@@ -92,8 +92,20 @@ fn python_visibility_resolves_ordered_and_qualified_uses() {
 #[test]
 fn python_visibility_respects_function_and_loop_exits() {
     for (target, expected) in [
-        ("orders.py", vec!["local.py", "via_list.py", "via_tuple.py"]),
-        ("users.py", vec!["assigned.py", "immediate.py"]),
+        (
+            "orders.py",
+            vec![
+                "caller.py",
+                "chain.py",
+                "local.py",
+                "via_list.py",
+                "via_tuple.py",
+            ],
+        ),
+        (
+            "users.py",
+            vec!["assigned.py", "caller.py", "finalized.py", "immediate.py"],
+        ),
         ("tuple_exports.py", vec![]),
         ("list_exports.py", vec![]),
     ] {
@@ -105,6 +117,10 @@ fn python_visibility_respects_function_and_loop_exits() {
             .map(|site| site["file"].as_str().unwrap())
             .collect();
         assert_eq!(files, expected, "{target}: {report}");
+        if let Some(index) = files.iter().position(|file| *file == "caller.py") {
+            let line = if target == "orders.py" { 8 } else { 10 };
+            assert_eq!(report["callSites"][index]["line"], line, "{report}");
+        }
     }
     let plan = python_report(
         "python-flow",

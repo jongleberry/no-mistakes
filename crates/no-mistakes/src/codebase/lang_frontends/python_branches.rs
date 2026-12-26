@@ -2,6 +2,7 @@
 // Keep the uses and imports collected on every reachable path for test plans.
 #[derive(Clone)]
 struct Branch {
+    global_writes: BTreeMap<String, Option<String>>,
     global_imports: BTreeMap<String, (String, String)>,
     uncertain_globals: std::collections::BTreeSet<String>,
     modules: BTreeMap<String, Option<String>>,
@@ -18,6 +19,7 @@ impl Branch {
         let file = &reader.file;
         let scope = reader.scopes.last().expect("module scope");
         Self {
+            global_writes: scope.global_writes.clone(),
             global_imports: scope.global_imports.clone(),
             uncertain_globals: scope.uncertain_globals.clone(),
             modules: scope.modules.clone(),
@@ -33,6 +35,7 @@ impl Branch {
     fn restore(self, reader: &mut Reader<'_>) {
         let scope = reader.scopes.last_mut().expect("module scope");
         scope.modules = self.modules;
+        scope.global_writes = self.global_writes;
         scope.global_imports = self.global_imports;
         scope.uncertain_globals = self.uncertain_globals;
         let file = &mut reader.file;
@@ -60,6 +63,21 @@ impl Branch {
             reader.file.uncertain.insert("*".into());
         }
         self.uncertain_globals.extend(other.uncertain_globals);
+        for key in self
+            .global_writes
+            .keys()
+            .chain(other.global_writes.keys())
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>()
+        {
+            if self.global_writes.get(&key) != other.global_writes.get(&key)
+                || self.global_imports.get(&key) != other.global_imports.get(&key)
+            {
+                self.uncertain_globals.insert(key.clone());
+                self.global_imports.remove(&key);
+                self.global_writes.insert(key, None);
+            }
+        }
         let keys: std::collections::BTreeSet<_> = self
             .modules
             .keys()
@@ -71,7 +89,6 @@ impl Branch {
             let right = other.modules.get(&key);
             if !different_stars
                 && left == right
-                && self.global_imports.get(&key) == other.global_imports.get(&key)
                 && self.functions.get(&key) == other.functions.get(&key)
                 && self.bound.get(&key) == other.bound.get(&key)
                 && self.bindings.get(&key) == other.bindings.get(&key)
@@ -84,14 +101,6 @@ impl Branch {
                 && (left.is_some_and(Option::is_some) || right.is_some_and(Option::is_some))
             {
                 reader.file.uncertain.insert(key.clone());
-            }
-            if reader
-                .scopes
-                .last()
-                .is_some_and(|scope| scope.globals.contains(&key))
-            {
-                self.uncertain_globals.insert(key.clone());
-                self.global_imports.remove(&key);
             }
             self.modules.insert(key.clone(), None);
             if reader.scopes.len() == 1 {
@@ -142,29 +151,9 @@ impl<'a> Reader<'a> {
     }
 }
 
+include!("python_try.rs");
+
 impl<'a> Reader<'a> {
-    fn try_block(&mut self, block: &'a ruff_python_ast::StmtTry) {
-        // A handler may start after any completed statement.
-        let mut initial = Branch::save(self);
-        for stmt in &block.body {
-            self.visit_stmt(stmt);
-            if !block.handlers.is_empty() {
-                initial.merge(Branch::save(self), self);
-            }
-            if terminates(stmt) {
-                break;
-            }
-        }
-        self.visit_body(&block.orelse);
-        let mut joined = Branch::save(self);
-        for handler in &block.handlers {
-            initial.clone().restore(self);
-            self.visit_except_handler(handler);
-            joined.merge(Branch::save(self), self);
-        }
-        joined.restore(self);
-        self.visit_body(&block.finalbody);
-    }
     fn match_block(&mut self, block: &'a ruff_python_ast::StmtMatch) {
         self.visit_expr(&block.subject);
         let initial = Branch::save(self);

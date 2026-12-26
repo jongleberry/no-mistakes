@@ -6,16 +6,26 @@ fn imported_file<'a>(
     mut module: &'a str,
 ) -> Option<&'a PathBuf> {
     let mut seen = BTreeSet::new();
+    let mut pending = Vec::new();
     loop {
-        if let Some(path) = modules.get(from)?.get(module) {
-            return Some(path);
-        }
-        // A facade can itself import the module through another facade.
-        let Some((parent, child)) = module.rsplit_once('.') else {
-            break;
+        // Peel components until an indexed import is reached, then follow
+        // each facade binding in its own module's resolver context.
+        let provider = loop {
+            if let Some(path) = modules.get(from)?.get(module) {
+                break path;
+            }
+            if let Some(path) = relative_file(facts, names, from, module) {
+                break path;
+            }
+            if let Some((parent, child)) = module.rsplit_once('.') {
+                pending.push(child);
+                module = parent;
+            } else {
+                return None;
+            }
         };
-        let Some(provider) = modules.get(from)?.get(parent) else {
-            break;
+        let Some(child) = pending.pop() else {
+            return Some(provider);
         };
         let scope = names.get(provider)?;
         let start = scope.bound.get(child).copied().unwrap_or_default();
@@ -24,7 +34,19 @@ fn imported_file<'a>(
                 Some(binding) => binding,
                 None => {
                     let Some(alias) = scope.aliases.get(child) else {
-                        break;
+                        if !provider.ends_with("__init__.py") {
+                            return None;
+                        }
+                        let dir = provider.parent()?.join(child);
+                        let file = dir.with_extension("py");
+                        let init = dir.join("__init__.py");
+                        let (key, _) = modules
+                            .get(provider)?
+                            .iter()
+                            .find(|(_, p)| **p == file || **p == init)?;
+                        from = provider;
+                        module = key;
+                        continue;
                     };
                     (provider, alias)
                 }
@@ -35,22 +57,14 @@ fn imported_file<'a>(
         from = provider;
         module = alias;
     }
-    // Only follow a package attribute when its initializer loads the child.
-    if let Some((parent, child)) = module.rsplit_once('.') {
-        if let Some(package) = modules
-            .get(from)?
-            .get(parent)
-            .filter(|p| p.ends_with("__init__.py"))
-        {
-            let dir = package.parent()?.join(child);
-            let file = dir.with_extension("py");
-            let init = dir.join("__init__.py");
-            return modules
-                .get(package)?
-                .values()
-                .find(|p| **p == file || **p == init);
-        }
-    }
+}
+
+fn relative_file<'a>(
+    facts: &'a LangFactMap,
+    names: &BTreeMap<PathBuf, Names>,
+    from: &Path,
+    module: &str,
+) -> Option<&'a PathBuf> {
     if !module.contains('/') && !names.get(from)?.relative.contains(module) {
         return None;
     }

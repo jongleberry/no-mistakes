@@ -35,6 +35,9 @@ Git repository) emits a warning in `warnings` and on stderr while answering for
 the remaining files. See
 [paths that do not exist](README.md#paths-that-do-not-exist).
 
+Each `--scan-root` must name an existing directory. A missing path or file
+produces an `invalid --scan-root` error instead of an empty report.
+
 JSON output:
 
 ```json

@@ -2,6 +2,9 @@
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
+#[path = "cli_playwright_unread_settings/intercepted_routes.rs"]
+mod intercepted_routes;
+
 #[test]
 fn intercepted_photo_is_reached_by_link_but_not_a_direct_visit() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

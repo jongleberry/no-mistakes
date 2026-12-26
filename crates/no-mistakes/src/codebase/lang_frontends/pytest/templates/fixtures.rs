@@ -55,12 +55,13 @@ impl<'a> Loader<'a> {
     ) {
         let module_providers = self.providers.clone();
         let functions = self.functions.clone();
+        self.functions.retain(|key, _| !key.starts_with("self."));
         for method in &methods {
             if let Body::Function(f, defaults) = method {
-                self.functions.insert(
-                    format!("self.{}", f.name),
-                    vec![(f, defaults.clone(), self.frames.len())],
-                );
+                self.functions
+                    .entry(format!("self.{}", f.name))
+                    .or_default()
+                    .push((f, defaults.clone(), self.frames.len()));
             }
         }
         let offset = self.module_fixtures.len();

@@ -74,9 +74,20 @@ impl<'a> Loader<'a> {
         let mut marks = Vec::new();
         for base in order {
             let mut possible = Paths::new();
+            let mut provided = BTreeSet::new();
             for &alternative in &self.definitions[base].alternatives {
                 let definition = &self.definitions[alternative];
                 marks.extend(definition.marks.iter().cloned());
+                for method in &definition.methods {
+                    match method {
+                        Body::Function(f, _) if !seen.contains(f.name.as_str()) => {
+                            provided.insert(f.name.as_str());
+                            methods.push(method.clone());
+                        }
+                        Body::Class { .. } if alternative == id => methods.push(method.clone()),
+                        _ => {}
+                    }
+                }
                 for (key, paths) in &definition.attributes {
                     possible
                         .entry(key.clone())
@@ -87,16 +98,7 @@ impl<'a> Loader<'a> {
             for (key, paths) in possible {
                 attributes.entry(key).or_insert(paths);
             }
-            let definition = &self.definitions[base];
-            for method in &definition.methods {
-                let include = match method {
-                    Body::Function(function, _) => seen.insert(function.name.as_str()),
-                    Body::Class { .. } => base == id,
-                };
-                if include {
-                    methods.push(method.clone());
-                }
-            }
+            seen.extend(provided);
         }
         for method in &mut methods {
             if let Body::Function(_, defaults) = method {

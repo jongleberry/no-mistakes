@@ -25,6 +25,16 @@ impl<'a> Loader<'a> {
             })
             .collect();
         self.parametrize(&function.decorator_list, &mut defaults);
+        for decorator in &function.decorator_list {
+            let ruff_python_ast::Expr::Call(call) = &decorator.expression else {
+                continue;
+            };
+            if self.names.is_fixture(&call.func) {
+                if let Some(values) = call.arguments.find_keyword("params") {
+                    defaults.insert("request.param".to_owned(), self.paths_for(&values.value));
+                }
+            }
+        }
         if !self.in_class {
             let alternatives = self.functions.entry(function.name.to_string()).or_default();
             if !alternatives

@@ -80,6 +80,16 @@ impl Loader<'_> {
                     .map(|p| p.join(part))
                     .collect()
             }
+            Expr::Attribute(attr)
+                if attr.attr.as_str() == "param"
+                    && matches!(attr.value.as_ref(),Expr::Name(n) if n.id.as_str()=="request") =>
+            {
+                self.scope
+                    .paths
+                    .get("request.param")
+                    .cloned()
+                    .unwrap_or_default()
+            }
             Expr::Attribute(attr) if matches!(attr.value.as_ref(),Expr::Name(n) if n.id.as_str()=="self") => {
                 self.scope
                     .attributes

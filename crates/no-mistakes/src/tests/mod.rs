@@ -19,7 +19,6 @@ mod impact_graph;
 #[path = "../impacted_checks/mod.rs"]
 pub mod impacted_checks;
 mod json_assets;
-mod storage_dependents;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
 pub mod plan;
@@ -39,6 +38,7 @@ mod plan_incompleteness;
 mod plan_inventory;
 pub(crate) mod queue_globs;
 pub(crate) mod stderr_warnings;
+mod storage_dependents;
 pub(crate) mod unread_markdown;
 mod unresolved_config;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};

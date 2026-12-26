@@ -129,12 +129,8 @@ fn analyze_project_with_prepared_inner<T>(
                         path.clone(),
                         FileFacts {
                             evidence_only: true,
-                            filtered_route_bindings: routes
-                                .routes
-                                .iter()
-                                .map(|r| r.binding.clone())
-                                .collect(),
-                            route_mount_lines: routes.route_mount_lines.clone(),
+                            route_bindings: routes.route_bindings.clone(),
+                            route_mounts: routes.route_mounts.clone(),
                             hono_exports: routes.hono_exports.clone(),
                             reexports: routes.reexports.clone(),
                             imports: routes.imports.clone(),

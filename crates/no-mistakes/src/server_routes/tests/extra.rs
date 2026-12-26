@@ -451,12 +451,14 @@ fn hono_willow_member_middleware_and_factory_mounts_survive_filters() {
             ("app.ts", 7, "post", "/*"),
             ("app.ts", 12, "get", "/local/here"),
             ("leaf.ts", 3, "get", "/api/v1/item"),
+            ("leaf.ts", 3, "get", "/other/v1/item"),
             ("middleware.ts", 6, "all", "/*"),
             ("middleware.ts", 7, "all", "/*"),
             ("middleware.ts", 8, "all", "/*"),
             ("middleware.ts", 9, "all", "/*"),
             ("middleware.ts", 10, "all", "/*"),
             ("router.ts", 4, "get", "/api/info"),
+            ("router.ts", 4, "get", "/other/info"),
             ("users.ts", 2, "get", "/users/me"),
         ]
     );

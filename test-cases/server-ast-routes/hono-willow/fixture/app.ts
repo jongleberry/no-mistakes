@@ -12,3 +12,4 @@ const local = createRouter();
 local.get("/here", show);
 app.route("/local", local);
 app.route("/missing", auth);
+app.route("/other", api);

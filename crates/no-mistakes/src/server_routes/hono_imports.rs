@@ -106,12 +106,7 @@ fn is_app(file: &FileFacts, name: &str) -> bool {
     match file.bindings.get(name).map(|b| b.framework) {
         Some(super::Framework::Hono) => true,
         None | Some(super::Framework::Heuristic) => {
-            file.filtered_route_bindings.contains(name)
-                || file.routes.iter().any(|site| site.binding == name)
-                || file
-                    .route_mount_lines
-                    .keys()
-                    .any(|&i| file.mounts[i].parent == name)
+            file.route_bindings.contains(name) || file.route_mounts.contains_key(name)
         }
         _ => false,
     }
@@ -132,10 +127,9 @@ pub(super) fn resolve_mounts<'a>(
     // A factory-built router has no constructor evidence. Only follow its
     // .route calls as Hono mounts once a Hono parent has reached it.
     let mut visited = HashSet::new();
+    let mut expanded = HashSet::new();
     while let Some((path, index, line)) = pending.pop() {
-        if !visited.insert((path, index)) {
-            continue;
-        }
+        visited.insert((path, index));
         let file = &facts[path];
         let mount = &file.mounts[index];
         let Some((child_file, child)) = resolve_child(path, &mount.child, facts, resolver) else {
@@ -144,10 +138,9 @@ pub(super) fn resolve_mounts<'a>(
             }
             continue;
         };
-        let file = &facts[child_file];
-        for (&i, &line) in &file.route_mount_lines {
-            if file.mounts[i].parent == child {
-                pending.push((child_file, i, line));
+        if let Some((parent, sites)) = facts[child_file].route_mounts.get_key_value(&child) {
+            if expanded.insert((child_file, parent)) {
+                pending.extend(sites.iter().map(|&(i, line)| (child_file, i, line)));
             }
         }
         mounts.push(ResolvedMount {

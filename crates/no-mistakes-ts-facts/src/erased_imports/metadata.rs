@@ -16,6 +16,27 @@ impl Names {
 /// Only signatures of decorated members and constructors can contribute a
 /// runtime class name. Type arguments of containers are erased.
 pub(super) fn collect(class: &Class<'_>, names: &mut Names) {
+    let paired = class
+        .body
+        .body
+        .iter()
+        .filter_map(|item| {
+            let ClassElement::MethodDefinition(method) = item else {
+                return None;
+            };
+            if method.decorators.is_empty()
+                && method
+                    .value
+                    .params
+                    .items
+                    .iter()
+                    .all(|p| p.decorators.is_empty())
+            {
+                return None;
+            }
+            accessor(method)
+        })
+        .collect::<BTreeSet<_>>();
     for item in &class.body.body {
         match item {
             ClassElement::MethodDefinition(method) => {
@@ -24,6 +45,7 @@ pub(super) fn collect(class: &Class<'_>, names: &mut Names) {
                 let constructor = method.kind == MethodDefinitionKind::Constructor;
                 if (!constructor || class.decorators.is_empty())
                     && method.decorators.is_empty()
+                    && !accessor(method).is_some_and(|key| paired.contains(&key))
                     && rest.is_none_or(|p| p.decorators.is_empty())
                     && params.iter().all(|p| p.decorators.is_empty())
                 {
@@ -46,6 +68,20 @@ pub(super) fn collect(class: &Class<'_>, names: &mut Names) {
             _ => {}
         }
     }
+}
+
+// Accessor metadata can use the annotation from the other half of the pair.
+fn accessor(method: &oxc_ast::ast::MethodDefinition<'_>) -> Option<(bool, String)> {
+    if !matches!(
+        method.kind,
+        MethodDefinitionKind::Get | MethodDefinitionKind::Set
+    ) {
+        return None;
+    }
+    Some((
+        method.r#static,
+        method.key.static_name()?.as_str()?.to_owned(),
+    ))
 }
 
 fn record(annotation: Option<&TSTypeAnnotation<'_>>, names: &mut Names) {
@@ -79,7 +115,7 @@ fn serialized_reference<'a, 'b>(
         TSType::TSIntersectionType(group) => (&group.types, false),
         _ => return None,
     };
-    let mut reference = None;
+    let mut reference: Option<&oxc_ast::ast::TSTypeReference<'_>> = None;
     let mut nullable = false;
     for member in types {
         match member.without_parenthesized() {
@@ -88,7 +124,9 @@ fn serialized_reference<'a, 'b>(
             TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_) => nullable = true,
             other => {
                 let (name, conditional) = serialized_reference(other)?;
-                if reference.is_some() {
+                if reference
+                    .is_some_and(|prior| prior.type_name.to_string() != name.type_name.to_string())
+                {
                     return None;
                 }
                 reference = Some(name);

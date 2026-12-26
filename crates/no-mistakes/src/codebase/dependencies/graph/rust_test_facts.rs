@@ -103,7 +103,8 @@ pub(super) fn collect(
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
     let mut test_roots = facts.explicit_tests.clone();
     manifests::include_inferred_targets(&prep.crates, &parsed, &mut prep.roots, &mut test_roots);
-    let modules = Modules::new(&parsed, &inventory, &prep.roots, plan_mode);
+    let build_files = facts.target_owners.build_files();
+    let modules = Modules::new(&parsed, &inventory, &prep.roots, &build_files, plan_mode);
     if !test_roots.is_empty() {
         facts.test_helpers.extend(
             parsed

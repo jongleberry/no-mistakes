@@ -3,7 +3,7 @@
 use super::super::syntax::{self, macros::conditions::Kind};
 use super::super::RustTestFacts;
 use crate::codebase::ts_source::SourceStore;
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, PathSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 pub(in super::super) struct TargetOwners {
     pub(in super::super) builds: FxHashMap<PathBuf, super::build::BuildFiles>,
     pub(in super::super) files: FxHashMap<PathBuf, Vec<PathBuf>>,
-    shared_refs: Vec<(PathBuf, PathBuf, Vec<String>)>,
     /// Uncertain files that several packages compile.
     shared: BTreeSet<PathBuf>,
     pub(in super::super) shared_includes: Vec<SharedIncludeRefs>,
@@ -26,13 +25,17 @@ pub(in super::super) struct SharedIncludeRefs {
 }
 
 impl TargetOwners {
-    // A manifest-relative reference must resolve against each compiling package.
-    pub(in super::super) fn shared_readers(
-        &self,
-    ) -> impl Iterator<Item = (&Path, &Path, &Vec<String>)> {
-        self.shared_refs
-            .iter()
-            .map(|(file, owner, refs)| (file.as_path(), owner.as_path(), refs))
+    pub(in super::super) fn build_files(&self) -> PathSet {
+        self.builds
+            .values()
+            .flat_map(|build| build.files.iter().cloned())
+            .collect()
+    }
+
+    pub(in super::super) fn is_build_fragment(&self, file: &Path, owner: &Path) -> bool {
+        self.builds
+            .get(owner)
+            .is_some_and(|build| build.fragments.contains(file))
     }
 
     pub(super) fn record(
@@ -79,21 +82,6 @@ impl TargetOwners {
                 || parsed.unjudgeable_test_macro
                 || parsed.unjudgeable_include
         });
-        if let Some(source) = parsed.filter(|p| shared.is_some() && !p.fixture_refs.is_empty()) {
-            for owner in &self.files[file] {
-                if self
-                    .builds
-                    .get(owner)
-                    .is_some_and(|b| b.files.contains(file))
-                {
-                    self.shared_refs.push((
-                        file.to_owned(),
-                        owner.clone(),
-                        source.fixture_refs.clone(),
-                    ));
-                }
-            }
-        }
         if shared.is_some() && uncertain {
             self.shared.insert(file.to_path_buf());
             self.record(file, parsed, sources);

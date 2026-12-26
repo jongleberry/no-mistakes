@@ -52,18 +52,13 @@ pub(super) fn owned_files<'a>(
         let entrypoint = roots.contains(file) || package.inferred_directory(file, owner).is_some();
         (entrypoint && file.starts_with(owner)).then(|| (file.to_path_buf(), owner.to_path_buf()))
     }));
-    let ordinary = targets.iter().map(|(target, owner)| (target, owner, false));
-    let scripts = graph.packages.iter().filter_map(|(dir, meta)| {
-        Some((meta.build_script.as_ref().filter(|_| plan_mode)?, dir, true))
-    });
     // A shared module can inherit a macro from any target that reaches it.
     // Private definitions in disjoint targets cannot shadow its calls.
     let mut shadowed = FxHashMap::default();
-    for (target, owner, is_build) in ordinary.chain(scripts) {
+    for (target, owner) in &targets {
         let Some(target) = inventory.get(target) else {
             continue;
         };
-        let mut build = build::BuildFiles::default();
         let mut visited = FxHashSet::default();
         let mut macros = shadows::Target::default();
         let mut pending = vec![(target.as_path(), true)];
@@ -76,22 +71,18 @@ pub(super) fn owned_files<'a>(
                 continue;
             };
             macros.record(file, source);
-            if is_build {
-                build.modules(file, source, inventory, directory_owned, &mut pending);
-            } else {
-                for declaration in &source.modules {
-                    let children =
-                        declared_files(file, declaration, inventory, directory_owned, plan_mode);
-                    for child in children {
-                        pending.push((child.file, roots.contains(child.file) || child.by_path));
-                    }
+            for declaration in &source.modules {
+                let children =
+                    declared_files(file, declaration, inventory, directory_owned, plan_mode);
+                for child in children {
+                    pending.push((child.file, roots.contains(child.file) || child.by_path));
                 }
             }
             if !plan_mode {
                 continue;
             }
             let effective_dir_owned = directory_owned
-                || (!is_build && roots.contains(file))
+                || roots.contains(file)
                 || file.file_name().is_some_and(|name| name == "mod.rs");
             let inc_mod_dir = if effective_dir_owned {
                 file.parent().unwrap_or(file).to_path_buf()
@@ -100,11 +91,7 @@ pub(super) fn owned_files<'a>(
                     .unwrap_or(file)
                     .join(file.file_stem().unwrap_or_default())
             };
-            for inc in source
-                .includes
-                .iter()
-                .filter(|inc| !is_build || !inc.test_only)
-            {
+            for inc in &source.includes {
                 let base = if inc.manifest_relative {
                     owner.to_path_buf()
                 } else {
@@ -118,20 +105,19 @@ pub(super) fn owned_files<'a>(
                 {
                     macros.attach(file, child);
                     pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
-                } else if is_build {
-                    build.incomplete = true;
                 }
             }
-        }
-        if is_build {
-            build
-                .files
-                .extend(visited.into_iter().map(|(path, _)| path.to_owned()));
-            owners.builds.insert(owner.clone(), build);
         }
         macros.finish(target, packages.get(owner), raw.get(owner), &mut shadowed);
     }
     if plan_mode {
+        for (dir, meta) in &graph.packages {
+            if let Some(script) = meta.build_script.as_ref().and_then(|s| inventory.get(s)) {
+                let build =
+                    build::BuildFiles::collect(dir, script, inventory, &mut parsed, sources);
+                owners.builds.insert(dir.clone(), build);
+            }
+        }
         dispatch::check(&parsed, owners, packages, graph, &mut shadowed);
     }
     for (file, line) in shadowed {

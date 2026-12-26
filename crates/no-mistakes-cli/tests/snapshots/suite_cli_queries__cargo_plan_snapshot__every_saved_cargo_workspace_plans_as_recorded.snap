@@ -3742,6 +3742,64 @@ script-modules opal/src/lib.rs
   --manifest-path kite/Cargo.toml -p kite --lib
   --manifest-path opal/Cargo.toml -p opal --lib
   reason: `opal/src/lib.rs` requires dependent crate rebuild
+script-mounted-lib Cargo.toml
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+script-mounted-lib app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --lib
+  reason: `app/Cargo.toml` manifest changed
+script-mounted-lib app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --lib
+script-mounted-lib glint/Cargo.toml
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `glint/Cargo.toml` manifest changed
+script-mounted-lib glint/build.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `glint/build.rs` requires dependent crate rebuild
+script-mounted-lib glint/src/lib.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  reason: `glint/src/lib.rs` did not trace to a Cargo test outside its own inline tests
+script-mounted-lib glint/src/own.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `glint/src/own.rs` requires dependent crate rebuild
+script-mounted-lib kite/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/Cargo.toml` manifest changed
+script-mounted-lib kite/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/src/lib.rs` did not trace to any specific Cargo test
+script-mounted-lib kite/src/other.rs
+  --manifest-path kite/Cargo.toml -p kite --lib -- other::
+script-mounted-lib kite/src/x.rs
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib -- x::
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `kite/src/x.rs` is also compiled by the package in `glint`
+script-mounted-lib kite/src/x/nested.rs
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib -- x::
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `kite/src/x/nested.rs` is also compiled by the package in `glint`
+script-mounted-lib kite/src/y.rs
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib -- y::tests::
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `kite/src/y.rs` is also compiled by the package in `glint`
+script-mounted-lib reed/Cargo.toml
+  --manifest-path reed/Cargo.toml -p reed --lib
+  reason: `reed/Cargo.toml` manifest changed
+script-mounted-lib reed/src/lib.rs
+  --manifest-path reed/Cargo.toml -p reed --lib
 script-paths Cargo.toml
   --manifest-path fern/Cargo.toml -p fern --lib
   --manifest-path glint/Cargo.toml -p glint --lib
@@ -3836,8 +3894,6 @@ script-shared cove/reader/inputs.rs
   reason: `cove/reader/inputs.rs` requires dependent crate rebuild
 script-shared cove/reader/src/lib.rs
   --manifest-path cove/reader/Cargo.toml -p reader --lib
-  --manifest-path kite/Cargo.toml -p kite --lib
-  reason: `cove/reader/src/lib.rs` requires dependent crate rebuild
 script-shared cove/second/Cargo.toml
   --manifest-path cove/second/Cargo.toml -p second --lib
   reason: `cove/second/Cargo.toml` manifest changed
@@ -3846,7 +3902,6 @@ script-shared cove/second/build.rs
   reason: `cove/second/build.rs` requires dependent crate rebuild
 script-shared cove/second/src/lib.rs
   --manifest-path cove/second/Cargo.toml -p second --lib
-  reason: `cove/second/src/lib.rs` requires dependent crate rebuild
 script-shared cove/shared.rs
   --manifest-path cove/Cargo.toml -p cove --lib
   --manifest-path cove/reader/Cargo.toml -p reader --lib

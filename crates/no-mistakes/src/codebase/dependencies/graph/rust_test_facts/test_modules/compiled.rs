@@ -8,12 +8,11 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(in super::super) struct Compiled {
-    scripts: PathSet,
     /// A resource may belong to a different package from every script reading it.
     build_inputs: FxHashMap<PathBuf, PathSet>,
     fixture_suffixes: FxHashMap<PathBuf, PathSet>,
-    /// A compiled reader may supply resources to several packages' scripts.
-    build_readers: FxHashMap<PathBuf, Vec<PathBuf>>,
+    /// Package directory, reader file, and literal resource references.
+    build_readers: Vec<(PathBuf, PathBuf, Vec<String>)>,
     incomplete: PathSet,
     /// Files a library or binary builds without `cfg(test)`.
     pub(in super::super) product: PathSet,
@@ -22,10 +21,8 @@ pub(in super::super) struct Compiled {
 }
 
 impl super::super::RustTestFacts {
-    /// A removed module may no longer have a declaration in the current tree.
-    pub fn build_input(&self, dir: &Path, path: &Path, deleted: bool) -> bool {
-        (deleted && self.compiled.scripts.contains(dir))
-            || self.compiled.incomplete.contains(dir)
+    pub fn build_input(&self, dir: &Path, path: &Path) -> bool {
+        self.compiled.incomplete.contains(dir)
             || self.build_consumers(path).any(|reader| reader == dir)
     }
 
@@ -53,8 +50,6 @@ impl Compiled {
         &mut self,
         dir: &Path,
         meta: &RustPackageMeta,
-        modules: &Modules<'_>,
-        failed: &PathSet,
         build: Option<super::super::owners::build::BuildFiles>,
     ) {
         // An excluded script can mount visible modules. Check only its existence,
@@ -62,40 +57,19 @@ impl Compiled {
         let Some(script) = meta.build_script.as_ref() else {
             return;
         };
-        if !meta.explicit_build
-            && !modules.files.contains(script)
-            && matches!(script.try_exists(), Ok(false))
-        {
-            return;
-        }
-        self.scripts.insert(dir.to_owned());
         let Some(build) = build else {
-            self.incomplete.insert(dir.to_owned());
+            if meta.explicit_build || !matches!(script.try_exists(), Ok(false)) {
+                self.incomplete.insert(dir.to_owned());
+            }
             return;
         };
         if build.incomplete {
             self.incomplete.insert(dir.to_owned());
         }
-        let files = build.files;
-        for file in &files {
-            let source = modules.inventory.get(file.as_path());
-            if source.is_none_or(|(_, parsed)| !parsed.fixture_refs.is_empty()) {
-                let readers = self.build_readers.entry(file.clone()).or_default();
-                readers.push(dir.to_owned());
-            }
-            let Some((_, parsed)) = source else {
-                // Shared modules and literal fragments supply their resource
-                // references alongside ordinary reads in the fixture pass.
-                if !modules.files.contains(file) || failed.contains(file) {
-                    self.incomplete.insert(dir.to_owned());
-                }
-                continue;
-            };
-            if parsed.unjudgeable_include || parsed.unresolved_fixture_read {
-                self.incomplete.insert(dir.to_owned());
-            }
+        for (file, refs) in build.readers {
+            self.build_readers.push((dir.to_owned(), file, refs));
         }
-        for input in files {
+        for input in build.files {
             self.build_inputs
                 .entry(input)
                 .or_default()
@@ -103,30 +77,41 @@ impl Compiled {
         }
     }
 
+    pub(super) fn has_build_readers(&self) -> bool {
+        !self.build_readers.is_empty()
+    }
+
+    /// Share the resource graph's resolved targets and retain unresolved
+    /// references so deleting a cross-package resource still selects readers.
+    pub(super) fn record_build_resources<'a>(
+        &mut self,
+        resolve: impl Fn(&Path, &Path, &str) -> &'a [&'a Path],
+    ) {
+        for (dir, file, refs) in std::mem::take(&mut self.build_readers) {
+            for spec in &refs {
+                let spec = spec.strip_prefix("computed:").unwrap_or(spec.as_str());
+                self.record_reference(&dir, &file, spec);
+                for &target in resolve(&file, &dir, spec) {
+                    self.build_inputs
+                        .entry(target.to_owned())
+                        .or_default()
+                        .insert(dir.clone());
+                }
+            }
+        }
+    }
+
     // Keep unresolved references too. A deletion has no current resource edge.
-    pub(super) fn record_reference(&mut self, file: &Path, owner: &Path, spec: &str) {
-        let Some(readers) = self.build_readers.get(file) else {
-            return;
-        };
+    fn record_reference(&mut self, dir: &Path, file: &Path, spec: &str) {
         let entry = if let Some(suffix) = spec.strip_prefix("repo:") {
-            self.fixture_suffixes.entry(suffix.into())
-        } else if let Some(path) = fixture_path(file, owner, spec) {
+            self.fixture_suffixes
+                .entry(suffix.trim_end_matches('/').into())
+        } else if let Some(path) = fixture_path(file, dir, spec) {
             self.build_inputs.entry(path)
         } else {
             return;
         };
-        entry.or_default().extend(readers.iter().cloned());
-    }
-
-    /// Share the resource graph's resolved targets, including repository-relative
-    /// suffix matches and computed fixture references.
-    pub(super) fn record_resource(&mut self, reader: &Path, target: &Path) {
-        for dir in self.build_readers.get(reader).into_iter().flatten() {
-            self.build_inputs
-                .entry(target.to_owned())
-                .or_default()
-                .insert(dir.clone());
-        }
+        entry.or_default().insert(dir.to_owned());
     }
 
     /// A library or binary builds its files even when Cargo does not test it,

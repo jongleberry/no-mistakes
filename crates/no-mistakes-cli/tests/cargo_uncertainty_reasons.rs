@@ -209,6 +209,10 @@ fn cargo_script_modules_keep_uncertain_changes() {
             "{plan:#}"
         );
     }
+    let readme = plan_cargo_in(&root, &["--changes", "deleted-readme.json"]);
+    assert!(selected_files(&readme).is_empty(), "{readme:#}");
+    let test = plan_cargo_in(&root, &["--changes", "deleted-test.json"]);
+    assert_eq!(selected_files(&test), ["glint/src/lib.rs"], "{test:#}");
 }
 
 #[test]
@@ -257,5 +261,81 @@ fn cargo_script_shared_helper_keeps_both_readers() {
         "kite/src/lib.rs",
     ] {
         assert!(selected.contains(&test), "{plan:#}");
+    }
+    for lib in ["cove/second/src/lib.rs", "cove/reader/src/lib.rs"] {
+        let lib_plan = plan_cargo_in(&root, &["--changed-file", lib]);
+        assert!(
+            !lib_plan["fallback_reason"]
+                .as_str()
+                .is_some_and(|r| r.contains("requires dependent crate rebuild")),
+            "{lib}: {lib_plan:#}"
+        );
+        if lib == "cove/reader/src/lib.rs" {
+            assert!(
+                !selected_files(&lib_plan).contains(&"kite/src/lib.rs"),
+                "{lib}: {lib_plan:#}"
+            );
+        }
+    }
+}
+
+#[test]
+fn cargo_script_mounted_lib_keeps_ordinary_tracing_and_adds_script_dependents() {
+    let root = cargo_workspace_fixture().with_file_name("script-mounted-lib");
+    let args_for = |plan: &serde_json::Value, pkg: &str| -> Option<Vec<String>> {
+        plan["execution_targets"]
+            .as_array()?
+            .iter()
+            .find(|t| t["project"] == pkg)?["runner_args"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_owned))
+                    .collect()
+            })
+    };
+    for (changed, kite_filter) in [
+        ("kite/src/x.rs", "x::"),
+        ("kite/src/x/nested.rs", "x::"),
+        ("kite/src/y.rs", "y::tests::"),
+    ] {
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        let kite_args = args_for(&plan, "kite").unwrap_or_else(|| panic!("{changed}: {plan:#}"));
+        let app_args = args_for(&plan, "app").unwrap_or_else(|| panic!("{changed}: {plan:#}"));
+        assert!(
+            kite_args.iter().any(|a| a == kite_filter),
+            "{changed}: {plan:#}"
+        );
+        assert!(app_args.contains(&"app".to_string()), "{changed}: {plan:#}");
+        assert!(args_for(&plan, "glint").is_some(), "{changed}: {plan:#}");
+        assert!(args_for(&plan, "reed").is_some(), "{changed}: {plan:#}");
+    }
+    let own = plan_cargo_in(&root, &["--changed-file", "glint/src/own.rs"]);
+    assert!(
+        args_for(&own, "glint").is_some() && args_for(&own, "reed").is_some(),
+        "{own:#}"
+    );
+    assert!(
+        own["fallback_reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("requires dependent crate rebuild")),
+        "{own:#}"
+    );
+    let lib = plan_cargo_in(&root, &["--changed-file", "glint/src/lib.rs"]);
+    assert!(
+        args_for(&lib, "glint").is_some() && args_for(&lib, "reed").is_none(),
+        "{lib:#}"
+    );
+    assert!(
+        !lib["fallback_reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("requires dependent crate rebuild")),
+        "{lib:#}"
+    );
+    let other = plan_cargo_in(&root, &["--changed-file", "kite/src/other.rs"]);
+    let other_kite = args_for(&other, "kite").unwrap_or_else(|| panic!("{other:#}"));
+    assert!(other_kite.iter().any(|a| a == "other::"), "{other:#}");
+    for pkg in ["app", "glint", "reed"] {
+        assert!(args_for(&other, pkg).is_none(), "{pkg}: {other:#}");
     }
 }

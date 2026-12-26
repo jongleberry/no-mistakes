@@ -50,11 +50,10 @@ pub(super) fn emit_special_rust_edges(
         .map(|(file, refs)| (file.as_path(), root, refs));
     let mut readers = ordinary
         .chain(literals)
-        .chain(facts.target_owners.shared_readers())
         .filter(|(_, _, refs)| !refs.is_empty())
         .peekable();
     let mut possible: FxHashMap<PathBuf, PathSet> = fx_map();
-    if readers.peek().is_none() {
+    if readers.peek().is_none() && !facts.compiled.has_build_readers() {
         return possible;
     }
     let (suffix_index, dir_index) = build_fixture_indexes(root, files);
@@ -68,7 +67,6 @@ pub(super) fn emit_special_rust_edges(
                 Some(prefix) => (prefix, &mut computed),
                 None => (spec.as_str(), &mut confirmed),
             };
-            facts.compiled.record_reference(file, owner, spec);
             for target in
                 resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
             {
@@ -77,7 +75,6 @@ pub(super) fn emit_special_rust_edges(
         }
         let reader = intern_file(interner, file);
         for &target in computed.union(&confirmed) {
-            facts.compiled.record_resource(file, target);
             let endpoint = endpoints
                 .entry(target)
                 .or_insert_with(|| intern_file(interner, target));
@@ -91,6 +88,9 @@ pub(super) fn emit_special_rust_edges(
                 .insert(file.to_path_buf());
         }
     }
+    facts.compiled.record_build_resources(|file, owner, spec| {
+        resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
+    });
     possible
 }
 

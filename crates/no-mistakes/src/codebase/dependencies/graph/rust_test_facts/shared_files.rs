@@ -73,9 +73,11 @@ impl RustTestFacts {
     }
 
     /// The packages besides its owner that compile `file`, or that cannot be
-    /// proven not to. Each comes with the reason, as the rest of a sentence that
+    /// proven not to, and each package, the owner included, whose build script
+    /// reads it. Each comes with the reason, as the rest of a sentence that
     /// starts with the file name. `covered` says whether the plan already has the
-    /// tests of a package whose targets are known to reach `file`.
+    /// tests of a package whose targets are known to reach `file`; it does not
+    /// drop build script readers.
     pub fn other_compilers(
         &self,
         root: &Path,

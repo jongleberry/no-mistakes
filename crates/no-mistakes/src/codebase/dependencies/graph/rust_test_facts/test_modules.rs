@@ -81,9 +81,8 @@ fn collect_test_module_targets(
     modules: &Modules<'_>,
 ) {
     for (dir, meta) in &facts.workspace_deps.packages {
-        let build = facts.target_owners.builds.remove(dir);
-        let compiled = &mut facts.compiled;
-        compiled.record_build(dir, meta, modules, &facts.failed, build);
+        let b = facts.target_owners.builds.remove(dir);
+        facts.compiled.record_build(dir, meta, b);
         let mut seeds: Vec<(&Path, &'static str, String)> = Vec::new();
         let mut declared_tests = fx_set();
         for target in &meta.targets {
@@ -107,23 +106,20 @@ fn collect_test_module_targets(
                 }
             }
         }
-        compiled.record(&meta.targets, &seeds, modules);
+        facts.compiled.record(&meta.targets, &seeds, modules);
         let mut out = TargetWalkOut {
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,
         };
         for (entry, flag, name) in &seeds {
-            walk_target(
-                &mut out,
-                TargetWalkSeed {
-                    pkg_dir: dir,
-                    meta,
-                    entry,
-                    flag,
-                    name,
-                },
-                modules,
-            );
+            let seed = TargetWalkSeed {
+                pkg_dir: dir,
+                meta,
+                entry,
+                flag,
+                name,
+            };
+            walk_target(&mut out, seed, modules);
         }
     }
 }

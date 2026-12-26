@@ -123,9 +123,9 @@ fn excluded_default_build_script_keeps_its_package_uncertain() {
     let (facts, _) = collect(&root, &files, &sources, &PathInterner::new(), true);
 
     let glint = root.join("glint");
-    assert!(facts.build_input(&glint, &glint.join("src/build.rs"), false));
+    assert!(facts.build_input(&glint, &glint.join("src/build.rs")));
     let kite = root.join("kite");
-    assert!(!facts.build_input(&kite, &kite.join("src/lib.rs"), false));
+    assert!(!facts.build_input(&kite, &kite.join("src/lib.rs")));
 }
 
 #[test]

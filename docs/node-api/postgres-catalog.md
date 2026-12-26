@@ -143,7 +143,8 @@ reports. It adds no runtime export. Import `PostgresRelationalStorageOptions`,
 `column:<table>.<column>` entries for `aliases`, `opaqueIds`, and `opaqueJson`.
 
 For SQL text without a database or repository, use async
-[`parsePostgresSql(source)`](../postgres-source-api.md), including typed INSERT/ON CONFLICT
+[`parsePostgresSql(source)`](../postgres-source-api.md) or
+[`postgres parse-sql`](../cli/postgres-parse-sql.md), including typed INSERT/ON CONFLICT
 expression arbiters (including operator classes and typed parameters), mixed array/composite assignment
 targets, source forms, predicates, assignment provenance (including `derived`
 functions independent of syntax completeness), typed unary operands, and typed `createView`

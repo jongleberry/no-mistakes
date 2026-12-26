@@ -2,7 +2,7 @@ use sqlparser::ast::Statement;
 use sqlparser::tokenizer::{TokenWithSpan, TokenizerError};
 
 mod copy_data;
-mod ddl_compat;
+pub(crate) mod ddl_compat;
 pub(crate) use ddl_compat::{
     comment_function_signature, create_index_has_only, index_rename_if_exists,
     materialized_view_without_data, noninheritable_inline_not_null_columns,

@@ -40,6 +40,7 @@ so the builder head is unresolved and reported under `unanalyzable`.
 A returned parameter append chain qualifies only when its caller discards the
 result. Used aliases and nested captures stay unanalyzable.
 
+For JSON stdin, use [postgres parse-sql](docs/cli/postgres-parse-sql.md).
 Use the async Node `parsePostgresSql({ sql, fileName })` export for migration
 text and schema-authoring facts. Pass an array for a source batch. It needs no
 root, database, catalog, invocation lock, or raw AST traversal.

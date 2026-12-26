@@ -152,9 +152,10 @@ after the command name. See [Performance diagnostics](diagnostics.md).
 | [`impacted-checks`](impacted-checks.md) | Minimal local validation commands for changed files. |
 | [`planning-impact`](planning-impact.md) | npm-package CI artifacts from one prepared analysis. |
 | [`infra`](infra.md) | Terraform/OpenTofu resource, module, and output relationships. |
-| [`postgres`](postgres.md) | PostgreSQL catalog generation and lock inventory. |
+| [`postgres`](postgres.md) | PostgreSQL source parsing, catalog generation and lock inventory. |
 | [`postgres catalog`](postgres-catalog.md) | Generate independent PostgreSQL schema catalogs. |
 | [`postgres lock-inventory`](postgres-lock-inventory.md) | Inventory configured PostgreSQL lock sites against a shrinking baseline. |
+| [`postgres parse-sql`](postgres-parse-sql.md) | Parse PostgreSQL sources into statement facts and diagnostics. |
 | [`dynamodb`](dynamodb.md) | DynamoDB static access analysis and related utilities. |
 | [`dynamodb analyze`](dynamodb-analyze.md) | Extract static AWS SDK DynamoDB access facts for Rust and TypeScript. |
 | [`dynamodb budgets`](dynamodb-budgets.md) | Evaluate sanitized DynamoDB metrics against cost and contention budgets. |

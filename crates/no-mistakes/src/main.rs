@@ -67,7 +67,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Generate independent PostgreSQL catalogs.
+    /// Parse PostgreSQL SQL, generate catalogs, and inventory locks.
     Postgres(postgres::PostgresArgs),
     /// Find files that the given files depend on.
     Dependencies(TraverseArgs),

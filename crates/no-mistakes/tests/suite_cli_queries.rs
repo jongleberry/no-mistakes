@@ -16,6 +16,8 @@ mod saved_fixture;
 
 #[path = "cli.rs"]
 mod cli;
+#[path = "cli_postgres_parse_sql.rs"]
+mod cli_postgres_parse_sql;
 #[path = "cli_bracket_project_roots.rs"]
 mod cli_bracket_project_roots;
 #[path = "cli_changes_diff.rs"]

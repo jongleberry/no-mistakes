@@ -146,6 +146,11 @@ fn serialization_shadowed_guards_and_uninitialized_locals() {
         ("let ci; const mode = ci === undefined ? \"parallel\" : \"serial\"; test.describe.configure({ mode });", (false, false)),
         ("let ci; const mode = ci ? \"parallel\" : \"serial\"; test.describe.configure({ mode });", (true, false)),
         ("declare const ci: boolean; const mode = ci ? \"serial\" : \"parallel\"; test.describe.configure({ mode });", (true, false)),
+        ("function enabled() {} const mode = enabled ? \"parallel\" : \"serial\"; test.describe.configure({ mode });", (false, false)),
+        ("function enabled() {} const mode = enabled ? \"serial\" : \"parallel\"; test.describe.configure({ mode });", (true, false)),
+        ("class Enabled {} const mode = Enabled ? \"parallel\" : \"serial\"; test.describe.configure({ mode });", (false, false)),
+        ("const enabled = () => {}; const mode = enabled ? \"parallel\" : \"serial\"; test.describe.configure({ mode });", (false, false)),
+        ("enum Mode { A } const mode = Mode ? \"parallel\" : \"serial\"; test.describe.configure({ mode });", (false, true)),
     ] {
         assert_eq!(serial_flags(body), want, "{body}");
     }

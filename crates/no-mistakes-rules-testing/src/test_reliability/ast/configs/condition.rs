@@ -5,6 +5,7 @@ use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_semantic::SymbolId;
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
+mod binding;
 mod constant;
 mod key;
 mod member;
@@ -132,14 +133,7 @@ impl<'ast> Collector<'_, 'ast> {
                         .resolve_member_root(init, vec![prop], depth + 1)
                         .is_some_and(|key| is_independent_root(&key));
                 }
-                self.bindings.any_var_initializer(symbol).is_none()
-                    && !self.is_uninitialized_local_var(symbol)
-                    && !self
-                        .bindings
-                        .semantic
-                        .scoping()
-                        .symbol_flags(symbol)
-                        .is_import()
+                self.is_unknown_runtime_binding(symbol)
             }
             _ => self
                 .comparable_member(expr, depth)

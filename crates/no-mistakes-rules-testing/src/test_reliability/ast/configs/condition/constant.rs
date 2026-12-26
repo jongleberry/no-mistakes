@@ -4,31 +4,9 @@ use super::relation::LiteralKey;
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryExpression, Expression, LogicalExpression};
-use oxc_ast::AstKind;
-use oxc_semantic::SymbolId;
 use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
 
 impl<'ast> Collector<'_, 'ast> {
-    pub(super) fn is_uninitialized_local_var(&self, symbol: SymbolId) -> bool {
-        let nodes = self.bindings.semantic.nodes();
-        let decl_id = self.bindings.semantic.scoping().symbol_declaration(symbol);
-        let AstKind::VariableDeclarator(decl) = nodes.kind(decl_id) else {
-            return false;
-        };
-        if decl.init.is_some() {
-            return false;
-        }
-        let parent_id = nodes.parent_id(decl_id);
-        let AstKind::VariableDeclaration(var_decl) = nodes.kind(parent_id) else {
-            return false;
-        };
-        !var_decl.declare
-            && !matches!(
-                nodes.parent_kind(parent_id),
-                AstKind::ForInStatement(_) | AstKind::ForOfStatement(_) | AstKind::TSModuleBlock(_)
-            )
-    }
-
     pub(in super::super) fn const_bool(
         &self,
         expression: &'ast Expression<'ast>,
@@ -57,11 +35,22 @@ impl<'ast> Collector<'_, 'ast> {
                     _ => None,
                 }
             }
+            Expression::FunctionExpression(_)
+            | Expression::ArrowFunctionExpression(_)
+            | Expression::ClassExpression(_)
+            | Expression::ObjectExpression(_)
+            | Expression::ArrayExpression(_)
+            | Expression::RegExpLiteral(_) => Some(true),
             Expression::Identifier(ident) => {
-                if self.bindings.symbol(ident).is_some_and(|s| {
-                    self.is_immutable_symbol(s) && self.is_uninitialized_local_var(s)
-                }) {
-                    return Some(false);
+                if let Some(symbol) = self.bindings.symbol(ident) {
+                    if self.is_immutable_symbol(symbol) {
+                        if self.is_uninitialized_local_var(symbol) {
+                            return Some(false);
+                        }
+                        if self.is_always_truthy_decl(symbol) {
+                            return Some(true);
+                        }
+                    }
                 }
                 self.const_bool(self.immutable_const_init(ident)?, depth + 1)
             }

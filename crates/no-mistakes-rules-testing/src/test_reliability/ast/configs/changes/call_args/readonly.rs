@@ -149,6 +149,29 @@ impl<'ast> Collector<'_, 'ast> {
             .is_some_and(|init| matches!(unwrap_ts_wrappers(init), Expression::ArrayExpression(_)))
     }
 
+    /// Whether `call` is an unbound `Object.*` or `Reflect.*` mutator with the
+    /// value at `span` as its target argument.
+    pub(in super::super::super) fn mutates_first_arg(
+        &self,
+        call: &CallExpression<'ast>,
+        span: Span,
+    ) -> bool {
+        let Some((object, name)) = self.unbound_object_method(&call.callee) else {
+            return false;
+        };
+        let matched = matches!(
+            (object, name),
+            (
+                "Object",
+                "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"
+            ) | (
+                "Reflect",
+                "set" | "defineProperty" | "deleteProperty" | "setPrototypeOf"
+            )
+        );
+        matched && call.arguments.first().is_some_and(|t| t.span() == span)
+    }
+
     pub(in super::super::super) fn is_readonly_call(
         &self,
         call: &'ast CallExpression<'ast>,

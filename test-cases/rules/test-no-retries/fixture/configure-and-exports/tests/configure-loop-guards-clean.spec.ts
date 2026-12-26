@@ -40,3 +40,7 @@ if (ci) {
 if (ci) {
   (0, test.describe.configure({ mode: ci ? "parallel" : "serial" }));
 }
+
+if (ci) {
+  test.describe("group", () => test.describe.configure({ mode: ci ? "parallel" : "serial" }));
+}

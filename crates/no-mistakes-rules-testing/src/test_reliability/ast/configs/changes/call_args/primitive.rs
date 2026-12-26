@@ -1,10 +1,13 @@
 use super::super::super::super::Collector;
 use super::super::super::constants::PrimitiveMembers;
-use super::super::super::member_path::MemberPath;
+use super::super::super::member_path::{is_transparent_wrapper, MemberPath};
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
+use oxc_ast::AstKind;
 use oxc_semantic::SymbolId;
+use oxc_span::GetSpan;
+use oxc_syntax::operator::UnaryOperator;
 use rustc_hash::FxHashMap;
 
 const MAX_PLAIN_DEPTH: usize = 4;
@@ -74,8 +77,46 @@ impl Collector<'_, '_> {
         }
     }
 
+    pub(in super::super::super) fn is_unmutated_array_symbol(&self, symbol: SymbolId) -> bool {
+        self.read_constants.check_primitive_member(
+            symbol,
+            || self.build_primitive_members(symbol),
+            |members| matches!(members, PrimitiveMembers::ArrayLength),
+        )
+    }
+
+    fn has_any_property_write(&self, symbol: SymbolId) -> bool {
+        let scope = self.bindings.semantic.scoping();
+        let nodes = self.bindings.semantic.nodes();
+        scope.get_resolved_references(symbol).any(|reference| {
+            let mut span = nodes.kind(reference.node_id()).span();
+            let mut path = MemberPath::new();
+            for parent in nodes.ancestor_kinds(reference.node_id()) {
+                if is_transparent_wrapper(parent) || path.step(parent, span) {
+                    span = parent.span();
+                    continue;
+                }
+                return match parent {
+                    AstKind::AssignmentExpression(set) => {
+                        path.has_member() && set.left.span() == span
+                    }
+                    AstKind::UpdateExpression(_) => path.has_member(),
+                    AstKind::UnaryExpression(u) => u.operator == UnaryOperator::Delete,
+                    AstKind::CallExpression(call) if call.callee.span() == span => {
+                        path.has_member()
+                    }
+                    AstKind::CallExpression(call) => self.mutates_first_arg(call, span),
+                    _ => false,
+                };
+            }
+            false
+        })
+    }
+
     fn build_primitive_members(&self, symbol: SymbolId) -> PrimitiveMembers {
-        if self.bindings.semantic.scoping().symbol_is_mutated(symbol) {
+        if self.bindings.semantic.scoping().symbol_is_mutated(symbol)
+            || self.has_any_property_write(symbol)
+        {
             return PrimitiveMembers::None;
         }
         let Some(init) = self

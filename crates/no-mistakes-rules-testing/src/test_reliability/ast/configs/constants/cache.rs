@@ -7,6 +7,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 #[derive(Default)]
 pub(in super::super) struct SymbolWrites<'ast> {
     pub(in super::super) any_write: bool,
+    pub(in super::super) non_spread_write: bool,
     pub(in super::super) alias_mutated: bool,
     pub(in super::super) opaque_before: Option<u32>,
     pub(in super::super) direct_writes: Vec<(u32, &'ast str)>,

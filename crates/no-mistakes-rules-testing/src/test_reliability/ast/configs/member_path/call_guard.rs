@@ -84,6 +84,24 @@ fn passthrough_stmt_span(parent: AstKind<'_>, child: Span) -> Option<Span> {
 }
 
 impl<'ast> Collector<'_, 'ast> {
+    fn enclosing_describe_after_fn(
+        &self,
+        parents: &mut impl Iterator<Item = AstKind<'ast>>,
+    ) -> Option<Span> {
+        for parent in parents {
+            if is_transparent_wrapper(parent) {
+                continue;
+            }
+            return match parent {
+                AstKind::CallExpression(call) => (self.bindings.call(&call.callee).is_some()
+                    || self.is_test_call(call))
+                .then_some(call.span),
+                _ => None,
+            };
+        }
+        None
+    }
+
     fn enclosing_describe_call(
         &self,
         parents: &mut impl Iterator<Item = AstKind<'ast>>,
@@ -94,10 +112,7 @@ impl<'ast> Collector<'_, 'ast> {
         ) {
             return None;
         }
-        let Some(AstKind::CallExpression(call)) = parents.next() else {
-            return None;
-        };
-        (self.bindings.call(&call.callee).is_some() || self.is_test_call(call)).then_some(call.span)
+        self.enclosing_describe_after_fn(parents)
     }
 
     pub(in super::super::super) fn call_enclosing_choices(
@@ -115,6 +130,23 @@ impl<'ast> Collector<'_, 'ast> {
                 continue;
             }
             if !seen_expr_stmt {
+                match parent {
+                    AstKind::ArrowFunctionExpression(a) if a.is_expression() => {
+                        let Some(span) = self.enclosing_describe_after_fn(&mut parents) else {
+                            break;
+                        };
+                        child_span = span;
+                        continue;
+                    }
+                    AstKind::FunctionBody(_) => {
+                        let Some(span) = self.enclosing_describe_call(&mut parents) else {
+                            break;
+                        };
+                        child_span = span;
+                        continue;
+                    }
+                    _ => {}
+                }
                 match step_expr(parent, child_span) {
                     ExprStep::Stmt(span) => (seen_expr_stmt, child_span) = (true, span),
                     ExprStep::Guard(choice, span) => {

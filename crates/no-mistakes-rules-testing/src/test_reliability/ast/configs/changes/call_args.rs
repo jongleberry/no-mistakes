@@ -1,6 +1,6 @@
 use super::super::super::{bindings::Runner, Collector};
 use super::super::member_path::{is_transparent_wrapper, MemberPath};
-use oxc_ast::ast::{Argument, AssignmentTarget};
+use oxc_ast::ast::{Argument, AssignmentTarget, BindingPattern};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
@@ -21,7 +21,12 @@ pub(in super::super) fn call_arg_position(
     })
 }
 
-fn is_value_wrapper(parent: AstKind<'_>, span: Span) -> bool {
+fn is_value_wrapper(
+    parent: AstKind<'_>,
+    grandparent: Option<AstKind<'_>>,
+    span: Span,
+    is_unmutated_array: bool,
+) -> bool {
     match parent {
         AstKind::ConditionalExpression(c) => {
             c.consequent.span() == span || c.alternate.span() == span
@@ -29,7 +34,14 @@ fn is_value_wrapper(parent: AstKind<'_>, span: Span) -> bool {
         AstKind::LogicalExpression(l) => l.left.span() == span || l.right.span() == span,
         AstKind::SequenceExpression(s) => s.expressions.last().is_some_and(|e| e.span() == span),
         AstKind::ObjectProperty(p) => p.value.span() == span,
-        AstKind::SpreadElement(s) => s.argument.span() == span,
+        AstKind::SpreadElement(s) => {
+            s.argument.span() == span
+                && match grandparent {
+                    Some(AstKind::ObjectExpression(_)) => true,
+                    Some(AstKind::ArrayExpression(_)) => is_unmutated_array,
+                    _ => false,
+                }
+        }
         AstKind::ObjectExpression(_) | AstKind::ArrayExpression(_) => true,
         _ => false,
     }
@@ -61,9 +73,11 @@ impl<'ast> Collector<'_, 'ast> {
     pub(in super::super) fn value_wrapper_kind(
         &self,
         parent: AstKind<'ast>,
+        grandparent: Option<AstKind<'ast>>,
         span: Span,
+        is_unmutated_array: bool,
     ) -> Option<bool> {
-        if is_value_wrapper(parent, span) {
+        if is_value_wrapper(parent, grandparent, span, is_unmutated_array) {
             Some(is_container_wrapper(parent))
         } else if self.is_passthrough_call(parent, span) {
             Some(true)
@@ -124,6 +138,7 @@ impl<'ast> Collector<'_, 'ast> {
         match parent {
             AstKind::VariableDeclarator(decl) => {
                 decl.init.as_ref().is_some_and(|i| i.span() == span)
+                    && !matches!(decl.id, BindingPattern::ArrayPattern(_))
             }
             AstKind::AssignmentExpression(assign) if assign.right.span() == span => {
                 let target_ok = matches!(

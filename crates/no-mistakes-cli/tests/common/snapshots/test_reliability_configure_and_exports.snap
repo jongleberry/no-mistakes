@@ -436,6 +436,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 86,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(mutatedConsoleOpts);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 96,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(iterOpts);",
+          "target": "unanalyzable"
+        },
+        {
           "file": "tests/configure-options.spec.ts",
           "line": 13,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
@@ -983,6 +999,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
           "rule": "test-no-retries",
           "sourceLine": "test.describe.configure(consoleOpts);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 86,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(mutatedConsoleOpts);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 96,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(iterOpts);",
           "target": "unanalyzable"
         },
         {

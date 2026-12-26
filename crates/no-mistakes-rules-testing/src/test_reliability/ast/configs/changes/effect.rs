@@ -4,6 +4,7 @@ use super::super::member_path::{MemberPath, WriteGuard};
 #[derive(Clone, Copy)]
 pub(in super::super) enum WriteEffect<'ast> {
     Opaque,
+    ArraySpread,
     Invalidates(&'ast str),
     GuardedInvalidates(&'ast str, Choice<'ast>),
     NarrowOther,

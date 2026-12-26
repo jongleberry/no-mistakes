@@ -119,7 +119,8 @@ impl Collector<'_, '_> {
         let mut span = nodes.kind(reference).span();
         let mut path = MemberPath::new();
         let mut in_container = false;
-        for parent in nodes.ancestor_kinds(reference) {
+        let mut parents = nodes.ancestor_kinds(reference).peekable();
+        while let Some(parent) = parents.next() {
             if is_transparent_wrapper(parent) {
                 span = parent.span();
                 continue;
@@ -132,7 +133,9 @@ impl Collector<'_, '_> {
                 continue;
             }
             if !is_primitive && !self.is_provably_primitive_member(symbol, &path) {
-                if let Some(container) = self.value_wrapper_kind(parent, span) {
+                if let Some(container) =
+                    self.value_wrapper_kind(parent, parents.peek().copied(), span, true)
+                {
                     in_container |= container;
                     span = parent.span();
                     continue;

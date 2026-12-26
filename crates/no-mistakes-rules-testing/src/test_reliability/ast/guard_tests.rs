@@ -96,6 +96,11 @@ fn primitive_member_properties_are_indexed_once_per_symbol() {
         ("const opts = { retries: 2, toString() { this.retries = 0; return \"opts\"; } }; console.log(\"%s\", opts); test.describe.configure(opts);", (false, true)),
         ("const opts = { retries: 2, toString: () => { opts.retries = 0; return \"opts\"; } }; console.log(\"%s\", opts); test.describe.configure(opts);", (false, true)),
         ("const opts = { retries: 2, nested: { toString() { opts.retries = 0; return \"x\"; } } }; console.log(opts); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2 }; opts.toString = function () { this.retries = 0; return \"opts\"; }; console.log(\"%s\", opts); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, key: 0 }; opts.key = { x: 1 }; mutate(opts.key); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, [Symbol.iterator]() { this.retries = 0; return [this][Symbol.iterator](); } }; const c = [...opts]; test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, [Symbol.iterator]() { this.retries = 0; return [this][Symbol.iterator](); } }; const [a] = opts; test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, [Symbol.iterator]() { this.retries = 0; return [this][Symbol.iterator](); } }; fn(...opts); test.describe.configure(opts);", (false, true)),
     ] {
         assert_eq!(retry_flags(body), want, "{body}");
     }
@@ -103,14 +108,12 @@ fn primitive_member_properties_are_indexed_once_per_symbol() {
         playwright_config: true,
         ..Default::default()
     };
-    assert_eq!(
-        retry_flags_for(
-            "module.exports = { retries: 2, toString() { this.retries = 0; return \"x\"; } }; console.log(\"%s\", module.exports);",
-            "playwright.config.cjs",
-            cjs_pw,
-        ),
-        (false, true),
-    );
+    for src in [
+        "module.exports = { retries: 2, toString() { this.retries = 0; return \"x\"; } }; console.log(\"%s\", module.exports);",
+        "module.exports = { retries: 2 }; module.exports.toString = function () { this.retries = 0; return \"x\"; }; console.log(\"%s\", module.exports);",
+    ] {
+        assert_eq!(retry_flags_for(src, "playwright.config.cjs", cjs_pw), (false, true), "{src}");
+    }
 }
 
 #[test]
@@ -137,9 +140,16 @@ fn loop_and_switch_guards_suppress_unreachable_branches_and_fail_closed() {
         ("const ci = Boolean(process.env.CI); if (ci) { void test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); }", (false, false)),
         ("const ci = Boolean(process.env.CI); async function f() { if (ci) { await test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); } }", (false, false)),
         ("const ci = Boolean(process.env.CI); let x: any; x ??= test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" });", (false, true)),
+        ("const ci = Boolean(process.env.CI); if (ci) test.describe(\"g\", () => test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }));", (false, false)),
     ] {
         assert_eq!(serial_flags(body), want, "{body}");
     }
+    let evil = "import { test } from \"@playwright/test\";\nimport { evil } from \"./evil\";\nif (evil.ci) { const c = [...evil]; test.describe.configure({ mode: evil.ci ? \"serial\" : \"parallel\" }); }\n";
+    let locs = collect_demand(evil, "spec.ts", pw_tests());
+    assert!(!locs.iter().any(|l| matches!(l.shape, Shape::Serial(_))));
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadSerial(_))));
 }
 
 #[test]

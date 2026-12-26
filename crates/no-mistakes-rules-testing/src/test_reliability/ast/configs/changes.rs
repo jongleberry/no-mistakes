@@ -2,7 +2,7 @@ use super::super::Collector;
 use super::constants::ConstWrites;
 use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
+use oxc_ast::ast::{Expression, IdentifierReference};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
@@ -30,6 +30,12 @@ impl<'ast> Collector<'_, 'ast> {
             .with_symbol_writes(symbol, |w| w.is_some_and(|w| w.any_write))
     }
 
+    pub(super) fn is_imported_list_changed(&self, symbol: SymbolId) -> bool {
+        self.ensure_symbol_writes(symbol);
+        self.read_constants
+            .with_symbol_writes(symbol, |w| w.is_some_and(|w| w.non_spread_write))
+    }
+
     pub(super) fn const_writes(&self, name: &IdentifierReference<'ast>) -> ConstWrites<'ast> {
         let Some(symbol) = self.bindings.symbol(name) else {
             return ConstWrites::None;
@@ -44,13 +50,11 @@ impl<'ast> Collector<'_, 'ast> {
                 return ConstWrites::OpaqueMutation;
             }
             let (d, g) = (&writes.direct_writes, &writes.guarded_writes);
-            let invalidated: Vec<_> = d
-                .iter()
-                .filter_map(|&(e, p)| (e <= pos).then_some(p))
-                .collect();
+            let invalidated: Vec<_> = d.iter().filter(|w| w.0 <= pos).map(|w| w.1).collect();
             let guarded: Vec<_> = g
                 .iter()
-                .filter_map(|&(e, p, c)| (e <= pos).then_some((p, c)))
+                .filter(|w| w.0 <= pos)
+                .map(|w| (w.1, w.2))
                 .collect();
             self.read_constants
                 .record_write_effects(invalidated.len() + guarded.len());
@@ -61,12 +65,25 @@ impl<'ast> Collector<'_, 'ast> {
         })
     }
 
-    pub(super) fn reads_changed(&self, value: &Expression<'ast>) -> bool {
+    fn root_ident<'a>(&self, value: &'a Expression<'ast>) -> Option<&'a IdentifierReference<'ast>> {
         let mut value = unwrap_ts_wrappers(value);
         while let Some(member) = value.as_member_expression() {
             value = unwrap_ts_wrappers(member.object());
         }
-        matches!(value, Expression::Identifier(name) if self.is_changed(name))
+        match value {
+            Expression::Identifier(name) => Some(name),
+            _ => None,
+        }
+    }
+
+    pub(super) fn reads_changed(&self, value: &Expression<'ast>) -> bool {
+        self.root_ident(value).is_some_and(|n| self.is_changed(n))
+    }
+
+    pub(super) fn reads_imported_list_changed(&self, value: &Expression<'ast>) -> bool {
+        self.root_ident(value)
+            .and_then(|n| self.bindings.symbol(n))
+            .is_some_and(|s| self.is_imported_list_changed(s))
     }
 
     fn classify_write(
@@ -80,14 +97,21 @@ impl<'ast> Collector<'_, 'ast> {
         let mut span = nodes.kind(reference).span();
         let mut path = MemberPath::new();
         let (mut wrapped, mut in_container) = (false, false);
-        let mut parents = nodes.ancestor_kinds(reference);
-        for parent in parents.by_ref() {
+        let mut saw_array_spread: Option<Span> = None;
+        let mut parents = nodes.ancestor_kinds(reference).peekable();
+        while let Some(parent) = parents.next() {
             if is_transparent_wrapper(parent) || (!in_container && path.step(parent, span)) {
                 span = parent.span();
                 continue;
             }
             if !is_primitive && !self.is_provably_primitive_member(symbol, &path) {
-                if let Some(container) = self.value_wrapper_kind(parent, span) {
+                let gp = parents.peek().copied();
+                let is_arr_spread = matches!(parent, AstKind::SpreadElement(s) if s.argument.span() == span)
+                    && matches!(gp, Some(AstKind::ArrayExpression(_)));
+                if let Some(container) = self.value_wrapper_kind(parent, gp, span, true) {
+                    if is_arr_spread && !self.is_unmutated_array_symbol(symbol) {
+                        saw_array_spread.get_or_insert(parent.span());
+                    }
                     (wrapped, in_container, span) = (true, in_container | container, parent.span());
                     continue;
                 }
@@ -108,7 +132,7 @@ impl<'ast> Collector<'_, 'ast> {
                 return Some((write_span.end, unconditional, effect));
             }
             if is_primitive || self.is_provably_primitive_member(symbol, &path) {
-                return None;
+                return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
             }
             let write_span = parent.span();
             let rest: Vec<_> = parents.collect();
@@ -121,7 +145,7 @@ impl<'ast> Collector<'_, 'ast> {
                 in_nested_fn,
                 plain,
             ) {
-                return None;
+                return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
             }
             if in_nested_fn {
                 return Some((write_span.end, false, WriteEffect::Opaque));
@@ -130,7 +154,7 @@ impl<'ast> Collector<'_, 'ast> {
             let unconditional = matches!(guard, WriteGuard::Unconditional);
             return Some((write_span.end, unconditional, WriteEffect::Opaque));
         }
-        None
+        saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread))
     }
 
     fn direct_write_target(
@@ -166,33 +190,5 @@ impl<'ast> Collector<'_, 'ast> {
             }
             _ => None,
         }
-    }
-
-    /// Whether `call` is an unbound `Object.*` or `Reflect.*` mutator with the
-    /// value at `span` as its target argument.
-    pub(super) fn mutates_first_arg(&self, call: &CallExpression<'ast>, span: Span) -> bool {
-        let Some(member) = call.callee.as_member_expression() else {
-            return false;
-        };
-        let Expression::Identifier(object) = unwrap_ts_wrappers(member.object()) else {
-            return false;
-        };
-        if self.bindings.symbol(object).is_some() {
-            return false;
-        }
-        let Some(name) = member.static_property_name().and_then(|n| n.as_str()) else {
-            return false;
-        };
-        let matched = matches!(
-            (object.name.as_str(), name),
-            (
-                "Object",
-                "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"
-            ) | (
-                "Reflect",
-                "set" | "defineProperty" | "deleteProperty" | "setPrototypeOf"
-            )
-        );
-        matched && call.arguments.first().is_some_and(|t| t.span() == span)
     }
 }

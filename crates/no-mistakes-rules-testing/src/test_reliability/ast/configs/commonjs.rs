@@ -78,7 +78,7 @@ impl<'ast> Collector<'_, 'ast> {
             return Vec::new();
         };
         let last_return = self.last_top_level_return(chosen_span.start);
-        let mut writes = Vec::new();
+        let (mut writes, mut saw_console) = (Vec::new(), None);
         for &ref_id in refs {
             let node_id = scope.get_reference(ref_id).node_id();
             if let Some(write) = self.commonjs_write(
@@ -87,9 +87,16 @@ impl<'ast> Collector<'_, 'ast> {
                 chosen_is_array,
                 chosen_plain_primitive,
                 last_return,
+                &mut saw_console,
             ) {
                 writes.push(write);
             }
+        }
+        if let Some(span) = saw_console.filter(|_| !writes.is_empty()) {
+            writes.push(CommonJsWrite {
+                span,
+                effect: WriteEffect::Opaque,
+            });
         }
         writes
     }
@@ -101,10 +108,11 @@ impl<'ast> Collector<'_, 'ast> {
         chosen_is_array: bool,
         chosen_plain_primitive: bool,
         last_return: Option<u32>,
+        saw_console: &mut Option<Span>,
     ) -> Option<CommonJsWrite<'ast>> {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
-        let mut parents = nodes.ancestor_kinds(reference);
+        let mut parents = nodes.ancestor_kinds(reference).peekable();
         let exports_span = match self.find_exports_root(&mut parents, &mut span) {
             ExportsRoot::Found(found) => found,
             ExportsRoot::DirectWrite(write_span) => {
@@ -120,20 +128,16 @@ impl<'ast> Collector<'_, 'ast> {
         };
         let (mut span, mut path) = (exports_span, MemberPath::new());
         let (mut wrapped, mut in_container) = (false, false);
-        for parent in parents.by_ref() {
-            if is_transparent_wrapper(parent) {
-                span = parent.span();
-                continue;
-            }
-            if !in_container && path.step(parent, span) {
+        while let Some(parent) = parents.next() {
+            if is_transparent_wrapper(parent) || (!in_container && path.step(parent, span)) {
                 span = parent.span();
                 continue;
             }
             if is_commonjs_escaped_member(&path) {
-                if let Some(container) = self.value_wrapper_kind(parent, span) {
-                    wrapped = true;
-                    in_container |= container;
-                    span = parent.span();
+                let gp = parents.peek().copied();
+                if let Some(container) = self.value_wrapper_kind(parent, gp, span, chosen_is_array)
+                {
+                    (wrapped, in_container, span) = (true, in_container | container, parent.span());
                     continue;
                 }
             }
@@ -146,7 +150,7 @@ impl<'ast> Collector<'_, 'ast> {
                 chosen_plain_primitive,
                 wrapped,
             };
-            let target = self.classify_commonjs_parent(parent, &rest, ctx)?;
+            let target = self.classify_commonjs_parent(parent, &rest, ctx, saw_console)?;
             let guard = write_guard(rest.into_iter(), target.span);
             if is_replaced(guard, target.span, chosen_span, last_return) {
                 return None;

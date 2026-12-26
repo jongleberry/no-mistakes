@@ -148,8 +148,26 @@ impl<'ast> Collector<'_, 'ast> {
                     module: None,
                 });
             }
-            Place::Name(name) if self.is_changed(name) => return None,
-            Place::Value(value) if self.reads_changed(value) => return None,
+            Place::Name(name)
+                if if unread.position == Position::Projects {
+                    self.bindings
+                        .symbol(name)
+                        .is_some_and(|s| self.is_imported_list_changed(s))
+                } else {
+                    self.is_changed(name)
+                } =>
+            {
+                return None;
+            }
+            Place::Value(value)
+                if if unread.position == Position::Projects {
+                    self.reads_imported_list_changed(value)
+                } else {
+                    self.reads_changed(value)
+                } =>
+            {
+                return None;
+            }
             Place::Name(name) => self.trace_name(name, Vec::new())?,
             Place::Value(value) => match unwrap_ts_wrappers(value) {
                 Expression::CallExpression(call) if self.origin(value).is_none() => {

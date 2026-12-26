@@ -11,6 +11,7 @@ const MAX_GUARDED_PER_PROP: usize = 16;
 
 struct ScannedSymbol<'ast> {
     own_any_write: bool,
+    own_real_write: bool,
     opaque_before: Option<u32>,
     direct_writes: Vec<(u32, &'ast str)>,
     guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
@@ -38,7 +39,7 @@ impl<'ast> Collector<'_, 'ast> {
         self.read_constants.record_write_scan();
         let scope = self.bindings.semantic.scoping();
         let symbol_scope = scope.symbol_scope_id(symbol);
-        let mut own_any_write = false;
+        let (mut own_any_write, mut own_real_write) = (false, false);
         let mut opaque_before: Option<u32> = None;
         let mut direct_map: FxHashMap<&'ast str, u32> = FxHashMap::default();
         let mut guarded_map: FxHashMap<&'ast str, Vec<(u32, Choice<'ast>)>> = FxHashMap::default();
@@ -60,9 +61,10 @@ impl<'ast> Collector<'_, 'ast> {
                 self.classify_write(symbol, reference.node_id(), in_nested_fn, is_primitive)
             {
                 own_any_write = true;
+                own_real_write |= !matches!(effect, WriteEffect::ArraySpread);
                 let bound = if unconditional { write_end } else { 0 };
                 match effect {
-                    WriteEffect::Opaque => {
+                    WriteEffect::Opaque | WriteEffect::ArraySpread => {
                         opaque_before = Some(opaque_before.map_or(bound, |prev| prev.min(bound)));
                     }
                     WriteEffect::Invalidates(prop) => {
@@ -111,6 +113,7 @@ impl<'ast> Collector<'_, 'ast> {
             .collect();
         ScannedSymbol {
             own_any_write,
+            own_real_write,
             opaque_before,
             direct_writes: direct_map
                 .into_iter()
@@ -155,23 +158,28 @@ impl<'ast> Collector<'_, 'ast> {
                 break;
             }
         }
-        let ext_mutated = component.iter().any(|(_, info)| {
-            info.neighbors.iter().any(|&next| {
-                self.read_constants
-                    .with_symbol_writes(next, |writes| writes.is_some_and(|w| w.any_write))
-            })
-        });
-        let mutated_count = component
-            .iter()
-            .filter(|(_, info)| info.own_any_write)
-            .count();
+        let (mut ext_mutated, mut ext_real) = (false, false);
+        for (_, info) in &component {
+            for &next in &info.neighbors {
+                let (any, real) = self.read_constants.with_symbol_writes(next, |w| {
+                    w.map_or((false, false), |w| (w.any_write, w.non_spread_write))
+                });
+                ext_mutated |= any;
+                ext_real |= real;
+            }
+        }
+        let mutated_count = component.iter().filter(|(_, i)| i.own_any_write).count();
+        let real_count = component.iter().filter(|(_, i)| i.own_real_write).count();
         for (member, info) in component {
             let alias_mutated = ext_mutated || mutated_count > usize::from(info.own_any_write);
             let any_write = info.own_any_write || alias_mutated;
+            let non_spread_write =
+                info.own_real_write || ext_real || real_count > usize::from(info.own_real_write);
             self.read_constants.insert_symbol_writes(
                 member,
                 SymbolWrites {
                     any_write,
+                    non_spread_write,
                     alias_mutated,
                     opaque_before: info.opaque_before,
                     direct_writes: info.direct_writes,

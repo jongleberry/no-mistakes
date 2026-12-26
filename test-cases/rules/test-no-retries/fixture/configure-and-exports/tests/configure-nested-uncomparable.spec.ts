@@ -76,3 +76,21 @@ const consoleOpts = {
 };
 console.log("%s", consoleOpts);
 test.describe.configure(consoleOpts);
+
+const mutatedConsoleOpts = { retries: 2 };
+mutatedConsoleOpts.toString = function () {
+  this.retries = 0;
+  return "opts";
+};
+console.log("%s", mutatedConsoleOpts);
+test.describe.configure(mutatedConsoleOpts);
+
+const iterOpts = {
+  retries: 2,
+  [Symbol.iterator]() {
+    this.retries = 0;
+    return [this][Symbol.iterator]();
+  },
+};
+const _iterCopy = [...iterOpts];
+test.describe.configure(iterOpts);

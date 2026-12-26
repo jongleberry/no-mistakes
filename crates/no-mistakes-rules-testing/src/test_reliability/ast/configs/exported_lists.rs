@@ -78,14 +78,19 @@ fn collect_named_exports<'ast>(
         let ModuleExportName::IdentifierReference(local) = &spec.local else {
             continue;
         };
-        if collector.is_changed(local) {
-            continue;
-        }
         let exported = module_export_name(&spec.exported);
         if let Some(init) = collector.bindings.constant_initializer(local) {
-            record_expr(collector, result, &exported, init);
-        } else if let Some(origin) = collector.trace_name(local, Vec::new()) {
-            insert_alias(result, &exported, origin);
+            if !collector.is_changed(local) {
+                record_expr(collector, result, &exported, init);
+            }
+        } else if !collector
+            .bindings
+            .symbol(local)
+            .is_some_and(|s| collector.is_imported_list_changed(s))
+        {
+            if let Some(origin) = collector.trace_name(local, Vec::new()) {
+                insert_alias(result, &exported, origin);
+            }
         }
     }
 }
@@ -134,7 +139,7 @@ fn record_expr<'ast>(
             exported_name.to_owned(),
             ExportedProjectList { vitest, playwright },
         );
-    } else if !collector.reads_changed(expr) {
+    } else if !collector.reads_imported_list_changed(expr) {
         if let Some(origin) = collector.origin(expr) {
             insert_alias(result, exported_name, origin);
         }

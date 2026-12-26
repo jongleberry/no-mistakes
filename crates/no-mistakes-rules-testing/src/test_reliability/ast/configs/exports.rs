@@ -80,9 +80,9 @@ impl<'ast> Collector<'_, 'ast> {
                     .min_by_key(|s| s.start)
                 {
                     Some(span)
-                        if writes
-                            .iter()
-                            .any(|write| matches!(write.effect, WriteEffect::Opaque)) =>
+                        if writes.iter().any(|write| {
+                            matches!(write.effect, WriteEffect::Opaque | WriteEffect::ArraySpread)
+                        }) =>
                     {
                         Configs::unread_part(Unread::at(span))
                     }
@@ -95,7 +95,9 @@ impl<'ast> Collector<'_, 'ast> {
                                 WriteEffect::GuardedInvalidates(prop, choice) => {
                                     guarded.push((prop, choice));
                                 }
-                                WriteEffect::Opaque | WriteEffect::NarrowOther => {}
+                                WriteEffect::Opaque
+                                | WriteEffect::ArraySpread
+                                | WriteEffect::NarrowOther => {}
                             }
                         }
                         configs.changed(span, &invalidated, &guarded)

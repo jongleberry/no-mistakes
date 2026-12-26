@@ -4,7 +4,7 @@ use super::super::changes::{
     is_statement_parent,
 };
 use super::super::member_path::MemberPath;
-use oxc_ast::ast::AssignmentTarget;
+use oxc_ast::ast::{AssignmentTarget, BindingPattern};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
@@ -46,6 +46,7 @@ impl<'ast> Collector<'_, 'ast> {
         parent: AstKind<'ast>,
         parents: &[AstKind<'ast>],
         ctx: CommonJsCtx<'_, 'ast>,
+        saw_console: &mut Option<Span>,
     ) -> Option<CommonJsTarget> {
         if let Some(direct) = self.direct_commonjs_write(parent, parents, &ctx) {
             return direct;
@@ -56,6 +57,7 @@ impl<'ast> Collector<'_, 'ast> {
             ctx.span,
             ctx.path,
             ctx.chosen_plain_primitive,
+            saw_console,
         ) {
             None
         } else {
@@ -117,17 +119,28 @@ impl<'ast> Collector<'_, 'ast> {
         span: Span,
         path: &MemberPath<'ast>,
         allow_console: bool,
+        saw_console: &mut Option<Span>,
     ) -> bool {
         if !is_commonjs_escaped_member(path) {
             return true;
         }
         match parent {
             AstKind::CallExpression(call) => {
-                call_arg_position(&call.arguments, span).is_some()
-                    && self.is_readonly_call(call, allow_console)
+                if call_arg_position(&call.arguments, span).is_none() {
+                    return false;
+                }
+                if self.is_readonly_call(call, false) {
+                    return true;
+                }
+                let ok = allow_console && self.is_readonly_call(call, true);
+                if ok {
+                    saw_console.get_or_insert(call.span);
+                }
+                ok
             }
             AstKind::VariableDeclarator(decl) => {
                 decl.init.as_ref().is_some_and(|i| i.span() == span)
+                    && !matches!(decl.id, BindingPattern::ArrayPattern(_))
                     && !decl
                         .id
                         .get_binding_identifiers()

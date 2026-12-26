@@ -15,7 +15,7 @@ pub(super) struct RoutineBody {
     pub(super) sql: String,
     pub(super) line: usize,
     pub(super) source_bytes: Vec<Origin>,
-    direct_facts_already_recovered: bool,
+    pub(super) direct_facts_already_recovered: bool,
     pub(super) peeled_column_offset: Option<usize>,
     pub(super) source_order: Vec<usize>,
     pub(super) executed: bool,
@@ -91,29 +91,8 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
         .collect()
 }
 
-/// Routine bodies whose direct schema statements are not already peeled by
-/// the lenient parser. Dollar-quoted `DO` bodies are excluded to avoid
-/// duplicate facts; function/procedure and quoted `DO` bodies still need the
-/// shared migration extractor.
-pub(super) fn schema_bodies(sql: &str) -> Vec<DynamicSql> {
-    bodies(sql)
-        .into_iter()
-        .filter(|body| !body.direct_facts_already_recovered)
-        .flat_map(|body| schema_statements(&body))
-        .collect()
-}
-
-pub(in super::super) fn peeled_schema_bodies(sql: &str) -> Vec<DynamicSql> {
-    bodies(sql)
-        .into_iter()
-        .filter(|body| body.direct_facts_already_recovered)
-        .flat_map(|body| schema_statements(&body))
-        .collect()
-}
-
-fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
-    let tokens = tokenize(&body.sql);
-    let handler_free = !execution::has_exception_handler(&tokens);
+pub(super) fn schema_statements(body: &RoutineBody, tokens: &[TokenWithSpan]) -> Vec<DynamicSql> {
+    let handler_free = !execution::has_exception_handler(tokens);
     let mut result = Vec::new();
     let mut start = 0usize;
     let mut start_token = 0usize;

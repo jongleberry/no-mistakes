@@ -81,8 +81,9 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
         statement_locations,
     ));
     let mut table_positions = table_events::Positions::default();
+    let routines = dynamic::Routines::new(sql);
     let mut barriers = definitions::Barriers::new(statements::record_migration_policy(
-        sql,
+        &routines,
         (procedural_body, starts_in_declarations),
         &mut facts,
         transactions,
@@ -180,7 +181,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
     if !procedural_body {
         barriers.finish(&mut facts.definition_events);
     }
-    dynamic_merge::append(sql, &mut facts, &mut search_path_ops, trigger);
+    dynamic_merge::append(routines, &mut facts, &mut search_path_ops, trigger);
     facts.trigger_row_lock_lines.sort_unstable();
     facts.trigger_row_lock_lines.dedup();
     let expire = !procedural_body && !trigger.nested;

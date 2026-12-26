@@ -144,11 +144,12 @@ fn policy_facts_inner(
         );
     }
     let body = (procedural_body, starts_in_declarations);
-    record_new(sql, body, &mut facts, None);
-    let body_sources = super::dynamic::schema_bodies(sql)
-        .into_iter()
-        .map(|dynamic| (dynamic, true));
-    let dynamic_sources = super::dynamic::extract(sql)
+    let routines = super::dynamic::Routines::new(sql);
+    record_new(&routines, body, &mut facts, None);
+    let body_sources = routines.schema.into_iter().map(|dynamic| (dynamic, true));
+    let dynamic_sources = routines
+        .executions
+        .0
         .into_iter()
         .map(|dynamic| (dynamic, false));
     for (dynamic, is_body) in body_sources.chain(dynamic_sources) {

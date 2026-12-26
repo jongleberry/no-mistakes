@@ -3,7 +3,7 @@ use super::*;
 fn positions(sql: &str) -> Positions {
     let mut positions = Positions::default();
     crate::migration::statements::record_new(
-        sql,
+        &crate::migration::dynamic::Routines::new(sql),
         (false, false),
         &mut Default::default(),
         Some(&mut positions),

@@ -11,7 +11,7 @@ use merge::{
 
 /// Merge the already discovered routine body SQL and static EXECUTE SQL.
 pub(super) fn append(
-    sql: &str,
+    routines: dynamic::Routines<'_>,
     facts: &mut SqlSchemaFileFacts,
     search_path_ops: &mut Vec<super::table_events::SearchPathOp>,
     trigger: TriggerSource<'_>,
@@ -21,7 +21,8 @@ pub(super) fn append(
         .as_ref()
         .map(|_| search_path_ops.clone());
     let mut dynamic_search_path = false;
-    let bodies = dynamic::schema_bodies(sql);
+    let sql = routines.sql;
+    let bodies = routines.schema;
     clear_outer_wrappers(facts, &bodies);
     if bodies.iter().any(|source| source.stored_routine) {
         facts.ddl_projection = Some(Box::new(facts.clone()));
@@ -56,7 +57,8 @@ pub(super) fn append(
         );
     }
     // Peeled DO bodies already contribute direct SQL. Project their missing cursor/FOR queries and trigger expressions.
-    for mut source in dynamic::peeled_schema_bodies(sql)
+    for mut source in routines
+        .peeled
         .into_iter()
         .filter(|source| trigger.enabled || source.query_payload)
     {
@@ -92,7 +94,7 @@ pub(super) fn append(
             },
         );
     }
-    let (sources, unread) = dynamic::extract_with_unread(sql);
+    let (sources, unread) = routines.executions;
     for mut source in sources {
         source.trigger_function |= trigger.enabled && !source.stored_routine;
         // A peeled DO body can leave an opaque PL/pgSQL EXECUTE wrapper marker.

@@ -35,7 +35,7 @@ fn extracts_only_executed_static_sql_from_routine_bodies() {
 #[test]
 fn recovers_direct_schema_bodies_without_duplicating_dollar_do_blocks() {
     let sql = include_str!("../../../../../fixtures/rules/postgres-dynamic-sql/fixture.sql");
-    let bodies = schema_bodies(sql);
+    let bodies = Routines::new(sql).schema;
     assert!(bodies
         .iter()
         .any(|body| body.sql.contains("CREATE TABLE escaped_do_body")));
@@ -162,7 +162,7 @@ fn rejects_invalid_literal_suffixes_and_preserves_unknown_format_directives() {
         assert!(literal::string_expression(&code, None, &tokens).is_none());
     }
     assert_eq!(literal::normalize_format("%q %1q").sql, "%q %1q");
-    assert!(schema_bodies("DO ' '").is_empty());
+    assert!(Routines::new("DO ' '").schema.is_empty());
 }
 
 #[test]
@@ -179,4 +179,42 @@ fn tolerant_recovery_keeps_the_origin_for_unmapped_decoded_lines() {
 fn malformed_control_and_format_tokens_do_not_invent_dynamic_sql() {
     let sql = include_str!("../../../../../fixtures/rules/postgres-dynamic-sql/invalid.sql");
     assert!(extract(sql).is_empty());
+}
+
+thread_local! {
+    pub(super) static TOKENIZATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[test]
+fn migration_and_policy_each_discover_routines_once() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres/schema-state/ddl-table-copies/00_external_baseline.sql"
+    );
+    TOKENIZATIONS.set(0);
+    let facts = crate::migration::extract_migration_facts(sql);
+    assert_eq!(TOKENIZATIONS.get(), 1);
+    assert!(facts
+        .statement_kinds
+        .iter()
+        .any(|s| s.kind == "CREATE SCHEMA"));
+    TOKENIZATIONS.set(0);
+    let policy = crate::migration::policy_facts_with_locations(sql, &[], &[], None, false);
+    assert_eq!(TOKENIZATIONS.get(), 1);
+    assert!(policy
+        .statement_kinds
+        .iter()
+        .any(|s| s.kind == "CREATE SCHEMA"));
+}
+
+#[test]
+fn schema_and_execute_share_each_routine_token_stream() {
+    let sql = include_str!("../../../../../fixtures/rules/postgres-dynamic-sql/fixture.sql");
+    let count = routine::bodies(sql).len();
+    assert!(count > 1);
+    TOKENIZATIONS.set(0);
+    let projections = Routines::new(sql);
+    assert_eq!(TOKENIZATIONS.get(), count + 1);
+    assert!(!projections.peeled.is_empty());
+    assert!(!projections.schema.is_empty());
+    assert_eq!(projections.executions.0.len(), 9);
 }

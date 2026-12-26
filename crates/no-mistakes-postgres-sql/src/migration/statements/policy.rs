@@ -59,15 +59,15 @@ pub const TRANSACTION_CONTROL_KINDS: &[&str] = &[
 ];
 
 pub(in super::super) fn record(
-    sql: &str,
+    routines: &crate::migration::dynamic::Routines<'_>,
     body: (bool, bool),
     facts: &mut SqlSchemaFileFacts,
     positions: Option<&mut Positions>,
 ) -> PolicySpans {
-    let spans = direct(sql, body, facts, positions);
+    let spans = direct(routines.sql, body, facts, positions);
     // Dollar-quoted DO bodies are already peeled into AST metadata. Only the
     // new token facts need this projection; do not duplicate existing metadata.
-    for body in super::super::dynamic::peeled_schema_bodies(sql) {
+    for body in &routines.peeled {
         let mut nested = SqlSchemaFileFacts::default();
         direct(
             &body.sql,

@@ -1,11 +1,11 @@
 use super::bindings::{self, variable_key, Variables};
 use super::format::{computes, static_format};
 use super::literal::string_expression;
-use super::routine::{bodies, RoutineBody};
+use super::routine::RoutineBody;
 use super::unread::Executes;
 use super::{
-    body_origin, execution, significant, source_lines, statements, tokenize, word, DynamicSql,
-    Origin, Token, TokenWithSpan,
+    body_origin, execution, significant, source_lines, statements, word, DynamicSql, Origin, Token,
+    TokenWithSpan,
 };
 use std::collections::BTreeSet;
 
@@ -13,26 +13,20 @@ use std::collections::BTreeSet;
 /// intentionally opaque; assigned variables are invalidated on nonstatic write.
 /// Also returns the `DO` statements that run an `EXECUTE` with a text that may be another one.
 pub(in crate::migration) fn extract(sql: &str) -> (Vec<DynamicSql>, BTreeSet<usize>) {
-    let mut result = Vec::new();
-    let mut unread = BTreeSet::new();
-    for body in bodies(sql) {
-        let mut texts = Executes::default();
-        result.extend(extract_body(&body, &mut texts));
-        if body.executed && texts.any_unread() {
-            unread.extend(body.source_order.first());
-        }
-    }
-    (result, unread)
+    super::prepared::project(sql, |_, _| {})
 }
 
-fn extract_body(body: &RoutineBody, texts: &mut Executes) -> Vec<DynamicSql> {
-    let all = tokenize(&body.sql);
-    let handler_free = !execution::has_exception_handler(&all);
+pub(super) fn extract_body(
+    body: &RoutineBody,
+    all: &[TokenWithSpan],
+    texts: &mut Executes,
+) -> Vec<DynamicSql> {
+    let handler_free = !execution::has_exception_handler(all);
     let mut variables = Variables::new();
     let mut blocks = bindings::Blocks::default();
     let mut result = Vec::new();
     let mut scope = execution::Scope::default();
-    for (ordinal, statement) in statements(&all).into_iter().enumerate() {
+    for (ordinal, statement) in statements(all).into_iter().enumerate() {
         let code = significant(statement);
         let definite = scope.advance(&code);
         let executed = definite && body.executed;

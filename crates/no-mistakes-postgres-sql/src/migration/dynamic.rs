@@ -121,14 +121,12 @@ pub(crate) fn extract(sql: &str) -> Vec<DynamicSql> {
     expression::extract(sql).0
 }
 
-pub(super) fn schema_bodies(sql: &str) -> Vec<DynamicSql> {
-    routine::schema_bodies(sql)
-}
-
-pub(super) use expression::extract as extract_with_unread;
-pub(super) use routine::peeled_schema_bodies;
+mod prepared;
+pub(super) use prepared::Routines;
 
 fn tokenize(sql: &str) -> Vec<TokenWithSpan> {
+    #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+    tests::TOKENIZATIONS.set(tests::TOKENIZATIONS.get() + 1);
     super::super::parse::unicode::tokenize_escape_continuations(sql, true)
 }
 

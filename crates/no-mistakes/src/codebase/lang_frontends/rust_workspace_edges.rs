@@ -37,22 +37,18 @@ pub(super) fn resolve_file_location<'a>(
     let src_root = owner_pkg
         .and_then(|p| p.library.as_deref()?.parent().map(Path::to_path_buf))
         .or_else(|| {
-            package_root.as_ref().map(|pkg| {
-                let src = pkg.join("src");
-                if src.is_dir() {
-                    src
+            package_root.as_ref().map(|p| {
+                if p.join("src").is_dir() {
+                    p.join("src")
                 } else {
-                    pkg.clone()
+                    p.clone()
                 }
             })
         });
-    let module = if is_custom_lib {
-        None
-    } else {
-        src_root
-            .as_ref()
-            .and_then(|pkg| rust_module_from_path(pkg, path))
-    };
+    let module = src_root
+        .as_ref()
+        .filter(|_| !is_custom_lib)
+        .and_then(|p| rust_module_from_path(p, path));
     FileLocation {
         package,
         package_root,
@@ -94,7 +90,12 @@ pub(super) fn apply_workspace_facts(
     facts: &mut LangFactMap,
 ) -> Vec<LostNames> {
     record_packages(workspace, facts);
-    let (builds, ordinary) = target_files(workspace, external_by_file, &mut facts.unread_files);
+    let (builds, ordinary) = target_files(
+        workspace,
+        external_by_file,
+        &facts.unread_files,
+        &mut facts.build_target_gaps,
+    );
     for (file_path, external_paths) in external_by_file {
         let owner = workspace
             .owner_dir(file_path)

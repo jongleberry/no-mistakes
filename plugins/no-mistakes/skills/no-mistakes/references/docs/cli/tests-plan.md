@@ -995,8 +995,10 @@ tests that load the barrel.
 ### Next.js routing changes in Playwright plans
 
 For a config-only change, run `no-mistakes tests plan playwright --root . --changed-file next.config.ts`.
-Specs that use a literal redirect or rewrite appear in coverage with
-`via: ["route"]`. A visit to a destination page alone has no dependency on the config.
+Look for `via: ["route"]` on specs that follow redirects or rewrites, including
+captured parameters. Direct visits also depend on the config when they need
+the app’s `basePath`. For example, with `basePath: '/market'`, a visit to
+`/market/fruit/42` depends on the mount even without a rewrite.
 
 ### Backend changes in Playwright plans
 

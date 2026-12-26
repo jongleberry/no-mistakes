@@ -216,3 +216,71 @@ fn partial_chains_warn_about_downstream_pages_even_with_a_cycle() {
         "{plan}"
     );
 }
+
+#[test]
+fn unreadable_sources_preserve_direct_visits_and_page_plans() {
+    for entry in [
+        "redirects",
+        "beforeFiles",
+        "afterFiles",
+        "fallback",
+        "constant",
+        "last",
+    ] {
+        let case = format!("unreadable-entry/{entry}");
+        let fixture = materialize("../test-cases/playwright", &case);
+        let root = fixture.path().to_str().unwrap();
+        let coverage = run_plan(&["playwright", "check", "--root", root, "--json"]);
+        assert_eq!(
+            coverage["summary"]["uncoveredRoutes"], 0,
+            "{case}: {coverage}"
+        );
+        assert_eq!(
+            coverage["routes"][0]["tests"],
+            serde_json::json!(["specs/photo.spec.ts"]),
+            "{case}: {coverage}"
+        );
+        assert!(
+            coverage["nextConfigWarnings"][0]
+                .as_str()
+                .unwrap()
+                .contains("next.config.ts"),
+            "{case}: {coverage}"
+        );
+
+        let plan = super::change_plan(&case, "app/photo/[id]/page.tsx");
+        assert_eq!(
+            plan["selected_tests"].as_array().unwrap().len(),
+            1,
+            "{case}: {plan}"
+        );
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"], "specs/photo.spec.ts",
+            "{case}: {plan}"
+        );
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["type"] == "playwright-next-config-unreadable"
+                    && w["file"] == "next.config.ts"),
+            "{case}: {plan}"
+        );
+    }
+}
+
+#[test]
+fn unreadable_entries_on_either_side_keep_the_capture_in_config_plans() {
+    for case in ["unreadable-entry/redirects", "unreadable-entry/last"] {
+        let plan = super::change_plan(case, "next.config.ts");
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"] == "specs/old.spec.ts"),
+            "{case}: {plan}"
+        );
+    }
+}

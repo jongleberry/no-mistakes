@@ -45,15 +45,15 @@ impl Mappings {
         if let Some((destination, phase)) = self.entries.get(&key) {
             return Some((*phase, Some(destination.clone())));
         }
-        let mut conditional_match = false;
+        let mut possible_match = false;
         for rule in self.rules.iter() {
             if !rule.could_match(path) {
                 continue;
             }
-            // A condition can fail and leave the filesystem page reachable,
-            // but a later matching capture cannot prove its destination.
-            if rule.conditional {
-                conditional_match = true;
+            // An unreadable source or a failed condition can leave the page
+            // reachable. Neither lets a later capture prove a destination.
+            if rule.source.is_none() || rule.conditional {
+                possible_match = true;
                 continue;
             }
             let Some(capture) = &rule.capture else {
@@ -70,7 +70,7 @@ impl Mappings {
                         .any(|next| next.follows(rule.phase, &browser));
                     return Some((
                         rule.phase,
-                        (!conditional_match && !chained).then_some(target),
+                        (!possible_match && !chained).then_some(target),
                     ));
                 }
             }

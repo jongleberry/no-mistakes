@@ -178,11 +178,13 @@ names that spec, also when a page object, fixture or helper opens the page. The
 [same evidence](playwright-check.md#settings-that-cannot-be-read) as in
 `playwright check` keeps specs that check another site out of the warning.
 
-Changing only `next.config.ts` selects Playwright specs that reach a page through
-a literal local redirect or rewrite in that file. The coverage reason has
-`via: ["route"]`. A spec that visits the same destination directly has no
-dependency on that rule. An existing static page takes precedence over an array
-rewrite, so a visit to that page also stays out of the config-only plan.
+Changing only `next.config.ts` selects Playwright specs that follow a local
+redirect or rewrite, including routes with captured path parameters. The
+coverage reason has `via: ["route"]`. A direct visit also depends on the config
+when it needs the app’s `basePath`, such as `/market/fruit/42` for a page at
+`/fruit/42` mounted under `/market`. Without a mount, a direct visit to the
+destination has no dependency on the alias. A static page takes precedence
+over an array rewrite.
 Registered integration tests link to the canonical page they exercise, even
 when a browser would follow a redirect at that path.
 

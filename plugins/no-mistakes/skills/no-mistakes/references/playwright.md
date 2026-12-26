@@ -1,7 +1,8 @@
 # `playwright` command reference
 
 Run `no-mistakes tests plan playwright --root . --changed-file next.config.ts`
-to find specs that follow config redirects or rewrites. Inspect
+to find specs that follow redirects or rewrites, including captured paths,
+and direct visits that need the configured mount. Inspect
 `playwright edges --root . --json` for the original URL and destination page.
 Check `nextConfigWarnings` and the plan warning `playwright-next-config-unreadable`
 before relying on missing edges. Use a direct default or CommonJS object

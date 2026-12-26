@@ -114,6 +114,18 @@ fn primitive_member_properties_are_indexed_once_per_symbol() {
     ] {
         assert_eq!(retry_flags_for(src, "playwright.config.cjs", cjs_pw), (false, true), "{src}");
     }
+    let vitest_cfg = SourceDemand {
+        vitest_config: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        retry_flags_for(
+            "const config = { test: { projects: [{ test: { retry: 2 } }] } }; config.test.projects = []; export default config;",
+            "vitest.config.ts",
+            vitest_cfg,
+        ),
+        (false, true),
+    );
 }
 
 #[test]
@@ -141,6 +153,8 @@ fn loop_and_switch_guards_suppress_unreachable_branches_and_fail_closed() {
         ("const ci = Boolean(process.env.CI); async function f() { if (ci) { await test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); } }", (false, false)),
         ("const ci = Boolean(process.env.CI); let x: any; x ??= test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" });", (false, true)),
         ("const ci = Boolean(process.env.CI); if (ci) test.describe(\"g\", () => test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }));", (false, false)),
+        ("const ci = Boolean(process.env.CI); if (ci) { Boolean(test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" })); }", (false, false)),
+        ("const ci = Boolean(process.env.CI); declare const a: any; if (ci) { a?.b(test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" })); }", (false, true)),
     ] {
         assert_eq!(serial_flags(body), want, "{body}");
     }

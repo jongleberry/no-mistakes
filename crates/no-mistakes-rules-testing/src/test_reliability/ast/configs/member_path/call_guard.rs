@@ -13,7 +13,6 @@ enum ExprStep<'ast> {
     Guard(Choice<'ast>, Span),
     Pass(Span),
     Uncertain,
-    Stop,
 }
 
 fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
@@ -21,12 +20,16 @@ fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
         return ExprStep::Guard(choice, parent.span());
     }
     match parent {
-        AstKind::ExpressionStatement(s) => ExprStep::Stmt(s.span),
-        AstKind::ReturnStatement(s) => ExprStep::Stmt(s.span),
-        AstKind::ThrowStatement(s) => ExprStep::Stmt(s.span),
-        AstKind::VariableDeclaration(s) => ExprStep::Stmt(s.span),
+        AstKind::ExpressionStatement(_)
+        | AstKind::ReturnStatement(_)
+        | AstKind::ThrowStatement(_)
+        | AstKind::VariableDeclaration(_)
+        | AstKind::ExportDefaultDeclaration(_) => ExprStep::Stmt(parent.span()),
         AstKind::IfStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
         AstKind::WhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
+        AstKind::DoWhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
+        AstKind::ForOfStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span),
+        AstKind::ForInStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span),
         AstKind::SwitchStatement(s) if s.discriminant.span() == child => ExprStep::Stmt(s.span),
         AstKind::UnaryExpression(_)
         | AstKind::AwaitExpression(_)
@@ -37,15 +40,16 @@ fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
         | AstKind::ObjectProperty(_)
         | AstKind::ObjectExpression(_)
         | AstKind::SpreadElement(_)
-        | AstKind::TemplateLiteral(_) => ExprStep::Pass(parent.span()),
+        | AstKind::TemplateLiteral(_)
+        | AstKind::TaggedTemplateExpression(_)
+        | AstKind::NewExpression(_) => ExprStep::Pass(parent.span()),
+        AstKind::CallExpression(c) if !c.optional => ExprStep::Pass(c.span),
+        AstKind::StaticMemberExpression(m) if !m.optional => ExprStep::Pass(m.span),
+        AstKind::ComputedMemberExpression(m) if !m.optional => ExprStep::Pass(m.span),
         AstKind::LogicalExpression(l) if l.left.span() == child => ExprStep::Pass(l.span),
         AstKind::ConditionalExpression(c) if c.test.span() == child => ExprStep::Pass(c.span),
         AstKind::AssignmentExpression(a) if !a.operator.is_logical() => ExprStep::Pass(a.span),
-        AstKind::LogicalExpression(l) if l.right.span() == child => ExprStep::Uncertain,
-        AstKind::AssignmentExpression(a) if a.operator.is_logical() && a.right.span() == child => {
-            ExprStep::Uncertain
-        }
-        _ => ExprStep::Stop,
+        _ => ExprStep::Uncertain,
     }
 }
 
@@ -125,6 +129,10 @@ impl<'ast> Collector<'_, 'ast> {
         let mut found = Vec::new();
         let mut parents = nodes.ancestor_kinds(call_node);
         while let Some(parent) = parents.next() {
+            if !seen_expr_stmt && matches!(parent, AstKind::ChainExpression(_)) {
+                uncertain = true;
+                break;
+            }
             if is_transparent_wrapper(parent) {
                 child_span = parent.span();
                 continue;
@@ -158,7 +166,6 @@ impl<'ast> Collector<'_, 'ast> {
                         uncertain = true;
                         break;
                     }
-                    ExprStep::Stop => break,
                 }
                 continue;
             }

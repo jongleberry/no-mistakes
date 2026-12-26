@@ -86,7 +86,9 @@ fn classify_member_write<'ast>(
     };
     if root == "test"
         && path.depth() == 2
-        && path.last_property().is_some_and(|leaf| leaf != "retry")
+        && path
+            .last_property()
+            .is_some_and(|leaf| !matches!(leaf, "retry" | "projects" | "name"))
     {
         WriteEffect::NarrowOther
     } else {

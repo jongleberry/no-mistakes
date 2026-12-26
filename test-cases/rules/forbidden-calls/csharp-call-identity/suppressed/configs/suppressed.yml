@@ -1,0 +1,14 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      mail: { project: Mail.csproj }
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      csharp: true
+      roots:
+        - function: { file: Mail.cs, symbol: Mail.Send }
+      traversal: direct
+      targets: [{ function: { file: Mail.cs, symbol: Mail.Deliver } }]

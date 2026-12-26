@@ -38,7 +38,8 @@
         };
         let mut native_unknowns = fx_map();
         let mut native_syntax_gaps = fx_map();
-        if plan.native_calls || plan.rust_calls {
+        let mut csharp_files = fx_map();
+        if plan.needs_native_calls() {
             collect_native_call_edges(
                 &edge_inputs,
                 &edge_sources,
@@ -47,6 +48,7 @@
                     callable_nodes: &mut callable_nodes,
                     resolved_call_sites: &mut resolved_call_sites,
                     native_unknowns: &mut native_unknowns,
+                    csharp_files: &mut csharp_files,
                     native_syntax_gaps: &mut native_syntax_gaps,
                     parse_errors: &mut fact_diagnostics.parse_errors,
                 },
@@ -65,22 +67,7 @@
             }
         }
         // Offset-based occurrence lookups require callbacks and direct calls in source order.
-        resolved_call_sites.sort_by(|left: &ResolvedCallSite, right| {
-            (
-                &left.file,
-                left.offset,
-                left.line,
-                &left.caller,
-                &left.source_callee,
-            )
-                .cmp(&(
-                &right.file,
-                right.offset,
-                right.line,
-                &right.caller,
-                &right.source_callee,
-            ))
-        });
+        sort_resolved_call_sites(&mut resolved_call_sites);
         let call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
         let rust_names = rust_test_facts::rust_names(&edge_inputs, &session);
         let rust_test_facts = if plan.rust_test_facts {
@@ -108,11 +95,11 @@
             })
             .collect();
         let mut dotnet_solution_errors = config_options
-            .filter(|_| plan.dotnet)
+            .filter(|_| plan.dotnet || plan.csharp_calls)
             .map(|options| options.dotnet_solution_errors.clone())
             .unwrap_or_default();
         let mut dotnet_project_diagnostics = if plan.dotnet { dotnet_diagnostics } else { Vec::new() };
-        if plan.dotnet {
+        if plan.dotnet || plan.csharp_calls {
             dotnet_solution_errors
                 .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
             dotnet_solution_errors.dedup();
@@ -146,6 +133,7 @@
             launch_gaps: fact_diagnostics.launch_gaps,
             name_gaps: fact_diagnostics.name_gaps,
             native_unknowns,
+            csharp_files,
             native_syntax_gaps,
             supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,
@@ -157,6 +145,7 @@
             resource_diagnostics,
             playwright_navigations,
             import_targets,
+            backend_route_files: collect_backend_route_files(&edge_inputs, &session),
             root_mock_boundaries: fx_map(),
         };
         if plan.mock_boundaries {

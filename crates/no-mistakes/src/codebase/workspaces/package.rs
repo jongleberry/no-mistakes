@@ -172,7 +172,9 @@ fn resolve_entry_with_visibility(
         }
     }
 
-    None
+    // The legacy index must not open a root hidden by an exports map.
+    let index = normalize_path(&dir.join("index.js"));
+    (pkg.exports.is_none() && workspace_path_is_file(&index, visible_files)).then_some(index)
 }
 
 fn resolve_require_entry_with_visibility(

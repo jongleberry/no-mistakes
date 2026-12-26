@@ -62,6 +62,16 @@ fn kotlin_package_peer_needs_no_import() {
 }
 
 #[test]
+fn php_alias_references_select_only_consumers() {
+    assert_peers(
+        "php-alias",
+        "php",
+        "src/Pear.php",
+        ["tests/HiddenTest.php", "tests/KnownTest.php"],
+    );
+}
+
+#[test]
 fn php_namespace_peer_needs_no_import() {
     assert_peers(
         "php-namespace-peers",
@@ -82,6 +92,20 @@ fn java_annotation_users_are_kept_alongside_class_literals() {
             "src/test/java/orchard/LiteralTest.java",
             "src/test/java/orchard/MarkedTest.java",
             "src/test/java/orchard/RatedTest.java",
+        ],
+    );
+}
+
+#[test]
+fn php_mock_references_select_only_consumers() {
+    assert_peers(
+        "php-mock",
+        "php",
+        "src/Pear.php",
+        [
+            "tests/CustomTest.php",
+            "tests/HiddenTest.php",
+            "tests/KnownTest.php",
         ],
     );
 }

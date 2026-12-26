@@ -13,6 +13,7 @@ impl WalkCtx<'_> {
         };
         let (source_callee, kind) = extract_call_kind(callee, self.source);
         self.out.invocations.push(SwiftInvocation {
+            static_context: self.static_context,
             start_byte: node.start_byte(),
             end_byte: node.end_byte(),
             line: node.start_position().row as u32 + 1,

@@ -78,14 +78,7 @@ fn advance_navigation_frontier<'a>(
         .par_iter()
         .map(|path| {
             facts_for(path).map_or_else(Vec::new, |file_facts| {
-                extract_resolved_targets(
-                    path,
-                    file_facts,
-                    scope.resolver,
-                    scope.workspace,
-                    scope.lookup,
-                    &scope.jest,
-                )
+                extract_resolved_targets(path, file_facts, scope)
             })
         })
         .collect();

@@ -876,6 +876,10 @@ imports. Missing or blocked workspace subpaths are unresolved, including static,
 type-only, and literal dynamic references. Third-party and unmatched packages
 remain external; computed imports remain unresolved without becoming edges.
 
+When TypeScript resolves JSON modules, type-only imports and re-exports of JSON
+produce a `type-import` edge. A JSON edit can change the inferred type and select
+dependent tests even though the import disappears at runtime.
+
 `workspace` and `asset` edges do not say whether a load is proven. An unproven
 literal `require()` of a workspace package therefore has a `conditional-require` edge
 and no `workspace` edge, and an unproven `require()` or `import()` of a JSON or other
@@ -1296,10 +1300,11 @@ a test imports everything with `use super::*`, or a crate re-exports another
 crate. Stopping at the written path hides the real dependency, and a caller of
 the declaring file then looks unaffected by a change to it.
 
-In a symbol query, a path that resolves to one indexed item also points to
-that item. The destination follows the declared module tree, including crate
-roots and `#[path]` attributes. A sibling with the same name in a different
-module does not gain a consumer from that path.
+In a symbol query, a path that resolves to one declared item—including a
+private item visible to a child module—also points to that item. The destination
+follows the declared module tree, including crate roots and `#[path]` attributes.
+A sibling with the same name in a different module does not gain a consumer from
+that path.
 
 ```rust
 // catalog.rs

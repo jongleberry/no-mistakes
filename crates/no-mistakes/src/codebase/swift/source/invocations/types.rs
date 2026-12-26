@@ -40,6 +40,8 @@ pub(crate) struct SwiftScopedImport {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftTypeAlias {
+    pub(super) file_only: bool,
+    pub(super) exported: bool,
     pub block_id: usize,
     pub closure: bool,
     pub alias: String,
@@ -62,6 +64,7 @@ pub(crate) enum SwiftCallKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftInvocation {
+    pub(super) static_context: Option<bool>,
     pub start_byte: usize,
     pub end_byte: usize,
     pub line: u32,

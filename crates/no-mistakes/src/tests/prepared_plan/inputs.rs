@@ -125,6 +125,7 @@ impl PreparedTestPlanInputs {
             Ok(PreparedDependencies {
                 tsconfig,
                 sources,
+                revisions,
                 changed_files,
                 json_assets,
                 workspace_map,
@@ -159,6 +160,7 @@ impl PreparedTestPlanInputs {
             root: self.root,
             visible_paths: self.visible_paths,
             sources: deps.sources,
+            revisions: deps.revisions,
             root_visible_paths: self.root_visible_paths,
             config: self.config,
             config_path: self.config_path,

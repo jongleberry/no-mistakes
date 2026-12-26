@@ -657,3 +657,4 @@ require("./invocation-diagnostics-api.test.js");
 require("./real-napi-progress.test.js");
 require("./api-tests/kotlin-jvm-native");
 require("./api-tests/resource-paths-native");
+require("./api-tests/json-types-native");

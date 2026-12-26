@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+  jest:
+    configs: jest.config.json

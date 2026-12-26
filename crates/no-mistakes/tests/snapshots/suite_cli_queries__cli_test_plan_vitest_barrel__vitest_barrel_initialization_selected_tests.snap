@@ -214,7 +214,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
   "src/palette.json": [
     {
       "test_file": "tests/theme.test.ts",
-      "confidence": "low",
+      "confidence": "high",
       "reasons": [
         {
           "changed_file": "src/palette.json",
@@ -225,7 +225,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
             "tests/theme.test.ts"
           ],
           "via": [
-            "asset",
+            "dependency",
             "dependency",
             "dependency"
           ]

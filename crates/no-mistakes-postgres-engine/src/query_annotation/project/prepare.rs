@@ -16,7 +16,7 @@ pub struct Input<'a, T> {
     pub failed: bool,
     pub parse_error: bool,
     pub query_annotation: &'a [(EmbeddedSqlOptions, QueryAnnotationFileFacts)],
-    pub embedded_sql: &'a [(EmbeddedSqlOptions, EmbeddedSqlFileFacts)],
+    pub embedded_sql: &'a [(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)],
 }
 pub trait ProfileHost {
     type Facts: ModuleFacts + 'static;

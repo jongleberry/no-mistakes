@@ -34,6 +34,7 @@ impl DepGraph {
             launch_gaps: Vec::new(),
             name_gaps: Vec::new(),
             native_unknowns: fx_map(),
+            csharp_files: Default::default(),
             native_syntax_gaps: fx_map(),
             supplemental_references: fx_set(),
             parse_errors: HashMap::new(),
@@ -45,6 +46,7 @@ impl DepGraph {
             skipped_http_helpers: Vec::new(),
             browser_setting_warnings: Vec::new(),
             import_targets: fx_map(),
+            backend_route_files: crate::fx::fx_set(),
             root_mock_boundaries: fx_map(),
         };
         record_graph_observability(&graph, session);

@@ -28,7 +28,11 @@ fn modifier(node: Node<'_>, source: &str, wanted: &str) -> bool {
 
 // File + scope is already unique across files. Preserve existing selectors
 // except where multiple declarations in this file would share a graph node.
-pub(super) fn overloads(root: Node<'_>, source: &str) -> FxHashSet<usize> {
+pub(super) fn overloads(
+    root: Node<'_>,
+    source: &str,
+    extensions: &crate::fx::FxHashMap<usize, String>,
+) -> FxHashSet<usize> {
     let mut first = fx_map();
     let mut overloaded = crate::fx::fx_set();
     let mut bodies = vec![(root, String::new())];
@@ -44,7 +48,10 @@ pub(super) fn overloads(root: Node<'_>, source: &str) -> FxHashSet<usize> {
                     node.child_by_field_name("name"),
                     node.child_by_field_name("body"),
                 ) {
-                    bodies.push((body, format!("{owner}.{}", &source[ty.byte_range()])));
+                    let ty = extensions
+                        .get(&node.id())
+                        .map_or(&source[ty.byte_range()], String::as_str);
+                    bodies.push((body, format!("{owner}.{ty}")));
                 }
             }
         }
@@ -60,7 +67,8 @@ impl WalkCtx<'_> {
         else {
             return;
         };
-        self.types.push(name);
+        self.types
+            .push(self.extension_names.remove(&node.id()).unwrap_or(name));
         let ty = self.types.join(".");
         if self.caller_scope.is_none() {
             self.decl_scopes.insert(node.id(), ty.clone());

@@ -26,6 +26,7 @@ func run(mailer: Mailer, queue: Queue) {
     let worker = Worker()
     worker.send()
     record()
+    worker.forward()
 }
 
 protocol Sending { func send(to address: String) }
@@ -84,3 +85,9 @@ func risky() {}
 
 func record(_ value: String) { risky() }
 func record(_ value: Int = 0) { safe() }
+
+extension Staff {
+    func forward() { self.perform() }
+    func perform() { safe() }
+}
+typealias Staff = Worker

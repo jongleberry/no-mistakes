@@ -9,9 +9,12 @@ pub(crate) fn extract_swift_invocations(tree: &Tree, source: &str) -> SwiftFileI
     let mut out = SwiftFileInvocations::default();
     out.block_parents.push(None);
     let mut decl_scopes = fx_map();
+    let extension_names =
+        super::extension_names::extension_names(tree.root_node(), source, &mut out);
     let mut ctx = WalkCtx {
         source,
-        overloaded: super::declarations::overloads(tree.root_node(), source),
+        overloaded: super::declarations::overloads(tree.root_node(), source, &extension_names),
+        extension_names,
         types: Vec::new(),
         caller_scope: None,
         block_id: 0,
@@ -30,6 +33,7 @@ pub(crate) fn extract_swift_invocations(tree: &Tree, source: &str) -> SwiftFileI
 
 pub(super) struct WalkCtx<'a> {
     pub(super) source: &'a str,
+    pub(super) extension_names: FxHashMap<usize, String>,
     pub(super) overloaded: crate::fx::FxHashSet<usize>,
     pub(super) types: Vec<String>,
     pub(super) caller_scope: Option<String>,
@@ -72,6 +76,8 @@ impl WalkCtx<'_> {
     pub(super) fn walk(&mut self, node: Node<'_>) {
         match node.kind() {
             "import_declaration" => record_import(node, self.source, self.out),
+            "typealias_declaration" if node.parent().is_some_and(|p| p.kind() == "source_file") => {
+            }
             "typealias_declaration" => {
                 record_typealias(node, self.source, self.block_id, &mut self.out.typealiases);
             }

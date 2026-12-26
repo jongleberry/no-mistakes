@@ -148,7 +148,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             framework, root, changed_files, deleted_files, projects: prepared.setup_projects(framework),
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
-        let selection = select_configured_groups(GroupSelectionInputs {
+        let mut selection = select_configured_groups(GroupSelectionInputs {
             framework, root, changed_files, graph, all_tests: &all_tests,
             all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
@@ -161,13 +161,15 @@ pub(super) fn generate_configured_plan_with_prepared(
             } else { global_limit }, warnings, warnings_seen,
             vitest_setup_fallback: &mut vitest_setup_fallback,
         })?;
+        if framework == TestFramework::Playwright {
+            project_traversal::restore_targets(root, discovered_tests, &targeted_candidates, &mut selection.selected_map);
+        }
         Ok((
             native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
             vitest_setup_fallback, selection,
         ))
     })?;
-    // A dependency group may consume a test before direct or fallback
-    // selection has a chance to record its broader ownership.
+    // A dependency group may consume a test before direct selection records all owners.
     let mut owners = dotnet_owners::Owners::default();
     if framework == TestFramework::Dotnet {
         owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));
@@ -177,12 +179,10 @@ pub(super) fn generate_configured_plan_with_prepared(
         framework, root, config, changed_files, deleted_files, discovered_tests, graph,
         sources: prepared.source_store(),
         cargo_view: cargo_view.as_ref(),
-        native_dependency_candidates,
-        native_semantic_seeds,
+        native_dependency_candidates, native_semantic_seeds,
         dotnet_facts: prepared.dotnet_facts(),
         global_config_fallback, global_limit, has_global_limit,
-        lockfile_seed_result,
-        vitest_setup_fallback,
+        lockfile_seed_result, vitest_setup_fallback,
         selection,
     })?;
     if framework == TestFramework::Playwright {

@@ -3,6 +3,63 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_configured_consumers_keep_their_owner_and_scope() {
+    let root = fixture("grebe-projects");
+    for (config, changed, scope, project) in [
+        (
+            "consumer.yml",
+            "start/seed.spec.ts",
+            "coast/bay.spec.ts",
+            "bay",
+        ),
+        ("consumer.yml", "start/seed.spec.ts", "shore/**", ""),
+        ("bridge.yml", "state.json", "delta/leaf.spec.ts", "leaf"),
+    ] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--changed-file",
+            changed,
+            "--include-glob",
+            scope,
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let tests = plan["selected_tests"].as_array().unwrap();
+        if project.is_empty() {
+            assert!(tests.is_empty(), "{plan}");
+            continue;
+        }
+        assert_eq!(tests.len(), 1, "{plan}");
+        let test = &tests[0];
+        assert_eq!(test["test_file"], scope);
+        let target = test["targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|target| target["project"] == project)
+            .unwrap_or_else(|| panic!("{plan}"));
+        assert_eq!(test["reasons"][0]["changed_file"], changed);
+        if project == "leaf" {
+            assert_eq!(test["confidence"], "low");
+            assert_eq!(
+                test["reasons"][0]["path"],
+                json!(["state.json", "coast/bay.spec.ts", "delta/leaf.spec.ts"])
+            );
+        } else {
+            assert_eq!(target["config"], "consumer.config.ts");
+        }
+    }
+}
+
+#[test]
 fn changed_playwright_setup_parent_remains_a_configured_prerequisite() {
     let root = fixture("grebe-projects");
     let output = run(&[

@@ -55,6 +55,7 @@ mod native_semantic_fallback;
 pub(crate) mod native_semantic_seeds;
 mod possible_consumers;
 mod project_candidates;
+mod project_traversal;
 pub(super) use possible_consumers::storage_consumers;
 mod setup_projects;
 mod storage_state;

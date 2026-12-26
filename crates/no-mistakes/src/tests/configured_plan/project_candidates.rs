@@ -123,63 +123,54 @@ impl AffectedProjects<'_> {
             return Vec::new();
         }
         let mut selected = Vec::new();
+        let mut starts = BTreeMap::<_, BTreeSet<_>>::new();
         for (project, setup) in graph.playwright_setup_projects() {
-            if project.any_folder_tests.is_empty() {
-                continue;
-            }
             let key = (project.config.as_deref(), setup.name.as_deref());
-            if let Some(files) = affected.get(&key) {
-                for file in files {
-                    selected.extend(super::storage_state::directory_candidates(
-                        root,
-                        graph,
-                        discovered,
-                        project,
-                        file,
-                        "possible-playwright-project-dependency",
-                    ));
-                }
-            }
-        }
-        for (path, targets) in &discovered.targets_by_path {
-            let mut files = BTreeSet::new();
-            let targets = targets
-                .iter()
-                .filter(|target| {
-                    let key = (target.config.as_deref(), target.project.as_deref());
-                    let Some(changes) = affected.get(&key) else {
-                        return false;
-                    };
-                    files.extend(changes.iter().copied());
-                    true
-                })
-                .cloned()
-                .collect::<Vec<_>>();
-            if targets.is_empty() {
+            let Some(files) = affected.get(&key) else {
                 continue;
+            };
+            let paths: Box<dyn Iterator<Item = &PathBuf>> = if project.any_folder_tests.is_empty() {
+                Box::new(project.tests.iter())
+            } else {
+                Box::new(graph.unconfirmed_playwright_tests(project))
+            };
+            for path in paths {
+                // A spec cannot depend on itself through an uncertain owner.
+                let inputs = files.iter().copied().filter(|file| *file != path);
+                for file in inputs.clone() {
+                    starts.entry(file).or_default().insert(path);
+                }
+                let test_file = relative_path(root, path);
+                if inputs.clone().next().is_none() || !discovered.allows_fallback(&test_file) {
+                    continue;
+                }
+                let target = crate::codebase::test_discovery::playwright_fallback_target(
+                    key.0, key.1, &test_file,
+                );
+                let reasons = inputs
+                    .map(|file| {
+                        let changed_file = relative_path(root, file);
+                        ImpactReason {
+                            path: vec![changed_file.clone(), test_file.clone()],
+                            changed_file,
+                            via: vec![via.into()],
+                            via_details: vec![None],
+                        }
+                    })
+                    .collect();
+                selected.push(SelectedTest {
+                    kind: None,
+                    native_scope: Default::default(),
+                    test_file,
+                    confidence,
+                    reasons,
+                    targets: vec![target],
+                });
             }
-            let test_file = relative_path(root, path);
-            let reasons = files
-                .into_iter()
-                .map(|file| {
-                    let changed_file = relative_path(root, file);
-                    ImpactReason {
-                        path: vec![changed_file.clone(), test_file.clone()],
-                        changed_file,
-                        via: vec![via.into()],
-                        via_details: vec![None],
-                    }
-                })
-                .collect();
-            selected.push(SelectedTest {
-                kind: None,
-                native_scope: Default::default(),
-                test_file,
-                confidence,
-                reasons,
-                targets,
-            });
         }
+        selected.extend(super::project_traversal::continuation(
+            root, graph, discovered, starts, via, confidence,
+        ));
         selected
     }
 }

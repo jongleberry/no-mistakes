@@ -9,9 +9,10 @@ pub(super) fn is_framework_export(rel: &str, name: &str, app_rel: Option<&str>) 
         return false;
     };
     let (parent, root_file) = split_rel(app_rel);
-    if is_app_root(parent)
-        && code_stem(root_file).is_some_and(|stem| names::root_module_export(stem, name))
-    {
+    if code_stem(root_file).is_some_and(|stem| {
+        (is_app_root(parent) && names::root_module_export(stem, name))
+            || (under_app(parent) && names::app_generator(stem, name))
+    }) {
         return true;
     }
     let rel = normalized_rel(rel);
@@ -96,7 +97,9 @@ fn consumed_rel(rel: &str, name: &str) -> bool {
     if stem == "instrumentation-client" && is_app_root(parent) {
         return names::root_module_export(stem, name);
     }
-    names::is_app_entry_stem(stem) && under_app(parent) && names::app_consumed_export(stem, name)
+    names::is_app_entry_stem(stem)
+        && under_app(parent)
+        && (names::app_generator(stem, name) || names::app_consumed_export(stem, name))
 }
 
 fn is_root_module(parent: &str, stem: &str) -> bool {

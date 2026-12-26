@@ -1,0 +1,1 @@
+{ "compilerOptions": { "paths": { "reef": ["./local.ts"] } } }

@@ -11,7 +11,10 @@ fn collation_call(tokens: &[TokenWithSpan], at: usize) -> Option<usize> {
     if !is_word(&tokens[name].token, "collation") {
         return None;
     }
-    let prefix = &tokens[previous.next()?].token;
+    let mut prefix = &tokens[previous.next()?].token;
+    if is_word(prefix, "lateral") {
+        prefix = &tokens[previous.next()?].token;
+    }
     if !is_word(prefix, "from") && !is_word(prefix, "join") && *prefix != Token::Comma {
         return None;
     }

@@ -38,6 +38,9 @@ fn run_plan(args: &[&str]) -> serde_json::Value {
         .unwrap_or_else(|err| panic!("invalid JSON ({err}): {}", stdout(&output)))
 }
 
+#[path = "cli_test_plan_scope_playwright/next_config.rs"]
+mod next_config;
+
 #[test]
 fn legacy_react_frontend_root_does_not_suppress_nextjs_route_fallback() {
     let root = apps_fixture();

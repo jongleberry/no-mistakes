@@ -14,6 +14,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     config: &NoMistakesConfig,
     mut impact_graph: crate::tests::impact_graph::ImpactGraph,
 ) -> Result<TestPlan> {
+    impact_graph.graph.link_possible_type_readers();
     super::launch_links::add(root, args, &mut impact_graph);
     let graph = &impact_graph.graph;
     let test_filter = &impact_graph.test_filter;
@@ -29,6 +30,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     )?;
     crate::tests::push_unique_warnings(&mut warnings, inputs);
     let mut warnings_seen: HashSet<WarningKey> = HashSet::new();
+    warnings.extend(super::version_warnings(root, graph));
     let mut registry_seen: HashSet<(String, String)> = HashSet::new();
     let mut inputs = finish::Inputs::default();
 
@@ -112,21 +114,19 @@ pub(crate) fn generate_impact_plan_with_prepared(
             }
 
             for (test_node, edge_path) in reachable_tests {
-                let test_path = match &test_node {
-                    NodeId::File(p) => p.to_path_buf(),
-                    _ => continue,
+                let NodeId::File(path) = &test_node else {
+                    continue;
                 };
+                let test_path = path.to_path_buf();
                 if !in_scope && test_path.extension().is_some_and(|ext| ext == "rs") {
                     continue;
                 }
                 let rel_test = relative_path(root, &test_path);
                 let path_conf = path_confidence(&edge_path);
 
-                let mut node_chain = Vec::new();
+                let mut node_chain = vec![slash_node_name(&test_node, root)];
                 let mut reverse_details = Vec::new();
                 let mut curr = test_node;
-                node_chain.push(slash_node_name(&curr, root));
-
                 while let Some((parent, kind)) = path_parents.get(&curr) {
                     if let Some(file) = curr.as_file() {
                         push_resource_diagnostics(

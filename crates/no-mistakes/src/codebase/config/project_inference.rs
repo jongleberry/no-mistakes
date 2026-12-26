@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-const NEXT_CONFIG_NAMES: &[&str] = &[
+pub(crate) const NEXT_CONFIG_NAMES: &[&str] = &[
     "next.config.js",
     "next.config.mjs",
     "next.config.ts",

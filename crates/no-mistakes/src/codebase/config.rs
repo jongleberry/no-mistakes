@@ -18,6 +18,7 @@ mod prepared;
 mod project;
 #[path = "config/project_inference.rs"]
 mod project_inference;
+pub(crate) use project_inference::NEXT_CONFIG_NAMES;
 #[path = "config/rule_application.rs"]
 mod rule_application;
 

@@ -113,14 +113,14 @@ impl<'ast> Collector<'_, 'ast> {
                 return None;
             }
             let write_span = parent.span();
-            if in_nested_fn {
-                return (!self.is_safe_escape_parent(parent, parents, span, &path, true))
-                    .then_some((write_span.end, false, WriteEffect::Opaque));
-            }
-            if self.is_safe_escape_parent(parent, std::iter::empty(), span, &path, false) {
+            let rest: Vec<_> = parents.collect();
+            if self.is_safe_escape_parent(parent, rest.iter().copied(), span, &path, in_nested_fn) {
                 return None;
             }
-            let guard = write_guard(parents, write_span);
+            if in_nested_fn {
+                return Some((write_span.end, false, WriteEffect::Opaque));
+            }
+            let guard = write_guard(rest.into_iter(), write_span);
             let unconditional = matches!(guard, WriteGuard::Unconditional);
             let effect = classify_write_effect(&path, true, false, guard);
             return Some((write_span.end, unconditional, effect));

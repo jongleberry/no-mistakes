@@ -1,10 +1,10 @@
 use super::super::super::{bindings::Runner, Collector};
 use super::super::member_path::{is_transparent_wrapper, MemberPath};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, AssignmentTarget, CallExpression, Expression};
+use oxc_ast::ast::{Argument, AssignmentTarget, CallExpression};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
+mod exports;
 mod primitive;
 mod readonly;
 pub(in super::super) use readonly::{is_commonjs_escaped_member, is_readonly_member_call};
@@ -85,37 +85,12 @@ impl<'ast> Collector<'_, 'ast> {
         call_arg_position(&call.arguments, span).is_some() && !self.is_readonly_call(call)
     }
 
-    pub(super) fn is_exports_assignment_target(&self, target: &AssignmentTarget<'_>) -> bool {
-        if matches!(
-            target,
-            AssignmentTarget::AssignmentTargetIdentifier(id)
-                if id.name == "exports" && self.bindings.symbol(id).is_none()
-        ) {
-            return true;
-        }
-        let Some(member) = target.as_member_expression() else {
-            return false;
-        };
-        let mut last = member.static_property_name().and_then(|n| n.as_str());
-        let mut root = unwrap_ts_wrappers(member.object());
-        while let Some(inner) = root.as_member_expression() {
-            last = inner.static_property_name().and_then(|n| n.as_str());
-            root = unwrap_ts_wrappers(inner.object());
-        }
-        matches!(
-            root,
-            Expression::Identifier(id)
-                if self.bindings.symbol(id).is_none()
-                    && (id.name == "exports" || (id.name == "module" && last == Some("exports")))
-        )
-    }
-
     fn is_config_export_fn_parent(
         &self,
         mut span: Span,
-        parents: impl Iterator<Item = AstKind<'ast>>,
+        mut parents: impl Iterator<Item = AstKind<'ast>>,
     ) -> bool {
-        for parent in parents {
+        for parent in parents.by_ref() {
             if is_transparent_wrapper(parent) {
                 span = parent.span();
                 continue;
@@ -127,7 +102,9 @@ impl<'ast> Collector<'_, 'ast> {
                         || self.merged_arguments(call, Runner::Vitest).is_some()
                 }
                 AstKind::AssignmentExpression(assign) => {
-                    assign.right.span() == span && self.is_exports_assignment_target(&assign.left)
+                    assign.right.span() == span
+                        && self.is_clean_exports_assignment(&assign.left)
+                        && exports::is_statement_parent(parents)
                 }
                 _ => false,
             };
@@ -161,8 +138,11 @@ impl<'ast> Collector<'_, 'ast> {
                 decl.init.as_ref().is_some_and(|i| i.span() == span)
             }
             AstKind::AssignmentExpression(assign) if assign.right.span() == span => {
-                matches!(&assign.left, AssignmentTarget::AssignmentTargetIdentifier(id) if self.bindings.symbol(id).is_some())
-                    || self.is_exports_assignment_target(&assign.left)
+                let target_ok = matches!(
+                    &assign.left,
+                    AssignmentTarget::AssignmentTargetIdentifier(id) if self.bindings.symbol(id).is_some()
+                ) || self.is_clean_exports_assignment(&assign.left);
+                target_ok && exports::is_statement_parent(parents)
             }
             AstKind::CallExpression(call) if call.callee.span() == span => {
                 !path.has_member() || is_readonly_member_call(path)

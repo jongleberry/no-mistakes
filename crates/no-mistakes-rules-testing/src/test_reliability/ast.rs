@@ -17,6 +17,8 @@ use dedup::drop_repeated_unverified;
 mod factories;
 
 #[cfg(test)]
+mod escape_tests;
+#[cfg(test)]
 mod tests;
 
 pub fn collect<'a>(

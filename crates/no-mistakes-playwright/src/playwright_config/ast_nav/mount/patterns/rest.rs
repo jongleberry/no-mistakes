@@ -7,6 +7,7 @@ pub(in super::super) fn bind_rest<'a>(
     mut values: &[Option<&'a Expression<'a>>],
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
+    let mut excluded = std::collections::BTreeSet::new();
     loop {
         let mut bind = |index: usize, field: &'a BindingPattern<'a>| {
             let item = values.get(index).copied().flatten();
@@ -27,17 +28,28 @@ pub(in super::super) fn bind_rest<'a>(
             }
             BindingPattern::ObjectPattern(object) => {
                 for field in &object.properties {
-                    let index = field_name(&field.key, bindings)
-                        .and_then(|name| name.parse::<usize>().ok());
+                    let Some(name) = field_name(&field.key, bindings) else {
+                        if let Some(value) = values.iter().flatten().next() {
+                            super::opaque(&field.value, value, bindings);
+                        }
+                        continue;
+                    };
+                    let index = name.parse::<usize>().ok().filter(|n| n.to_string() == name);
+                    excluded.extend(index);
                     let item = index.and_then(|index| values.get(index).copied().flatten());
                     if let Some((target, value)) = selected(&field.value, item, bindings) {
                         bind_pattern(target, value, bindings, true);
                     }
                 }
-                return;
+                let Some(rest) = &object.rest else { return };
+                // Object rest copies enumerable indexes without renumbering.
+                pattern = &rest.argument;
             }
             BindingPattern::BindingIdentifier(id) => {
                 for (index, value) in values.iter().enumerate() {
+                    if excluded.contains(&index) {
+                        continue;
+                    }
                     if let Some(value) = value {
                         bindings.insert(format!("{}[{index}]", id.name), value);
                     }

@@ -11,8 +11,10 @@ task, so exceptions never reach the caller.
 
 ## What it catches
 
-The rule recognizes configured constructor and method call names when their
-delegate argument is an `async` lambda that will be converted to `void Action`. It checks named arguments, nested generic types such as
+The rule treats every delegate parameter of a configured name as void. It
+cannot distinguish a `Func<Task>` overload from an `Action` overload. String
+literals in a call or its delegate body keep their C# syntax, and an incomplete
+call can produce an unanalyzable result. It checks named arguments, nested generic types such as
 `Command<List<string>>`, and target-typed `new(...)` in typed declarations and
 expression-bodied members. When the target type of `new(...)` with an async lambda
 is unclear, the rule reports uncertainty instead of assuming a void delegate.

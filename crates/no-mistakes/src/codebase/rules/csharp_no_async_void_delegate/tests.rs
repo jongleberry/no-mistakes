@@ -1,9 +1,9 @@
 use super::*;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 fn fixture(name: &str) -> PathBuf {
@@ -57,17 +57,55 @@ fn unreadable_file_follows_the_policy() {
     let report = diagnostics("unanalyzable: report");
     assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
     assert_eq!(report.findings[0].file, "Widget.cs");
-    assert!(report.findings[0]
-        .message
-        .contains("cannot read source"));
+    assert!(report.findings[0].message.contains("cannot read source"));
     let advise = diagnostics("unanalyzable: advise");
     assert!(advise.findings.is_empty());
     assert_eq!(advise.advisories, report.findings);
     let ignore = diagnostics("unanalyzable: ignore");
     assert!(ignore.findings.is_empty() && ignore.advisories.is_empty());
     let allowed = diagnostics("allow: [Widget.cs]");
-    assert!(allowed.findings.iter().all(|finding| finding.file != "Widget.cs"
-        || finding.target.as_deref() != Some("unanalyzable")));
+    assert!(allowed
+        .findings
+        .iter()
+        .all(|finding| finding.file != "Widget.cs"
+            || finding.target.as_deref() != Some("unanalyzable")));
+}
+
+#[test]
+fn preserves_string_arguments_and_checks_interpolation_expressions() {
+    let findings = run(&fixture("strings"), "{}");
+    let calls: Vec<_> = findings
+        .iter()
+        .map(|finding| (finding.line, finding.target.as_deref()))
+        .collect();
+    assert_eq!(
+        calls,
+        [(6, None), (8, None), (10, None), (12, None), (13, None)]
+    );
+    assert!(run(&fixture("strings-clean"), "{}").is_empty());
+}
+
+#[test]
+fn malformed_configured_calls_follow_the_analysis_policy() {
+    let root = fixture("broken");
+    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let sources = super::super::source_store_for_files(&files);
+    let diagnostics = |yaml: &str| {
+        diagnostics_with_files_and_sources(&root, &config(yaml), &files, &sources, false).unwrap()
+    };
+    let report = diagnostics("{}");
+    assert_eq!(report.findings.len(), 2, "{:?}", report.findings);
+    for finding in &report.findings {
+        assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
+        assert_eq!(finding.line, 5);
+        assert!(finding.message.contains("syntax error"));
+    }
+    let advise = diagnostics("unanalyzable: advise");
+    assert!(advise.findings.is_empty());
+    assert_eq!(advise.advisories, report.findings);
+    let ignored = diagnostics("unanalyzable: ignore");
+    assert!(ignored.findings.is_empty() && ignored.advisories.is_empty());
+    assert!(run(&fixture("broken-clean"), "{}").is_empty());
 }
 
 #[test]

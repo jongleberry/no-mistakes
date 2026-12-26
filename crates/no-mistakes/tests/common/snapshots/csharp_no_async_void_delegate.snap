@@ -2,6 +2,35 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Birch.cs",
+          "line": 5,
+          "message": "cannot verify csharp-no-async-void-delegate: syntax error in a configured C# call; fix the call syntax and rerun so this check can verify the file",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "var show = new Command(async () => await DisplayAlert(\"Title\", , \"OK\"));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sorrel.cs",
+          "line": 5,
+          "message": "cannot verify csharp-no-async-void-delegate: syntax error in a configured C# call; fix the call syntax and rerun so this check can verify the file",
+          "rule": "csharp-no-async-void-delegate",
+          "sourceLine": "MainThread.BeginInvokeOnMainThread(async () =>",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "cli_config": {
     "exitCode": 1,
     "report": {

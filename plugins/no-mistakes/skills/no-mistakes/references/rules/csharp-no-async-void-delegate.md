@@ -11,8 +11,14 @@ task, so exceptions never reach the caller.
 
 ## What it catches
 
-The rule recognizes configured constructor and method call names when their
-delegate argument is an `async` lambda that will be converted to `void Action`. It checks named arguments, nested generic types such as
+The rule treats **every delegate parameter of a configured name as void**.
+It checks direct async lambdas and anonymous methods in any argument position.
+It does not resolve overloads or infer parameter types. For example, configuring
+`Dispatch(Action before, Func<Task> after)` also flags the second argument in
+`Dispatch(() => {}, async () => await SaveAsync())`. Leave mixed APIs out of
+the configured names, or suppress a verified task-returning call on its line.
+
+It checks named arguments, nested generic types such as
 `Command<List<string>>`, and target-typed `new(...)` in typed declarations and
 expression-bodied members. When the target type of `new(...)` with an async lambda
 is unclear, the rule reports uncertainty instead of assuming a void delegate.
@@ -59,6 +65,9 @@ new Command(async () => await RefreshAsync());
 Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ### Unanalyzable inputs
+
+A syntax error that prevents the parser from reading a configured call follows
+`options.unanalyzable`. Fix the C# syntax and rerun the check.
 
 For `Refresh = new(async () => await LoadAsync())`, the assignment alone does
 not identify the constructor. Write `new Command(...)` or another explicit type

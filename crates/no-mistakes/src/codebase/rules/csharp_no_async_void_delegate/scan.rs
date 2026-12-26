@@ -23,7 +23,7 @@ pub(super) fn check_file(
             defer_suppression,
         ),
         super::super::lexical_mask::csharp_code_mask,
-        |_, code, rel| {
+        |code, masked, rel| {
             let Some(tree) = parse_csharp(code) else {
                 return vec![super::super::source_access::unanalyzable_source(
                     root,
@@ -34,9 +34,29 @@ pub(super) fn check_file(
             };
             let mut lines = BTreeSet::new();
             let mut gaps = Vec::new();
-            let mut stack = vec![tree.root_node()];
-            while let Some(node) = stack.pop() {
-                stack.extend(node.named_children(&mut node.walk()));
+            let mut stack = vec![(tree.root_node(), false)];
+            while let Some((node, in_error)) = stack.pop() {
+                if node.has_error() && configured(node, code, opts)
+                    || in_error && lost_call(node, masked, opts)
+                {
+                    let mut gap = no_mistakes_rule_kernel::source_access::input_failure(
+                        root,
+                        path,
+                        RULE_ID,
+                        "syntax error in a configured C# call",
+                        "fix the call syntax and rerun",
+                    );
+                    gap.line = node.start_position().row + 1;
+                    gaps.push(gap);
+                    continue;
+                }
+                let damaged = node.is_error() || in_error && node.has_error();
+                stack.extend(node.named_children(&mut node.walk()).map(|child| {
+                    (
+                        child,
+                        damaged || in_error && node.kind() == "member_access_expression",
+                    )
+                }));
                 if node.kind() != "argument_list" || !has_async_delegate(node, code) {
                     continue;
                 }
@@ -75,6 +95,20 @@ pub(super) fn check_file(
                 .collect()
         },
     )
+}
+
+// Recovery can discard the invocation itself. Inspect identifiers in the damaged
+// subtree, using the mask only to exclude examples in comments and literal text.
+fn lost_call(node: Node<'_>, masked: &str, opts: &CompiledOptions) -> bool {
+    node.kind() == "identifier"
+        && opts
+            .methods
+            .iter()
+            .chain(&opts.constructors)
+            .any(|target| target.rsplit('.').next() == Some(&masked[node.byte_range()]))
+        && masked[node.end_byte()..]
+            .trim_start()
+            .starts_with(['(', '<'])
 }
 
 fn has_async_delegate(args: Node<'_>, source: &str) -> bool {

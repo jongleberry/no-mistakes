@@ -57,7 +57,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         resolvers.story,
         Some(&catalog_sources),
     );
-    let (mut incomplete, mut story_errors) =
+    let (failed_story, mut story_errors) =
         super::super::diagnostics::malformed_stories(root, shared, &story_files, defer_suppression);
     let visible_error = super::super::diagnostics::visible_story_error(
         root,
@@ -111,7 +111,9 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
             needs_boundary.then_some(&catalog_sources),
         )
     };
-    incomplete |= catalog_sources.failed();
+    let incomplete_file = failed_story
+        .map(|path| (path, true))
+        .or_else(|| catalog_sources.first_failed_file().map(|path| (path, false)));
     let in_scope = |file: &str| rule_filter.is_match(&crate::config::resolve(root, file.as_ref()));
     findings.retain(|finding| in_scope(&finding.file));
     findings.extend(super::allow::missing_findings(
@@ -146,12 +148,13 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
             allow_files: &allow_files,
         },
         super::uncovered::Evidence {
+            root,
             session,
             shared,
             defer_suppression,
             low,
             has_direct: !direct.is_empty(),
-            incomplete,
+            incomplete_file: incomplete_file.as_ref().map(|(path, is_story)| (path.as_path(), *is_story)),
             visible_error,
             wrapped: &wrapped,
         },

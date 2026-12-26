@@ -139,3 +139,17 @@ fn github_actions_env_policy_unreadable_json_matches_snapshot() {
     });
     assert_saved_fixture("github_actions_env_policy_unreadable", &cases);
 }
+
+#[test]
+fn github_actions_env_policy_nested_forms_match_snapshot() {
+    let nested = tracked_fixture("nested-forms");
+    let clean = tracked_fixture("nested-forms-clean");
+    let config = rules_path(RULE, "configs", "unused.yml");
+    assert_saved_fixture(
+        "github_actions_env_policy_nested_forms",
+        &[
+            ("nested", nested.path().to_path_buf(), config.clone()),
+            ("clean", clean.path().to_path_buf(), config),
+        ],
+    );
+}

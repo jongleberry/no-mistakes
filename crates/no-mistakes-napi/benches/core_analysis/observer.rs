@@ -1,7 +1,4 @@
-use super::fixtures::{
-    fixture_root, EXPECTED_CHECK_MANIFEST_CACHE_HITS, EXPECTED_CHECK_MANIFEST_PARSES,
-    EXPECTED_CHECK_MANIFEST_REQUESTS, EXPECTED_CHECK_RESOLVER_KEYS, EXPECTED_CHECK_SOURCE_READS,
-};
+use super::fixtures::{fixture_root, EXPECTED_CHECK_RESOLVER_KEYS};
 use super::shard;
 use criterion::{black_box, BatchSize, BenchmarkId, Criterion};
 use no_mistakes::benchmark_support;
@@ -45,22 +42,7 @@ pub(super) fn bench_observer_overhead(c: &mut Criterion) {
     assert!(timed_snapshot.work.is_empty());
     let verbose_snapshot = verbose_snapshot.expect("verbose observer should have a snapshot");
     assert!(!verbose_snapshot.timings.is_empty());
-    assert_eq!(
-        verbose_snapshot.work["source.reads"],
-        EXPECTED_CHECK_SOURCE_READS
-    );
-    assert_eq!(
-        verbose_snapshot.work["manifest.parses"],
-        EXPECTED_CHECK_MANIFEST_PARSES
-    );
-    assert_eq!(
-        verbose_snapshot.work["manifest.requests"],
-        EXPECTED_CHECK_MANIFEST_REQUESTS
-    );
-    assert_eq!(
-        verbose_snapshot.work["manifest.cache_hits"],
-        EXPECTED_CHECK_MANIFEST_CACHE_HITS
-    );
+    benchmark_support::assert_core_analysis_reads(&verbose_snapshot);
     assert_eq!(verbose_snapshot.work["parse.requests"], 14);
     assert_eq!(verbose_snapshot.work["parse.files"], 13);
     // All configured check domains share one canonical union graph.

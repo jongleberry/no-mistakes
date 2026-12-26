@@ -155,13 +155,60 @@ fn queue_shared_test_scope_respects_include_tests_in_prepared_reports() {
 }
 
 #[test]
+fn queue_policy_not_judged_warnings_match_in_prepared_reports() {
+    let fixtures =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-not-judged");
+    for (directory, expected) in [("job-options", 3), ("queue-name", 4), ("job-state", 3)] {
+        let root = fixtures.join(directory);
+        let standalone = standalone_check_result(&root);
+        let prepared = analyze_project_check_result(&root);
+        let advisories = standalone["advisories"].as_array().unwrap();
+        assert_eq!(advisories.len(), expected, "{directory}: {standalone}");
+        assert_eq!(
+            prepared["advisories"], standalone["advisories"],
+            "{directory}"
+        );
+        assert_eq!(standalone["warnings"], json!([]), "{directory}");
+        assert_eq!(prepared["warnings"], json!([]), "{directory}");
+        assert_eq!(standalone["queues"], json!([]), "{directory}");
+    }
+    let root = fixtures.join("job-options");
+    for (config, expected_queues, expected_advisories) in [
+        ("unanalyzable-ignore.yml", 0usize, 0usize),
+        ("unanalyzable-report.yml", 3usize, 0usize),
+    ] {
+        let output = analyze_project_json_impl(crate::options::test_json_arg(
+            json!({
+                "root": root,
+                "config": root.join(config),
+                "reports": [{ "type": "check" }]
+            })
+            .to_string(),
+        ))
+        .unwrap();
+        let report = &serde_json::from_str::<Value>(&output).unwrap()["reports"][0]["result"];
+        assert_eq!(
+            report["queues"].as_array().unwrap().len(),
+            expected_queues,
+            "{config}: {report}"
+        );
+        assert_eq!(
+            report["advisories"].as_array().unwrap().len(),
+            expected_advisories,
+            "{config}: {report}"
+        );
+        assert_eq!(report["warnings"], json!([]), "{config}: {report}");
+    }
+}
+
+#[test]
 fn queue_policies_run_without_globs_in_both_check_reports() {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check");
     for (directory, kinds, advisories) in [
         (
             "queue-standalone-options",
             vec!["missing-job-option", "single-flight-ordering"],
-            0,
+            1,
         ),
         (
             "queue-standalone-policies",
@@ -227,12 +274,8 @@ fn queue_empty_globs_match_in_prepared_reports() {
             || crate::options::test_json_arg(json!({ "root": root, "config": config }).to_string());
         let standalone = crate::queue_check_json_impl(options()).unwrap();
         let standalone: Value = serde_json::from_str(&standalone).unwrap();
-        // The separate `queues` call ignores `config` (#8778), so it is only
-        // comparable when the case uses the auto-discovered file.
-        let queues = (config == ".no-mistakes.yml").then(|| {
-            let queues = crate::queues_json_impl(options()).unwrap();
-            serde_json::from_str::<Value>(&queues).unwrap()
-        });
+        let queues = crate::queues_json_impl(options()).unwrap();
+        let queues: Value = serde_json::from_str(&queues).unwrap();
         assert_eq!(standalone.as_array().unwrap().len(), expected, "{case}");
 
         let batch = |types: &[&str]| -> Value {
@@ -253,9 +296,7 @@ fn queue_empty_globs_match_in_prepared_reports() {
         ] {
             let reports = batch(types);
             assert_eq!(reports[0]["result"], standalone, "{case} {types:?}");
-            if let Some(queues) = &queues {
-                assert_eq!(&reports[1]["result"], queues, "{case} {types:?}");
-            }
+            assert_eq!(reports[1]["result"], queues, "{case} {types:?}");
         }
         let reports = batch(&["queueCheck", "check"]);
         assert_eq!(reports[0]["result"], standalone, "{case}");
@@ -273,6 +314,39 @@ fn queue_empty_globs_match_in_prepared_reports() {
         let check = crate::check_json_impl(options()).unwrap();
         let check: Value = serde_json::from_str(&check).unwrap();
         assert_eq!(sorted(&check["queues"]), sorted(&standalone), "{case}");
+    }
+}
+
+#[test]
+fn queue_glob_that_does_not_compile_rejects_every_queue_report() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/queue-ast-hop");
+    for (directory, expected) in [
+        (
+            "invalid-glob-typescript",
+            ".no-mistakes.yml:9: projects.jobs.queues.workers[1]: contains invalid glob",
+        ),
+        (
+            "invalid-glob-python",
+            ".no-mistakes.yml:6: projects.jobs.queues.enqueues[0]: contains invalid glob",
+        ),
+    ] {
+        let root = fixtures.join(directory).join("fixture");
+        let options = || crate::options::test_json_arg(json!({ "root": root }).to_string());
+        let batch = |kind: &str| {
+            analyze_project_json_impl(crate::options::test_json_arg(
+                json!({ "root": root, "reports": [{ "type": kind }] }).to_string(),
+            ))
+        };
+        for (call, result) in [
+            ("queueCheck()", crate::queue_check_json_impl(options())),
+            ("queues()", crate::queues_json_impl(options())),
+            ("queueEdges()", crate::queue_edges_json_impl(options())),
+            ("batched queueCheck", batch("queueCheck")),
+            ("batched check", batch("check")),
+        ] {
+            let error = result.unwrap_err().reason;
+            assert!(error.contains(expected), "{directory} {call}: {error}");
+        }
     }
 }
 

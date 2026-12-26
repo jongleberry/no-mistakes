@@ -17,18 +17,14 @@ use no_mistakes::config::v2::Unanalyzable;
 use serde::Deserialize;
 use std::collections::HashMap;
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Sources {
-    Single(PostgresSqlSource),
-    Batch(Vec<PostgresSqlSource>),
-}
-
 pub(crate) fn parse_postgres_sql_json_impl(value: serde_json::Value) -> napi::Result<String> {
-    let sources = super::options::parse_options_value::<Sources>(value)?;
-    let facts = match sources {
-        Sources::Single(source) => serde_json::to_string(&parse_postgres_source(&source)),
-        Sources::Batch(sources) => serde_json::to_string(&parse_postgres_sources(&sources)),
+    // Not an untagged enum: its error would not name the unknown field.
+    let facts = if value.is_array() {
+        let sources = super::options::parse_options_value::<Vec<PostgresSqlSource>>(value)?;
+        serde_json::to_string(&parse_postgres_sources(&sources))
+    } else {
+        let source = super::options::parse_options_value::<PostgresSqlSource>(value)?;
+        serde_json::to_string(&parse_postgres_source(&source))
     };
     // Source facts contain only JSON-safe primitives and deterministic typed collections.
     Ok(facts.expect("serializable PostgreSQL source facts"))

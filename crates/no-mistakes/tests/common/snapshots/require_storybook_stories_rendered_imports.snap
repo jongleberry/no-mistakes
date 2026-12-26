@@ -90,7 +90,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/widgets/Avatar.tsx",
           "line": 1,
-          "message": "Storybook coverage of `Avatar` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.",
+          "message": "Storybook coverage of `Avatar` is unknown because `src/widgets/index.ts` could not be analyzed. Fix the syntax or read error in `src/widgets/index.ts` and rerun the check to establish coverage, or add a documented component exemption.",
           "rule": "require-storybook-stories",
           "sourceLine": "export function Avatar() {",
           "target": "unanalyzable"

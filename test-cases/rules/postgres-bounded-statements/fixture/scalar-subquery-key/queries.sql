@@ -38,7 +38,7 @@ LEFT JOIN channels primary_channel ON primary_channel.id = (
 LEFT JOIN categories primary_category ON primary_category.id = primary_channel.category_id
 WHERE entry.id = ANY($1::uuid[]);
 
--- 4: Reported (channels) — RIGHT JOIN preserves the nullable outer side.
+-- 4: Reported (channels) — RIGHT JOIN preserves every row of the keyed table.
 SELECT entry.id, primary_channel.title
 FROM entries entry
 RIGHT JOIN channels primary_channel ON primary_channel.id = (

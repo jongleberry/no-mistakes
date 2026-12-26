@@ -1,4 +1,5 @@
 use super::{to_invocation_napi_error, to_napi_error};
+use anyhow::Context;
 use napi::bindgen_prelude::Buffer;
 use no_mistakes::diagnostics::{DiagnosticRequestGuard, TimingKind};
 use serde_json::Value;
@@ -16,6 +17,7 @@ pub(crate) fn execute_json(
     let request = DiagnosticRequestGuard::extract(&mut options).map_err(to_napi_error)?;
     let mut invocation_guard = None;
     let output = (|| {
+        ensure_roots(&options).map_err(to_napi_error)?;
         let prepare = || no_mistakes::invocation::InvocationGuard::acquire(invocation_options);
         invocation_guard = Some(
             match &request {
@@ -47,6 +49,17 @@ pub(crate) fn execute_json(
     let output = finish(output, request.as_ref(), text);
     drop(invocation_guard);
     output
+}
+
+/// Check the `root` of a call, and of each report in an `analyzeProject()` call.
+fn ensure_roots(options: &Value) -> anyhow::Result<()> {
+    let reports = options.get("reports").and_then(Value::as_array);
+    std::iter::once(options)
+        .chain(reports.into_iter().flatten())
+        .filter_map(|request| request.get("root")?.as_str())
+        .try_for_each(|root| {
+            no_mistakes::cli::ensure_root_directory(root.as_ref()).context("invalid root")
+        })
 }
 
 pub(crate) fn execute_pure(
@@ -93,5 +106,9 @@ fn finish(
     }
 }
 
+#[cfg(test)]
+mod missing_paths_deleted_tests;
+#[cfg(test)]
+mod missing_paths_tests;
 #[cfg(test)]
 mod tests;

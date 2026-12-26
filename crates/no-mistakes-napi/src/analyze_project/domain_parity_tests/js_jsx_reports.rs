@@ -81,7 +81,10 @@ fn react_reports_keep_their_arrays_and_name_the_unread_file_on_request() {
             "ui/Broken.tsx",
         ),
     ] {
-        let mut options = json!({ "targets": [target], "assertNoFetch": true });
+        let mut options = json!({ "targets": [target] });
+        if report == "reactCheck" {
+            options["assertNoFetch"] = json!(true);
+        }
         let array = same_both_ways(fixture, report, call, options.clone());
         options["includeDiagnostics"] = json!(true);
         let object = same_both_ways(fixture, report, call, options);
@@ -148,8 +151,10 @@ fn files_that_are_not_js_are_named_both_ways() {
             ("reactAnalyze", crate::react_analyze_json_impl as Call),
             ("reactCheck", crate::react_check_json_impl),
         ] {
-            let options =
-                json!({ "targets": targets, "assertNoFetch": true, "includeDiagnostics": true });
+            let mut options = json!({ "targets": targets, "includeDiagnostics": true });
+            if report == "reactCheck" {
+                options["assertNoFetch"] = json!(true);
+            }
             let value = same_both_ways(fixture, report, call, options);
             assert!(unread(&value).iter().any(|file| file.ends_with(broken)), "{fixture}");
         }

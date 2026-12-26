@@ -251,6 +251,12 @@ fn command_output_captures_output_with_and_without_deadline() {
         assert!(output.status.success());
         assert_eq!(output.stdout, b"stdout");
         assert_eq!(output.stderr, b"stderr");
+
+        // Larger than both pipe buffers, so writing before reading would hang.
+        let input = vec![b'x'; 1 << 20];
+        let output = command_output_with_input(&mut Command::new("cat"), input.clone()).unwrap();
+        assert!(output.status.success());
+        assert_eq!(output.stdout, input);
     }
 }
 

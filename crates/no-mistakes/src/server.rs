@@ -5,8 +5,8 @@ use no_mistakes::cli::{
     print_json, resolve_root, root_scoped_edge_depth, with_root_relative_spellings, Format,
 };
 use no_mistakes::server_routes::{
-    analyze_project_with_prepared, analyze_project_with_prepared_indexed, prepare_analysis, Edge,
-    ProjectReport, RelatedDirection,
+    analyze_project_with_prepared, analyze_project_with_prepared_indexed,
+    prepare_analysis_with_config, Edge, ProjectReport, RelatedDirection,
 };
 use std::collections::BTreeSet;
 use std::process::ExitCode;
@@ -72,7 +72,11 @@ pub(crate) fn run(args: ServerArgs) -> Result<ExitCode> {
     };
     let _ = args.common.timings;
     let prepared = trace_server_analysis("analysis.prepare", || {
-        prepare_analysis(&root, args.common.tsconfig.as_deref())
+        prepare_analysis_with_config(
+            &root,
+            args.common.tsconfig.as_deref(),
+            args.common.config.as_deref(),
+        )
     })?;
     match &args.command {
         ServerCommand::Routes { files } => {

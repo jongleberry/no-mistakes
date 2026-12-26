@@ -36,3 +36,6 @@ import type * as Weir from 'weir';
 import type * as Ford from 'ford';
 import type * as Loch from 'loch';
 export type Water = typeof Rill | typeof Weir | typeof Ford | typeof Loch;
+import type * as Mire from 'mire';
+import type * as Fen from 'fen';
+export type Wetlands = typeof Mire | typeof Fen;

@@ -12,6 +12,29 @@ fn normalized_entry(entry: &str) -> String {
 }
 
 impl VersionedPackage {
+    // An exact replacement succeeds during the declaration pass even if
+    // it names JavaScript. Only inferred runtime siblings need a main retry.
+    fn declaration_hit(
+        &self,
+        target: &Path,
+        dir: &Path,
+        paths: Option<&serde_json::Value>,
+    ) -> bool {
+        if matches!(
+            target.extension().and_then(|s| s.to_str()),
+            Some("ts" | "tsx" | "cts" | "mts")
+        ) {
+            return true;
+        }
+        paths
+            .and_then(|map| mapped_paths(map, &self.entry))
+            .is_some_and(|entries| {
+                entries
+                    .into_iter()
+                    .any(|(path, exact)| exact && normalize_path(&dir.join(path)) == target)
+            })
+    }
+
     // The runtime pass starts from main and matches its own version key.
     fn with_main(
         &self,
@@ -25,12 +48,9 @@ impl VersionedPackage {
             return target;
         };
         if subpath.is_some()
-            || target.as_deref().is_some_and(|p| {
-                matches!(
-                    p.extension().and_then(|s| s.to_str()),
-                    Some("ts" | "tsx" | "cts" | "mts")
-                )
-            })
+            || target
+                .as_deref()
+                .is_some_and(|p| self.declaration_hit(p, dir, paths))
         {
             return target;
         }

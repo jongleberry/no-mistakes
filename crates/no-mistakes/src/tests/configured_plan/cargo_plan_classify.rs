@@ -16,6 +16,7 @@ pub(super) struct CargoTriggerContext<'a> {
 }
 
 mod scope;
+pub(super) use scope::record_pkg_trigger;
 
 pub(super) fn classify_cargo_trigger(
     ctx: &CargoTriggerContext<'_>,
@@ -57,6 +58,17 @@ pub(super) fn classify_cargo_trigger(
         return;
     }
 
+    if deleted
+        && super::cargo_plan::deleted::classify_deleted_include(
+            ctx,
+            path,
+            &rel,
+            full_suite_reasons,
+            pkg_triggers,
+        )
+    {
+        return;
+    }
     let deps = &facts.workspace_deps;
     let requires_rebuild = owner.as_ref().is_some_and(|dir| {
         name == Some("build.rs")
@@ -92,7 +104,9 @@ pub(super) fn classify_cargo_trigger(
         && !traced.contains(&rel)
     {
         let (pkg, global) = ctx.untraced(path, &rel);
-        Some((pkg, global, true))
+        let self_only =
+            !deleted || super::cargo_plan::deleted::deleted_rs_self_only(owner.as_deref(), path);
+        Some((pkg, global, self_only))
     } else {
         None
     };
@@ -110,24 +124,6 @@ pub(super) fn classify_cargo_trigger(
             None => full_suite_reasons.push(global_reason),
         }
     }
-}
-
-fn record_pkg_trigger(
-    pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
-    pkg: PathBuf,
-    reason: String,
-    list: Vec<PathBuf>,
-) {
-    pkg_triggers
-        .entry(pkg)
-        .and_modify(|(_, existing)| {
-            for dep in &list {
-                if !existing.contains(dep) {
-                    existing.push(dep.clone());
-                }
-            }
-        })
-        .or_insert((reason, list));
 }
 
 pub(super) fn owner_pkg_dir(

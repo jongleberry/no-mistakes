@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 pub(super) mod compiled;
 mod fixtures;
 mod libtest;
+mod missing_includes;
 mod targets;
 use targets::{inferred_target_name, target_for_node};
 
@@ -66,6 +67,7 @@ pub(super) fn populate(
     collect_test_module_targets(facts, packages, modules);
     facts.record_stand_ins(modules);
     record_file_flags(facts, modules);
+    facts.missing_include_readers = missing_includes::collect(modules, files);
     facts.computed_fixture_readers =
         fixtures::emit_special_rust_edges(facts, modules, (root, files), edges, interner);
 }

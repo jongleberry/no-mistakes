@@ -250,4 +250,11 @@ includes examples and benchmarks that opt into testing. An opaque source
 include can hide a test, so an exact reference from another test does not
 rule out running the including target.
 
+A deleted Cargo file tracked in Git selects its fallback scope whether reported
+by a diff or passed with `--changed-file` (or Node `changedFiles`). Deleting a
+library source file includes downstream workspace crates, while deleting a
+file under a package's `tests/` directory stays scoped to that package. Deleting
+a file still named by `include_str!`, `include_bytes!`, or `include!` selects
+the package that reads it and its dependents when read outside `tests/`.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

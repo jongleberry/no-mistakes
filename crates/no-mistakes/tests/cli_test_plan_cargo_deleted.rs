@@ -1,0 +1,242 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use crate::common::{run, stdout};
+use crate::saved_fixture;
+use serde_json::Value;
+use std::path::Path;
+use std::process::Command;
+
+fn git(root: &Path, args: &[&str]) {
+    let status = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .status()
+        .expect("run git");
+    assert!(status.success(), "git {args:?} failed");
+}
+
+fn materialize_git_fixture() -> tempfile::TempDir {
+    let dir = saved_fixture::materialize("test-plan", "cargo-deleted-files");
+    git(dir.path(), &["init", "-q"]);
+    git(
+        dir.path(),
+        &["config", "user.email", "test@example.invalid"],
+    );
+    git(dir.path(), &["config", "user.name", "Test"]);
+    git(dir.path(), &["add", "."]);
+    git(dir.path(), &["commit", "-q", "-m", "initial"]);
+    dir
+}
+
+fn plan_json(root: &Path, args: &[&str]) -> Value {
+    let mut full = vec!["tests", "plan", "cargo", "--root", root.to_str().unwrap()];
+    full.extend_from_slice(args);
+    full.extend(["--format", "json"]);
+    let output = run(&full);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn plan_json_stdin(root: &Path, diff: &str) -> Value {
+    use std::io::Write;
+    use std::process::Stdio;
+    let bin = env!("CARGO_BIN_EXE_no-mistakes");
+    let mut child = Command::new(bin)
+        .args([
+            "tests",
+            "plan",
+            "cargo",
+            "--root",
+            root.to_str().unwrap(),
+            "--diff-stdin",
+            "--format",
+            "json",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn no-mistakes");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(diff.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn target_projects(plan: &Value) -> Vec<(&str, &str)> {
+    plan["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|target| {
+            let args = target["runner_args"].as_array().unwrap();
+            let last = args.last().unwrap().as_str().unwrap();
+            (target["project"].as_str().unwrap(), last)
+        })
+        .collect()
+}
+
+fn delete_diff(rel: &str, content: &str) -> String {
+    let lines: Vec<&str> = content.lines().collect();
+    let mut out = format!(
+        "diff --git a/{rel} b/{rel}\ndeleted file mode 100644\n--- a/{rel}\n+++ /dev/null\n@@ -1,{} +0,0 @@\n",
+        lines.len()
+    );
+    for line in lines {
+        out.push('-');
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
+#[test]
+fn deleted_library_source_selects_renamed_downstream_crate_tests() {
+    let dir = materialize_git_fixture();
+    let target = dir.path().join("crates/meadow/src/grain.rs");
+    let content = std::fs::read_to_string(&target).unwrap();
+    std::fs::remove_file(&target).unwrap();
+
+    let manual = plan_json(
+        dir.path(),
+        &["--changed-file", "crates/meadow/src/grain.rs"],
+    );
+    assert_eq!(manual["fallback_triggered"], true, "{manual:#}");
+    assert!(
+        target_projects(&manual).contains(&("bakery", "bake")),
+        "{manual:#}"
+    );
+    assert!(
+        !target_projects(&manual)
+            .iter()
+            .any(|(pkg, _)| *pkg == "breeze" || *pkg == "notes"),
+        "{manual:#}"
+    );
+
+    let diff = delete_diff("crates/meadow/src/grain.rs", &content);
+    let from_diff = plan_json_stdin(dir.path(), &diff);
+    assert_eq!(from_diff["fallback_triggered"], true, "{from_diff:#}");
+    assert!(
+        target_projects(&from_diff).contains(&("bakery", "bake")),
+        "{from_diff:#}"
+    );
+    assert!(
+        !target_projects(&from_diff)
+            .iter()
+            .any(|(pkg, _)| *pkg == "breeze" || *pkg == "notes"),
+        "{from_diff:#}"
+    );
+}
+
+#[test]
+fn deleted_test_helper_selects_only_owning_package_tests() {
+    let dir = materialize_git_fixture();
+    std::fs::remove_file(dir.path().join("crates/bakery/tests/common/mod.rs")).unwrap();
+
+    let plan = plan_json(
+        dir.path(),
+        &["--changed-file", "crates/bakery/tests/common/mod.rs"],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(
+        target_projects(&plan).contains(&("bakery", "bake")),
+        "{plan:#}"
+    );
+    assert!(
+        !target_projects(&plan)
+            .iter()
+            .any(|(pkg, _)| *pkg == "breeze" || *pkg == "notes"),
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn deleted_included_data_file_selects_including_package_tests() {
+    let dir = materialize_git_fixture();
+    let target = dir.path().join("crates/notes/src/data.txt");
+    let content = std::fs::read_to_string(&target).unwrap();
+    std::fs::remove_file(&target).unwrap();
+
+    let manual = plan_json(dir.path(), &["--changed-file", "crates/notes/src/data.txt"]);
+    assert_eq!(manual["fallback_triggered"], true, "{manual:#}");
+    assert!(
+        target_projects(&manual).contains(&("notes", "check")),
+        "{manual:#}"
+    );
+    assert!(
+        !target_projects(&manual)
+            .iter()
+            .any(|(pkg, _)| *pkg == "breeze" || *pkg == "bakery"),
+        "{manual:#}"
+    );
+
+    let diff = delete_diff("crates/notes/src/data.txt", &content);
+    let from_diff = plan_json_stdin(dir.path(), &diff);
+    assert_eq!(from_diff["fallback_triggered"], true, "{from_diff:#}");
+    assert!(
+        target_projects(&from_diff).contains(&("notes", "check")),
+        "{from_diff:#}"
+    );
+}
+
+#[test]
+fn deleted_manifest_and_rust_include_in_tests_select_owning_package_tests() {
+    let dir = materialize_git_fixture();
+    for rel in [
+        "crates/notes/tests/sample.txt",
+        "crates/notes/tests/common/snippet.rs",
+    ] {
+        std::fs::remove_file(dir.path().join(rel)).unwrap();
+        let plan = plan_json(dir.path(), &["--changed-file", rel]);
+        assert_eq!(plan["fallback_triggered"], true, "{rel}: {plan:#}");
+        assert!(
+            target_projects(&plan).contains(&("notes", "check")),
+            "{rel}: {plan:#}"
+        );
+        assert!(
+            !target_projects(&plan)
+                .iter()
+                .any(|(pkg, _)| *pkg == "breeze" || *pkg == "bakery"),
+            "{rel}: {plan:#}"
+        );
+        git(dir.path(), &["checkout", "--", rel]);
+    }
+}
+
+#[test]
+fn deleted_unreferenced_file_and_unknown_path_do_not_trigger_fallback() {
+    let dir = materialize_git_fixture();
+    std::fs::remove_file(dir.path().join("crates/notes/src/unused.txt")).unwrap();
+
+    let unused = plan_json(
+        dir.path(),
+        &["--changed-file", "crates/notes/src/unused.txt"],
+    );
+    assert_eq!(unused["fallback_triggered"], false, "{unused:#}");
+    assert_eq!(unused["selected_tests"], serde_json::json!([]));
+
+    let typo = plan_json(dir.path(), &["--changed-file", "crates/notes/src/typo.rs"]);
+    assert_eq!(typo["fallback_triggered"], false, "{typo:#}");
+    assert_eq!(typo["selected_tests"], serde_json::json!([]));
+    assert!(
+        typo["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "unknown-changed-file" && w["file"] == "crates/notes/src/typo.rs"),
+        "{typo:#}"
+    );
+}

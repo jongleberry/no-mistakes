@@ -52,6 +52,7 @@ pub struct RustTestFacts {
     pub unjudgeable_include_files: PathSet,
     pub unjudgeable_test_macro_files: PathSet,
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
+    pub missing_include_readers: FxHashMap<PathBuf, PathSet>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
     compiled: test_modules::compiled::Compiled,

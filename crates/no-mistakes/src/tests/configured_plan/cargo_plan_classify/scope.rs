@@ -1,9 +1,27 @@
-use super::{record_pkg_trigger, test_belongs_to_packages, CargoTriggerContext};
+use super::{test_belongs_to_packages, CargoTriggerContext};
 use crate::tests::plan::relative_path;
 use crate::tests::SelectedTest;
 use no_mistakes::fx::FxHashMap;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+pub(in crate::tests::configured_plan) fn record_pkg_trigger(
+    pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+    pkg: PathBuf,
+    reason: String,
+    list: Vec<PathBuf>,
+) {
+    pkg_triggers
+        .entry(pkg)
+        .and_modify(|(_, existing)| {
+            for dep in &list {
+                if !existing.contains(dep) {
+                    existing.push(dep.clone());
+                }
+            }
+        })
+        .or_insert((reason, list));
+}
 
 impl CargoTriggerContext<'_> {
     // A virtual manifest inherits a directory owner, but declares no package.

@@ -8,6 +8,7 @@ use oxc_semantic::SymbolId;
 use std::sync::Arc;
 
 mod calls;
+mod conversions;
 mod execution;
 mod members;
 mod stored;

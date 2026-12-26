@@ -18,8 +18,14 @@ impl Syntax<'_, '_> {
             Statement::TryStatement(stmt) => self.try_statement(stmt),
             Statement::ThrowStatement(stmt) => Ok(Event::Throw(
                 self.line(stmt.span.start),
-                self.value(&stmt.argument)
-                    .unwrap_or(crate::test_flow::Value::Other),
+                self.value(&stmt.argument).unwrap_or_else(|_| {
+                    // Throwing an opaque value still evaluates the whole expression.
+                    crate::test_flow::Value::Container(Box::new(containers::collect(
+                        self,
+                        &stmt.argument,
+                        Trial::Absent,
+                    )))
+                }),
             )),
             _ => Err(self.err(
                 statement_span_start(statement),

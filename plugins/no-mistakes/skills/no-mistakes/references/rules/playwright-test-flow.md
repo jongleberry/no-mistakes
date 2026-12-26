@@ -183,6 +183,12 @@ applies to conversions made by `items.map(String)`, `items.join()` and
 default sorting. A method named `bind` can also invoke its arguments.
 The rule treats binding as deferred only on a known function.
 
+The same distinction applies inside larger expressions. A call to
+`JSON.stringify({ toJSON: () => act(page) })` can run the helper even
+when the result is just one field of a record. A caught exception can
+also hide a call because JavaScript evaluates the thrown value first.
+Logging `{ open: () => page.reload() }` alone never runs the function.
+
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.
 Calling the same callback with a page object could click a button, so the

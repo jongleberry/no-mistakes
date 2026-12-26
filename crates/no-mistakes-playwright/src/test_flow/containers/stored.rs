@@ -75,10 +75,14 @@ pub(super) fn function_bind<'ast>(
     call: &super::CallExpression<'ast>,
     syntax: &super::Syntax<'_, 'ast>,
 ) -> bool {
+    bind_receiver(call).is_some_and(|receiver| known_function(receiver, syntax))
+}
+
+pub(super) fn known_function<'ast>(
+    mut receiver: &super::Expression<'ast>,
+    syntax: &super::Syntax<'_, 'ast>,
+) -> bool {
     use super::Expression;
-    let Some(mut receiver) = bind_receiver(call) else {
-        return false;
-    };
     let mut seen = FxHashSet::default();
     loop {
         let id = match receiver.get_inner_expression() {

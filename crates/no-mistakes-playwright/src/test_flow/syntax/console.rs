@@ -7,15 +7,29 @@ impl Syntax<'_, '_> {
     /// A log discards its arguments, so it needs the values in evaluation order
     /// without the plain-value restriction used for binding helper parameters.
     pub(super) fn logged_value(&self, expr: &Expression<'_>) -> Result<Value, LowerError> {
+        self.log_operand(expr, true)
+    }
+
+    fn evaluated_operand(&self, expr: &Expression<'_>) -> Result<Value, LowerError> {
+        self.log_operand(expr, false)
+    }
+
+    fn log_operand(&self, expr: &Expression<'_>, discarded: bool) -> Result<Value, LowerError> {
         let mut elements = Vec::new();
         let mut facts = ContainerFacts::default();
         match expr.get_inner_expression() {
+            // Only the logger discards these values. A nested call can run them.
+            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+                if discarded =>
+            {
+                return Ok(Value::Other)
+            }
             Expression::ArrayExpression(array) => {
                 for item in &array.elements {
                     if let ArrayExpressionElement::SpreadElement(spread) = item {
-                        elements.push(self.logged_value(&spread.argument)?);
+                        elements.push(self.log_operand(&spread.argument, discarded)?);
                     } else if let Some(value) = item.as_expression() {
-                        elements.push(self.logged_value(value)?);
+                        elements.push(self.log_operand(value, discarded)?);
                     }
                 }
             }
@@ -40,7 +54,7 @@ impl Syntax<'_, '_> {
                         }
                     };
                     for expression in key.into_iter().chain(value) {
-                        elements.push(self.logged_value(expression)?);
+                        elements.push(self.log_operand(expression, discarded)?);
                     }
                 }
             }
@@ -90,21 +104,24 @@ impl<'ast> Visit<'ast> for LoggedCalls<'_, '_, 'ast> {
         self.values
             .push(self.syntax.lower_call(call, false).or_else(|_| {
                 // One opaque argument must not hide a callback in another argument.
-                let callee = self.syntax.logged_value(&call.callee)?;
+                let callee = self.syntax.evaluated_operand(&call.callee)?;
                 let args = self
                     .syntax
-                    .lower_arguments(&call.arguments, Syntax::logged_value)?;
+                    .lower_arguments(&call.arguments, Syntax::evaluated_operand)?;
                 Ok(Value::Call(Box::new(callee), args, false))
             }));
     }
 
     fn visit_new_expression(&mut self, new: &oxc_ast::ast::NewExpression<'ast>) {
-        self.values
-            .push(self.syntax.logged_value(&new.callee).and_then(|callee| {
-                let args = self
-                    .syntax
-                    .lower_arguments(&new.arguments, Syntax::logged_value)?;
-                Ok(Value::New(Box::new(callee), args))
-            }));
+        self.values.push(
+            self.syntax
+                .evaluated_operand(&new.callee)
+                .and_then(|callee| {
+                    let args = self
+                        .syntax
+                        .lower_arguments(&new.arguments, Syntax::evaluated_operand)?;
+                    Ok(Value::New(Box::new(callee), args))
+                }),
+        );
     }
 }

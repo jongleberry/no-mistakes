@@ -18,9 +18,7 @@ const SYNC_PRIMITIVE_GLOBALS: &[&str] = &[
     "isNaN",
     "isFinite",
 ];
-
 const SYNC_FORWARDING_GLOBALS: &[&str] = &["structuredClone"];
-
 const SYNC_NUMBER_METHODS: &[&str] = &[
     "isNaN",
     "isFinite",
@@ -29,7 +27,6 @@ const SYNC_NUMBER_METHODS: &[&str] = &[
     "parseInt",
     "parseFloat",
 ];
-
 const SYNC_PRIMITIVE_OBJECT_METHODS: &[&str] = &[
     "keys",
     "hasOwn",
@@ -167,7 +164,10 @@ pub(in crate::test_flow) fn console_method<'a>(
     .then_some(member.property.name.as_str())
 }
 
-pub(super) fn forwards_handle_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
+pub(in crate::test_flow) fn forwards_handle_call(
+    call: &CallExpression<'_>,
+    semantic: &Semantic<'_>,
+) -> bool {
     matches_unshadowed_call(
         call,
         semantic,

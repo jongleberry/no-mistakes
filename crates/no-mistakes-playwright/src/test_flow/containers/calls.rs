@@ -67,9 +67,9 @@ impl<'ast> References<'_, '_, 'ast> {
         self.record_target(&call.callee);
         // An unknown helper may invoke any callback supplied to it. Ordinary
         // conversions and logging only evaluate the argument expressions.
-        if !is_sync_builtin_call(call, self.syntax.semantic)
-            && console_method(call, self.syntax.semantic).is_none()
-        {
+        if is_sync_builtin_call(call, self.syntax.semantic) {
+            self.record_conversion(call);
+        } else if console_method(call, self.syntax.semantic).is_none() {
             self.record_arguments(&call.arguments);
         }
     }

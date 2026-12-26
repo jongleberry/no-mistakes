@@ -1,6 +1,8 @@
 mod builtins;
 pub(super) use builtins::is_unshadowed_global;
-pub(in crate::test_flow) use builtins::{console_method, is_sync_builtin_call};
+pub(in crate::test_flow) use builtins::{
+    console_method, forwards_handle_call, is_sync_builtin_call,
+};
 mod collections;
 mod events;
 mod formatter;
@@ -18,7 +20,6 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SymbolId};
-
 const ROUTE_METHODS: &[&str] = &[
     "continue", "fulfill", "abort", "fallback", "fetch", "request",
 ];

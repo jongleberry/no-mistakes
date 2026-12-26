@@ -30,7 +30,7 @@ fn build_output_skip_diagnostics(
     let count = match direction {
         Direction::Dependents => shared.graph_files.cached_omitted_build_output_count(|| {
             shared.graph_files.count_omitted_build_output_imports(
-                shared.graph_files.indexable().iter().map(PathBuf::as_path),
+                shared.graph_files.build_output_importers().iter().map(PathBuf::as_path),
                 &probe,
                 with_facts,
             )

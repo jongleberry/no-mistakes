@@ -55,7 +55,7 @@ impl GraphFiles {
         let probe_lookup = std::sync::OnceLock::new();
         let probe_cache = crate::codebase::ts_resolver::ImportResolutionCache::default();
         let probe_resolver = std::sync::OnceLock::new();
-        let mut seen_importers = BTreeSet::new();
+        let mut seen_importers = crate::fx::fx_set();
         let unique: Vec<&'a Path> = importers
             .into_iter()
             .filter(|importer| seen_importers.insert(*importer))
@@ -106,8 +106,13 @@ impl GraphFiles {
                     let (withheld, all) = probe_sets.get_or_init(|| {
                         let withheld = self.materialize_withheld_build_output_files();
                         let mut all = withheld.clone();
-                        if self.has_skipped_candidates() {
-                            all.extend(self.materialize_skipped_candidates());
+                        // Admission already classified these paths, even when no
+                        // import resolved. Reuse the raw candidates without ordinary
+                        // files or canonical aliases from the resolver projection.
+                        if let Some(tiers) = self.initialized_tiers() {
+                            all.extend(tiers.candidates.iter_visible().cloned());
+                        } else if self.has_skipped_candidates() {
+                            all.extend(self.materialize_skipped_candidates(probe.session));
                         }
                         (withheld, all)
                     });

@@ -130,10 +130,11 @@ impl<'a> Reader<'a> {
             return;
         }
         for (name, binding) in scope.global_writes {
-            // Both a function and its non-module replacement have no module alias.
-            let changed = self.file.functions.contains_key(&name)
-                || self.global_binding(&name).and_then(Option::as_ref) != binding.as_ref();
-            let uncertain = scope.uncertain_globals.contains(&name) || (decorated && changed);
+            let old = self.visible_global(&name, self.scopes.len());
+            let new = Global::written(&binding, scope.global_imports.get(&name));
+            let changed = old != new;
+            let uncertain = scope.uncertain_globals.contains(&name)
+                || (decorated && old.ambiguous_provider(&new));
             if self.scopes.len() > 1 {
                 if changed || uncertain {
                     let parent = self.scopes.last_mut().expect("executing scope");
@@ -166,15 +167,6 @@ impl<'a> Reader<'a> {
 impl Reader<'_> {
     fn executing(&self) -> bool {
         self.scopes.len() == 1 || self.scopes.last().is_some_and(|scope| scope.executing)
-    }
-
-    fn global_binding(&self, name: &str) -> Option<&Option<String>> {
-        self.scopes
-            .iter()
-            .skip(1)
-            .rev()
-            .find_map(|scope| scope.global_writes.get(name))
-            .or_else(|| self.scopes[0].modules.get(name))
     }
 
     fn writes_exports(&self) -> bool {

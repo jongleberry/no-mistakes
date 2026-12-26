@@ -1,3 +1,5 @@
+include!("python_globals.rs");
+
 // Only bindings common to all paths can be used to prove a reference.
 // Keep the uses and imports collected on every reachable path for test plans.
 #[derive(Clone)]
@@ -62,7 +64,6 @@ impl Branch {
             );
             reader.file.uncertain.insert("*".into());
         }
-        self.uncertain_globals.extend(other.uncertain_globals);
         let globals: std::collections::BTreeSet<_> = self
             .global_writes
             .keys()
@@ -70,14 +71,17 @@ impl Branch {
             .cloned()
             .collect();
         for key in globals {
-            if self.global_writes.get(&key) != other.global_writes.get(&key)
-                || self.global_imports.get(&key) != other.global_imports.get(&key)
-            {
-                self.uncertain_globals.insert(key.clone());
+            let left = self.global(&key, reader);
+            let right = other.global(&key, reader);
+            if left != right {
+                if left.ambiguous_provider(&right) {
+                    self.uncertain_globals.insert(key.clone());
+                }
                 self.global_imports.remove(&key);
                 self.global_writes.insert(key, None);
             }
         }
+        self.uncertain_globals.extend(other.uncertain_globals);
         let keys: std::collections::BTreeSet<_> = self
             .modules
             .keys()

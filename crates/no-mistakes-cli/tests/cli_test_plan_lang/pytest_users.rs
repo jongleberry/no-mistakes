@@ -259,3 +259,22 @@ fn a_broken_plugin_outside_tests_keeps_conftest_fallback_and_warns_graph_queries
         "{stderr}"
     );
 }
+
+#[test]
+fn python_join_reports_a_broken_plugin_once_across_impacted_checks() {
+    let root = layout("broken-plugin");
+    let output = crate::common::run(&[
+        "impacted-checks",
+        "conftest.py",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert_eq!(warnings[0]["file"], "plugin.py");
+    assert_eq!(warnings[0]["type"], "python-fixture-unanalyzable");
+}

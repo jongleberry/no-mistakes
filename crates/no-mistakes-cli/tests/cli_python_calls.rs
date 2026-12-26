@@ -212,3 +212,59 @@ fn python_rebinding_keeps_production_parse_errors_out_of_fixture_selection() {
     );
     assert_eq!(plan["selected_tests"][0]["test_file"], "test_used.py");
 }
+
+#[test]
+fn python_join_uses_the_visible_provider_on_each_path() {
+    for (target, expected) in [
+        (
+            "orders.py",
+            vec![
+                ("called.py", 4),
+                ("helper.py", 10),
+                ("loop.py", 6),
+                ("module_loop.py", 4),
+                ("nested.py", 13),
+                ("paths.py", 18),
+                ("same.py", 13),
+                ("skipped.py", 8),
+                ("while_loop.py", 7),
+            ],
+        ),
+        (
+            "users.py",
+            vec![
+                ("after.py", 7),
+                ("called.py", 4),
+                ("helper.py", 10),
+                ("loop.py", 6),
+                ("module_loop.py", 4),
+                ("while_loop.py", 7),
+            ],
+        ),
+    ] {
+        let report = python_report("python-joins", &["call-sites", target, "Status"]);
+        let sites: Vec<_> = report["callSites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| {
+                (
+                    site["file"].as_str().unwrap(),
+                    site["line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(sites, expected, "{target}: {report}");
+    }
+    let plan = python_report(
+        "python-joins",
+        &["tests", "plan", "python", "--changed-file", "orders.py"],
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{plan}");
+    assert_eq!(warnings[0]["file"], "ambiguous.py");
+    assert!(warnings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("single binding for `api`"));
+}

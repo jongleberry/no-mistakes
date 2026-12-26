@@ -53,7 +53,7 @@ impl<'a> Reader<'a> {
             }
             self.visit_expr(target);
         }
-        self.exits.push(Exits::at(self.call_names.len()));
+        self.exits.push(Exits::at(self));
         self.visit_body(body);
         let exits = self.exits.pop().expect("loop scope");
         let mut normal = Branch::save(self);
@@ -66,7 +66,12 @@ impl<'a> Reader<'a> {
                 .iter()
                 .chain(falls_through.then_some(&normal))
             {
-                exits.repeat_reads(&mut self.file, &state.modules, false, |_| false);
+                exits.repeat_reads(
+                    &mut self.file,
+                    &state.modules,
+                    &state.global_writes,
+                    &state.uncertain_globals,
+                );
             }
         }
         for state in exits.continues.into_iter().chain(initial) {
@@ -107,16 +112,6 @@ impl<'a> Reader<'a> {
     }
 }
 
-#[derive(Default)]
-struct Exits {
-    call_depth: usize,
-    // Only reads before the first write can see a previous iteration.
-    written: std::collections::BTreeSet<String>,
-    reads: Vec<TrackedRead>,
-    breaks: Vec<Branch>,
-    continues: Vec<Branch>,
-}
-
 impl Reader<'_> {
     // PEP 572 binds the target outside every containing comprehension.
     // A filter or lazy iterator can skip the assignment, so retain neither
@@ -125,7 +120,7 @@ impl Reader<'_> {
         let Some(index) = self.scopes.iter().rposition(|s| !s.comprehension) else {
             return;
         };
-        let imported = matches!(self.lookup(name), Some(Some(_)));
+        let imported = self.lookup_binding(name).0.is_some();
         self.scopes[index].modules.insert(name.to_owned(), None);
         if index == 0 {
             self.file.declared.remove(name);

@@ -1,6 +1,9 @@
 //! Qualify bare column references inside `ORDER BY` expressions when one relation owns them.
 use no_mistakes_postgres_engine::parse_postgres_expression;
-use no_mistakes_postgres_sql::{idents::ident_key, SqlInsertSourceShape};
+use no_mistakes_postgres_sql::{
+    idents::{ident_key, pg_quote_ident},
+    SqlInsertSourceShape,
+};
 use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, FunctionArguments, Ident};
 
 pub(super) fn qualify_expression(
@@ -16,11 +19,14 @@ fn qualify_expr(expr: &mut Expr, source: &SqlInsertSourceShape) -> bool {
     match expr {
         Expr::Identifier(ident) => {
             let Some((qualifier, column)) = owner_qualifier(ident, source) else {
-                return false;
+                return canonicalize_parts(std::slice::from_mut(ident));
             };
-            *expr = Expr::CompoundIdentifier(vec![qualifier, column]);
+            let mut parts = vec![qualifier, column];
+            canonicalize_parts(&mut parts);
+            *expr = Expr::CompoundIdentifier(parts);
             true
         }
+        Expr::CompoundIdentifier(parts) => canonicalize_parts(parts),
         Expr::Nested(inner)
         | Expr::UnaryOp { expr: inner, .. }
         | Expr::Cast { expr: inner, .. } => qualify_expr(inner, source),
@@ -34,6 +40,23 @@ fn qualify_expr(expr: &mut Expr, source: &SqlInsertSourceShape) -> bool {
         Expr::Function(func) => qualify_args(&mut func.args, source),
         _ => false,
     }
+}
+
+fn canonicalize_parts(parts: &mut [Ident]) -> bool {
+    let mut changed = false;
+    for part in parts {
+        if part.quote_style.is_some()
+            && no_mistakes_postgres_sql::conflict::unnest_position_label(&part.to_string())
+                .is_none()
+        {
+            let canonical = pg_quote_ident(&ident_key(part));
+            if !canonical.starts_with('"') {
+                *part = Ident::new(canonical);
+                changed = true;
+            }
+        }
+    }
+    changed
 }
 
 fn qualify_args(args: &mut FunctionArguments, source: &SqlInsertSourceShape) -> bool {

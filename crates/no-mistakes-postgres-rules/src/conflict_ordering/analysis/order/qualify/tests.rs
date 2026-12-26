@@ -183,4 +183,27 @@ fn normalizes_expected_expressions_and_preserves_quoted_column_case() {
         findings_for_sql("q.ts", 1, quoted_qualifier, &catalog, true).is_empty(),
         "quoted table alias must preserve case"
     );
+
+    for quoted_simple in [
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(id) ORDER BY s.\"id\" ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(id) ORDER BY \"s\".\"id\" ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) ORDER BY \"unnest\".\"unnest\" ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT s.\"id\" FROM unnest($1::uuid[]) AS s(id) ORDER BY s.id ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT s.\"id\" FROM unnest($1::uuid[]) AS s(id) ORDER BY id ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT id FROM pending_items ORDER BY \"id\" ON CONFLICT (id) DO NOTHING",
+    ] {
+        assert!(
+            findings_for_sql("q.ts", 1, quoted_simple, &catalog, true).is_empty(),
+            "{quoted_simple}: quoted simple identifiers must match unquoted form"
+        );
+    }
+
+    let quoted_upper_mismatch =
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(id) ORDER BY s.\"Id\" ON CONFLICT (id) DO NOTHING";
+    let upper_findings = findings_for_sql("q.ts", 1, quoted_upper_mismatch, &catalog, true);
+    assert_eq!(upper_findings.len(), 1);
+    assert_eq!(
+        upper_findings[0].target.as_deref(),
+        Some("noncanonical-order")
+    );
 }

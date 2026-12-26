@@ -119,7 +119,9 @@ impl OrdinaryCallSitesPlan {
                         && files.indexable() == shared_files.indexable()
                         && files.iter_visible().eq(shared_files.iter_visible())
                         && files.indexable().iter().all(|path| {
-                            self.catalog.tsconfig_catalog.same_reverse_scope(catalog, path)
+                            self.catalog
+                                .tsconfig_catalog
+                                .same_reverse_scope(catalog, path)
                         })
                 });
                 let graph = if let Some((_, _, graph)) = shared {

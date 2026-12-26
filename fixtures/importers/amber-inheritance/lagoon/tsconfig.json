@@ -1,1 +1,1 @@
-{"extends":"../tsconfig.test.json","compilerOptions":{"baseUrl":".."}}
+{"extends":"../tsconfig.test.json","compilerOptions":{"baseUrl":"..","ignoreDeprecations":"6.0"}}

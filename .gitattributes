@@ -84,6 +84,10 @@ test-cases/rules/postgres-no-transformed-uuid-predicates/fixture/crlf.ts -text -
 test-cases/rules/postgres-ddl-unanalyzable/fixture/copy/migrations/crlf.sql -text -whitespace
 fixtures/analysis-dataset/source-store/invalid-utf8.ts -text -whitespace
 test-cases/codebase-analysis/latin1-sources/** -text -whitespace
+test-cases/codebase-analysis/plan-unread-backend/** -text -whitespace
+test-cases/codebase-analysis/plan-unread-backend-spawn/** -text -whitespace
+test-cases/codebase-analysis/plan-unread-backend-spawn-queue/** -text -whitespace
+test-cases/codebase-analysis/plan-unread-backend-unbridged/** -text -whitespace
 test-cases/codebase-analysis/rejected-manifests/** -text -whitespace
 test-cases/codebase-analysis/rejected-sources/** -text -whitespace
 test-cases/codebase-analysis/unread-http-callers/** -text -whitespace

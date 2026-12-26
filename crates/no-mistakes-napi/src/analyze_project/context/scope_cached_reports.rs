@@ -5,7 +5,7 @@ impl PreparedScope {
             .as_ref()
             .context("server analysis was not prepared")?;
         let root = self.traversal.root();
-        let filters = server_filters(report_type, root, options);
+        let filters = server_filters(report_type, root, options)?;
         let key = canonical_filter_key(&filters)?;
         let traversal = matches!(report_type, "serverRouteEdges" | "serverRouteRelated")
             || self.server_traversal_keys.contains(&key);

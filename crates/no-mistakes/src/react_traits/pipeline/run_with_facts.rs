@@ -49,6 +49,7 @@ pub(crate) fn run_with_session(
     let files = target_files(&root, file_config, targets, shared.files())?;
     let PreparedFiles {
         components: file_cache,
+        reported,
         unread,
     } = files::prepare(&root, shared, resolution);
     let child_path_index = child_path_index(&root, &file_cache);
@@ -61,7 +62,7 @@ pub(crate) fn run_with_session(
         let Some(components) = file_cache.get(&file).cloned() else {
             continue;
         };
-        for mut facts in components.iter().cloned() {
+        for mut facts in components[..reported[&file]].iter().cloned() {
             if !unread.is_empty() {
                 let failures = prerequisites::child_failures(
                     &facts,
@@ -80,6 +81,13 @@ pub(crate) fn run_with_session(
                 &child_path_index,
                 &mut HashSet::new(),
             );
+            for gap in &agg.facts.incomplete_files {
+                prerequisites::record_gap(
+                    session,
+                    RepoPath::resolve_os_path(&root, &gap.file),
+                    gap.message.clone(),
+                )?;
+            }
             if agg.facts != AggregatedFacts::default() {
                 facts.inherited_from_children = Some(agg.facts);
             }
@@ -98,7 +106,10 @@ fn aggregate_children_cached(
     child_path_index: &HashMap<String, PathBuf>,
     visited: &mut HashSet<String>,
 ) -> AggregateResult {
-    let mut agg = AggregateResult::default();
+    let mut agg = AggregateResult {
+        facts: facts.inherited_from_children.clone().unwrap_or_default(),
+        ..Default::default()
+    };
     for child_ref in &facts.children {
         let key = format!("{}#{}", child_ref.file, child_ref.name);
         if !visited.insert(key) {

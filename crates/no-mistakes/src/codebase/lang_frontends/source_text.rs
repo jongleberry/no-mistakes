@@ -119,6 +119,18 @@ pub(super) fn collect_files_parallel<F>(
 where
     F: Fn(&Path, &str) -> LangFileFacts + Sync,
 {
+    collect_with_details(files, language, sources, |path, source| {
+        (parse(path, source), ())
+    })
+    .0
+}
+
+pub(super) fn collect_with_details<T: Send>(
+    files: Vec<PathBuf>,
+    language: SourceLanguage,
+    sources: &SourceStore,
+    parse: impl Fn(&Path, &str) -> (LangFileFacts, T) + Sync,
+) -> (LangFactMap, Vec<T>) {
     let scanned_files = files.len();
     let parsed: Vec<_> = files
         .into_par_iter()
@@ -127,11 +139,15 @@ where
             None => Err(path),
         })
         .collect();
+    let mut details = Vec::new();
     let mut parsed_files = Vec::new();
     let mut unread_files = BTreeSet::new();
     for file in parsed {
         match file {
-            Ok(file) => parsed_files.push(file),
+            Ok((file, detail)) => {
+                parsed_files.push(file);
+                details.push(detail);
+            }
             Err(path) => {
                 unread_files.insert(path);
             }
@@ -140,7 +156,7 @@ where
     let mut facts = index_parsed_files(parsed_files);
     facts.scanned_files = scanned_files;
     facts.unread_files = unread_files;
-    facts
+    (facts, details)
 }
 
 impl SourceStore {

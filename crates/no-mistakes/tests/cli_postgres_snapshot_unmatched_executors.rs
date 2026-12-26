@@ -67,7 +67,11 @@ fn postgres_unmatched_executors_check_json_snapshot() {
             (
                 "unmatched_non_ts_swift_factory",
                 rules_path("postgres-no-offset", "fixture", "non-ts-unmatched-swift"),
-                rules_path("postgres-no-offset", "configs", "unmatched-non-ts-swift.yml"),
+                rules_path(
+                    "postgres-no-offset",
+                    "configs",
+                    "unmatched-non-ts-swift.yml",
+                ),
             ),
         ],
     );

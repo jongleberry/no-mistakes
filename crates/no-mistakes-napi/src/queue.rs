@@ -2,7 +2,7 @@ use super::options::{project_roots, to_napi_error};
 use super::project::project_setup;
 use crate::option_fields::SharedOptionsFunction;
 use anyhow::bail;
-use no_mistakes::cli::{root_scoped_edge_depth, with_root_relative_spellings};
+use no_mistakes::cli::root_scoped_edge_depth;
 use no_mistakes::queue::{
     analyze_project_indexed_with_config, analyze_project_with_config, CheckReport, RelatedDirection,
 };
@@ -32,8 +32,9 @@ pub(crate) fn queue_edges_json_impl(options: serde_json::Value) -> napi::Result<
         analyze_project_indexed_with_config(&root, tsconfig.as_deref(), config, &options.filters)
             .map_err(to_napi_error)?;
     let files = project_roots(&options);
+    let spellings = report.resolve_roots(&root, &files).map_err(to_napi_error)?;
     let depth = root_scoped_edge_depth(&files, options.depth);
-    let edges = report.edge_view(&with_root_relative_spellings(&root, &files), depth);
+    let edges = report.edge_view(&spellings, depth);
     Ok(no_mistakes::cli::json_string(&edges))
 }
 
@@ -49,8 +50,9 @@ pub(crate) fn queue_related_json_impl(options: serde_json::Value) -> napi::Resul
     let report =
         analyze_project_indexed_with_config(&root, tsconfig.as_deref(), config, &options.filters)
             .map_err(to_napi_error)?;
+    let spellings = report.resolve_roots(&root, &files).map_err(to_napi_error)?;
     let direction = parse_queue_direction(options.direction.as_deref()).map_err(to_napi_error)?;
-    let edges = report.related(&with_root_relative_spellings(&root, &files), direction);
+    let edges = report.related(&spellings, direction);
     Ok(no_mistakes::cli::json_string(&edges))
 }
 

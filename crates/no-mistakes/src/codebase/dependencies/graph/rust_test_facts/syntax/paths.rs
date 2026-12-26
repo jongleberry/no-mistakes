@@ -52,6 +52,7 @@ impl Parsed {
             scope: self.scope.clone(),
             absolute: path.leading_colon.is_some(),
             import: Some(false),
+            use_line: None,
             macro_call,
             segments: path
                 .segments

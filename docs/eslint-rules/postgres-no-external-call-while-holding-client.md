@@ -13,9 +13,10 @@ a configured `checkoutHelpers` call (including when its pool is imported), a
 configured `transactionHelpers` callback, or a configured `transactionFactories`
 call (`await using` or plain `const`/`let`, ending on scope exit for
 `await using`, an awaited ending method defaulting to `commit`/`rollback`,
-`release()`, or the disposer). Queries on the returned transaction handle stay
-quiet; same-file helpers that await external calls are reported at the call site.
-Cross-file helpers, loops, and pool-level write tracking belong to the Rust rule
+`release()`, the disposer, or an awaited configured `transactionEndHelpers`
+call). Queries on the returned transaction handle stay quiet; same-file helpers
+that await external calls are reported at the call site. Cross-file helpers,
+loops, and pool-level write tracking belong to the Rust rule
 [`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md).
 
 ## Disallowed
@@ -141,6 +142,28 @@ export async function publishOrder(id: string) {
 }
 ```
 
+When `transactionEndHelpers` declares that `finalize` commits or rolls back the
+transaction passed to it on every returning path before its promise resolves,
+the awaited helper call ends that transaction hold. Relative `module` paths
+(starting with `./` or `../`) are resolved relative to the linter working
+directory and must match the resolved import path exactly (with script
+extensions and `/index` stripped), while bare specifiers match only the exact
+specifier string. Calls that are not awaited, conditional calls (including calls
+inside loops, `switch`, or labeled statements), and calls passed a different or
+shadowed transaction keep the held transaction live:
+
+```ts
+import { beginTransaction } from "./db";
+import { finalize } from "./finalize";
+import { send } from "vendor-sdk";
+
+export async function handle() {
+  await using query = await beginTransaction();
+  await finalize(query);
+  await send();
+}
+```
+
 `allowModules` removes a module that `externalModules` added, and
 `allowReceivers` names a receiver this file cannot see:
 
@@ -167,7 +190,8 @@ export async function publishOrder(id: string, audit: { flush(id: string): Promi
 The rule follows directly awaited calls to global `fetch`, configured external
 imports, methods on directly constructed external clients, and same-file helpers
 called while a transaction handle or callback client is held. It skips stored
-promises, loops, and imported helper bodies (it does not read other files). Use
+promises, loops, and imported helper bodies (it does not read other files),
+apart from the ending declared by `transactionEndHelpers`. Use
 [`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)
 for cross-module helper and pool-level write analysis.
 

@@ -6,5 +6,7 @@ echo '<(bash scripts/literal.sh)'
 ./scripts/after-redirect.sh
 < /dev/null | { cd scripts; }
 ./scripts/after-input.sh
+bash "scripts/check\"name.sh"
+for x in a; do { cd scripts; }; ./scripts/check.sh; done | cat
 if test -n "$CI"; then cd scripts; fi
 ./scripts/conditional.sh

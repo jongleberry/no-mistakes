@@ -6,6 +6,7 @@ use std::{borrow::Cow, ops::Range};
 pub struct ScriptQuotes {
     /// A `\"` was kept.
     escaped: bool,
+    decoded: bool,
     /// Double-quoted byte spans in `Word::text` that still hold `\"`, `\\`,
     /// `\$`, or `` \` `` kept by the tree reader.
     double_escape_spans: Vec<Range<usize>>,
@@ -53,6 +54,16 @@ impl ScriptQuotes {
         self.double_escape_spans.push(span);
     }
 
+    /// Path consumers use argv directly, including for cd and launcher flags.
+    /// Keep quote provenance for -c without decoding the same bytes twice.
+    pub(super) fn decode_argument(&mut self, text: &mut String) {
+        if let Cow::Owned(decoded) = self.unescape(text) {
+            *text = decoded;
+            self.double_escape_spans.clear();
+            self.decoded = true;
+        }
+    }
+
     pub(super) fn unescape<'a>(&self, text: &'a str) -> Cow<'a, str> {
         if !self.double_escape_spans.is_empty() {
             let mut out = String::with_capacity(text.len());
@@ -66,7 +77,7 @@ impl ScriptQuotes {
             out.push_str(&text[at..]);
             return Cow::Owned(out);
         }
-        if !self.escaped {
+        if self.decoded || !self.escaped {
             return Cow::Borrowed(text);
         }
         let chars: Vec<char> = text.chars().collect();

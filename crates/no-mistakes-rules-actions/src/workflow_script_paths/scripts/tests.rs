@@ -425,13 +425,19 @@ fn process_substitutions_and_subshells_keep_their_directory_scope() {
             "outside",
             "after-redirect",
             "after-input",
+            "check\"name",
         ] {
             assert!(
                 hits.iter().any(invocation(&format!("scripts/{name}.sh"))),
                 "{shell}: {hits:?}"
             );
         }
-        assert_eq!(hits.len(), 7, "{shell}: {hits:?}");
-        assert!(matches!(hits[6].kind, ScriptHitKind::Unanalyzable { .. }));
+        assert_eq!(hits.len(), 9, "{shell}: {hits:?}");
+        assert!(
+            hits[7..]
+                .iter()
+                .all(|hit| matches!(hit.kind, ScriptHitKind::Unanalyzable { .. })),
+            "{hits:?}"
+        );
     }
 }

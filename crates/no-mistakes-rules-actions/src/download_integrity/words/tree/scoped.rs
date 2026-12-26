@@ -9,6 +9,20 @@ pub(crate) fn scoped_commands(script: &str, root: Node<'_>) -> Option<Parse> {
     }
     let mut walker = Walker::new(script, true, false);
     walker.walk(root, false, false);
+    for command in &mut walker.commands {
+        // Only the closing boundary hands a compound's output to the next stage.
+        if command
+            .words
+            .first()
+            .is_some_and(|word| matches!(word.text.as_str(), "case" | "for" | "select"))
+        {
+            command.pipes_to_next = false;
+            command.pipeline = false;
+        }
+        for word in &mut command.words {
+            word.quotes.decode_argument(&mut word.text);
+        }
+    }
     let mut pending = vec![root];
     while let Some(node) = pending.pop() {
         match node.kind() {

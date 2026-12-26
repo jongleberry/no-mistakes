@@ -2,11 +2,12 @@
 //! still bounds the files that the test or its fixture can load.
 use super::Fixtures;
 use crate::codebase::ts_resolver::normalize_path;
-use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
+use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_python_ast::{Expr, ModModule, Stmt};
 mod assignments;
 mod branches;
 mod deferred;
+mod expressions;
 mod fixtures;
 mod inheritance;
 mod paths;
@@ -30,6 +31,8 @@ struct Loader<'a> {
     calls: usize,
     returns: Bindings,
     results: BTreeSet<PathBuf>,
+    call_paths: BTreeMap<ruff_text_size::TextSize, BTreeSet<PathBuf>>,
+    generators: Vec<(&'a ruff_python_ast::ExprGenerator, Bindings)>,
     providers: Paths,
     classes: BTreeMap<String, usize>,
     definitions: Vec<inheritance::Class<'a>>,
@@ -98,10 +101,12 @@ impl<'a> Visitor<'a> for Loader<'a> {
                 return;
             }
             Stmt::Return(exit) => {
+                walk_stmt(self, stmt);
                 self.returns.merge(self.scope.clone());
                 if let Some(value) = &exit.value {
                     self.results.extend(self.paths_for(value));
                 }
+                return;
             }
             Stmt::Break(_) => self.breaks.merge(self.scope.clone()),
             Stmt::Continue(_) => self.continues.merge(self.scope.clone()),
@@ -142,38 +147,7 @@ impl<'a> Visitor<'a> for Loader<'a> {
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
-        if matches!(
-            expr,
-            Expr::ListComp(_) | Expr::SetComp(_) | Expr::DictComp(_) | Expr::Generator(_)
-        ) {
-            let saved = self.scope.clone();
-            walk_expr(self, expr);
-            self.scope = saved;
-            return;
-        }
-        if let Expr::Yield(item) = expr {
-            if let Some(value) = &item.value {
-                self.results.extend(self.paths_for(value));
-            }
-        }
-        if matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_)) {
-            self.returns.merge(self.scope.clone());
-        }
-        if let Expr::Call(call) = expr {
-            if let Expr::Name(name) = call.func.as_ref() {
-                self.call_helper(name.id.as_str(), &call.arguments);
-            }
-            if self.named(&call.func, "jinja2.FileSystemLoader")
-                || self.named(&call.func, "jinja2.loaders.FileSystemLoader")
-            {
-                if let Some(arg) = call.arguments.find_argument("searchpath", 0) {
-                    for root in self.paths_for(arg.value()) {
-                        self.roots.insert(normalize_path(&root));
-                    }
-                }
-            }
-        }
-        walk_expr(self, expr);
+        self.expression(expr);
     }
 }
 

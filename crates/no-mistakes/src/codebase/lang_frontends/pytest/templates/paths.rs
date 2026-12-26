@@ -36,6 +36,9 @@ impl Loader<'_> {
                 paths
             }
             Expr::Call(call) => {
+                if let Some(paths) = self.call_paths.get(&call.arguments.range.start()) {
+                    return paths.clone();
+                }
                 if let Expr::Attribute(attr) = call.func.as_ref() {
                     if attr.attr.as_str() == "resolve" {
                         return self

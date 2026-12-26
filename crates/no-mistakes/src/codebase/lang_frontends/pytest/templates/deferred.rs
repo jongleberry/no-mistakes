@@ -36,7 +36,7 @@ impl<'a> Loader<'a> {
         self.deferred.push(Body::Function(function, defaults));
     }
 
-    pub(super) fn call_helper(&mut self, name: &str, args: &ruff_python_ast::Arguments) {
+    pub(super) fn call_helper(&mut self, name: &str, call: &ruff_python_ast::ExprCall) {
         // Temporarily remove the callee to cut recursion. Bound repeated calls
         // across nested helpers just as we bound repeated loop analysis.
         if self.calls >= 256 {
@@ -46,7 +46,13 @@ impl<'a> Loader<'a> {
             return;
         };
         for (function, defaults, depth) in &helpers {
-            self.invoke(function, defaults, *depth, args);
+            let paths = self.invoke(function, defaults, *depth, &call.arguments);
+            if !paths.is_empty() {
+                self.call_paths
+                    .entry(call.arguments.range.start())
+                    .or_default()
+                    .extend(paths);
+            }
         }
         self.functions.insert(name.to_owned(), helpers);
     }
@@ -57,7 +63,7 @@ impl<'a> Loader<'a> {
         defaults: &Paths,
         depth: usize,
         args: &ruff_python_ast::Arguments,
-    ) {
+    ) -> std::collections::BTreeSet<std::path::PathBuf> {
         self.calls += 1;
         let mut parameters = defaults.clone();
         for (param, value) in function
@@ -81,14 +87,18 @@ impl<'a> Loader<'a> {
         }
         let deferred = std::mem::take(&mut self.deferred);
         let class = std::mem::take(&mut self.in_class);
-        self.run_body(Body::Function(function, parameters));
+        let paths = self.run_body(Body::Function(function, parameters));
         self.in_class = class;
         self.deferred = deferred;
         self.scope = saved;
+        paths
     }
 
     pub(super) fn execute(&mut self, body: &'a [Stmt]) {
+        let generators = std::mem::take(&mut self.generators);
         self.visit_body(body);
+        self.consume_generators();
+        self.generators = generators;
         let items = std::mem::take(&mut self.deferred);
         if self.frames.is_empty() {
             self.seed_fixtures(&items);
@@ -100,7 +110,10 @@ impl<'a> Loader<'a> {
         }
     }
 
-    pub(super) fn run_body(&mut self, item: Body<'a>) {
+    pub(super) fn run_body(
+        &mut self,
+        item: Body<'a>,
+    ) -> std::collections::BTreeSet<std::path::PathBuf> {
         match item {
             Body::Function(function, defaults) => {
                 let outer = std::mem::take(&mut self.returns);
@@ -125,7 +138,7 @@ impl<'a> Loader<'a> {
                         .or_default()
                         .extend(std::mem::take(&mut self.results));
                 }
-                self.results = results;
+                return std::mem::replace(&mut self.results, results);
             }
             Body::Class {
                 marks,
@@ -133,5 +146,6 @@ impl<'a> Loader<'a> {
                 methods,
             } => self.run_class(attributes, methods, marks),
         }
+        Default::default()
     }
 }

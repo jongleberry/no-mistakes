@@ -335,3 +335,12 @@ fn jinja_loaders_are_scoped_to_import_alternatives_and_fixture_results() {
         assert_traced(&root, DEFAULT, &file, &["tests/test_provider.py"]);
     }
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_helper_results_and_generator_globals() {
+    let root = fixture("python-template-loader");
+    for dir in ["helper_result", "generator"] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_lazy.py"]);
+    }
+}

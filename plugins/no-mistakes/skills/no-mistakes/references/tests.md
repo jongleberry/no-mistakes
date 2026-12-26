@@ -870,6 +870,30 @@ Set `compilerOptions.customConditions` in the importing project's tsconfig
 to activate additional workspace export conditions, for example `["bun"]`.
 Use `dependents` on each target to verify ownership.
 
+### Jinja template impact
+
+Include the test and template roots in `tests.python.packages`. For a test in
+`tests/test_card.py` that uses `FileSystemLoader(Path(__file__).parent / "pages")`,
+run `no-mistakes tests plan python --changed-file tests/pages/card.html --format json`.
+Use `--diff` with a saved deletion patch for removed templates. The Node
+`testsPlan` API uses the same graph.
+
+The planner recognizes Jinja's `FileSystemLoader` with a positional argument
+or `searchpath=`, including literal lists and tuples. Paths can start at
+`Path(__file__)` and use `.parent`, `.resolve()`, literal `/` components and
+`str()`. It follows statically known paths through local assignments,
+same-module helpers and pytest fixtures. It can also trace an imported helper
+that constructs its own loader. A loader can search another configured package
+or the package root itself. Resources below a search directory can select all
+users of that directory, even when they render different template names.
+
+Check `unaccounted_changed_files` and inspect the reasons for selected tests.
+Runtime configuration, custom loaders, paths outside configured roots,
+cross-module values and complex control flow can leave dependencies unresolved.
+The analysis bounds loops and helper calls and does not execute Python or
+resolve symlinks. A missing HTML dependency can yield an empty plan without
+a fallback warning. Run the relevant pytest suite directly in that case.
+
 ### Pytest fixture impact
 
 Set `tests.python.packages` to the package roots that own the tests and

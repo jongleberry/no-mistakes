@@ -1,0 +1,20 @@
+import Post
+
+extension Worker {
+    static func schedule() { self.send() }
+    func start() { self.send() }
+}
+
+func receive(done: Finished) {}
+func export(done: Post.Callback) {}
+func review(text: String) {
+    text.projectHelper()
+    receive {}
+    export {}
+}
+
+func localHelper() {}
+func sharedSource() {
+    Mailer.ready()
+    localHelper()
+}

@@ -92,7 +92,15 @@ pub(super) fn record_typealias(
     let alias = clean_ident(&source[name_node.byte_range()]);
     if let Some(target) = extract_type_name(value_node, source) {
         if !alias.is_empty() {
+            let modifiers = node
+                .named_child(0)
+                .filter(|n| n.kind() == "modifiers")
+                .map_or("", |n| &source[n.byte_range()]);
             out.push(SwiftTypeAlias {
+                file_only: modifiers
+                    .split_whitespace()
+                    .any(|m| matches!(m, "private" | "fileprivate")),
+                exported: modifiers.split_whitespace().any(|m| m == "public"),
                 block_id,
                 closure: super::signature::accepts_closure(value_node),
                 alias,

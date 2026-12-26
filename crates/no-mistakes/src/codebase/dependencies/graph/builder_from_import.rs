@@ -8,13 +8,19 @@ impl DepGraph {
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
         session.record_work("graph.builds", 1);
-        let graph = Self {
+        let graph = Self::from_edge_index(root, EdgeIndex::from_edges_and_nodes(edges, nodes));
+        record_graph_observability(&graph, session);
+        graph
+    }
+
+    fn from_edge_index(root: PathBuf, edges: EdgeIndex<NodeId, EdgeKind>) -> Self {
+        Self {
             root,
             rust_test_facts: Default::default(),
             dotnet_configured_projects: Vec::new(),
             dotnet_solution_errors: Vec::new(),
             dotnet_project_diagnostics: Vec::new(),
-            edges: EdgeIndex::from_edges_and_nodes(edges, nodes),
+            edges,
             callable_nodes_by_file: fx_map(),
             callable_export_resolutions: fx_map(),
             module_files: fx_map(),
@@ -47,8 +53,6 @@ impl DepGraph {
             import_targets: fx_map(),
             backend_route_files: crate::fx::fx_set(),
             root_mock_boundaries: fx_map(),
-        };
-        record_graph_observability(&graph, session);
-        graph
+        }
     }
 }

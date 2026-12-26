@@ -116,3 +116,44 @@ fn commonjs_export_alias_mutations_do_not_report_stale_retries() {
         assert_eq!(flags(src, path, demand), want, "{src}");
     }
 }
+
+#[test]
+fn unproven_member_calls_and_commonjs_escapes_do_not_report_stale_retries() {
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let cjs_pw = SourceDemand {
+        playwright_config: true,
+        ..Default::default()
+    };
+    let flags = |src: &str, path: &str, demand: SourceDemand| {
+        let locs = collect_demand(src, path, demand);
+        (
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))),
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::UnreadRetry(..))),
+        )
+    };
+    let cases = [
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2, includes() { this.retries = 0; } }; opts.includes(); test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2, push() { this.retries = 0; } }; opts.push(); test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2, hasOwnProperty() { this.retries = 0; } }; opts.hasOwnProperty(); test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("module.exports = { retries: 2 }; let alias; alias = module.exports; alias.retries = 0;", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2 }; let alias; (alias = module.exports).retries = 0;", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("(module.exports = { retries: 2 }).retries = 0;", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2 }; function get() { return module.exports; } get().retries = 0;", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2 }; const get = () => module.exports; get().retries = 0;", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2 }; try { throw module.exports; } catch (e) { e.retries = 0; }", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2 }; for (const x of [module.exports]) { x.retries = 0; }", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2, includes() { this.retries = 0; } }; module.exports.includes();", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2, push() { this.retries = 0; } }; module.exports.push();", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2 }; const m = module; m.exports.retries = 0;", "playwright.config.cjs", cjs_pw, (false, true)),
+        ("module.exports = { retries: 2 }; const alias = module.exports; console.log(alias.retries);", "playwright.config.cjs", cjs_pw, (true, false)),
+        ("module.exports = { retries: 2 }; if (module.exports) console.log(module.exports.retries);", "playwright.config.cjs", cjs_pw, (true, false)),
+    ];
+    for (src, path, demand, want) in cases {
+        assert_eq!(flags(src, path, demand), want, "{src}");
+    }
+}

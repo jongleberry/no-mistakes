@@ -55,7 +55,7 @@ pub fn collect_exported_project_lists<'a>(
         }
     }
     if let Some((span, expr)) = last_cjs {
-        if collector.commonjs_export_writes(span).is_empty() {
+        if collector.commonjs_export_writes(span, true).is_empty() {
             record_expr(&mut collector, &mut result, "default", expr);
         }
     }

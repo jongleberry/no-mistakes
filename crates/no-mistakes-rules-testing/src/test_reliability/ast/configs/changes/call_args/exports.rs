@@ -7,7 +7,9 @@ use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::AssignmentOperator;
 
-pub(super) fn is_statement_parent<'ast>(mut parents: impl Iterator<Item = AstKind<'ast>>) -> bool {
+pub(in super::super::super) fn is_statement_parent<'ast>(
+    mut parents: impl Iterator<Item = AstKind<'ast>>,
+) -> bool {
     for parent in parents.by_ref() {
         if is_transparent_wrapper(parent) {
             continue;

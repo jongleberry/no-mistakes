@@ -11,7 +11,10 @@ use oxc_syntax::operator::UnaryOperator;
 mod call_args;
 mod effect;
 mod writes;
-pub(super) use call_args::is_commonjs_escaped_member;
+pub(super) use call_args::{
+    call_arg_position, is_commonjs_escaped_member, is_readonly_condition_parent,
+    is_statement_parent,
+};
 pub(super) use effect::{classify_write_effect, WriteEffect};
 
 impl<'ast> Collector<'_, 'ast> {
@@ -95,7 +98,8 @@ impl<'ast> Collector<'_, 'ast> {
                     continue;
                 }
             }
-            let direct = self.direct_write_target(parent, span, &path, is_primitive, wrapped);
+            let direct =
+                self.direct_write_target(symbol, parent, span, &path, is_primitive, wrapped);
             if let Some((write_span, is_first_arg, is_array, force_opaque)) = direct {
                 if in_nested_fn {
                     return Some((write_span.end, false, WriteEffect::Opaque));
@@ -130,6 +134,7 @@ impl<'ast> Collector<'_, 'ast> {
 
     fn direct_write_target(
         &self,
+        symbol: SymbolId,
         parent: AstKind<'ast>,
         span: Span,
         path: &MemberPath<'ast>,
@@ -147,12 +152,9 @@ impl<'ast> Collector<'_, 'ast> {
                 Some((unary.span, wrapped, false, false))
             }
             AstKind::CallExpression(call) if call.callee.span() == span => {
-                if path.is_mutating_call() {
+                if path.is_mutating_call() && (path.depth() > 1 || self.is_array_symbol(symbol)) {
                     Some((call.span, wrapped, true, false))
-                } else if !is_primitive
-                    && path.has_member()
-                    && !call_args::is_readonly_member_call(path)
-                {
+                } else if !is_primitive && path.has_member() {
                     Some((call.span, true, false, path.depth() == 1))
                 } else {
                     None
@@ -191,10 +193,6 @@ impl<'ast> Collector<'_, 'ast> {
             ),
             _ => false,
         };
-        matched
-            && call
-                .arguments
-                .first()
-                .is_some_and(|target| target.span() == span)
+        matched && call.arguments.first().is_some_and(|t| t.span() == span)
     }
 }

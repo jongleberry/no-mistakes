@@ -1,15 +1,19 @@
 use super::super::super::{bindings::Runner, Collector};
 use super::super::member_path::{is_transparent_wrapper, MemberPath};
-use oxc_ast::ast::{Argument, AssignmentTarget, CallExpression};
+use oxc_ast::ast::{Argument, AssignmentTarget};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
 mod exports;
 mod primitive;
 mod readonly;
-pub(in super::super) use readonly::{is_commonjs_escaped_member, is_readonly_member_call};
+pub(in super::super) use exports::is_statement_parent;
+pub(in super::super) use readonly::{is_commonjs_escaped_member, is_readonly_condition_parent};
 
-fn call_arg_position(args: &[Argument<'_>], span: Span) -> Option<(usize, bool)> {
+pub(in super::super) fn call_arg_position(
+    args: &[Argument<'_>],
+    span: Span,
+) -> Option<(usize, bool)> {
     args.iter().enumerate().find_map(|(i, arg)| match arg {
         Argument::SpreadElement(spread) if spread.argument.span() == span => Some((i, true)),
         _ if arg.span() == span => Some((i, false)),
@@ -66,23 +70,6 @@ impl<'ast> Collector<'_, 'ast> {
         } else {
             None
         }
-    }
-
-    pub(in super::super) fn mutating_call_arg(
-        &self,
-        call: &'ast CallExpression<'ast>,
-        span: Span,
-        path: &MemberPath<'ast>,
-        is_primitive: bool,
-        wrapped: bool,
-    ) -> bool {
-        if !wrapped && self.mutates_first_arg(call, span) {
-            return true;
-        }
-        if is_primitive || !is_commonjs_escaped_member(path) {
-            return false;
-        }
-        call_arg_position(&call.arguments, span).is_some() && !self.is_readonly_call(call)
     }
 
     fn is_config_export_fn_parent(
@@ -144,9 +131,7 @@ impl<'ast> Collector<'_, 'ast> {
                 ) || self.is_clean_exports_assignment(&assign.left);
                 target_ok && exports::is_statement_parent(parents)
             }
-            AstKind::CallExpression(call) if call.callee.span() == span => {
-                !path.has_member() || is_readonly_member_call(path)
-            }
+            AstKind::CallExpression(call) if call.callee.span() == span => !path.has_member(),
             AstKind::CallExpression(call) => {
                 call_arg_position(&call.arguments, span).is_some() && self.is_readonly_call(call)
             }

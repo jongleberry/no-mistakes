@@ -1,11 +1,14 @@
 use super::super::Collector;
-use super::changes::{classify_write_effect, WriteEffect};
+use super::changes::{
+    classify_write_effect, is_commonjs_escaped_member, is_readonly_condition_parent, WriteEffect,
+};
 use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
 use oxc_ast::ast::Statement;
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
-use oxc_syntax::operator::UnaryOperator;
+
+mod escape;
 
 pub(super) struct CommonJsWrite<'ast> {
     pub(super) span: Span,
@@ -64,7 +67,11 @@ impl<'ast> Collector<'_, 'ast> {
     /// Writes to `module.exports` besides the chosen assignment at `chosen_span`.
     /// Direct top-level writes before `chosen_span` with no intervening top-level
     /// `return` are ignored because `chosen_span` replaces `module.exports`.
-    pub(super) fn commonjs_export_writes(&self, chosen_span: Span) -> Vec<CommonJsWrite<'ast>> {
+    pub(super) fn commonjs_export_writes(
+        &self,
+        chosen_span: Span,
+        chosen_is_array: bool,
+    ) -> Vec<CommonJsWrite<'ast>> {
         let scope = self.bindings.semantic.scoping();
         let Some(refs) = scope.root_unresolved_references().get("module") else {
             return Vec::new();
@@ -73,7 +80,9 @@ impl<'ast> Collector<'_, 'ast> {
         let mut writes = Vec::new();
         for &ref_id in refs {
             let node_id = scope.get_reference(ref_id).node_id();
-            if let Some(write) = self.commonjs_write(node_id, chosen_span, last_return) {
+            if let Some(write) =
+                self.commonjs_write(node_id, chosen_span, chosen_is_array, last_return)
+            {
                 writes.push(write);
             }
         }
@@ -84,6 +93,7 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         reference: NodeId,
         chosen_span: Span,
+        chosen_is_array: bool,
         last_return: Option<u32>,
     ) -> Option<CommonJsWrite<'ast>> {
         let nodes = self.bindings.semantic.nodes();
@@ -113,7 +123,7 @@ impl<'ast> Collector<'_, 'ast> {
                 span = parent.span();
                 continue;
             }
-            if super::changes::is_commonjs_escaped_member(&path) {
+            if is_commonjs_escaped_member(&path) {
                 if let Some(container) = self.value_wrapper_kind(parent, span) {
                     wrapped = true;
                     in_container |= container;
@@ -121,15 +131,26 @@ impl<'ast> Collector<'_, 'ast> {
                     continue;
                 }
             }
-            let (write_span, is_first_arg, is_array) =
-                self.write_span(parent, span, &path, chosen_span, wrapped)?;
-            let guard = write_guard(parents, write_span);
-            if is_replaced(guard, write_span, chosen_span, last_return) {
+            let rest: Vec<_> = parents.collect();
+            let ctx = escape::CommonJsCtx {
+                span,
+                path: &path,
+                chosen_span,
+                chosen_is_array,
+                wrapped,
+            };
+            let target = self.classify_commonjs_parent(parent, &rest, ctx)?;
+            let guard = write_guard(rest.into_iter(), target.span);
+            if is_replaced(guard, target.span, chosen_span, last_return) {
                 return None;
             }
-            let effect = classify_write_effect(&path, is_first_arg, is_array, guard);
+            let effect = if target.force_opaque {
+                WriteEffect::Opaque
+            } else {
+                classify_write_effect(&path, target.is_first_arg, target.is_array, guard)
+            };
             return Some(CommonJsWrite {
-                span: write_span,
+                span: target.span,
                 effect,
             });
         }
@@ -149,51 +170,16 @@ impl<'ast> Collector<'_, 'ast> {
             if is_exports_member(parent, *span) {
                 return ExportsRoot::Found(parent.span());
             }
-            if let AstKind::CallExpression(call) = parent {
-                if self.mutates_first_arg(call, *span) {
-                    return ExportsRoot::DirectWrite(call.span);
-                }
+            if matches!(
+                parent,
+                AstKind::StaticMemberExpression(m)
+                    if m.object.span() == *span && m.property.name != "exports"
+            ) || is_readonly_condition_parent(parent, *span)
+            {
+                return ExportsRoot::Other;
             }
-            return ExportsRoot::Other;
+            return ExportsRoot::DirectWrite(parent.span());
         }
         ExportsRoot::Other
-    }
-
-    fn write_span(
-        &self,
-        parent: AstKind<'ast>,
-        span: Span,
-        path: &MemberPath<'ast>,
-        chosen_span: Span,
-        wrapped: bool,
-    ) -> Option<(Span, bool, bool)> {
-        match parent {
-            AstKind::AssignmentExpression(set) if set.left.span() == span => {
-                (path.has_member() || set.span != chosen_span).then_some((set.span, wrapped, false))
-            }
-            AstKind::UpdateExpression(upd) if upd.argument.span() == span => {
-                Some((upd.span, wrapped, false))
-            }
-            AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-                Some((unary.span, wrapped, false))
-            }
-            AstKind::CallExpression(call) if call.callee.span() == span => path
-                .is_mutating_call()
-                .then_some((call.span, wrapped, true)),
-            AstKind::CallExpression(call) => self
-                .mutating_call_arg(call, span, path, false, wrapped)
-                .then_some((call.span, true, false)),
-            AstKind::VariableDeclarator(decl)
-                if decl.init.as_ref().is_some_and(|i| i.span() == span) =>
-            {
-                decl.id
-                    .get_binding_identifiers()
-                    .into_iter()
-                    .filter_map(|id| id.symbol_id.get())
-                    .any(|sym| self.is_symbol_changed(sym))
-                    .then_some((decl.span, true, false))
-            }
-            _ => None,
-        }
     }
 }

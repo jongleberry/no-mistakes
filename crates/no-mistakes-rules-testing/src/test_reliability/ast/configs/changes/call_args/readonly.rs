@@ -31,14 +31,6 @@ const READONLY_OBJECT_METHODS: &[&str] = &[
 
 const READONLY_REFLECT_METHODS: &[&str] = &["has", "ownKeys", "isExtensible"];
 
-const READONLY_MEMBER_CALLS: &[&str] = &[
-    "includes",
-    "indexOf",
-    "lastIndexOf",
-    "join",
-    "hasOwnProperty",
-];
-
 const CONFIG_FACTORY_NAMES: &[&str] = &[
     "defineConfig",
     "defineProject",
@@ -55,12 +47,10 @@ pub(in super::super::super) fn is_commonjs_escaped_member(path: &MemberPath<'_>)
     )
 }
 
-pub(in super::super::super) fn is_readonly_member_call(path: &MemberPath<'_>) -> bool {
-    path.last_property()
-        .is_some_and(|name| READONLY_MEMBER_CALLS.contains(&name))
-}
-
-pub(super) fn is_readonly_condition_parent(parent: AstKind<'_>, span: Span) -> bool {
+pub(in super::super::super) fn is_readonly_condition_parent(
+    parent: AstKind<'_>,
+    span: Span,
+) -> bool {
     match parent {
         AstKind::UnaryExpression(u) => matches!(
             u.operator,
@@ -159,7 +149,16 @@ impl<'ast> Collector<'_, 'ast> {
                     }))
     }
 
-    pub(super) fn is_readonly_call(&self, call: &'ast CallExpression<'ast>) -> bool {
+    pub(in super::super) fn is_array_symbol(&self, symbol: oxc_semantic::SymbolId) -> bool {
+        self.bindings
+            .any_var_initializer(symbol)
+            .is_some_and(|init| matches!(unwrap_ts_wrappers(init), Expression::ArrayExpression(_)))
+    }
+
+    pub(in super::super::super) fn is_readonly_call(
+        &self,
+        call: &'ast CallExpression<'ast>,
+    ) -> bool {
         self.is_test_call(call)
             || self
                 .bindings

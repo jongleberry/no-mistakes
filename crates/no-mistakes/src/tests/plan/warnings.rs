@@ -1,5 +1,6 @@
-use super::{warning_key, Warning, WarningKey};
+use super::{warning_key, TestPlan, Warning, WarningKey};
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::tests::TestFramework;
 use std::collections::HashSet;
 
 pub(super) fn extend_analysis_warnings(
@@ -18,6 +19,25 @@ pub(super) fn extend_analysis_warnings(
     {
         if warnings_seen.insert(warning_key(warning)) {
             warnings.push(warning.clone());
+        }
+    }
+}
+
+pub(super) fn warn_unaccounted_environment(framework: TestFramework, plan: &mut TestPlan) {
+    if !matches!(framework, TestFramework::Vitest | TestFramework::Bun) {
+        return;
+    }
+    for file in &plan.unaccounted_changed_files {
+        if matches!(
+            file.as_str(),
+            ".env" | ".env.local" | ".env.test" | ".env.test.local"
+        ) {
+            plan.warnings.push(Warning {
+                r#type: "runner-environment-unaccounted".into(),
+                file: file.clone(),
+                line: None,
+                message: format!("No test accounts for `{file}`. The runner may load it before tests start. Run the affected suite or enable fallback for unaccounted changes."),
+            });
         }
     }
 }

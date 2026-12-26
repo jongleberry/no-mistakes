@@ -208,3 +208,14 @@ fn opaque_prefix_without_a_proven_targetless_clause_abstains() {
     );
     assert_eq!(broken.reason, Some(SqlResidualReason::OpaqueSqlTail));
 }
+
+#[test]
+fn unexpandable_wildcard_abstains_with_catalog_or_source_reason() {
+    let sql = "INSERT INTO items (id) SELECT * FROM pending ORDER BY 1 ON CONFLICT (id) DO NOTHING";
+    let judgment = judged(sql, EmbeddedSqlKind::Inline, &catalog());
+    assert_eq!(judgment.status, SqlVerdictStatus::Abstain);
+    assert_eq!(
+        judgment.reason,
+        Some(SqlResidualReason::UnresolvedConflictCatalogOrSource)
+    );
+}

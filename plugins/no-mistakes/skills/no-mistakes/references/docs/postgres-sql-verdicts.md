@@ -26,7 +26,9 @@ same call and reach different verdicts.
   `unresolved-arbiter`, `ambiguous-arbiter`, and `unresolved-source-order` are
   still failing check findings; their ledger row stays `abstain`
   (`unresolved-conflict-catalog-or-source`) because the catalog or source shape
-  proves neither a violation nor a clear result.
+  proves neither a violation nor a clear result. A `SELECT *` that cannot be
+  expanded follows `unanalyzableSql` instead of failing as an ordinary
+  violation, and likewise abstains with `unresolved-conflict-catalog-or-source`.
   A multi-row `ON CONFLICT DO NOTHING` with no conflict target is a `violation`
   on a verified prefix: a trailing interpolation cannot add that target. The
   row keeps `verified-prefix` evidence and `opaque-sql-tail` as residual

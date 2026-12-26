@@ -161,7 +161,7 @@ pub(super) fn display_keys(keys: &[CanonicalOrderKey]) -> String {
         .map(|key| {
             format!(
                 "{} {} NULLS {}",
-                key.expression,
+                no_mistakes_postgres_sql::conflict::format_unnest_positions(&key.expression),
                 if key.ascending { "ASC" } else { "DESC" },
                 if key.nulls_first { "FIRST" } else { "LAST" }
             )

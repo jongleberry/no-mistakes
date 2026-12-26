@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "append_conditional_insert": {
@@ -814,6 +814,128 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fail_unnest_star_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/insert.ts",
+          "line": 10,
+          "message": "multi-row ON CONFLICT ORDER BY must begin with catalog arbiter 1 ASC NULLS LAST, 2 ASC NULLS LAST, 3 ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* wrongOrder */",
+          "target": "noncanonical-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 23,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter 1 ASC NULLS LAST, 2 ASC NULLS LAST, 3 ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* missingOrder */",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 34,
+          "message": "multi-row INSERT source must be a direct SELECT with explicit target columns so arbiter expressions can be mapped to ORDER BY",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* differentColumnCount */",
+          "target": "unresolved-source-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 47,
+          "message": "multi-row ON CONFLICT ORDER BY must begin with catalog arbiter s.shipment_id ASC NULLS LAST, s.revision ASC NULLS LAST, s.part_id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* aliasedWrongOrder */",
+          "target": "noncanonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail_unnest_star_unanalyzable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/insert.ts",
+          "line": 10,
+          "message": "multi-row INSERT SELECT * could not be mapped to target columns so canonical ON CONFLICT ordering cannot be checked; list explicit SELECT columns",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* joinSource */",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 24,
+          "message": "multi-row INSERT SELECT * could not be mapped to target columns so canonical ON CONFLICT ordering cannot be checked; list explicit SELECT columns",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* secondSource */",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 32,
+          "message": "multi-row INSERT SELECT * could not be mapped to target columns so canonical ON CONFLICT ordering cannot be checked; list explicit SELECT columns",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* unknownTableStar */",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 45,
+          "message": "multi-row INSERT SELECT * could not be mapped to target columns so canonical ON CONFLICT ordering cannot be checked; list explicit SELECT columns",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* multiDimArray */",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 58,
+          "message": "multi-row INSERT SELECT * could not be mapped to target columns so canonical ON CONFLICT ordering cannot be checked; list explicit SELECT columns",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* untypedArray */",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 71,
+          "message": "multi-row INSERT SELECT * could not be mapped to target columns so canonical ON CONFLICT ordering cannot be checked; list explicit SELECT columns",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* customTypeArray */",
+          "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail_unresolved_source_order": {
     "exitCode": 1,
     "report": {
@@ -1069,6 +1191,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "pass_unnest_star": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "session_private": {
     "exitCode": 1,
     "report": {
@@ -1193,6 +1327,202 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "unnest_star_order_advised": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/insert.ts",
+          "line": 34,
+          "message": "src/insert.ts:34: the conflict arbiter or source row order could not be resolved from the schema catalog; supply the table's unique constraints in schemaCatalogPath and make the source ORDER BY explicit",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* differentColumnCount */",
+          "target": "canonical-conflict-order"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/insert.ts",
+          "line": 10,
+          "message": "multi-row ON CONFLICT ORDER BY must begin with catalog arbiter 1 ASC NULLS LAST, 2 ASC NULLS LAST, 3 ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* wrongOrder */",
+          "target": "noncanonical-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 23,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter 1 ASC NULLS LAST, 2 ASC NULLS LAST, 3 ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* missingOrder */",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 34,
+          "message": "multi-row INSERT source must be a direct SELECT with explicit target columns so arbiter expressions can be mapped to ORDER BY",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* differentColumnCount */",
+          "target": "unresolved-source-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 47,
+          "message": "multi-row ON CONFLICT ORDER BY must begin with catalog arbiter s.shipment_id ASC NULLS LAST, s.revision ASC NULLS LAST, s.part_id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* aliasedWrongOrder */",
+          "target": "noncanonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unnest_star_order_ignored": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/insert.ts",
+          "line": 10,
+          "message": "multi-row ON CONFLICT ORDER BY must begin with catalog arbiter 1 ASC NULLS LAST, 2 ASC NULLS LAST, 3 ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* wrongOrder */",
+          "target": "noncanonical-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 23,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter 1 ASC NULLS LAST, 2 ASC NULLS LAST, 3 ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* missingOrder */",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 34,
+          "message": "multi-row INSERT source must be a direct SELECT with explicit target columns so arbiter expressions can be mapped to ORDER BY",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* differentColumnCount */",
+          "target": "unresolved-source-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 47,
+          "message": "multi-row ON CONFLICT ORDER BY must begin with catalog arbiter s.shipment_id ASC NULLS LAST, s.revision ASC NULLS LAST, s.part_id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* aliasedWrongOrder */",
+          "target": "noncanonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unnest_star_unanalyzable_advised": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/insert.ts",
+          "line": 10,
+          "message": "src/insert.ts:10: the conflict arbiter or source row order could not be resolved from the schema catalog; supply the table's unique constraints in schemaCatalogPath and make the source ORDER BY explicit",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* joinSource */",
+          "target": "canonical-conflict-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 24,
+          "message": "src/insert.ts:24: the conflict arbiter or source row order could not be resolved from the schema catalog; supply the table's unique constraints in schemaCatalogPath and make the source ORDER BY explicit",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* secondSource */",
+          "target": "canonical-conflict-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 32,
+          "message": "src/insert.ts:32: the conflict arbiter or source row order could not be resolved from the schema catalog; supply the table's unique constraints in schemaCatalogPath and make the source ORDER BY explicit",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* unknownTableStar */",
+          "target": "canonical-conflict-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 45,
+          "message": "src/insert.ts:45: the conflict arbiter or source row order could not be resolved from the schema catalog; supply the table's unique constraints in schemaCatalogPath and make the source ORDER BY explicit",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* multiDimArray */",
+          "target": "canonical-conflict-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 58,
+          "message": "src/insert.ts:58: the conflict arbiter or source row order could not be resolved from the schema catalog; supply the table's unique constraints in schemaCatalogPath and make the source ORDER BY explicit",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* untypedArray */",
+          "target": "canonical-conflict-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 71,
+          "message": "src/insert.ts:71: the conflict arbiter or source row order could not be resolved from the schema catalog; supply the table's unique constraints in schemaCatalogPath and make the source ORDER BY explicit",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`/* customTypeArray */",
+          "target": "canonical-conflict-order"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unnest_star_unanalyzable_ignored": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

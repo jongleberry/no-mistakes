@@ -43,7 +43,7 @@ pub fn findings_for_sql_with_binds(
         }
         Err(_) => return Vec::new(),
     };
-    findings_for_inserts(file, line, &inserts, catalog)
+    findings_for_inserts(file, line, &inserts, catalog, fail_unanalyzable)
         .into_iter()
         .map(|(_, finding)| finding)
         .collect()
@@ -54,6 +54,7 @@ pub fn findings_for_inserts(
     line: usize,
     inserts: &[SqlConflictInsertFact],
     catalog: &SchemaCatalog,
+    fail_unanalyzable: bool,
 ) -> Vec<(usize, RuleFinding)> {
     inserts
         .iter()
@@ -66,7 +67,8 @@ pub fn findings_for_inserts(
                 && !order::pins_one_row(insert, catalog)
         })
         .filter_map(|(index, insert)| {
-            finding_for_insert(file, line, insert.clone(), catalog).map(|finding| (index, finding))
+            finding_for_insert(file, line, insert.clone(), catalog, fail_unanalyzable)
+                .map(|finding| (index, finding))
         })
         .collect()
 }
@@ -76,6 +78,7 @@ fn finding_for_insert(
     line: usize,
     insert: SqlConflictInsertFact,
     catalog: &SchemaCatalog,
+    fail_unanalyzable: bool,
 ) -> Option<RuleFinding> {
     let (arbiter, target_is_ordered) = match &insert.target {
         SqlConflictTarget::Targetless => {
@@ -127,12 +130,12 @@ fn finding_for_insert(
         }
     }
     let Some(expected) = expected_source_order(&index, &insert.source) else {
-        return Some(finding(
+        return sql::unresolved_source_finding(
             file,
             line,
-            "unresolved-source-order",
-            "multi-row INSERT source must be a direct SELECT with explicit target columns so arbiter expressions can be mapped to ORDER BY",
-        ));
+            insert.source.unexpanded_wildcard,
+            fail_unanalyzable,
+        );
     };
     // A literal or bound parameter is the same in every row, so it cannot change row order.
     let expected = order::without_constants(&expected, &insert.source);

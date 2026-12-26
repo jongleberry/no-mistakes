@@ -1,5 +1,29 @@
 use std::ops::Range;
 
+pub(super) fn unresolved_source_finding(
+    file: &str,
+    line: usize,
+    unexpanded_wildcard: bool,
+    fail_unanalyzable: bool,
+) -> Option<no_mistakes_rule_kernel::finding::RuleFinding> {
+    if unexpanded_wildcard {
+        return fail_unanalyzable.then(|| {
+            super::finding(
+                file,
+                line,
+                "unanalyzable-sql",
+                "multi-row INSERT SELECT * could not be mapped to target columns so canonical ON CONFLICT ordering cannot be checked; list explicit SELECT columns",
+            )
+        });
+    }
+    Some(super::finding(
+        file,
+        line,
+        "unresolved-source-order",
+        "multi-row INSERT source must be a direct SELECT with explicit target columns so arbiter expressions can be mapped to ORDER BY",
+    ))
+}
+
 pub fn contains_insert_conflict(sql: &str) -> bool {
     no_mistakes_postgres_sql::conflict::may_have_insert_conflict(sql)
         && contains_keyword(sql, "insert")

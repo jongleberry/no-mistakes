@@ -54,8 +54,7 @@ pub(super) fn bind_pattern<'a>(
                         let excluded: BTreeSet<_> = fields
                             .properties
                             .iter()
-                            .filter_map(|field| crate::ast::property_key_name(&field.key))
-                            .map(|key| key.to_string())
+                            .filter_map(|field| field_name(&field.key, bindings))
                             .collect();
                         if !excluded.contains("basePath") {
                             bindings.insert(name.to_owned(), inner);
@@ -74,7 +73,10 @@ pub(super) fn bind_pattern<'a>(
                     }
                 }
                 for field in &fields.properties {
-                    let Some(name) = crate::ast::property_key_name(&field.key) else {
+                    let Some(name) = field_name(&field.key, bindings) else {
+                        if parameter {
+                            opaque(&field.value, inner, bindings);
+                        }
                         continue;
                     };
                     let item = match lookup(object, bindings, &name) {
@@ -172,4 +174,18 @@ pub(super) fn resolve<'a>(
         inner = next.get_inner_expression();
     }
     inner
+}
+
+fn field_name<'a>(
+    key: &'a oxc_ast::ast::PropertyKey<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> Option<String> {
+    if let Some(name) = crate::ast::property_key_name(key) {
+        return Some(name.into_owned());
+    }
+    match resolve(key.as_expression()?, bindings) {
+        Expression::StringLiteral(literal) => Some(literal.value.as_str()?.to_owned()),
+        Expression::NumericLiteral(literal) => Some(literal.value.to_string()),
+        _ => None,
+    }
 }

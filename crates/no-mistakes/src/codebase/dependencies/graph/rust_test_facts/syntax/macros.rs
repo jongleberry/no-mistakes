@@ -9,6 +9,9 @@ pub(super) const STANDARD: &str = "assert assert_eq assert_ne cfg column compile
     include_bytes include_str line matches module_path option_env panic print println stringify \
     thread_local todo unimplemented unreachable vec write writeln";
 
+pub(super) mod formatting;
+pub(in super::super) use formatting::FORMATTING;
+
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // Only complete parses prove that every argument was visited. A path
     // reference to the macro itself says nothing about its expansion.
@@ -16,8 +19,14 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
         visitor.opaque_macro(invocation);
         let spot = visitor.spot();
         visitor.unexpanded.macro_call(invocation, spot);
-    } else if let Some(name) = invocation.path.get_ident() {
-        // A glob can shadow only an unqualified call in its lexical scope.
+    } else if let Some(name) = invocation.path.get_ident().or_else(|| {
+        // A relative std/core path can itself be an alias or local module.
+        let path = &invocation.path;
+        let last = path.segments.last()?;
+        let first = path.segments.first()?;
+        (path.leading_colon.is_none() && FORMATTING.iter().any(|&n| last.ident == n))
+            .then_some(&first.ident)
+    }) {
         if visitor.glob == super::imports::Glob::Unknown {
             visitor.opaque_macro(invocation);
             visitor.unresolved_read(invocation);
@@ -91,9 +100,14 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
         "debug_assert_eq",
         "debug_assert_ne",
     ];
-    // Bare format! takes comma-separated expressions, including named assignments.
-    // Keep qualified lookalikes opaque and let check_shadowing verify the bare name.
-    if !invocation.path.is_ident("format") && !EXPRESSIONS.iter().any(|&known| *name == known) {
+    // Preserve the bare-only format! rule. Both pre-2021 panic!(payload)
+    // and modern format arguments are expressions, including named assignments.
+    if (*name == "format" && !invocation.path.is_ident("format"))
+        || !EXPRESSIONS
+            .iter()
+            .chain(FORMATTING)
+            .any(|&known| *name == known)
+    {
         return false;
     }
     let arguments = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
@@ -164,6 +178,14 @@ pub(super) fn check_shadowing(parsed: &mut Parsed) {
     let shadowed = bindings
         .map(|b| &b.name)
         .chain(&parsed.macro_defs)
+        .chain(
+            parsed
+                .modules
+                .iter()
+                .map(|m| &m.name)
+                .chain(parsed.inline_modules.iter().map(|(_, n)| n))
+                .filter(|n| matches!(n.as_str(), "std" | "core")),
+        )
         .filter_map(|name| parsed.macro_names.get(name).copied())
         .min();
     if let Some(line) = shadowed {

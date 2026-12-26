@@ -240,6 +240,12 @@ If a target gate depends on a platform-specific dependency, the plan keeps
 the package and lets Cargo select runnable targets for the build platform.
 A scope limited to an unconditional sibling keeps its named selector.
 
+Standard printing, writing and panic macros can contain calls and fixture
+reads. Cargo follows their arguments, including the single payload expression
+that `panic!` accepted before Rust 2021. An empty `println!()` adds no
+dependencies. A shadowed name, incomplete argument parse or unknown nested
+macro still widens the plan because the expansion may read other files.
+
 An exact reference explains why one test needs to run. It cannot rule out
 another reader whose macro arguments or fixture path the planner could
 not resolve. Those readers keep their package in the plan without a module

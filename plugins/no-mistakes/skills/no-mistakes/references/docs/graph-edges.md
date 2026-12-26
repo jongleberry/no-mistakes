@@ -1335,7 +1335,9 @@ These forms need a compiler, so they add no edge of their own:
   file from the type, the type is not imported by the file, and no module name
   the file writes leads there;
 - a name inside the arguments of a macro other than the standard assertion,
-  `vec!`, `matches!` and `format!` macros, and a name inside a `macro_rules!` body;
+  `vec!`, `matches!`, `format!`, `format_args!`, `write!`, `writeln!`, `print!`,
+  `println!`, `eprint!`, `eprintln!`, `panic!`, `todo!`, `unimplemented!` and
+  `unreachable!` macros, and a name inside a `macro_rules!` body;
 - an item that a macro or a derive generates;
 - a `macro_rules!` macro used through textual scope instead of a path;
 - a constant matched by its bare name in a pattern, which looks the same as a

@@ -33,3 +33,52 @@ fn macro_use_imports_keep_possible_fixture_readers() {
         insta::assert_snapshot!(fixture, serde_json::to_string_pretty(&plan).unwrap());
     }
 }
+
+#[test]
+fn output_arguments_preserve_reads_and_calls_without_widening() {
+    for (fixture, changed, expected) in [
+        (
+            "output-macros",
+            "tests/unrelated.rs",
+            vec!["tests/unrelated.rs"],
+        ),
+        ("output-macros", "src/lib.rs", vec!["tests/output.rs"]),
+        ("output-legacy", "src/lib.rs", vec!["tests/output.rs"]),
+        (
+            "output-macros",
+            "fixtures/message.txt",
+            vec!["tests/included.rs", "tests/reader.rs"],
+        ),
+    ] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        assert_eq!(plan["fallback_triggered"], false, "{fixture}: {plan:#}");
+        assert_eq!(selected_files(&plan), expected, "{fixture}: {plan:#}");
+    }
+}
+
+#[test]
+fn uncertain_output_arguments_and_shadowed_names_keep_the_reader() {
+    for (fixture, reader) in [
+        ("output-local", "tests/output.rs"),
+        ("output-alias", "tests/output.rs"),
+        ("output-imported", "tests/output.rs"),
+        ("output-inherited", "tests/output/child.rs"),
+        ("output-env", "tests/output.rs"),
+        ("output-nested", "tests/output.rs"),
+        ("output-invalid", "tests/output.rs"),
+        ("output-qualified", "tests/output.rs"),
+    ] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", "tests/unrelated.rs"]);
+        assert_eq!(plan["fallback_triggered"], true, "{fixture}: {plan:#}");
+        assert!(
+            selected_files(&plan).contains(&reader),
+            "{fixture}: {plan:#}"
+        );
+        assert!(
+            plan["fallback_reason"].as_str().unwrap().contains(reader),
+            "{fixture}: {plan:#}"
+        );
+    }
+}

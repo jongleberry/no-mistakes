@@ -9,6 +9,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod records;
+mod shadows;
 pub(super) use records::TargetOwners;
 
 pub(super) fn find_owner<'a>(
@@ -71,14 +72,13 @@ pub(super) fn owned_files<'a>(
     }));
     // A shared module can inherit a macro from any target that reaches it.
     // Private definitions in disjoint targets cannot shadow its calls.
-    let mut shadowed = FxHashSet::default();
+    let mut shadowed = FxHashMap::default();
     for (target, owner) in &targets {
         let Some(target) = inventory.get(target) else {
             continue;
         };
         let mut visited = FxHashSet::default();
-        let mut defines_format = false;
-        let mut calls = Vec::new();
+        let mut macros = shadows::Target::default();
         let mut pending = vec![(target.as_path(), true)];
         while let Some((file, directory_owned)) = pending.pop() {
             if !visited.insert((file, directory_owned)) {
@@ -88,10 +88,7 @@ pub(super) fn owned_files<'a>(
             let Some(source) = parsed.entry(file).or_insert_with(|| parse(file, sources)) else {
                 continue;
             };
-            defines_format |= source.macro_defs.iter().any(|name| name == "format");
-            if source.macro_names.contains_key("format") {
-                calls.push(file);
-            }
+            macros.record(file, source);
             for declaration in &source.modules {
                 let children =
                     declared_files(file, declaration, inventory, directory_owned, plan_mode);
@@ -128,9 +125,7 @@ pub(super) fn owned_files<'a>(
                 }
             }
         }
-        if defines_format {
-            shadowed.extend(calls);
-        }
+        macros.finish(&mut shadowed);
     }
     files
         .iter()
@@ -145,12 +140,11 @@ pub(super) fn owned_files<'a>(
             let (dir, package) = packages.get_key_value(owner_dir)?;
             let owner = dir.as_path();
             if let Some(source) = parsed.as_mut() {
-                if shadowed.contains(file.as_path()) {
+                if let Some(&line) = shadowed.get(file.as_path()) {
                     source.unjudgeable_test_macro = true;
+                    source.unresolved_fixture_read = true;
                     let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
-                    source
-                        .why
-                        .note(kind, source.macro_names.get("format").copied());
+                    source.why.note(kind, Some(line));
                 }
             }
             if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {

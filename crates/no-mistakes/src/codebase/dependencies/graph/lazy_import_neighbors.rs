@@ -126,8 +126,10 @@ fn import_neighbors_from_facts(
             let resolver_target = classification
                 .resolver_path()
                 .and_then(|target| visibility.visible_path(target));
-            let workspace_target = classification
-                .workspace_path()
+            let workspace_target =
+                workspace_edge_target(&classification, resolver, &imp.specifier, path, |_| {
+                    resolver_target.is_some()
+                })
                 .and_then(|target| visibility.visible_path(target));
             let target = resolver_target.or_else(|| {
                 (keeps_workspace_target(kind, imp.kind)

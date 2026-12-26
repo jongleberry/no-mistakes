@@ -31,7 +31,10 @@ pub(super) fn plan_graph_build_plan(args: &PlanArgs, config: &NoMistakesConfig) 
     // Only generic plans opt into the full symbol graph.
     let mut graph_plan = args
         .framework
-        .map_or_else(GraphBuildPlan::all, super::helpers::framework_graph_plan)
+        .map_or_else(
+            GraphBuildPlan::test_impact,
+            super::helpers::framework_graph_plan,
+        )
         .with_symbols(args.framework.is_none() && args.include_symbols);
     if args.framework == Some(TestFramework::Vitest) && !args.direct_test_owner {
         graph_plan.barrel_reexport_selectors = true;

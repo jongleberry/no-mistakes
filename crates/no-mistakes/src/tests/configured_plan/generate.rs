@@ -1,4 +1,3 @@
-
 pub(super) fn generate_configured_plan_with_prepared(
     inputs: ConfiguredPlanInputs<'_>,
     cargo_view: &mut Option<CargoPlanView>,
@@ -117,12 +116,14 @@ pub(super) fn generate_configured_plan_with_prepared(
         let lockfile_seed_result = (!lockfile_changed_packages.is_empty()).then(|| {
             lockfile_seed_candidates(
                 root, lockfile_changed_packages, workspace_map, graph, &all_test_set,
-                &HashSet::new(), // filter against `used` during injection, not pre-compute
+                (framework == TestFramework::Playwright).then_some(discovered_tests),
             )
         });
         let native_semantic_seeds = native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
-        let deleted = super::plan::configured_deleted_imports(prepared, framework, &all_test_set)?;
+        let deleted = super::plan::configured_deleted_imports(
+            prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,
+        )?;
         if framework == TestFramework::Playwright {
             targeted_candidates.extend(setup_projects::candidates(
                 root, graph, discovered_tests,
@@ -133,9 +134,8 @@ pub(super) fn generate_configured_plan_with_prepared(
             targeted_candidates.extend(changed_files.iter().chain(deleted_files).flat_map(
                 |file| super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None),
             ));
-            targeted_candidates.extend(storage_state::candidates(
-                root, graph, discovered_tests, changed_files.iter().chain(deleted_files),
-            ));
+            let files = changed_files.iter().chain(deleted_files);
+            targeted_candidates.extend(storage_state::candidates(root, graph, discovered_tests, files));
         }
         let mut groups = configured_groups(&env, framework);
         let has_semantic_dependency_candidates = !targeted_candidates.is_empty()
@@ -143,8 +143,7 @@ pub(super) fn generate_configured_plan_with_prepared(
                 .as_ref()
                 .is_some_and(|result| !result.candidates.is_empty())
             || !native_semantic_seeds.candidates.is_empty();
-        let target_only_group_index =
-            insert_synthesized_dependency_group(&mut groups, has_semantic_dependency_candidates);
+        let target_only_group_index = insert_synthesized_dependency_group(&mut groups, has_semantic_dependency_candidates);
         let mut vitest_setup_fallback = VitestSetupFallback::new(VitestSetupFallbackInputs {
             framework, root, changed_files, deleted_files, projects: prepared.setup_projects(framework),
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
@@ -157,7 +156,8 @@ pub(super) fn generate_configured_plan_with_prepared(
             lockfile_seed_result: lockfile_seed_result.as_ref(),
             native_semantic_candidates: &native_semantic_seeds.candidates,
             has_global_limit, remaining_global: if framework == TestFramework::Playwright {
-                super::setup_candidates::budget(root, discovered_tests, &targeted_candidates, global_limit, has_global_limit)
+                let seeds = lockfile_seed_result.iter().flat_map(|result| &result.candidates);
+                super::setup_candidates::budget(root, discovered_tests, targeted_candidates.iter().chain(seeds), global_limit, has_global_limit)
             } else { global_limit }, warnings, warnings_seen,
             vitest_setup_fallback: &mut vitest_setup_fallback,
         })?;

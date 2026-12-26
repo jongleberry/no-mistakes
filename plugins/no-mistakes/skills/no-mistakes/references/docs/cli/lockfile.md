@@ -18,6 +18,11 @@ no-mistakes lockfile diff --base <ref> [--head <ref>] [--lockfile <path>] [--roo
 | `--root` | Project root directory (default: current directory). |
 | `--format` | Output format: `json` (default) or `paths`. |
 
+A missing base revision or an unknown explicit lockfile path gives exit 2.
+Node `lockfileDiff` rejects the same inputs. A file can exist on just one side
+of the comparison. With a valid base and no detected lockfiles, an empty list
+is a normal result.
+
 ## Supported lockfiles
 
 | File | Manager |

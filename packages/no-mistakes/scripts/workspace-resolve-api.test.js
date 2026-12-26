@@ -27,6 +27,7 @@ test(
         ["@fx/lib/target", "packages/lib/target.mts"],
         ["@fx/main", "packages/main/entry.mts"],
         ["@fx/lib/alias", "packages/app/alias.mts"],
+        ["@fx/lib/alias-missing", "packages/lib/alias-missing.mts"],
         ["./relative.mjs", "packages/app/relative.mts"],
         ["#local", "packages/app/relative.mts"],
       ]) {
@@ -38,7 +39,6 @@ test(
         ["@fx/lib/missing", "static"],
         ["@fx/lib/missing-dynamic", "dynamic"],
         ["@fx/lib/types.d", "static"],
-        ["@fx/lib/alias-missing", "static"],
         ["@fx/closed/private", "static"],
         ["./missing.mjs", "static"],
         ["#missing", "static"],

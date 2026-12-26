@@ -140,7 +140,7 @@ fn generate_plan_with_prepared_inner(
             &mut warnings_seen,
         );
         super::storage_dependents::extend(root, graph, &test_filter, &mut selected_map);
-        for test in deleted_import_tests(prepared, None, false)? {
+        for test in deleted_import_tests(prepared, None, deleted_imports::HookScope::Generic)? {
             merge_selected_by_test_file(root, &mut selected_map, &test);
         }
 

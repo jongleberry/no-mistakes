@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "strict": true,
+    "paths": {
+      "@parts/*": ["./src/parts/*"],
+      "*": ["./src/shims/*"]
+    }
+  },
+  "include": ["src"]
+}

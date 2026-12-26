@@ -29,3 +29,6 @@ new Worker(new URL("./missing.worker.js", import.meta.url));
 
 // Not loaded, so only unknown.
 new URL("./output.json", import.meta.url);
+
+export const runtime = [generated, fresh, bundle, types, built, kept, tracked, shadow, legacy, aliased, missing, typo, negated, declOnly, folder];
+

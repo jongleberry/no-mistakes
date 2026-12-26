@@ -46,13 +46,10 @@ pub(super) fn resolve_file_location<'a>(
                 }
             })
         });
-    let module = if is_custom_lib {
-        None
-    } else {
-        src_root
-            .as_ref()
-            .and_then(|pkg| rust_module_from_path(pkg, path))
-    };
+    let module = src_root
+        .as_ref()
+        .filter(|_| !is_custom_lib)
+        .and_then(|pkg| rust_module_from_path(pkg, path));
     FileLocation {
         package,
         package_root,
@@ -172,13 +169,17 @@ pub(super) fn apply_workspace_facts(
     let named = crate::perf_trace::trace("rust.resolve_names", || {
         resolve_names(workspace, external_by_file, borrowed)
     });
-    for (file_path, mut targets) in named.links {
+    for (file_path, targets) in named.links {
+        if let Some(members) = facts.rust_members.get_mut(&file_path) {
+            members.named_items = targets.items;
+        }
         if let Some(file) = facts.files.get_mut(&file_path) {
             if let Some(paths) = named.path_modules.get(&file_path) {
                 super::super::declaration_lines::bind_path_modules(file, paths);
             }
-            targets.retain(|target| file.resolved_imports.binary_search(target).is_err());
-            file.named_imports = targets;
+            let mut files = targets.files;
+            files.retain(|target| file.resolved_imports.binary_search(target).is_err());
+            file.named_imports = files;
         }
     }
     named.lost

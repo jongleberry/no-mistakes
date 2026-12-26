@@ -17,8 +17,17 @@ impl Origins {
             .push(target.path.clone());
     }
 
-    pub(super) fn changed(&self, symbol: SymbolId) -> bool {
-        let mut pending = vec![Target::direct(symbol, vec![Some("basePath".into())])];
+    pub(super) fn changed(&self, symbol: SymbolId, keys: &[Option<String>]) -> bool {
+        if self.paths.is_empty() {
+            return false;
+        }
+        let path = keys
+            .iter()
+            .rev()
+            .cloned()
+            .chain([Some("basePath".into())])
+            .collect();
+        let mut pending = vec![Target::direct(symbol, path)];
         let mut seen = BTreeSet::new();
         while let Some(target) = pending.pop() {
             if !seen.insert((target.symbol, target.path.clone())) {

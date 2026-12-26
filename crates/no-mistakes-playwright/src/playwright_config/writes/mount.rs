@@ -55,7 +55,7 @@ pub(super) fn split(selection: Option<Selection<'_>>) -> (Option<&str>, Option<&
 pub struct MountWrites {
     origins: origins::Origins,
     opaque: std::collections::BTreeSet<String>,
-    paths: BTreeMap<String, Vec<Vec<Option<String>>>>,
+    symbols: BTreeMap<String, super::SymbolId>,
 }
 
 impl MountWrites {
@@ -77,16 +77,18 @@ impl MountWrites {
                 _ => continue,
             };
             for var in &vars.declarations {
-                if !matches!(var.id, BindingPattern::BindingIdentifier(_)) {
-                    for id in var.id.get_binding_identifiers() {
-                        if !bindings.contains_key(id.name.as_str())
-                            || id
-                                .symbol_id
-                                .get()
-                                .is_some_and(|symbol| self.origins.changed(symbol))
-                        {
-                            self.opaque.insert(id.name.to_string());
-                        }
+                for id in var.id.get_binding_identifiers() {
+                    let Some(symbol) = id.symbol_id.get() else {
+                        continue;
+                    };
+                    let name = id.name.to_string();
+                    if self.symbols.insert(name.clone(), symbol).is_some() {
+                        self.opaque.remove(&name);
+                    }
+                    if !matches!(var.id, BindingPattern::BindingIdentifier(_))
+                        && (!bindings.contains_key(&name) || self.origins.changed(symbol, &[]))
+                    {
+                        self.opaque.insert(name);
                     }
                 }
             }
@@ -98,18 +100,9 @@ impl MountWrites {
     }
 
     pub(crate) fn overlaps(&self, name: &str, keys: &[Option<String>]) -> bool {
-        self.paths.get(name).is_some_and(|paths| {
-            paths.iter().any(|path| {
-                let selected = keys
-                    .iter()
-                    .rev()
-                    .map(Option::as_deref)
-                    .chain([Some("basePath")]);
-                path.iter().zip(selected).all(|(written, selected)| {
-                    written.is_none() || selected.is_none() || written.as_deref() == selected
-                })
-            })
-        })
+        self.symbols
+            .get(name)
+            .is_some_and(|symbol| self.origins.changed(*symbol, keys))
     }
 }
 
@@ -122,17 +115,6 @@ impl Writes<'_, '_> {
         };
         if cause == super::Mutation::Write {
             result.origins.record(target);
-        }
-        let scope = self.semantic.scoping();
-        if cause == super::Mutation::Write
-            && scope.symbol_scope_id(target.symbol) == scope.root_scope_id()
-            && !target.path.is_empty()
-        {
-            result
-                .paths
-                .entry(scope.symbol_name(target.symbol).to_owned())
-                .or_default()
-                .push(target.path.clone());
         }
         !matches!(target.path.first(), Some(Some(key)) if key != "basePath")
     }

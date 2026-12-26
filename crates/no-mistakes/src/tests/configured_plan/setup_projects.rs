@@ -49,9 +49,9 @@ pub(super) fn candidates<'a>(
         .map(|(owner, setup)| (owner.config.as_deref(), setup.name.as_deref()))
         .collect::<BTreeSet<_>>();
     let mut storage = BTreeMap::new();
-    for (config, state) in graph.storage_state_projects() {
+    for (project, state) in graph.storage_state_projects() {
         storage.entry(&state.file).or_insert_with(Vec::new).push((
-            config.as_deref(),
+            project.config.as_deref(),
             state.project.as_deref(),
             false,
         ));

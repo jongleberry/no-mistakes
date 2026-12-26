@@ -13,6 +13,12 @@ reports retain possible consumers of the config and resolved global hooks.
 The low-confidence `playwright-setup` step records that uncertainty without
 claiming a proven graph edge.
 
+Kotlin Multiplatform tests use the JVM task declared in the package's
+`build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
+`desktop` runs `desktopTest`. A shared test needs a single identifiable JVM
+target. If the task is uncertain, the report retains `test` and warns with
+`kotlin-task-unresolved`. Conventional `src/test` keeps its existing command.
+
 When MSBuild cannot evaluate a .NET project, or when a configured .NET project
 is missing, unreadable or invalid, the report warns with the project path and
 reason while preserving selections from readable projects. Without the .NET SDK,

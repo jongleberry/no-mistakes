@@ -3,6 +3,8 @@ mod cargo_targets;
 mod dotnet_ownership;
 mod dotnet_projects;
 mod filters;
+mod kotlin;
+pub use kotlin::KotlinTasks;
 mod lang_projects;
 mod lang_targets;
 mod named_projects;

@@ -80,7 +80,9 @@ fn header(tokens: &[TokenWithSpan]) -> Option<(SqlQualifiedName, &[TokenWithSpan
 
 fn literal(token: &TokenWithSpan) -> Option<&str> {
     match &token.token {
-        Token::SingleQuotedString(value) | Token::EscapedStringLiteral(value) => Some(value),
+        Token::SingleQuotedString(value)
+        | Token::EscapedStringLiteral(value)
+        | Token::UnicodeStringLiteral(value) => Some(value),
         Token::DollarQuotedString(value) => Some(&value.value),
         _ => None,
     }

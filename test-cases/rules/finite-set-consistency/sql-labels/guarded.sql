@@ -6,7 +6,7 @@ BEGIN
   CREATE TYPE empty_sky AS ENUM ();
   CREATE TYPE broken_sky AS ENUM ('blue' || 'grey');
   DO $inner$ BEGIN
-    CREATE TYPE dusk AS ENUM (E'blue', E'it\'s', 'grey');
+    CREATE TYPE dusk AS ENUM (E'blue', E'it\'s', U&'gr\0065y');
   END $inner$;
 END
 $d$;

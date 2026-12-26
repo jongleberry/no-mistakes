@@ -9,11 +9,11 @@ type Owners<'a> = BTreeMap<&'a Path, Vec<(Option<&'a str>, Option<&'a str>, bool
 
 // Scope and nested configs can hide just one owner of a shared test.
 // Index the target identities once for projects with overlapping matches.
-pub(super) fn hidden_owners<'a>(
+pub(super) fn project_owners<'a>(
     root: &Path,
     graph: &'a crate::codebase::dependencies::graph::DepGraph,
     discovered: &DiscoveredTests,
-) -> Owners<'a> {
+) -> (Owners<'a>, Owners<'a>) {
     let targets = discovered
         .targets_by_path
         .iter()
@@ -24,48 +24,24 @@ pub(super) fn hidden_owners<'a>(
         })
         .collect::<std::collections::HashSet<_>>();
     let mut hidden = Owners::new();
+    let mut direct = Owners::new();
     for (owner, setup) in graph.playwright_setup_projects() {
         for test in &owner.tests {
-            if owner.any_folder_tests.contains(test)
+            let owners = if owner.any_folder_tests.contains(test)
                 || !targets.contains(&(test, &owner.config, &setup.name))
             {
-                let possible = !owner.matches_setup(&relative_path(root, test));
-                hidden.entry(test).or_default().push((
-                    owner.config.as_deref(),
-                    setup.name.as_deref(),
-                    possible,
-                ));
-            }
-        }
-    }
-    hidden
-}
-
-pub(super) fn direct_owners<'a>(
-    root: &Path,
-    graph: &'a crate::codebase::dependencies::graph::DepGraph,
-    discovered: &DiscoveredTests,
-    file: &Path,
-) -> Vec<(Option<&'a str>, Option<&'a str>, bool)> {
-    let Some(targets) = discovered.targets_by_path.get(file) else {
-        return Vec::new();
-    };
-    let keys: BTreeSet<_> = targets
-        .iter()
-        .map(|target| (&target.config, &target.project))
-        .collect();
-    let relative = relative_path(root, file);
-    graph
-        .playwright_setup_projects()
-        .filter(|(owner, setup)| keys.contains(&(&owner.config, &setup.name)))
-        .map(|(owner, setup)| {
-            (
+                &mut hidden
+            } else {
+                &mut direct
+            };
+            owners.entry(test).or_default().push((
                 owner.config.as_deref(),
                 setup.name.as_deref(),
-                !owner.matches_setup(&relative),
-            )
-        })
-        .collect()
+                !owner.matches_setup(&relative_path(root, test)),
+            ));
+        }
+    }
+    (direct, hidden)
 }
 
 // Deleted specs have no discovery target. Match their former path against

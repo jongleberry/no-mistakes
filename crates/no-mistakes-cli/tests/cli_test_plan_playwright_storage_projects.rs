@@ -79,6 +79,8 @@ fn changed_playwright_setup_shared_reader_and_uncertain_middle() {
         ("shared.yml", "state.json"),
         ("middle.yml", "start/seed.spec.ts"),
         ("middle.yml", "title.ts"),
+        ("partial.yml", "start/seed.spec.ts"),
+        ("partial.yml", "title.ts"),
     ] {
         let mut commands = vec![
             vec!["tests", "plan", "--changed-file", changed],

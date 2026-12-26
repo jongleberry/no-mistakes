@@ -20,7 +20,7 @@ pub(super) fn candidates<'a>(
     if graph.playwright_setup_projects().next().is_none() {
         return Vec::new();
     }
-    let fallback = super::project_candidates::hidden_owners(root, graph, discovered);
+    let (direct, fallback) = super::project_candidates::project_owners(root, graph, discovered);
     let mut tests = std::borrow::Cow::Borrowed(tests);
     if !fallback.is_empty() {
         tests.to_mut().extend(fallback.keys().map(PathBuf::from));
@@ -62,7 +62,7 @@ pub(super) fn candidates<'a>(
     let mut possible = AffectedProjects::default();
     let mut readers_by_project = AffectedProjects::default();
     for (file, removed) in changed {
-        let mut pending = super::project_candidates::direct_owners(root, graph, discovered, file);
+        let mut pending = direct.get(file.as_path()).cloned().unwrap_or_default();
         if removed {
             pending.extend(super::project_candidates::deleted_owners(root, graph, file));
         }

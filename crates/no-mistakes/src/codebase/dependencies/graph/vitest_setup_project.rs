@@ -74,7 +74,9 @@ impl DepGraph {
             }
         }
         for (project, setup, tests) in projects {
-            if !setup.certain || tests.is_empty() {
+            // Both endpoint lists already passed owns_setup per file. An
+            // unreadable alternative cannot undo a confirmed literal match.
+            if tests.is_empty() {
                 continue;
             }
             let mut pending = setup.dependencies.iter().flatten().collect::<Vec<_>>();
@@ -86,7 +88,7 @@ impl DepGraph {
                 }
                 let key = (&project.config, name);
                 for (prerequisite, matches) in prerequisites.get(&key).into_iter().flatten() {
-                    if !prerequisite.certain || matches.is_empty() {
+                    if matches.is_empty() {
                         // A literal chain still runs even when this step has
                         // no confirmed files to represent it in the graph.
                         pending.extend(prerequisite.dependencies.iter().flatten());

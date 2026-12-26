@@ -690,4 +690,7 @@ reported.
 "Could not prove whether the pgxpool connection is held until the goroutine with
 `http.Get` ends" marks an assigned request in a goroutine that starts while its
 function holds a connection. Start the goroutine before the checkout or after the
-release. It follows the `unanalyzable` policy.
+release. It follows the `unanalyzable` policy. The callee expression, computed
+receiver (such as `start()` in `go start().Run()`), and arguments of a `go`
+statement run before the goroutine starts, so a request in them is judged
+directly rather than as goroutine work.

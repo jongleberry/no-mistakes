@@ -1,6 +1,7 @@
 //! Go calls whose receiver is computed, such as `getPool().Exec(ctx, sql)`.
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr_effects;
+use super::paths::selector_call;
 use super::{types, GoCtx};
 use tree_sitter::Node;
 
@@ -25,6 +26,39 @@ pub(super) fn collect_results(root: Node<'_>, ctx: &mut GoCtx<'_>) {
     }
 }
 
+/// Lowers side effects of a computed receiver (`start()` in `start().Run()`).
+pub(super) fn lower_computed_receiver(
+    call: Node<'_>,
+    ctx: &GoCtx<'_>,
+    out: &mut Vec<StmtIr>,
+) -> bool {
+    if let Some(func) = call
+        .child_by_field_name("function")
+        .filter(|f| f.kind() == "selector_expression")
+        .filter(|_| selector_call(call, ctx).is_none())
+    {
+        if let Some(operand) = func.child_by_field_name("operand") {
+            extract_expr_effects(operand, ctx, out);
+        }
+        return true;
+    }
+    false
+}
+
+/// Lowers side effects of evaluating the callee or computed receiver of `call`.
+/// In Go, `go` evaluates the callee expression and receiver before starting the goroutine.
+pub(super) fn lower_callee_effects(call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    if lower_computed_receiver(call, ctx, out) {
+        return;
+    }
+    if let Some(func) = call
+        .child_by_field_name("function")
+        .filter(|f| !matches!(f.kind(), "identifier" | "func_literal" | "selector_expression"))
+    {
+        extract_expr_effects(func, ctx, out);
+    }
+}
+
 pub(super) fn lower_computed_call(
     call: Node<'_>,
     func: Node<'_>,
@@ -37,7 +71,6 @@ pub(super) fn lower_computed_call(
     ) else {
         return;
     };
-    extract_expr_effects(operand, ctx, out);
     if !ctx.has_driver_import() {
         return;
     }

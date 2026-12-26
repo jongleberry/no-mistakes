@@ -18,6 +18,8 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         "inherited",
         "callback",
         "wrapper",
+        "constructor",
+        "namespace",
         "forwarded",
         "ignored",
         "default",
@@ -41,6 +43,8 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         ("barrel", "sweep.ts", 2),
         ("callback", "sweep.ts", 2),
         ("wrapper", "sweep.ts", 2),
+        ("constructor", "sweep.ts", 2),
+        ("namespace", "sweep.ts", 2),
         ("forwarded", "sweep.ts", 2),
     ] {
         let rows = results[case]["report"]["rules"].as_array().unwrap();

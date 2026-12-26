@@ -20,11 +20,13 @@ pub(super) fn runtime_callbacks(
             .push(call);
     }
     for (site, target) in requests {
+        let callee =
+            constructors::invocation_target(&pass.constructor_routes, site.invocation, &target);
         let NodeId::Symbol {
             file,
             callable_id: Some(id),
             ..
-        } = &target
+        } = callee
         else {
             continue;
         };
@@ -35,7 +37,7 @@ pub(super) fn runtime_callbacks(
         );
         let mut callbacks = Vec::new();
         let mut seen = fx_set();
-        let mut pending = vec![&target];
+        let mut pending = vec![callee];
         let cache = ParameterCache::default();
         let phases = execution_phases::ModuleWriterPhases::default();
         while let Some(node) = pending.pop() {
@@ -43,7 +45,9 @@ pub(super) fn runtime_callbacks(
                 continue;
             }
             for &call in bodies.get(node).into_iter().flatten() {
-                pending.extend(call.target_nodes());
+                pending.extend(call.target_nodes().map(|node| {
+                    constructors::invocation_target(&pass.constructor_routes, call.invocation, node)
+                }));
                 if call.target_node.is_some() {
                     continue;
                 }

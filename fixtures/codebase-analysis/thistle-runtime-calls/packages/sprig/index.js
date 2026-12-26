@@ -9,3 +9,5 @@ export function run(cb) { return cb(); }
 export function ignore() { return []; }
 function invoke(cb) { return cb(); }
 export function forward(cb) { return invoke(cb); }
+export class Runner { constructor(cb) { cb(); } }
+export * as tools from "./tools";

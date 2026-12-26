@@ -32,14 +32,19 @@ fn index_runtime_members(
             }) else {
                 continue;
             };
-            let parts = export_path.split_once('.');
-            let name = parts.map_or(export_path, |(class, _)| class);
-            let Some(ExportedCallableResolution::Callable(path, scope, Some(id))) =
-                exports.get(&(entry.to_path_buf(), name.to_owned()))
-            else {
-                continue;
-            };
-            let target = if let Some((_, member)) = parts {
+            let lookup = |name: &str| exports.get(&(entry.to_path_buf(), name.to_owned()));
+            let target = if let Some(ExportedCallableResolution::Callable(path, scope, Some(id))) =
+                lookup(export_path)
+            {
+                NodeId::callable(path, scope.clone(), *id)
+            } else {
+                let Some((class, member)) = export_path.rsplit_once('.') else {
+                    continue;
+                };
+                let Some(ExportedCallableResolution::Callable(path, _, Some(id))) = lookup(class)
+                else {
+                    continue;
+                };
                 let Some((scope, method)) = indexes
                     .file(facts, path)
                     .and_then(|index| index.imported_static_member(*id, member))
@@ -52,8 +57,6 @@ fn index_runtime_members(
                     .or_default()
                     .insert(export_path.to_owned(), node.clone());
                 node
-            } else {
-                NodeId::callable(path, scope.clone(), *id)
             };
             requests.push((site, target));
         }

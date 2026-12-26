@@ -10,3 +10,5 @@ export function run(cb: () => unknown) { return cb(); }
 export function ignore(cb: () => unknown) { return cb(); }
 function invoke(cb: () => unknown) { return cb(); }
 export function forward(cb: () => unknown) { return invoke(cb); }
+export class Runner { constructor(cb) { cb(); } }
+export * as tools from "./tools";

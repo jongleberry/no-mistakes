@@ -153,6 +153,7 @@ pub(super) fn materialize_project(
         } else {
             Default::default()
         },
+        additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
         vitest_setup: setups,

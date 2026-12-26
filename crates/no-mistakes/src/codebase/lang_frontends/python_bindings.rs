@@ -7,7 +7,7 @@ include!("python_expressions.rs");
 include!("python_branches.rs");
 include!("python_loops.rs");
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtImportFrom};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 #[derive(Default)]
@@ -21,6 +21,7 @@ struct Scope {
     returns: Vec<Branch>,
     lambda: bool,
     executing: bool,
+    deferred_body: bool,
     class: bool,
     comprehension: bool,
 }
@@ -29,8 +30,13 @@ struct Reader<'a> {
     file: Names,
     postponed: bool,
     annotation: bool,
+    definitions: BTreeMap<usize, &'a ruff_python_ast::StmtFunctionDef>,
+    called: BTreeSet<usize>,
+    possible: BTreeMap<String, BTreeSet<usize>>,
+    writable: BTreeSet<String>,
     remaining_calls: usize,
     active_calls: std::collections::BTreeSet<usize>,
+    call_names: Vec<String>,
     deferred: Vec<Deferred<'a>>,
     exits: Vec<Exits>,
     scopes: Vec<Scope>,
@@ -54,8 +60,13 @@ impl Names {
             },
             postponed: false,
             annotation: false,
+            definitions: BTreeMap::new(),
+            called: BTreeSet::new(),
+            possible: BTreeMap::new(),
+            writable: writable_globals(tree, source),
             remaining_calls: source.len(),
             active_calls: Default::default(),
+            call_names: Vec::new(),
             deferred: Vec::new(),
             exits: Vec::new(),
             scopes: vec![Scope::default()],

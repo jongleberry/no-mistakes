@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 #[path = "workspace_deps_parse.rs"]
 pub(in super::super) mod parse;
 pub(in super::super) use parse::{binds_std, dep_entries};
-use parse::{detect_build_script, find_workspace_root, parse_ws_dep, resolve_dep_dirs};
+use parse::{configured_build_script, find_workspace_root, parse_ws_dep, resolve_dep_dirs};
 
 #[derive(Clone, Default)]
 pub struct RustPackageMeta {
@@ -15,6 +15,7 @@ pub struct RustPackageMeta {
     pub library_name: String,
     pub manifest_path: PathBuf,
     pub build_script: Option<PathBuf>,
+    pub(crate) explicit_build: bool,
     pub proc_macro: bool,
     pub dep_aliases: FxHashMap<String, PathBuf>,
     pub targets: Vec<RustManifestTarget>,
@@ -87,7 +88,8 @@ impl WorkspaceDepGraph {
                             name: name.to_string(),
                             library_name,
                             manifest_path: crate::config::resolve(dir, Path::new("Cargo.toml")),
-                            build_script: detect_build_script(dir, pkg, files),
+                            build_script: configured_build_script(dir, pkg),
+                            explicit_build: pkg.contains_key("build"),
                             proc_macro,
                             dep_aliases: fx_map(),
                             targets,

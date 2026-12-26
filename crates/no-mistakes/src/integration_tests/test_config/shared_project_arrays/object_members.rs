@@ -140,7 +140,7 @@ fn exported_member_options<T>(
         crate::integration_tests::test_config::shared::reassigned_program_names(program)
     };
     let mut ctx = Context {
-        is_test_object: parent.is_test_object,
+        test_scope: parent.test_scope,
         source,
         bindings,
         module: None,

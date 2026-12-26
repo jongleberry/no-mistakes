@@ -23,6 +23,7 @@ fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         runtime_aliases: Default::default(),
+        additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
         vitest_setup: vec![setup],

@@ -134,7 +134,7 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                             DeadlineUnknownReason::OpaqueSpread,
                             true,
                         );
-                        if !ctx.is_test_object {
+                        if !ctx.test_scope.is_nested() {
                             options.extends = Some(Extends::Unknown {
                                 path: ctx.path.to_path_buf(),
                                 span: Some((spread.span.start, spread.span.end)),
@@ -168,10 +168,10 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
 fn obscure_aliases(options: &mut Options, ctx: &Ctx<'_, '_>, spread: Option<&Expression<'_>>) {
     let may_set =
         |key| spread.is_none_or(|value| spread_keys::may_set(value, &[key], &ctx.bindings));
-    if !ctx.is_test_object && may_set("resolve") {
+    if !ctx.test_scope.is_nested() && may_set("resolve") {
         options.aliases = RuntimeAliases::Unknown;
     }
-    if may_set(if ctx.is_test_object { "alias" } else { "test" }) {
+    if may_set(if ctx.test_scope.is_nested() { "alias" } else { "test" }) {
         options.test_aliases = RuntimeAliases::Unknown;
     }
 }

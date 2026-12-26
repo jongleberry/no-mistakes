@@ -1,6 +1,7 @@
 "use strict";
 
-const { locatorParameter, typedPage } = require("./test-parameter-types");
+const { localFunction } = require("./async-consumer-local-proof");
+const { typedReceiver } = require("./test-parameter-types");
 const { registrationModules, registrationSchema } = require("./playwright-registration");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
@@ -9,6 +10,7 @@ const { findContainingFunction, unwrapExpression } = require("./async-ast");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { isLocatorMethod } = require("./playwright-locator-catalog");
 const {
+  bindArgument,
   fixtureBindings,
   navigationMemberName,
   valueOf,
@@ -21,10 +23,42 @@ function chord(node) {
   return parts?.slice(0, -1).includes("Meta");
 }
 
+// Only follow a single direct return on a typed page. Never expand a call graph.
+function returnsLocator(callee, context, modules) {
+  const fn = localFunction(callee, context);
+  if (!fn || fn.async || fn.generator) return false;
+  const body = fn.body;
+  const result =
+    body.type === "BlockStatement"
+      ? body.body.length === 1 && body.body[0].type === "ReturnStatement" && body.body[0].argument
+      : body;
+  if (result?.type !== "CallExpression" || result.optional) return false;
+  const method = result.callee;
+  return (
+    method.type === "MemberExpression" &&
+    !method.optional &&
+    method.object.type === "Identifier" &&
+    typedReceiver(variableFor(method.object, context), "Page", context, modules) &&
+    isLocatorMethod(navigationMemberName(method, context), "page")
+  );
+}
+
 function keyArgument(call, context, fixtures, modules) {
   const bindings = new Map();
-  for (let fn = findContainingFunction(call); fn; fn = findContainingFunction(fn)) {
+  const enclosing = [];
+  for (let fn = findContainingFunction(call); fn; fn = findContainingFunction(fn))
+    enclosing.push(fn);
+  for (const fn of enclosing.reverse()) {
     for (const [variable, value] of fixtures.get(fn) ?? []) bindings.set(variable, value);
+    const parent = fn.parent;
+    if (
+      parent.type === "CallExpression" &&
+      !parent.optional &&
+      parent.arguments[0] === fn &&
+      valueOf(parent.callee, context, bindings)?.kind === "pageCallback"
+    ) {
+      bindArgument(fn.params[0], { kind: "page", page: fn }, bindings, context);
+    }
   }
   const kinds = new Map();
   function receiverKind(expression) {
@@ -40,8 +74,8 @@ function keyArgument(call, context, fixtures, modules) {
     }
     if (node.type === "Identifier") {
       const variable = variableFor(node, context);
-      if (locatorParameter(variable, context, modules)) return "locator";
-      if (typedPage(variable, context, modules)) return "page";
+      if (typedReceiver(variable, "Locator", context, modules)) return "locator";
+      if (typedReceiver(variable, "Page", context, modules)) return "page";
       if (kinds.has(variable)) return kinds.get(variable);
       const alias = resolveAlias(node, context, new Set());
       if (alias && (unwrapExpression(alias.init)?.type !== "AwaitExpression" || opens(alias))) {
@@ -92,6 +126,7 @@ function keyArgument(call, context, fixtures, modules) {
     }
     if (node.type !== "CallExpression" || node.optional) return undefined;
     const callee = unwrapExpression(node.callee);
+    if (returnsLocator(callee, context, modules)) return "locator";
     if (callee?.type !== "MemberExpression" || callee.optional) return undefined;
     const kind = receiverKind(callee.object);
     return isLocatorMethod(navigationMemberName(callee, context), kind) ? "locator" : undefined;
@@ -109,7 +144,13 @@ module.exports = rule(
   {
     type: "problem",
     docs: { description: "prefer portable Playwright key chords", recommended: false },
-    schema: registrationSchema(),
+    schema: registrationSchema({
+      pageCallbackFixtures: {
+        type: "array",
+        items: { type: "string", minLength: 1 },
+        uniqueItems: true,
+      },
+    }),
     messages: { portable: "Use ControlOrMeta instead of Meta in portable Playwright shortcuts." },
   },
   (context) => {
@@ -122,7 +163,11 @@ module.exports = rule(
     return {
       CallExpression(node) {
         const target = extractCallTarget(node);
-        if (target?.kind === "fn") fixtures.set(target.fn, fixtureBindings(target.fn, context));
+        if (target?.kind === "fn")
+          fixtures.set(
+            target.fn,
+            fixtureBindings(target.fn, context, context.options[0]?.pageCallbackFixtures),
+          );
         if (memberName(node.callee) === "press" && node.arguments.slice(0, 2).some(chord))
           presses.push(node);
       },

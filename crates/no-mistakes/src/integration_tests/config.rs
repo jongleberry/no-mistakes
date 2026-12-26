@@ -135,6 +135,7 @@ pub(crate) fn configured_project(
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         runtime_aliases: Default::default(),
+        additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
         vitest_setup: super::project_config::policy_setup_dependencies(root, policy),

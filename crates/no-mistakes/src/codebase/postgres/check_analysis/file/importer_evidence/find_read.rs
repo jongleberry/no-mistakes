@@ -44,7 +44,8 @@ pub(super) fn safe_filtered_binding(semantic: &Semantic<'_>, member: NodeId) -> 
     let (call, AstKind::CallExpression(_)) = parent(semantic, member) else {
         return false;
     };
-    row_symbol(semantic, call).is_some_and(|symbol| only_reads_symbol(semantic, symbol, false))
+    row_symbol(semantic, call)
+        .is_some_and(|symbol| only_reads_symbol(semantic, symbol, false, false))
 }
 
 /// Whether the value at `node` is bound to a local `const` whose uses only
@@ -55,12 +56,55 @@ pub(super) fn safe_row_binding(semantic: &Semantic<'_>, node: NodeId) -> bool {
     })
 }
 
-/// Whether the string at `node` is bound to a local `const` that is only
-/// tested or pasted into a template, never called or written through.
-pub(super) fn safe_string_binding(semantic: &Semantic<'_>, node: NodeId) -> bool {
+// A number parameter can select a string or miss the array. An arbitrary
+// property name could select an inherited object instead.
+fn number_parameter(semantic: &Semantic<'_>, node: NodeId) -> bool {
+    let AstKind::ComputedMemberExpression(member) = semantic.nodes().kind(node) else {
+        return false;
+    };
+    let Expression::Identifier(index) = &member.expression else {
+        return false;
+    };
+    let scope = semantic.scoping();
+    let Some(symbol) = scope.get_reference(index.reference_id()).symbol_id() else {
+        return false;
+    };
+    let AstKind::FormalParameter(param) = semantic.nodes().kind(scope.symbol_declaration(symbol))
+    else {
+        return false;
+    };
+    matches!(param.pattern, BindingPattern::BindingIdentifier(_))
+        && !param.optional
+        && param.type_annotation.as_ref().is_some_and(|ty| {
+            matches!(ty.type_annotation, oxc_ast::ast::TSType::TSNumberKeyword(_))
+        })
+        && !scope.get_resolved_references(symbol).any(|r| r.is_write())
+}
+
+// Passing a primitive to another function or using it as a lookup key
+// cannot expose the array. Never extend this proof to object rows.
+fn uses_value(semantic: &Semantic<'_>, node: NodeId) -> bool {
+    let span = semantic.nodes().kind(node).span();
+    match parent(semantic, node).1 {
+        AstKind::CallExpression(call) => call.arguments.iter().any(|arg| arg.span() == span),
+        AstKind::ComputedMemberExpression(member) => member.expression.span() == span,
+        _ => false,
+    }
+}
+
+pub(super) fn safe_string_binding(
+    semantic: &Semantic<'_>,
+    node: NodeId,
+    require_numeric: bool,
+) -> bool {
+    let numeric = number_parameter(semantic, node);
+    if require_numeric && !numeric {
+        return false;
+    }
     row_symbol(semantic, node).is_some_and(|symbol| {
         references(semantic, symbol).all(|ref_node| {
             is_tested(semantic, ref_node)
+                || (numeric && uses_value(semantic, ref_node))
                 || matches!(parent(semantic, ref_node), (id, AstKind::TemplateLiteral(_))
                     if !matches!(semantic.nodes().parent_kind(id), AstKind::TaggedTemplateExpression(_)))
         })
@@ -138,4 +182,18 @@ fn safe_destructure(
             .get()
             .is_some_and(|symbol| references(semantic, symbol).all(|n| only_evaluated(semantic, n)))
     })
+}
+
+pub(super) fn numeric_index(mut expr: &Expression<'_>) -> bool {
+    while let Expression::ParenthesizedExpression(inner) = expr {
+        expr = &inner.expression;
+    }
+    matches!(
+        expr,
+        Expression::NumericLiteral(lit)
+            if lit.value.is_finite()
+                && lit.value >= 0.0
+                && lit.value.fract() == 0.0
+                && lit.value < f64::from(u32::MAX)
+    )
 }

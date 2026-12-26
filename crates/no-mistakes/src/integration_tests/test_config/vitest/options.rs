@@ -9,6 +9,8 @@ mod any_folder;
 pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) test_aliases: RuntimeAliases,
     pub(in crate::integration_tests::test_config) aliases: RuntimeAliases,
+    pub(super) enabled: Option<bool>,
+    pub(super) suites: super::suites::Suites,
     pub(in crate::integration_tests::test_config) concurrent: Option<bool>,
     pub(in crate::integration_tests::test_config) deadlines:
         crate::integration_tests::types::DeclaredDeadlines,

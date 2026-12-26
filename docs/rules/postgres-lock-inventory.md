@@ -15,6 +15,24 @@ The same applies when the configured type is intersected with `any`,
 `unknown` or `never`. For example, `QueryExecutor & any` can admit an
 unrelated function, so its calls cannot establish lock sites.
 
+Strict identity checks (`===` and `!==`) do not execute SQL. A local
+`let` that stores a transaction solely for such comparisons adds no gap.
+Passing that local to an unknown function still leaves a gap.
+
+For example, suppose `write` is a configured executor, `tx` is an opened
+transaction and `run` calls its argument with fixed SQL. These calls illustrate
+two ways to choose an executor.
+
+```ts
+await run(flag ? write : tx)
+await run(after?.(tx) ?? tx)
+```
+
+Both branches of the conditional are known. The optional call keeps the
+`tx` fallback visible, but an opaque `after` can itself use the transaction.
+That call leaves one gap. Newly traced locks can appear in `added`, and
+previously accepted gaps can become stale when `baselineUnanalyzed` is enabled.
+
 When a TypeScript helper runs SQL through a recognized executor in scope,
 passing a transaction to it adds no duplicate lock or dynamic SQL gap.
 If the query has no direct inventory entry (for example, an untyped parameter

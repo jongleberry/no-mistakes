@@ -64,7 +64,7 @@ pub(super) fn classify_cargo_trigger(
     if deleted {
         classify_deleted_include(ctx, path, &rel, full_suite_reasons, pkg_triggers);
     }
-    let reason = if requires_crate_rebuild(facts, owner.as_deref(), path, name) {
+    let reason = if requires_crate_rebuild(facts, owner.as_deref(), path) {
         Some((
             format!("`{rel}` requires dependent crate rebuild"),
             format!("`{rel}` requires workspace fallback"),

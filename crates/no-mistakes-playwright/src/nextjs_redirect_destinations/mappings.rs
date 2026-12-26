@@ -1,69 +1,54 @@
 //! Exact local destinations of unconditionally returned Next config rules.
 use super::static_values::{Environment, Evaluator, Value};
-use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, ObjectMethodKind, ObjectPropertyKind, Program, Statement};
+use oxc_ast::ast::Program;
 use std::collections::BTreeMap;
+mod config;
 
-pub type Mappings = BTreeMap<String, (String, bool)>;
-
-pub fn collect(program: &Program<'_>) -> Mappings {
-    from_default_export(program).unwrap_or_default()
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Phase {
+    Redirect,
+    Before,
+    After,
+    Fallback,
 }
 
-fn from_default_export(program: &Program<'_>) -> Option<Mappings> {
-    let expr = program.body.iter().find_map(|statement| match statement {
-        Statement::ExportDefaultDeclaration(export) => export.declaration.as_expression(),
-        _ => None,
-    })?;
-    let Expression::ObjectExpression(object) = unwrap_ts_wrappers(expr) else {
-        return None;
-    };
-    let mut ordered = Vec::new();
-    let mut visited = std::collections::BTreeSet::new();
-    for item in &object.properties {
-        if let ObjectPropertyKind::ObjectProperty(property) = item {
-            let key = static_property_key_name(&property.key)?;
-            if property.key.is_computed()
-                || !matches!(
-                    key.as_ref(),
-                    "reactStrictMode"
-                        | "poweredByHeader"
-                        | "compress"
-                        | "images"
-                        | "typescript"
-                        | "productionBrowserSourceMaps"
-                        | "devIndicators"
-                        | "generateEtags"
-                        | "logging"
-                        | "compiler"
-                )
-            {
-                return None;
-            }
-            continue;
-        }
-        let ObjectPropertyKind::MethodProperty(method) = item else {
-            return None;
-        };
-        let key = static_property_key_name(&method.key)?;
-        if !matches!(key.as_ref(), "redirects" | "rewrites")
-            || !visited.insert(key.to_string())
-            || method.key.is_computed()
-            || method.kind != ObjectMethodKind::Method
-        {
-            return None;
-        }
-        let Value::Array(rules) =
-            Evaluator::literals_only().function(&method.value, &Environment::new())
-        else {
-            return None;
-        };
-        let redirect = key.as_ref() == "redirects";
-        ordered.extend(rules.iter().map(|rule| Rule::read(rule, redirect)));
+#[derive(Default, Debug, Clone)]
+pub struct Mappings {
+    pub path: std::path::PathBuf,
+    pub entries: BTreeMap<String, (String, Phase)>,
+    pub incomplete: bool,
+    pub unresolved: BTreeMap<String, Phase>,
+}
+
+impl Mappings {
+    /// A single literal cannot hide a whole dynamic route. Only an exact page
+    /// shadowed before filesystem routing loses its coverage obligation.
+    pub fn shadows_page(&self, pattern: &str) -> bool {
+        let key = pattern.to_ascii_lowercase();
+        matches!(
+            self.entries
+                .get(&key)
+                .map(|(_, phase)| phase)
+                .or_else(|| self.unresolved.get(&key)),
+            Some(Phase::Redirect | Phase::Before)
+        )
     }
-    // Redirects run before rewrites regardless of the method declaration order.
-    ordered.sort_by_key(|rule| !rule.redirect);
-    let mut mappings = Mappings::new();
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty() && !self.incomplete
+    }
+}
+
+pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mappings {
+    let path = path.to_owned();
+    let Some(ordered) = program.and_then(config::rules) else {
+        return Mappings {
+            path,
+            incomplete: true,
+            ..Default::default()
+        };
+    };
+    let mut mappings = BTreeMap::new();
     for (index, rule) in ordered.iter().enumerate() {
         let (Some(source), Some(destination)) = (&rule.source, &rule.destination) else {
             continue;
@@ -84,26 +69,49 @@ fn from_default_export(program: &Program<'_>) -> Option<Mappings> {
         }
         mappings.insert(
             source.to_ascii_lowercase(),
-            (destination.to_owned(), rule.redirect),
+            (destination.to_owned(), rule.phase),
         );
     }
-    Some(mappings)
+    // Do not credit a filesystem page for a known alias with an unknown target.
+    let mut unresolved = BTreeMap::new();
+    for rule in &ordered {
+        // If a request condition fails, routing continues at the source URL.
+        // Keep the rule in ordered for shadowing and the incomplete warning.
+        if rule.conditional {
+            continue;
+        }
+        if let Some(source) = rule.source.as_deref().filter(|s| literal_path(s)) {
+            let key = crate::matcher::reference_path(source).to_ascii_lowercase();
+            if !mappings.contains_key(&key) {
+                unresolved.entry(key).or_insert(rule.phase);
+            }
+        }
+    }
+    Mappings {
+        path,
+        incomplete: mappings.len() != ordered.len(),
+        entries: mappings,
+        unresolved,
+    }
 }
 
 struct Rule {
+    conditional: bool,
     source: Option<String>,
     destination: Option<String>,
-    redirect: bool,
+    phase: Phase,
 }
 
 impl Rule {
-    fn read(rule: &Value, redirect: bool) -> Self {
+    fn read(rule: &Value, phase: Phase) -> Self {
         let mut result = Self {
+            conditional: false,
             source: None,
             destination: None,
-            redirect,
+            phase,
         };
         if let Value::Object(fields, true, _) = rule {
+            result.conditional = fields.contains_key("has") || fields.contains_key("missing");
             if let Some((Value::String(source), _)) = fields.get("source") {
                 result.source = Some(source.clone());
             }

@@ -57,19 +57,23 @@ result. `dependencies` and `dependents` name it in `diagnostics` with kind
 `unreadable-source` (`unanalyzable-go-source` for a Go file, unless the query
 follows only HTTP, route or queue edges), and `tests plan`,
 `tests impact` and `impacted-checks` name it in `warnings` with type
-`unreadable-source` (`python-fixture-unanalyzable` for a Python plan). Save the
+`unreadable-source` (`python-fixture-unanalyzable` for a Python plan). Vitest,
+Playwright, Jest, Bun, Node, Swift, and .NET plans also emit
+`unreadable-source` when an unreadable backend or queue file could affect
+unselected tests through HTTP, route, queue, or process edges. Save the
 file as UTF-8, declare its encoding, or fix its permissions, then run the
 command again.
 
 An unread file is not named in these cases:
 
 - An unread Swift file is not reported as `unreadable-source` by `dependencies`,
-  `dependents`, or plans, and Swift and .NET plans name no unread sources
-  (including queue sources). An unread `Package.swift` is still named, as
+  `dependents`, or plans. An unread `Package.swift` is still named, as
   `swift-manifest-incomplete`.
-- A plan names only files of its own language and queue sources. A Vitest or
-  Playwright plan names none, although a test can reach a page through a backend
-  file. Check with `dependents` on the changed file.
+- A language plan names only files of its own language and queue sources.
+  Vitest, Playwright, Jest, Bun, Node, Swift, and .NET plans omit unreadable
+  backend and queue files that cannot change the plan (for example when no
+  unselected tests remain, no cross-language edge connects to that backend, or
+  the change does not reach it).
 - `check` rules that follow the graph, such as `forbidden-dependencies`, do not
   name it. They can miss a finding behind it.
 - A `Cargo.toml` that can be read but not parsed is not an `unreadable-source`.

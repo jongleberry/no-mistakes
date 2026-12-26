@@ -590,8 +590,10 @@ A function may return, and release its connection, before a goroutine that it
 started ends. Nothing in the file shows whether it waits. An assigned request in
 such a goroutine, also through a helper in the same file, is therefore
 `unanalyzable`. If the goroutine checked out a connection itself, the request is
-reported like any other. The arguments of a `go` statement are evaluated before
-the goroutine starts, so a request in them is judged like any other too.
+reported like any other. The callee expression, computed receiver (such as
+`start()` in `go start().Run()`), and arguments of a `go` statement are
+evaluated before the goroutine starts, so a request in them is judged like any
+other too.
 
 #### A request after a call that receives the connection
 

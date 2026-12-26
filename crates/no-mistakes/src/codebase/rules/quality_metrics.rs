@@ -51,7 +51,7 @@ pub(super) fn diagnostics_with_files(
 }
 
 macro_rules! metric_rule {
-    ($id:expr, $evaluate:path) => {
+    ($id:expr, $evaluate:path $(, $prepare:path)?) => {
         pub fn check_with_files(
             root: &std::path::Path,
             config: &$crate::config::v2::NoMistakesConfig,
@@ -77,6 +77,8 @@ macro_rules! metric_rule {
             defer_suppression: bool,
         ) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
             let root = $crate::codebase::ts_resolver::normalize_path(root);
+            // Share optional pass-local inputs across concurrent applications.
+            $(let facts = &$prepare(facts);)?
             super::file_diagnostics::collect_prepared_applications(
                 $id,
                 &root,

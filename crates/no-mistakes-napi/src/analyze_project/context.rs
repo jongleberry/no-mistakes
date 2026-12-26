@@ -78,6 +78,9 @@ mod scope_admit_skipped_tests;
 #[path = "context/skipped_batch_parity_tests.rs"]
 mod skipped_batch_parity_tests;
 #[cfg(test)]
+#[path = "context/sql_relations_executors_tests.rs"]
+mod sql_relations_executors_tests;
+#[cfg(test)]
 #[path = "context/sql_relations_tests.rs"]
 mod sql_relations_tests;
 #[cfg(test)]

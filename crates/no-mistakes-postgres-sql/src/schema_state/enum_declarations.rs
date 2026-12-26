@@ -9,7 +9,8 @@ use sqlparser::ast::{Statement, UserDefinedTypeRepresentation};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlEnumDeclaration {
     pub name: SqlQualifiedName,
-    pub labels: Vec<String>,
+    /// None when any label cannot be read as a complete string literal.
+    pub labels: Option<Vec<String>>,
     /// 1-based line of `CREATE`.
     pub line: usize,
 }
@@ -22,7 +23,7 @@ pub struct SqlEnumDeclarations {
     pub unread: Vec<PostgresSqlSpan>,
 }
 
-/// Reads each `CREATE TYPE … AS ENUM` that is a statement of its own.
+/// Read top-level enums and recover declarations in procedural or unparsed spans.
 pub fn enum_declarations(sql: &str) -> SqlEnumDeclarations {
     let facts = parse_postgres_source(&PostgresSqlSource {
         sql: sql.to_string(),
@@ -41,8 +42,14 @@ pub fn enum_declarations(sql: &str) -> SqlEnumDeclarations {
     }
     let failed = facts.diagnostics.into_iter();
     found.unread.extend(failed.filter_map(|failed| failed.span));
+    for span in &found.unread {
+        let text = &sql[span.start.offset..span.end.offset];
+        fallback::collect(text, span.start.line, &mut found.declared);
+    }
     found
 }
+
+mod fallback;
 
 fn declaration(sql: &str, line: usize) -> Option<SqlEnumDeclaration> {
     match crate::parse::parse_postgres_sql(sql).ok()?.pop()? {
@@ -51,7 +58,11 @@ fn declaration(sql: &str, line: usize) -> Option<SqlEnumDeclaration> {
             representation: Some(UserDefinedTypeRepresentation::Enum { labels }),
         } => Some(SqlEnumDeclaration {
             name: qualified_name(&name)?,
-            labels: labels.into_iter().map(|label| label.value).collect(),
+            // sqlparser accepts identifiers here too, but PostgreSQL labels are strings.
+            labels: labels
+                .into_iter()
+                .map(|label| (label.quote_style == Some('\'')).then_some(label.value))
+                .collect(),
             line,
         }),
         _ => None,

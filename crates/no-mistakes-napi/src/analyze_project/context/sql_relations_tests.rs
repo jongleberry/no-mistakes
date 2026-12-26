@@ -18,7 +18,7 @@ fn query() -> Value {
     })
 }
 
-fn root() -> PathBuf {
+pub(super) fn root() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/napi/analyze-project-sql-relations/project"),
@@ -147,5 +147,8 @@ fn a_report_without_a_tag_is_rejected_before_any_file_is_read() {
         .err()
         .unwrap();
 
-    assert_eq!(error.to_string(), "sqlTags must contain at least one tag");
+    assert_eq!(
+        error.to_string(),
+        "at least one of sqlTags or importSpecifier is required"
+    );
 }

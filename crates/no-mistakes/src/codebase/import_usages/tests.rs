@@ -105,6 +105,45 @@ fn reports_all_direct_import_usage_rows() {
 }
 
 #[test]
+fn reports_external_import_assignments_and_skips_namespace_aliases() {
+    let report = collect(&args(vec![
+        "src/alias.cts",
+        "src/assign.cts",
+        "src/package-assignments.cts",
+    ]))
+    .unwrap();
+    let [alias, assign, packages] = report.files.as_slice() else {
+        panic!("expected the three assignment fixtures");
+    };
+    assert!(alias.imports.is_empty());
+    assert_eq!(assign.imports.len(), 1);
+    assert!(!assign.imports[0].side_effect_only);
+    assert!(!assign.imports[0].re_export);
+    let rows: Vec<_> = assign
+        .imports
+        .iter()
+        .chain(&packages.imports)
+        .map(|row| {
+            (
+                row.specifier.as_str(),
+                row.package_name.as_deref(),
+                row.kind,
+                row.line,
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("./petal/seed", None, "require", 1),
+            ("@scope/config/types", Some("@scope/config"), "type", 1),
+            ("petal/seed", Some("petal"), "require", 2),
+            ("node:path", None, "require", 3),
+        ]
+    );
+}
+
+#[test]
 fn computed_import_specifiers_are_omitted() {
     let report = collect(&args(vec!["src/computed.mts"])).unwrap();
     let file = report

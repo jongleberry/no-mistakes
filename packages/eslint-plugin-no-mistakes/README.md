@@ -92,7 +92,8 @@ See [options and examples](../../docs/eslint-rules/postgres-pool-requires-error-
 a straight-line awaited call outside Postgres, such as `fetch`, a queue, or
 Redis, while a pooled client is still held. A branch, loop, `try`/`finally`,
 or helper is skipped. It judges one file: an imported helper stays quiet
-unless that helper's module is external or `externalModules` names it.
+unless that helper's module is external or `externalModules` names it. An
+awaited helper in `transactionEndHelpers` can end a transaction hold.
 See [options and examples](../../docs/eslint-rules/postgres-no-external-call-while-holding-client.md).
 
 `postgres-no-pool-query-while-holding-client` is an opt-in rule that rejects

@@ -133,9 +133,8 @@
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
         record_go_diagnostics(&edge_inputs, &session, &mut fact_diagnostics);
         record_rust_name_gaps(&edge_inputs, &session, &mut fact_diagnostics);
-        let owned_playwright_snapshot = (plan.playwright_routes || plan.playwright_selectors)
-            .then(|| edge_inputs.visible_paths.is_none().then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all())))
-            .flatten();
+        let owned_playwright_snapshot = (edge_inputs.visible_paths.is_none() && (plan.playwright_routes || plan.playwright_selectors))
+            .then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all()));
         let playwright_snapshot = edge_inputs.visible_paths.or(owned_playwright_snapshot.as_ref());
         let edge_sources = graph_edge_sources(&session, &edge_inputs);
         let (owned_dotnet, owned_swift) = prepare_native_graph_facts(&session, &edge_inputs, &edge_sources);

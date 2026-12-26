@@ -39,6 +39,6 @@ pub fn finish_advisories(mut diagnostics: AnalysisDiagnostics) -> Vec<RuleFindin
 }
 
 #[cfg(test)]
-mod mapping_tests;
+mod mappings_tests;
 #[cfg(test)]
 mod tests;

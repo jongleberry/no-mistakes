@@ -1,10 +1,12 @@
 use super::macros::standard_name;
 use super::Parsed;
-use crate::codebase::ts_resolver::normalize_path;
-use std::path::Path;
 use syn::ext::IdentExt;
 use syn::parse::Parser;
 use syn::{Expr, ItemMacro, Macro, Token};
+
+pub(super) use super::fixture_paths::{
+    normalize_fixture_literal, portable_fixture_path, strip_dotdot_fixture,
+};
 
 #[path = "includes_fixtures_refs.rs"]
 mod refs;
@@ -64,7 +66,7 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     }
     if standard_name(&item.mac).is_some_and(|name| name == "include") {
         parsed.item_include |= item.mac.path.is_ident("include");
-        record_include(parsed, &item.mac);
+        record_include(parsed, &item.mac, false);
         if !could_shadow_include(parsed, &item.mac) {
             return;
         }
@@ -77,7 +79,17 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     parsed.opaque_macro(item);
 }
 
-pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
+pub(super) fn visit_expr_macro(parsed: &mut Parsed, expr: &syn::ExprMacro) {
+    use syn::visit::Visit;
+    for attr in &expr.attrs {
+        parsed.visit_attribute(attr);
+    }
+    let prev = std::mem::replace(&mut parsed.in_expr_macro, true);
+    parsed.visit_macro(&expr.mac);
+    parsed.in_expr_macro = prev;
+}
+
+pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro, expr_position: bool) {
     let last = standard_name(mac).map(ToString::to_string);
     let shadowed = could_shadow_include(parsed, mac);
     if shadowed
@@ -90,7 +102,7 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
         parsed.unresolved_read(mac);
     }
     match last.as_deref() {
-        Some("include") => record_include(parsed, mac),
+        Some("include") => record_include(parsed, mac, expr_position && !shadowed),
         Some("include_str") | Some("include_bytes") => {
             if let Some((path, manifest_relative)) = extract_include_path(&mac.tokens) {
                 let prefix = if manifest_relative {
@@ -116,7 +128,7 @@ fn could_shadow_include(parsed: &Parsed, mac: &Macro) -> bool {
     parsed.glob != super::imports::Glob::None && mac.path.get_ident().is_some()
 }
 
-fn record_include(parsed: &mut Parsed, mac: &Macro) {
+fn record_include(parsed: &mut Parsed, mac: &Macro, expr_position: bool) {
     // Keep a possible attachment even when a glob leaves the macro unresolved.
     // A plan scoped to the fragment may exclude its enclosing source file.
     if let Some((rel, manifest_relative)) = extract_include_path(&mac.tokens) {
@@ -126,6 +138,7 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
             manifest_relative,
             in_block: parsed.block.is_some(),
             test_only: parsed.gated_depth > 0,
+            expr_position,
         });
     } else {
         parsed.opaque_include(mac);
@@ -174,27 +187,4 @@ pub(super) fn expr_lit_str(expr: &Expr) -> Option<String> {
         }
     }
     None
-}
-
-pub(super) fn strip_dotdot_fixture(raw: &str) -> Option<String> {
-    let mut rest = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
-    while let Some(r) = rest.strip_prefix("../") {
-        rest = r.to_string();
-    }
-    while let Some(r) = rest.strip_prefix("./") {
-        rest = r.to_string();
-    }
-    (rest.starts_with("test-cases/") || rest.starts_with("fixtures/")).then_some(rest)
-}
-
-fn portable_fixture_path(raw: &str) -> String {
-    let slash = no_mistakes_invocation::RepoPath::slash_portable_cow(Path::new(raw));
-    let normalized = normalize_path(Path::new(slash.as_ref()));
-    no_mistakes_invocation::RepoPath::slash_portable_display(&normalized)
-}
-
-pub(super) fn normalize_fixture_literal(raw: &str) -> Option<String> {
-    let norm = normalize_path(Path::new(raw));
-    let portable = no_mistakes_invocation::RepoPath::slash_portable_display(&norm);
-    strip_dotdot_fixture(&portable)
 }

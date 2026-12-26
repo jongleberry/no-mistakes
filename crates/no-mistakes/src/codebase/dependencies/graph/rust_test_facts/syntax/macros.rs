@@ -161,6 +161,16 @@ pub(super) fn check_shadowing(parsed: &mut Parsed) {
         .bindings
         .iter()
         .chain(parsed.blocks.iter().flat_map(|b| &b.bindings));
+    if bindings
+        .clone()
+        .map(|b| &b.name)
+        .chain(&parsed.macro_defs)
+        .any(|name| matches!(name.as_str(), "include" | "std" | "core"))
+    {
+        for inc in &mut parsed.includes {
+            inc.expr_position = false;
+        }
+    }
     let shadowed = bindings
         .map(|b| &b.name)
         .chain(&parsed.macro_defs)

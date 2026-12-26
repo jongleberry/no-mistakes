@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 mod cargo_config;
 pub(crate) mod default_features;
 pub(crate) mod invocations;
+mod literal_includes;
 mod manifest_files;
 mod manifests;
 mod modules;
@@ -114,9 +115,11 @@ pub(super) fn collect(
     }
     let mut crate_names: FxHashMap<&str, Vec<&Path>> = fx_map();
     for pkg in prep.crates.values() {
-        if let Some(library) = &pkg.library {
-            let libraries = crate_names.entry(pkg.library_name.as_str());
-            libraries.or_default().push(library.as_path());
+        if let Some(lib) = &pkg.library {
+            crate_names
+                .entry(pkg.library_name.as_str())
+                .or_default()
+                .push(lib.as_path());
         }
     }
     let workspace_deps = prep.dependencies(root, sources);
@@ -140,11 +143,19 @@ pub(super) fn collect(
         globs: Default::default(),
     };
     resolver.index_globs();
+    let proven = literal_includes::classify_failed(
+        literal_includes::ClassifyInputs {
+            parsed: &parsed,
+            modules: &modules,
+            packages: &prep.crates,
+            workspace_deps: &workspace_deps,
+            sources,
+            plan_mode,
+        },
+        &mut facts,
+    );
     for (file, _, parsed) in &parsed {
-        let Some(parsed) = parsed else {
-            facts.failed.insert((*file).clone());
-            continue;
-        };
+        let Some(parsed) = parsed else { continue };
         if modules.test_module(file, parsed) {
             facts.test_only_modules.insert((*file).clone());
         }
@@ -155,22 +166,7 @@ pub(super) fn collect(
             facts.files_with_tests.insert((*file).clone());
         }
         if !parsed.inline.is_empty() {
-            facts.inline.insert(
-                (*file).clone(),
-                parsed
-                    .inline
-                    .iter()
-                    .map(|test| InlineTest {
-                        name: test.name.clone(),
-                        line: test.line,
-                        uses_parent: test.paths.iter().any(|path| {
-                            resolver.resolve(path, file).is_some_and(|t| {
-                                t.file == file.as_path() && t.inline == test.parent
-                            })
-                        }),
-                    })
-                    .collect(),
-            );
+            facts.record_inline_tests(file, &parsed.inline, &resolver);
         }
         let inline_paths = parsed.inline.iter().flat_map(|t| &t.paths);
         let paths = parsed.paths.iter().chain(inline_paths);
@@ -184,15 +180,17 @@ pub(super) fn collect(
             EdgeKind::RustMod,
         ));
     }
+    let (env, inc) = ((root, files, plan_mode), &mut facts);
     test_modules::populate(
-        &mut facts,
+        inc,
         workspace_deps,
         &prep.crates,
         &modules,
-        (root, files, plan_mode),
+        env,
         &mut edges,
         interner,
     );
+    literal_includes::finish(&proven, inc, (root, files, &mut edges, interner));
     facts.crates = prep.crates;
     (facts, edges)
 }

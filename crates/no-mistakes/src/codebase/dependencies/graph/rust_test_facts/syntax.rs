@@ -1,7 +1,9 @@
 mod conditional;
+mod fixture_paths;
 mod generics;
 mod inline_modules;
 mod libtest;
+pub(super) mod literal_fragment;
 mod locals;
 use std::path::PathBuf;
 use syn::visit::{self, Visit};
@@ -55,6 +57,7 @@ pub(super) struct Parsed {
     pub(super) macro_names: crate::fx::FxHashMap<String, usize>,
     pub(super) macro_defs: Vec<String>,
     item_include: bool,
+    in_expr_macro: bool,
     scope: Vec<String>,
     directory: PathBuf,
     source_relative: bool,
@@ -142,8 +145,12 @@ impl<'ast> Visit<'ast> for Parsed {
     fn visit_lit_str(&mut self, l: &'ast syn::LitStr) {
         includes_fixtures::record_literal(self, &l.value());
     }
+    fn visit_expr_macro(&mut self, i: &'ast syn::ExprMacro) {
+        includes_fixtures::visit_expr_macro(self, i);
+    }
     fn visit_macro(&mut self, i: &'ast syn::Macro) {
-        includes_fixtures::record_expr_macro(self, i);
+        let expr_pos = std::mem::take(&mut self.in_expr_macro);
+        includes_fixtures::record_expr_macro(self, i, expr_pos);
         self.record_macro_call(&i.path);
         macros::visit(self, i);
     }

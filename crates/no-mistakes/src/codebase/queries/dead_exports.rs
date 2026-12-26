@@ -121,7 +121,7 @@ fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
-                uncertain: false,
+                uncertain: importers.is_empty() && analysis.diagnostics.has_versioned_reader(),
             }
         })
         .collect();

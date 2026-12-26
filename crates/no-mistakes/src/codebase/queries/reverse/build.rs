@@ -67,6 +67,7 @@ pub(crate) fn build_reverse_analysis_with_plan(
         &analysis.facts,
         &target.abs_file,
     );
+    analysis.diagnostics.record_versioned_readers(&prepared, target);
     Ok(analysis)
 }
 

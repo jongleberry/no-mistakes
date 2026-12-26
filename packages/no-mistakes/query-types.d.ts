@@ -28,6 +28,7 @@ export type QueryIncompleteReason =
   | "computed-created-require"
   | "incomplete-cjs-exports"
   | "computed-import"
+  | "unknown-types-version"
   | "unread-include"
   | "unresolved-glob";
 

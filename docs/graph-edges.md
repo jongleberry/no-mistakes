@@ -1,5 +1,13 @@
 # Graph Edges
 
+For type-only imports from a workspace package with `typesVersions` and no
+`exports`, the installed TypeScript version selects the first matching map.
+When the compiler version is unknown, traversal reports the gap and omits
+unconfirmed edges. Test planning follows possible declarations so it can
+select readers of either declaration. `resolve-check` reports `unknown` when
+the compiler version could change the declaration. Reverse symbol queries mark possible
+readers as uncertain. A first `"*"` range selects its map without a compiler version.
+
 A direct `import.meta.glob` creates a file edge to each matching visible
 file in the request inventory, excluding the caller. Literal `{ eager: true }`
 uses `import`, while lazy loading uses `conditional-dynamic-import`. A lazy

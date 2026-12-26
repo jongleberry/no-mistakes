@@ -34,7 +34,24 @@ impl PreparedTestPlanRequest {
                 diagnostics
             }
         };
-        self.warnings_for(diagnostics)
+        let mut warnings = self.warnings_for(diagnostics);
+        if let Some(prepared) = prepared.filter(|_| javascript_dependency_framework(framework)) {
+            let workspace = self.prepared_graph_config.workspace();
+            for gap in workspace.version_gaps() {
+                if !prepared.graph_files.contains_visible(&gap.reader) {
+                    continue;
+                }
+                warnings.push(Warning {
+                    r#type: "unknown-types-version".into(),
+                    file: no_mistakes_invocation::RepoPath::slash_os_display(
+                        gap.reader.strip_prefix(&self.root).unwrap_or(&gap.reader),
+                    ),
+                    line: None,
+                    message: format!("The compiler version is unknown. The plan includes possible typesVersions targets of '{}'.", gap.specifier),
+                });
+            }
+        }
+        warnings
     }
 
     fn warnings_for(&self, diagnostics: Vec<TsConfigDiagnostic>) -> Vec<Warning> {

@@ -1,0 +1,176 @@
+use nodejs_semver::{Range, Version};
+use std::collections::BTreeMap;
+
+/// Ordered package paths and the installed compiler of each consumer package.
+#[derive(Debug, Default)]
+pub struct TypeVersions {
+    packages: BTreeMap<PathBuf, VersionedPackage>,
+    compilers: BTreeMap<PathBuf, Option<Version>>,
+    gaps: std::sync::Mutex<BTreeMap<PathBuf, BTreeMap<String, Vec<PathBuf>>>>,
+}
+
+#[derive(Debug)]
+struct VersionedPackage {
+    entry: String,
+    ranges: Vec<(Range, bool, serde_json::Value)>,
+}
+
+struct VersionTargets {
+    certain: Option<PathBuf>,
+    possible: Vec<PathBuf>,
+}
+
+impl TypeVersions {
+    pub fn add_package(&mut self, dir: &Path, manifest: &serde_json::Value) {
+        let Some(map) = manifest
+            .get("typesVersions")
+            .and_then(|value| value.as_object())
+        else {
+            return;
+        };
+        let ranges: Vec<_> = map
+            .iter()
+            .filter_map(|(key, value)| {
+                Some((Range::parse(key).ok()?, key.trim() == "*", value.clone()))
+            })
+            .collect();
+        if ranges.is_empty() {
+            return;
+        }
+        let entry = manifest
+            .get("typings")
+            .or_else(|| manifest.get("types"))
+            .and_then(|value| value.as_str())
+            .unwrap_or("index.d.ts");
+        let entry = entry.strip_prefix("./").unwrap_or(entry).to_owned();
+        self.packages
+            .insert(dir.to_path_buf(), VersionedPackage { entry, ranges });
+    }
+
+    pub fn add_consumer(&mut self, dir: &Path, sources: &dyn crate::source_access::SourceAccess) {
+        if self.packages.is_empty() {
+            return;
+        }
+        let path = no_mistakes_invocation::RepoPath::resolve_os_path(
+            dir,
+            "node_modules/typescript/package.json",
+        );
+        let manifest = sources.parse_json_path(&path);
+        if matches!(&manifest, Err(crate::source_access::JsonLoadError::Io(err)) if err.kind() == std::io::ErrorKind::NotFound)
+        {
+            return;
+        }
+        let version = manifest
+            .ok()
+            .and_then(|manifest| Version::parse(manifest.get("version")?.as_str()?).ok());
+        self.compilers.insert(dir.to_path_buf(), version);
+    }
+
+    fn targets(
+        &self,
+        package: &WorkspacePackage,
+        importer: &Path,
+        subpath: Option<&str>,
+        mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
+    ) -> Option<VersionTargets> {
+        let data = self.packages.get(&package.dir)?;
+        let version = importer
+            .ancestors()
+            .skip(1)
+            .find_map(|dir| self.compilers.get(dir))
+            .and_then(Option::as_ref);
+        let key = subpath.map_or(data.entry.as_str(), |path| {
+            path.strip_prefix("./").unwrap_or(path)
+        });
+        let fallback = || normalize_path(&package.dir.join(key));
+        if !fallback().starts_with(&package.dir) {
+            return Some(VersionTargets {
+                certain: None,
+                possible: Vec::new(),
+            });
+        }
+        let mut possible = Vec::new();
+        for (range, universal, paths) in &data.ranges {
+            if version.is_some_and(|v| !range.satisfies(v)) {
+                continue;
+            }
+            let mapped = mapped_paths(paths, key);
+            let target = match mapped {
+                Some(paths) => paths.into_iter().find_map(|path| {
+                    let file = normalize_path(&package.dir.join(path));
+                    file.starts_with(&package.dir)
+                        .then(|| resolve(&file))
+                        .flatten()
+                }),
+                None => resolve(&fallback()),
+            };
+            if version.is_some() || *universal {
+                if possible.is_empty() {
+                    return Some(VersionTargets {
+                        certain: target,
+                        possible,
+                    });
+                }
+                possible.extend(target);
+                return Some(VersionTargets {
+                    certain: None,
+                    possible,
+                });
+            }
+            possible.extend(target);
+        }
+        if version.is_some() {
+            return None;
+        }
+        possible.extend(resolve(&fallback()));
+        possible.sort();
+        possible.dedup();
+        Some(VersionTargets {
+            certain: None,
+            possible,
+        })
+    }
+}
+
+fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<String>> {
+    let paths = paths.as_object()?;
+    let (pattern, replacements) = paths
+        .iter()
+        .filter(|(pattern, _)| crate::ts_resolver::match_alias(pattern, key).is_some())
+        .max_by_key(|(pattern, _)| pattern.find('*').unwrap_or(usize::MAX))?;
+    let matched = crate::ts_resolver::match_alias(pattern, key)?;
+    Some(
+        replacements
+            .as_array()?
+            .iter()
+            .filter_map(|path| Some(path.as_str()?.replacen('*', &matched, 1)))
+            .collect(),
+    )
+}
+
+impl IndexedWorkspaceMap {
+    pub fn has_type_versions(&self) -> bool {
+        !self.type_versions.packages.is_empty()
+    }
+
+    pub fn with_type_versions(mut self, versions: TypeVersions) -> Self {
+        self.type_versions = std::sync::Arc::new(versions);
+        self
+    }
+
+    fn versioned_type_load(
+        &self,
+        specifier: &str,
+        importer: &Path,
+        visible: &dyn VisiblePathLookup,
+    ) -> Option<VersionTargets> {
+        let (name, subpath) = package_name_and_subpath(specifier)?;
+        let package = self.package_by_name(&name)?;
+        let paths = self
+            .type_versions
+            .targets(package, importer, subpath.as_deref(), |base| {
+                resolve_workspace_path(base, Some(visible))
+            })?;
+        Some(paths)
+    }
+}

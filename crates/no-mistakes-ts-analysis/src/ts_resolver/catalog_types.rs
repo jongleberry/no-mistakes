@@ -32,6 +32,7 @@ pub enum TsConfigDiagnosticKind {
     SwiftXcodeIncomplete,
     EmptyQueueGlob,
     UnreadableMarkdown,
+    UnknownTypesVersion,
 }
 
 impl TsConfigDiagnostic {

@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 mod barrel_bfs;
+mod versioned_readers;
 mod barrel_import_edge;
 mod barrel_index;
 mod barrel_reverse_bfs;

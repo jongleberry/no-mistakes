@@ -15,6 +15,7 @@ pub struct IndexedWorkspaceMap {
     root_dependency_names: std::sync::Arc<std::collections::HashSet<String>>,
     manifest_dependency_names: std::sync::Arc<std::collections::BTreeMap<PathBuf, Vec<String>>>,
     package_types: std::sync::Arc<std::collections::BTreeMap<PathBuf, Option<String>>>,
+    type_versions: std::sync::Arc<TypeVersions>,
 }
 
 impl Default for IndexedWorkspaceMap {
@@ -60,6 +61,7 @@ impl IndexedWorkspaceMap {
             root_dependency_names: std::sync::Arc::new(root_dependency_names),
             manifest_dependency_names: std::sync::Arc::new(manifest_dependency_names),
             package_types: std::sync::Arc::new(std::collections::BTreeMap::new()),
+            type_versions: Default::default(),
         }
     }
 
@@ -173,6 +175,14 @@ impl IndexedWorkspaceMap {
         let package = self
             .package_by_name(&name)
             .or_else(|| self.self_referencing_package(&name, importing_file))?;
+        if let (WorkspaceLoadKind::Type, Some(importer)) = (load, importing_file) {
+            if let Some(result) =
+                self.type_versions
+                    .targets(package, importer, subpath.as_deref(), &mut resolve_path)
+            {
+                return result.certain;
+            }
+        }
         let base = match subpath {
             Some(subpath) => package.subpath_base_for_load(&subpath, load, conditions)?,
             None if use_candidate_root => package.root_candidate_base_for_load(load, conditions)?,

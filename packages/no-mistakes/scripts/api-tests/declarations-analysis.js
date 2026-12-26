@@ -20,6 +20,10 @@ test("graph declarations expose Playwright, Go, .NET, Swift, queue and Markdown 
   );
   assert.match(
     declarations,
+    /export type TsConfigDiagnosticKind =[^;]*"unknown-types-version"/,
+  );
+  assert.match(
+    declarations,
     /export interface TsConfigDiagnostic \{\s+kind: TsConfigDiagnosticKind;\s+config: string \| null;\s+file: string \| null;\s+line\?: number;/,
   );
 });

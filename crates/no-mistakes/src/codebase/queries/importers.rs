@@ -90,6 +90,7 @@ fn test_impact(
         &facts,
         &target.abs_file,
     );
+    diagnostics.record_versioned_readers(ordinary_reverse, target);
     Ok((
         TestImpact {
             count: tests.len(),

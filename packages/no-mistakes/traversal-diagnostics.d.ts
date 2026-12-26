@@ -15,7 +15,8 @@ export type TsConfigDiagnosticKind =
   | "swift-xcode-incomplete"
   /** A `projects.<name>.queues` glob selects no file. `config` names its file. */
   | "empty-queue-glob"
-  | "unreadable-markdown";
+  | "unreadable-markdown"
+  | "unknown-types-version";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

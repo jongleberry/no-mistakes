@@ -6,6 +6,7 @@ use tempfile::TempDir;
 mod extra;
 mod pnpm_include;
 mod resolution;
+mod type_versions;
 mod visibility;
 
 fn workspace_case(name: &str) -> PathBuf {

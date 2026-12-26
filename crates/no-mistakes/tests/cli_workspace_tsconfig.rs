@@ -11,6 +11,83 @@ fn cli_command() -> Command {
     command
 }
 
+#[test]
+fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/workspaces");
+    let root = fixtures.join("types-versions-unknown");
+    let modern = "modules/reef/modern/index.d.ts";
+    let legacy = "modules/reef/index.d.ts";
+    let reader = "reader.test.ts";
+    let mut resolve = cli_command();
+    let report = resolve
+        .args(["resolve-check", reader, "--root"])
+        .arg(&root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert!(report.status.success());
+    let resolution: Value = serde_json::from_slice(&report.stdout).unwrap();
+    assert_eq!(resolution["imports"][0]["status"], "unknown");
+    let mut alias = cli_command();
+    let result = run_json(
+        alias
+            .args(["resolve-check", "alias/local.test.ts", "--root"])
+            .arg(&root)
+            .args(["--format", "json"]),
+    );
+    assert_eq!(result["imports"][0]["resolved"], "alias/local.ts");
+    assert_eq!(resolution["unresolved"], serde_json::json!([]));
+    for file in [legacy, modern] {
+        let mut graph = cli_command();
+        let query = run_json(
+            graph
+                .args(["dependents", file, "--root"])
+                .arg(&root)
+                .args(["--format", "json"]),
+        );
+        assert_eq!(query["files"], serde_json::json!([]));
+        assert_eq!(query["diagnostics"][0]["kind"], "unknown-types-version");
+        assert_eq!(query["diagnostics"][0]["file"], reader);
+        assert_eq!(query["diagnostics"].as_array().unwrap().len(), 1);
+        let mut reverse = cli_command();
+        let report = run_json(
+            reverse
+                .args(["dead-exports", file, "--root"])
+                .arg(&root)
+                .args(["--format", "json"]),
+        );
+        assert_eq!(report["partial"], true);
+        assert_eq!(report["anyDead"], false);
+        assert_eq!(report["results"][0]["uncertain"], true);
+        assert_eq!(
+            report["incompleteFiles"][0]["reason"],
+            "unknown-types-version"
+        );
+        let plan = vitest_plan_for_change(&root, file);
+        assert_eq!(plan["selected_tests"][0]["test_file"], reader);
+        assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
+        assert_eq!(plan["warnings"][0]["type"], "unknown-types-version");
+    }
+    for (name, expected) in [
+        ("types-versions-universal", modern),
+        ("types-versions-legacy", legacy),
+    ] {
+        let root = fixtures.join(name);
+        let mut command = cli_command();
+        let report = run_json(
+            command
+                .args(["resolve-check", reader, "--root"])
+                .arg(&root)
+                .args(["--format", "json"]),
+        );
+        assert_eq!(report["imports"][0]["resolved"], expected, "{name}");
+        assert_eq!(
+            vitest_plan_for_change(&root, expected)["selected_tests"][0]["test_file"],
+            reader
+        );
+    }
+}
+
 fn run_json(command: &mut Command) -> Value {
     let output = command.output().unwrap();
     assert!(

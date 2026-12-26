@@ -70,6 +70,13 @@ fn classify_for_importer(
         .filter(|path| imp.kind == ImportKind::Type || !is_declaration_file(path));
     let status = if target_path.is_some() {
         Status::Resolved
+    } else if imp.kind == ImportKind::Type
+        && !resolver.matches_alias(&imp.specifier)
+        && !workspace
+            .version_candidates(importing_file, &imp.specifier)
+            .is_empty()
+    {
+        Status::Unknown
     } else if imp.specifier.starts_with('.')
         || resolver.matches_alias(&imp.specifier)
         || (workspace.recognizes_specifier_from(&imp.specifier, importing_file)

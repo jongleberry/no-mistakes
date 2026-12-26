@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 include!("workspace_resolution/models.rs");
 include!("workspace_resolution/indexed.rs");
+include!("workspace_resolution/type_versions.rs");
+include!("workspace_resolution/version_gaps.rs");
 include!("workspace_resolution/conditions.rs");
 include!("workspace_resolution/projection_key.rs");
 include!("workspace_resolution/package_model.rs");

@@ -29,7 +29,7 @@ pub fn is_within(path: &Path, root: &Path) -> bool {
 
 /// Try to match `specifier` against `pattern` (which may contain a single `*`).
 /// Returns `Some(capture)` where `capture` is what the `*` matched, or `""` for exact.
-fn match_alias(pattern: &str, specifier: &str) -> Option<String> {
+pub(crate) fn match_alias(pattern: &str, specifier: &str) -> Option<String> {
     if let Some(star) = pattern.find('*') {
         let prefix = &pattern[..star];
         let suffix = &pattern[star + 1..];

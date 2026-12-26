@@ -137,6 +137,11 @@ pub(super) fn extract_resolved_targets(
         let classification =
             resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
         push_classification_targets(&classification, lookup, &mut targets);
+        if imp.kind == crate::codebase::dependencies::extract::ImportKind::Type
+            && classification.preferred_path().is_none()
+        {
+            targets.extend(workspace.version_candidates(path, &imp.specifier));
+        }
         if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
             if let Some(resolved) = resolver
                 .resolve(&imp.specifier, path)

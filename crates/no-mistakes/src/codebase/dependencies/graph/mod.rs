@@ -23,13 +23,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 mod barrel_bfs;
-mod versioned_readers;
 mod barrel_import_edge;
 mod barrel_index;
 mod barrel_reverse_bfs;
 mod go_graph_facts;
 #[doc(hidden)]
 pub mod rust_test_facts;
+mod versioned_readers;
 pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 pub use barrel_import_edge::selects_barrel_exports;
 pub use barrel_index::BarrelReexportIndex;

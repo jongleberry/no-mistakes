@@ -1,3 +1,5 @@
+#[path = "cli_playwright_conditional_dependencies.rs"]
+mod cli_playwright_conditional_dependencies;
 #[path = "cli_playwright_unread_settings.rs"]
 mod cli_playwright_unread_settings;
 #[path = "cli_playwright_unread_settings_evidence.rs"]

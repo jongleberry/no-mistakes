@@ -67,11 +67,7 @@ fn route_ref_can_reach_target(
     if !is_source_page {
         return true;
     }
-    let owner_dir = if owner_rel.as_os_str().is_empty() {
-        frontend_root.to_path_buf()
-    } else {
-        frontend_root.join(owner_rel)
-    };
+    let owner_dir = frontend_root.join(owner_rel);
     source
         .parent()
         .is_some_and(|dir| dir.starts_with(&owner_dir))

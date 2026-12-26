@@ -1,4 +1,5 @@
 use super::{Edge, EdgeKind, NodeId, PathInterner};
+use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -30,22 +31,18 @@ pub(crate) fn collect_layout_chain_files_from_file_set(
 
 struct InterceptedPage<'a> {
     file: &'a PathBuf,
-    owner_dir: PathBuf,
     pattern: String,
 }
 
+type InterceptedByOwner<'a> = FxHashMap<PathBuf, Vec<InterceptedPage<'a>>>;
+
 fn is_page_file(relative: &Path) -> bool {
-    let under_dot_dir = relative
+    let dot_dir = relative
         .parent()
         .into_iter()
         .flat_map(Path::components)
-        .any(|component| {
-            component
-                .as_os_str()
-                .to_str()
-                .is_some_and(|name| name.starts_with('.'))
-        });
-    !under_dot_dir
+        .any(|c| c.as_os_str().to_str().is_some_and(|n| n.starts_with('.')));
+    !dot_dir
         && relative.file_stem().and_then(|s| s.to_str()) == Some("page")
         && relative
             .extension()
@@ -56,54 +53,62 @@ fn is_page_file(relative: &Path) -> bool {
 fn collect_intercepted_pages<'a>(
     frontend_root: &Path,
     all_files: &'a HashSet<PathBuf>,
-) -> Vec<InterceptedPage<'a>> {
+) -> InterceptedByOwner<'a> {
     use crate::codebase::ts_routes::defs_frontend;
-    all_files
-        .iter()
-        .filter_map(|file| {
-            let relative = file.strip_prefix(frontend_root).ok()?;
-            if !is_page_file(relative) {
-                return None;
-            }
-            let owner_rel = defs_frontend::intercepting_owner_dir(relative)?;
-            let owner_dir = if owner_rel.as_os_str().is_empty() {
-                frontend_root.to_path_buf()
-            } else {
-                frontend_root.join(owner_rel)
-            };
-            Some(InterceptedPage {
+    let mut by_owner: InterceptedByOwner<'a> = fx_map();
+    for file in all_files {
+        let Ok(rel) = file.strip_prefix(frontend_root) else {
+            continue;
+        };
+        let Some(owner_rel) = is_page_file(rel)
+            .then(|| defs_frontend::intercepting_owner_dir(rel))
+            .flatten()
+        else {
+            continue;
+        };
+        let owner_dir = frontend_root.join(owner_rel);
+        by_owner
+            .entry(owner_dir)
+            .or_default()
+            .push(InterceptedPage {
                 file,
-                owner_dir,
-                pattern: defs_frontend::path_to_route_pattern(relative),
-            })
-        })
-        .collect()
+                pattern: defs_frontend::path_to_route_pattern(rel),
+            });
+    }
+    by_owner
 }
 
 fn intercepted_pages_for_opened<'a>(
     page_file: &Path,
     frontend_root: &Path,
-    intercepted: &'a [InterceptedPage<'a>],
+    by_owner: &'a InterceptedByOwner<'a>,
 ) -> Vec<&'a PathBuf> {
     use crate::codebase::ts_routes::defs_frontend;
-    if intercepted.is_empty() {
+    if by_owner.is_empty() {
         return Vec::new();
     }
-    let (Ok(opened_rel), Some(opened_dir)) =
-        (page_file.strip_prefix(frontend_root), page_file.parent())
-    else {
+    let Ok(opened_rel) = page_file.strip_prefix(frontend_root) else {
         return Vec::new();
     };
     let opened_pattern = defs_frontend::path_to_route_pattern(opened_rel);
-    intercepted
-        .iter()
-        .filter(|target| {
-            target.file.as_path() != page_file
-                && opened_dir.starts_with(&target.owner_dir)
-                && !defs_frontend::same_route_shape(&opened_pattern, &target.pattern)
-        })
-        .map(|target| target.file)
-        .collect()
+    let mut matched = Vec::new();
+    let mut current = page_file.parent();
+    while let Some(dir) = current {
+        if !dir.starts_with(frontend_root) {
+            break;
+        }
+        if let Some(targets) = by_owner.get(dir) {
+            for target in targets {
+                if target.file.as_path() != page_file
+                    && !defs_frontend::same_route_shape(&opened_pattern, &target.pattern)
+                {
+                    matched.push(target.file);
+                }
+            }
+        }
+        current = dir.parent();
+    }
+    matched
 }
 
 /// These pages, with the layouts around each and any intercepted slots owned
@@ -113,19 +118,22 @@ pub(super) fn with_layouts(
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
 ) -> Arc<Vec<PathBuf>> {
-    let intercepted = collect_intercepted_pages(frontend_root, all_files);
+    let by_owner = collect_intercepted_pages(frontend_root, all_files);
     let mut extras: Vec<PathBuf> = pages
         .iter()
         .flat_map(|page| collect_layout_chain_files_from_file_set(page, frontend_root, all_files))
         .collect();
+    let mut seen_slots = fx_set();
     for page in &pages {
-        for slot_page in intercepted_pages_for_opened(page, frontend_root, &intercepted) {
-            extras.push(slot_page.clone());
-            extras.extend(collect_layout_chain_files_from_file_set(
-                slot_page,
-                frontend_root,
-                all_files,
-            ));
+        for slot_page in intercepted_pages_for_opened(page, frontend_root, &by_owner) {
+            if seen_slots.insert(slot_page) {
+                extras.push(slot_page.clone());
+                extras.extend(collect_layout_chain_files_from_file_set(
+                    slot_page,
+                    frontend_root,
+                    all_files,
+                ));
+            }
         }
     }
     pages.extend(extras);
@@ -147,24 +155,31 @@ pub(super) fn route_and_layout_edges(
         .par_iter()
         .map(|(test_file, page_file)| (node(test_file), node(page_file), EdgeKind::RouteTest))
         .collect();
-    let intercepted = collect_intercepted_pages(frontend_root, all_files);
+    let by_owner = collect_intercepted_pages(frontend_root, all_files);
     // Many tests open the same page, and only the page decides its layouts.
     let pages: HashSet<_> = opened.iter().map(|(_, page_file)| page_file).collect();
-    let linked_intercepted: HashSet<&PathBuf> = pages
-        .iter()
-        .flat_map(|page_file| intercepted_pages_for_opened(page_file, frontend_root, &intercepted))
+    let page_matches: Vec<(&PathBuf, Vec<&PathBuf>)> = pages
+        .into_par_iter()
+        .map(|page_file| {
+            let slots = intercepted_pages_for_opened(page_file, frontend_root, &by_owner);
+            (page_file, slots)
+        })
         .collect();
-    edges.par_extend(pages.into_par_iter().flat_map_iter(|page_file| {
-        let page = node(page_file);
-        collect_layout_chain_files_from_file_set(page_file, frontend_root, all_files)
-            .into_iter()
-            .chain(
-                intercepted_pages_for_opened(page_file, frontend_root, &intercepted)
+    let mut linked_intercepted: FxHashSet<&PathBuf> = fx_set();
+    for (_, slots) in &page_matches {
+        linked_intercepted.extend(slots.iter().copied());
+    }
+    edges.par_extend(
+        page_matches
+            .into_par_iter()
+            .flat_map_iter(|(page_file, slots)| {
+                let page = node(page_file);
+                collect_layout_chain_files_from_file_set(page_file, frontend_root, all_files)
                     .into_iter()
-                    .cloned(),
-            )
-            .map(move |layout_file| (page.clone(), node(&layout_file), EdgeKind::Layout))
-    }));
+                    .chain(slots.into_iter().cloned())
+                    .map(move |layout_file| (page.clone(), node(&layout_file), EdgeKind::Layout))
+            }),
+    );
     edges.par_extend(
         linked_intercepted
             .into_par_iter()

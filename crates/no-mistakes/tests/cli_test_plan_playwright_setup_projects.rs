@@ -3,6 +3,36 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_reaches_a_leaf_through_an_empty_project() {
+    let root = fixture("osprey-projects");
+    for mut args in [
+        vec!["tests", "plan", "playwright", "--changed-file", "title.ts"],
+        vec!["tests", "plan", "--changed-file", "start/seed.spec.ts"],
+        vec!["tests", "impact", "start/seed.spec.ts"],
+    ] {
+        args.extend([
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "empty.yml",
+            "--format",
+            "json",
+        ]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 2, "{plan}");
+        assert!(
+            selected
+                .iter()
+                .any(|test| test["test_file"] == "coast/bay.spec.ts"),
+            "{plan}"
+        );
+    }
+}
+
+#[test]
 fn changed_playwright_setup_with_an_unresolved_name_stays_local_to_the_plan() {
     let root = fixture("osprey-projects");
     let input = "start/seed.spec.ts";

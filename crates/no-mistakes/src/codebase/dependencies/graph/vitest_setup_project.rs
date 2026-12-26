@@ -61,23 +61,41 @@ impl DepGraph {
         for (project, setup, tests) in projects.clone() {
             if let Some(name) = &setup.name {
                 prerequisites.entry((&project.config, name))
-                    .or_insert_with(BTreeSet::new).extend(tests.iter());
+                    .or_insert_with(Vec::new).push((setup, tests));
             }
         }
         for (project, setup, tests) in projects {
-            for name in setup.dependencies.iter().flatten() {
-                let Some(files) = prerequisites.get(&(&project.config, name)) else { continue };
-                for test in tests {
-                    for &file in files {
-                        if test == file {
-                            continue;
-                        }
-                        edges.push(CanonicalEdge::new(
-                            NodeId::file(test),
-                            NodeId::file(file),
-                            EdgeKind::PlaywrightProjectDependency,
-                        ));
+            if tests.is_empty() {
+                continue;
+            }
+            let mut pending = setup.dependencies.iter().flatten().collect::<Vec<_>>();
+            let mut seen = BTreeSet::new();
+            let mut files = BTreeSet::new();
+            while let Some(name) = pending.pop() {
+                if !seen.insert(name) {
+                    continue;
+                }
+                let key = (&project.config, name);
+                for (prerequisite, matches) in prerequisites.get(&key).into_iter().flatten() {
+                    if matches.is_empty() {
+                        // Playwright visits prerequisites even when this step
+                        // has no matching files to represent it in the graph.
+                        pending.extend(prerequisite.dependencies.iter().flatten());
+                    } else {
+                        files.extend(matches.iter());
                     }
+                }
+            }
+            for test in tests {
+                for &file in &files {
+                    if test == file {
+                        continue;
+                    }
+                    edges.push(CanonicalEdge::new(
+                        NodeId::file(test),
+                        NodeId::file(file),
+                        EdgeKind::PlaywrightProjectDependency,
+                    ));
                 }
             }
         }

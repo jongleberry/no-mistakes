@@ -1,2 +1,3 @@
 import { test } from "@playwright/test";
-test("seed", async () => {});
+import { title } from "../title";
+test(title, async () => {});

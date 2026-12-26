@@ -39,6 +39,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "active": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/sprig/index.js",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function read() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "alias": {
     "exitCode": 0,
     "report": {
@@ -183,6 +213,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "harmless": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "ignored": {
     "exitCode": 0,
     "report": {
@@ -250,6 +292,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     }
   },
   "namespace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sweep.ts",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function sweep() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "prebound": {
     "exitCode": 1,
     "report": {
       "advisories": [],

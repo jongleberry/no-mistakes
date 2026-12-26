@@ -12,3 +12,4 @@ function invoke(cb: () => unknown) { return cb(); }
 export function forward(cb: () => unknown) { return invoke(cb); }
 export class Runner { constructor(cb) { cb(); } }
 export * as tools from "./tools";
+export function dispatch(cb) { return cb(); }

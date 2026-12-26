@@ -18,6 +18,9 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         "inherited",
         "callback",
         "wrapper",
+        "prebound",
+        "active",
+        "harmless",
         "constructor",
         "namespace",
         "forwarded",
@@ -43,6 +46,8 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         ("barrel", "sweep.ts", 2),
         ("callback", "sweep.ts", 2),
         ("wrapper", "sweep.ts", 2),
+        ("prebound", "sweep.ts", 2),
+        ("active", "packages/sprig/index.js", 2),
         ("constructor", "sweep.ts", 2),
         ("namespace", "sweep.ts", 2),
         ("forwarded", "sweep.ts", 2),
@@ -57,7 +62,9 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         serde_json::json!([])
     );
     assert_eq!(results["default"]["exitCode"], 0);
-    for case in ["mocked", "mixed", "alias", "uncalled", "quiet", "ignored"] {
+    for case in [
+        "mocked", "mixed", "alias", "uncalled", "quiet", "ignored", "harmless",
+    ] {
         assert_eq!(results[case]["exitCode"], 0, "{results}");
     }
 }

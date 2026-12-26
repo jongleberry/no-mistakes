@@ -48,10 +48,11 @@ pub(super) fn runtime_callbacks(
                 pending.extend(call.target_nodes().map(|node| {
                     constructors::invocation_target(&pass.constructor_routes, call.invocation, node)
                 }));
-                if call.target_node.is_some() {
-                    continue;
-                }
-                let mut projected = call.clone();
+                let mut projected = ResolvedCallSite {
+                    target_node: None,
+                    target: ResolvedCallTarget::Unknown,
+                    ..call.clone()
+                };
                 refine::refine_site_in_place(
                     inputs,
                     facts,
@@ -67,7 +68,7 @@ pub(super) fn runtime_callbacks(
                     },
                     true,
                 );
-                if projected.target_nodes().next().is_some() {
+                if projected.target_nodes().next().is_some() && projected.target != call.target {
                     callbacks.push(projected);
                 }
             }

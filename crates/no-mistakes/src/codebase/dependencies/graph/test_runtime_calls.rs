@@ -23,48 +23,13 @@ impl TestRuntimeEdges {
         let mut sites = fx_map();
         let mut removed = fx_set();
         let mut retained = fx_set();
-        for (file, imports) in &self.call_entries {
+        for file in self.call_entries.keys() {
             let Some(indices) = graph.call_sites_by_file.get(file) else {
                 continue;
             };
             for index in indices.clone() {
                 let site = &graph.resolved_call_sites[index];
-                let mut redirected = false;
-                let mut targets = Vec::new();
-                for candidate in site.targets() {
-                    let redirect = match candidate.target {
-                        KnownCallTargetRef::ModuleExport {
-                            specifier,
-                            export_path,
-                            ..
-                        } => imports
-                            .get(specifier)
-                            .map(|entry| (entry, specifier, export_path)),
-                        _ => None,
-                    };
-                    let Some((entry, specifier, export)) = redirect else {
-                        targets.extend(candidate.node.cloned());
-                        continue;
-                    };
-                    redirected = true;
-                    // A full mock cuts the entry from this root's load closure.
-                    if loaded.contains(entry.as_ref()) {
-                        let member = graph
-                            .import_targets
-                            .get(file)
-                            .and_then(|targets| targets.runtime_members.get(specifier))
-                            .and_then(|members| members.get(export));
-                        if let Some(node) = member {
-                            targets.push(node.clone());
-                        } else {
-                            targets.extend(
-                                graph
-                                    .resolve_exported_callable_root(entry, export)
-                                    .unwrap_or_default(),
-                            );
-                        }
-                    }
-                }
+                let (redirected, mut targets) = self.project_targets(graph, loaded, file, site);
                 let caller = site_source_node(site);
                 let edge = |target: &NodeId| {
                     CanonicalEdge::new(caller.clone(), target.clone(), EdgeKind::Call)
@@ -76,7 +41,14 @@ impl TestRuntimeEdges {
                     retained.extend(targets.iter().map(edge));
                     if loaded.contains(&site.file) {
                         for target in &targets {
-                            add_runtime_callbacks(graph, site, target, &mut retained, &mut sites);
+                            self.add_runtime_callbacks(
+                                graph,
+                                loaded,
+                                site,
+                                target,
+                                &mut retained,
+                                &mut sites,
+                            );
                         }
                     }
                     // Ownership checks compare parameter IDs with the exact callee.
@@ -135,40 +107,4 @@ impl TestRuntimeCalls {
     }
 }
 
-fn add_runtime_callbacks(
-    graph: &DepGraph,
-    outer: &ResolvedCallSite,
-    target: &NodeId,
-    retained: &mut FxHashSet<CanonicalEdge<NodeId, EdgeKind>>,
-    sites: &mut FxHashMap<usize, Vec<ResolvedCallSite>>,
-) {
-    let Some(callbacks) = graph
-        .import_targets
-        .get(&outer.file)
-        .and_then(|file| file.runtime_callbacks.get(&(outer.offset, target.clone())))
-    else {
-        return;
-    };
-    for call in callbacks {
-        let Some(indices) = graph.call_sites_by_file.get(&call.file) else {
-            continue;
-        };
-        let Some(index) = indices.clone().find(|&i| {
-            let base = &graph.resolved_call_sites[i];
-            base.offset == call.offset && base.source_callee == call.source_callee
-        }) else {
-            continue;
-        };
-        for node in call.target_nodes() {
-            retained.insert(CanonicalEdge::new(
-                site_source_node(call),
-                node.clone(),
-                EdgeKind::Call,
-            ));
-            sites.entry(index).or_default().push(ResolvedCallSite {
-                target_node: Some(node.clone()),
-                ..call.clone()
-            });
-        }
-    }
-}
+include!("test_runtime_callback_edges.rs");

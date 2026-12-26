@@ -11,3 +11,6 @@ function invoke(cb) { return cb(); }
 export function forward(cb) { return invoke(cb); }
 export class Runner { constructor(cb) { cb(); } }
 export * as tools from "./tools";
+export function dispatch(cb) { return cb(); }
+function noop() { return []; }
+dispatch(noop);

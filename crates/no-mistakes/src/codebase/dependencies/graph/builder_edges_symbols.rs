@@ -55,16 +55,18 @@ fn collect_symbol_edges_for_core(
     selectors
 }
 
+type ManualMockLoads = Vec<(String, ImportKind)>;
+
 #[derive(Default)]
 struct TestEdgePass {
     edges: Vec<Edge>,
-    manual_mocks: Vec<(PathBuf, Vec<String>)>,
+    manual_mocks: Vec<(PathBuf, ManualMockLoads)>,
 }
 
 fn collect_test_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
-    resolver: &dyn ImportResolution,
+    resolver: &WorkspaceFallbackResolver<'_>,
 ) -> TestEdgePass {
     let mut pass = TestEdgePass::default();
     if edge_inputs.plan.tests {

@@ -29,7 +29,7 @@ pub mod no_single_enqueue_in_loop;
 pub mod postgres_held_client;
 mod quality_metrics;
 pub mod query_reached_per_item;
-mod queue_call_graph_host;
+mod call_graph_host;
 pub mod queue_no_enqueue_in_transaction;
 pub mod queue_rate_limit_error_delay;
 pub mod require_storybook_stories;

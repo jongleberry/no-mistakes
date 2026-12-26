@@ -15,6 +15,8 @@ mod sql_entrypoint_parity_tests;
 
 mod scope;
 pub(crate) use scope::*;
+#[doc(hidden)]
+pub use scope::{selected_rule_files, selected_rule_files_matching_with_sources};
 
 /// Standalone rule entry points discover each configured target before filtering.
 pub(crate) fn discovered_rule_files(

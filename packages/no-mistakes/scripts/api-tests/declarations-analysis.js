@@ -87,7 +87,7 @@ test("declarations expose invocation controls on every analysis", () => {
   assert.match(invocationDeclarations, /jobsPoolWarning/);
   assert.match(invocationDeclarations, /each queued run uses the full pool/);
   assert.match(
-    readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8"),
+    readFileSync(join(packageRoot, "analyze-project-result-types.d.ts"), "utf8"),
     /jobsPoolWarning\?: JobsPoolWarning/,
   );
   assert.match(

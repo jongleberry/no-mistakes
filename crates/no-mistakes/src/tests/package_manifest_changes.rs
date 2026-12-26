@@ -46,25 +46,19 @@ pub(crate) fn analyze_package_manifest_changes(
     for manifest in changed_files
         .iter()
         .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("package.json"))
-        .filter(|path| workspace_scope.contains(path))
     {
         let file = relative_path(root, manifest);
-        let (before, before_absent) = match read_manifest_before(revisions, manifest, &file) {
-            Ok(before) => before,
-            Err(message) => {
-                diagnose(
-                    &mut analysis,
-                    manifest,
-                    &file,
-                    "package-manifest-no-baseline",
-                    message,
-                );
-                continue;
+        let before = read_manifest_before(revisions, manifest, &file);
+        let after = read_manifest_after(revisions, manifest, &file);
+        if !workspace_scope.contains(manifest) {
+            if classify::directory_main_changed(&before, &after) {
+                analysis.seed_directory(manifest, &file);
             }
-        };
-        let (after, after_absent) = match read_manifest_after(revisions, manifest, &file) {
-            Ok(after) => after,
-            Err(message) => {
+            continue;
+        }
+        let ((before, before_absent), (after, after_absent)) = match (before, after) {
+            (Ok(before), Ok(after)) => (before, after),
+            (Err(message), _) | (_, Err(message)) => {
                 diagnose(
                     &mut analysis,
                     manifest,

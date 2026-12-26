@@ -18,6 +18,39 @@ Playwright coverage.
 
 Fix: add coverage, adjust selector config, or exclude intentional gaps.
 
+## Imported navigation
+
+“Navigation through `visit` is unanalyzable” means the rule found a possible
+visit but could not prove that it runs on the supplied page. The diagnostic
+follows `options.unanalyzable`. An earlier proven visit still counts.
+
+Use a named import and await the call unconditionally in the test callback.
+A local function or class can also use an export list such as
+`export { visit as openRoost }`. Pass the test's `page` as the first argument.
+
+```ts
+// navigation.ts
+export async function visit(page: Page) {
+  await page.goto("/roost");
+}
+
+export class Roost {
+  constructor(private page: Page) {}
+  async arrive() {
+    await this.page.goto("/roost");
+  }
+}
+```
+
+In the test, use `await visit(page)`, `await new Roost(page).arrive()`, or
+store the instance in a `const` used only for that call. Keep the page and
+method stable. Remove any instance field that hides the method.
+
+Move the visit out of branches, loops, `try` and `switch` if it always runs.
+Replace computed calls such as `page["goto"](url)` with an awaited
+`page.goto("/roost")` using the actual literal destination. If navigation
+depends on runtime data, add a separate unconditional test for the route.
+
 ## Multiple frontend apps
 
 With more than one `type: nextjs` project configured, each rule application

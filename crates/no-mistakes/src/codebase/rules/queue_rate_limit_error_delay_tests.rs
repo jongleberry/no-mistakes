@@ -14,7 +14,7 @@ fn config_messages(config: &NoMistakesConfig) -> Vec<String> {
         if let Err(error) = config.effective_rule_analysis(rule) {
             errors.push(error.to_string());
         }
-        match collect_application_errors(Path::new("/repo"), config, rule) {
+        match collect_application_errors(rule) {
             Ok(found) => errors.extend(found),
             Err(error) => errors.push(format!("{error:#}")),
         }

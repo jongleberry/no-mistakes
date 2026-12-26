@@ -87,8 +87,8 @@
       "max": 25
     },
     {
-      "file": "crates/no-mistakes-rules-queues/src/rate_limit_resolve.rs",
-      "symbol": "crates/no-mistakes-rules-queues/src/worker_rate_limit_resolve.rs#c0b88d515ebc9d18:023c7973dd0af1cb",
+      "file": "crates/no-mistakes-queue-engine/src/rate_limit_resolve.rs",
+      "symbol": "crates/no-mistakes-queue-engine/src/worker_rate_limit_resolve.rs#c0b88d515ebc9d18:023c7973dd0af1cb",
       "max": 22
     },
     {

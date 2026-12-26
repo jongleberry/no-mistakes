@@ -151,7 +151,7 @@ pub(super) fn application_errors(
             super::postgres_lock_reason::collect_application_errors(root, config, rule)
         }
         super::QUEUE_RATE_LIMIT_ERROR_DELAY => {
-            super::queue_rate_limit_error_delay::collect_application_errors(root, config, rule)
+            super::queue_rate_limit_error_delay::collect_application_errors(rule)
         }
         _ => {
             let validate = VALIDATORS

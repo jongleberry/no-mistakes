@@ -1,6 +1,7 @@
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::integration_tests::test_config::vitest::project_arrays::imports::import_sources;
 use crate::integration_tests::types::VitestSetupDependency;
+use no_mistakes_ts_facts::extract::ImportKind;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -63,16 +64,18 @@ fn resolve_setup_specifier(
     source: &Path,
     resolver: &dyn ImportResolution,
 ) -> (Option<PathBuf>, BTreeSet<PathBuf>) {
-    let mut target_path = resolver.resolve(specifier, source);
-    let mut candidates = resolver.resolution_candidates(specifier, source);
+    // Vitest loads setup entries by import even when the config emits CommonJS.
+    let kind = ImportKind::Dynamic;
+    let mut target_path = resolver.resolve_for_load(specifier, source, kind);
+    let mut candidates = resolver.resolution_candidates_for_load(specifier, source, kind);
     if target_path.is_none()
         && !Path::new(specifier).is_absolute()
         && !specifier.starts_with("./")
         && !specifier.starts_with("../")
     {
         let relative = format!("./{specifier}");
-        target_path = resolver.resolve(&relative, source);
-        candidates.extend(resolver.resolution_candidates(&relative, source));
+        target_path = resolver.resolve_for_load(&relative, source, kind);
+        candidates.extend(resolver.resolution_candidates_for_load(&relative, source, kind));
     }
     candidates.retain(|candidate| is_runtime_module(candidate));
     (
@@ -124,44 +127,15 @@ fn collect_runtime_setup_candidates(
                 analysis_root,
                 path,
             ));
-            for specifier in import_sources(program) {
+            for (specifier, kind) in import_sources(program) {
                 candidates.extend(
                     resolver
-                        .resolution_candidates(&specifier, path)
+                        .resolution_candidates_for_load(&specifier, path, kind)
                         .into_iter()
                         .filter(|candidate| is_runtime_module(candidate)),
                 );
                 if let Some(dependency) = resolver
-                    .resolve(&specifier, path)
-                    .filter(|path| is_runtime_module(path))
-                {
-                    collect_runtime_setup_candidates(
-                        &dependency,
-                        analysis_root,
-                        resolver,
-                        candidates,
-                        seen,
-                    );
-                }
-            }
-            for import in
-                crate::codebase::dependencies::extract::extract_imports_from_program(program)
-                    .into_iter()
-                    .filter(|import| {
-                        matches!(
-                            import.kind,
-                            crate::codebase::dependencies::extract::ImportKind::Dynamic
-                        )
-                    })
-            {
-                candidates.extend(
-                    resolver
-                        .resolution_candidates(&import.specifier, path)
-                        .into_iter()
-                        .filter(|candidate| is_runtime_module(candidate)),
-                );
-                if let Some(dependency) = resolver
-                    .resolve(&import.specifier, path)
+                    .resolve_for_load(&specifier, path, kind)
                     .filter(|path| is_runtime_module(path))
                 {
                     collect_runtime_setup_candidates(

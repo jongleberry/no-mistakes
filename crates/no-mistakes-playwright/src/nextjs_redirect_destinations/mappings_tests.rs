@@ -22,6 +22,38 @@ fn earlier_patterns_mask_only_possible_matches() {
 fn next_config_unproven_destinations_do_not_supply_edges() {
     for (name, source) in [
         (
+            "variable",
+            include_str!("../../../../test-cases/playwright/larch-controls/variable.ts"),
+        ),
+        (
+            "unknown-group",
+            include_str!("../../../../test-cases/playwright/larch-controls/unknown-group.ts"),
+        ),
+        (
+            "dynamic-group",
+            include_str!("../../../../test-cases/playwright/larch-controls/dynamic-group.ts"),
+        ),
+        (
+            "duplicate",
+            include_str!("../../../../test-cases/playwright/larch-controls/duplicate.ts"),
+        ),
+        (
+            "other-export",
+            include_str!("../../../../test-cases/playwright/larch-controls/other-export.ts"),
+        ),
+        (
+            "computed",
+            include_str!("../../../../test-cases/playwright/larch-controls/computed.ts"),
+        ),
+        (
+            "dynamic-method",
+            include_str!("../../../../test-cases/playwright/larch-controls/dynamic-method.ts"),
+        ),
+        (
+            "imported",
+            include_str!("../../../../test-cases/playwright/larch-controls/imported.ts"),
+        ),
+        (
             "wrapped",
             include_str!("../../../../test-cases/playwright/larch-controls/wrapped.ts"),
         ),

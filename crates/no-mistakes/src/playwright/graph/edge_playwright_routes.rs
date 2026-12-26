@@ -23,12 +23,7 @@ pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_se
 use playwright_route_layouts::{route_and_layout_edges, with_layouts};
 
 /// Build Playwright route-test edges for every resolved frontend app.
-/// `prepared_settings` empty means no app was prepared (e.g. an unprepared
-/// ad hoc caller) — fall back to loading exactly one `Settings` from disk,
-/// the pre-multi-app behavior. A prepared caller instead supplies one
-/// `Settings` per app (see `PreparedGraphConfig`), so a multi-`type:
-/// nextjs`-app repository's route edges aren't limited to a single
-/// arbitrarily-chosen app.
+/// Ad hoc callers without prepared settings load a single app from disk.
 pub(crate) fn collect_playwright_route_edges_from_snapshot(
     root: &Path,
     config_path: Option<&Path>,
@@ -88,6 +83,13 @@ fn collect_playwright_route_edges_for_settings(
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
     let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
     let routes = pipeline_routes::shared_playwright_routes(root, settings, facts, snapshot);
+    let route_idx = pipeline_routes::mapped_index(root, settings, facts, &routes, snapshot);
+    if routes.is_empty()
+        && route_idx.proven_aliases.is_empty()
+        && route_idx.config_warning.is_none()
+    {
+        return PlaywrightRouteEdges::default();
+    }
     let Ok((test_files, _)) = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
         root,
         settings,
@@ -97,7 +99,6 @@ fn collect_playwright_route_edges_for_settings(
     ) else {
         return PlaywrightRouteEdges::default();
     };
-    let route_idx = pipeline_routes::mapped_index(root, settings, facts, &routes, snapshot);
     let selector_regexes = crate::playwright::selectors::compile_selector_regexes_with_html_ids(
         &settings.selector_attributes,
         &settings.component_selector_attributes,

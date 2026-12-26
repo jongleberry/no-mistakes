@@ -316,3 +316,42 @@ export async function byNameUnreadableRepeatedKey(cb: any) {
   await using tx = await beginTransaction();
   await beginTransaction({ query: tx, query: tx }, cb);
 }
+
+export async function emptyArrowClean() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async () => {
+    note("done");
+  });
+}
+
+export async function emptyFunctionExprClean() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async function () {
+    note("done");
+  });
+}
+
+export async function emptyFunctionExprNestedArgsClean() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async function () {
+    function inner() {
+      return arguments.length;
+    }
+    note(String(inner()));
+  });
+}
+
+export async function emptyFunctionExprUsesArguments() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async function () {
+    await arguments[0]("SELECT id FROM items FOR UPDATE");
+  });
+}
+
+export async function emptyFunctionExprArrowUsesArguments() {
+  await using tx = await beginTransaction();
+  await beginTransaction({ query: tx }, async function () {
+    const run = () => arguments[0]("SELECT id FROM items FOR UPDATE");
+    await run();
+  });
+}

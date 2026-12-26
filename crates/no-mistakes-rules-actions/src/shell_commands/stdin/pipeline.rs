@@ -3,7 +3,7 @@
 use super::super::consumer::{consumer_key, feeds_shell, pipeline_consumer, Consumer, XargsTarget};
 use super::super::{Place, Script, Text, Unread};
 use super::display::stdout_is_just_printed;
-use super::stage::{contains_printer, stage_stdout, StageOutput};
+use super::stage::{contains_printer, has_caller_expansion, stage_stdout, StageOutput};
 use std::ops::Range;
 use tree_sitter::Node;
 
@@ -39,7 +39,13 @@ pub(in crate::shell_commands) fn read_pipeline(
                     .iter()
                     .find_map(|stage| consumer_key(source, *stage, 0))
                 {
-                    super::input::queue(text, input_place, consumer, script);
+                    super::input::queue(
+                        text,
+                        has_caller_expansion(*stage),
+                        input_place,
+                        consumer,
+                        script,
+                    );
                 } else {
                     script.unread.push(Unread {
                         value: text,

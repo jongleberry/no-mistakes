@@ -17,16 +17,18 @@ mod apply;
 mod certainty;
 mod collect_builds;
 mod context_use;
+mod function_shadows;
 mod lines;
 mod local_images;
 mod pipeline_builds;
 mod proofs;
+mod unread;
 mod use_image;
 
 use apply::{apply_fact, unanalyzable};
 use certainty::{
     command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated, command_start,
-    final_pipeline_command, shell_mode, ShellOptionStates,
+    command_timeout_wrapped, final_pipeline_command, shell_mode, ShellOptionStates,
 };
 pub(super) use collect_builds::collect_builds;
 use local_images::{built_keys, insert_built};
@@ -47,12 +49,12 @@ pub(super) fn scan_step(
     built: &mut BuiltImages,
     exported: &mut ExportedEnv,
 ) -> bool {
+    let line_index = lines::LineIndex::new(context.located, step, &step.script);
     let Some(script) = parse_script(&step.script) else {
         if step.script.contains("docker") {
             unanalyzable(
                 context,
-                step,
-                step.script.as_str(),
+                &line_index,
                 0,
                 "script",
                 "`run` script cannot be parsed as a POSIX shell command; cannot verify Docker image references.",
@@ -70,22 +72,8 @@ pub(super) fn scan_step(
         step.parallel_definitely_runs,
     );
     let success_correlated = step_success_correlated(context.document, step.step_node);
-    let mut complete = true;
-    for unread in &script.unread {
-        if unread.value.text.contains("docker") {
-            let offset = unread.value.offset(0);
-            unanalyzable(
-                context,
-                step,
-                &step.script,
-                offset,
-                "command",
-                "a nested shell command cannot be read; cannot verify Docker image references.",
-                diagnostics,
-            );
-            complete = false;
-        }
-    }
+    let mut complete = unread::report(context, &script, &line_index, diagnostics);
+    let expanded_scripts = unread::ExpandedScripts::new(&script);
     let mut pipeline_builds = pipeline_builds::PipelineBuilds::default();
     let shell_options = ShellOptionStates::new(&script.commands);
     let context_uses =
@@ -93,6 +81,9 @@ pub(super) fn scan_step(
     let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
+        if expanded_scripts.contains(&script.commands, command) {
+            return;
+        }
         pipeline_builds.promote_before(built, command_start(command));
         let deferred = execution_scope::nested_under_trap(&script.commands, command);
         let (errexit, pipefail) = shell_mode(
@@ -110,6 +101,8 @@ pub(super) fn scan_step(
             || !errexit
             || shell_options.disables_errexit_before(command_index)
             || failure_without_pipefail
+            || command.in_command_substitution
+            || command_timeout_wrapped(&script.commands, command)
         {
             BuildCertainty::Uncertain
         } else if step_certain {
@@ -119,7 +112,8 @@ pub(super) fn scan_step(
         };
         let remote = execution_scope::nested_under_ssh(&script.commands, command)
             || execution_scope::nested_under_container_command(&script.commands, command);
-        for fact in docker::facts(command, &step.text, effective) {
+        let shadowed = function_shadows::docker_shadowed(&script.functions, command_start(command));
+        for fact in docker::facts(command, &step.text, effective, shadowed) {
             let fact = if remote {
                 execution_scope::fact_with_unknown_target(fact)
             } else {
@@ -174,6 +168,7 @@ pub(super) fn scan_step(
                 expression_env: &expression_env,
                 success_correlated,
                 command,
+                lines: &line_index,
                 proofs: &and_builds,
             };
             complete &= apply_fact(fact, &scan, diagnostics, built, certainty);

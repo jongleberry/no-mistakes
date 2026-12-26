@@ -7,6 +7,7 @@ pub(crate) struct RunOptions {
     pub(crate) image: usize,
     pub(crate) pull_always: bool,
     pub(crate) entrypoint: Option<String>,
+    pub(crate) help: bool,
 }
 
 /// Scan options from `start` and return the image operand plus whether the
@@ -19,6 +20,7 @@ pub(crate) fn scan_options(
 ) -> Result<RunOptions, usize> {
     let mut pull_always = false;
     let mut entrypoint = None;
+    let mut help = false;
     while let Some(word) = words.get(index) {
         let Some(scanned) = scan_word(word).map_err(|_| index)? else {
             break;
@@ -37,6 +39,11 @@ pub(crate) fn scan_options(
             let Some(takes_value) = long_arg(name) else {
                 return Err(index);
             };
+            if name == "help"
+                && !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False"))
+            {
+                help = true;
+            }
             if matches!(name, "pull" | "entrypoint") {
                 let value = if let Some(value) = inline {
                     value.to_owned()
@@ -86,6 +93,7 @@ pub(crate) fn scan_options(
         image: index,
         pull_always,
         entrypoint,
+        help,
     })
 }
 

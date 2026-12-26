@@ -48,6 +48,7 @@ pub(in crate::shell_commands) fn push_xargs(
         and_dependencies: Vec::new(),
         range: None,
         parent: place.parent,
+        in_command_substitution: place.command_substitution,
         pipeline: place.pipeline,
         prints_only: false,
     };
@@ -60,7 +61,13 @@ pub(in crate::shell_commands) fn push_xargs(
         ..place
     };
     for nested_source in inner {
-        read(nested_source, inner_place, script);
+        if nested_source.expanded_in_caller {
+            script.unread_shell.push(Unread {
+                value: nested_source.text.clone(),
+                parent: Some(index),
+            });
+        }
+        read(nested_source.text, inner_place, script);
     }
 }
 

@@ -1,6 +1,6 @@
 //! Whether a command runs whenever its enclosing run step runs.
 
-use crate::shell_commands::{invoked_shell_mode, Command};
+use crate::shell_commands::{executable, invoked_shell_mode, Command};
 
 mod shell_options;
 
@@ -90,6 +90,30 @@ fn explicit_shell_mode(
         parent = parent_command.parent;
     }
     step_mode
+}
+
+/// Whether a `timeout` launcher may stop this command before it finishes.
+pub(super) fn command_timeout_wrapped(commands: &[Command], command: &Command) -> bool {
+    if starts_timeout(command) {
+        return true;
+    }
+    let mut parent = command.parent;
+    while let Some(index) = parent {
+        let Some(command) = commands.get(index) else {
+            return false;
+        };
+        if starts_timeout(command) {
+            return true;
+        }
+        parent = command.parent;
+    }
+    false
+}
+
+fn starts_timeout(command: &Command) -> bool {
+    executable(&command.words, 0)
+        .and_then(|index| command.words.get(index))
+        .is_some_and(|word| matches!(word.base_name(), "timeout" | "gtimeout"))
 }
 
 pub(super) fn command_start(command: &Command) -> usize {

@@ -6,6 +6,9 @@ use super::target_env::{insert_value, invalidate};
 use crate::shell_commands::{Assignment, Command};
 use rustc_hash::FxHashMap;
 
+mod eval;
+use eval::{evaluates_as_first_word, evaluates_in_caller};
+
 /// Visit each command in source order with the environment its shell uses for
 /// expansion. `shell` tracks values as the current shell expands them. `child`
 /// is the conservative base a nested shell receives: assignments in an outer
@@ -166,17 +169,6 @@ impl<'a> Analyzer<'a> {
 
 fn starts_ssh(command: &Command) -> bool {
     command.words.iter().any(|word| word.base_name() == "ssh")
-}
-
-fn evaluates_in_caller(command: &Command) -> bool {
-    command.words.iter().any(|word| word.base_name() == "eval")
-}
-
-fn evaluates_as_first_word(command: &Command) -> bool {
-    command
-        .words
-        .first()
-        .is_some_and(|word| word.base_name() == "eval")
 }
 
 fn before(command: &Command) -> usize {

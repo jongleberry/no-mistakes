@@ -335,6 +335,129 @@ fn ssh_scripts_resolve_only_assignments_inside_the_remote_script() {
 }
 
 #[test]
+fn double_quoted_nested_scripts_do_not_resolve_caller_expansions_in_the_child() {
+    let source = concat!(
+        "on: push\nenv:\n  IMAGE: redis:caller-expanded\njobs:\n  test:\n    steps:\n",
+        "      - run: bash -c \"IMAGE=ghcr.io/acme/inner:1; docker run $IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn command_substitution_builds_do_not_prove_image_creation() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          output=$(docker build -t redis:substituted .; true)\n",
+        "          docker run redis:substituted\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn single_quoted_nested_scripts_resolve_in_the_child_shell() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: bash -c 'IMAGE=ghcr.io/acme/inner:1; docker run \"$IMAGE\"'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 0, "{:?}", diagnostics.findings);
+}
+
+#[test]
+fn backtick_builds_do_not_prove_image_creation() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          output=`docker build -t redis:backtick .; true`\n",
+        "          docker run redis:backtick\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn docker_functions_make_shadowed_docker_invocations_unanalyzable() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker() { printf '%s\\n' \"$*\"; }\n",
+        "          docker run redis:shadowed\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0]
+        .message
+        .contains("shell function named `docker`"));
+}
+
+#[test]
+fn function_keyword_docker_definitions_are_shadows() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          function docker { printf '%s\\n' \"$*\"; }\n",
+        "          docker run redis:shadowed-keyword\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn command_docker_bypasses_a_shell_function() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker() { printf '%s\\n' \"$*\"; }\n",
+        "          command docker run redis:shadowed-command\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:shadowed-command")
+    );
+}
+
+#[test]
+fn an_explicit_docker_path_is_not_shadowed_by_a_shell_function() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker() { printf '%s\\n' \"$*\"; }\n",
+        "          /usr/bin/docker run redis:shadowed-path\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:shadowed-path")
+    );
+}
+
+#[test]
 fn whole_step_alias_reports_the_alias_use_line() {
     let source = concat!(
         "x-step: &shared\n  run: docker pull redis:aliased-run\n",

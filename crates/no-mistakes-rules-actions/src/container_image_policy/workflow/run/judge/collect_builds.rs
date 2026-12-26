@@ -17,11 +17,19 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
         return false;
     };
     let env = env::literal_env(context.document, step);
+    let expanded_scripts = super::unread::ExpandedScripts::new(&script);
     let mut removal = false;
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
+        if expanded_scripts.contains(&script.commands, command) {
+            return;
+        }
         let remote = execution_scope::nested_under_ssh(&script.commands, command);
-        for fact in docker::facts(command, &step.text, effective) {
+        let shadowed = super::function_shadows::docker_shadowed(
+            &script.functions,
+            super::certainty::command_start(command),
+        );
+        for fact in docker::facts(command, &step.text, effective, shadowed) {
             let fact = if remote {
                 execution_scope::fact_with_unknown_target(fact)
             } else {
@@ -38,7 +46,7 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
                         BuildCertainty::Uncertain,
                     );
                 }
-                docker::Fact::Removed { .. } => removal = true,
+                docker::Fact::Removed { .. } | docker::Fact::Pruned { .. } => removal = true,
                 _ => {}
             }
         }

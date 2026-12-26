@@ -127,7 +127,7 @@ fn single_quoted_env_wrapper_values_stay_literal() {
 }
 
 #[test]
-fn env_wrapper_expansion_resets_at_each_shell_boundary() {
+fn dynamic_nested_scripts_are_unanalyzable_even_with_wrapper_env() {
     let source = concat!(
         "on: push\njobs:\n  test:\n    steps:\n",
         "      - run: |\n",
@@ -136,12 +136,19 @@ fn env_wrapper_expansion_resets_at_each_shell_boundary() {
         "          env OUTER=ghcr.io/acme/outer:1 sh -c 'env USES=\"$OUTER\" sh -c \"docker run \\\"$USES\\\"\"'\n",
     );
     let diagnostics = scan(source);
-    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
     assert_eq!(
-        diagnostics.findings[0].target.as_deref(),
-        Some("unanalyzable")
+        diagnostics
+            .findings
+            .iter()
+            .map(|finding| finding.line)
+            .collect::<Vec<_>>(),
+        vec![7, 8]
     );
-    assert_eq!(diagnostics.findings[0].line, 7);
 }
 
 #[test]

@@ -32,6 +32,21 @@ pub(in crate::shell_commands) fn contains_printer(source: &Text, node: Node<'_>)
     false
 }
 
+/// Whether caller-side expansion can change the bytes this stage writes.
+pub(in crate::shell_commands) fn has_caller_expansion(node: Node<'_>) -> bool {
+    let mut pending = vec![node];
+    while let Some(current) = pending.pop() {
+        if matches!(
+            current.kind(),
+            "simple_expansion" | "expansion" | "arithmetic_expansion" | "command_substitution"
+        ) {
+            return true;
+        }
+        pending.extend(current.named_children(&mut current.walk()));
+    }
+    false
+}
+
 pub(in crate::shell_commands) fn stage_stdout(
     source: &Text,
     node: Node<'_>,

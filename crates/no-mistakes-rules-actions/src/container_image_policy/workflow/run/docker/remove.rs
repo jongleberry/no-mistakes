@@ -5,6 +5,10 @@ use super::{inline_value, reference, unknown, DockerTarget, Fact, Reference};
 use crate::shell_commands::Word;
 use rustc_hash::FxHashMap;
 
+mod prune;
+
+pub(super) use prune::prune_fact;
+
 pub(super) fn remove_fact(
     words: &[Word],
     start: usize,

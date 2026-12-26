@@ -62,6 +62,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 - The image operands of `docker run`, `docker create`, and `docker pull` in
   POSIX-shell `run:` steps, including steps in `parallel` groups, scripts fed
   to a shell on standard input, and shell commands nested in another shell.
+  When a nested script argument or text fed to a shell as input or a script
+  file contains a shell expansion, the calling shell expands it before the
+  nested shell starts; the rule does not interpret that unexpanded text as the
+  child script and instead follows `options.unanalyzable`.
   Standard input is treated as a script only when the verified executable
   consumes it; text merely printed by a command such as `printf` is not. Input
   reaches a command inside `docker` or `podman exec` only in interactive
@@ -71,6 +75,13 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   Option values such as `--name cache` and `-v input:/data` are not images, an
   unknown option form follows `options.unanalyzable`, `docker compose`
   is not Docker Engine image use, and words after the image are its command.
+  A verified `timeout` or `gtimeout` launcher still reaches the Docker command
+  it starts, while the timeout makes a wrapped build's completion uncertain.
+  Help-only Docker invocations produce no image use, build, removal, or nested
+  execution facts.
+  A visible shell function named `docker` makes a plain `docker` invocation
+  follow `options.unanalyzable`; `command docker` or an explicit executable
+  path still names the Docker CLI.
   A readable non-shell `--entrypoint` receives those words as arguments rather
   than shell commands. A shell entrypoint makes them shell arguments, so a
   `-c` script is scanned; an empty entrypoint leaves the positional executable
@@ -106,9 +117,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   inherited binding. A readable write to `GITHUB_ENV`, including the multiline
   `NAME<<delimiter` form, invalidates that name in later steps, and an
   unreadable write invalidates the inherited environment.
-  A literal assignment inside `eval` updates the caller's
-  binding after the evaluated script, while a conditional or unreadable one
-  invalidates it. A write that is immediately guarded by `&&` still proves the
+  A literal assignment inside `eval` or a verified `source`/`.` script fed
+  from standard input updates the caller's binding after that script, while a
+  conditional or unreadable one invalidates it. Positional uses of those
+  builtins as data do not make a nested shell run in the caller. A write that is immediately guarded by `&&` still proves the
   build for the command that continuation runs, though not for later commands
   after the chain. An unresolved or otherwise dynamic reference follows
   `options.unanalyzable`. A tag written earlier in the same job by
@@ -131,7 +143,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   `||`, a non-final `&&` operand, negation, or disabled `errexit`, makes the
   use `unanalyzable` when the image would otherwise violate the policy. A
   nested shell proves only the failure options written in its own invocation.
-  A step that can run after a failure, such as one with `if: always()` or
+  A build inside a command substitution does not prove successful image creation.
+  A step whose `if` is absent or explicitly `success()` or
+  `${{ success() }}` correlates shell failure with step success. A step that
+  can run after a failure, such as one with `if: always()` or
   `if: failure()`, cannot rely on an earlier step's build having succeeded.
   Pipeline stages run concurrently, so a build is uncertain for uses in its
   own pipeline. After the pipeline, completion proves the build only when the
@@ -142,7 +157,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   remove a matching local-image exemption when they definitely run; removal
   options may be interspersed with operands, and an unquoted operand expansion
   that splits into several readable image names removes each one. A
-  conditional or unreadable removal makes the presence uncertain. A command nested under
+  conditional or unreadable removal makes the presence uncertain. Bulk image
+  or system pruning with `--all` also makes local-image presence uncertain
+  because containers, filters, and prompting can affect what survives. A command nested under
   `ssh` runs on the remote host with an unread initial environment; only
   bindings inside the remote script are visible there. Neither that remote
   command nor a command inside a `docker` or `podman` container command

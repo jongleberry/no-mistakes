@@ -61,7 +61,7 @@ fn build_fact(
         }
         index += width;
     }
-    if scan.tags.is_empty() || scan.non_building {
+    if scan.tags.is_empty() || scan.non_building || scan.help {
         return Vec::new();
     }
     let mut local_write = scan.exporters.finish(default_write);
@@ -85,8 +85,10 @@ pub(super) fn tag_fact(
     script: &str,
     target: DockerTarget,
 ) -> Vec<Fact> {
-    let index = start + usize::from(words.get(start).map(Word::text) == Some("--help"));
-    let Some(word) = words.get(index + 1) else {
+    if words.get(start).is_some_and(|word| word.text() == "--help") {
+        return Vec::new();
+    }
+    let Some(word) = words.get(start + 1) else {
         return Vec::new();
     };
     vec![Fact::Built {

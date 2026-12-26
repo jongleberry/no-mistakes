@@ -20,12 +20,14 @@ pub(super) fn local_image_key(image: &str) -> String {
 }
 
 mod build;
+mod fact;
 mod globals;
 mod invocation;
 mod operands;
 mod remove;
 mod target;
 
+pub(super) use fact::{Fact, ImageUse, Reference};
 pub(super) use invocation::context_use;
 use invocation::Invocation;
 pub(super) use target::DockerTarget;
@@ -40,43 +42,27 @@ pub(super) fn built_image_key(target: &DockerTarget, image: &str) -> Option<Stri
         .map(|target| format!("{target}\u{0}{}", local_image_key(image)))
 }
 
-pub(super) struct Reference {
-    pub(super) text: String,
-    pub(super) offset: usize,
-}
-
-pub(super) struct ImageUse {
-    pub(super) kind: &'static str,
-    pub(super) reference: Reference,
-    pub(super) pull_always: bool,
-    pub(super) target: DockerTarget,
-}
-
-pub(super) enum Fact {
-    Use(ImageUse),
-    Built {
-        tags: Vec<Reference>,
-        target: DockerTarget,
-        uncertain_output: bool,
-    },
-    Removed {
-        references: Vec<Reference>,
-        target: DockerTarget,
-        unreadable: bool,
-    },
-    Unknown {
-        option: String,
-        offset: usize,
-    },
-}
-
-pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, String>) -> Vec<Fact> {
+pub(super) fn facts(
+    command: &Command,
+    script: &str,
+    env: &FxHashMap<String, String>,
+    function_shadowed: bool,
+) -> Vec<Fact> {
     let words = &command.words;
-    let (mut index, target) = match invocation::parse(command, script, env) {
+    let (mut index, target, docker_index) = match invocation::parse(command, script, env) {
         Invocation::None => return Vec::new(),
         Invocation::Unknown(index) => return vec![unknown(words, index, script)],
-        Invocation::Docker { index, target } => (index, target),
+        Invocation::Docker {
+            index,
+            docker_index,
+            target,
+        } => (index, target, docker_index),
     };
+    if function_shadowed && !bypasses_function(words, docker_index) {
+        return vec![Fact::Shadowed {
+            offset: words.get(docker_index).map_or(0, |word| word.offset),
+        }];
+    }
     let keyword = words.get(index).map(Word::text);
     let image_keyword = keyword == Some("image");
     if matches!(keyword, Some("container" | "image")) {
@@ -93,12 +79,25 @@ pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, Str
         Some("rm" | "rmi" | "remove") if image_keyword => {
             remove::remove_fact(words, index + 1, script, target, env)
         }
+        Some("prune") if image_keyword => remove::prune_fact(words, index + 1, script, target, env),
+        Some("system") if words.get(index + 1).map(Word::text) == Some("prune") => {
+            remove::prune_fact(words, index + 2, script, target, env)
+        }
         Some("rmi") => remove::remove_fact(words, index + 1, script, target, env),
         Some("buildx") if words.get(index + 1).map(Word::text) == Some("build") => {
             build::buildx_build(words, index + 2, script, target, env)
         }
         _ => Vec::new(),
     }
+}
+
+fn bypasses_function(words: &[Word], docker_index: usize) -> bool {
+    words
+        .first()
+        .is_some_and(|word| word.literal && word.base_name() == "command")
+        || words
+            .get(docker_index)
+            .is_some_and(|word| word.text().contains('/'))
 }
 
 /// Mark a fact's daemon unknown when it depends on the mutable default context.
@@ -136,6 +135,10 @@ pub(super) fn fact_with_unknown_default_context(fact: Fact) -> Fact {
                 target,
                 unreadable,
             }
+        }
+        Fact::Pruned { mut target } => {
+            unknown(&mut target);
+            Fact::Pruned { target }
         }
         unknown_fact => unknown_fact,
     }

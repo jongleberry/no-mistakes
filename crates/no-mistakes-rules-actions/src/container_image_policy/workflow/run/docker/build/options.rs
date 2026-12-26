@@ -12,6 +12,7 @@ pub(super) struct ScanState {
     pub(super) exporters: Exporters,
     pub(super) tags: Vec<Reference>,
     pub(super) non_building: bool,
+    pub(super) help: bool,
 }
 
 pub(super) fn long_width(
@@ -24,6 +25,9 @@ pub(super) fn long_width(
 ) -> usize {
     let (raw, inline) = inline_value(text);
     let name = raw.trim_start_matches('-');
+    if name == "help" && !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False")) {
+        scan.help = true;
+    }
     if name == "check" {
         match boolean(inline) {
             Some(true) => scan.non_building = true,

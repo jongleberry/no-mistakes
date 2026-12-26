@@ -73,6 +73,18 @@ pub(super) fn push(
         .first()
         .and_then(|word| ctx.script.pipeline_positions.get(&word.offset).copied())
         .or(place.pipeline);
+    let in_command_substitution = place.command_substitution || {
+        let mut current = node;
+        let mut found = false;
+        while let Some(parent) = current.parent() {
+            if parent.kind() == "command_substitution" {
+                found = true;
+                break;
+            }
+            current = parent;
+        }
+        found
+    };
     let command = Command {
         words,
         array_literal: node.kind() == "array",
@@ -83,6 +95,7 @@ pub(super) fn push(
         and_dependencies: execution::and_dependencies(node),
         range: (place.depth == 0).then(|| node.byte_range()),
         parent: place.parent,
+        in_command_substitution,
         pipeline,
         prints_only,
     };
@@ -114,17 +127,40 @@ pub(super) fn push(
             place.stdout_printed,
         ),
         pipeline,
+        command_substitution: in_command_substitution,
         ..place
     };
     for nested_source in inner {
-        super::walk::read(nested_source, inner_place, ctx.script);
+        if nested_source.expanded_in_caller {
+            ctx.script.unread_shell.push(Unread {
+                value: nested_source.text.clone(),
+                parent: Some(index),
+            });
+        }
+        super::walk::read(nested_source.text, inner_place, ctx.script);
     }
     match proc_output {
-        Some(stdin::StageOutput::Parsed(text)) => super::walk::read(text, inner_place, ctx.script),
-        Some(stdin::StageOutput::Unread(value)) => ctx.script.unread.push(Unread {
-            value,
-            parent: Some(index),
-        }),
-        Some(stdin::StageOutput::Suppressed | stdin::StageOutput::None) | None => {}
+        Some((stdin::StageOutput::Parsed(text), expanded_in_caller)) => {
+            if expanded_in_caller {
+                ctx.script.unread_shell.push(Unread {
+                    value: text.clone(),
+                    parent: Some(index),
+                });
+            }
+            super::walk::read(text, inner_place, ctx.script);
+        }
+        Some((stdin::StageOutput::Unread(value), expanded_in_caller)) => {
+            if expanded_in_caller {
+                ctx.script.unread_shell.push(Unread {
+                    value: value.clone(),
+                    parent: Some(index),
+                });
+            }
+            ctx.script.unread.push(Unread {
+                value,
+                parent: Some(index),
+            });
+        }
+        Some((stdin::StageOutput::Suppressed | stdin::StageOutput::None, _)) | None => {}
     }
 }

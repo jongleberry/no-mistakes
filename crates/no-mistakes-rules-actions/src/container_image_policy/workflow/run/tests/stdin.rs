@@ -187,3 +187,128 @@ fn transformed_pipeline_input_is_uncertain_but_cat_is_transparent() {
         .iter()
         .any(|finding| finding.target.as_deref() == Some("redis:pipeline-blocked")));
 }
+
+#[test]
+fn unquoted_heredoc_expansion_is_not_reexpanded_in_the_child() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          IMAGE=ghcr.io/acme/heredoc-caller:1\n",
+        "          bash <<EOF\n",
+        "          IMAGE=redis:heredoc-child\n",
+        "          docker run \"$IMAGE\"\n",
+        "          EOF\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0]
+        .message
+        .contains("expanded by its caller"));
+}
+
+#[test]
+fn printed_pipeline_expansion_is_not_reexpanded_in_the_child() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          IMAGE=ghcr.io/acme/pipeline-caller:1\n",
+        "          printf '%s\\n' 'IMAGE=redis:pipeline-child' \"docker run $IMAGE\" | bash\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0]
+        .message
+        .contains("expanded by its caller"));
+}
+
+#[test]
+fn process_substitution_expansion_is_not_reexpanded_in_the_child() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          IMAGE=ghcr.io/acme/process-caller:1\n",
+        "          bash <(printf '%s\\n' 'IMAGE=redis:process-child' \"docker run $IMAGE\")\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0]
+        .message
+        .contains("expanded by its caller"));
+}
+
+#[test]
+fn literal_process_substitution_text_stays_readable() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: bash <(printf 'docker pull redis:process-literal\\n')\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:process-literal")
+    );
+}
+
+#[test]
+fn sourced_stdin_assignments_update_the_calling_shell() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - env:\n          IMAGE: ghcr.io/acme/inherited:1\n",
+        "        run: |\n",
+        "          source /dev/stdin <<< 'IMAGE=redis:sourced-stdin'\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:sourced-stdin")
+    );
+}
+
+#[test]
+fn dot_sourced_stdin_assignments_update_the_calling_shell() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - env:\n          IMAGE: ghcr.io/acme/inherited:1\n",
+        "        run: |\n",
+        "          . /dev/stdin <<< 'IMAGE=redis:dot-sourced-stdin'\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:dot-sourced-stdin")
+    );
+}
+
+#[test]
+fn conditional_sourced_stdin_invalidates_the_inherited_binding() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - env:\n          IMAGE: ghcr.io/acme/inherited:1\n",
+        "        run: |\n",
+        "          if true; then source /dev/stdin <<< 'IMAGE=redis:conditional-source'; fi\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}

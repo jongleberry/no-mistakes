@@ -27,11 +27,12 @@ pub(crate) use assignments::Assignment;
 pub(crate) use env_writes::EnvWrite;
 pub(crate) use nested::{
     container_command_boundary, container_environment_position, container_executable_position,
-    invoked_shell_mode,
+    executable, invoked_shell_mode, launcher_command,
 };
 pub(crate) use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
+pub(crate) use walk::FunctionDefinition;
 use walk::{read, walk};
 
 /// One decoded argument.
@@ -93,6 +94,8 @@ pub struct Command {
     pub range: Option<Range<usize>>,
     /// The command whose argument or input holds this one.
     pub parent: Option<usize>,
+    /// This command runs inside a command substitution subshell.
+    pub(crate) in_command_substitution: bool,
     pub(crate) pipeline: Option<PipelinePosition>,
     /// Whether this command is `echo`/`printf` whose output is known to be
     /// only displayed (or was already modeled into its consumer).
@@ -135,11 +138,14 @@ pub struct Unread {
 
 pub struct Script {
     pub(crate) env_writes: Vec<env_writes::EnvWrite>,
+    pub(crate) functions: Vec<FunctionDefinition>,
     pipeline_positions: FxHashMap<usize, PipelinePosition>,
     pub(crate) assignments: Vec<assignments::Assignment>,
     pub commands: Vec<Command>,
     pub comments: Vec<Range<usize>>,
     pub unread: Vec<Unread>,
+    /// Executable nested scripts whose caller-side expansion cannot be read.
+    pub unread_shell: Vec<Unread>,
     stdin_inputs: Vec<stdin::Input>,
 }
 
@@ -154,8 +160,10 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         commands: Vec::new(),
         comments: Vec::new(),
         unread: Vec::new(),
+        unread_shell: Vec::new(),
         stdin_inputs: Vec::new(),
         env_writes: Vec::new(),
+        functions: Vec::new(),
         pipeline_positions: FxHashMap::default(),
     };
     let tree = parse::tree(source)?;
@@ -165,6 +173,7 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         arrays,
         ifs_modified: false,
         stdout_printed: true,
+        command_substitution: false,
         pipeline: None,
     };
     walk(&Text::whole(source), tree.root_node(), place, &mut script);
@@ -183,5 +192,6 @@ struct Place {
     arrays: bool,
     ifs_modified: bool,
     stdout_printed: bool,
+    command_substitution: bool,
     pipeline: Option<PipelinePosition>,
 }

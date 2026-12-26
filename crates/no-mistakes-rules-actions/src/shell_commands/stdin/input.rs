@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 
 pub(in crate::shell_commands) struct Input {
     source: Text,
+    expanded_in_caller: bool,
     place: Place,
     consumer: usize,
 }
@@ -32,6 +33,12 @@ pub(in crate::shell_commands) fn drain(script: &mut Script) {
                 parent: Some(parent),
                 ..input.place
             };
+            if input.expanded_in_caller {
+                script.unread_shell.push(Unread {
+                    value: input.source.clone(),
+                    parent: Some(parent),
+                });
+            }
             let before = script.commands.len();
             read(input.source, place, script);
             index_consumers(&mut consumers, script, before);
@@ -49,6 +56,7 @@ fn index_consumers(consumers: &mut FxHashMap<usize, usize>, script: &Script, sta
 
 pub(in crate::shell_commands) fn queue(
     source: Text,
+    expanded_in_caller: bool,
     place: Place,
     consumer: usize,
     script: &mut Script,
@@ -59,6 +67,7 @@ pub(in crate::shell_commands) fn queue(
     };
     script.stdin_inputs.push(Input {
         source,
+        expanded_in_caller,
         place,
         consumer,
     });

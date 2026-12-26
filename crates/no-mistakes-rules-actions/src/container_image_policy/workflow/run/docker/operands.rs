@@ -16,6 +16,9 @@ pub(super) fn run_fact(
         Ok(parsed) => parsed,
         Err(index) => return vec![unknown(words, index, script)],
     };
+    if parsed.help {
+        return Vec::new();
+    }
     let Some(word) = words.get(parsed.image) else {
         return Vec::new();
     };
@@ -68,10 +71,13 @@ pub(super) fn pull_fact(
     env: &FxHashMap<String, String>,
     target: DockerTarget,
 ) -> Vec<Fact> {
-    let index = match scan_pull_options(words, start, script, env) {
-        Ok(index) => index,
+    let (index, help) = match scan_pull_options(words, start, script, env) {
+        Ok(scan) => scan,
         Err(index) => return vec![unknown(words, index, script)],
     };
+    if help {
+        return Vec::new();
+    }
     let Some(word) = words.get(index) else {
         return Vec::new();
     };
@@ -88,7 +94,8 @@ fn scan_pull_options(
     mut index: usize,
     script: &str,
     env: &FxHashMap<String, String>,
-) -> Result<usize, usize> {
+) -> Result<(usize, bool), usize> {
+    let mut help = false;
     while let Some(word) = words.get(index) {
         let Some(scanned) = scan_word(word, script, env).map_err(|_| index)? else {
             break;
@@ -100,6 +107,14 @@ fn scan_pull_options(
         }
         if !text.starts_with('-') || text == "-" {
             break;
+        }
+        if text.starts_with("--") {
+            let (raw, inline) = inline_value(text);
+            if raw == "--help"
+                && !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False"))
+            {
+                help = true;
+            }
         }
         let width = if text.starts_with("--") {
             pull_long_width(text).ok_or(index)?
@@ -117,7 +132,7 @@ fn scan_pull_options(
         }
         index += width;
     }
-    Ok(index)
+    Ok((index, help))
 }
 
 fn pull_long_width(text: &str) -> Option<usize> {

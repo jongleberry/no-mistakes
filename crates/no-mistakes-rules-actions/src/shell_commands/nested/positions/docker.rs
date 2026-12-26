@@ -65,7 +65,9 @@ fn scan_run(words: &[Word], docker: usize) -> Option<docker_run::RunOptions> {
             Err(())
         }
     };
-    docker_run::scan_options(words, index + 1, literal).ok()
+    docker_run::scan_options(words, index + 1, literal)
+        .ok()
+        .filter(|scan| !scan.help)
 }
 
 /// The command inside `docker exec -i`, which forwards standard input.
@@ -80,6 +82,9 @@ fn container_exec_details(words: &[Word], docker: usize) -> Option<ContainerExec
         let text = word.text();
         if !text.starts_with('-') || text == "-" {
             break;
+        }
+        if text == "--help" {
+            return None;
         }
         stdin |= exec_opens_stdin(text);
         index += exec_option_width(text)?;

@@ -3,38 +3,57 @@
 use crate::script_expressions::StepRun;
 use crate::shell_commands::RunStep;
 
-pub(super) fn script_line(script: &str, offset: usize) -> usize {
-    script.as_bytes()[..offset.min(script.len())]
-        .iter()
-        .filter(|byte| **byte == b'\n')
-        .count()
-        + 1
+pub(super) struct LineIndex<'a> {
+    newline_offsets: Vec<usize>,
+    total_lines: usize,
+    step_line: usize,
+    alias_line: Option<usize>,
+    located: Option<&'a [(usize, String)]>,
 }
 
-pub(super) fn source_line(
-    located: &[StepRun],
-    step: &RunStep,
-    script: &str,
-    script_line: usize,
-    token: &str,
-) -> usize {
-    if let Some(line) = step.alias_line {
-        return line;
+impl<'a> LineIndex<'a> {
+    pub(super) fn new(located: &'a [StepRun], step: &RunStep, script: &str) -> Self {
+        let newline_offsets = script
+            .bytes()
+            .enumerate()
+            .filter_map(|(index, byte)| (byte == b'\n').then_some(index))
+            .collect();
+        let located = located
+            .iter()
+            .find(|item| {
+                item.job == step.job && item.step == step.step + 1 && !item.lines.is_empty()
+            })
+            .map(|item| item.lines.as_slice());
+        Self {
+            newline_offsets,
+            total_lines: script.lines().count(),
+            step_line: step.line,
+            alias_line: step.alias_line,
+            located,
+        }
     }
-    let Some(located) = located
-        .iter()
-        .find(|item| item.job == step.job && item.step == step.step + 1 && !item.lines.is_empty())
-    else {
-        return step.line + script_line - 1;
-    };
-    if script.lines().count() == located.lines.len() {
-        let index = script_line.saturating_sub(1);
-        return located.lines.get(index).map(|(line, _)| *line).unwrap_or(1);
+
+    pub(super) fn script_line(&self, offset: usize) -> usize {
+        self.newline_offsets
+            .partition_point(|index| *index < offset)
+            + 1
     }
-    located
-        .lines
-        .iter()
-        .find(|(_, text)| text.contains(token))
-        .map(|(line, _)| *line)
-        .unwrap_or(located.lines[0].0)
+
+    pub(super) fn source_line(&self, script_line: usize, token: &str) -> usize {
+        if let Some(line) = self.alias_line {
+            return line;
+        }
+        let Some(located) = self.located else {
+            return self.step_line + script_line - 1;
+        };
+        if self.total_lines == located.len() {
+            let index = script_line.saturating_sub(1);
+            return located.get(index).map(|(line, _)| *line).unwrap_or(1);
+        }
+        located
+            .iter()
+            .find(|(_, text)| text.contains(token))
+            .map(|(line, _)| *line)
+            .unwrap_or(located[0].0)
+    }
 }

@@ -1,6 +1,9 @@
+use super::step_success_correlated;
+
 mod action_builds;
 mod builds;
 mod containers;
+mod execution;
 mod identity;
 mod options;
 mod stdin;
@@ -464,4 +467,19 @@ fn flow_style_run_steps_report_their_yaml_line() {
     let diagnostics = scan(source);
     assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
     assert_eq!(diagnostics.findings[0].line, 5);
+}
+
+#[test]
+fn step_success_correlation_reads_explicit_conditions() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: echo first\n",
+        "      - if: failure()\n        run: echo second\n",
+    );
+    let (document, incomplete) = crate::yaml_document::Document::parse_with_comments(source);
+    assert_eq!(incomplete, None);
+    let steps = crate::shell_commands::run_step_occurrences(&document, source, 0).steps;
+    assert_eq!(steps.len(), 2);
+    assert!(step_success_correlated(&document, steps[0].step_node));
+    assert!(!step_success_correlated(&document, steps[1].step_node));
 }

@@ -47,7 +47,7 @@ impl DockerTarget {
         matches!(self.context, Selector::Unset)
     }
 
-    pub(super) fn key(&self) -> Option<String> {
+    pub(in crate::container_image_policy::workflow::run) fn key(&self) -> Option<String> {
         let mut parts = Vec::new();
         for (kind, selector) in [
             ("config", &self.config),

@@ -3,19 +3,17 @@
 use super::super::super::super::policy::finding;
 use super::super::built::{BuildCertainty, BuiltImages};
 use super::{docker, local_images, use_image, ScanContext};
-use crate::shell_commands::RunStep;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use use_image::CommandScan;
 
 pub(super) fn apply_fact(
     fact: docker::Fact,
-    scan: &CommandScan<'_, '_>,
+    scan: &CommandScan<'_, '_, '_>,
     diagnostics: &mut AnalysisDiagnostics,
     built: &mut BuiltImages,
     certainty: BuildCertainty,
 ) -> bool {
     let context = scan.context;
-    let step = scan.step;
     let env = scan.env;
     let expression_env = scan.expression_env;
     match fact {
@@ -48,11 +46,29 @@ pub(super) fn apply_fact(
             );
             true
         }
+        docker::Fact::Pruned { target } => {
+            if let Some(key) = target.key() {
+                built.invalidate_target(&format!("{key}\u{0}"));
+            } else {
+                built.invalidate_all();
+            }
+            true
+        }
+        docker::Fact::Shadowed { offset } => {
+            unanalyzable(
+                context,
+                scan.lines,
+                offset,
+                "docker",
+                "a shell function named `docker` may shadow the Docker executable; cannot verify whether this invocation uses Docker. Use `command docker` or another explicit executable lookup.",
+                diagnostics,
+            );
+            false
+        }
         docker::Fact::Unknown { option, offset } => {
             unanalyzable(
                 context,
-                step,
-                &step.script,
+                scan.lines,
                 offset,
                 &option,
                 &format!(
@@ -68,20 +84,13 @@ pub(super) fn apply_fact(
 
 pub(super) fn unanalyzable(
     context: &ScanContext<'_>,
-    step: &RunStep,
-    script: &str,
+    line_index: &super::lines::LineIndex<'_>,
     offset: usize,
     token: &str,
     detail: &str,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
-    let line = super::lines::source_line(
-        context.located,
-        step,
-        script,
-        super::lines::script_line(script, offset),
-        token,
-    );
+    let line = line_index.source_line(line_index.script_line(offset), token);
     diagnostics.unanalyzable(
         context.audit.unanalyzable,
         finding(context.rel, line, "unanalyzable", detail.to_owned()),

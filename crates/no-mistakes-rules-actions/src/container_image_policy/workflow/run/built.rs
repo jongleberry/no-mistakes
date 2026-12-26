@@ -59,6 +59,16 @@ impl BuiltImages {
         }
     }
 
+    pub(super) fn invalidate_target(&mut self, target_prefix: &str) {
+        for (key, builds) in &mut self.entries {
+            if key.starts_with(target_prefix) {
+                builds.certain = false;
+                builds.same_steps.clear();
+                builds.removed_same_steps.clear();
+            }
+        }
+    }
+
     pub(super) fn merge(&mut self, other: &Self) {
         for (key, builds) in &other.entries {
             let merged = self.entries.entry(key.clone()).or_default();

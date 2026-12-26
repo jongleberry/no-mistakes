@@ -7,6 +7,12 @@ use crate::gh_api_shell::redirect_words::command_words;
 use std::ops::Range;
 use tree_sitter::Node;
 
+pub(crate) struct FunctionDefinition {
+    pub(crate) name: String,
+    /// End of the definition command in the top-level script.
+    pub(crate) end: usize,
+}
+
 /// Read text that a command runs, keeping it for text matching when that fails.
 pub(super) fn read(source: Text, place: Place, script: &mut Script) {
     match super::parse::tree(&source.text).filter(|_| place.depth <= 8) {
@@ -39,6 +45,18 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                 }
                 if let Some(assignment) = assignments::read(source, node, place.parent) {
                     script.assignments.push(assignment);
+                }
+            }
+            "function_definition" => {
+                if let Some(name) = node.child_by_field_name("name") {
+                    let name = word::decode(source, name);
+                    if name.literal {
+                        let end = source.offset(node.end_byte().saturating_sub(1)) + 1;
+                        script.functions.push(super::FunctionDefinition {
+                            name: name.text().to_owned(),
+                            end,
+                        });
+                    }
                 }
             }
             "for_statement" => {

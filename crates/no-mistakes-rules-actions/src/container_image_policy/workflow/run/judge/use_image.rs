@@ -12,19 +12,20 @@ use crate::yaml_images::is_sha256_pinned;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rustc_hash::FxHashMap;
 
-pub(super) struct CommandScan<'a, 'b> {
+pub(super) struct CommandScan<'a, 'b, 'lines> {
     pub context: &'a ScanContext<'b>,
     pub step: &'a RunStep,
     pub env: &'a FxHashMap<String, String>,
     pub expression_env: &'a FxHashMap<String, String>,
     pub success_correlated: bool,
     pub command: &'a Command,
+    pub lines: &'lines lines::LineIndex<'b>,
     pub proofs: &'a FxHashMap<String, Vec<std::ops::Range<usize>>>,
 }
 
 pub(super) fn apply(
     image: docker::ImageUse,
-    scan: &CommandScan<'_, '_>,
+    scan: &CommandScan<'_, '_, '_>,
     diagnostics: &mut AnalysisDiagnostics,
     built: &BuiltImages,
 ) -> bool {
@@ -37,13 +38,9 @@ pub(super) fn apply(
     let proofs = scan.proofs;
     let written = image.reference.text;
     let resolved = env::resolve_shell(&written, env);
-    let line = lines::source_line(
-        context.located,
-        step,
-        &step.script,
-        lines::script_line(&step.script, image.reference.offset),
-        &written,
-    );
+    let line = scan
+        .lines
+        .source_line(scan.lines.script_line(image.reference.offset), &written);
     let context_name = format!("`run` step {}", image.kind);
     let target = &image.target;
     let identity = super::super::identity::shell_identity(&written, env, expression_env).ok();

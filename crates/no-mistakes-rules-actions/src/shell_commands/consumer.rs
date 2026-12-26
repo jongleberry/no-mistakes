@@ -188,8 +188,11 @@ fn remote_reads_input(remote: &[Word], depth: usize) -> bool {
     let Some(command) = joined(remote) else {
         return true;
     };
-    let Some(tree) = tree(&command.text).filter(|_| depth < 4) else {
+    if command.expanded_in_caller {
+        return true;
+    }
+    let Some(tree) = tree(&command.text.text).filter(|_| depth < 4) else {
         return true;
     };
-    feeds_shell(&command, tree.root_node(), depth + 1)
+    feeds_shell(&command.text, tree.root_node(), depth + 1)
 }

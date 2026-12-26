@@ -10,6 +10,7 @@ use std::borrow::Cow;
 pub(super) struct GlobalOptions {
     pub(super) index: usize,
     pub(super) target: DockerTarget,
+    pub(super) help: bool,
 }
 
 pub(super) fn target_from_environment(process_env: &FxHashMap<String, String>) -> DockerTarget {
@@ -36,6 +37,7 @@ pub(super) fn scan(
     process_env: &FxHashMap<String, String>,
 ) -> Result<GlobalOptions, usize> {
     let mut target = target_from_environment(process_env);
+    let mut help = false;
     while let Some(word) = words.get(index) {
         let Some(scanned) = scan_word(word, script, env).map_err(|_| index)? else {
             return Err(index);
@@ -60,6 +62,8 @@ pub(super) fn scan(
             "-D" | "--debug" | "--help" | "-v" | "--version" | "--tls" | "--tlsverify"
         );
         if boolean {
+            help |= body == "--help"
+                && !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False"));
             index += 1;
         } else if value {
             if matches!(body, "-H" | "--host" | "--config" | "--context") {
@@ -76,6 +80,7 @@ pub(super) fn scan(
     Ok(GlobalOptions {
         index: index.min(words.len()),
         target,
+        help,
     })
 }
 

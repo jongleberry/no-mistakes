@@ -3,6 +3,19 @@
 
 use super::{Command, Text, Word};
 
+pub(super) struct NestedScript {
+    pub(super) text: Text,
+    /// The caller expands some of the script before the nested shell reads it.
+    pub(super) expanded_in_caller: bool,
+}
+
+fn nested_text(text: Text, words: &[Word]) -> NestedScript {
+    NestedScript {
+        text,
+        expanded_in_caller: words.iter().any(|word| !word.literal),
+    }
+}
+
 mod file_operand;
 mod mode;
 mod positions;
@@ -16,7 +29,7 @@ pub(super) fn is_shell(name: &str) -> bool {
 }
 
 /// Each script among the arguments of `command`.
-pub(super) fn scripts(command: &Command) -> Vec<Text> {
+pub(super) fn scripts(command: &Command) -> Vec<NestedScript> {
     let mut out = Vec::new();
     if command.prints_arguments() {
         return out;
@@ -55,7 +68,7 @@ pub(crate) fn container_command_boundary(command: &Command) -> bool {
     container_environment_position(command).is_some()
 }
 
-fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {
+fn scan_executable(words: &[Word], index: usize, out: &mut Vec<NestedScript>) {
     let Some(word) = words.get(index) else {
         return;
     };
@@ -99,7 +112,7 @@ fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {
     }
 }
 
-fn git_foreach(args: &[Word], out: &mut Vec<Text>) {
+fn git_foreach(args: &[Word], out: &mut Vec<NestedScript>) {
     if args.first().is_none_or(|word| word.text() != "submodule") {
         return;
     }
@@ -113,12 +126,13 @@ fn git_foreach(args: &[Word], out: &mut Vec<Text>) {
     }
 }
 
-fn quoted(word: &Word) -> Text {
-    word.value.clone()
+fn quoted(word: &Word) -> NestedScript {
+    nested_text(word.value.clone(), std::slice::from_ref(word))
 }
 
-pub(super) fn joined(words: &[Word]) -> Option<Text> {
-    (!words.is_empty()).then(|| Text::join(words.iter().map(|word| &word.value)))
+pub(super) fn joined(words: &[Word]) -> Option<NestedScript> {
+    (!words.is_empty())
+        .then(|| nested_text(Text::join(words.iter().map(|word| &word.value)), words))
 }
 
 /// The operand of `-c` and whether positional arguments follow it, also in a
@@ -145,11 +159,14 @@ pub(super) fn shell_script(args: &[Word]) -> Option<(&Word, bool)> {
     None
 }
 
-pub(super) fn command_option(args: &[Word]) -> Option<Text> {
+pub(super) fn command_option(args: &[Word]) -> Option<NestedScript> {
     const LONG: &str = "--command=";
     for (index, word) in args.iter().enumerate() {
         if word.text().starts_with(LONG) {
-            return Some(word.value.slice(LONG.len()..word.text().len()));
+            return Some(nested_text(
+                word.value.slice(LONG.len()..word.text().len()),
+                std::slice::from_ref(word),
+            ));
         }
         let short = word.text().starts_with('-') && !word.text().starts_with("--");
         if word.text() == "--command" || (short && word.text().ends_with('c')) {

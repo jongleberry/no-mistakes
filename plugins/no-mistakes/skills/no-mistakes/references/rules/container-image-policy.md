@@ -113,7 +113,8 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   because either both commands run or neither does. A write inside any other
   conditional branch, loop, or uncalled function, or a write in an earlier
   step with a workflow `if` or tolerated failure (`continue-on-error` other
-  than literal false), makes the use `unanalyzable` when the image would
+  than literal false), or a write whose failure the shell tolerates through
+  `||` or negation, makes the use `unanalyzable` when the image would
   otherwise violate the policy. Pipeline stages run concurrently, so a build
   is uncertain for uses in its own pipeline and becomes available only after
   that pipeline completes. `docker image rm` and `docker rmi` remove a

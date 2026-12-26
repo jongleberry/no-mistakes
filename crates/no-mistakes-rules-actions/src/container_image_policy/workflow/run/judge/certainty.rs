@@ -19,6 +19,23 @@ pub(super) fn command_definitely_runs(commands: &[Command], command: &Command) -
     true
 }
 
+pub(super) fn command_failure_may_be_tolerated(commands: &[Command], command: &Command) -> bool {
+    if command.failure_may_be_tolerated {
+        return true;
+    }
+    let mut parent = command.parent;
+    while let Some(index) = parent {
+        let Some(command) = commands.get(index) else {
+            return false;
+        };
+        if command.failure_may_be_tolerated {
+            return true;
+        }
+        parent = command.parent;
+    }
+    false
+}
+
 pub(super) fn command_backgrounded(commands: &[Command], command: &Command) -> bool {
     if command.backgrounded {
         return true;

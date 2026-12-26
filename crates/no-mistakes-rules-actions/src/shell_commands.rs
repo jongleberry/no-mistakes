@@ -75,6 +75,8 @@ pub struct Command {
     pub environment: Vec<assignments::Assignment>,
     /// The command definitely runs when its enclosing script runs.
     pub definitely_runs: bool,
+    /// A shell operator or negation can let the script continue after this command fails.
+    pub(crate) failure_may_be_tolerated: bool,
     /// The shell starts the command without waiting for it before the next command.
     pub backgrounded: bool,
     /// Byte range in the script; `None` for a command read from quoted text

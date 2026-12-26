@@ -19,7 +19,7 @@ mod pipeline_builds;
 mod use_image;
 
 use apply::{apply_fact, unanalyzable};
-use certainty::{command_backgrounded, command_definitely_runs};
+use certainty::{command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated};
 pub(super) use collect_builds::collect_builds;
 use local_images::{built_keys, insert_built};
 
@@ -83,6 +83,7 @@ pub(super) fn scan_step(
         let deferred = execution_scope::nested_under_trap(&script.commands, command);
         let certainty = if deferred
             || command_backgrounded(&script.commands, command)
+            || command_failure_may_be_tolerated(&script.commands, command)
             || !command_definitely_runs(&script.commands, command)
         {
             BuildCertainty::Uncertain

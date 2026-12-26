@@ -416,9 +416,16 @@ fn tolerated_build_failures_make_later_uses_uncertain() {
         "        continue-on-error: true\n",
         "        with:\n          load: true\n          tags: redis:tolerated-action\n",
         "      - run: docker run redis:tolerated-action\n",
+        "      - run: |\n",
+        "          docker build -t redis:tolerated-shell . || true\n",
+        "          docker run redis:tolerated-shell\n",
+        "      - run: sh -c 'docker build -t redis:tolerated-nested .' || true\n",
+        "      - run: docker run redis:tolerated-nested\n",
+        "      - run: \"! docker build -t redis:tolerated-negated .\"\n",
+        "      - run: docker run redis:tolerated-negated\n",
     );
     let diagnostics = scan(source);
-    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings.len(), 5, "{:?}", diagnostics.findings);
     assert!(diagnostics
         .findings
         .iter()

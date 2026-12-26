@@ -131,6 +131,10 @@ jobs:
         run: docker build -t registry.example.test/tolerated-build:1 .
       - name: Use tolerated build
         run: docker run registry.example.test/tolerated-build:1
+      - name: Tolerated shell build failure
+        run: |
+          docker build -t registry.example.test/tolerated-shell:1 . || true
+          docker run registry.example.test/tolerated-shell:1
       - name: Build expression image
         uses: docker/build-push-action@v6
         env:

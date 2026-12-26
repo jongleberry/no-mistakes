@@ -2,6 +2,18 @@
 
 use tree_sitter::Node;
 
+pub(super) fn failure_may_be_tolerated(mut node: Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        match parent.kind() {
+            "negated_command" => return true,
+            "list" if before_or_operator(parent, node) => return true,
+            _ => {}
+        }
+        node = parent;
+    }
+    false
+}
+
 pub(super) fn definitely_runs(mut node: Node<'_>) -> bool {
     while let Some(parent) = node.parent() {
         match parent.kind() {
@@ -47,6 +59,18 @@ pub(super) fn backgrounded(mut node: Node<'_>) -> bool {
         };
         node = parent;
     }
+}
+
+fn before_or_operator(list: Node<'_>, node: Node<'_>) -> bool {
+    let mut after = false;
+    for child in list.children(&mut list.walk()) {
+        if child.id() == node.id() {
+            after = true;
+        } else if after && child.kind() == "||" {
+            return true;
+        }
+    }
+    false
 }
 
 fn after_shell_operator(list: Node<'_>, node: Node<'_>) -> bool {

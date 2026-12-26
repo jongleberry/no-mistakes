@@ -9,6 +9,9 @@ use oxc_ast::ast::{CallExpression, Expression};
 
 impl ServerRouteVisitor<'_> {
     pub(super) fn record_call(&mut self, call: &CallExpression<'_>) {
+        if self.record_hono_chain(None, call) {
+            return;
+        }
         let Some(member) = call.callee.as_member_expression() else {
             return;
         };
@@ -27,10 +30,6 @@ impl ServerRouteVisitor<'_> {
         }
     }
 
-    fn receiver(&self, call: &CallExpression<'_>, object: &Expression<'_>) -> Option<String> {
-        object_identifier(object).or_else(|| self.hono.receiver(call.span.end))
-    }
-
     fn record_verb(&mut self, call: &CallExpression<'_>, object: &Expression<'_>, method: &str) {
         if self.client_http_from_expr(object) {
             return;
@@ -39,7 +38,7 @@ impl ServerRouteVisitor<'_> {
             self.push_route(call, &binding, method, &path);
             return;
         }
-        let Some(binding) = self.receiver(call, object) else {
+        let Some(binding) = object_identifier(object) else {
             return;
         };
         if self.const_strings.is_search_params(&binding) {
@@ -61,7 +60,7 @@ impl ServerRouteVisitor<'_> {
     }
 
     fn record_hono_on(&mut self, call: &CallExpression<'_>, object: &Expression<'_>) {
-        let Some(binding) = self.receiver(call, object) else {
+        let Some(binding) = object_identifier(object) else {
             return;
         };
         let methods = match call.arguments.first() {
@@ -85,7 +84,7 @@ impl ServerRouteVisitor<'_> {
         object: &Expression<'_>,
         method: &str,
     ) {
-        let Some(parent) = self.receiver(call, object) else {
+        let Some(parent) = object_identifier(object) else {
             return;
         };
         let (prefix, child_args) = if method == "use" {
@@ -103,13 +102,13 @@ impl ServerRouteVisitor<'_> {
             self.facts.mounts.push(MountSite {
                 parent: parent.clone(),
                 child,
-                prefix: prefix.clone(),
+                prefix: Some(prefix.clone()),
             });
         }
     }
 
     fn record_prefix(&mut self, call: &CallExpression<'_>, object: &Expression<'_>) {
-        let Some(binding) = self.receiver(call, object) else {
+        let Some(binding) = object_identifier(object) else {
             return;
         };
         let Some(prefix) = call.arguments.first().and_then(|arg| self.literal_arg(arg)) else {

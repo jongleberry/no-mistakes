@@ -116,12 +116,13 @@ fn extract_file_covers_import_binding_route_and_mount_shapes() {
         );
     }
 
-    assert!(facts
-        .mounts
-        .iter()
-        .any(|mount| mount.parent == "api" && mount.child == "router" && mount.prefix == "/"));
+    assert!(facts.mounts.iter().any(|mount| mount.parent == "api"
+        && mount.child == "router"
+        && mount.prefix.as_deref() == Some("/")));
     assert!(facts.mounts.iter().any(|mount| {
-        mount.parent == "api" && mount.child == "stringRouter" && mount.prefix == "/api-route"
+        mount.parent == "api"
+            && mount.child == "stringRouter"
+            && mount.prefix.as_deref() == Some("/api-route")
     }));
 }
 

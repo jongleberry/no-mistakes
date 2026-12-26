@@ -17,7 +17,6 @@ mod records;
 mod shape;
 #[cfg(test)]
 mod tests;
-
 use crate::server_routes_extract::model::FileFacts;
 pub use commonjs::is_client_http_module;
 use helpers::{const_string, module_export_name};
@@ -42,6 +41,7 @@ pub fn extract_program(
     let mut visitor = ServerRouteVisitor::new(path, source);
     visitor.pre_collect_named_handlers(program);
     visitor.visit_program(program);
+    visitor.resolve_hono_aliases();
     visitor.apply_mounts(program);
     visitor.facts
 }

@@ -169,3 +169,100 @@ fn hono_audit_named_parent_contributes_mount_only_once() {
     assert_eq!(report.routes.len(), 1);
     assert_eq!(report.routes[0].route, "/north/fish");
 }
+
+#[test]
+fn hono_audit_registration_order_matches_constructor_and_bound_chains() {
+    for case in ["hono-sprig", "hono-tarn"] {
+        let report = analyze_project(&fixture(case), None, &[]).unwrap();
+        assert!(
+            report.diagnostics.is_empty(),
+            "{case}: {:?}",
+            report.diagnostics
+        );
+        let mut actual: Vec<_> = report
+            .routes
+            .iter()
+            .map(|r| (r.method.as_str(), r.route.as_str()))
+            .collect();
+        actual.sort_unstable();
+        assert_eq!(
+            actual,
+            [
+                ("all", "/bog"),
+                ("all", "/brook/*"),
+                ("all", "/hill/top/sky"),
+                ("all", "/reed"),
+                ("delete", "/twig"),
+                ("get", "/elm"),
+                ("get", "/hill/top/cloud"),
+                ("get", "/hill/top/grove/leaf"),
+                ("get", "/hill/top/sun"),
+                ("get", "/nest/egg"),
+                ("get", "/oak"),
+                ("get", "/rain"),
+                ("get", "/twig"),
+                ("options", "/reed"),
+                ("patch", "/elm"),
+                ("patch", "/hill/top/ledge"),
+                ("post", "/hill/top"),
+                ("post", "/hill/top/wind"),
+                ("post", "/twig"),
+                ("put", "/elm"),
+                ("put", "/hill/top/wind"),
+                ("put", "/oak"),
+                ("put", "/reed"),
+            ],
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn hono_audit_unknown_paths_do_not_fall_back_to_root_or_previous_paths() {
+    let report = analyze_project(&fixture("hono-mist"), None, &[]).unwrap();
+    assert_eq!(report.routes.len(), 1);
+    assert_eq!(report.routes[0].route, "/clear");
+    let lines: Vec<_> = report.diagnostics.iter().map(|d| d.line).collect();
+    assert_eq!(lines, [4, 7, 8, 9, 10, 15, 16]);
+}
+
+#[test]
+fn hono_audit_default_export_composes_only_subsequent_prefixes() {
+    let report = analyze_project(&fixture("hono-ridge"), None, &[]).unwrap();
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.line, r.method.as_str(), r.raw_path.as_str()))
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            (4, "get", "/fern"),
+            (7, "get", "/pine/cone/seed"),
+            (8, "post", "/pine/cone/seed")
+        ]
+    );
+}
+
+#[test]
+fn hono_audit_pathless_middleware_and_inline_children() {
+    let report = analyze_project(&fixture("hono-wren"), None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty());
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.method.as_str(), r.route.as_str()))
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            ("all", "/*"),
+            ("all", "/bank/keel"),
+            ("get", "/bank/raft/oar"),
+            ("post", "/*"),
+            ("put", "/bank/keel"),
+        ]
+    );
+}

@@ -16,6 +16,17 @@ controller path. The handler keeps its query keys on every path. Fastify
 route objects in inline plugins inherit the registration prefix, so callers
 can match the public endpoint without adding an unmounted alias.
 
-Hono registrations chained from the constructor keep their mount path and
-the line of each verb. A lookup such as `params.get("color")` on a
-`URLSearchParams` instance does not declare an endpoint.
+Hono chains follow registration order on both constructors and named apps.
+For example, `app.get("/fern", show).basePath("/pine").get("/seed", show).post(save)`
+registers GET `/fern` and both GET and POST `/pine/seed`. Each `basePath`
+adds to the prefix for later registrations and resets the current path to
+`/`. The original app keeps its own prefix. An unresolved prefix produces
+a warning and leaves affected routes out of the inventory.
+
+A verb with only handlers reuses the current path. The last path in `on`
+becomes current, as does the middleware path in `use` (default `*`).
+Hono v4 registers `use` for all methods and `mount` for all methods under
+a wildcard. Neither `route` nor `mount` changes the current path. Ending
+a chain with `onError` or `notFound` preserves earlier registrations.
+A lookup such as `params.get("color")` on a `URLSearchParams` instance
+does not declare an endpoint.

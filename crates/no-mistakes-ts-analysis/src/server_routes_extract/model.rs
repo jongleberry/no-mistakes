@@ -40,7 +40,7 @@ pub struct RouteSite {
 pub struct MountSite {
     pub parent: String,
     pub child: String,
-    pub prefix: String,
+    pub prefix: Option<String>,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]

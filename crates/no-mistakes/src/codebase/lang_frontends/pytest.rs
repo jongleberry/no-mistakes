@@ -6,6 +6,7 @@ pub(crate) mod names;
 mod reader;
 mod resolve;
 mod shared;
+pub(super) mod templates;
 pub(super) use resolve::{link, Links};
 
 use super::{LangFactMap, LangFileFacts};
@@ -27,6 +28,7 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
+    templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
     module: Scope,
     classes: Vec<Scope>,
@@ -97,10 +99,19 @@ pub(super) fn extract(
     let in_tests = path.ancestors().any(|dir| dir.ends_with("tests"));
     let planned = conftest || named || in_tests;
     let hooks = source.contains("def pytest_");
-    if !planned && !hooks && !source.contains("fixture") && !source.contains("def test") {
+    let loader = source.contains("FileSystemLoader");
+    let pytest = planned || hooks || source.contains("fixture") || source.contains("def test");
+    if !pytest && !loader {
         return None;
     }
     let module = parsed?;
+    if !pytest {
+        let templates = templates::directories(path, module);
+        return (!templates.is_empty()).then_some(Fixtures {
+            templates,
+            ..Fixtures::default()
+        });
+    }
     let kind = match (conftest, planned) {
         (true, _) => Kind::Conftest,
         (_, true) => Kind::Test(named || layout.may_hold_tests(path, source, module)),
@@ -108,6 +119,9 @@ pub(super) fn extract(
     };
     let mut facts = reader::Reader::read(module, kind, layout.renames_tests(path));
     facts.hooks = hooks;
+    if loader {
+        facts.templates = templates::directories(path, module);
+    }
     let computed =
         facts.module.dynamic_name || facts.classes.iter().any(|scope| scope.dynamic_name);
     if planned && computed {

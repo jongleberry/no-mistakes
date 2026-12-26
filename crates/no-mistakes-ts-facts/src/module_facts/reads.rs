@@ -15,6 +15,9 @@ pub struct ModuleRead {
     /// A test mock uses the load only to name or type the module. Importer
     /// lists leave it out; symbol dependents and test plans keep it.
     pub mocked: bool,
+    /// Signature impact can omit an unused ESM namespace. Importer queries
+    /// and test plans still account for the module load.
+    pub unused_namespace: bool,
 }
 
 /// The module reads of a file whose full module facts nobody needs.
@@ -63,9 +66,11 @@ impl TypeScriptModuleFacts {
         let loads = self.loads.iter().chain(&self.created_requires);
         loads
             .map(|load| self.load_read(load))
-            .chain(self.imports.iter().flat_map(|import| {
-                import_reads(import, self.mocked_types.contains(&import.span.start))
-            }))
+            .chain(
+                self.imports
+                    .iter()
+                    .flat_map(|import| import_reads(import, self)),
+            )
             .chain(self.import_equals.iter().map(import_equals_read))
             .collect()
     }
@@ -91,6 +96,7 @@ impl TypeScriptModuleFacts {
             },
             names,
             namespace: None,
+            unused_namespace: false,
             mocked: self.mocked_loads.contains(&start),
         }
     }
@@ -109,9 +115,8 @@ impl TypeScriptModuleFacts {
     }
 }
 
-/// `mocked` marks a type that only types a mocked module.
-fn import_reads(import: &ModuleImport, mocked: bool) -> Vec<ModuleRead> {
-    let read = |type_only, names, namespace| ModuleRead {
+fn import_reads(import: &ModuleImport, facts: &TypeScriptModuleFacts) -> Vec<ModuleRead> {
+    let read = |type_only, names, namespace, unused_namespace| ModuleRead {
         specifier: import.specifier.clone(),
         kind: if type_only {
             ImportKind::Type
@@ -120,18 +125,28 @@ fn import_reads(import: &ModuleImport, mocked: bool) -> Vec<ModuleRead> {
         },
         names,
         namespace,
-        mocked,
+        mocked: facts.mocked_types.contains(&import.span.start),
+        unused_namespace,
     };
     if import.is_type_reference {
         let qualifier = import.qualifier.as_ref().map(|name| vec![name.clone()]);
         let names = qualifier.or_else(|| import.picked.clone());
-        return vec![read(import.type_only, names, None)];
+        return vec![read(import.type_only, names, None, false)];
     }
     let namespaces = import.bindings.iter().filter(|b| b.kind == "namespace");
     namespaces
         .map(|binding| {
             let names = binding.namespace_members.clone();
-            read(binding.type_only, names, Some(binding.local.clone()))
+            let unused = facts
+                .bindings
+                .get(binding.binding_id)
+                .is_some_and(|local| local.id == binding.binding_id && local.references.is_empty());
+            read(
+                binding.type_only,
+                names,
+                Some(binding.local.clone()),
+                unused,
+            )
         })
         .collect()
 }
@@ -148,5 +163,6 @@ fn import_equals_read(import: &ImportEquals) -> ModuleRead {
         names: None,
         namespace: Some(import.local.clone()),
         mocked: false,
+        unused_namespace: false,
     }
 }

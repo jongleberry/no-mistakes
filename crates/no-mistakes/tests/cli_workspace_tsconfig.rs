@@ -37,6 +37,8 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/strand/modern/index.d.ts",
         "modules/strand/modern/view.d.ts",
         "modules/strand/modern/sea.d.mts",
+        "modules/strand/modern/shell.d.css.ts",
+        "modules/strand/bay/index.ts",
     ]
     .iter()
     .enumerate()
@@ -121,6 +123,20 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
             serde_json::json!([reader])
         );
         assert_eq!(reverse_impact["partial"], true);
+        let symbol_plan = run_json(
+            cli_command()
+                .args([
+                    "tests",
+                    "impact",
+                    "--symbols",
+                    &format!("{file}#Tag"),
+                    "--root",
+                ])
+                .arg(&root)
+                .arg("--json"),
+        );
+        assert_eq!(symbol_plan["selected_tests"][0]["test_file"], reader);
+        assert_eq!(symbol_plan["warnings"][0]["type"], "unknown-types-version");
         assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
         assert_eq!(report["incompleteFiles"][0]["file"], reader);
         assert_eq!(

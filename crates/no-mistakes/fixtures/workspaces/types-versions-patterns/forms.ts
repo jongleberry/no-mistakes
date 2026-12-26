@@ -13,4 +13,6 @@ import type { Tag as L } from 'shoal/card';
 import type { Tag as M } from 'strand';
 import type { Tag as N } from 'strand/view';
 import type { Tag as O } from 'strand/sea';
-export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O;
+import type { Tag as P } from 'strand/style';
+import type { Tag as Q } from 'strand/bay';
+export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q;

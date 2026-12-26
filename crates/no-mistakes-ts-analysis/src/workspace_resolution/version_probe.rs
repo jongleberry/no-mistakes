@@ -17,6 +17,14 @@ fn probe_versioned_target(
         Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs" | "json")
     );
     let mut base = path.to_path_buf();
+    if !replace {
+        if let Some(suffix) = ext {
+            let declaration = path.with_extension(format!("d.{suffix}.ts"));
+            if let Some(file) = resolve(&declaration).filter(|file| file == &declaration) {
+                return Some(file);
+            }
+        }
+    }
     if matches!(ext, Some("ts" | "mts" | "cts" | "tsx")) {
         if let Some(target) = resolve(path).filter(|file| file == path) {
             return Some(target);

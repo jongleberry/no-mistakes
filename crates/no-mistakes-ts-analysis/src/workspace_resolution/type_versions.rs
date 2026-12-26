@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 #[derive(Debug, Default)]
 pub struct TypeVersions {
     packages: BTreeMap<PathBuf, VersionedPackage>,
+    nested_entries: BTreeMap<PathBuf, String>,
     compilers: BTreeMap<PathBuf, Option<Version>>,
     gaps: std::sync::Mutex<BTreeMap<PathBuf, BTreeMap<String, Vec<PathBuf>>>>,
 }
@@ -45,12 +46,7 @@ impl TypeVersions {
         if ranges.is_empty() {
             return;
         }
-        let entry = ["typings", "types", "main"]
-            .into_iter()
-            .filter_map(|field| manifest.get(field)?.as_str())
-            .find(|value| !value.is_empty())
-            .unwrap_or("index");
-        let entry = entry.strip_prefix("./").unwrap_or(entry).to_owned();
+        let entry = version_entry(manifest);
         self.packages
             .insert(dir.to_path_buf(), VersionedPackage { entry, ranges });
     }
@@ -82,6 +78,13 @@ impl TypeVersions {
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
         let data = self.packages.get(&package.dir)?;
+        if let Some(entry) = subpath.and_then(|s| self.nested_target(&package.dir, s, &mut resolve))
+        {
+            return Some(VersionTargets {
+                certain: Some(entry),
+                possible: Vec::new(),
+            });
+        }
         let version = importer
             .ancestors()
             .skip(1)
@@ -141,58 +144,4 @@ impl TypeVersions {
     }
 }
 
-fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<(String, bool)>> {
-    let paths = paths.as_object()?;
-    let (pattern, replacements) = paths
-        .iter()
-        .filter(|(pattern, _)| crate::ts_resolver::match_alias(pattern, key).is_some())
-        .min_by_key(|(pattern, _)| std::cmp::Reverse(pattern.find('*').unwrap_or(usize::MAX)))?;
-    let matched = crate::ts_resolver::match_alias(pattern, key)?;
-    Some(
-        replacements
-            .as_array()?
-            .iter()
-            .filter_map(serde_json::Value::as_str)
-            .map(|path| (path.replacen('*', &matched, 1), explicit_js_target(path)))
-            .collect(),
-    )
-}
-
-impl IndexedWorkspaceMap {
-    pub fn has_type_versions(&self) -> bool {
-        !self.type_versions.packages.is_empty()
-    }
-
-    pub fn with_type_versions(mut self, versions: TypeVersions) -> Self {
-        self.type_versions = std::sync::Arc::new(versions);
-        self
-    }
-
-    fn versioned_type_load(
-        &self,
-        specifier: &str,
-        importer: &Path,
-        visible: &dyn VisiblePathLookup,
-        conditions: &[String],
-    ) -> Option<VersionTargets> {
-        let redirect;
-        let specifier = if specifier.starts_with('#') {
-            redirect = self.nearest_package(importer)?.import_target(
-                specifier,
-                WorkspaceLoadKind::Type,
-                conditions,
-            )?;
-            &redirect
-        } else {
-            specifier
-        };
-        let (name, subpath) = package_name_and_subpath(specifier)?;
-        let package = self.package_by_name(&name)?;
-        let paths = self
-            .type_versions
-            .targets(package, importer, subpath.as_deref(), |base| {
-                resolve_workspace_path(base, Some(visible))
-            })?;
-        Some(paths)
-    }
-}
+include!("version_mappings.rs");

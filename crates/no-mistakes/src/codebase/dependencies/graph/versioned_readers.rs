@@ -2,6 +2,20 @@ use super::{DepGraph, EdgeKind, GraphFiles, NodeId};
 use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, VersionGap};
 
 impl DepGraph {
+    /// A symbol-only walk cannot reach uncertain file-level imports. Widen
+    /// only if the requested file is a possible declaration for a reader.
+    pub fn test_symbol_starts(&self, file: &std::path::Path, symbol: &str) -> Vec<NodeId> {
+        let mut starts = vec![NodeId::symbol(file, symbol.to_owned())];
+        if self
+            .version_gaps()
+            .iter()
+            .any(|gap| gap.candidates.iter().any(|p| p == file))
+        {
+            starts.push(NodeId::file(file));
+        }
+        starts
+    }
+
     pub(super) fn visible_version_gaps(
         workspace: &IndexedWorkspaceMap,
         files: &GraphFiles,

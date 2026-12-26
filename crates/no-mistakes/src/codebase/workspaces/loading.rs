@@ -102,6 +102,9 @@ fn load_from_files_with_sources(
             Err(_) => continue,
         };
         let package = serde_json::from_value::<PackageJson>((*value).clone()).unwrap_or_default();
+        if dir.ancestors().skip(1).any(|p| workspace_dirs.contains(p)) {
+            versions.add_nested_entry(&dir, &value);
+        }
         package_types.insert(dir.clone(), package.package_type.clone());
         manifest_dependency_names.insert(
             manifest,

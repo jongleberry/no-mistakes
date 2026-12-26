@@ -5,6 +5,7 @@ use std::sync::Arc;
 #[derive(Clone, Debug, Default)]
 pub struct EmitOptions {
     pub(super) verbatim: Option<bool>,
+    configured: bool,
     module: Option<Arc<str>>,
     resolution: Option<Arc<str>>,
     strict: Option<bool>,
@@ -53,17 +54,18 @@ impl EmitOptions {
         overrides
     }
 
-    /// Apply the preserve default only after both options have inherited independently.
+    /// A missing or unreadable project keeps the query's unconfigured fallback.
     pub fn resolution_mode(&self) -> Option<&str> {
-        self.resolution.as_deref().or_else(|| {
-            self.module
-                .as_deref()
-                .is_some_and(|m| m.eq_ignore_ascii_case("preserve"))
-                .then_some("bundler")
+        self.configured.then(|| {
+            crate::module_resolution::effective_mode(
+                self.module.as_deref(),
+                self.resolution.as_deref(),
+            )
         })
     }
 
     pub fn overlay(&mut self, later: Self) {
+        self.configured |= later.configured;
         self.verbatim = later.verbatim.or(self.verbatim);
         self.module = later.module.or(self.module.take());
         self.resolution = later.resolution.or(self.resolution.take());
@@ -77,13 +79,12 @@ impl EmitOptions {
     }
 
     pub fn read(&mut self, config: &Value) {
-        let Some(options) = config.get("compilerOptions") else {
-            return;
-        };
+        let options = config.get("compilerOptions").unwrap_or(&Value::Null);
         let string = |key: &str| options.get(key).and_then(Value::as_str).map(Arc::from);
         let flag = |key: &str| options.get(key).and_then(Value::as_bool);
         self.overlay(Self {
             verbatim: flag("verbatimModuleSyntax"),
+            configured: true,
             module: string("module"),
             resolution: string("moduleResolution"),
             strict: flag("strict"),

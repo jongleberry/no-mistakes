@@ -620,6 +620,8 @@ test(
       ["types.ts", ["rain.css.d.ts"]],
       ["value.ts", ["rain.css.js"]],
       ["implicit/entry.ts", ["dew.css.js"]],
+      ["birch/barrel.mts", ["dew.css.js"]],
+      ["elm/barrel.mts", ["dew.css.js"]],
       ["esm/entry.mts", []],
     ]) {
       const result = await dependencies({ root, files: [file], depth: 1 });
@@ -634,7 +636,14 @@ test("bundler queries use the nearest or forced resolution mode", { skip: !compi
   const cli =
     process.env.NO_MISTAKES_TEST_CLI_PATH ||
     join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
-  const files = ["barrel.ts", "fern/barrel.mts", "implicit/entry.ts", "reed/barrel.mts"];
+  const files = [
+    "barrel.ts",
+    "birch/barrel.mts",
+    "elm/barrel.mts",
+    "fern/barrel.mts",
+    "implicit/entry.ts",
+    "reed/barrel.mts",
+  ];
   const batch = await api.resolveCheck({ root, files });
   assert.deepEqual(batch.unresolvedFiles, ["reed/barrel.mts"]);
   const aggregate = await api.analyzeProject({
@@ -660,6 +669,8 @@ test("bundler queries use the nearest or forced resolution mode", { skip: !compi
   }
   for (const [file, tsconfig, expected] of [
     ["barrel.ts", undefined, "dew.css.js"],
+    ["birch/barrel.mts", undefined, "dew.css.js"],
+    ["elm/barrel.mts", undefined, "dew.css.js"],
     ["fern/barrel.mts", undefined, "dew.css.js"],
     ["reed/barrel.mts", undefined, undefined],
     ["fern/barrel.mts", "reed/tsconfig.json", undefined],

@@ -186,6 +186,10 @@ async Node `check()` or `analyzeProject()` check reports.
 TS/JS imports against declared workspace ownership through Rust, CLI `check`,
 and async Node `check()` and `analyzeProject()` check reports.
 
+CLI and Node Playwright plans select specs that use a literal Next.js
+redirect or rewrite when the config changes. Both report the config path
+when they cannot resolve all mappings.
+
 Playwright config `testMatch` / `testIgnore` accept static string globs, RegExp
 literals, and mixed arrays in both CLI and Node analysis. Unsupported matchers
 produce scoped aggregate-check warnings; see

@@ -109,7 +109,9 @@ when a route can interrupt navigation below a loading boundary.
 Playwright reports separate confirmed coverage from possible matches. A test
 that appears only in `possibleTests` can still be a scheduling candidate, even
 though it contributes no coverage. The same distinction applies to `edges`
-and `possibleEdges`.
+and `possibleEdges`. The optional `nextConfigWarnings` array names Next.js
+config files with unresolved redirects or rewrites in standalone and batched
+Playwright reports. A config-only change selects specs that use its mappings.
 
 CLI and Node checks share the same prepared TypeScript declarations for
 finite set comparisons. Both report missing and stale registry values at

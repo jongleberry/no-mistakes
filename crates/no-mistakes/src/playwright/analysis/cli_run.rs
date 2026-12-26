@@ -53,6 +53,11 @@ fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
         &analysis.incomplete_files,
         "the fetch calls it makes are missing",
     );
+    if !cli.json {
+        for warning in &analysis.next_config_warnings {
+            eprintln!("warning: {warning}");
+        }
+    }
     match cli.command {
         Command::Check => {
             if cli.json {

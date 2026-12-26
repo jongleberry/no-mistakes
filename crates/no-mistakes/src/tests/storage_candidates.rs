@@ -12,6 +12,9 @@ pub(super) fn select(
     file: &Path,
     selected: &mut HashMap<PathBuf, SelectedTest>,
 ) {
+    for test in super::setup_candidates::candidates(root, graph, file, None, Some(filter)) {
+        plan::merge_selected_by_test_file(root, selected, &test);
+    }
     for (test, directory_fallback) in graph.possible_storage_tests(file) {
         if !directory_fallback && !filter.is_match(root, test) {
             continue;

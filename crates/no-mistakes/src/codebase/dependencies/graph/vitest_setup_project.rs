@@ -13,11 +13,18 @@ pub(crate) struct VitestSetupProject {
     pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
     pub(crate) storage_state: Option<Vec<StorageState>>,
+    pub(crate) runner_project: Option<String>,
     pub(crate) needs_confirmation: bool,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
 }
 
 impl VitestSetupProject {
+    fn owns_setup(&self, relative: &str, test: &Path) -> bool {
+        self.matches_setup(relative)
+            || (self.runner != crate::codebase::test_discovery::TestRunner::Playwright
+                && self.any_folder_tests.contains(test))
+    }
+
     fn matches_setup(&self, relative: &str) -> bool {
         self.filter.is_match(relative)
             && (!self.needs_confirmation || self.filter.matches_after_fallback(relative))
@@ -42,6 +49,26 @@ impl DepGraph {
     pub(crate) fn storage_state_projects(&self) -> impl Iterator<Item = (&Option<String>, &StorageState)> {
         self.vitest_setup_projects.iter().flat_map(|project| {
             project.storage_state.iter().flatten().map(|state| (&project.config, state))
+        })
+    }
+
+    pub(crate) fn possible_playwright_hooks(&self) -> impl Iterator<Item = &VitestSetupProject> {
+        self.vitest_setup_projects.iter().filter(|project| {
+            project.runner == crate::codebase::test_discovery::TestRunner::Playwright
+                && (project.needs_confirmation || !project.any_folder_tests.is_empty())
+                && !project.setups.is_empty()
+        })
+    }
+
+    pub(crate) fn unconfirmed_hook_tests<'a>(&'a self, project: &'a VitestSetupProject) -> impl Iterator<Item = &'a PathBuf> {
+        project.tests.iter().filter(move |test| {
+            let relative = crate::codebase::ts_source::relative_slash_path(&self.root, test);
+            if project.matches_setup(&relative) {
+                return false;
+            }
+            let owners = self.vitest_setup_projects.iter()
+                .filter(|other| other.matches_setup(&relative)).collect::<Vec<_>>();
+            !vitest_project_is_dominated(project, &owners)
         })
     }
 

@@ -9,7 +9,7 @@ impl PreparedTestProjects {
             .flat_map(|runner| {
                 let projects = self.prepared_projects(runner).unwrap_or_default();
                 let any_folder = if runner == TestRunner::Playwright {
-                    projects.iter().map(|p| self.storage_fallback_tests(p)).collect()
+                    projects.iter().map(|p| self.playwright_fallback_tests(p)).collect()
                 } else {
                     self.any_folder_tests(projects)
                 };
@@ -86,6 +86,7 @@ impl PreparedTestProjects {
                         any_folder_tests,
                         setups,
                         storage_state,
+                        runner_project: project.runner_project_arg.clone(),
                         needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
                         module_name_mapper: project.module_name_mapper.clone(),
                     })
@@ -115,9 +116,9 @@ impl PreparedTestProjects {
 
     // An unknown testDir leaves no confirmed include globs. A test can still
     // match relative to any ancestor, including a custom testMatch suffix.
-    fn storage_fallback_tests(&self, project: &ConfigProject) -> BTreeSet<PathBuf> {
+    fn playwright_fallback_tests(&self, project: &ConfigProject) -> BTreeSet<PathBuf> {
         let Some(directory) = project.directory_fallback.as_ref()
-            .filter(|_| project.playwright_storage_state.is_some()) else {
+            .filter(|_| project.config.is_some() || project.playwright_storage_state.is_some() || !project.vitest_setup.is_empty()) else {
             return BTreeSet::new();
         };
         let patterns = &directory.patterns;

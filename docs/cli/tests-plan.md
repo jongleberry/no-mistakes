@@ -8,6 +8,11 @@ it. The generic plan and impact report show a proven read as `resource`.
 Possible reads and project-scoped Playwright selections use
 `playwright-storage-state` so a shared spec can retain its affected projects.
 
+When a Playwright matcher or test directory is uncertain, plans and impact
+reports retain possible consumers of the config and resolved global hooks.
+The low-confidence `playwright-setup` step records that uncertainty without
+claiming a proven graph edge.
+
 When MSBuild cannot evaluate a .NET project, or when a configured .NET project
 is missing, unreadable or invalid, the report warns with the project path and
 reason while preserving selections from readable projects. Without the .NET SDK,

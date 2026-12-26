@@ -1,4 +1,35 @@
 use super::*;
+use std::sync::{Arc, Condvar, Mutex};
+
+#[derive(Default)]
+struct BatchProbe {
+    workers: Mutex<std::collections::HashSet<std::thread::ThreadId>>,
+    entered: Condvar,
+}
+
+thread_local! {
+    // Only the two workers in the fixture pool participate.
+    static PROBE: std::cell::OnceCell<Arc<BatchProbe>> = const { std::cell::OnceCell::new() };
+}
+
+pub(super) fn observe_batch() {
+    PROBE.with(|probe| {
+        let Some(probe) = probe.get() else { return };
+        let mut workers = probe.workers.lock().unwrap();
+        workers.insert(std::thread::current().id());
+        probe.entered.notify_all();
+        // Hold the first batch until another worker enters the second one.
+        // A serial fallback times out instead of hanging the test suite.
+        let (workers, _) = probe
+            .entered
+            .wait_timeout_while(workers, std::time::Duration::from_secs(10), |ids| {
+                ids.len() < 2
+            })
+            .unwrap();
+        assert_eq!(workers.len(), 2);
+    });
+}
+
 use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
 use crate::codebase::dependencies::graph::GraphBuildPlan;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
@@ -54,7 +85,19 @@ fn file_batches_preserve_callback_order_and_global_ordinals() {
             ..Default::default()
         },
     );
-    let batches = files::collect(&graph, &facts);
+    let probe = Arc::new(BatchProbe::default());
+    let workers = Arc::clone(&probe);
+    let batches = rayon::ThreadPoolBuilder::new()
+        .num_threads(2)
+        .start_handler(move |_| {
+            PROBE.with(|slot| {
+                slot.get_or_init(|| Arc::clone(&workers));
+            })
+        })
+        .build()
+        .unwrap()
+        .install(|| files::collect(&graph, &facts));
+    assert_eq!(probe.workers.lock().unwrap().len(), 2);
     assert_eq!(
         batches
             .iter()

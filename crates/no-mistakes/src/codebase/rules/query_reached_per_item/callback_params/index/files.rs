@@ -31,6 +31,8 @@ pub(super) fn collect(graph: &DepGraph, facts: &CheckFactMap) -> Vec<Batch> {
 }
 
 fn index_files(graph: &DepGraph, facts: &CheckFactMap, files: &[PathBuf]) -> Batch {
+    #[cfg(test)]
+    super::tests::observe_batch();
     let mut batch = Batch::default();
     for file in files {
         let Some(ts) = usable_ts(facts, file) else {

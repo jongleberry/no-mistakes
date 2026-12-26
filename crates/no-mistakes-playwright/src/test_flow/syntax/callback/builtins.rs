@@ -1,4 +1,4 @@
-use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
+use oxc_ast::ast::{Argument, CallExpression, Expression, IdentifierReference};
 use oxc_semantic::Semantic;
 
 const SYNC_BUILTIN_GLOBALS: &[&str] = &[
@@ -26,9 +26,21 @@ fn is_unshadowed_global(id: &IdentifierReference<'_>, semantic: &Semantic<'_>) -
     })
 }
 
-fn is_sync_builtin_member(object: &str, property: &str) -> bool {
+fn is_safe_json_call(property: &str, args: &[Argument<'_>]) -> bool {
+    (property == "stringify"
+        && (args.len() == 1
+            || matches!(
+                args.get(1)
+                    .and_then(Argument::as_expression)
+                    .map(Expression::get_inner_expression),
+                Some(Expression::NullLiteral(_))
+            )))
+        || (property == "parse" && args.len() == 1)
+}
+
+fn is_sync_builtin_member(object: &str, property: &str, args: &[Argument<'_>]) -> bool {
     match object {
-        "JSON" => matches!(property, "stringify" | "parse"),
+        "JSON" => is_safe_json_call(property, args),
         "Math" => true,
         "Number" => matches!(
             property,
@@ -39,14 +51,16 @@ fn is_sync_builtin_member(object: &str, property: &str) -> bool {
     }
 }
 
-pub(super) fn is_console_call(call: &CallExpression<'_>) -> bool {
+pub(super) fn is_console_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
     matches!(
         call.callee.get_inner_expression(),
         Expression::StaticMemberExpression(member)
-            if matches!(
-                member.object.get_inner_expression(),
-                Expression::Identifier(id) if id.name == "console"
-            )
+            if !member.optional
+                && matches!(
+                    member.object.get_inner_expression(),
+                    Expression::Identifier(id)
+                        if id.name == "console" && is_unshadowed_global(id, semantic)
+                )
     )
 }
 
@@ -67,6 +81,7 @@ pub(super) fn is_sync_builtin_call(call: &CallExpression<'_>, semantic: &Semanti
                             && is_sync_builtin_member(
                                 id.name.as_str(),
                                 member.property.name.as_str(),
+                                &call.arguments,
                             )
                 )
     )

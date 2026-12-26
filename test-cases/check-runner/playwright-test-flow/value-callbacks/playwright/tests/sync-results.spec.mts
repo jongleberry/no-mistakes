@@ -151,3 +151,46 @@ test('non-builtin unshadowed Promise.resolve wrapping tracked param stays incomp
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('JSON.stringify with null replacer and JSON.parse stay clean', async ({ page }) => {
+  await seed(labels.map((l) => JSON.stringify(l, null, 2)));
+  await seed(labels.map((l) => JSON.parse(l)));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('shadowed console.log awaited later stays incomplete', async ({ page }) => {
+  const console = { log: visitRestricted };
+  const open = (p: Page) => console.log(p);
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('deferred page popup listener registration awaited later stays incomplete', async ({ page }) => {
+  const listen = (p: Page) => p.on('popup', (popup) => popup.goto('/restricted'));
+  const registered = listen(sessionPage);
+  await registered;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('JSON.stringify with replacer callback awaited later stays incomplete', async ({ page }) => {
+  const serialize = (p: Page) =>
+    JSON.stringify([p], (_key, value) => {
+      if (value === p) {
+        value.getByRole('button').click();
+        return null;
+      }
+      return value;
+    });
+  const pending = serialize(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

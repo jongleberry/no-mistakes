@@ -280,8 +280,10 @@ fn any_ts_route_file_matches_project_backend_and_next_routes() {
     assert!(!next_cfg.any_ts_route_file(root, [plain.as_path()]));
     assert!(next_cfg.any_ts_route_file(root, [plain.as_path(), next_route.as_path()]));
 
-    let mut project_opts = GraphConfigOptions::default();
-    project_opts.project_route_globset = compile_graph_glob("server/**/*.ts");
+    let project_opts = GraphConfigOptions {
+        project_route_globset: compile_graph_glob("server/**/*.ts"),
+        ..Default::default()
+    };
     let project_cfg = make(Some(project_opts));
     assert!(!project_cfg.any_ts_route_file(root, [plain.as_path()]));
     assert!(project_cfg.any_ts_route_file(root, [plain.as_path(), project_route.as_path()]));

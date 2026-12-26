@@ -77,12 +77,15 @@ const fullScope = () => scopeOutput(null, { all: true });
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
   assert.ok(fromCoverage.has("no-mistakes-rules-quality") && fromCoverage.has("no-mistakes"));
+  assert.ok(fromCoverage.has("no-mistakes-rules-testing"));
   assert.ok(!fromCoverage.has("no-mistakes-lockfile"));
+  const fromQuality = expandReverseDeps(["no-mistakes-rules-quality"], graph);
+  assert.ok(!fromQuality.has("no-mistakes-rules-testing"));
   const fromInvocation = expandReverseDeps(["no-mistakes-invocation"], graph);
   assert.ok(fromInvocation.has("no-mistakes-lockfile") && fromInvocation.has("no-mistakes"));
   assert.ok(!fromInvocation.has("no-mistakes-coverage"));
@@ -116,7 +119,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
       "crates/no-mistakes-coverage/src/lib.rs",
       withNapi("rust-complexity", "rust-coverage", "rust-testing-rules"),
     ],
-    ["crates/no-mistakes-metrics/src/lib.rs", withNapi("rust-complexity", "rust-testing-rules")],
+    ["crates/no-mistakes-metrics/src/lib.rs", withNapi("rust-complexity")],
     [
       "crates/no-mistakes-ts-facts/src/ast.rs",
       withNapi(
@@ -155,7 +158,15 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
       "crates/no-mistakes-rules-queues/src/queue_rate_limit_error_delay/mod.rs",
       withNapi("rust-queues-rules"),
     ],
+    [
+      "crates/no-mistakes-testing-engine/src/vitest_project_merge.rs",
+      withNapi("rust-testing-rules"),
+    ],
     ["crates/no-mistakes-rules-testing/src/lib.rs", withNapi("rust-testing-rules")],
+    [
+      "crates/no-mistakes-rules-testing/tests/fixtures/coverage_patch/patch_ranges.lcov",
+      withNapi("rust-testing-rules"),
+    ],
     ["crates/no-mistakes-playwright/src/lib.rs", withNapi("rust-playwright")],
     [
       "crates/no-mistakes-impacted-checks/src/generic.rs",
@@ -165,21 +176,12 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-workflow-topology/src/lib.rs", topologyJobs],
     ["crates/no-mistakes-dynamodb-engine/src/lib.rs", withNapi("rust-dynamodb")],
     ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
-    [
-      "crates/no-mistakes-postgres-sql/src/lib.rs",
-      withNapi("rust-complexity", "rust-postgres", "rust-testing-rules"),
-    ],
+    ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-complexity", "rust-postgres")],
     ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-rules/src/lib.rs", withNapi("rust-postgres")],
     [
       "crates/no-mistakes-ts-analysis/src/lib.rs",
-      withNapi(
-        "rust-complexity",
-        "rust-playwright",
-        "rust-postgres",
-        "rust-queues-rules",
-        "rust-testing-rules",
-      ),
+      withNapi("rust-complexity", "rust-playwright", "rust-postgres", "rust-queues-rules"),
     ],
     ["crates/no-mistakes/src/lib.rs", withNapi()],
     [
@@ -404,7 +406,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
         "rust-rule-kernel",
       ),
     ],
-    ["fixtures/metrics/crap/ceiling.rs", withNapi("rust-complexity", "rust-testing-rules")],
+    ["fixtures/metrics/crap/ceiling.rs", withNapi("rust-complexity")],
     [
       "fixtures/metrics/duplication/send.ts",
       withNapi(
@@ -424,7 +426,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     ],
     [
       "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
-      withNapi("rust-complexity", "rust-testing-rules"),
+      withNapi("rust-complexity"),
     ],
   ]) {
     check(filePath, expected);

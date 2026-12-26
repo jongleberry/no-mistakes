@@ -1,0 +1,14 @@
+version: 2
+tests:
+  swift:
+    packages: [.]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      swift: true
+      roots:
+        - function: { file: Sources/Mail/Suppressed.swift, symbol: approved }
+      traversal: direct
+      targets:
+        - function: { file: Sources/Mail/Suppressed.swift, symbol: Mailer.send }

@@ -19,7 +19,7 @@ pub mod test_reliability;
 pub mod vitest_ci_path_coverage;
 pub mod vitest_default_excludes;
 pub mod vitest_project_mapping;
-pub mod vitest_project_merge;
+pub use no_mistakes_testing_engine::vitest_project_merge;
 pub mod vitest_project_policy;
 pub mod vitest_test_correspondence;
 pub mod xctest;

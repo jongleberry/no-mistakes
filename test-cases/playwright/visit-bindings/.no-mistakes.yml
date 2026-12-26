@@ -1,0 +1,10 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+projects:
+  aviary:
+    type: nextjs
+    root: .
+rules:
+  - rule: playwright-coverage
+    scope: repository

@@ -23,10 +23,21 @@ pub(in crate::integration_tests::test_config) struct ModuleScope<'a, 'r> {
     pub(in crate::integration_tests::test_config) reassigned: &'r BTreeSet<String>,
 }
 
-/// Both project-array walkers share import and cycle state. The scope flag is
-/// meaningful for Vitest nested test objects and always false for Playwright.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(in crate::integration_tests::test_config) enum TestScope {
+    #[default]
+    Project,
+    Test,
+    Suite,
+}
+
+impl TestScope {
+    pub(in crate::integration_tests::test_config) fn is_nested(self) -> bool {
+        self != Self::Project
+    }
+}
 pub(in crate::integration_tests::test_config) struct Context<'a, 'r> {
-    pub(in crate::integration_tests::test_config) is_test_object: bool,
+    pub(in crate::integration_tests::test_config) test_scope: TestScope,
     pub(in crate::integration_tests::test_config) source: &'a str,
     pub(in crate::integration_tests::test_config) bindings: ExprMap<'a>,
     pub(in crate::integration_tests::test_config) module: Option<ModuleScope<'a, 'r>>,
@@ -62,7 +73,7 @@ impl<'a> Context<'a, '_> {
             return run(self);
         };
         let mut scoped = Context {
-            is_test_object: self.is_test_object,
+            test_scope: self.test_scope,
             source: self.source,
             bindings: module.bindings.clone(),
             module: None,

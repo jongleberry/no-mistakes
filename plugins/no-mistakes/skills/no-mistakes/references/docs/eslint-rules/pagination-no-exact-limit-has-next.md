@@ -24,6 +24,8 @@ async function page(limit) {
 
 ## Options
 
+The `checkUnverifiedBindings` option accepts a list such as `["hasMore"]` to check comparisons even without a visible fetch, limited to variable declarations and direct identifier assignments. Object properties and member writes still follow `checkUnverifiedLengths`. Both options accept names from `names`.
+
 For helpers receiving a list from their caller, use a narrow file override with `{"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}`. The `checkUnverifiedLengths` option defaults to false. It covers `==`, `===` and `>=` with length on the left and their reversed forms. Set `literalFetchSizes` too for positive integers. Add `"getEffectiveLimit()"` to `bounds` for direct calls with any arguments. Exclude intentional batch readers, or list only the page flags: `checkUnverifiedLengths` also takes an array of flag names, for example `{"names":["hasNextPage","hasMore"],"checkUnverifiedLengths":["hasNextPage"]}`. A listed name that is not in `names` (or in the default `hasNext` and `hasMore` when `names` is omitted) fails the rule when it loads. The list only limits the unverified check; a visible exact-limit fetch is still reported for every name.
 
 
@@ -67,7 +69,7 @@ const hasNext = rows.length === limit;
 With `rowProperties: ["rows"]`, `const { rows } = await findRows({ limit })` and
 `const { rows: users } = …` are the same fetched list as `result.rows`. A nested pattern, a
 default value, a computed key, and rows replaced on the result first are not judged. With
-`checkUnverifiedLengths`, such destructured rows are reported whatever size the fetch asks for,
+`checkUnverifiedLengths` or `checkUnverifiedBindings` for the corresponding flag, comparisons on these destructured rows are reported whatever size the fetch asks for,
 because the size can be inside the SQL text.
 
 ## Related rules

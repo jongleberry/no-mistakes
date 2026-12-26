@@ -16,10 +16,8 @@ pub(crate) fn trace_deleted_files(
                 let NodeId::File(neighbor_path) = neighbor else {
                     continue;
                 };
-                trace_deleted_importer(
-                    neighbor_path, &rel_deleted, graph, test_filter, root, selected_map,
-                    &mut deleted_imports::HookScope::Generic,
-                );
+                let hooks = &mut deleted_imports::HookScope::Generic;
+                trace_deleted_importer(neighbor_path, &rel_deleted, graph, test_filter, root, selected_map, hooks);
             }
         }
     }
@@ -130,14 +128,16 @@ fn add_deleted_transitive(
     let start = NodeId::file(neighbor_path);
     let (reachable, parents) = bfs_path_find(graph, &start, test_filter, root);
     let trace = crate::tests::setup_candidates::Trace::from_node(&start, &parents, rel_deleted).deleted();
+    use deleted_imports::HookScope;
     match hooks {
-        deleted_imports::HookScope::Generic => {
-            trace.merge(root, graph, test_filter, selected_map);
+        HookScope::Generic | HookScope::Recover(..) => { trace.merge(root, graph, test_filter, selected_map); }
+        HookScope::Playwright(discovered, targeted, ..) => targeted.extend(trace.candidates(root, graph, Some(discovered), None)),
+        HookScope::Other => {}
+    }
+    if let HookScope::Recover(possible, seeds) | HookScope::Playwright(_, _, possible, seeds) = hooks {
+        for test in std::iter::once(neighbor_path).chain(parents.keys().filter_map(NodeId::as_file)) {
+            if seeds.contains(test) { add_deleted_direct(test, rel_deleted, root, possible); }
         }
-        deleted_imports::HookScope::Playwright(discovered, targeted) => {
-            targeted.extend(trace.candidates(root, graph, Some(discovered), None));
-        }
-        deleted_imports::HookScope::Other => {}
     }
     for (test_node, edge_path) in reachable {
         let NodeId::File(test_path) = &test_node else {

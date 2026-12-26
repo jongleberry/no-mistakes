@@ -1,0 +1,1 @@
+{"name":"opal","exports":{".":{"require":["./dist/opal.cjs"]},"./hue":{"require":{"types":"./dist/hue.d.cts","default":"./missing.cjs"}}}}

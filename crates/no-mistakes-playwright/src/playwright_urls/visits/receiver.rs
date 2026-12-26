@@ -117,6 +117,7 @@ pub(super) fn statements<'a>(body: &'a [Statement<'a>]) -> Vec<(&'a Statement<'a
             Statement::ExpressionStatement(_) | Statement::VariableDeclaration(_) => {
                 result.push((statement, certain));
             }
+            Statement::LabeledStatement(label) => stack.push(&label.body),
             Statement::BlockStatement(block) => stack.extend(block.body.iter().rev()),
             other => {
                 certain = false;

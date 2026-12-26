@@ -1,0 +1,3 @@
+tests:
+  playwright:
+    configs: [sand/import-only.config.ts, tide/playwright.config.ts]

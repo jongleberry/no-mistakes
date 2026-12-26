@@ -1,3 +1,5 @@
+include!("python_globals.rs");
+
 // Only bindings common to all paths can be used to prove a reference.
 // Keep the uses and imports collected on every reachable path for test plans.
 #[derive(Clone)]
@@ -9,6 +11,7 @@ struct Branch {
     exports: super::exports::Exports,
     bindings: BTreeMap<String, (String, String)>,
     functions: BTreeMap<String, usize>,
+    possible: BTreeMap<String, BTreeSet<usize>>,
     declared: std::collections::BTreeSet<String>,
     bound: BTreeMap<String, usize>,
     stars: Vec<String>,
@@ -26,6 +29,7 @@ impl Branch {
             exports: file.exports.clone(),
             bindings: file.bindings.clone(),
             functions: file.functions.clone(),
+            possible: reader.possible.clone(),
             declared: file.declared.clone(),
             bound: file.bound.clone(),
             stars: file.stars.clone(),
@@ -42,6 +46,7 @@ impl Branch {
         file.exports = self.exports;
         file.bindings = self.bindings;
         file.functions = self.functions;
+        reader.possible = self.possible;
         file.declared = self.declared;
         file.bound = self.bound;
         file.stars = self.stars;
@@ -62,7 +67,6 @@ impl Branch {
             );
             reader.file.uncertain.insert("*".into());
         }
-        self.uncertain_globals.extend(other.uncertain_globals);
         let globals: std::collections::BTreeSet<_> = self
             .global_writes
             .keys()
@@ -70,13 +74,20 @@ impl Branch {
             .cloned()
             .collect();
         for key in globals {
-            if self.global_writes.get(&key) != other.global_writes.get(&key)
-                || self.global_imports.get(&key) != other.global_imports.get(&key)
-            {
-                self.uncertain_globals.insert(key.clone());
+            let left = self.global(&key, reader);
+            let right = other.global(&key, reader);
+            if left != right {
+                if left.ambiguous_provider(&right) {
+                    self.uncertain_globals.insert(key.clone());
+                }
                 self.global_imports.remove(&key);
                 self.global_writes.insert(key, None);
             }
+        }
+        self.uncertain_globals.extend(other.uncertain_globals);
+        // Direct calls need agreement. A deferred revisit needs just one surviving path.
+        for (name, positions) in other.possible {
+            self.possible.entry(name).or_default().extend(positions);
         }
         let keys: std::collections::BTreeSet<_> = self
             .modules
@@ -105,7 +116,17 @@ impl Branch {
             self.modules.insert(key.clone(), None);
             if reader.scopes.len() == 1 {
                 self.bindings.remove(&key);
-                self.functions.remove(&key);
+                for position in self
+                    .functions
+                    .remove(&key)
+                    .into_iter()
+                    .chain(other.functions.get(&key).copied())
+                {
+                    self.possible
+                        .entry(key.clone())
+                        .or_default()
+                        .insert(position);
+                }
                 self.declared.remove(&key);
                 self.bound.insert(key, self.stars.len());
             }

@@ -113,6 +113,8 @@ export interface TestPlanGroup {
 
 export interface TestPlanWarning {
   /**
+   * `vitest-suite-unresolved` identifies partially readable typecheck or benchmark
+   * patterns in test impact. Ordinary Vitest project selection is unaffected.
    * `test-config-fallback` can indicate incomplete Playwright or Vitest project
    * selection, including when a factory declaration may mutate the returned
    * project list, uses destructuring or lacks an initializer,

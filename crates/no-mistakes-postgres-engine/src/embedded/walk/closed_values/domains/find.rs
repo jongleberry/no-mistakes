@@ -144,7 +144,17 @@ pub(super) fn guard(
             body.start..body.end,
         ));
     }
-    let Expression::UnaryExpression(u) = unwrap_ts_wrappers(&test.test) else {
+    // Falling through an exit for `!row || other` proves the row exists.
+    // The other condition can reject more rows, never admit a missing one.
+    let condition = match unwrap_ts_wrappers(&test.test) {
+        Expression::LogicalExpression(expr)
+            if expr.operator == oxc_ast::ast::LogicalOperator::Or =>
+        {
+            unwrap_ts_wrappers(&expr.left)
+        }
+        condition => condition,
+    };
+    let Expression::UnaryExpression(u) = condition else {
         return None;
     };
     let Expression::Identifier(check) = unwrap_ts_wrappers(&u.argument) else {

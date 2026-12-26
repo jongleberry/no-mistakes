@@ -345,3 +345,31 @@ fn finds_calls_through_type_wrapped_function_initializers() {
         assert_eq!(report.call_sites[0].line, line);
     }
 }
+
+#[test]
+fn chained_method_arguments_belong_only_to_the_method() {
+    let report = compute(&args(
+        fixture_root("chained-harvest"),
+        "orchard.ts",
+        "harvest",
+    ))
+    .unwrap();
+    let calls: Vec<_> = report
+        .call_sites
+        .iter()
+        .map(|site| (site.file.as_str(), site.line, site.arg_count))
+        .collect();
+    assert_eq!(
+        calls,
+        [("basket.ts", 2, 0), ("press.ts", 2, 1), ("press.ts", 3, 2)]
+    );
+}
+
+#[test]
+fn callable_queries_accept_a_proven_star_export() {
+    let root = fixture_root("star-meadow");
+    let report = compute(&args(root.clone(), "meadow.ts", "gather")).unwrap();
+    assert_eq!(report.call_sites.len(), 1);
+    assert_eq!(report.call_sites[0].file, "bloom.ts");
+    assert!(compute(&args(root, "meadow.ts", "missing")).is_err());
+}

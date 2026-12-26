@@ -22,6 +22,69 @@ fn run_plan(args: &[&str]) -> serde_json::Value {
 }
 
 #[test]
+fn playwright_preserves_runner_labels_for_uncertain_dependency_names() {
+    let root = crate::common::fixture("plover-names");
+    let query = |args: &[&str]| {
+        let mut command = args.to_vec();
+        command.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+        run_plan(&command)
+    };
+    for (trigger, label) in [
+        ("sow.txt", "seed"),
+        ("fly.txt", "wren"),
+        ("land.txt", "finch"),
+    ] {
+        for input in [trigger.to_string(), format!("{label}.json")] {
+            let plan = query(&["tests", "plan", "playwright", "--changed-file", &input]);
+            let selected = plan["selected_tests"].as_array().unwrap();
+            let test = selected
+                .iter()
+                .find(|test| test["test_file"] == format!("{label}/wing.spec.ts"))
+                .unwrap_or_else(|| panic!("{input}: {plan}"));
+            let target = &test["targets"][0];
+            assert_eq!(target["project"], label, "{plan}");
+            assert!(
+                target["runner_args"]
+                    .as_array()
+                    .unwrap()
+                    .windows(2)
+                    .any(|args| args[0] == "--project" && args[1] == label),
+                "{plan}"
+            );
+            if input == trigger {
+                assert_eq!(selected.len(), 1, "{plan}");
+            }
+        }
+    }
+    for (label, consumer, confirmed) in [("seed", "viewer", false), ("wren", "twin", true)] {
+        let input = format!("{label}/wing.spec.ts");
+        let downstream = format!("{consumer}/wing.spec.ts");
+        let report = query(&["dependents", &input]);
+        assert_eq!(
+            report["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["path"] == downstream),
+            confirmed,
+            "{report}"
+        );
+        let plan = query(&["tests", "plan", "playwright", "--changed-file", &input]);
+        let reader = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|test| test["test_file"] == downstream)
+            .unwrap_or_else(|| panic!("{plan}"));
+        assert_eq!(
+            reader["confidence"],
+            if confirmed { "high" } else { "low" },
+            "{plan}"
+        );
+    }
+}
+
+#[test]
 fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
     let root = fixture_root();
     let root_str = root.to_str().unwrap();
@@ -88,10 +151,23 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
             "--format",
             "json",
         ]);
-        assert_eq!(
-            sibling["selected_tests"][0]["test_file"], "sibling/ok.spec.ts",
-            "{config}: {sibling}"
-        );
+        let tests = sibling["selected_tests"].as_array().unwrap();
+        let direct = tests
+            .iter()
+            .find(|test| test["test_file"] == "sibling/ok.spec.ts")
+            .unwrap_or_else(|| panic!("{config}: {sibling}"));
+        assert_eq!(direct["confidence"], "high");
+        assert_eq!(direct["targets"][0]["project"], "sibling");
+        // Only a project-level computed key can also hide dependencies.
+        for test in tests.iter().filter(|test| *test != direct) {
+            assert_eq!(config, ".project-computed.yml");
+            assert_eq!(test["confidence"], "low");
+            assert_eq!(test["targets"][0]["project"], "computed");
+            assert_eq!(
+                test["reasons"][0]["via"][0],
+                "possible-playwright-project-dependency"
+            );
+        }
     }
 
     for config in [".project-computed-settled.yml", ".root-computed-settled.yml"] {

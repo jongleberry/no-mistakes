@@ -1,9 +1,9 @@
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_invocation::RepoPath;
-use no_mistakes_rules_quality::coverage_patch::PatchCoverage;
 use no_mistakes_rules_testing::coverage_patch::{
     shards_omitting_zero_lines,
     v8_reconcile::{self, is_ts_or_js_source},
+    PatchCoverage,
 };
 use std::collections::BTreeSet;
 use std::path::Path;

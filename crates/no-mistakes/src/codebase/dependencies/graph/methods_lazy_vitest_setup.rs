@@ -10,6 +10,7 @@ impl DepGraph {
 
     fn materialize_vitest_setup_edges(&self, previous: Option<&std::collections::BTreeSet<PathBuf>>) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
         let mut edges = Vec::new();
+
         let mut known_files = crate::fx::PathSet::default();
         let mut tests = self
             .edges
@@ -27,11 +28,7 @@ impl DepGraph {
             known_files.extend(self.visible_files.iter().cloned());
         }
         known_files.extend(previous.into_iter().flatten().cloned());
-        tests.extend(
-            self.vitest_setup_projects
-                .iter()
-                .flat_map(|project| project.tests.iter().cloned()),
-        );
+        tests.extend(self.vitest_setup_projects.iter().flat_map(|project| project.tests.iter().cloned()));
         let mut owners = vec![Vec::new(); self.vitest_setup_projects.len()];
         for test in tests {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, &test);
@@ -42,14 +39,14 @@ impl DepGraph {
                 .filter(|(_, project)| project.owns_setup(&relative, &test))
                 .collect::<Vec<_>>();
             let matched_refs = matched.iter().map(|(_, p)| *p).collect::<Vec<_>>();
-            for (project_idx, project) in matched
-                .iter()
-                .copied()
-                .filter(|(_, project)| {
-                    project.any_folder_tests.contains(&test)
-                        || !vitest_project_is_dominated(project, &matched_refs)
-                })
-            {
+            for (project_idx, project) in matched.iter().copied() {
+                // A nested config does not cancel a parent's explicit dependencies.
+                if project.playwright_setup.is_some() {
+                    owners[project_idx].push(test.clone());
+                }
+                if !project.any_folder_tests.contains(&test) && vitest_project_is_dominated(project, &matched_refs) {
+                    continue;
+                }
                 for state in project.storage_state.iter().flatten().filter(|s| s.certain && !s.projected_by_target) {
                     edges.push(CanonicalEdge::new(NodeId::file(&test), NodeId::file(&state.file), EdgeKind::Resource));
                 }
@@ -69,8 +66,9 @@ impl DepGraph {
                 }
             }
         }
+        self.append_playwright_setup_edges(&owners, &mut edges);
         for (project, tests) in self.vitest_setup_projects.iter().zip(owners) {
-            if tests.is_empty() {
+            if tests.is_empty() || project.module_name_mapper.is_empty() {
                 continue;
             }
             self.emit_mapped_imports(&tests, project, &known_files, &mut edges);

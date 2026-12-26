@@ -127,14 +127,14 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   conditional branch, loop, or uncalled function, or a write in an earlier
   step with a workflow `if` or tolerated failure (`continue-on-error` other
   than literal false), or a write whose failure the shell tolerates through
-  `||`, a nonfinal `&&` operand, negation, or disabled `errexit`, makes the
+  `||`, a non-final `&&` operand, negation, or disabled `errexit`, makes the
   use `unanalyzable` when the image would otherwise violate the policy. A
   nested shell proves only the failure options written in its own invocation.
   A step that can run after a failure, such as one with `if: always()` or
   `if: failure()`, cannot rely on an earlier step's build having succeeded.
   Pipeline stages run concurrently, so a build is uncertain for uses in its
   own pipeline. After the pipeline, completion proves the build only when the
-  effective shell propagates that stage's failure: a nonfinal stage needs
+  effective shell propagates that stage's failure: a non-final stage needs
   `pipefail`, while the final stage's failure is the pipeline status even
   without it. A removal elsewhere in the same pipeline can race the build, so
   it also prevents certain local presence. `docker image rm` and `docker rmi`

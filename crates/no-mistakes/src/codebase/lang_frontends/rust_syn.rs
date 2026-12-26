@@ -180,7 +180,9 @@ fn exports_indexed(item: &Item) -> bool {
         Item::Type(i) => i.attrs.is_empty(),
         Item::Const(i) => i.attrs.is_empty(),
         Item::Static(i) => i.attrs.is_empty(),
-        Item::Impl(i) => i.attrs.is_empty(),
+        Item::Impl(i) => {
+            i.trait_.is_none() && i.attrs.is_empty() && i.items.iter().all(impls::impl_indexed)
+        }
         Item::Macro(i) => i.attrs.is_empty() && i.mac.path.is_ident("macro_rules"),
         Item::Mod(i) => {
             i.attrs.is_empty()

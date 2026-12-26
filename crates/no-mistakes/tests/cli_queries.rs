@@ -330,3 +330,25 @@ fn dead_exports_preserves_unindexed_rust_bindings() {
         assert!(row["uncertain"] == true || row["referenced"] == true);
     }
 }
+
+#[test]
+fn dead_exports_preserves_macro_generated_methods() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rust-generated-exports/fixture");
+    let query = |file| {
+        run(&[
+            "dead-exports",
+            file,
+            "shade",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+    };
+    let generated = query("palette/src/generated.rs");
+    assert_eq!(generated.status.code(), Some(0), "{generated:?}");
+    assert_eq!(json(&generated)["results"][0]["uncertain"], true);
+    let literal = query("palette/src/literal.rs");
+    assert_eq!(literal.status.code(), Some(1), "{literal:?}");
+    assert_eq!(json(&literal)["anyDead"], true);
+}

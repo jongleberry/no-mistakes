@@ -43,6 +43,20 @@ fn args(file: &str, tests: bool) -> ImportersArgs {
 }
 
 #[test]
+fn covering_imports_honor_paths_before_the_nested_base_url() {
+    for tests in [false, true] {
+        let mut query = args("reef/src/other/citrine.ts", tests);
+        query.root = Some(importers_fixture_root("citrine-shadow"));
+        assert_eq!(
+            compute(&query).unwrap().direct_importers,
+            ["reef/src/reader.ts"]
+        );
+        query.file = "reef/src/citrine.ts".into();
+        assert!(compute(&query).unwrap().direct_importers.is_empty());
+    }
+}
+
+#[test]
 fn covering_imports_keep_inherited_root_paths_alongside_the_nested_base_url() {
     for target in ["shared/amber.ts", "reef/coral.ts"] {
         let mut query = args(target, false);

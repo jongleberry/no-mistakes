@@ -104,6 +104,7 @@ impl ImportResolver<'_> {
             None => Arc::from(specifier),
         };
         ResolveKey {
+            paths_require_base_url_match: self.paths_require_base_url_match,
             importing_file,
             specifier,
         }
@@ -117,6 +118,7 @@ impl ImportResolver<'_> {
         load: crate::workspace_resolution::WorkspaceLoadKind,
     ) -> ClassificationKey {
         let ResolveKey {
+            paths_require_base_url_match,
             importing_file,
             specifier,
         } = self.resolve_key(specifier, importing_file);
@@ -130,6 +132,7 @@ impl ImportResolver<'_> {
             },
         };
         ClassificationKey {
+            paths_require_base_url_match,
             importing_file,
             specifier,
             policy,

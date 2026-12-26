@@ -118,6 +118,11 @@ fn sorted_graph_paths(value: &Value) -> Vec<String> {
 #[test]
 fn covering_imports_match_forward_and_reverse_traversals() {
     for (fixture, reader, target) in [
+        (
+            "citrine-shadow",
+            "reef/src/reader.ts",
+            "reef/src/other/citrine.ts",
+        ),
         ("quartz-data", "stone.ts", "fixtures/quartz.json"),
         ("pearl-owner", "reef/src/deep/shell.ts", "reef/src/pearl.ts"),
     ] {

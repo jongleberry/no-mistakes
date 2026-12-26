@@ -9,11 +9,13 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
     let target = root.join("apps/web/src/runtime/value.ts");
     let cache = ImportResolutionCache::default();
     let key = ResolveKey {
+        paths_require_base_url_match: false,
         importing_file: Arc::from(importer),
         specifier: Arc::from("@runtime/value"),
     };
     cache.raw_entries.insert(key.clone(), Some(target.clone()));
     let classification_key = ClassificationKey {
+        paths_require_base_url_match: false,
         importing_file: Arc::clone(&key.importing_file),
         specifier: Arc::clone(&key.specifier),
         policy: ClassificationPolicy::Standard,
@@ -29,6 +31,16 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
         },
     );
 
+    let projected = ResolveKey {
+        paths_require_base_url_match: true,
+        ..key.clone()
+    };
+    let projected_classification = ClassificationKey {
+        paths_require_base_url_match: true,
+        ..classification_key.clone()
+    };
+    assert!(!cache.raw_entries.contains_key(&projected));
+    assert!(!cache.final_entries.contains_key(&projected_classification));
     cache.clear();
 
     assert!(cache.raw_entries.get(&key).is_none());
@@ -40,6 +52,7 @@ fn classification_keys_include_workspace_projection() {
     let workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
     let other_workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
     let key = ClassificationKey {
+        paths_require_base_url_match: false,
         importing_file: Arc::from(Path::new("src/a.ts")),
         specifier: Arc::from("./b"),
         policy: ClassificationPolicy::Standard,
@@ -58,10 +71,12 @@ fn classification_keys_include_workspace_projection() {
 fn interned_resolve_keys_hit_shared_cache() {
     let interner = crate::path_interner::PathInterner::new();
     let first = ResolveKey {
+        paths_require_base_url_match: false,
         importing_file: interner.intern_path("src/a.ts"),
         specifier: interner.intern_str("./b"),
     };
     let second = ResolveKey {
+        paths_require_base_url_match: false,
         importing_file: interner.intern_path("src/./a.ts"),
         specifier: interner.intern_str("./b"),
     };
@@ -77,10 +92,12 @@ fn interned_resolve_keys_hit_shared_cache() {
 fn local_arc_resolve_keys_match_interned_keys_by_path_bytes() {
     let interner = crate::path_interner::PathInterner::new();
     let lookup_key = ResolveKey {
+        paths_require_base_url_match: false,
         importing_file: interner.intern_path("src/./a.ts"),
         specifier: interner.intern_str("./b"),
     };
     let local = ResolveKey {
+        paths_require_base_url_match: false,
         importing_file: Arc::from(normalize_path(Path::new("src/a.ts"))),
         specifier: Arc::from("./b"),
     };

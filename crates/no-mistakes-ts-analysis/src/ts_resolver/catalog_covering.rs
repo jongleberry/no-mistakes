@@ -38,7 +38,9 @@ impl TsConfigCatalog {
                         return true;
                     }
                     if !rooted_paths.contains(&owner.config.paths_dir) {
-                        owner.config.paths.clear();
+                        // Nested mappings can shadow an ordinary baseUrl edge,
+                        // but cannot introduce runner-only aliases.
+                        owner.paths_require_base_url_match = !owner.config.paths.is_empty();
                     }
                     owner.config.base_url.is_some()
                 });

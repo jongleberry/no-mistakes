@@ -124,6 +124,8 @@ impl<'a> ScopedImportResolver<'a> {
             None => crate::hooks::current_observer(),
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
+        resolver.paths_require_base_url_match =
+            selection.is_some_and(|index| self.catalog.configs[index].paths_require_base_url_match);
         if let Some(visible) = self.visible.as_ref() {
             resolver.visible = Some(visible.clone());
         }

@@ -117,6 +117,7 @@ struct CatalogConfig {
     /// A candidate root or its references reach this config, so the legacy
     /// catalog loads it too.
     rooted: bool,
+    paths_require_base_url_match: bool,
 }
 
 impl CatalogConfig {
@@ -126,7 +127,7 @@ impl CatalogConfig {
         let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
         let resolves_json = effective.as_ref().is_some_and(EffectiveConfig::resolves_json);
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, custom_conditions, module_resolution: None, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
+        Self { path, config, matcher, custom_conditions, module_resolution: None, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true, paths_require_base_url_match: false }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
@@ -138,7 +139,7 @@ impl CatalogConfig {
         let verbatim_module_syntax = effective.verbatim_module_syntax();
         let identity = effective.identity.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted }
+        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted, paths_require_base_url_match: false }
     }
 
     fn owns_source(&self, file: &Path) -> bool {

@@ -77,5 +77,7 @@ Human output prints the same warnings. `--format paths` retains the path list
 without diagnostics; use JSON before making decisions that depend on absence.
 
 A nested project's `baseUrl` can resolve a bare name for its callers.
-Ordinary `paths` aliases stay scoped to root and workspace projects.
+If a nested `paths` mapping shadows that file, the mapped file gets the edge.
+Aliases that have no matching file under `baseUrl` stay scoped to root and
+workspace projects.
 An explicit `--tsconfig` selects one configuration for all callers.

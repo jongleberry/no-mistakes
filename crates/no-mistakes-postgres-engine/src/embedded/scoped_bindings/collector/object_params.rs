@@ -1,4 +1,5 @@
 use super::{owners, NameHit, PendingRelativeSpan, ScopeCollector};
+use crate::executor_types::opaque_intersection;
 use oxc_ast::ast::{BindingPattern, ObjectPattern, TSSignature, TSType, TSTypeName};
 use oxc_span::{GetSpan, Span};
 
@@ -49,6 +50,7 @@ impl ScopeCollector {
                 continue;
             };
             let annotated = &annotation.type_annotation;
+            let opaque = opaque_intersection(annotated);
             match &param.pattern {
                 BindingPattern::BindingIdentifier(ident) => {
                     if self.typed {
@@ -64,28 +66,35 @@ impl ScopeCollector {
                         annotated,
                     );
                     let span = Span::new(ident.span.start, scope.end);
+                    let hit = owners::type_hit(&self.types, &self.provisional_types, annotated);
+                    if opaque {
+                        self.record_opaque(ident.span.start, hit);
+                        continue;
+                    }
                     if !self.transaction_types.is_empty()
                         && !param.optional
                         && param.initializer.is_none()
                     {
                         self.transaction_annotation(annotated, ident.name.as_str(), span);
                     }
-                    let hit = owners::type_hit(&self.types, &self.provisional_types, annotated);
-                    self.record(
-                        ident.name.as_str(),
-                        Span::new(param.pattern.span().start, scope.end),
-                        hit,
-                    );
+                    self.record(ident.name.as_str(), span, hit);
                 }
                 BindingPattern::ObjectPattern(object) => {
                     self.bind_object_properties(
                         object,
                         annotated,
+                        opaque,
                         Span::new(param.pattern.span().start, scope.end),
                     );
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn record_opaque(&mut self, start: u32, hit: NameHit) {
+        if hit.confirmed || !hit.owners.is_empty() {
+            self.found.opaque_parameters.insert(start);
         }
     }
 
@@ -108,11 +117,12 @@ impl ScopeCollector {
         &mut self,
         object: &ObjectPattern<'_>,
         annotated: &TSType<'_>,
+        opaque: bool,
         scope: Span,
     ) {
         if let Some(parts) = crate::executor_types::parts(annotated) {
             for part in parts {
-                self.bind_object_properties(object, part, scope);
+                self.bind_object_properties(object, part, opaque, scope);
             }
             return;
         }
@@ -126,6 +136,7 @@ impl ScopeCollector {
             ) else {
                 continue;
             };
+            let mut uncertain = opaque;
             let mut hit = NameHit {
                 confirmed: false,
                 owners: Vec::new(),
@@ -147,6 +158,7 @@ impl ScopeCollector {
                     scope.start,
                     &annotation.type_annotation,
                 );
+                uncertain |= opaque_intersection(&annotation.type_annotation);
                 hit = owners::type_hit(
                     &self.types,
                     &self.provisional_types,
@@ -154,7 +166,9 @@ impl ScopeCollector {
                 );
                 hit.confirmed || !hit.owners.is_empty()
             });
-            if typed {
+            if uncertain {
+                self.record_opaque(local.span.start, hit);
+            } else if typed {
                 self.record(local.name.as_str(), scope, hit);
             }
         }

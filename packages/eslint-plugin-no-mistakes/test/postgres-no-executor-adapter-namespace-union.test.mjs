@@ -54,3 +54,8 @@ it.each(["all", "forwarding-only"])(
     ).toMatchFileSnapshot(`snapshots/postgres-no-executor-adapter-namespace-union-${mode}.snap`);
   },
 );
+
+it.each(["all", "forwarding-only"])("skips opaque local and imported contracts (%s)", (mode) => {
+  const item = sample("opaque.ts", true, mode);
+  expect(languageOptionsFindings({ ...item, rule })).toEqual([]);
+});

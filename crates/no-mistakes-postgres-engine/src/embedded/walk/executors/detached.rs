@@ -14,7 +14,8 @@ impl ScopeVisitor<'_> {
             return false;
         }
         let origins = self.receiver_origins(receiver);
-        self.namespace_expression(receiver)
+        self.opaque_parameter(receiver)
+            || self.namespace_expression(receiver)
             || (self.proven_executor(receiver)
                 && origins.iter().all(|origin| self.detached_origin(origin)))
             || (!self.configured_module.is_empty()
@@ -28,7 +29,7 @@ impl ScopeVisitor<'_> {
         &self,
         receiver: &Expression<'_>,
     ) -> bool {
-        if !self.detached_query_receiver(receiver) {
+        if self.opaque_parameter(receiver) || !self.detached_query_receiver(receiver) {
             return false;
         }
         if self.proven_executor(receiver) {

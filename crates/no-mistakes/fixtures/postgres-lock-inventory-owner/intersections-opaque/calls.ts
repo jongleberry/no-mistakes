@@ -1,0 +1,26 @@
+import { write, type QueryOptions, type QueryExecutor as Run } from '@db/psql'
+
+export function erased(run: Run & any) {
+  return run('SELECT id FROM erased FOR UPDATE')
+}
+
+export function uncertain(client: unknown & Run) {
+  return client.query('SELECT id FROM uncertain FOR UPDATE')
+}
+
+export function impossible(options: Readonly<QueryOptions & (never)>) {
+  const run = options.query ?? write
+  return run('SELECT id FROM impossible FOR UPDATE')
+}
+
+export function destructured({ run }: { run: Run & any }) {
+  return run('SELECT id FROM destructured FOR UPDATE')
+}
+
+export function nested({ run }: { run: Run } & unknown) {
+  return run('SELECT id FROM nested FOR UPDATE')
+}
+
+export function unrelated(run: Other & any) {
+  return run('SELECT id FROM unrelated FOR UPDATE')
+}

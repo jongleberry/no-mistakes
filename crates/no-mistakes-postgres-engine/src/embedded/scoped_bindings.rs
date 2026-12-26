@@ -81,6 +81,7 @@ pub struct ScopedExecutors {
     pub(super) transactions: HashMap<String, Vec<Span>>,
     pub(super) transaction_isolation:
         HashMap<u32, no_mistakes_postgres_sql::statement_facts::SqlIsolation>,
+    pub(super) opaque_parameters: crate::fx::FxHashSet<u32>,
     pub(super) transaction_parameters: crate::fx::FxHashSet<u32>,
     pub(super) transaction_callback_starts: crate::fx::FxHashSet<u32>,
     pub(super) opaque_transaction_calls: crate::fx::FxHashSet<u32>,

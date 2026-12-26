@@ -96,6 +96,9 @@ impl Lower<'_> {
         if let Some(parts) = crate::executor_types::parts(ty) {
             if !matches!(ty, TSType::TSTypeReference(reference) if !self.builtin(reference, "Readonly"))
             {
+                if crate::executor_types::opaque_intersection(ty) {
+                    return Shape::Unknown;
+                }
                 return Shape::Intersection(parts.iter().map(|part| self.shape(part)).collect());
             }
         }

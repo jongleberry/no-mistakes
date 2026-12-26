@@ -1,6 +1,6 @@
 "use strict";
 
-const { someDeclaredType } = require("./postgres-executor-type-parts");
+const { someDeclaredType, declaredParts } = require("./postgres-executor-type-parts");
 const { matchesConfiguredModule } = require("./postgres-scoped-executors");
 const { declaredInConfiguredModule } = require("./postgres-no-executor-adapter-module");
 const { importedExecutorOption } = require("./postgres-no-executor-adapter-reexport");
@@ -58,6 +58,7 @@ function declaredOptionType(annotation, property, checker, options, supplied = f
     !member.type
   )
     return false;
+  if (declaredParts(member.type, checker)?.length === 0) return null;
   const from = annotation.getSourceFile().fileName;
   return (
     someDeclaredType(member.type, checker, (part) =>

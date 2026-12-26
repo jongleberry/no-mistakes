@@ -318,3 +318,15 @@ fn executor_intersections_require_proof_and_readable_sql() {
         .collect::<Vec<_>>();
     assert_eq!(gaps, [15, 20, 26, 36, 41, 46]);
 }
+
+#[test]
+fn executor_intersections_with_opaque_members_are_unanalyzed() {
+    let report = run(&options(&fixture("intersections-opaque"), "config.yml")).unwrap();
+    assert!(report.added.is_empty(), "{:?}", report.added);
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(gaps, [4, 8, 13, 17, 21]);
+}

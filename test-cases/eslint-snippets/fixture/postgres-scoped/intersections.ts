@@ -23,3 +23,8 @@ function other(run: Other & { label: Run }) {
 function container(run: Box<Run>) {
   return run("BEGIN");
 }
+
+function log(run: Run & any) { run("BEGIN"); }
+log(console.log);
+function uncertain(run: unknown & Run) { run("BEGIN"); }
+function impossible(run: Readonly<Run & (never)>) { run("BEGIN"); }

@@ -242,3 +242,13 @@ function assertedReturn(): QueryExecutor { // CLEAR
   return (unconfiguredAny() as QueryExecutor); // NON_SQL
 }
 const objectProducer = { query: unconfiguredAny() } satisfies { query: QueryExecutor }; // NON_SQL
+
+export function erased(run: QueryExecutor & any) {
+  run("SELECT 1 OFFSET 1"); // UNKNOWN
+}
+export function uncertain(run: unknown & QueryExecutor) {
+  run.query("SELECT 1 OFFSET 1"); // UNKNOWN
+}
+export function impossible(run: Readonly<QueryExecutor & never>) {
+  run("SELECT 1 OFFSET 1"); // UNKNOWN
+}

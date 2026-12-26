@@ -64,6 +64,7 @@ function declaredProperties(target, context, options) {
   if (options.executorTypeNames.length === 0) return null;
   const services = context?.sourceCode?.parserServices;
   const annotation = target.typeAnnotation?.typeAnnotation;
+  if (syntaxParts(annotation, context)?.length === 0) return null;
   // Parser autofix fallback programs cannot resolve imported option contracts.
   if (
     !services?.program ||

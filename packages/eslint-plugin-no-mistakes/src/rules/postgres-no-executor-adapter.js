@@ -95,6 +95,7 @@ module.exports = rule(
         if (leaves) {
           const accepted =
             !nested && acceptedTarget(call, index, quoteNode, context, options, targetFacts, mode);
+          if (accepted === null) return;
           const adapter = {
             names: [...new Set(leaves.map((leaf) => leaf.name))],
             reason: "conditional selection",
@@ -146,6 +147,7 @@ module.exports = rule(
       }
       const accepted =
         !nested && acceptedTarget(call, index, quoteNode, context, options, targetFacts, mode);
+      if (accepted === null) return;
       if (
         passed.definite &&
         reportsOmittedOptional(

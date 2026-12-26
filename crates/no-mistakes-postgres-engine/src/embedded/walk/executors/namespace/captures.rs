@@ -139,6 +139,15 @@ impl ScopeVisitor<'_> {
         receiver: &Expression<'_>,
         trusted: bool,
     ) {
+        self.capture_executor(name, self.receiver_origins(receiver), trusted);
+    }
+
+    pub(in crate::embedded::walk) fn capture_executor(
+        &mut self,
+        name: &str,
+        origins: Vec<Origin>,
+        trusted: bool,
+    ) {
         let Some(key) = self.capture_key(name) else {
             return;
         };
@@ -148,7 +157,6 @@ impl ScopeVisitor<'_> {
             .last()
             .copied()
             .unwrap_or(0);
-        let origins = self.receiver_origins(receiver);
         let event = self.member_query_proof.next_event;
         self.store_query_capture(QueryCapture {
             key,

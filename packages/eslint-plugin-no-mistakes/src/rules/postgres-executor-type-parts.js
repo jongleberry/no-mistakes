@@ -4,7 +4,7 @@ const { resolveVariable } = require("./postgres-query-text");
 
 // Only transparent wrappers expose the inner receiver. A generic argument
 // alone says nothing about whether its container executes SQL.
-function syntaxParts(node, context) {
+function syntaxChildren(node, context) {
   if (node?.type === "TSIntersectionType") return node.types;
   if (
     node?.type === "TSParenthesizedType" ||
@@ -23,17 +23,16 @@ function syntaxParts(node, context) {
   return null;
 }
 
-function someDeclaredType(node, checker, matches) {
-  if (!node) return false;
+function declaredChildren(node, checker) {
   const ts = require("typescript");
   if (ts.isIntersectionTypeNode(node)) {
-    return node.types.some((part) => someDeclaredType(part, checker, matches));
+    return node.types;
   }
   if (
     ts.isParenthesizedTypeNode(node) ||
     (ts.isTypeOperatorNode(node) && node.operator === ts.SyntaxKind.ReadonlyKeyword)
   ) {
-    return someDeclaredType(node.type, checker, matches);
+    return [node.type];
   }
   if (node.typeName?.text === "Readonly" && node.typeArguments?.length === 1) {
     const symbol = checker.getSymbolAtLocation(node.typeName);
@@ -41,10 +40,47 @@ function someDeclaredType(node, checker, matches) {
       symbol &&
       symbol === checker.resolveName("Readonly", undefined, ts.SymbolFlags.Type, false)
     ) {
-      return someDeclaredType(node.typeArguments[0], checker, matches);
+      return node.typeArguments;
     }
   }
-  return matches(node);
+  return null;
 }
 
-module.exports = { syntaxParts, someDeclaredType };
+// A matching sibling cannot establish the contract of an opaque intersection.
+// Stop at ordinary references and object fields, which describe other values.
+function opaque(node, context, children, keyword) {
+  if (keyword(node)) return true;
+  return children(node, context)?.some((part) => opaque(part, context, children, keyword)) ?? false;
+}
+
+function syntaxParts(node, context) {
+  const parts = syntaxChildren(node, context);
+  if (
+    parts &&
+    opaque(node, context, syntaxChildren, (part) =>
+      ["TSAnyKeyword", "TSUnknownKeyword", "TSNeverKeyword"].includes(part.type),
+    )
+  )
+    return [];
+  return parts;
+}
+
+function declaredParts(node, checker) {
+  if (!node) return null;
+  const parts = declaredChildren(node, checker);
+  if (!parts) return null;
+  const { AnyKeyword, UnknownKeyword, NeverKeyword } = require("typescript").SyntaxKind;
+  return opaque(node, checker, declaredChildren, (part) =>
+    [AnyKeyword, UnknownKeyword, NeverKeyword].includes(part.kind),
+  )
+    ? []
+    : parts;
+}
+
+function someDeclaredType(node, checker, matches) {
+  if (!node) return false;
+  const parts = declaredParts(node, checker);
+  return parts ? parts.some((part) => someDeclaredType(part, checker, matches)) : matches(node);
+}
+
+module.exports = { syntaxParts, declaredParts, someDeclaredType };

@@ -49,15 +49,6 @@ pub(crate) use types::{
     DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic,
 };
 
-#[cfg(test)]
-pub(crate) fn collect_dotnet_facts(
-    root: &Path,
-    all_files: &[PathBuf],
-    projects: &[DotnetConfigProject],
-) -> DotnetFactMap {
-    collect_dotnet_facts_with_sources(root, all_files, projects, None)
-}
-
 pub(crate) fn collect_dotnet_facts_with_sources(
     root: &Path,
     all_files: &[PathBuf],

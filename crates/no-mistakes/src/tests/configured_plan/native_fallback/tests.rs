@@ -49,7 +49,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
 fn dotnet_project_fallback_reuses_prepared_facts() {
     let body = include_str!("dotnet.rs");
     assert!(body.contains("dotnet_facts"));
-    assert!(!body.contains("collect_dotnet_facts("));
+    assert!(!body.contains("collect_dotnet_facts"));
     assert!(!body.contains("discover_files("));
     assert!(!body.contains("discover_visible_paths("));
 }
@@ -440,11 +440,8 @@ fn project_fallback_tests_selects_referencing_test_project() {
         },
     );
     let app_proj = base.join("src").join("App").join("App.csproj");
-    let test_proj = base
-        .join("tests")
-        .join("App.Tests")
-        .join("App.Tests.csproj");
-    let test_file = base.join("tests").join("App.Tests").join("AppTests.cs");
+    let test_proj = base.join("tests/App.Tests/App.Tests.csproj");
+    let test_file = base.join("tests/App.Tests/AppTests.cs");
     let visible = vec![app_proj.clone(), test_proj, test_file.clone()];
     let discovered = DiscoveredTests {
         tests: vec![test_file.clone()],
@@ -463,7 +460,9 @@ fn project_fallback_tests_selects_referencing_test_project() {
     };
 
     let projects = no_mistakes::codebase::dotnet::configured_projects(&base, &config.tests.dotnet);
-    let facts = no_mistakes::codebase::dotnet::collect_dotnet_facts(&base, &visible, &projects);
+    let facts = no_mistakes::codebase::dotnet::collect_dotnet_facts_with_sources(
+        &base, &visible, &projects, None,
+    );
     let all_tests = std::slice::from_ref(&test_file);
     assert_eq!(
         dotnet::project_fallback_tests(

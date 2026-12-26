@@ -51,11 +51,11 @@ impl<'a> Reader<'a> {
             return false;
         }
         let Some((function, called)) = self.deferred.iter_mut().rev().find_map(|body| match body {
-            Deferred::Function { definition, called }
-                if definition.name.as_str() == name.id.as_str() =>
-            {
-                Some((*definition, called))
-            }
+            Deferred::Function {
+                definition,
+                called,
+                module_level: true,
+            } if definition.name.as_str() == name.id.as_str() => Some((*definition, called)),
             _ => None,
         }) else {
             return false;

@@ -4,6 +4,7 @@ enum Deferred<'a> {
     Function {
         definition: &'a ruff_python_ast::StmtFunctionDef,
         called: bool,
+        module_level: bool,
     },
     Lambda(&'a ruff_python_ast::ExprLambda),
 }
@@ -56,6 +57,8 @@ impl<'a> Reader<'a> {
             self.file.exports.mutation(expr);
         }
         match expr {
+            Expr::BoolOp(op) => return self.boolean(op),
+            Expr::If(branch) => return self.conditional_expression(branch),
             Expr::Named(named) if self.scopes.last().is_some_and(|s| s.comprehension) => {
                 self.visit_expr(&named.value);
                 if let Expr::Name(target) = &*named.target {
@@ -182,8 +185,11 @@ impl<'a> Reader<'a> {
         self.deferred.push(Deferred::Function {
             definition: function,
             called: false,
+            module_level: self.scopes.len() == 1,
         });
     }
 }
 
 include!("python_attributes.rs");
+
+include!("python_short_circuit.rs");

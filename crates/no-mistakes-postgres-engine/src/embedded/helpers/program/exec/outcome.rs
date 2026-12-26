@@ -44,7 +44,7 @@ impl Machine<'_> {
     }
 
     /// The parameters whose builders `value` may hold, or `None` when it holds
-    /// no SQL at all. A strict run needs none: it never binds an unknown value.
+    /// no SQL at all. A strict run needs none: it never splices an unknown value.
     fn held(&self, value: &Val, given: &Given) -> Option<Vec<usize>> {
         if self.strict || !may_hold_sql(value) {
             return None;

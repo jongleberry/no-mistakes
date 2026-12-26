@@ -68,6 +68,12 @@ pub enum SiteArg {
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
+    /// An identifier bound by an import, whose export the per-file walk cannot
+    /// see. The completion resolves it against the exporting module: a proven
+    /// scalar becomes [`Self::Scalar`], a fragment with known text a
+    /// [`Self::Fragment`], anything else [`Self::Hidden`]. A program never
+    /// runs on it unresolved.
+    Imported(String),
     /// Call-site value proven not to be or hold a builder.
     Plain,
     /// A value that is not known and may be a builder of the helper that makes

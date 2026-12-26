@@ -19,10 +19,27 @@ pub(crate) fn bind_for_statement_left(left: &ForStatementLeft<'_>, visitor: &mut
         for declarator in &declaration.declarations {
             if declaration.kind == VariableDeclarationKind::Var {
                 super::vars::invalidate_vars(&declarator.id, visitor);
+                // A var iterator is the function-scoped binding itself, not a
+                // per-iteration shadow: every iteration replaces what it
+                // holds, so the owning holder is unproven after the loop
+                // exactly as the non-declaration iterator path answers.
+                super::for_each_bound_name(&declarator.id, &mut |name| {
+                    visitor
+                        .literal_objects
+                        .invalidate_holder(&visitor.scopes, name);
+                });
             }
             visitor.bind_param(&declarator.id, false);
         }
+        return;
     }
+    // The non-declaration form rebinds an existing binding once per
+    // iteration, so what it held before the loop is unproven after it.
+    super::functions::reassigned::for_each_loop_target_name(left, &mut |name| {
+        visitor
+            .literal_objects
+            .invalidate_holder(&visitor.scopes, name);
+    });
 }
 
 /// `var` classic-for initializers are function-scoped, so they must be

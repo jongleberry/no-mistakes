@@ -10,8 +10,8 @@ use std::collections::HashSet;
 
 mod names;
 
-pub(in crate::embedded::walk) use names::for_each_assigned_name;
 use names::record_declarator_reassignment;
+pub(in crate::embedded::walk) use names::{for_each_assigned_name, for_each_loop_target_name};
 
 /// Names assigned anywhere in the program, e.g. `build = externalBuilder;`,
 /// `({ build } = providers);`, `for (build of providers)`,

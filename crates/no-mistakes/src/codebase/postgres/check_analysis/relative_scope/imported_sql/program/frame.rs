@@ -43,6 +43,16 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
+        let resolved;
+        let args = if args.iter().any(has_imported) {
+            resolved = args
+                .iter()
+                .map(|arg| self.resolve_imported(arg))
+                .collect::<Vec<_>>();
+            &resolved
+        } else {
+            args
+        };
         let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
             return Callee::Unresolved;
         };
@@ -135,36 +145,6 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
     }
 }
 
-impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
-    fn constant_is_scalar(&mut self, name: &str, member: Option<&str>) -> bool {
-        let file = self.file.clone();
-        // A member selects an export only through a namespace import. A named
-        // import already is the export; its own properties are reads of it.
-        let namespace = self.shared.files.get(&file).is_some_and(|facts| {
-            facts.ts.imported_bindings.iter().any(|binding| {
-                binding.local == name
-                    && !binding.is_type_only
-                    && binding.kind
-                        == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
-            })
-        });
-        let member = member.filter(|_| namespace);
-        let Some((origin, local)) = self.shared.find(&file, name, member) else {
-            return true;
-        };
-        if origin == file {
-            return false;
-        }
-        let Some(embedded) = embedded(self.shared, self.options, &origin) else {
-            return true;
-        };
-        embedded
-            .exported_constants
-            .get(&local)
-            .is_none_or(|constant| !constant.fragment)
-    }
-}
-
 pub(super) fn helper_program<R>(
     shared: &Shared<'_, R>,
     options: &EmbeddedSqlOptions,
@@ -192,3 +172,15 @@ pub(super) fn embedded<'a, R>(
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "frame_tests.rs"]
 mod tests;
+
+/// Whether the argument names an import whose export the completion must read.
+pub(super) fn has_imported(arg: &SiteArg) -> bool {
+    match arg {
+        SiteArg::Imported(_) => true,
+        SiteArg::Object(props) | SiteArg::OpenObject(props) => {
+            props.iter().any(|(_, value)| has_imported(value))
+        }
+        SiteArg::Array(items) => items.iter().any(has_imported),
+        _ => false,
+    }
+}

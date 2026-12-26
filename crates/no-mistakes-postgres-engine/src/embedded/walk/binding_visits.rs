@@ -1,5 +1,4 @@
 use super::{resolve, ScopeVisitor};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast;
 use oxc_ast_visit::walk;
 
@@ -45,55 +44,6 @@ impl<'a> ScopeVisitor<'a> {
         self.apply_member_write(member, path);
     }
 
-    pub(super) fn apply_member_write(
-        &mut self,
-        member: &ast::MemberExpression<'a>,
-        path: Option<(u32, Vec<String>)>,
-    ) {
-        self.poison_stable_member_write(member);
-        super::closed_values::imported_record::poison_member_write(self, member);
-        let object = match member {
-            ast::MemberExpression::StaticMemberExpression(value) => Some(&value.object),
-            ast::MemberExpression::ComputedMemberExpression(value) => Some(&value.object),
-            ast::MemberExpression::PrivateFieldExpression(_) => None,
-        };
-        if let Some(ast::Expression::Identifier(id)) = object.map(unwrap_ts_wrappers) {
-            self.invalidate_record_object(id.name.as_str());
-            self.invalidate_inventory_object(id.name.as_str());
-        }
-        if let Some(path) = path {
-            self.revoke_parameter_property(path, member);
-        }
-        match member {
-            ast::MemberExpression::StaticMemberExpression(value)
-                if value.property.name == "query" =>
-            {
-                self.revoke_mutated_query_member(&value.object);
-            }
-            ast::MemberExpression::ComputedMemberExpression(value)
-                if query_key::may_write_query(
-                    &value.expression,
-                    &self.executor_options.executor_names,
-                ) =>
-            {
-                self.revoke_mutated_query_member(&value.object);
-            }
-            ast::MemberExpression::StaticMemberExpression(value)
-                if self.executor_options.track_transaction_helpers
-                    && matches!(value.property.name.as_str(), "commit" | "rollback") =>
-            {
-                self.mutate_transaction_receiver(&value.object);
-            }
-            ast::MemberExpression::ComputedMemberExpression(value)
-                if self.executor_options.track_transaction_helpers
-                    && query_key::may_write_boundary(&value.expression) =>
-            {
-                self.mutate_transaction_receiver(&value.object);
-            }
-            _ => {}
-        }
-    }
-
     pub(super) fn walk_write_reference(
         &mut self,
         member: &ast::MemberExpression<'a>,
@@ -120,6 +70,7 @@ impl<'a> ScopeVisitor<'a> {
         &mut self,
         declaration: &oxc_ast::ast::VariableDeclarator<'a>,
     ) {
+        super::imported::args::holders::note_visited_holder(self, declaration);
         super::stable_binds::remember_const(self, declaration);
         let tracked_closed = matches!(&declaration.id,ast::BindingPattern::BindingIdentifier(name) if self.literal_objects.closed.has(&self.scopes,name.name.as_str()));
         let init = declaration.init.as_ref();
@@ -155,6 +106,7 @@ impl<'a> ScopeVisitor<'a> {
         self.record_forwarded_body(declaration, forwarded);
         let obj_guard = self.begin_const_object_exemption(declaration);
         let copied = self.walk_copied_options(declaration);
+        super::imported::args::holders::finish_var_holder(self, declaration);
         self.end_const_object_exemption(obj_guard);
         self.restore_plain_binding(saved_plain);
         self.literal_objects.read_spans.truncate(literal_reads);
@@ -184,7 +136,21 @@ impl<'a> ScopeVisitor<'a> {
         }
         self.leave_iife(&declaration.id, outer);
     }
+    pub(super) fn walk_update_binding(&mut self, expression: &oxc_ast::ast::UpdateExpression<'a>) {
+        if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) =
+            &expression.argument
+        {
+            self.mark_dynamic(id.name.as_str());
+            // ++/-- replaces what the binding held with a number, so the
+            // value any holder recorded is unproven after it.
+            self.literal_objects
+                .invalidate_holder(&self.scopes, id.name.as_str());
+        }
+        walk::walk_update_expression(self, expression);
+    }
 }
 
 mod assignment_walk;
+mod benign_reassignment;
+mod member_write;
 mod query_key;

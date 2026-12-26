@@ -459,6 +459,10 @@ fn imported_constant_fragment_text_publishes_placeholders() {
         .fragments
         .iter()
         .all(|fragment| { fragment.sql_text.as_deref().is_none_or(no_marker) }));
+    assert!(
+        embedded.fragment_variants.iter().flatten().next().is_some(),
+        "the marker sweep is vacuous without a variant"
+    );
     assert!(embedded
         .fragment_variants
         .iter()

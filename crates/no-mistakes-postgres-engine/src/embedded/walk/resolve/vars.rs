@@ -172,4 +172,8 @@ pub(super) fn record_declarator(
                 .note_holder(scope_index, init_name, holder);
         }
     }
+    // What a binding holds is captured at the declarator's actual visit, not
+    // in this pre-scan: only then have the statements before it run, so a
+    // mutation between the declaration and a copy or destructuring of it is
+    // already poisoning what the value read here would otherwise miss.
 }

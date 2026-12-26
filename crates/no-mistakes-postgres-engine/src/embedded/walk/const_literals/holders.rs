@@ -10,12 +10,57 @@ impl LiteralObjects {
         scopes: &[HashMap<String, BindingState>],
         name: &str,
     ) {
+        // A copy is the one object behind every one of its names, so a
+        // mutation through any alias reaches the records of them all.
+        let mut tainted = vec![name.to_string()];
+
+        let aliases = self.holder_aliases.clone();
+        let mut at = 0;
+        while at < tainted.len() {
+            let current = tainted[at].clone();
+            at += 1;
+            for (copy, source) in aliases.iter().cloned() {
+                let other = if copy == current {
+                    source
+                } else if source == current {
+                    copy
+                } else {
+                    continue;
+                };
+                if !tainted.contains(&other) {
+                    tainted.push(other);
+                }
+            }
+        }
+        // Every binding of the name goes, not only the nearest: the alias
+        // edges are written by name, so a shadowed binding of the source in
+        // an inner scope must not shield the outer object the copy actually
+        // shares. Poisoning the shadow too is the safe direction — what is
+        // not proven at the use reports as unresolved either way.
+        for name in &tainted {
+            for (frame, scope) in self.holders.iter_mut().zip(scopes).rev() {
+                if scope.contains_key(name) {
+                    if let Some(entry) = frame.get_mut(name) {
+                        *entry = Holder::Unreadable;
+                    }
+                }
+            }
+        }
+    }
+    /// A rebinding of the name leaves what it holds unproven: the record is
+    /// unreadable until a later replacement classifies it again. Unlike a
+    /// mutation this reaches only the binding itself, never its aliases.
+    pub(in crate::embedded::walk) fn invalidate_holder(
+        &mut self,
+        scopes: &[HashMap<String, BindingState>],
+        name: &str,
+    ) {
         for (frame, scope) in self.holders.iter_mut().zip(scopes).rev() {
             if scope.contains_key(name) {
                 if let Some(entry) = frame.get_mut(name) {
                     *entry = Holder::Unreadable;
                 }
-                break;
+                return;
             }
         }
     }
@@ -46,6 +91,11 @@ impl LiteralObjects {
             Some(Holder::Arg(arg)) => Some(Some(arg.clone())),
             Some(Holder::Unreadable) => Some(None),
             None => None,
+        }
+    }
+    pub(in crate::embedded::walk) fn forget_holder(&mut self, scope_index: usize, name: &str) {
+        if let Some(frame) = self.holders.get_mut(scope_index) {
+            frame.remove(name);
         }
     }
     pub(in crate::embedded::walk) fn note_holder(

@@ -25,6 +25,12 @@ pub(super) struct LiteralObjects {
     pub(in crate::embedded::walk) held: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) holders: Vec<HashMap<String, Holder>>,
+    /// `(copy, source)` pairs for `const copy = source`: one object behind
+    /// both names, so a mutation through either reaches every alias.
+    pub(in crate::embedded::walk) holder_aliases: Vec<(String, String)>,
+    /// `let` bindings a holder is recorded for: rebindable, so a read inside
+    /// a nested function cannot know which replacement the invocation sees.
+    pub(in crate::embedded::walk) mutable_holders: HashSet<String>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
     /// What `spliced_template` put in each hole, to map the lines of its text.
@@ -116,6 +122,9 @@ impl ScopeVisitor<'_> {
         }
     }
     pub(super) fn poison_closed_roots(&mut self, roots:Vec<String>) { self.literal_objects.poisoned.extend(roots); }
+    pub(in crate::embedded::walk) fn mutates_object(&self, name: &str, position: u32) -> bool { self.literal_objects.closed.domains.reassigned.mutates_object(name, position) }
+    pub(in crate::embedded::walk) fn mutates_shared(&self, name: &str, position: u32) -> bool { self.literal_objects.closed.domains.reassigned.mutates_shared(name, position) }
+    pub(in crate::embedded::walk) fn declares_locally(&self, name: &str, position: u32) -> bool { self.literal_objects.closed.domains.reassigned.declares_locally(name, position) }
     pub(super) fn classified_const_template(&self, expr: &Expression<'_>, is_const: bool) -> (Option<String>, EmbeddedSqlKind) {
         if is_const {
             if let Some(text) = super::resolve::compose::static_fragment(expr, self) {
@@ -127,7 +136,7 @@ impl ScopeVisitor<'_> {
     pub(super) fn exempt_literal_read(&mut self, object: &Expression<'_>) {
         let Expression::Identifier(ident) = unwrap_ts_wrappers(object) else { return };
         let name = ident.name.as_str();
-        if self.literal_objects.object(&self.scopes, name).is_some() || self.literal_objects.stable_members.has(&self.scopes, name) || self.literal_objects.closed.has(&self.scopes, name) || super::closed_values::imported_record::is_import_binding(self, name) {
+        if self.literal_objects.object(&self.scopes, name).is_some() || self.literal_objects.stable_members.has(&self.scopes, name) || self.literal_objects.closed.has(&self.scopes, name) || self.literal_objects.holder(&self.scopes, name).is_some() || super::closed_values::imported_record::is_import_binding(self, name) {
             self.literal_objects.read_spans.push(ident.span.start);
         }
     }

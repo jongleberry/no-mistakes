@@ -1,5 +1,8 @@
 //! The fragment-shaped export scan: what an importer must not bind.
 
+#[path = "fragment_scan/assignments.rs"]
+mod assignments;
+
 use crate::embedded::helpers::ExportedConstant;
 use crate::embedded::tags::fragments::holds_fragment;
 use crate::embedded::walk::resolve::compose::tag_shadowed;
@@ -62,6 +65,7 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
             }
         }
     }
+    assignments::note_assignment_fragments(visitor, program);
 }
 
 /// Whether the expression is, holds or may be a fragment. Besides the shapes

@@ -1,8 +1,16 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
 mod alias;
+mod assigned;
+mod capture_guard;
+mod destructured;
+mod holder_arms;
+mod holder_copy;
 pub(in crate::embedded::walk) mod holders;
 mod literal;
+mod pattern_writes;
+mod shaped;
+mod var_pattern;
 
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
 use super::super::resolve::functions::provenance::RecoveredSql;
@@ -146,21 +154,26 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::BooleanLiteral(literal) => SiteArg::Bool(literal.value),
         Expression::NullLiteral(_) => SiteArg::Null,
         Expression::Identifier(ident) if ident.name == "undefined" => SiteArg::Undefined,
-        Expression::Identifier(ident) => {
-            if is_builder(visitor, ident.name.as_str()) {
-                return None;
-            }
-            if let Some(held) = visitor
-                .literal_objects
-                .holder(&visitor.scopes, ident.name.as_str())
-            {
-                return held;
-            }
-            SiteArg::Scalar
-        }
+        Expression::Identifier(ident) => holders::identifier_arg(visitor, ident)?,
         Expression::StaticMemberExpression(member) => {
             value(visitor, &member.object, false)?;
             SiteArg::Scalar
+        }
+        // Both arms of a conditional may hold the value: only what they agree
+        // on is certain. An arm is at the conditional's own depth, so object
+        // literals classify exactly as the conditional itself does, and what
+        // they disagree on is hidden rather than bound as a plain scalar.
+        Expression::ConditionalExpression(conditional) => {
+            // The test evaluates before either arm: one that writes makes
+            // what the arms read unproven exactly as a writey initializer
+            // does, whatever the arms agree on.
+            if pattern_writes::contains_mutation(&conditional.test, visitor) {
+                SiteArg::Hidden
+            } else {
+                let then = value(visitor, &conditional.consequent, nested)?;
+                let otherwise = value(visitor, &conditional.alternate, nested)?;
+                holder_arms::merge_arms(then, otherwise)
+            }
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => {

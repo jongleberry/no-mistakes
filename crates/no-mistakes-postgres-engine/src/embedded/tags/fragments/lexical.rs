@@ -23,6 +23,20 @@ impl Binding {
     }
 }
 
+/// Whether `inner` is `outer` itself or a property below it.
+fn within(outer: &Binding, inner: &Binding) -> bool {
+    let mut at = inner;
+    loop {
+        if at == outer {
+            return true;
+        }
+        match at {
+            Binding::Property(parent, _) => at = parent,
+            _ => return false,
+        }
+    }
+}
+
 // The flag distinguishes a fragment value from a function returning one.
 pub(super) type Key = (bool, Binding);
 
@@ -94,21 +108,18 @@ impl FragmentBindings {
         !self.keys.is_empty() && self.keys.contains(&self.key(read))
     }
 
-    /// Whether any fragment binding is a property of the read's root, such as
-    /// `settings.filter` when `settings` itself is read. The projection is
-    /// file-wide, so this only decides whether a call is run again, never
+    /// Whether any fragment binding shares the read's path, such as
+    /// `settings.filter` when `settings` itself is read. A property beside the
+    /// fragment's, `settings.pageSize` here, does not hold it. The projection
+    /// is file-wide, so this only decides whether a call is run again, never
     /// what the value is.
     pub(super) fn contains_rooted(&self, read: &Read<'_, '_>) -> bool {
         if self.keys.is_empty() || read.called {
             return false;
         }
-        let root = self.binding(read.root.name.as_str(), read.root.span.start);
+        let (_, path) = self.key(read);
         self.keys.iter().any(|(_, binding)| {
-            let mut at = binding;
-            while let Binding::Property(inner, _) = at {
-                at = inner;
-            }
-            at == &root && binding != &root
+            binding != &path && (within(&path, binding) || within(binding, &path))
         })
     }
 

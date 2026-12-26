@@ -127,7 +127,10 @@ pub(super) fn generate_configured_plan_with_prepared(
         let deleted = super::plan::configured_deleted_imports(prepared, framework, &all_test_set)?;
         if framework == TestFramework::Playwright {
             targeted_candidates.extend(setup_projects::candidates(
-                root, graph, discovered_tests, changed_files.iter().chain(deleted_files), &all_test_set, &deleted,
+                root, graph, discovered_tests,
+                changed_files.iter().map(|file| (file, false))
+                    .chain(deleted_files.iter().map(|file| (file, true))),
+                &all_test_set, &deleted,
             ));
             targeted_candidates.extend(storage_state::candidates(
                 root, graph, discovered_tests,

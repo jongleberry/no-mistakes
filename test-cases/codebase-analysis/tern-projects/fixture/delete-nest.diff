@@ -1,0 +1,7 @@
+diff --git a/dune/e2e/nest.setup.ts b/dune/e2e/nest.setup.ts
+deleted file mode 100644
+--- a/dune/e2e/nest.setup.ts
++++ /dev/null
+@@ -1,2 +0,0 @@
+-import { test } from "@playwright/test";
+-test("nest", async () => {});

@@ -3,6 +3,44 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_reaches_overlapping_owners_on_edit_and_deletion() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("tern-projects"));
+    let root = copy.path();
+    let test = "dune/e2e/nest.setup.ts";
+    let diff = root.join("delete-nest.diff");
+    for (flag, arg) in [("--changed-file", test), ("--diff", diff.to_str().unwrap())] {
+        if flag == "--diff" {
+            std::fs::remove_file(root.join(test)).unwrap();
+        }
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            flag,
+            arg,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(
+            selected.len(),
+            if flag == "--diff" { 1 } else { 2 },
+            "{plan}"
+        );
+        assert!(
+            selected
+                .iter()
+                .any(|test| test["test_file"] == "dune/e2e/gull.spec.ts"),
+            "{plan}"
+        );
+    }
+}
+
+#[test]
 fn changed_playwright_setup_helper_deletion_reaches_opaque_dependents() {
     let copy = crate::saved_fixture::materialize_path(&fixture("tern-projects"));
     let root = copy.path();

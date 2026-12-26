@@ -94,7 +94,8 @@ impl PreparedTestProjects {
                         })
                         .cloned()
                         .collect();
-                    (!tests.is_empty()).then(|| crate::codebase::dependencies::graph::VitestSetupProject {
+                    // Deleting a project's last setup test still affects its dependents.
+                    (playwright_setup.is_some() || !tests.is_empty()).then(|| crate::codebase::dependencies::graph::VitestSetupProject {
                         runner,
                         config: project.config.clone(),
                         scope: project.scope.clone(),

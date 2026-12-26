@@ -13,7 +13,7 @@ pub(super) fn candidates<'a>(
     root: &Path,
     graph: &DepGraph,
     discovered: &DiscoveredTests,
-    changed: impl Iterator<Item = &'a PathBuf>,
+    changed: impl Iterator<Item = (&'a PathBuf, bool)>,
     tests: &HashSet<PathBuf>,
     deleted: &[SelectedTest],
 ) -> Vec<SelectedTest> {
@@ -53,7 +53,7 @@ pub(super) fn candidates<'a>(
     }
     let mut affected = AffectedProjects::default();
     let mut possible = AffectedProjects::default();
-    for file in changed {
+    for (file, removed) in changed {
         let mut pending = discovered
             .targets_by_path
             .get(file)
@@ -63,6 +63,21 @@ pub(super) fn candidates<'a>(
                 Some((target.config.as_deref(), target.project.as_deref()?, false))
             })
             .collect::<Vec<_>>();
+        if removed {
+            let relative = super::relative_path(root, file);
+            pending.extend(
+                graph
+                    .playwright_setup_projects()
+                    .filter_map(|(owner, setup)| {
+                        let name = setup.name.as_deref()?;
+                        owner.filter.is_match(&relative).then_some((
+                            owner.config.as_deref(),
+                            name,
+                            !setup.certain,
+                        ))
+                    }),
+            );
+        }
         let origins = pending
             .iter()
             .map(|&(config, name, _)| (config, name))
@@ -102,10 +117,12 @@ pub(super) fn candidates<'a>(
                         continue;
                     }
                     let project = setup.name.as_deref();
-                    // A valid Playwright dependency cannot close a cycle.
-                    if project
-                        .is_some_and(|target| target == name || origins.contains(&(config, target)))
-                    {
+                    // One file can belong to both endpoints. Only a sole
+                    // origin would necessarily close a cycle on return.
+                    if project.is_some_and(|target| {
+                        target == name
+                            || (origins.len() == 1 && origins.contains(&(config, target)))
+                    }) {
                         continue;
                     }
                     let owners = if inferred {

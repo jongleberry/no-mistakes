@@ -54,17 +54,30 @@ fn sites_for_file(
     let Some(facts) = facts.filter(|facts| facts.parse_error.is_none()) else {
         return Vec::new();
     };
-    let offsets: crate::fx::FxHashSet<_> = graph
+    // A chained method and its receiver call start at the same byte.
+    let invocations: crate::fx::FxHashSet<_> = graph
         .call_sites_in_file(path)
         .iter()
         .filter(|site| site.invocation == InvocationKind::Call)
         .filter(|site| site.target_nodes().any(|node| targets.contains(node)))
-        .map(|site| site.offset)
+        .map(|site| (site.offset, site.source_callee.as_str()))
+        .collect();
+    if invocations.is_empty() {
+        return Vec::new();
+    }
+    // Value flow and the graph share normalized names (including call/apply).
+    // Match the raw argument shapes by the complete expression span.
+    let spans: crate::fx::FxHashSet<_> = facts
+        .value_flow
+        .calls
+        .iter()
+        .filter(|call| invocations.contains(&(call.offset, call.source_callee.as_str())))
+        .map(|call| (call.offset, call.end))
         .collect();
     facts
         .call_sites
         .iter()
-        .filter(|raw| offsets.contains(&raw.offset))
+        .filter(|raw| spans.contains(&(raw.offset, raw.end)))
         .map(|raw| CallSite {
             file: rel_str(path, root),
             line: raw.line,

@@ -13,7 +13,7 @@ mod scopes;
 pub(crate) mod unused;
 pub use scopes::{shape_detail, visit_workflow_scopes, ScopeEvent};
 
-pub const RULE_ID: &str = "github-actions-env-policy";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_ENV_POLICY as RULE_ID;
 
 #[derive(Deserialize, Default, Clone)]
 #[serde(default, deny_unknown_fields)]

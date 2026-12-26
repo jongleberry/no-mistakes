@@ -9,13 +9,13 @@ use std::sync::LazyLock;
 mod argv;
 mod argv_flags;
 mod argv_risk;
-pub(crate) mod redirect_words;
+pub(crate) use no_mistakes_actions_engine::redirect_words;
 mod shell;
 mod words;
 mod workflow;
 mod workflow_helpers;
 
-pub const RULE_ID: &str = "gh-api-argument-safety";
+pub use no_mistakes_actions_engine::ids::GH_API_ARGUMENT_SAFETY as RULE_ID;
 
 #[derive(Clone, Copy, Default)]
 pub struct ShellMessageConfig<'a> {

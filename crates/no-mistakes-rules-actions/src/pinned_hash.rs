@@ -10,7 +10,7 @@ mod fallback;
 mod yaml_images;
 pub(crate) mod yaml_uses;
 
-pub const RULE_ID: &str = "github-actions-pinned-hash";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_PINNED_HASH as RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

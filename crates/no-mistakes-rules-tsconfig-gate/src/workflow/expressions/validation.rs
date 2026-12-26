@@ -119,4 +119,4 @@ fn special_functions_available(
     })
 }
 
-pub(super) use no_mistakes_rules_actions::script_expressions::interpolated_expression_end;
+pub(super) use no_mistakes_actions_engine::reusable_reference::interpolated_expression_end;

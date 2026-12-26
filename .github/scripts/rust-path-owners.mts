@@ -177,6 +177,17 @@ rule:
         kind: string_literal
         pattern: $VAL
 ---
+id: actions-rule-id
+language: rust
+files:
+  - crates/no-mistakes-actions-engine/src/ids.rs
+rule:
+  kind: const_item
+  has:
+    field: value
+    kind: string_literal
+    pattern: $VAL
+---
 id: fixture-string
 language: rust
 rule:
@@ -820,10 +831,12 @@ function handleAstMatch(ctx, match) {
     if (resolved) {
       recordOwnerPath(ctx, resolved, member.name, { compile: true });
     }
-  } else if (match.ruleId === "rule-id-const") {
+  } else if (match.ruleId === "rule-id-const" || match.ruleId === "actions-rule-id") {
     const val = unquoteRustString(match.metaVariables?.single?.VAL?.text);
     if (val && /^[a-z0-9-]+$/.test(val)) {
-      addOwner(ctx.prefixOwners, `test-cases/rules/${val}/`, member.name);
+      // The engine declares these IDs, but the rule crate runs their fixtures.
+      const owner = match.ruleId === "actions-rule-id" ? "no-mistakes-rules-actions" : member.name;
+      addOwner(ctx.prefixOwners, `test-cases/rules/${val}/`, owner);
     }
   } else if (match.ruleId === "fixture-string") {
     recordFixtureString(ctx, file, member, match.text);
@@ -924,9 +937,4 @@ function extraOwnersFromIndex(index, filePath) {
   return [...owners].sort();
 }
 
-export {
-  derivePathOwners,
-  extraOwnersFromIndex,
-  isWorkspaceWide,
-  snapshotOwnersFromIndex,
-};
+export { derivePathOwners, extraOwnersFromIndex, isWorkspaceWide, snapshotOwnersFromIndex };

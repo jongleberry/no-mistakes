@@ -8,7 +8,7 @@ pub mod policy;
 mod scalar;
 pub mod scan;
 
-pub const RULE_ID: &str = "github-actions-action-input-policy";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_ACTION_INPUT_POLICY as RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]

@@ -18,7 +18,7 @@ mod text;
 
 pub use local_action::local_action_dir;
 
-pub const RULE_ID: &str = "github-actions-cache-key-policy";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_CACHE_KEY_POLICY as RULE_ID;
 
 pub fn hit(file: &str, line: usize, message: String) -> RuleFinding {
     RuleFinding {

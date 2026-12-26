@@ -1,3 +1,5 @@
+pub use no_mistakes_actions_engine::{file_matching, host};
+
 pub mod action_input_policy;
 pub mod action_timeout_pair;
 pub mod cache_key_policy;
@@ -8,8 +10,6 @@ pub mod consistent_action_pins;
 pub mod docker_host_ports;
 pub mod download_integrity;
 pub mod file_diagnostics;
-pub mod file_matching;
-pub mod host;
 pub mod job_permissions;
 pub mod job_timeouts;
 pub mod local_action_checkout;

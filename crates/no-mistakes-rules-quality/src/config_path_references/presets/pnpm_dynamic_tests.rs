@@ -1,5 +1,5 @@
 use super::*;
-use no_mistakes_rules_actions::shell_words::bash_bounds::collapse_substitutions;
+use no_mistakes_actions_engine::shell_words::bash_bounds::collapse_substitutions;
 use std::borrow::Cow;
 
 fn run_push(rel_files: &[String], script: &str) -> (Vec<RuleFinding>, Vec<RuleFinding>) {

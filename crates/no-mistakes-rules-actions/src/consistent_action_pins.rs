@@ -14,7 +14,7 @@ pub use crate::pinned_hash::build_exclude_globset;
 pub use evaluate::{evaluate_pins, evaluate_pins_with_suppression};
 pub use parse::parse_action_pin;
 
-pub const RULE_ID: &str = "github-actions-consistent-action-pins";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_CONSISTENT_ACTION_PINS as RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -48,13 +48,7 @@ pub struct ParsedYamlInput<'a> {
     pub content: &'a str,
 }
 
-pub fn is_workflow_or_action_path(rel: &str, path: &Path) -> bool {
-    let ext = path.extension().and_then(|extension| extension.to_str());
-    matches!(ext, Some("yml" | "yaml"))
-        && (rel.starts_with(".github/workflows/")
-            || (rel.starts_with(".github/actions/")
-                && (rel.ends_with("/action.yml") || rel.ends_with("/action.yaml"))))
-}
+pub use no_mistakes_actions_engine::file_matching::is_workflow_or_action_path;
 
 pub fn collect_parsed_yaml(input: ParsedYamlInput<'_>) -> FileCollection {
     let ParsedYamlInput {

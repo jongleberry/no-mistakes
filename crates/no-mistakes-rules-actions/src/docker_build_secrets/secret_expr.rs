@@ -123,38 +123,7 @@ fn skip_ws(b: &[u8], idx: &mut usize) {
     }
 }
 
-/// The offset of the `}}` that closes the expression `body` starts in.
-pub(crate) fn expr_close(body: &str) -> Option<usize> {
-    let bytes = body.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if matches!(bytes[i], b'\'' | b'"') {
-            i = skip_quoted(bytes, i);
-        } else if bytes.get(i..i + 2) == Some(b"}}") {
-            return Some(i);
-        } else {
-            i += 1;
-        }
-    }
-    None
-}
-
-pub(super) fn skip_quoted(bytes: &[u8], start: usize) -> usize {
-    let q = bytes[start];
-    let mut i = start + 1;
-    while i < bytes.len() {
-        if bytes[i] == q {
-            if bytes.get(i + 1) == Some(&q) {
-                i += 2;
-            } else {
-                return i + 1;
-            }
-        } else {
-            i += 1;
-        }
-    }
-    bytes.len()
-}
+pub(crate) use super::mask::{expr_close, skip_quoted};
 
 pub(crate) fn evaluate_secret_value(
     full_entry: &str,

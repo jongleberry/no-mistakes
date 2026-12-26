@@ -3,4 +3,4 @@ mod matcher;
 pub mod options;
 pub mod runs;
 
-pub const RULE_ID: &str = "github-actions-run-command-policy";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_RUN_COMMAND_POLICY as RULE_ID;

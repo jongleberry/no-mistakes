@@ -15,7 +15,7 @@ mod report;
 pub use document::{first_duplicate_mapping_key_line, CalleeError, LoadedWorkflow};
 use report::record_outcome;
 
-pub const RULE_ID: &str = "github-actions-reusable-workflow-permissions";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS as RULE_ID;
 
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]

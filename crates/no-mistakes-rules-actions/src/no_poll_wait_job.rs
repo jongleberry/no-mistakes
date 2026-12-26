@@ -6,7 +6,7 @@ mod runs;
 
 pub use runs::check_parsed;
 
-pub const RULE_ID: &str = "github-actions-no-poll-wait-job";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_NO_POLL_WAIT_JOB as RULE_ID;
 
 /// Polling findings require configured commands. Input diagnostics apply to every selected file.
 #[derive(Debug, Default, Deserialize)]

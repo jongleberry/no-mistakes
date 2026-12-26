@@ -2,7 +2,7 @@ use super::{once_lock_slot, SourceStore};
 use crate::codebase::ts_source::normalize_discovery_path;
 use crate::codebase::yaml_document::{Document, SingleDocumentError};
 use dashmap::DashMap;
-pub(crate) use no_mistakes_rules_actions::rules::host::PositionalYaml;
+pub(crate) use no_mistakes_actions_engine::host::PositionalYaml;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 

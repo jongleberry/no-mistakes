@@ -24,7 +24,7 @@ mod validate;
 
 pub use options::Options;
 
-pub const RULE_ID: &str = "workflow-topology-policy";
+pub use no_mistakes_actions_engine::ids::WORKFLOW_TOPOLOGY_POLICY as RULE_ID;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

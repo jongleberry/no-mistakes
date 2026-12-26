@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 fn has_bash_shebang_source(header: &str) -> bool {
     matches!(
-        no_mistakes_rules_actions::shebang::interpreter(header).as_deref(),
+        no_mistakes_actions_engine::shebang::interpreter(header).as_deref(),
         Some("bash" | "sh")
     )
 }

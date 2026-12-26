@@ -1,5 +1,5 @@
 use super::super::{playwright_facts::Visits, CheckFileFacts};
-use super::{plan::ts_extract_plan, should_store_source, CheckFactVariant};
+use super::{plan::ts_extract_plan, program_walk, should_store_source, CheckFactVariant};
 use crate::codebase::playwright_hooks;
 use crate::codebase::ts_source::facts::react_analysis::{self, component::FileAnalysis};
 use std::{path::Path, sync::Arc};
@@ -88,13 +88,8 @@ pub(crate) fn collect_with_postgres(
             runner, path, program, source,
         )
     });
-    let fused = super::program_walk::collect_fused_check_program(
-        path,
-        source,
-        program,
-        plan,
-        prepared.semantic.as_ref().map(|built| &built.semantic),
-    );
+    let semantic = prepared.semantic.as_ref().map(|built| &built.semantic);
+    let fused = program_walk::collect_fused_check_program(path, source, program, plan, semantic);
     let server_route_client_boundary = plan.server_route_client_boundary.then(|| {
         if crate::codebase::check_facts::family_scope::applies(&plan.boundary_paths, path) {
             (react_analysis::hooks().extract_server_route_client_boundary)(path, source, program)
@@ -110,7 +105,7 @@ pub(crate) fn collect_with_postgres(
             let hooks = playwright_hooks::hooks();
             let request = playwright_hooks::SourceRequest {
                 collect_exports: playwright_fetch.is_some(),
-                semantic: prepared.semantic.as_ref().map(|built| &built.semantic),
+                semantic,
             };
             let imports = &ts.imported_bindings;
             let source_facts =
@@ -139,10 +134,10 @@ pub(crate) fn collect_with_postgres(
     let postgres_file = finish_sql(&ts);
     let symbols = ts.symbols.clone();
     CheckFileFacts {
-        nested_controls: plan.nested_control_paths.contains(path).then(|| {
-            let semantic = prepared.semantic.as_ref().map(|built| &built.semantic);
-            (react_analysis::hooks().extract_nested_controls)(source, program, semantic)
-        }),
+        nested_controls: plan
+            .nested_control_paths
+            .contains(path)
+            .then(|| (react_analysis::hooks().extract_nested_controls)(source, program, semantic)),
         fact_extraction_panicked: false,
         test_reliability: prepared.test_reliability,
         duplicate_body_directives: super::duplicate_body_directives(

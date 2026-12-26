@@ -188,6 +188,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "imports": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Desk/Imports.cs",
+          "import": "Console.WriteLine",
+          "line": 32,
+          "message": "forbidden call: unknown call (C# no unique declaration in scope); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "Console.WriteLine(\"pending\");",
+          "target": "unknown call (C# no unique declaration in scope)"
+        },
+        {
+          "file": "Desk/Imports.cs",
+          "import": "Output.WriteLine",
+          "line": 31,
+          "message": "forbidden call: unknown call (C# no unique declaration in scope); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "Output.WriteLine(\"closed\");",
+          "target": "unknown call (C# no unique declaration in scope)"
+        },
+        {
+          "file": "Desk/Imports.cs",
+          "import": "WriteLine",
+          "line": 30,
+          "message": "forbidden call: unknown call (C# static import depends on build symbols); use a concrete receiver and check the configured project references",
+          "rule": "forbidden-calls",
+          "sourceLine": "WriteLine(\"open\");",
+          "target": "unknown call (C# static import depends on build symbols)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Desk/Imports.cs",
+          "import": "Desk.Alternate.WriteLine",
+          "line": 33,
+          "message": "forbidden call: repository function `Desk/Imports.cs#Desk.Alternate.WriteLine`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "Desk.Alternate.WriteLine(\"confirmed\");",
+          "target": "repository function `Desk/Imports.cs#Desk.Alternate.WriteLine`"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "missing": {
     "exitCode": 1,
     "report": {

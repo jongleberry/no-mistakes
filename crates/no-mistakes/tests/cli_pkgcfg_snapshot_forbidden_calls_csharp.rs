@@ -22,6 +22,7 @@ fn forbidden_calls_csharp_call_identity_json_matches_snapshot() {
         "construct",
         "branches",
         "bindings",
+        "imports",
         "this",
         "base",
         "unrelated",

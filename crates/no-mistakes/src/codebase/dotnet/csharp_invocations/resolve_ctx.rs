@@ -82,15 +82,14 @@ impl FileResolveCtx<'_> {
             }
         }
         let call_ns = inv.namespace.as_deref();
-        let visible_statics: Vec<_> = invs
-            .static_usings
-            .iter()
-            .filter(|su| {
-                namespace_visible(su.enclosing_namespace.as_deref(), su.is_global, call_ns)
-            })
-            .collect();
+        let visible_statics = invs.static_usings.iter().filter(|su| {
+            namespace_visible(su.enclosing_namespace.as_deref(), su.is_global, call_ns)
+        });
         let mut static_targets: Vec<String> = Vec::new();
-        for su in &visible_statics {
+        for su in visible_statics {
+            if su.conditional {
+                return Err("static import depends on build symbols");
+            }
             let Some(expanded) = self.expand_alias(call_ns, &su.target) else {
                 return Err("no unique declaration in scope");
             };

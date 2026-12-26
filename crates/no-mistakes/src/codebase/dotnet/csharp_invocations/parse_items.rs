@@ -115,7 +115,7 @@ impl WalkCtx<'_> {
             type_arity: callable_type_arity(node),
             parameters: parameters(node, self.source),
             is_ctor,
-            conditional: false,
+            conditional: self.conditional,
             access: super::access::accessibility(node, self.source),
             constrained: node
                 .named_children(&mut node.walk())
@@ -192,7 +192,7 @@ impl WalkCtx<'_> {
             source_callee,
             invocation_kind,
             type_arity,
-            kind,
+            kind: self.guarded_kind(kind),
             arguments: super::parse_arguments::arguments(node, self.source),
             in_error_node: node_in_syntax_error(node),
         });

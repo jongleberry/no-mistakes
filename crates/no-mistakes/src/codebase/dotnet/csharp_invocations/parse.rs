@@ -13,6 +13,7 @@ pub(crate) fn extract_csharp_invocations(tree: &Tree, source: &str) -> CSharpFil
     out.block_parents.push(None);
     let mut ctx = WalkCtx {
         source,
+        conditional: false,
         decl_ids: tree.root_node().has_error().then(Vec::new),
         namespaces: Vec::new(),
         types: Vec::new(),
@@ -37,6 +38,7 @@ pub(crate) fn extract_csharp_invocations(tree: &Tree, source: &str) -> CSharpFil
 }
 
 pub(super) struct WalkCtx<'a> {
+    pub(super) conditional: bool,
     pub(super) decl_ids: Option<Vec<usize>>,
     pub(super) source: &'a str,
     pub(super) namespaces: Vec<String>,
@@ -79,7 +81,13 @@ impl WalkCtx<'_> {
     pub(super) fn walk(&mut self, node: Node<'_>) {
         match node.kind() {
             "using_directive" => {
-                record_using_directive(node, self.source, self.current_namespace(), self.out);
+                record_using_directive(
+                    node,
+                    self.source,
+                    self.current_namespace(),
+                    self.conditional,
+                    self.out,
+                );
             }
             "file_scoped_namespace_declaration" => {
                 if let Some(ns) = node

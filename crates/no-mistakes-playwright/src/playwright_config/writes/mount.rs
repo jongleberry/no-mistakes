@@ -5,13 +5,13 @@ pub(crate) enum Selection<'a> {
     Mount,
 }
 
-/// A wrapper call does not prove a mount. Only direct writes to the
-/// object, its basePath or an unknown property can invalidate this read.
+/// Imports and invalidated bindings are opaque when they supply the config.
+/// Wrapper callees are separate from their config arguments.
 pub fn exclude_config_writes<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) -> std::collections::BTreeSet<String> {
-    filter_bindings(
+    let mut opaque: std::collections::BTreeSet<_> = filter_bindings(
         program,
         bindings,
         false,
@@ -21,7 +21,19 @@ pub fn exclude_config_writes<'a>(
     )
     .invalidated
     .into_keys()
-    .collect()
+    .collect();
+    for statement in &program.body {
+        if let oxc_ast::ast::Statement::ImportDeclaration(import) = statement {
+            opaque.extend(
+                import
+                    .specifiers
+                    .iter()
+                    .flatten()
+                    .map(|spec| spec.local().name.to_string()),
+            );
+        }
+    }
+    opaque
 }
 
 pub(super) fn filter<'a>(

@@ -372,6 +372,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 49,
+          "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: importedAliasMode });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "tests/configure-options.spec.ts",
           "line": 13,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
@@ -775,6 +783,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "playwright-no-serial",
           "sourceLine": "test.describe.configure({ mode: mutAliasMode });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 49,
+          "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: importedAliasMode });",
           "target": "unanalyzable"
         },
         {

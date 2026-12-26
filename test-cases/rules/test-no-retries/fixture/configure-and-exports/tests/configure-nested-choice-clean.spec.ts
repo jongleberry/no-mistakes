@@ -1,4 +1,5 @@
 import { test } from "@playwright/test";
+import { flag as importedCi } from "../src/flags";
 
 const ci = Boolean(process.env.CI);
 const mode = ci ? "parallel" : (ci ? "serial" : "parallel");
@@ -102,3 +103,6 @@ const envDestructMode = envObj.CI ? "parallel" : (process.env.CI ? "serial" : "p
 const envLeafMode = destructuredCi ? "parallel" : (envAlias.CI ? "serial" : "parallel");
 test.describe.configure({ mode: envDestructMode });
 test.describe.configure({ mode: envLeafMode });
+
+const sameImportMode = importedCi ? "parallel" : (importedCi ? "serial" : "parallel");
+test.describe.configure({ mode: sameImportMode });

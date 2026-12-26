@@ -30,7 +30,6 @@ impl LiteralKey {
 #[derive(PartialEq, Eq)]
 pub(super) enum ConditionKey {
     Symbol(SymbolId),
-    OpaqueSymbol(SymbolId),
     Member(MemberRoot, Vec<String>),
     StrictEq(Box<ConditionKey>, LiteralKey),
 }
@@ -48,10 +47,10 @@ fn base_subject(key: &ConditionKey) -> &ConditionKey {
     }
 }
 
-fn is_opaque(key: &ConditionKey) -> bool {
+fn is_independent_root(key: &ConditionKey) -> bool {
     matches!(
         key,
-        ConditionKey::OpaqueSymbol(_) | ConditionKey::Member(MemberRoot::Symbol(_), _)
+        ConditionKey::Member(MemberRoot::Process | MemberRoot::ImportMeta, _)
     )
 }
 
@@ -69,7 +68,7 @@ pub(super) fn compare_keys(
             return if known_taken {
                 KeyRelation::Forced(!inner_taken)
             } else if matches!((l1, l2), (LiteralKey::Bool(_), LiteralKey::Bool(_)))
-                || is_opaque(s1)
+                || !is_independent_root(s1)
             {
                 KeyRelation::Uncomparable
             } else {
@@ -94,7 +93,7 @@ pub(super) fn compare_keys(
     if base_subject(known) == base_subject(inner) {
         return KeyRelation::Uncomparable;
     }
-    if is_opaque(base_subject(known)) || is_opaque(base_subject(inner)) {
+    if !is_independent_root(base_subject(known)) || !is_independent_root(base_subject(inner)) {
         return KeyRelation::Uncomparable;
     }
     KeyRelation::Independent

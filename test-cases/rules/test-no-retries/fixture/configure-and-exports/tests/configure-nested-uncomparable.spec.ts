@@ -1,5 +1,5 @@
 import { test } from "@playwright/test";
-
+import { flag as importedCi, flag as importedAlias } from "../src/flags";
 declare function isCI(): boolean;
 let mutableCi = Boolean(process.env.CI);
 if (process.env.OVERRIDE) mutableCi = false;
@@ -44,3 +44,6 @@ mutFlags.ci = false;
 const mutAlias = mutFlags;
 const mutAliasMode = mutFlags.ci ? "parallel" : (mutAlias.ci ? "serial" : "parallel");
 test.describe.configure({ mode: mutAliasMode });
+
+const importedAliasMode = importedCi ? "parallel" : (importedAlias ? "serial" : "parallel");
+test.describe.configure({ mode: importedAliasMode });

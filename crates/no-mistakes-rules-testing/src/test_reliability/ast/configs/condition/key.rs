@@ -128,7 +128,7 @@ impl<'ast> Collector<'_, 'ast> {
                 }
                 return Some(
                     self.resolve_value(init, depth + 1)
-                        .unwrap_or(ConditionKey::OpaqueSymbol(symbol)),
+                        .unwrap_or(ConditionKey::Symbol(symbol)),
                 );
             }
             if let Some((init, prop)) = self.destructured_member(ident) {
@@ -157,7 +157,7 @@ impl<'ast> Collector<'_, 'ast> {
         if let Some(init) = self.bindings.constant_initializer(ident) {
             return Some(
                 self.comparable_expr(init, taken, depth + 1)
-                    .unwrap_or((ConditionKey::OpaqueSymbol(symbol), taken)),
+                    .unwrap_or((ConditionKey::Symbol(symbol), taken)),
             );
         }
         if let Some((init, prop)) = self.destructured_member(ident) {

@@ -36,11 +36,9 @@ impl PreparedTestPlanRequest {
         };
         let mut warnings = self.warnings_for(diagnostics);
         if let Some(prepared) = prepared.filter(|_| javascript_dependency_framework(framework)) {
-            let workspace = self.prepared_graph_config.workspace();
-            warnings.extend(super::super::impact_graph::version_warnings(
+            warnings.extend(super::super::impact::version_warnings(
                 &self.root,
-                workspace,
-                &prepared.graph_files,
+                &prepared.graph,
             ));
         }
         warnings

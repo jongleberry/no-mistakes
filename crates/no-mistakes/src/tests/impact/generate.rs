@@ -14,6 +14,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     config: &NoMistakesConfig,
     mut impact_graph: crate::tests::impact_graph::ImpactGraph,
 ) -> Result<TestPlan> {
+    impact_graph.graph.link_possible_type_readers();
     super::launch_links::add(root, args, &mut impact_graph);
     let graph = &impact_graph.graph;
     let test_filter = &impact_graph.test_filter;
@@ -21,6 +22,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
 
     let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
     let mut warnings = std::mem::take(&mut impact_graph.config_warnings);
+    warnings.extend(super::version_warnings(root, graph));
     let mut warnings_seen: HashSet<WarningKey> = HashSet::new();
     let mut registry_seen: HashSet<(String, String)> = HashSet::new();
     let mut changed_files = Vec::new();

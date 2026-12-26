@@ -38,3 +38,12 @@ def test_conditional():
     searchpath = ROOT / "yes" if os.getenv("EARLY") else ROOT / "no"
     loader = FileSystemLoader(searchpath)
     assert Environment(loader=loader).get_template("card.html").render().strip() == searchpath.name
+
+
+def build_loader(name, *directories):
+    return Environment(loader=FileSystemLoader(directories)).get_template(name)
+
+
+def test_variadic():
+    template = build_loader("card.html", ROOT / "unused", ROOT / "variadic")
+    assert template.render().strip() == "card"

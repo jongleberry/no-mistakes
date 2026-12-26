@@ -85,15 +85,20 @@ impl<'a> Loader<'a> {
         self.calls += 1;
         let mut parameters = defaults.clone();
         let bound = method && !function.decorator_list.iter().any(|d| matches!(&d.expression, ruff_python_ast::Expr::Name(n) if n.id.as_str() == "staticmethod"));
+        let mut positional = args.args.iter();
         for (param, value) in function
             .parameters
             .posonlyargs
             .iter()
             .chain(&function.parameters.args)
             .skip(usize::from(bound))
-            .zip(&args.args)
+            .zip(positional.by_ref())
         {
             parameters.insert(param.name().to_string(), self.paths_for(value));
+        }
+        if let Some(rest) = &function.parameters.vararg {
+            let paths = positional.flat_map(|value| self.paths_for(value)).collect();
+            parameters.insert(rest.name().to_string(), paths);
         }
         for keyword in &args.keywords {
             if let Some(key) = &keyword.arg {

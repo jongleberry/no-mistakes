@@ -263,6 +263,7 @@ fn jinja_loaders_are_scoped_to_loop_setup_and_helper_inputs() {
         "before_return",
         "after_return",
         "positional",
+        "variadic",
         "keyword",
     ] {
         let file = format!("tests/{dir}/card.html");

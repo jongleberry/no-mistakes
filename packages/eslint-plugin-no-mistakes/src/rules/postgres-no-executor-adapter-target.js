@@ -41,7 +41,7 @@ function localTarget(fn, index, property, context, options, facts) {
   const typedProperty = property && program && !program.getCompilerOptions().noResolve;
   if (
     !typedProperty &&
-    syntaxParts(target.typeAnnotation?.typeAnnotation, context, matches)?.length === 0
+    syntaxParts(target.typeAnnotation?.typeAnnotation, context, matches, options)?.length === 0
   )
     return null;
   if (!property) {
@@ -95,7 +95,7 @@ function localTarget(fn, index, property, context, options, facts) {
         !entry.optional &&
         entry.key.name === property,
     );
-  if (syntaxParts(member?.typeAnnotation?.typeAnnotation, context, matches)?.length === 0)
+  if (syntaxParts(member?.typeAnnotation?.typeAnnotation, context, matches, options)?.length === 0)
     return null;
   return (
     localExecutorType(member?.typeAnnotation?.typeAnnotation, context, options) &&
@@ -139,7 +139,7 @@ function importedTarget(call, index, property, context, options, facts) {
   if (!params || params.some((param) => param.dotDotDotToken)) return false;
   const type = params[index]?.type;
   const matches = (part) => importedExecutorType(part, checker, options);
-  if (!property && declaredParts(type, checker, matches)?.length === 0) return null;
+  if (!property && declaredParts(type, checker, matches, options)?.length === 0) return null;
   if (property) {
     const pattern = params[index]?.name;
     const bound =

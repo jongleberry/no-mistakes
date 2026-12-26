@@ -9,6 +9,26 @@
           "executorFactoryNames": [
             "openTransaction"
           ],
+          "executorNames": [
+            "query",
+            "write"
+          ],
+          "executorTypeNames": [
+            "TxExecutor"
+          ],
+          "importSpecifier": "@example/db"
+        }
+      ]
+    },
+    {
+      "file": "app.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
+        {
+          "executorFactoryNames": [
+            "openTransaction"
+          ],
           "executorTypeNames": [
             "TxExecutor"
           ],

@@ -45,7 +45,12 @@ function localNamespace(name, context, options, runtime) {
 }
 
 function localExecutorType(type, context, options) {
-  const parts = syntaxParts(type, context, (part) => localExecutorType(part, context, options));
+  const parts = syntaxParts(
+    type,
+    context,
+    (part) => localExecutorType(part, context, options),
+    options,
+  );
   if (parts) return parts.some((part) => localExecutorType(part, context, options));
   if (type?.type === "TSUnionType") {
     return (
@@ -110,7 +115,7 @@ function importedSpecifier(node, names, type, options, runtime = false) {
 }
 
 function importedExecutorType(node, checker, options) {
-  return someDeclaredType(node, checker, (part) => importedPart(part, checker, options));
+  return someDeclaredType(node, checker, (part) => importedPart(part, checker, options), options);
 }
 
 function importedPart(node, checker, options) {

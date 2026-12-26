@@ -31,14 +31,27 @@ pub(crate) fn parts<'t, 'a>(ty: &'t TSType<'a>) -> Option<&'t [TSType<'a>]> {
     }
 }
 
-/// A literal may add data fields, but it cannot replace the executor's query
-/// method or introduce an unexamined call signature or computed key.
-pub(crate) fn data_fields(literal: &oxc_ast::ast::TSTypeLiteral<'_>) -> bool {
+/// An override of a callable member needs its own executor proof.
+pub(crate) fn data_fields(
+    literal: &oxc_ast::ast::TSTypeLiteral<'_>,
+    names: &[String],
+    configured: impl Fn(&oxc_ast::ast::IdentifierReference<'_>) -> bool,
+) -> bool {
     literal.members.iter().all(|member| {
         let oxc_ast::ast::TSSignature::TSPropertySignature(property) = member else {
             return false;
         };
-        no_mistakes_ts_facts::ast::property_key_name(&property.key)
-            .is_some_and(|key| key != "query")
+        no_mistakes_ts_facts::ast::property_key_name(&property.key).is_some_and(|key| {
+            if key != "query" && !names.iter().any(|name| name == &key) {
+                return true;
+            }
+            let Some(annotation) = &property.type_annotation else {
+                return false;
+            };
+            let TSType::TSTypeReference(reference) = &annotation.type_annotation else {
+                return false;
+            };
+            matches!(&reference.type_name, TSTypeName::IdentifierReference(id) if configured(id))
+        })
     })
 }

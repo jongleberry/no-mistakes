@@ -14,7 +14,6 @@ const OPTIONAL_SYMBOL_FLAG = 1 << 24;
 function configuredImport(typeName, checker, options, seen, from) {
   const symbol = checker.getSymbolAtLocation(typeName);
   if (!symbol || seen.has(symbol) || symbol.declarations?.length !== 1) return false;
-  seen.add(symbol);
   const declaration = symbol.declarations[0];
   const file = declaration.getSourceFile().fileName;
   if (
@@ -32,10 +31,15 @@ function configuredImport(typeName, checker, options, seen, from) {
       matchesConfiguredModule(source, options.importSpecifier, declaration.getSourceFile().fileName)
     );
   }
+  seen.add(symbol);
   // Only an explicit type alias may carry the imported name through another hop.
   const next = declaration.parent?.statements && !declaration.parameters && declaration.type;
-  return someDeclaredType(next, checker, (part) =>
-    Boolean(part.typeName && configuredImport(part.typeName, checker, options, seen, from)),
+  return someDeclaredType(
+    next,
+    checker,
+    (part) =>
+      Boolean(part.typeName && configuredImport(part.typeName, checker, options, seen, from)),
+    options,
   );
 }
 
@@ -71,9 +75,9 @@ function declaredOptionType(annotation, property, checker, options, supplied = f
   const from = annotation.getSourceFile().fileName;
   const matches = (part) =>
     Boolean(part.typeName && configuredImport(part.typeName, checker, options, new Set(), from));
-  if (declaredParts(member.type, checker, matches)?.length === 0) return null;
+  if (declaredParts(member.type, checker, matches, options)?.length === 0) return null;
   return (
-    someDeclaredType(member.type, checker, matches) ||
+    someDeclaredType(member.type, checker, matches, options) ||
     importedExecutorOption(annotation, property, type, checker, options)
   );
 }

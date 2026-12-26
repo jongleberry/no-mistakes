@@ -56,57 +56,83 @@ function known(node, context, children, literal, matches) {
     : literal(node) || Boolean(matches?.(node));
 }
 
-// Only static data fields are neutral on a named executor. A query
+// Only static data fields are neutral on a named executor. An executor
 // override, index signature or overload can change the call contract.
-function syntaxFields(node) {
+function safeField(key, type, options, matches) {
+  if (key !== "query" && !options?.executorNames?.includes(key)) return true;
+  return Boolean(type && matches?.(type));
+}
+
+function syntaxFields(node, options, matches) {
   return (
     node?.type === "TSTypeLiteral" &&
     node.members.every(
       (field) =>
         field.type === "TSPropertySignature" &&
         !field.computed &&
-        (field.key.name ?? field.key.value) !== "query",
+        safeField(
+          field.key.name ?? field.key.value,
+          field.typeAnnotation?.typeAnnotation,
+          options,
+          matches,
+        ),
     )
   );
 }
 
-function declaredFields(node) {
+function declaredFields(node, options, matches) {
   const ts = require("typescript");
   return (
     ts.isTypeLiteralNode(node) &&
     node.members.every(
       (field) =>
-        ts.isPropertySignature(field) && field.name.text != null && field.name.text !== "query",
+        ts.isPropertySignature(field) &&
+        field.name.text != null &&
+        safeField(field.name.text, field.type, options, matches),
     )
   );
 }
 
-function knownSyntax(node, context, matches) {
-  return known(node, context, syntaxChildren, syntaxFields, matches);
+function knownSyntax(node, context, matches, options) {
+  return known(
+    node,
+    context,
+    syntaxChildren,
+    (part) => syntaxFields(part, options, matches),
+    matches,
+  );
 }
 
 // [] distinguishes an opaque intersection from a leaf (null). Wrappers
 // around a single reference preserve the existing leaf matching rules.
-function syntaxParts(node, context, matches) {
+function syntaxParts(node, context, matches, options) {
   const parts = syntaxChildren(node, context);
   if (!parts) return null;
   if (node.type === "TSIntersectionType") {
     if (known(node, context, syntaxChildren, (part) => part.type === "TSTypeLiteral")) return parts;
-    return knownSyntax(node, context, matches) ? parts : [];
+    return knownSyntax(node, context, matches, options) ? parts : [];
   }
-  return syntaxParts(parts[0], context, matches)?.length === 0 ? [] : parts;
+  return syntaxParts(parts[0], context, matches, options)?.length === 0 ? [] : parts;
 }
 
-function declaredParts(node, checker, matches) {
+function declaredParts(node, checker, matches, options) {
   if (!node) return null;
   const parts = declaredChildren(node, checker);
   if (!parts) return null;
   const ts = require("typescript");
   if (ts.isIntersectionTypeNode(node)) {
     if (known(node, checker, declaredChildren, ts.isTypeLiteralNode)) return parts;
-    return known(node, checker, declaredChildren, declaredFields, matches) ? parts : [];
+    return known(
+      node,
+      checker,
+      declaredChildren,
+      (part) => declaredFields(part, options, matches),
+      matches,
+    )
+      ? parts
+      : [];
   }
-  return declaredParts(parts[0], checker, matches)?.length === 0 ? [] : parts;
+  return declaredParts(parts[0], checker, matches, options)?.length === 0 ? [] : parts;
 }
 
 // The checker can resolve a named options object. Check each constituent
@@ -122,14 +148,20 @@ function opaqueOptions(node, checker) {
   });
 }
 
-function someDeclaredType(node, checker, matches) {
+function someDeclaredType(node, checker, matches, options) {
   if (!node) return false;
   let found = false;
-  const complete = known(node, checker, declaredChildren, declaredFields, (part) => {
-    if (!matches(part)) return false;
-    found = true;
-    return true;
-  });
+  const complete = known(
+    node,
+    checker,
+    declaredChildren,
+    (part) => declaredFields(part, options, matches),
+    (part) => {
+      if (!matches(part)) return false;
+      found = true;
+      return true;
+    },
+  );
   return complete && found;
 }
 

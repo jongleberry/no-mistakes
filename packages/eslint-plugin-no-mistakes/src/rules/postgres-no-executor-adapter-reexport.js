@@ -14,13 +14,19 @@ function declarationOf(typeName, checker) {
 }
 
 function namesExecutor(member, checker, options) {
-  return someDeclaredType(member.type, checker, (part) => {
-    const typeName = part.typeName;
-    const declaration = typeName && declarationOf(typeName, checker);
-    return Boolean(
-      declaration?.parent?.statements && options.executorTypeNames.includes(declaration.name?.text),
-    );
-  });
+  return someDeclaredType(
+    member.type,
+    checker,
+    (part) => {
+      const typeName = part.typeName;
+      const declaration = typeName && declarationOf(typeName, checker);
+      return Boolean(
+        declaration?.parent?.statements &&
+        options.executorTypeNames.includes(declaration.name?.text),
+      );
+    },
+    options,
+  );
 }
 
 // An options type imported from the configured module whose `property` is

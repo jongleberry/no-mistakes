@@ -41,6 +41,7 @@ function scopedCase(name, option = SCOPED, filename = "app.ts") {
 
 const manual = {
   valid: [
+    scopedCase("member-overrides.ts", { ...SCOPED, executorNames: ["query", "write"] }),
     // does not match imports from another module.
     // Zero findings.
     scopedCase("different-module.ts"),

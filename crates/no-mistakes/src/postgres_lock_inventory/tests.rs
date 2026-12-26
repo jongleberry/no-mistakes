@@ -333,3 +333,19 @@ fn executor_intersections_with_opaque_members_are_unanalyzed() {
         [4, 8, 13, 17, 21, 29, 35, 40, 45, 49, 53, 58, 62, 5, 4]
     );
 }
+
+#[test]
+fn executor_intersections_check_configured_member_overrides() {
+    let report = run(&options(&fixture("intersections-members"), "config.yml")).unwrap();
+    let locks = report
+        .added
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!((locks, gaps), (vec![6, 12], vec![18]));
+}

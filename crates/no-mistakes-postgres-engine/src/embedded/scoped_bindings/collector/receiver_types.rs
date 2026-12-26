@@ -101,7 +101,16 @@ impl ScopeCollector {
             return parts.iter().all(|part| self.known_constituent(part));
         }
         match ty {
-            TSType::TSTypeLiteral(literal) => crate::executor_types::data_fields(literal),
+            TSType::TSTypeLiteral(literal) => {
+                crate::executor_types::data_fields(literal, &self.executor_names, |id| {
+                    self.types.contains(id.name.as_str())
+                        && !self.type_shadows.iter().any(|(name, scope)| {
+                            name == id.name.as_str()
+                                && scope.start <= id.span.start
+                                && id.span.start < scope.end
+                        })
+                })
+            }
             TSType::TSTypeReference(reference) => matches!(&reference.type_name,
                 TSTypeName::IdentifierReference(id) if self.types.contains(id.name.as_str())
                     || self.transaction_types.contains(id.name.as_str())

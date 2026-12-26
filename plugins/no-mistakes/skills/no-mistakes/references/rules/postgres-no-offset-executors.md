@@ -32,7 +32,7 @@ SQL-file/native-SQL analysis where supported.
 
 Use the imported type name in `executorTypeNames` even when the parameter
 uses an intersection, parentheses, `Readonly<T>` or a type argument on that
-name. For example, `TxExecutor` selects `Readonly<TxExecutor<Row> & Extra>`.
+name. For example, `TxExecutor` selects `Readonly<TxExecutor<Row> & { label: string }>`.
 An unrelated container such as `Array<TxExecutor>` is not an executor.
 Declare extra fields in an inline object type. A sibling such as `any`,
 `unknown`, `never` or an unverified imported alias can erase executor proof.

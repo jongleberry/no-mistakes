@@ -7,3 +7,9 @@ function unrelatedBox(options: { query: Array<QueryExecutor> }) {}
 decorated({ query: read });
 wrapped({ query: read });
 unrelatedBox({ query: read });
+type Changed = QueryExecutor & { write: (text: string) => void };
+type Confirmed = QueryExecutor & { write: QueryExecutor };
+function changed(options: { query: Changed }) {}
+function confirmed(options: { query: Confirmed }) {}
+changed({ query: read });
+confirmed({ query: read });

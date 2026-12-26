@@ -144,11 +144,18 @@ hint at that call. Either configure the wrapper or add a literal
 
 ## Why and when
 
-For an intercepting route, exercise a link from the owning layout and assert
-on the intercepted content. URL-only coverage cannot distinguish the slot
-from the canonical page. Use `options.unanalyzable` for that diagnostic.
-Configure `route-consistency` with `frontendRoot` to include client route
-references in test plans.
+For an intercepting route, URL-only coverage cannot distinguish the slot from
+the canonical page, so a direct navigation test does not clear the finding.
+Silence that file with `// no-mistakes-disable-file playwright-coverage`,
+exclude its path on the rule, or set `options.unanalyzable` to `advise` or
+`ignore`. Avoid ignoring its URL pattern globally, which also silences the
+canonical page. Configure `route-consistency` with `frontendRoot` to include
+client route references in test plans. Without `route-consistency`, test
+planning links an intercepted slot to specs that open other pages under its
+owning layout and leaves out pages whose route shape matches the slot, so a
+spec that directly loads `/feed/item/7` and then follows a client-side link to
+`/feed/item/8` needs `route-consistency` enabled to be linked via client route
+references.
 
 Use this rule on a Next.js or Playwright surface so it helps prevent
 shipping a new App Router page or stable selector that no test navigates to

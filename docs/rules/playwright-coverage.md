@@ -31,7 +31,12 @@ Playwright coverage.
 A direct visit to a photo URL can render a standalone page. Following a link
 in the feed can render that photo in an intercepted slot instead. The URL
 alone cannot prove that the test exercised the slot, so the rule treats
-coverage of that file as unanalyzable.
+coverage of that file as unanalyzable. Without `route-consistency` (configured
+with `frontendRoot`), test planning links an intercepted slot to specs that open
+other pages under its owning layout and leaves out pages whose route shape
+matches the slot, so a spec that directly loads `/feed/item/7` and then follows
+a client-side link to `/feed/item/8` needs `route-consistency` enabled to be
+linked via client route references.
 
 Use this rule on a Next.js or Playwright surface so it helps prevent
 shipping a new App Router page or stable selector that no test navigates to

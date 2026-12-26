@@ -5,6 +5,7 @@ use crate::codebase::ts_resolver::normalize_path;
 use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
 use ruff_python_ast::{Expr, ModModule, Stmt};
 mod branches;
+mod deferred;
 mod paths;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -20,7 +21,7 @@ struct Bindings {
 #[derive(Default)]
 struct Loader<'a> {
     scope: Bindings,
-    deferred: Vec<(&'a [Stmt], Option<Paths>)>,
+    deferred: Vec<deferred::Body<'a>>,
     breaks: Bindings,
     continues: Bindings,
     file: PathBuf,
@@ -34,21 +35,6 @@ pub(super) fn directories(path: &Path, module: &ModModule) -> BTreeSet<PathBuf> 
     };
     loader.execute(&module.body);
     loader.roots
-}
-
-impl<'a> Loader<'a> {
-    // Only function bodies wait until their enclosing namespace is initialized.
-    fn execute(&mut self, body: &'a [Stmt]) {
-        self.visit_body(body);
-        for (body, attributes) in std::mem::take(&mut self.deferred) {
-            let saved = self.scope.clone();
-            if let Some(paths) = attributes {
-                self.scope.attributes = paths;
-            }
-            self.execute(body);
-            self.scope = saved;
-        }
-    }
 }
 
 impl<'a> Visitor<'a> for Loader<'a> {
@@ -104,11 +90,11 @@ impl<'a> Visitor<'a> for Loader<'a> {
                 let saved = self.scope.clone();
                 let first = self.deferred.len();
                 walk_stmt(self, stmt);
-                for (_, attributes) in &mut self.deferred[first..] {
-                    if attributes.is_none() {
-                        *attributes = Some(self.scope.paths.clone());
-                    }
-                }
+                let methods = self.deferred.split_off(first);
+                self.deferred.push(deferred::Body::Class {
+                    attributes: self.scope.paths.clone(),
+                    methods,
+                });
                 self.scope = saved;
                 return;
             }
@@ -117,7 +103,7 @@ impl<'a> Visitor<'a> for Loader<'a> {
                     self.visit_decorator(decorator);
                 }
                 self.visit_parameters(&function.parameters);
-                self.deferred.push((&function.body, None));
+                self.deferred.push(deferred::Body::Function(function));
                 return;
             }
             _ => {}

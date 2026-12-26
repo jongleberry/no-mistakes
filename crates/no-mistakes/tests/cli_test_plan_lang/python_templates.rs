@@ -140,3 +140,20 @@ fn jinja_loaders_are_scoped_at_class_and_method_execution_times() {
         assert_traced(&root, DEFAULT, &file, &["tests/test_timing.py"]);
     }
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_their_own_class_setup() {
+    let root = fixture("python-template-loader");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/setup/card.html",
+        &["tests/test_setup.py"],
+    );
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/other/card.html",
+        &["tests/test_other.py"],
+    );
+}

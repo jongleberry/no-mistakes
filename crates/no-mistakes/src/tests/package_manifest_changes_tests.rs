@@ -420,3 +420,39 @@ fn pnpm_workspace_catalog_override_and_patch_changes_remain_broad() {
         }
     }
 }
+
+#[test]
+fn directory_projection_reuses_graph_importer_selections() {
+    use crate::tests::prepared_plan::PreparedTestPlanRequest;
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis/mallow-directory");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let args = plan_args(&root, vec![root.join("petal/package.json")], None, false);
+    let request = PreparedTestPlanRequest::prepare(&args).unwrap();
+    request.graph().unwrap();
+    let mapping = request
+        .package_manifest_analysis
+        .directory_resolver(&request.tsconfig_catalog)
+        .unwrap();
+    let before = mapping.importer_selection_build_count();
+    assert!(before > 0);
+    for file in [
+        "alias.test.ts",
+        "inherited/leaf.test.ts",
+        "nested/leaf.test.ts",
+    ] {
+        assert!(
+            mapping
+                .cached_importer_selection(&root.join(file))
+                .is_some(),
+            "{file}"
+        );
+    }
+    let plan = crate::tests::plan::generate_plan_with_prepared(&args, &request, None).unwrap();
+    assert!(plan
+        .selected_tests
+        .iter()
+        .any(|test| test.test_file == "alias.test.ts"));
+    assert_eq!(mapping.importer_selection_build_count(), before);
+}

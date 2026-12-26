@@ -101,7 +101,7 @@ pub(super) fn build_repository_graph(
         &graph_files,
         &graph_visible_paths,
         facts.as_ref(),
-        None,
+        request.package_manifest_analysis.directory_cache.as_deref(),
     )?;
     Ok(PreparedGraph {
         json_assets: request
@@ -193,6 +193,7 @@ pub(super) fn build_dep_graph(
         {
             graph.project_storage_by_target();
         }
+        request.package_manifest_analysis.clear_resolutions();
         Ok(graph)
     })
 }

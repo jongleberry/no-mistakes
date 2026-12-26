@@ -14,6 +14,9 @@ mod scope;
 
 #[derive(Clone, Default)]
 pub(crate) struct PackageManifestAnalysis {
+    // Only directory changes need the graph's importer selections after graph construction.
+    pub(in crate::tests) directory_cache:
+        Option<std::sync::Arc<crate::codebase::ts_resolver::ImportResolutionCache>>,
     resolution_seeds: Vec<super::prepared_plan::LockfileChangedPackage>,
     /// Dependency names paired with the changed manifest that declared them.
     /// A package name alone is not a sound seed in a monorepo: two workspaces

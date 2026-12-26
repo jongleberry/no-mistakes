@@ -1,7 +1,7 @@
 use super::{DepGraph, EdgeKind, LockfileChangedPackage, NodeId};
 use crate::tests::prepared_plan::ResolutionChange;
 use no_mistakes::codebase::ts_resolver::{
-    alternate_node_builtin_specifier, relative_import_directory, ScopedImportResolver,
+    alternate_node_builtin_specifier, relative_import_directory,
 };
 use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
 use std::collections::{BTreeSet, HashMap};
@@ -45,8 +45,9 @@ impl PackageSubpaths {
         }
         // A resolved subpath has a file edge and may never touch the root entry.
         if !files.is_empty() || !directories.is_empty() {
-            let mapping = (!directories.is_empty())
-                .then(|| ScopedImportResolver::unbounded(&prepared.tsconfig_catalog));
+            let mapping = prepared
+                .package_manifest_analysis
+                .directory_resolver(&prepared.tsconfig_catalog);
             for (importer, imports) in graph.import_resolutions(mapping.is_some()) {
                 for (specifier, target, kind) in imports {
                     if let Some(resolver) = &mapping {

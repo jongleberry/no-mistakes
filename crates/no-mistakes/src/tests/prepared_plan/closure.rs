@@ -65,7 +65,10 @@ fn build_scoped_graph(
     discovery_lookup: GraphFiles,
 ) -> Result<PreparedGraph, String> {
     let session = AnalysisSession::disabled();
-    let import_cache = ImportResolutionCache::sharing_exact_scopes();
+    let directory_cache = request.package_manifest_analysis.directory_cache.as_ref();
+    let import_cache = directory_cache
+        .cloned()
+        .unwrap_or_else(|| std::sync::Arc::new(ImportResolutionCache::sharing_exact_scopes()));
     let resolver = GraphImportResolver::new_lazy(
         &request.tsconfig,
         Some(&request.tsconfig_catalog),
@@ -160,12 +163,17 @@ fn build_scoped_graph(
     let share_resolutions = final_graph_files
         .iter_visible()
         .all(|path| discovery_lookup.contains_visible(path));
+    // Selections depend only on the catalog. Discard visibility-dependent
+    // resolutions when the final graph added files outside discovery.
+    if !share_resolutions && directory_cache.is_some() {
+        import_cache.clear();
+    }
     let graph = build_dep_graph(
         request,
         &final_graph_files,
         &final_visible,
         facts.as_ref(),
-        share_resolutions.then_some(&import_cache),
+        (share_resolutions || directory_cache.is_some()).then_some(&import_cache),
     )?;
     let mut inventory = request.seed_inventory.inventory.clone();
     inventory.sources.imports = files.added_count;

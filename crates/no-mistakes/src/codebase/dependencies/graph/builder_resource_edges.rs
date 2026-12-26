@@ -44,32 +44,19 @@ fn snapshot_owner_edges(inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Edge> {
         .unwrap_or(&fallback);
     let mut edges = Vec::new();
     for snapshot in files.resource_candidates() {
-        let Some(directory) = snapshot.parent() else {
-            continue;
-        };
-        if directory
-            .file_name()
-            .is_none_or(|name| name != "__snapshots__")
-            || snapshot.extension().is_none_or(|ext| ext != "snap")
-        {
-            continue;
-        }
-        let Some(owner) = directory
-            .parent()
-            .zip(snapshot.file_stem())
-            .map(|(parent, stem)| parent.join(stem))
+        let Some((owner, kind)) =
+            crate::codebase::testing_analysis::snapshot_files::snapshot_owner_candidate(
+                inputs.root,
+                snapshot,
+            )
         else {
             continue;
         };
-        if owner
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| crate::codebase::ts_source::TS_JS_EXTENSIONS.contains(&ext))
-            && files
-                .indexable()
-                .binary_search_by(|file| crate::codebase::ts_source::cmp_os_str_paths(file, &owner))
-                .is_ok()
-            && filter.is_snapshot_owner(inputs.root, &owner)
+        if files
+            .indexable()
+            .binary_search_by(|file| crate::codebase::ts_source::cmp_os_str_paths(file, &owner))
+            .is_ok()
+            && filter.is_snapshot_owner_for(inputs.root, &owner, kind)
         {
             edges.push((
                 NodeId::file_in(&inputs.interner, &owner),

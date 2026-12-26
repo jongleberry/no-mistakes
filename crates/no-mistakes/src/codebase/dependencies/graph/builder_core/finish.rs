@@ -38,7 +38,8 @@
         };
         let mut native_unknowns = fx_map();
         let mut native_syntax_gaps = fx_map();
-        if plan.native_calls || plan.rust_calls {
+        let mut csharp_files = fx_map();
+        if plan.needs_native_calls() {
             collect_native_call_edges(
                 &edge_inputs,
                 &edge_sources,
@@ -47,6 +48,7 @@
                     callable_nodes: &mut callable_nodes,
                     resolved_call_sites: &mut resolved_call_sites,
                     native_unknowns: &mut native_unknowns,
+                    csharp_files: &mut csharp_files,
                     native_syntax_gaps: &mut native_syntax_gaps,
                     parse_errors: &mut fact_diagnostics.parse_errors,
                 },
@@ -93,11 +95,11 @@
             })
             .collect();
         let mut dotnet_solution_errors = config_options
-            .filter(|_| plan.dotnet)
+            .filter(|_| plan.dotnet || plan.csharp_calls)
             .map(|options| options.dotnet_solution_errors.clone())
             .unwrap_or_default();
         let mut dotnet_project_diagnostics = if plan.dotnet { dotnet_diagnostics } else { Vec::new() };
-        if plan.dotnet {
+        if plan.dotnet || plan.csharp_calls {
             dotnet_solution_errors
                 .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
             dotnet_solution_errors.dedup();
@@ -130,6 +132,7 @@
             launch_gaps: fact_diagnostics.launch_gaps,
             name_gaps: fact_diagnostics.name_gaps,
             native_unknowns,
+            csharp_files,
             native_syntax_gaps,
             supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,

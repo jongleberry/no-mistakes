@@ -10,6 +10,7 @@ use tree_sitter::{Node, Parser, Tree};
 
 mod assignments;
 mod consumer;
+mod execution;
 mod nested;
 mod run_steps;
 mod stdin;
@@ -59,6 +60,8 @@ pub struct Command {
     pub array_literal: bool,
     /// Prefix assignments whose environment this command passes to its children.
     pub environment: Vec<assignments::Assignment>,
+    /// The command definitely runs when its enclosing script runs.
+    pub definitely_runs: bool,
     /// Byte range in the script; `None` for a command read from quoted text
     /// or a here-document.
     pub range: Option<Range<usize>>,
@@ -179,6 +182,7 @@ fn push(source: &Text, node: Node<'_>, words: Vec<Word>, place: Place, script: &
         words,
         array_literal: node.kind() == "array",
         environment,
+        definitely_runs: execution::definitely_runs(node),
         range: (place.depth == 0).then(|| node.byte_range()),
         parent: place.parent,
     };

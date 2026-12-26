@@ -1,16 +1,18 @@
 //! Apply Docker command facts in one run step.
 
 use super::super::super::options::CompiledOptions;
-use super::super::super::policy::{evaluate_image, finding};
-use super::{docker, env};
+use super::super::super::policy::finding;
+use super::built::{BuildCertainty, BuiltImages};
+use super::{docker, env, step_definitely_runs};
 use crate::script_expressions::StepRun;
 use crate::shell_commands::{parse_script, Command, RunStep};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 mod lines;
+mod use_image;
 
 pub(super) struct ScanContext<'a> {
     pub document: &'a Document,
@@ -24,7 +26,7 @@ pub(super) fn scan_step(
     context: &ScanContext<'_>,
     step: &RunStep,
     diagnostics: &mut AnalysisDiagnostics,
-    built: &mut FxHashSet<String>,
+    built: &mut BuiltImages,
 ) -> bool {
     let Some(script) = parse_script(&step.script) else {
         if step.script.contains("docker") {
@@ -42,6 +44,7 @@ pub(super) fn scan_step(
         return true;
     };
     let env = env::literal_env(context.document, step);
+    let step_certain = step_definitely_runs(context.document, step.step_node);
     let mut complete = true;
     for unread in &script.unread {
         if unread.value.text.contains("docker") {
@@ -72,8 +75,23 @@ pub(super) fn scan_step(
             &step.text,
         );
         let process_env = env::command_environment(&effective, command, &step.text);
+        let certainty = if !command_definitely_runs(&script.commands, command) {
+            BuildCertainty::Uncertain
+        } else if step_certain {
+            BuildCertainty::Certain
+        } else {
+            BuildCertainty::SameStep(step.step_node)
+        };
         for fact in docker::facts(command, &step.text, &effective, &process_env) {
-            complete &= apply_fact(context, fact, step, &effective, diagnostics, built);
+            complete &= apply_fact(
+                context,
+                fact,
+                step,
+                &effective,
+                diagnostics,
+                built,
+                certainty,
+            );
         }
     }
     complete
@@ -90,13 +108,31 @@ fn scope_chain(commands: &[Command], parent: Option<usize>) -> Vec<Option<usize>
     chain
 }
 
+fn command_definitely_runs(commands: &[Command], command: &Command) -> bool {
+    if !command.definitely_runs {
+        return false;
+    }
+    let mut parent = command.parent;
+    while let Some(index) = parent {
+        let Some(command) = commands.get(index) else {
+            return false;
+        };
+        if !command.definitely_runs {
+            return false;
+        }
+        parent = command.parent;
+    }
+    true
+}
+
 fn apply_fact(
     context: &ScanContext<'_>,
     fact: docker::Fact,
     step: &RunStep,
     env: &FxHashMap<String, String>,
     diagnostics: &mut AnalysisDiagnostics,
-    built: &mut FxHashSet<String>,
+    built: &mut BuiltImages,
+    certainty: BuildCertainty,
 ) -> bool {
     match fact {
         docker::Fact::Built { tags, target } => {
@@ -104,7 +140,7 @@ fn apply_fact(
                 if let Ok(resolved) = env::resolve_shell(&tag.text, env) {
                     if !resolved.contains("${{") {
                         if let Some(key) = docker::built_image_key(&target, &resolved) {
-                            built.insert(key);
+                            built.insert(key, certainty);
                         }
                     }
                 }
@@ -125,53 +161,7 @@ fn apply_fact(
             );
             false
         }
-        docker::Fact::Use(image) => {
-            let written = image.reference.text;
-            let resolved = env::resolve_shell(&written, env);
-            let line = lines::source_line(
-                context.located,
-                step,
-                &step.script,
-                lines::script_line(&step.script, image.reference.offset),
-                &written,
-            );
-            let context_name = format!("`run` step {}", image.kind);
-            let target = &image.target;
-            let is_built = |reference: &str| {
-                docker::built_image_key(target, reference).is_some_and(|key| built.contains(&key))
-            };
-            let local = !image.pull_always
-                && (is_built(&written) || resolved.as_ref().is_ok_and(|image| is_built(image)));
-            if local {
-                return true;
-            }
-            match resolved {
-                Ok(image) => {
-                    evaluate_image(
-                        context.rel,
-                        line,
-                        &context_name,
-                        &image,
-                        context.opts,
-                        diagnostics,
-                        context.audit,
-                    );
-                    true
-                }
-                Err(()) => {
-                    let item = finding(
-                        context.rel,
-                        line,
-                        "unanalyzable",
-                        format!(
-                            "{context_name} image `{written}` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest."
-                        ),
-                    );
-                    diagnostics.unanalyzable(context.audit.unanalyzable, item);
-                    false
-                }
-            }
-        }
+        docker::Fact::Use(image) => use_image::apply(context, image, step, env, diagnostics, built),
     }
 }
 

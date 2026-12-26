@@ -1,10 +1,12 @@
 //! Docker image references in workflow `run:` shell scripts.
 
 mod action_builds;
+mod built;
 mod docker;
 mod env;
 mod judge;
 mod target_env;
+mod wrapper_env;
 
 use super::super::options::CompiledOptions;
 use super::super::policy::canonicalize_image;
@@ -14,7 +16,6 @@ use crate::yaml_document::Document;
 use action_builds::ActionBuild;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use rustc_hash::FxHashSet;
 use std::collections::BTreeMap;
 
 enum Event {
@@ -44,6 +45,10 @@ pub(super) fn local_image_key(image: &str) -> String {
     } else {
         format!("{canonical}:latest")
     }
+}
+
+pub(super) fn step_definitely_runs(document: &Document, step_node: usize) -> bool {
+    document.field(step_node, "if").is_none()
 }
 
 pub(super) struct ScanInput<'a> {
@@ -85,7 +90,7 @@ pub(super) fn scan_document_runs(
     let mut complete = true;
     for (_, mut events) in groups {
         events.sort_by_key(Event::step);
-        let mut built = FxHashSet::default();
+        let mut built = built::BuiltImages::default();
         for event in events {
             match event {
                 Event::Build(action_build) => {
@@ -96,12 +101,16 @@ pub(super) fn scan_document_runs(
                         action_build.step_node,
                     );
                     let target = docker::target_from_environment(&target_env);
-                    built.extend(
-                        action_build
-                            .tags
-                            .iter()
-                            .filter_map(|tag| docker::built_image_key(&target, tag)),
-                    );
+                    let certainty = if step_definitely_runs(document, action_build.step_node) {
+                        built::BuildCertainty::Certain
+                    } else {
+                        built::BuildCertainty::Uncertain
+                    };
+                    for tag in &action_build.tags {
+                        if let Some(key) = docker::built_image_key(&target, tag) {
+                            built.insert(key, certainty);
+                        }
+                    }
                 }
                 Event::Run(step) => {
                     complete &= judge::scan_step(&judge_context, &step, diagnostics, &mut built);

@@ -24,6 +24,7 @@ jobs:
           docker run "$APPROVED_ASSIGNED"
           sh -c 'IMAGE=ghcr.io/acme/nested-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef; docker run "$IMAGE"'
           PREFIXED_CLEAN=ghcr.io/acme/prefix-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$PREFIXED_CLEAN"'
+          env WRAPPER_CLEAN=ghcr.io/acme/wrapper-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$WRAPPER_CLEAN"'
           echo "docker run registry.example.test/echoed:1"
           docker compose run registry.example.test/composed:1
       - name: Build local image with a separate long tag
@@ -38,6 +39,11 @@ jobs:
           docker --context runner run registry.example.test/context-clean:1
           DOCKER_CONTEXT=runner docker build -t registry.example.test/prefix-context-clean:1 .
           DOCKER_CONTEXT=runner docker run registry.example.test/prefix-context-clean:1
+      - name: Build and use in one conditional step
+        if: ${{ matrix.experimental }}
+        run: |
+          docker build -t registry.example.test/conditional-clean:1 .
+          docker run registry.example.test/conditional-clean:1
       - name: Build action image
         uses: docker/build-push-action@v6
         with:

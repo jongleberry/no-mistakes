@@ -2,7 +2,7 @@
   "version": 1,
   "entries": [
     {
-      "file": "crates/no-mistakes/tests/support/integration_suites.rs",
+      "file": "crates/no-mistakes-cli/tests/support/integration_suites.rs",
       "target": "fs::read_dir"
     }
   ]

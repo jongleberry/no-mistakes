@@ -1,0 +1,103 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "lockfile-allowlist",
+          "line": 5,
+          "message": "stale lockfile-allowlist allowed entry `pnpm-lock.yaml` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowed: [pnpm-lock.yaml]",
+          "target": "pnpm-lock.yaml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: lockfile is not allowed — remove it or add to the allowlist",
+          "rule": "lockfile-allowlist",
+          "sourceLine": "# yarn lockfile v1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "lockfile-allowlist"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "lockfile-allowlist",
+          "line": 5,
+          "message": "stale lockfile-allowlist allowed entry `pnpm-lock.yaml` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowed: [pnpm-lock.yaml]",
+          "target": "pnpm-lock.yaml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "suppression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/lockfile-allowlist/fixture/fail/.no-mistakes.yml",
+          "import": "lockfile-allowlist",
+          "line": 5,
+          "message": "stale lockfile-allowlist allowed entry `pnpm-lock.yaml` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowed: [pnpm-lock.yaml]",
+          "target": "pnpm-lock.yaml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "control/yarn.lock",
+          "line": 1,
+          "message": "control/yarn.lock: lockfile is not allowed — remove it or add to the allowlist",
+          "rule": "lockfile-allowlist",
+          "sourceLine": "# yarn lockfile v1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "lockfile-allowlist"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

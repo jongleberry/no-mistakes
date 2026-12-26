@@ -1,0 +1,851 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "disable_file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "excludes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "line_budget_suppressions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "next_line.rs",
+          "line": 1,
+          "message": "directive for `rust-max-lines-per-file` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line rust-max-lines-per-file",
+          "target": "rust-max-lines-per-file"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "control.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn first() {}"
+        },
+        {
+          "file": "next_line.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "// no-mistakes-disable-next-line rust-max-lines-per-file"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_blank_and_comment": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "line_count_block_comment": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "block_comment.rs",
+          "line": 1,
+          "message": "1 code lines (max 0) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "/* start"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_byte_raw_string": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "byte_raw_string_comment_markers.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let s = br#\"/* not a comment */\"#;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_c_raw_string": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "c_raw_string.rs",
+          "line": 1,
+          "message": "9 code lines (max 8) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "use std::ffi::CStr;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_char_slash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "char_slash.rs",
+          "line": 1,
+          "message": "1 code lines (max 0) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let c = '/';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_doc_comment": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "doc_comment.rs",
+          "line": 1,
+          "message": "1 code lines (max 0) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "/// doc comment"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_empty": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "line_count_escaped_char": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "escaped_char.rs",
+          "line": 1,
+          "message": "1 code lines (max 0) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let c = '\\n';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_escaped_quote": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "escaped_quote.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let s = \"\\\"/*\\\"\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_inline_block": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "inline_block.rs",
+          "line": 1,
+          "message": "1 code lines (max 0) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let x = /* comment */ 1;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_lifetime_string_at": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "line_count_lifetime_string_over": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lifetime_string.rs",
+          "line": 1,
+          "message": "11 code lines (max 10) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "const HELP: &'static str = \"first"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_multiline_raw_string": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "multiline_raw_string_comment_markers.rs",
+          "line": 1,
+          "message": "5 code lines (max 4) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let s = r###\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_nested_block": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "nested_block.rs",
+          "line": 1,
+          "message": "1 code lines (max 0) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "/* outer /* inner */ still outer */"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_raw_string": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "raw_string_comment_markers.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let s = r#\"/* not a comment */\"#;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_shebang_and_bom": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shebang_and_bom.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "﻿#!/usr/bin/env rust-script"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_simple": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "simple.rs",
+          "line": 1,
+          "message": "3 code lines (max 2) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn foo() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_string_block_marker": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "string_block.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let s = \"/*\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_count_string_line_marker": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "string_line.rs",
+          "line": 1,
+          "message": "1 code lines (max 0) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "let s = \"//\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "over_src_limit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "big.rs",
+          "line": 1,
+          "message": "10 code lines (max 3) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn f0() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "per_project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker/lib.rs",
+          "line": 1,
+          "message": "3 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn worker_a() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "physical_at_code_limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "physical_over_code_limit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "physical_vs_code.rs",
+          "line": 1,
+          "message": "3 code lines (max 2) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "// Keep comments and blank lines: this fixture distinguishes physical and code lines."
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "relative_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sub/big.rs",
+          "line": 1,
+          "message": "10 code lines (max 3) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn f0() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sort_by_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "a.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn a() {}"
+        },
+        {
+          "file": "b.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn a() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "test_file_limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tests_directory": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unavailable_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "bad.rs",
+          "line": 1,
+          "message": "cannot verify rust-max-lines-per-file: cannot read source: invalid utf-8 sequence of 1 bytes from index 0; restore read access and save valid UTF-8 source so this check can verify the file",
+          "rule": "rust-max-lines-per-file",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "definite.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn first() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unavailable_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "definite.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn first() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unavailable_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bad.rs",
+          "line": 1,
+          "message": "cannot verify rust-max-lines-per-file: cannot read source: invalid utf-8 sequence of 1 bytes from index 0; restore read access and save valid UTF-8 source so this check can verify the file",
+          "rule": "rust-max-lines-per-file",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "definite.rs",
+          "line": 1,
+          "message": "2 code lines (max 1) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "fn first() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "within_src_limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

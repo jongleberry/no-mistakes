@@ -1,0 +1,1853 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "allow_baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/allow.sql",
+          "line": 1,
+          "message": "db/allow.sql:1: key \"accountId\" written into invoice_revisions.changes has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO invoice_revisions (changes) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:invoice_revisions.changes"
+        },
+        {
+          "file": "db/allow.sql",
+          "line": 2,
+          "message": "db/allow.sql:2: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/allow.sql",
+          "line": 3,
+          "message": "db/allow.sql:3: key \"accountId\" written into orders.extra has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (extra) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.extra"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "allow_column": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/allow.sql",
+          "line": 1,
+          "message": "db/allow.sql:1: key \"accountId\" written into invoice_revisions.changes has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO invoice_revisions (changes) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:invoice_revisions.changes"
+        },
+        {
+          "file": "db/allow.sql",
+          "line": 3,
+          "message": "db/allow.sql:3: key \"accountId\" written into orders.extra has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (extra) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.extra"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "allow_table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/allow.sql",
+          "line": 2,
+          "message": "db/allow.sql:2: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/allow.sql",
+          "line": 3,
+          "message": "db/allow.sql:3: key \"accountId\" written into orders.extra has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (extra) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.extra"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ambiguous_column_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/ambiguous-column-allow.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 8,
+          "message": "stale postgres-json-relation-ids allow entry `column:\"orders\".Amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'column:\"orders\".Amount.count', reason: ambiguous target}",
+          "target": "column:\"orders\".Amount.count"
+        },
+        {
+          "file": "writes.sql",
+          "line": 1,
+          "message": "writes.sql:1: key \"accountId\" written into orders.Amount.count has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (\"Amount.count\") VALUES ('{\"accountId\": 1}'::jsonb);",
+          "target": "column:orders.Amount.count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "suppress/imports/file-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/line-helper.mts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const statement = `INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))`; // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/next-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/file.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1)); -- no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/next-line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/file.ts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const run = () => query(`INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1));`); // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/multiline.ts",
+          "line": 5,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/next-line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "column_lists": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/fail.sql",
+          "line": 11,
+          "message": "db/fail.sql:11: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "ON CONFLICT (id) DO UPDATE SET (kind, payload) = (SELECT $2, jsonb_build_object('accountId', $3));",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 13,
+          "message": "db/fail.sql:13: key \"accountId\" written into an unresolved column of events has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (id, kind, payload) = ROW(s.*, jsonb_build_object('accountId', $1)) FROM staged_events s;",
+          "target": "table:events"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 2,
+          "message": "db/fail.sql:2: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (kind, payload) = ($1, jsonb_build_object('accountId', $2)) WHERE id = $3;",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 3,
+          "message": "db/fail.sql:3: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (kind, payload) = ROW($1, jsonb_build_object('accountId', $2)) WHERE id = $3;",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 4,
+          "message": "db/fail.sql:4: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (payload) = ROW(jsonb_build_object('accountId', $1)) WHERE id = $2;",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 5,
+          "message": "db/fail.sql:5: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (kind, payload) = (SELECT $1, jsonb_build_object('accountId', $2)) WHERE id = $3;",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 7,
+          "message": "db/fail.sql:7: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "ON CONFLICT (id) DO UPDATE SET (kind, payload) = ($2, jsonb_build_object('accountId', $3));",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 9,
+          "message": "db/fail.sql:9: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "ON CONFLICT (id) DO UPDATE SET (kind, payload) = ROW($2, jsonb_build_object('accountId', $3));",
+          "target": "column:events.payload"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "conflict_fail": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/recall-conflict-fail.sql",
+          "line": 4,
+          "message": "db/recall-conflict-fail.sql:4: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "ON CONFLICT (id) DO UPDATE SET details = jsonb_build_object('accountId', $3);",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "conflict_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "constructor_text": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/recall-constructor-text.sql",
+          "line": 2,
+          "message": "db/recall-constructor-text.sql:2: key \"accountId\" written into orders.note has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (note) VALUES (jsonb_build_object('accountId', $1));",
+          "target": "column:orders.note"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "defaults_scan_sql": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/fail.sql",
+          "line": 3,
+          "message": "db/fail.sql:3: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "VALUES ($1, jsonb_build_object('accountId', $2::text, 'total', 10));",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 4,
+          "message": "db/fail.sql:4: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE orders SET details = '{\"accountId\": \"a1\"}'::jsonb WHERE id = $1;",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edges": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/edges.sql",
+          "line": 10,
+          "message": "db/edges.sql:10: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "(jsonb_build_object('accountId', $2));",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/edges.sql",
+          "line": 3,
+          "message": "db/edges.sql:3: key \"accountId\" written into public.orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.orders (details) VALUES (jsonb_build_object('accountId', $1)) RETURNING id",
+          "target": "column:public.orders.details"
+        },
+        {
+          "file": "db/edges.sql",
+          "line": 6,
+          "message": "db/edges.sql:6: key \"accountId\" written into public.orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE public.orders SET details = '{\"accountId\": \"a1\"}'::jsonb RETURNING id",
+          "target": "column:public.orders.details"
+        },
+        {
+          "file": "db/edges.sql",
+          "line": 9,
+          "message": "db/edges.sql:9: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "('{\"accountId\": \"a1\"}'::jsonb),",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty_map": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "exclude_files": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "suppress/imports/file-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/line-helper.mts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const statement = `INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))`; // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/next-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/file.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1)); -- no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/next-line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/file.ts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const run = () => query(`INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1));`); // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/multiline.ts",
+          "line": 5,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/next-line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "expression_index": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema-expression-index.json",
+          "line": 8,
+          "message": "schema-expression-index.json:8: column invoices.document_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_lower_hash_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"document_sha256\": { \"dataType\": \"text\" },",
+          "target": "column:invoices.document_sha256"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail_guidance": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/fail.sql",
+          "line": 3,
+          "message": "db/fail.sql:3: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "VALUES ($1, jsonb_build_object('accountId', $2::text, 'total', 10));",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 4,
+          "message": "db/fail.sql:4: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE orders SET details = '{\"accountId\": \"a1\"}'::jsonb WHERE id = $1;",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fingerprint_allow_column": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.json",
+          "line": 85,
+          "message": "schema.json:85: column invoices.document_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_document_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"document_sha256\": {",
+          "target": "column:invoices.document_sha256"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fingerprint_allow_table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/fingerprint-table.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 11,
+          "message": "stale postgres-json-relation-ids allow entry `table:\"Invoices\"` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'table:\"Invoices\"', reason: retired exception with a distinct name}",
+          "target": "table:\"Invoices\""
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fingerprint_empty": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.json",
+          "line": 79,
+          "message": "schema.json:79: column invoices.number matches fingerprintNamePattern and is part of UNIQUE key invoices_account_number_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"number\": {",
+          "target": "column:invoices.number"
+        },
+        {
+          "file": "schema.json",
+          "line": 82,
+          "message": "schema.json:82: column invoices.fingerprint_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_account_fingerprint_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"fingerprint_sha256\": {",
+          "target": "column:invoices.fingerprint_sha256"
+        },
+        {
+          "file": "schema.json",
+          "line": 82,
+          "message": "schema.json:82: column invoices.fingerprint_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_fingerprint_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"fingerprint_sha256\": {",
+          "target": "column:invoices.fingerprint_sha256"
+        },
+        {
+          "file": "schema.json",
+          "line": 85,
+          "message": "schema.json:85: column invoices.document_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_document_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"document_sha256\": {",
+          "target": "column:invoices.document_sha256"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fingerprint_keys": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.json",
+          "line": 82,
+          "message": "schema.json:82: column invoices.fingerprint_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_account_fingerprint_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"fingerprint_sha256\": {",
+          "target": "column:invoices.fingerprint_sha256"
+        },
+        {
+          "file": "schema.json",
+          "line": 82,
+          "message": "schema.json:82: column invoices.fingerprint_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_fingerprint_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"fingerprint_sha256\": {",
+          "target": "column:invoices.fingerprint_sha256"
+        },
+        {
+          "file": "schema.json",
+          "line": 85,
+          "message": "schema.json:85: column invoices.document_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_document_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"document_sha256\": {",
+          "target": "column:invoices.document_sha256"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "id_pattern_only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ignored": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include_missing": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "suppress/imports/file-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/line-helper.mts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const statement = `INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))`; // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/next-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/file.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1)); -- no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/next-line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/file.ts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const run = () => query(`INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1));`); // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/multiline.ts",
+          "line": 5,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/next-line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "literal_keys": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/literal-key-forms.sql",
+          "line": 2,
+          "message": "db/literal-key-forms.sql:2: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object(E'accountId', $1));",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/literal-key-forms.sql",
+          "line": 3,
+          "message": "db/literal-key-forms.sql:3: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object(U&'accountId', $1));",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/literal-key-forms.sql",
+          "line": 4,
+          "message": "db/literal-key-forms.sql:4: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES (CAST(jsonb_build_object('accountId', $1) AS jsonb));",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "map_without_pattern": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "suppress/imports/file-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/line-helper.mts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const statement = `INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))`; // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/next-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/file.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1)); -- no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/next-line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/file.ts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const run = () => query(`INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1));`); // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/multiline.ts",
+          "line": 5,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/next-line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "mapped_fk": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing_ordinals": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/positional-missing-ordinals.sql",
+          "line": 2,
+          "message": "db/positional-missing-ordinals.sql:2: key \"accountId\" written into positional column 1 of orders has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders VALUES (jsonb_build_object('accountId', $1));",
+          "target": "table:orders"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed_column_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/mixed-column-allow.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 9,
+          "message": "stale postgres-json-relation-ids allow entry `column:\"orders\".Amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'column:\"orders\".Amount.count', reason: ambiguous target}",
+          "target": "column:\"orders\".Amount.count"
+        },
+        {
+          "file": "writes.sql",
+          "line": 1,
+          "message": "writes.sql:1: key \"accountId\" written into orders.amount.count has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders.amount (\"count\") VALUES ('{\"accountId\": 2}'::jsonb);",
+          "target": "column:orders.amount.count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no_options": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "suppress/imports/file-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/line-helper.mts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const statement = `INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))`; // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/next-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/file.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1)); -- no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/next-line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/file.ts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const run = () => query(`INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1));`); // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/multiline.ts",
+          "line": 5,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/next-line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "opaque_keys": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "opaque_tail": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/recall-opaque-tail.ts",
+          "line": 3,
+          "message": "src/recall-opaque-tail.ts:3: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "export const opaqueTail = (suffix: string) => query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "suppress/imports/file-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/line-helper.mts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const statement = `INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))`; // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/next-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/file.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1)); -- no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/next-line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/file.ts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const run = () => query(`INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1));`); // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/multiline.ts",
+          "line": 5,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/next-line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "positional": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/positional.sql",
+          "line": 2,
+          "message": "db/positional.sql:2: key \"accountId\" written into positional column 1 of events has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO events VALUES (jsonb_build_object('accountId', $1));",
+          "target": "table:events"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "quoted_allow_column": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/allow.sql",
+          "line": 1,
+          "message": "db/allow.sql:1: key \"accountId\" written into invoice_revisions.changes has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO invoice_revisions (changes) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:invoice_revisions.changes"
+        },
+        {
+          "file": "db/allow.sql",
+          "line": 3,
+          "message": "db/allow.sql:3: key \"accountId\" written into orders.extra has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (extra) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.extra"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "quoted_allow_table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/allow.sql",
+          "line": 2,
+          "message": "db/allow.sql:2: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/allow.sql",
+          "line": 3,
+          "message": "db/allow.sql:3: key \"accountId\" written into orders.extra has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (extra) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.extra"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sql_not_selected": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "suppress/imports/file-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/line-helper.mts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const statement = `INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))`; // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/imports/next-helper.mts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/file.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1)); -- no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/sql/next-line.sql",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/file.ts",
+          "line": 1,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const run = () => query(`INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1));`); // no-mistakes-disable-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/multiline.ts",
+          "line": 5,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        },
+        {
+          "file": "suppress/ts/next-line.ts",
+          "line": 2,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "syntax_fail": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 1,
+          "message": "db/syntax-fail.sql:1: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE orders SET (details, alternate_id) = (jsonb_build_object('accountId', $1), $1);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 3,
+          "message": "db/syntax-fail.sql:3: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "SELECT jsonb_build_object('accountId', $1)",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 4,
+          "message": "db/syntax-fail.sql:4: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UNION ALL SELECT '{\"accountId\":\"a2\"}'::jsonb;",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 5,
+          "message": "db/syntax-fail.sql:5: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES (JSONB '{\"accountId\":\"a1\"}');",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 6,
+          "message": "db/syntax-fail.sql:6: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES ($doc${\"accountId\":\"a1\"}$doc$::jsonb);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 7,
+          "message": "db/syntax-fail.sql:7: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE orders SET details = '{\"accountId\":\"a1\"}'::jsonb || jsonb_build_object('orderId', $1);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 7,
+          "message": "db/syntax-fail.sql:7: key \"orderId\" written into orders.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE orders SET details = '{\"accountId\":\"a1\"}'::jsonb || jsonb_build_object('orderId', $1);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 8,
+          "message": "db/syntax-fail.sql:8: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES (jsonb_build_object(CAST('accountId' AS text), $1));",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/syntax-fail.sql",
+          "line": 9,
+          "message": "db/syntax-fail.sql:9: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES (pg_catalog.jsonb_build_object('accountId', $1));",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "syntax_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unmapped": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/unmapped.sql",
+          "line": 1,
+          "message": "db/unmapped.sql:1: key \"id\" written into orders.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES ('{\"orderId\": \"o1\", \"id\": \"event1\", \"parent_id\": \"p1\"}'::jsonb);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/unmapped.sql",
+          "line": 1,
+          "message": "db/unmapped.sql:1: key \"orderId\" written into orders.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES ('{\"orderId\": \"o1\", \"id\": \"event1\", \"parent_id\": \"p1\"}'::jsonb);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/unmapped.sql",
+          "line": 1,
+          "message": "db/unmapped.sql:1: key \"parent_id\" written into orders.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES ('{\"orderId\": \"o1\", \"id\": \"event1\", \"parent_id\": \"p1\"}'::jsonb);",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "wildcards": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/recall-wildcards.sql",
+          "line": 3,
+          "message": "db/recall-wildcards.sql:3: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "SELECT jsonb_build_object('accountId', $1), source.* FROM (SELECT $2 AS id) source;",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/recall-wildcards.sql",
+          "line": 5,
+          "message": "db/recall-wildcards.sql:5: key \"accountId\" written into an unresolved column of orders has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "SELECT source.*, jsonb_build_object('accountId', $1) FROM (SELECT $2 AS id) source;",
+          "target": "table:orders"
+        },
+        {
+          "file": "db/recall-wildcards.sql",
+          "line": 8,
+          "message": "db/recall-wildcards.sql:8: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "SELECT * FROM (SELECT jsonb_build_object('accountId', $1) AS details) source;",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "wrappers_fail": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/recall-wrappers-fail.sql",
+          "line": 2,
+          "message": "db/recall-wrappers-fail.sql:2: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE orders SET details = CASE WHEN $1 THEN jsonb_build_object('accountId', $2) ELSE '{}'::jsonb END;",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/recall-wrappers-fail.sql",
+          "line": 3,
+          "message": "db/recall-wrappers-fail.sql:3: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES (COALESCE(NULL, jsonb_build_object('accountId', $1)));",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "wrappers_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "wrong_fk": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/wrong-fk.sql",
+          "line": 2,
+          "message": "db/wrong-fk.sql:2: key \"accountId\" written into loose_orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO loose_orders (account_id, details) VALUES ($1, jsonb_build_object('accountId', $1));",
+          "target": "column:loose_orders.details"
+        },
+        {
+          "file": "db/wrong-fk.sql",
+          "line": 3,
+          "message": "db/wrong-fk.sql:3: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (alternate_id, details) VALUES ($1, '{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/wrong-fk.sql",
+          "line": 4,
+          "message": "db/wrong-fk.sql:4: key \"accountId\" written into loose_orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE loose_orders SET account_id = $1, details = jsonb_build_object('accountId', $1);",
+          "target": "column:loose_orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

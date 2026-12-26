@@ -77,7 +77,10 @@ test("the standalone library jobs are gone and default features are checked by q
   const clippy = ci.jobs["quality-rust"].steps.find(
     ({ name }) => name === "default-feature Clippy",
   );
-  assert.equal(clippy.run, "cargo clippy --locked -p no-mistakes --all-targets -- -D warnings");
+  assert.equal(
+    clippy.run,
+    "cargo clippy --locked -p no-mistakes-core -p no-mistakes --all-targets -- -D warnings",
+  );
 });
 
 test("the merge queue runs Test CI and main pushes keep running to refresh caches", () => {

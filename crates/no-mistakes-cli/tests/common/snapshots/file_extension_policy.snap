@@ -1,0 +1,437 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "allowed_mts": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "allowlisted": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "banned_extension": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/index.js",
+          "line": 1,
+          "message": "backend/index.js: file uses the .js extension, which scope `backend` bans; use an extension other than .js, .ts, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "module.exports = {};",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "check_with_files": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/index.ts",
+          "line": 1,
+          "message": "backend/index.ts: file uses the .ts extension, which scope `backend` bans; use an extension other than .ts, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "export {};",
+          "target": ".ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "compound_extension": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/cart.test.js",
+          "line": 1,
+          "message": "backend/cart.test.js: file uses the .test.js extension, which scope `backend` bans; use an extension other than .test.js, .d.ts, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "export {};",
+          "target": ".test.js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "declaration_dts": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "declarations_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "disable_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/control.js",
+          "line": 1,
+          "message": "backend/control.js: file uses the .js extension, which scope `backend` bans; use an extension other than .js, .ts, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "module.exports = {};",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dot_prefix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper.js",
+          "line": 1,
+          "message": "src/helper.js: file uses the .js extension, which scope `./src` bans; use an extension other than .js, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "escape_foo_parent_src": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scope-foo-escape.yml",
+          "line": 1,
+          "message": "foo/../../src: configured root escapes the repository",
+          "rule": "file-extension-policy",
+          "sourceLine": "version: 2",
+          "target": "foo/../../src"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "escape_parent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scope-parent.yml",
+          "line": 1,
+          "message": "..: configured root escapes the repository",
+          "rule": "file-extension-policy",
+          "sourceLine": "version: 2",
+          "target": ".."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "escape_parent_src": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scope-parent-src.yml",
+          "line": 1,
+          "message": "../src: configured root escapes the repository",
+          "rule": "file-extension-policy",
+          "sourceLine": "version: 2",
+          "target": "../src"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "escape_src_parent_parent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scope-src-parent-parent.yml",
+          "line": 1,
+          "message": "src/../..: configured root escapes the repository",
+          "rule": "file-extension-policy",
+          "sourceLine": "version: 2",
+          "target": "src/../.."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/services/auth/index.js",
+          "line": 1,
+          "message": "backend/services/auth/index.js: file uses the .js extension, which scope `backend` bans; use an extension other than .js, .ts, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "exports.authenticate = function () {",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no_extension": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "out_of_scope": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/services/auth/index.js",
+          "line": 1,
+          "message": "backend/services/auth/index.js: file uses the .js extension, which scope `backend` bans; use an extension other than .js, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "module.exports = {};",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "prefix_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scope_dot_src": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper.js",
+          "line": 1,
+          "message": "src/helper.js: file uses the .js extension, which scope `./src` bans; use an extension other than .js, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_escape": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "../outside: configured root escapes the repository",
+          "rule": "file-extension-policy",
+          "sourceLine": "version: 2",
+          "target": "../outside"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_src": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper.js",
+          "line": 1,
+          "message": "src/helper.js: file uses the .js extension, which scope `src` bans; use an extension other than .js, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_src_parent_src": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper.js",
+          "line": 1,
+          "message": "src/helper.js: file uses the .js extension, which scope `src/../src` bans; use an extension other than .js, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_src_slash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper.js",
+          "line": 1,
+          "message": "src/helper.js: file uses the .js extension, which scope `src/` bans; use an extension other than .js, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

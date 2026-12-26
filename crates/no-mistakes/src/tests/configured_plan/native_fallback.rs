@@ -90,9 +90,9 @@ pub(super) fn native_fallback_selection(
     }
 
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
-    let mut module_tests = ModuleTests::new(scope, owners);
+    let mut module_tests = ModuleTests::new(scope, |file| scoped_tests(scope, file, owners));
     for (trigger_file, extra) in &triggers {
-        let fallback_tests = module_tests.of([trigger_file].into_iter().chain(extra));
+        let fallback_tests = module_tests.of(trigger_file, extra);
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -108,6 +108,8 @@ pub(super) fn native_fallback_selection(
                 .or_insert(candidate);
         }
     }
+    let full_suite = module_tests.full_suite;
+    owners.full_suite |= full_suite;
     if native_candidates.is_empty() {
         return None;
     }
@@ -159,6 +161,7 @@ pub(super) fn untraced_native_changes(
         .collect();
     traced_changed_files.extend(extra_traced_changed_files.iter().cloned());
 
+    let supplemental_only = unknown_users::supplemental_only(scope);
     let mut triggers = BTreeMap::new();
     for changed in changed_and_deleted.into_iter().flatten() {
         let rel = slash_path(&relative_path(root, changed));
@@ -168,7 +171,8 @@ pub(super) fn untraced_native_changes(
             continue;
         }
         let unknown = unknown_users.map_or_else(BTreeSet::new, |users| users.reached_by(changed));
-        if !unknown.is_empty() || !traced_changed_files.contains(&rel) {
+        if !unknown.is_empty() || !traced_changed_files.contains(&rel) || supplemental_only(changed)
+        {
             triggers.insert(changed.clone(), unknown);
         }
     }
@@ -181,8 +185,7 @@ mod scope;
 mod targets;
 mod unknown_users;
 use by_module::ModuleTests;
-use scope::is_native_source_or_project_change;
-use scope::native_fallback_tests;
+use scope::{is_native_source_or_project_change, scoped_tests};
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 pub(super) use unknown_users::UnknownUsers;
 

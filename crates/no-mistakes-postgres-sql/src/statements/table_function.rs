@@ -138,7 +138,7 @@ fn builtin_call_columns(
     }])
 }
 
-fn catalog_function(name: &ObjectName) -> Option<String> {
+pub(crate) fn catalog_function(name: &ObjectName) -> Option<String> {
     let function = match name.0.as_slice() {
         [ObjectNamePart::Identifier(function)] => function,
         [ObjectNamePart::Identifier(schema), ObjectNamePart::Identifier(function)]

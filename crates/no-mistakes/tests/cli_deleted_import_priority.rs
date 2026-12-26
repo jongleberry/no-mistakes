@@ -177,3 +177,40 @@ fn assert_deleted_plan_files(root: &Path, framework: Option<&str>, diff: &str, e
         );
     }
 }
+
+#[test]
+fn manually_named_deleted_module_reaches_barrel_readers() {
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/manual-deletion");
+    let fixture = crate::git_tracked_rule::materialize_tracked(&source);
+    let root = fixture.path();
+    std::fs::rename(root.join("tide.ts"), root.join("wave.ts")).unwrap();
+
+    for runner in ["vitest", "jest"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "tests", "plan", runner, "--root"])
+            .arg(root)
+            .args([
+                "--changed-file",
+                "tide.ts",
+                "--changed-file",
+                "wave.ts",
+                "--format",
+                "json",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{runner}: {plan}");
+        assert_eq!(tests[0]["test_file"], "coast.test.ts");
+        assert_eq!(tests[0]["reasons"][0]["changed_file"], "tide.ts");
+        assert_eq!(plan["fallback_triggered"], false);
+        assert_eq!(plan["warnings"], serde_json::json!([]));
+    }
+}

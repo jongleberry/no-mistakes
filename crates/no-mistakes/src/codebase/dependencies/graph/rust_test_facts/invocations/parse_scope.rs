@@ -1,5 +1,6 @@
 use super::parse::WalkCtx;
 use super::parse_bindings::extract_type_path;
+use super::parse_functions::type_parameters;
 use super::parse_path::{clean_ident, parse_visibility_modifier};
 use crate::fx::FxHashMap;
 use tree_sitter::Node;
@@ -25,7 +26,15 @@ impl WalkCtx<'_> {
                 name.clone(),
                 parse_visibility_modifier(node, self.source),
             ));
-            if node.kind() == "enum_item" {
+            if node.kind() == "type_item" {
+                if let Some(target) = node
+                    .child_by_field_name("type")
+                    .and_then(|ty| extract_type_path(ty, self.source))
+                    .and_then(|mut path| path.segments.pop())
+                {
+                    self.out.type_aliases.push((name.clone(), target));
+                }
+            } else if node.kind() == "enum_item" {
                 let variants = node
                     .child_by_field_name("body")
                     .map(|body| {
@@ -74,10 +83,15 @@ impl WalkCtx<'_> {
     }
 
     pub(super) fn walk_impl_item(&mut self, node: Node<'_>) {
-        let ty = node
+        let path = node
             .child_by_field_name("type")
-            .and_then(|t| extract_type_path(t, self.source))
-            .map(|s| s.segments.join("::"));
+            .and_then(|t| extract_type_path(t, self.source));
+        // In a blanket impl, substituting the parameter name for Self can
+        // accidentally select an unrelated item in the enclosing module.
+        let concrete = path.as_ref().is_some_and(|ty| {
+            ty.absolute || !type_parameters(node, self.source).contains(&ty.segments[0])
+        });
+        let ty = path.map(|s| s.segments.join("::"));
         if let Some(ref name) = ty {
             self.record_container_scope(node.id(), name);
         }
@@ -85,7 +99,7 @@ impl WalkCtx<'_> {
         let previous_block = std::mem::replace(&mut self.impl_block, self.block_id);
         let (prev_ty, prev_inherent, prev_is_trait) = (
             std::mem::replace(&mut self.impl_type, ty),
-            std::mem::replace(&mut self.impl_type_is_concrete, true),
+            std::mem::replace(&mut self.impl_type_is_concrete, concrete),
             std::mem::replace(&mut self.impl_is_trait, is_trait_impl),
         );
         self.walk_children(node);

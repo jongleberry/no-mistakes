@@ -34,6 +34,7 @@ fn target_local_names(
         resolver,
         workspace,
         remapper,
+        false,
     ));
     names
 }
@@ -45,12 +46,13 @@ fn imported_target_local_names(
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     remapper: &crate::codebase::ts_source::FrozenPathRemapper,
+    type_only: bool,
 ) -> BTreeSet<String> {
     symbols
         .imports
         .iter()
         .filter_map(|import| {
-            if import.is_type_only {
+            if import.is_type_only != type_only {
                 return None;
             }
             let (target, _) = crate::codebase::dependencies::graph::resolve_module_read(
@@ -110,4 +112,44 @@ fn exported_symbol_for_local(
             }
         })
     })
+}
+
+fn caller_names(
+    context: &LocalCallerContext,
+    symbols: &crate::codebase::ts_symbols::FileSymbols,
+    file: &Path,
+    targets: &BTreeMap<PathBuf, BTreeSet<String>>,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let values = target_local_names(
+        symbols,
+        file,
+        targets,
+        resolver,
+        context.workspace,
+        context.remapper,
+    );
+    let types = imported_target_local_names(
+        symbols,
+        file,
+        targets,
+        resolver,
+        context.workspace,
+        context.remapper,
+        true,
+    );
+    (values, types)
+}
+
+// Type-only imports can match erased references, never runtime calls.
+fn imported_type_references<'a>(
+    facts: &'a crate::codebase::ts_source::facts::TsFileFacts,
+    names: &'a BTreeSet<String>,
+) -> impl Iterator<Item = &'a crate::codebase::dependencies::extract::FunctionCall> {
+    facts
+        .erased_references
+        .iter()
+        .map(|&index| &facts.symbol_references()[index])
+        .filter(move |call| impact_collect_caller_helpers::matches_module_binding(call, facts))
+        .filter(move |call| matches_local_callee(&call.callee, names))
 }

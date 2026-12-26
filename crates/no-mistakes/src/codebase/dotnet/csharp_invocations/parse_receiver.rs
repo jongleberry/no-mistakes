@@ -14,6 +14,13 @@ pub(super) fn extract_member_call(func: Node<'_>, source: &str) -> (CSharpCallKi
     let Some(member) = callable_ident_name(name_node, source) else {
         return (CSharpCallKind::Unknown, 0);
     };
+    if expr.kind() == "base" {
+        let kind = super::parse_arguments::base_type(expr, source).map_or(
+            CSharpCallKind::Unknown,
+            |owner| CSharpCallKind::Base { owner, member },
+        );
+        return (kind, callable_type_arity(name_node));
+    }
     let (receiver_chain, receiver_created_type, is_this) = extract_receiver(expr, source);
     (
         CSharpCallKind::Member {
@@ -70,7 +77,7 @@ pub(super) fn extract_receiver(
     match expr.kind() {
         "this" | "this_expression" => (Vec::new(), None, true),
         "identifier" | "generic_name" => (
-            callable_ident_name(expr, source).into_iter().collect(),
+            qualified_type_name(expr, source).into_iter().collect(),
             None,
             false,
         ),
@@ -87,7 +94,7 @@ pub(super) fn extract_receiver(
                 if cur.kind() == "member_access_expression" {
                     if let Some(name) = cur
                         .child_by_field_name("name")
-                        .and_then(|n| callable_ident_name(n, source))
+                        .and_then(|n| qualified_type_name(n, source))
                     {
                         chain.push(name);
                     }
@@ -101,7 +108,7 @@ pub(super) fn extract_receiver(
                         .named_children(&mut c)
                         .find(|n| n.kind() == "member_binding_expression")
                         .and_then(|b| b.child_by_field_name("name"))
-                        .and_then(|n| callable_ident_name(n, source))
+                        .and_then(|n| qualified_type_name(n, source))
                     {
                         chain.push(name);
                     }
@@ -113,7 +120,7 @@ pub(super) fn extract_receiver(
                     break;
                 }
             }
-            if let Some(name) = callable_ident_name(cur, source) {
+            if let Some(name) = qualified_type_name(cur, source) {
                 chain.push(name);
             } else if matches!(cur.kind(), "this" | "this_expression") {
                 chain.reverse();
@@ -128,7 +135,11 @@ pub(super) fn extract_receiver(
     }
 }
 
-pub(super) fn csharp_node_scope(node: Node<'_>, source: &str) -> (Option<String>, bool) {
+pub(super) fn csharp_node_scope(
+    node: Node<'_>,
+    source: &str,
+    scopes: &crate::fx::FxHashMap<usize, &str>,
+) -> (Option<String>, bool) {
     let mut parts: Vec<String> = Vec::new();
     let mut inside_body = false;
     let mut saw_namespace = false;
@@ -137,8 +148,8 @@ pub(super) fn csharp_node_scope(node: Node<'_>, source: &str) -> (Option<String>
         match parent.kind() {
             "block" | "declaration_list" | "arrow_expression_clause" => inside_body = true,
             "method_declaration" | "local_function_statement" | "constructor_declaration" => {
-                if let Some(n) = parent.child_by_field_name("name") {
-                    parts.push(clean_ident(&source[n.byte_range()]));
+                if let Some(scope) = scopes.get(&parent.id()) {
+                    return (Some((*scope).to_owned()), false);
                 }
             }
             "class_declaration"
@@ -146,7 +157,8 @@ pub(super) fn csharp_node_scope(node: Node<'_>, source: &str) -> (Option<String>
             | "record_declaration"
             | "interface_declaration" => {
                 if let Some(n) = parent.child_by_field_name("name") {
-                    parts.push(clean_ident(&source[n.byte_range()]));
+                    let name = clean_ident(&source[n.byte_range()]);
+                    parts.push(super::parse_helpers::type_with_arity(name, parent));
                 }
             }
             "namespace_declaration" | "file_scoped_namespace_declaration" => {

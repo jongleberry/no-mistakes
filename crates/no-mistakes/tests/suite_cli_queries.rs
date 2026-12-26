@@ -206,10 +206,14 @@ mod cli_lock_fallback;
 mod cli_borrowed_rust_files;
 #[path = "cli_borrowed_rust_unread.rs"]
 mod cli_borrowed_rust_unread;
+#[path = "cli_go_command_folders.rs"]
+mod cli_go_command_folders;
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
 #[path = "cli_go_program_plans.rs"]
 mod cli_go_program_plans;
+#[path = "cli_native_program_plans.rs"]
+mod cli_native_program_plans;
 #[path = "cli_rust_name_proof.rs"]
 mod cli_rust_name_proof;
 #[path = "cli_unrelated_names.rs"]

@@ -16,18 +16,21 @@ fn local_target(
 ) -> Option<PathBuf> {
     let target = target?;
     if kind == ImportKind::Type {
-        let extension = match target.extension().and_then(|ext| ext.to_str()) {
-            Some("js" | "jsx") => "d.ts",
-            Some("mjs") => "d.mts",
-            Some("cjs") => "d.cts",
+        let candidates: &[&str] = match target.extension().and_then(|ext| ext.to_str()) {
+            Some("js") => &["d.ts"],
+            Some("jsx") => &["tsx", "ts", "d.ts"],
+            Some("mjs") => &["d.mts"],
+            Some("cjs") => &["d.cts"],
             _ => return Some(target),
         };
-        let declaration = target.with_extension(extension);
-        if resolver.visible_files().map_or_else(
-            || declaration.is_file(),
-            |files| files.contains_visible(&declaration),
-        ) {
-            return Some(declaration);
+        for extension in candidates {
+            let candidate = target.with_extension(extension);
+            if resolver.visible_files().map_or_else(
+                || candidate.is_file(),
+                |files| files.contains_visible(&candidate),
+            ) {
+                return Some(candidate);
+            }
         }
     }
     Some(target)

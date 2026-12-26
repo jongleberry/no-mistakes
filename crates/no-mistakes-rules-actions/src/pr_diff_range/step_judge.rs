@@ -1,7 +1,7 @@
 use super::checkout::CheckoutState;
 use super::diff::{ranges, Form, Range};
 use super::env_read;
-use super::exprs::{extract, unguarded_pull_request_read, PULL_REQUEST_READ};
+use super::exprs::{unguarded_pull_request_read, PULL_REQUEST_READ};
 use super::options::CompiledOptions;
 use super::revisions::Revision;
 use super::shell_guard;
@@ -21,6 +21,7 @@ pub(super) struct Step<'a> {
     pub(super) job: &'a str,
     pub(super) index: usize,
     pub(super) script: &'a str,
+    pub(super) parsed: super::diff::Script<'a>,
     pub(super) env: BTreeMap<String, String>,
     pub(super) located: Option<&'a StepRun>,
     pub(super) document: &'a OnceCell<Option<Document>>,
@@ -51,8 +52,7 @@ pub(super) fn judge_step(
     undecidable: &mut Vec<RuleFinding>,
 ) {
     if opts.require_consistent_revision_pairs && (pull || queue) {
-        let (text, exprs) = extract(step.script);
-        for range in ranges(&text, &exprs, &step.env, step.checkout) {
+        for range in ranges(&step.parsed, &step.env, step.checkout) {
             match judge_diff_pair(
                 range.left,
                 range.right,
@@ -72,8 +72,7 @@ pub(super) fn judge_step(
             }
         }
     } else if pull {
-        let (text, exprs) = extract(step.script);
-        for range in ranges(&text, &exprs, &step.env, step.checkout) {
+        for range in ranges(&step.parsed, &step.env, step.checkout) {
             if let Some(reason) = legacy_reason(&range, step.mixed) {
                 findings.push(finding(step, range.line, "diff", reason));
             }

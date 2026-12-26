@@ -36,8 +36,9 @@
         } else {
             Vec::new()
         };
+        let mut native_unknowns = fx_map();
         let mut native_syntax_gaps = fx_map();
-        if plan.native_calls {
+        if plan.native_calls || plan.rust_calls {
             collect_native_call_edges(
                 &edge_inputs,
                 &edge_sources,
@@ -45,6 +46,7 @@
                     forward: &mut forward,
                     callable_nodes: &mut callable_nodes,
                     resolved_call_sites: &mut resolved_call_sites,
+                    native_unknowns: &mut native_unknowns,
                     native_syntax_gaps: &mut native_syntax_gaps,
                     parse_errors: &mut fact_diagnostics.parse_errors,
                 },
@@ -63,22 +65,7 @@
             }
         }
         // Offset-based occurrence lookups require callbacks and direct calls in source order.
-        resolved_call_sites.sort_by(|left: &ResolvedCallSite, right| {
-            (
-                &left.file,
-                left.offset,
-                left.line,
-                &left.caller,
-                &left.source_callee,
-            )
-                .cmp(&(
-                &right.file,
-                right.offset,
-                right.line,
-                &right.caller,
-                &right.source_callee,
-            ))
-        });
+        sort_resolved_call_sites(&mut resolved_call_sites);
         let call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
         let rust_names = rust_test_facts::rust_names(&edge_inputs, &session);
         let rust_test_facts = if plan.rust_test_facts {
@@ -142,7 +129,9 @@
             swift_warnings: edge_inputs.swift_facts.map_or_else(Vec::new, |facts| crate::swift_api::collect_warnings(root, facts)),
             launch_gaps: fact_diagnostics.launch_gaps,
             name_gaps: fact_diagnostics.name_gaps,
+            native_unknowns,
             native_syntax_gaps,
+            supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,
@@ -152,6 +141,7 @@
             resource_diagnostics,
             playwright_navigations,
             import_targets,
+            backend_route_files: collect_backend_route_files(&edge_inputs, &session),
             root_mock_boundaries: fx_map(),
         };
         if plan.mock_boundaries {

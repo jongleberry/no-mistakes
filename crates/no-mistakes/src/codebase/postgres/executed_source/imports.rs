@@ -38,7 +38,7 @@ pub(super) fn extract_source_with_imports(
                     ts: Arc::new(ts),
                     postgres_file:
                         crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
-                            embedded_sql: vec![(options.clone(), embedded)],
+                            embedded_sql: vec![(options.clone(), embedded.into())],
                             query_annotation: vec![(options.clone(), annotation)],
                             ..Default::default()
                         }
@@ -99,15 +99,17 @@ pub(super) fn project_choices(
         }
     }
     for (index, seq) in decisions {
-        entries[index].1.postgres_mut().embedded_sql[0]
+        entries[index]
             .1
+            .postgres_mut()
+            .embedded_mut(0)
             .pending_relative
             .typed
             .proven
             .insert(seq);
     }
     for (_, file) in entries.iter_mut() {
-        let facts = &mut file.postgres_mut().embedded_sql[0].1;
+        let facts = file.postgres_mut().embedded_mut(0);
         if !facts.pending_relative.typed.proven.is_empty() {
             super::super::project_relative_scoped_facts(facts, None, |_| None);
         }

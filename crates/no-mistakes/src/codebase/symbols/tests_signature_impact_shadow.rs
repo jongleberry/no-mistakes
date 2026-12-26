@@ -37,3 +37,20 @@ fn signature_impact_matches_self_bindings_by_declaration() {
     assert!(callers("Other").is_empty());
     assert_eq!(callers("recur"), [Some("recur".to_owned())]);
 }
+
+#[test]
+fn signature_impact_keeps_named_expression_recursion() {
+    let callers = |symbol| {
+        let out = run_capture(impact_file_args(
+            "shadow-recursion.mts",
+            symbol,
+            Format::Json,
+        ));
+        let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+        report["productionCallers"].as_array().unwrap().clone()
+    };
+    let recursive = callers("recur");
+    assert_eq!(recursive.len(), 1, "{recursive:?}");
+    assert_eq!(recursive[0]["symbol"], "recur");
+    assert!(callers("shadow").is_empty());
+}

@@ -14,6 +14,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) struct CSharpInvocationOutput {
+    /// Analyzed files and the first read failure in each project closure.
+    pub files: FxHashMap<PathBuf, Option<PathBuf>>,
     pub unknowns: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind, usize), &'static str>>,
     pub edges: Vec<Edge>,
     pub callable_nodes: Vec<NodeId>,
@@ -25,6 +27,23 @@ pub(crate) fn resolve_dotnet_invocations(
     traversal: CallTraversal,
     interner: &PathInterner,
 ) -> CSharpInvocationOutput {
+    let mut files = fx_map();
+    let mut failures: FxHashMap<_, _> = facts
+        .failed_projects
+        .iter()
+        .map(|path| (path, path))
+        .collect();
+    if !facts.unread_files.is_empty() {
+        for (path, project) in &facts.projects {
+            if let Some(unread) = project
+                .compile_files
+                .iter()
+                .find(|file| facts.unread_files.contains(*file))
+            {
+                failures.insert(path, unread);
+            }
+        }
+    }
     let mut unknowns =
         FxHashMap::<PathBuf, FxHashMap<(u32, InvocationKind, usize), &'static str>>::default();
     let mut decls_by_fq: FxHashMap<String, Vec<super::overload::Candidate<'_>>> = fx_map();
@@ -53,6 +72,10 @@ pub(crate) fn resolve_dotnet_invocations(
             ));
         }
         let allowed_projects = dotnet_file_scope(facts, file);
+        let failure = allowed_projects
+            .iter()
+            .find_map(|project| failures.get(project).copied());
+        files.insert(file_path.clone(), failure.cloned());
         let locals_index = ScopedBindingIndex::build(&file.invocations.locals, |b| {
             Some((b.block_id, b.name.as_str()))
         });
@@ -100,6 +123,7 @@ pub(crate) fn resolve_dotnet_invocations(
         }
     }
     CSharpInvocationOutput {
+        files,
         unknowns,
         edges,
         callable_nodes,

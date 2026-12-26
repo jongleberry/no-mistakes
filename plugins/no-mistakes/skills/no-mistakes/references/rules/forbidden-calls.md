@@ -1,6 +1,42 @@
 # `forbidden-calls`
 
-Prevents configured roots from invoking selected JavaScript, TypeScript or Rust functions.
+Prevents configured roots from invoking selected JavaScript, TypeScript, Rust or C# functions.
+
+## C# declarations
+
+Set `csharp: true` on a separate application. Configure the caller and target
+projects under `tests.dotnet.projects` or use `tests.dotnet.solutions`.
+
+```yaml
+# .no-mistakes.yml
+tests:
+  dotnet:
+    projects:
+      desk: { project: Desk/Desk.csproj }
+      ledger: { project: Ledger/Ledger.csproj }
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      csharp: true
+      roots: [{ function: { file: Desk/Entry.cs, symbol: Desk.Entry.Run } }]
+      traversal: transitive
+      targets:
+        - function: { file: Ledger/Stamp.cs, symbol: Ledger.Stamp.Mark(int) }
+```
+
+Use file, function, module or glob roots. Choose `direct` for calls in
+selected sources or `transitive` to follow helpers. Targets must be
+repository functions without argument predicates. Include the namespace
+and type in the symbol. Append parameter types for overloads. To select
+a constructor, use `invocations: [construct]` and a symbol such as
+`Ledger.Stamp..ctor`. The default is `[call]`.
+
+Check project references and declaration names for incomplete results.
+For ambiguous calls, choose `unanalyzable: advise` for advisories or
+`unknownCalls: ignore` to omit them. Replace a forbidden call with an
+allowed method or put `// no-mistakes-disable-next-line forbidden-calls`
+above a permitted exception.
 
 ## Rust declarations
 

@@ -4,6 +4,7 @@ use no_mistakes::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
 pub struct PreparedFactDemand {
+    mock_import_files: Vec<PathBuf>,
     companion_import_files: Vec<PathBuf>,
     has_companion_plan: bool,
     call_site_files: Vec<PathBuf>,
@@ -25,8 +26,7 @@ impl PreparedFactDemand {
         self.has_companion_plan = !plan.companion_import_plans.is_empty();
         self.companion_import_files.clear();
         // Only a companion-only primary scope consumes this membership list.
-        // Other consumers already retain the complete discovered scope, while
-        // explicit historical import demand remains on the shared fact plan.
+        // Other consumers already retain the complete discovered scope.
         if self.has_companion_plan && !self.needs_other_facts {
             self.companion_import_files
                 .extend(plan.production_import_paths.iter().cloned());
@@ -43,6 +43,8 @@ impl PreparedFactDemand {
         plan: &mut CheckFactPlan,
     ) -> Result<()> {
         use no_mistakes::codebase::rules as r;
+        self.mock_import_files = r::integration_test_no_mocks::required_files(root, config, files)?;
+        plan.imports |= !self.mock_import_files.is_empty();
         r::required_companion_imports::configure_fact_plan(root, config, files, sources, plan)?;
         self.include_companion_plan(plan);
         plan.postgres_explain_write_rollback_paths =
@@ -81,6 +83,7 @@ impl PreparedFactDemand {
     }
     pub fn needs_shared_facts(&self) -> bool {
         self.needs_other_facts
+            || !self.mock_import_files.is_empty()
             || self.has_companion_plan
             || !self.call_site_files.is_empty()
             || !self.comment_files.is_empty()
@@ -106,6 +109,7 @@ impl PreparedFactDemand {
             return discovered;
         }
         let mut requested = self.call_site_files.clone();
+        requested.extend(self.mock_import_files.iter().cloned());
         requested.extend(self.comment_files.iter().cloned());
         requested.extend(self.companion_import_files.iter().cloned());
         requested.extend(self.runner_config_files.iter().cloned());
@@ -159,6 +163,7 @@ pub fn prepare(
     plan.csp_allowed_origins_paths =
         no_mistakes::codebase::rules::csp_allowed_origins::required_files(root, config, &[])?;
     let mut demand = PreparedFactDemand {
+        mock_import_files: Vec::new(),
         companion_import_files: Vec::new(),
         has_companion_plan: false,
         call_site_files: files,

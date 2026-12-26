@@ -13,12 +13,14 @@ use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "integration-test-no-mocks";
 
+mod imports;
+pub use imports::required_files;
 mod patterns;
 mod scan;
 mod strings;
 mod strip;
 mod test_targets;
-use scan::check_file_with_sources;
+use scan::scan_with_sources;
 pub(super) use test_targets::{runner_projects, unknown_projects, unread_vitest_configs};
 
 const DEFAULT_FORBIDDEN_MODULES: &[&str] = &["msw", "nock", "sinon"];
@@ -52,8 +54,16 @@ pub(crate) fn check_with_files_and_sources(
     sources: &SourceStore,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<Vec<RuleFinding>> {
-    diagnostics_prepared(root, config, all_files, sources, snapshot, None, false)
-        .map(|output| output.findings)
+    diagnostics_prepared(
+        root,
+        config,
+        all_files,
+        (sources, None),
+        snapshot,
+        None,
+        false,
+    )
+    .map(|output| output.findings)
 }
 
 #[doc(hidden)]
@@ -61,7 +71,10 @@ pub fn diagnostics_prepared(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &SourceStore,
+    inputs: (
+        &SourceStore,
+        Option<&crate::codebase::check_facts::CheckFactMap>,
+    ),
     snapshot: &VisiblePathSnapshot,
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
@@ -73,18 +86,24 @@ pub fn diagnostics_prepared(
             );
         }
     }
+    let (sources, prepared) = inputs;
+    let owned;
+    let facts: &dyn crate::codebase::dependencies::graph::TsFactLookup = if let Some(map) = prepared
+    {
+        map
+    } else {
+        let selected = imports::selected(root, config, all_files, Some(snapshot))?;
+        owned = imports::standalone(root, &selected, sources, session);
+        &owned
+    };
     let outputs: Result<Vec<AnalysisDiagnostics>> = config
         .rule_applications(RULE_ID)
         .into_par_iter()
         .map(|rule| {
             let opts: Options = rule.try_rule_options()?;
             reject_removed_call_options(&opts)?;
-            let target_roots = super::target_roots(root, config, rule);
-            let skip = super::skip_dir_set(config);
-            let files =
-                candidate_files(root, config, all_files, &skip, &target_roots, rule, snapshot);
-            let files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
-            let findings = scan_with_sources(root, &opts, &files, sources, session)?;
+            let files = imports::application_files(root, config, all_files, rule, Some(snapshot))?;
+            let findings = scan_with_sources(root, &opts, &files, sources, session, facts)?;
             super::file_diagnostics::application(
                 root,
                 sources,
@@ -110,10 +129,12 @@ fn candidate_files(
     skip: &HashSet<&str>,
     target_roots: &[PathBuf],
     rule: &RuleDef,
-    snapshot: &VisiblePathSnapshot,
+    snapshot: Option<&VisiblePathSnapshot>,
 ) -> Vec<PathBuf> {
-    let test_targets =
-        has_test_target(rule).then(|| test_targets::load(root, config, rule, snapshot));
+    let test_targets = has_test_target(rule).then(|| match snapshot {
+        Some(snapshot) => test_targets::load(root, config, rule, snapshot),
+        None => test_targets::load_from_files(root, config, rule, all_files),
+    });
     all_files
         .iter()
         .filter(|path| {
@@ -123,9 +144,9 @@ fn candidate_files(
                 super::file_allowed_by_roots_and_skip(root, skip, path, target_roots)
             };
             allowed_by_scope
-                && test_targets.as_ref().is_none_or(|targets| {
-                    test_targets::selected_match(root, config, targets, path)
-                })
+                && test_targets
+                    .as_ref()
+                    .is_none_or(|targets| test_targets::selected_match(root, config, targets, path))
         })
         .cloned()
         .collect()
@@ -133,22 +154,6 @@ fn candidate_files(
 
 fn has_test_target(rule: &RuleDef) -> bool {
     !rule.tests.vitest.is_empty() || !rule.tests.playwright.is_empty()
-}
-
-fn scan_with_sources(
-    root: &Path,
-    opts: &Options,
-    files: &[PathBuf],
-    sources: &SourceStore,
-    session: Option<&AnalysisSession>,
-) -> Result<Vec<RuleFinding>> {
-    let compiled = compile_options(opts)?;
-    let mut findings: Vec<RuleFinding> = files
-        .par_iter()
-        .flat_map(|path| check_file_with_sources(root, path, &compiled, sources, session))
-        .collect();
-    super::sort_findings(&mut findings);
-    Ok(findings)
 }
 
 fn reject_removed_call_options(opts: &Options) -> Result<()> {

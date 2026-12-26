@@ -12,6 +12,7 @@ type SessionSourceCheck = fn(
     &NoMistakesConfig,
     &[PathBuf],
     &PreparedFilesystemRuleInputs<'_>,
+    Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     bool,
 ) -> Result<AnalysisDiagnostics>;
 
@@ -27,22 +28,31 @@ const CHECKS: &[(&str, SelectedSourceCheck)] = &[
 ];
 
 const SESSION_CHECKS: &[(&str, SessionSourceCheck)] = &[
-    (rules::NO_TEST_GIT_SHA, |root, config, files, p, defer| {
-        rules::no_test_git_sha::diagnostics_prepared(
-            root, config, files, &p.sources, p.session, defer,
-        )
-    }),
+    (
+        rules::NO_TEST_GIT_SHA,
+        |root, config, files, p, _, defer| {
+            rules::no_test_git_sha::diagnostics_prepared(
+                root, config, files, &p.sources, p.session, defer,
+            )
+        },
+    ),
     (
         rules::INTEGRATION_TEST_NO_MOCKS,
-        |root, config, files, p, defer| {
+        |root, config, files, p, facts, defer| {
             rules::integration_test_no_mocks::diagnostics_prepared(
-                root, config, files, &p.sources, p.snapshot, p.session, defer,
+                root,
+                config,
+                files,
+                (&p.sources, facts),
+                p.snapshot,
+                p.session,
+                defer,
             )
         },
     ),
     (
         rules::NO_SPARSE_CHECKOUT,
-        |root, config, files, p, defer| {
+        |root, config, files, p, _, defer| {
             rules::no_sparse_checkout::diagnostics_prepared(
                 root, config, files, &p.sources, p.session, defer,
             )
@@ -50,7 +60,7 @@ const SESSION_CHECKS: &[(&str, SessionSourceCheck)] = &[
     ),
     (
         rules::SWIFT_NO_RAW_PRINT,
-        |root, config, files, p, defer| {
+        |root, config, files, p, _, defer| {
             rules::swift_no_raw_print::diagnostics_prepared(
                 root, config, files, &p.sources, p.session, defer,
             )
@@ -58,7 +68,7 @@ const SESSION_CHECKS: &[(&str, SessionSourceCheck)] = &[
     ),
     (
         rules::SWIFT_VIEWMODEL_MAIN_ACTOR,
-        |root, config, files, p, defer| {
+        |root, config, files, p, _, defer| {
             rules::swift_viewmodel_main_actor::diagnostics_prepared(
                 root, config, files, &p.sources, p.session, defer,
             )
@@ -88,7 +98,7 @@ pub(super) fn run<'a>(
         if rules::rule_enabled(config, id) {
             diagnostics.append(no_mistakes::perf_trace::filesystem_rule(id, || {
                 prepared.run_with_advisories(root, config, id, files, facts, |candidates| {
-                    check(root, config, candidates, prepared, defer_suppression)
+                    check(root, config, candidates, prepared, facts, defer_suppression)
                 })
             })?);
             super::handled::mark(remaining.to_mut(), |rule| rule == id);

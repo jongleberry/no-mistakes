@@ -121,7 +121,15 @@ impl<'a> ScopeVisitor<'a> {
         let before = (self.calls.len(), self.pending_calls.len());
         self.record_configured_call(call);
         let span = (call.span.start, call.span.end);
-        if before.0 == self.calls.len() && self.inventory_helpers.queries.contains_key(&span) {
+        if before == (self.calls.len(), self.pending_calls.len())
+            && self
+                .inventory_helpers
+                .opened_destructured_sql
+                .contains(&span)
+        {
+            self.record_opened_destructured_sql(call);
+        } else if before.0 == self.calls.len() && self.inventory_helpers.queries.contains_key(&span)
+        {
             let query = self.helper_query(call);
             self.inventory_helpers.queries.insert(span, query);
         }

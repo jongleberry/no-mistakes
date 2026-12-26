@@ -10,6 +10,7 @@ export type TsConfigDiagnosticKind =
   | "unreadable-launch-folder"
   | "unplaced-rust-name"
   | "dotnet-msbuild-fallback"
+  | "deleted-entrypoint"
   | "swift-manifest-incomplete"
   | "swift-xcode-incomplete"
   /** A `projects.<name>.queues` glob selects no file. `config` names its file. */

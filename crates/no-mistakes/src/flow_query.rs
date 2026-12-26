@@ -143,7 +143,7 @@ fn resolve_target(root: &Path, raw: &str) -> NodeId {
     )
 }
 
-fn resolve_target_in(
+pub(crate) fn resolve_target_in(
     interner: &crate::codebase::analysis_session::PathInterner,
     root: &Path,
     raw: &str,

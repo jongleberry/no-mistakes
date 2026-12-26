@@ -11,6 +11,7 @@ fn poisoned_member_for_update_variant_uses_dropped_parse_failure_flag() {
         line: 9,
         sql_text: Some("SELECT id FROM accounts WHERE id = 1 FOR UPDATE".to_string()),
         poisoned_member: true,
+        poisoned_member_position: None,
         ..Default::default()
     };
     let dropped_stmt = SqlStatementFileFacts {
@@ -101,6 +102,7 @@ fn poisoned_member_for_update_variant_uses_dropped_parse_failure_flag() {
             line: 12,
             sql_text: Some(sql.to_string()),
             poisoned_member: true,
+            poisoned_member_position: None,
             ..Default::default()
         };
         let mut clean_unparseable = false;

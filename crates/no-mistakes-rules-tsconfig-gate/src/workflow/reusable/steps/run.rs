@@ -20,6 +20,7 @@ pub(super) struct RunStepConfiguration<'a, 'context> {
     pub(super) context: &'a ScanContext<'context>,
     pub(super) condition: StaticBool,
     pub(super) continue_on_error: bool,
+    pub(super) credit_projects: bool,
 }
 
 pub(super) struct RunStepState<'a> {
@@ -140,7 +141,7 @@ pub(super) fn run_step_stops_job(
     let pipefail_enforced = shell_pipefail_enforced(shell.as_deref());
     let reachable_run =
         command_scan::shell_body_before_static_failure(&run, failure_enforced, pipefail_enforced);
-    if !configuration.continue_on_error {
+    if !configuration.continue_on_error && configuration.credit_projects {
         state.projects.extend(super::projects::scan(
             &reachable_run,
             &cwd,

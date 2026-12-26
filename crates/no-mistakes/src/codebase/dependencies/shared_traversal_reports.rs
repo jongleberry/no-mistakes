@@ -25,6 +25,9 @@ impl SharedTraversalContext {
         &self,
         options: &crate::flow_query::FlowOptions,
     ) -> Result<crate::flow_query::FlowReport> {
+        let interner = self.session.interner();
+        let target = crate::flow_query::resolve_target_in(interner, &self.root, &options.target);
+        self.reject_unknown_flow_target(options, &target)?;
         let graph = self.graph_shared()?;
         crate::flow_query::run_with_prepared_graph(
             options,

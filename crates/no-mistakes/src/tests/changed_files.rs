@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 mod diff_inputs;
 mod git;
 mod paths;
+mod unknown;
 
 pub(super) use diff_inputs::has_explicit_diff_source;
 pub(crate) use git::parse_git_diff_refspec;
@@ -47,6 +48,8 @@ pub(crate) struct ChangedFiles {
     /// for `--base`/`--head`/`--from-git-diff` (see `git_diff::stream_git_diff`).
     /// Empty only when neither input was supplied.
     pub diff_files: Vec<DiffFile>,
+    /// One warning per manual file that is neither on disk nor known to Git.
+    pub unknown_files: Vec<super::Warning>,
 }
 
 pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<ChangedFiles> {
@@ -161,6 +164,9 @@ pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<Chan
             df
         })
         .collect();
+    let explained = [&deleted_result[..], &git_files[..]];
+    let base = args.base.as_deref();
+    let unknown_files = unknown::unknown_file_warnings(root, &manual_files, &explained, base)?;
 
     Ok(ChangedFiles {
         files: result,
@@ -171,6 +177,7 @@ pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<Chan
         manual_files,
         authoritative_files,
         diff_files,
+        unknown_files,
     })
 }
 

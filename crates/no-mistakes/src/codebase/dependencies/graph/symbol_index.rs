@@ -184,3 +184,5 @@ impl SymbolIndex {
             .map(|(path, _, _)| path.as_ref())
     }
 }
+
+include!("symbol_index_explicit.rs");

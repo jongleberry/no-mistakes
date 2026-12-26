@@ -25,6 +25,15 @@ impl Report for BatchResolveCheckReport {
                     }
                     (Status::Unresolved, _) => writeln!(w, "- **MISSING:** `{}`", row.specifier)?,
                     (Status::Unknown, _) => writeln!(w, "- unknown: `{}`", row.specifier)?,
+                    (Status::Ignored, _) => {
+                        if let Some(by) = &row.ignored_by {
+                            writeln!(
+                                w,
+                                "- ignored: `{}` → `{}` (`{}:{}`: `{}`)",
+                                row.specifier, by.path, by.source, by.line, by.pattern
+                            )?;
+                        }
+                    }
                     _ => writeln!(w, "- external: `{}`", row.specifier)?,
                 }
             }

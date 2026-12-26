@@ -85,6 +85,7 @@ pub(super) fn recovered(call: &SqlCall, proof: &Recovered) -> EmbeddedSqlCall {
                 first_append_offset: None,
                 variants_truncated: !proof.complete(),
                 poisoned_member: false,
+                poisoned_member_position: None,
                 closed_domain: false,
                 type_annotation: false,
             })

@@ -52,6 +52,8 @@ mod cli_format;
 mod cli_format2;
 #[path = "cli_full_suite_projects_without_top_level.rs"]
 mod cli_full_suite_projects_without_top_level;
+#[path = "cli_graph_config.rs"]
+mod cli_graph_config;
 #[path = "cli_import_usages.rs"]
 mod cli_import_usages;
 #[path = "cli_imported_skipped_files.rs"]
@@ -78,6 +80,8 @@ mod cli_lockfile;
 mod cli_lockfile2;
 #[path = "cli_markdown_reachability_depth_three.rs"]
 mod cli_markdown_reachability_depth_three;
+#[path = "cli_missing_paths.rs"]
+mod cli_missing_paths;
 #[path = "cli_native_graph_gaps.rs"]
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]

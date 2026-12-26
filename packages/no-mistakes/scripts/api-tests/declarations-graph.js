@@ -96,9 +96,10 @@ test("resolveCheck declarations mirror its mutually exclusive runtime inputs", (
   assert.match(declarations, /computed: boolean;/);
   assert.match(
     declarations,
-    /ImportResolutionStatus = "resolved" \| "unresolved" \| "external" \| "unknown";/,
+    /ImportResolutionStatus = "resolved" \| "unresolved" \| "external" \| "unknown" \| "ignored";/,
   );
   assert.match(declarations, /"require-resolve" \| "url";/);
+  assert.match(declarations, /ignoredBy\?: ResolveCheckIgnoredBy;/);
 });
 
 test("resource call kinds declare module URL references", () => {
@@ -208,7 +209,6 @@ test("declared configuration exposes named types and overloads without widening 
   assert.match(declarations, /rules\?: DeclaredRule\[\];/);
   assert.match(index, /ConfigResolveOptions & \{ view: "declared" \}/);
   assert.match(index, /Promise<WithInvocationResult<DeclaredConfig>>/);
-  const shared = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
-  const project = shared.split("export interface ProjectOptions {")[1].split("\n}")[0];
-  assert.doesNotMatch(project, /view\??:/);
+  const shared = readFileSync(join(packageRoot, "project-option-types.d.ts"), "utf8");
+  assert.doesNotMatch(shared, /view\??:/);
 });

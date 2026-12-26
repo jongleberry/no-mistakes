@@ -1,0 +1,115 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "external_events": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "is_open": { "dataType": "boolean", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "external_events_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX external_events_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "event_signals": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "event_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "flag": { "dataType": "boolean", "nullable": false, "ordinalPosition": 3 },
+        "slot": { "dataType": "integer", "nullable": false, "ordinalPosition": 4 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "event_signals_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX event_signals_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "feature_flags": {
+      "relationKind": "table",
+      "columns": {
+        "owner_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "active": { "dataType": "boolean", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["owner_id", "active"] },
+      "indexes": {
+        "feature_flags_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX feature_flags_pkey",
+          "keys": [
+            { "column": "owner_id", "expression": "owner_id" },
+            { "column": "active", "expression": "active" }
+          ]
+        }
+      }
+    },
+    "wide_buckets": {
+      "relationKind": "table",
+      "columns": {
+        "owner_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "bucket": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["owner_id", "bucket"] },
+      "checkConstraints": {
+        "wide_buckets_bucket_check": {
+          "definition": "CHECK (((bucket >= 1) AND (bucket <= 10)))"
+        }
+      },
+      "indexes": {
+        "wide_buckets_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX wide_buckets_pkey",
+          "keys": [
+            { "column": "owner_id", "expression": "owner_id" },
+            { "column": "bucket", "expression": "bucket" }
+          ]
+        }
+      }
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {}
+}

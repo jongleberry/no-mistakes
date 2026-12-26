@@ -1,0 +1,74 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "poisoned_member_parse_boundary": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 11,
+          "message": "queries.ts:11: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(customSql`SELECT id FROM ledgers WHERE id = ${ledgerId}; SELECT id FROM ledgers WHERE; SELECT id FROM ledgers ` + PAGE_OPTS.tail)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.ts",
+          "line": 11,
+          "message": "queries.ts:11: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(customSql`SELECT id FROM ledgers WHERE id = ${ledgerId}; SELECT id FROM ledgers WHERE; SELECT id FROM ledgers ` + PAGE_OPTS.tail)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.ts",
+          "line": 13,
+          "message": "queries.ts:13: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(customSql`SELECT id FROM ledgers WHERE id = ${ledgerId}; SELECT id FROM ledgers WHERE id = ${ledgerId}; SELECT id FROM ledgers ` + PAGE_OPTS.tail)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.ts",
+          "line": 15,
+          "message": "queries.ts:15: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(all ? 'SELECT id FROM ledgers WHERE id = $1' : customSql`SELECT id FROM ledgers WHERE id = ${ledgerId}; SELECT id FROM ledgers WHERE; SELECT id FROM ledgers ` + PAGE_OPTS.tail)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.ts",
+          "line": 15,
+          "message": "queries.ts:15: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(all ? 'SELECT id FROM ledgers WHERE id = $1' : customSql`SELECT id FROM ledgers WHERE id = ${ledgerId}; SELECT id FROM ledgers WHERE; SELECT id FROM ledgers ` + PAGE_OPTS.tail)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.ts",
+          "line": 17,
+          "message": "queries.ts:17: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(all ? 'SELECT id FROM ledgers WHERE id = $1' : customSql`SELECT id FROM ledgers WHERE id = ${ledgerId}; SELECT id FROM ledgers WHERE id = ${ledgerId}; SELECT id FROM ledgers ` + PAGE_OPTS.tail)",
+          "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

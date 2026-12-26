@@ -18,6 +18,8 @@ pub struct EmbeddedSqlCall {
     #[doc(hidden)]
     pub poisoned_member: bool,
     #[doc(hidden)]
+    pub poisoned_member_position: Option<(u32, u32)>,
+    #[doc(hidden)]
     pub deferred_template: Option<Box<super::walk::Template>>,
     #[doc(hidden)]
     pub identifier_members: Vec<String>,

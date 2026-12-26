@@ -83,7 +83,6 @@ impl TypeVersions {
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
         let data = self.packages.get(&package.dir)?;
-        let mut resolve = |path: &Path| probe_versioned_target(path, &mut resolve);
         let version = importer
             .ancestors()
             .skip(1)
@@ -98,10 +97,13 @@ impl TypeVersions {
             if version.is_some_and(|v| !range.satisfies_with_prerelease(v, true)) {
                 continue;
             }
-            let mapped = mapped_paths(paths, key);
+            let mapped = fallback()
+                .starts_with(&package.dir)
+                .then(|| mapped_paths(paths, key))
+                .flatten();
             let target = match mapped {
                 Some(paths) => versioned_replacement(&package.dir, paths, &mut resolve),
-                None => resolve(&fallback()),
+                None => versioned_default(&fallback(), package, subpath, &mut resolve),
             };
             if version.is_some() || *universal {
                 // A missing file in an earlier range still makes the outcome
@@ -125,7 +127,12 @@ impl TypeVersions {
         if version.is_some() {
             return None;
         }
-        possible.extend(resolve(&fallback()));
+        possible.extend(versioned_default(
+            &fallback(),
+            package,
+            subpath,
+            &mut resolve,
+        ));
         possible.sort();
         possible.dedup();
         Some(VersionTargets {
@@ -135,7 +142,7 @@ impl TypeVersions {
     }
 }
 
-fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<String>> {
+fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<(String, bool)>> {
     let paths = paths.as_object()?;
     let (pattern, replacements) = paths
         .iter()
@@ -146,7 +153,8 @@ fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<String>> {
         replacements
             .as_array()?
             .iter()
-            .filter_map(|path| Some(path.as_str()?.replacen('*', &matched, 1)))
+            .filter_map(serde_json::Value::as_str)
+            .map(|path| (path.replacen('*', &matched, 1), explicit_js_target(path)))
             .collect(),
     )
 }

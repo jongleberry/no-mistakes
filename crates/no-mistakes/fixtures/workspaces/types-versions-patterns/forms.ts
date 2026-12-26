@@ -7,4 +7,6 @@ import type { Tag as F } from 'bay';
 import type { Tag as G } from 'dune';
 import type { Tag as H } from 'atoll';
 import type { Tag as I } from 'atoll/sub';
-export type Tags = A | B | C | D | E | F | G | H | I;
+import type { Tag as J } from 'shoal';
+import type { Tag as K } from 'shoal/sub';
+export type Tags = A | B | C | D | E | F | G | H | I | J | K;

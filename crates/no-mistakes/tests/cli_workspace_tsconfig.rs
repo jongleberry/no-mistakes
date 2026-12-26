@@ -31,6 +31,8 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/dune/index.d.ts",
         "modules/atoll/index.ts",
         "modules/atoll/types/sub.d.ts",
+        "modules/shoal/index.ts",
+        "modules/shoal/modern/index.js",
     ]
     .iter()
     .enumerate()

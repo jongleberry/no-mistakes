@@ -92,14 +92,38 @@ impl IndexedWorkspaceMap {
     }
 }
 
+fn versioned_default(
+    path: &Path,
+    package: &WorkspacePackage,
+    subpath: Option<&str>,
+    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    let primary = probe_versioned_target(path, resolve);
+    if subpath.is_some() || primary.is_some() || path == package.dir.join("index") {
+        return primary;
+    }
+    probe_versioned_target(&package.dir.join("index"), resolve)
+}
+
+fn explicit_js_target(path: &str) -> bool {
+    matches!(
+        Path::new(path).extension().and_then(|s| s.to_str()),
+        Some("js" | "jsx" | "cjs" | "mjs")
+    )
+}
+
 fn versioned_replacement(
     dir: &Path,
-    paths: Vec<String>,
+    paths: Vec<(String, bool)>,
     resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
 ) -> Option<PathBuf> {
     let mut runtime = None;
-    for path in paths {
-        if let Some(file) = resolve(&normalize_path(&dir.join(path))) {
+    for (path, explicit) in paths {
+        let candidate = normalize_path(&dir.join(path));
+        if explicit && resolve(&candidate).as_ref() == Some(&candidate) {
+            return Some(candidate);
+        }
+        if let Some(file) = probe_versioned_target(&candidate, resolve) {
             if matches!(
                 file.extension().and_then(|s| s.to_str()),
                 Some("ts" | "tsx" | "cts" | "mts")

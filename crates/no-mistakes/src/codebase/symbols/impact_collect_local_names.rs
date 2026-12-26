@@ -146,5 +146,6 @@ fn imported_type_references<'a>(
         .erased_references
         .iter()
         .map(|&index| &facts.symbol_references()[index])
+        .filter(move |call| impact_collect_caller_helpers::matches_module_binding(call, facts))
         .filter(move |call| matches_local_callee(&call.callee, names))
 }

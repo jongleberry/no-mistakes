@@ -1,4 +1,5 @@
-use oxc_ast::ast::{CallExpression, Expression, Program};
+use super::bindings::Receivers;
+use oxc_ast::ast::{CallExpression, Expression};
 use oxc_semantic::Scoping;
 use oxc_syntax::symbol::SymbolId;
 
@@ -73,36 +74,6 @@ pub(super) fn bound_page(
     }
 }
 
-// File-local coverage cannot see fixtures supplied by another module. Only
-// trust the project base for a test binding supplied by Playwright itself.
-pub(super) fn test_bindings(program: &Program<'_>) -> Vec<SymbolId> {
-    use oxc_ast::ast::{ImportDeclarationSpecifier, Statement};
-
-    let mut bindings = Vec::new();
-    for statement in &program.body {
-        let Statement::ImportDeclaration(import) = statement else {
-            continue;
-        };
-        if import.source.value != "@playwright/test" && import.source.value != "playwright/test" {
-            continue;
-        }
-        for specifier in import.specifiers.iter().flatten() {
-            match specifier {
-                ImportDeclarationSpecifier::ImportSpecifier(spec)
-                    if crate::ast::module_export_name(&spec.imported) == "test" =>
-                {
-                    bindings.extend(spec.local.symbol_id.get());
-                }
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
-                    bindings.extend(spec.local.symbol_id.get());
-                }
-                _ => {}
-            }
-        }
-    }
-    bindings
-}
-
 pub(super) fn stable_symbol(value: &Expression<'_>, scope: &Scoping) -> Option<SymbolId> {
     let Expression::Identifier(id) = value.get_inner_expression() else {
         return None;
@@ -113,18 +84,21 @@ pub(super) fn stable_symbol(value: &Expression<'_>, scope: &Scoping) -> Option<S
 
 pub(super) fn project_test(
     call: &CallExpression<'_>,
-    bindings: &[SymbolId],
+    bindings: &Receivers,
     scope: &Scoping,
 ) -> bool {
     let mut receiver = call.callee.get_inner_expression();
     while let Some(member) = receiver.as_member_expression() {
+        if bindings.matches(receiver, scope) {
+            return true;
+        }
         receiver = member.object().get_inner_expression();
     }
     if let Expression::CallExpression(extension) = receiver {
         return option_method(extension) == Some("extend")
             && project_test(extension, bindings, scope);
     }
-    stable_symbol(receiver, scope).is_some_and(|id| bindings.contains(&id))
+    bindings.matches(receiver, scope)
 }
 
 pub(super) fn option_method<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
@@ -137,7 +111,7 @@ pub(super) fn option_method<'a>(call: &'a CallExpression<'_>) -> Option<&'a str>
 
 pub(super) fn may_override_base(
     call: &CallExpression<'_>,
-    bindings: &[SymbolId],
+    bindings: &Receivers,
     scope: &Scoping,
 ) -> bool {
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
@@ -159,7 +133,7 @@ pub(super) fn may_override_base(
 
 pub(super) fn derived_test(
     value: &Expression<'_>,
-    bindings: &[SymbolId],
+    bindings: &Receivers,
     scope: &Scoping,
     inherit: bool,
 ) -> bool {
@@ -175,5 +149,5 @@ pub(super) fn derived_test(
         };
         value = member.object().get_inner_expression();
     }
-    stable_symbol(value, scope).is_some_and(|id| bindings.contains(&id))
+    bindings.matches(value, scope)
 }

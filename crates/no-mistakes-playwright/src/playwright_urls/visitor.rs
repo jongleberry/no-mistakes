@@ -5,12 +5,14 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
 
+mod bindings;
 mod calls;
 mod context;
 
 mod fixture_writes;
 mod project_base;
-use project_base::{may_override_base, project_test, test_bindings};
+use bindings::{test_bindings, Receivers};
+use project_base::{may_override_base, project_test};
 
 pub(super) struct UrlVisitor<'a, 'h> {
     pub source: &'a str,
@@ -26,9 +28,9 @@ pub(super) struct UrlVisitor<'a, 'h> {
     pub describe_stack: Vec<String>,
     has_base_override: bool,
     project_page: Option<project_base::ProjectPage>,
-    project_bindings: Vec<oxc_syntax::symbol::SymbolId>,
+    project_bindings: Receivers,
     fixture_writes: fixture_writes::Writes,
-    test_bindings: Vec<oxc_syntax::symbol::SymbolId>,
+    test_bindings: Receivers,
 }
 
 impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
@@ -40,14 +42,14 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
                 .as_ref()
                 .map(Expression::get_inner_expression)
             {
-                let classify = |bindings: &[_], inherit| {
+                let classify = |bindings: &Receivers, inherit| {
                     project_base::derived_test(value, bindings, self.scope, inherit)
                 };
                 if classify(&self.test_bindings, false) {
                     if classify(&self.project_bindings, true) {
-                        self.project_bindings.extend(binding.symbol_id.get());
+                        self.project_bindings.direct.extend(binding.symbol_id.get());
                     }
-                    self.test_bindings.extend(binding.symbol_id.get());
+                    self.test_bindings.direct.extend(binding.symbol_id.get());
                 }
             }
         }
@@ -69,7 +71,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
             // check at goto rejects any shadowing parameter in that callback.
             if let Some(page) = project_base::bound_page(
                 call,
-                &self.project_bindings,
+                &self.project_bindings.direct,
                 self.scope,
                 index,
                 &self.fixture_writes,
@@ -150,7 +152,7 @@ pub fn extract_with_static_templates(
     scope: &oxc_semantic::Scoping,
 ) -> Vec<playwright_tests::TestOccurrence<String>> {
     let static_zero_arg_paths = super::statics::collect_static_zero_arg_paths(source);
-    let test_bindings = test_bindings(program);
+    let (test_bindings, project_bindings) = test_bindings(program);
     let mut visitor = UrlVisitor {
         source,
         scope,
@@ -163,9 +165,9 @@ pub fn extract_with_static_templates(
         current_test_name: None,
         current_scope: playwright_tests::TestOccurrenceScope::File,
         describe_stack: Vec::new(),
-        has_base_override: test_bindings.is_empty(),
+        has_base_override: project_bindings.direct.is_empty(),
         project_page: None,
-        project_bindings: test_bindings.clone(),
+        project_bindings,
         fixture_writes: fixture_writes::collect(program, scope),
         test_bindings,
     };

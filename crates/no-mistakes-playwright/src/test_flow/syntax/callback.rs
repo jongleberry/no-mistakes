@@ -1,5 +1,5 @@
 mod builtins;
-pub(super) use builtins::is_console_call;
+pub(super) use builtins::console_method;
 mod formatter;
 mod methods;
 mod tracks;
@@ -142,7 +142,7 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
-        let is_console = builtins::is_console_call(call, self.semantic);
+        let is_console = console_method(call, self.semantic).is_some();
         let unawaited_async = self.await_depth > 0 || (self.is_async && !is_console);
         let receiver_callback_pending = self.track_receiver_callback_args(call);
         let tracked_non_builtin_arg = self.args_track_handle(&call.arguments)

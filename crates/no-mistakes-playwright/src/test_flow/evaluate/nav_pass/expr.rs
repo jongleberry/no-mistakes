@@ -59,9 +59,10 @@ impl<'a> NavPass<'a, '_, '_> {
                 let (member, m_nav) = self.eval_member(frame, receiver, name, line)?;
                 Ok((member, nav.add(m_nav)))
             }
-            Value::ConsoleLog(args) => {
+            Value::ConsoleLog(method, args) => {
                 let (args, nav) = self.expand_args(frame, args, false, line)?;
-                check_unknown_args(&args.evaluated)?;
+                check_unknown_args(&args.evaluated)
+                    .inspect_err(|_| self.note_call(Some(method)))?;
                 if args
                     .evaluated
                     .iter()

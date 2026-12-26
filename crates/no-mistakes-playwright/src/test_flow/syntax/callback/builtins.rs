@@ -152,20 +152,19 @@ fn matches_unshadowed_call(
     )
 }
 
-pub(in crate::test_flow::syntax) fn is_console_call(
-    call: &CallExpression<'_>,
+pub(in crate::test_flow::syntax) fn console_method<'a>(
+    call: &'a CallExpression<'_>,
     semantic: &Semantic<'_>,
-) -> bool {
-    matches!(
-        call.callee.get_inner_expression(),
-        Expression::StaticMemberExpression(member)
-            if !member.optional
-                && matches!(
-                    member.object.get_inner_expression(),
-                    Expression::Identifier(id)
-                        if id.name == "console" && is_unshadowed_global(id, semantic)
-                )
-    )
+) -> Option<&'a str> {
+    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+        return None;
+    };
+    (!member.optional
+        && matches!(
+            member.object.get_inner_expression(),
+            Expression::Identifier(id) if id.name == "console" && is_unshadowed_global(id, semantic)
+        ))
+    .then_some(member.property.name.as_str())
 }
 
 pub(super) fn forwards_handle_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {

@@ -147,17 +147,17 @@ impl Syntax<'_, '_> {
                 Value::Await(Box::new(self.value(inner)?))
             }
             Expression::CallExpression(call) if !call.optional => {
-                if !awaited && callback::is_console_call(call, self.semantic) {
-                    return Ok(Value::ConsoleLog(self.arguments(&call.arguments)?));
+                if let Some(method) =
+                    callback::console_method(call, self.semantic).filter(|_| !awaited)
+                {
+                    let args = self.arguments(&call.arguments)?;
+                    return Ok(Value::ConsoleLog(method.into(), args));
                 }
                 if let Some(promise_all) = self.promise_all(call, awaited) {
                     return promise_all;
                 }
-                Value::Call(
-                    Box::new(self.value(&call.callee)?),
-                    self.arguments(&call.arguments)?,
-                    awaited,
-                )
+                let callee = Box::new(self.value(&call.callee)?);
+                Value::Call(callee, self.arguments(&call.arguments)?, awaited)
             }
             Expression::NewExpression(call) => Value::New(
                 Box::new(self.value(&call.callee)?),

@@ -74,9 +74,10 @@ impl<'a> Frame<'a> {
                 let receiver = self.value(owner, line, modules, effects)?;
                 self.member(receiver, name, line, modules, effects)?
             }
-            Value::ConsoleLog(args) => {
+            Value::ConsoleLog(method, args) => {
                 let args = self.expand_args(args, false, line, modules, effects)?;
-                super::calls::unknown(&args.evaluated)?;
+                super::calls::unknown(&args.evaluated)
+                    .inspect_err(|_| effects.note_call(Some(method)))?;
                 if args
                     .evaluated
                     .iter()

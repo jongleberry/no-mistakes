@@ -28,7 +28,10 @@ pub(super) fn reach_path(
         if file == target {
             break;
         }
-        let Some(neighbors) = graph.dependencies_of_node(&NodeId::file(&file)) else {
+        let Some(neighbors) = graph
+            .test_runtime_edges()
+            .forward_neighbors(&NodeId::file(&file))
+        else {
             continue;
         };
         for (node, kind) in neighbors {
@@ -81,7 +84,10 @@ pub(super) fn hops(graph: &DepGraph, gate_roots: &[PathBuf], target: &Path) -> u
         if file == target {
             return distance[&file];
         }
-        let Some(neighbors) = graph.dependencies_of_node(&NodeId::file(&file)) else {
+        let Some(neighbors) = graph
+            .test_runtime_edges()
+            .forward_neighbors(&NodeId::file(&file))
+        else {
             continue;
         };
         for (node, kind) in neighbors {

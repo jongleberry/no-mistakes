@@ -28,6 +28,7 @@ impl DepGraph {
             call_sites_by_file: fx_map(),
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
+            test_runtime: OnceLock::new(),
             go: Default::default(),
             swift_warnings: Vec::new(),
             launch_gaps: Vec::new(),

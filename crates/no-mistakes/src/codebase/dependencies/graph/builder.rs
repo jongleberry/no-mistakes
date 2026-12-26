@@ -30,6 +30,7 @@ pub struct DepGraph {
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
     effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
+    test_runtime: OnceLock<TestRuntimeEdges>,
     pub(crate) go: go_graph_facts::GoGraphFacts,
     /// What the Swift facts behind these edges could not read.
     pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,

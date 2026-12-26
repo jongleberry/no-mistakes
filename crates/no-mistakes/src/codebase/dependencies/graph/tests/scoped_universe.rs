@@ -60,8 +60,9 @@ fn excluded_file_cuts_only_paths_through_that_file() {
     .into_iter()
     .collect();
     let excluded = HashSet::from([p("/repo/mocked.ts")]);
+    let allowed = HashSet::from([EdgeKind::Import, EdgeKind::DynamicImport]);
     assert!(graph
-        .test_runtime_deps(std::slice::from_ref(&test), &HashSet::from([EdgeKind::Import, EdgeKind::DynamicImport]), Some(&universe), Some(&excluded))
+        .test_runtime_deps(std::slice::from_ref(&test), &allowed, Some(&universe), Some(&excluded))
         .is_empty());
 
     // The shared descendant remains reachable by an independent import.
@@ -77,9 +78,29 @@ fn excluded_file_cuts_only_paths_through_that_file() {
     forward.insert(shared.clone(), vec![(leaf.clone(), EdgeKind::DynamicImport)]);
     let graph = from_typed_maps(p("/repo"), forward, EdgeMap::default());
     let nodes = graph
-        .test_runtime_deps(&[test], &HashSet::from([EdgeKind::Import, EdgeKind::DynamicImport]), Some(&universe), Some(&excluded))
+        .test_runtime_deps(&[test], &allowed, Some(&universe), Some(&excluded))
         .into_iter()
         .map(|entry| entry.node)
         .collect::<HashSet<_>>();
     assert_eq!(nodes, HashSet::from([shared, leaf]));
+}
+
+#[test]
+fn test_runtime_overlay_indexes_both_directions_and_respects_mocks() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis/thistle-runtime")
+        .canonicalize()
+        .unwrap();
+    let config = crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
+    let graph = DepGraph::build_with_plan(&root, &config, GraphBuildPlan::imports_and_workspace()).unwrap();
+    let test = NodeId::file(root.join("meadow.test.ts"));
+    let entry = NodeId::file(root.join("packages/sprig/index.js"));
+    let runtime = graph.test_runtime_edges();
+    assert!(runtime.forward_neighbors(&test).unwrap().iter().any(|(to, _)| to == &entry));
+    assert!(runtime.reverse_neighbors(&entry).unwrap().iter().any(|(from, _)| from == &test));
+    assert!(!graph.dependencies_of_node(&test).unwrap().iter().any(|(to, _)| to == &entry));
+    let excluded = HashSet::from([root.join("packages/sprig/src/index.ts")]);
+    let allowed = HashSet::from([EdgeKind::Import, EdgeKind::WorkspaceImport]);
+    assert!(!graph.test_runtime_deps(&[test], &allowed, None, Some(&excluded))
+        .iter().any(|row| row.node == entry));
 }

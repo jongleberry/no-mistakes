@@ -4,7 +4,7 @@ fn bfs<'a>(
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
 ) -> Vec<NodeEntry> {
-    bfs_with_file_universe(starts, edges, max_depth, allowed, None, None, None)
+    bfs_with_file_universe(starts, edges, max_depth, allowed, None, None)
 }
 
 fn bfs_in_file_universe<'a>(
@@ -14,7 +14,7 @@ fn bfs_in_file_universe<'a>(
     allowed: Option<&HashSet<EdgeKind>>,
     file_universe: &crate::fx::PathSet,
 ) -> Vec<NodeEntry> {
-    bfs_with_file_universe(starts, edges, max_depth, allowed, Some(file_universe), None, None)
+    bfs_with_file_universe(starts, edges, max_depth, allowed, Some(file_universe), None)
 }
 
 fn bfs_excluding_files<'a>(
@@ -24,7 +24,7 @@ fn bfs_excluding_files<'a>(
     allowed: Option<&HashSet<EdgeKind>>,
     excluded: &HashSet<PathBuf>,
 ) -> Vec<NodeEntry> {
-    bfs_with_file_universe(starts, edges, max_depth, allowed, None, Some(excluded), None)
+    bfs_with_file_universe(starts, edges, max_depth, allowed, None, Some(excluded))
 }
 
 fn bfs_with_file_universe<'a>(
@@ -34,7 +34,6 @@ fn bfs_with_file_universe<'a>(
     allowed: Option<&HashSet<EdgeKind>>,
     file_universe: Option<&crate::fx::PathSet>,
     excluded: Option<&HashSet<PathBuf>>,
-    runtime: Option<&'a ImportTargetMap>,
 ) -> Vec<NodeEntry> {
     // Working sets borrow NodeIds from `starts` / `edges`. Clone only when
     // emitting an owned NodeEntry — each extra HashSet/Vec insert would
@@ -67,52 +66,51 @@ fn bfs_with_file_universe<'a>(
             continue;
         }
 
-        let extra = runtime.into_iter().flat_map(|targets| {
-            shadowed_workspace_loads(targets, node, allowed, excluded)
-        });
-        for (neighbor, kind) in edges.neighbors(node).into_iter().flatten().chain(extra) {
-            if file_universe.is_some_and(|universe| !neighbor.is_in_file_universe(universe)) {
-                continue;
-            }
-            if excluded.is_some_and(|files| neighbor.as_file().is_some_and(|path| files.contains(path))) {
-                continue;
-            }
-            let from_is_dynamic_import_file = dynamic_import_files.contains(node);
-            if from_is_dynamic_import_file && matches!(neighbor, NodeId::Symbol { .. }) {
-                continue;
-            }
-            let owner_bridge_allowed = symbol_owner_bridge_allowed(
-                node,
-                neighbor,
-                &root_nodes,
-                from_is_dynamic_import_file,
-            );
-            if is_symbol_owner_bridge(node, neighbor) && !owner_bridge_allowed {
-                continue;
-            }
-            if !edge_allowed(node, neighbor, *kind, allowed, owner_bridge_allowed) {
-                continue;
-            }
+        if let Some(neighbors) = edges.neighbors(node) {
+            for (neighbor, kind) in neighbors {
+                if file_universe.is_some_and(|universe| !neighbor.is_in_file_universe(universe)) {
+                    continue;
+                }
+                if excluded.is_some_and(|files| neighbor.as_file().is_some_and(|path| files.contains(path))) {
+                    continue;
+                }
+                let from_is_dynamic_import_file = dynamic_import_files.contains(node);
+                if from_is_dynamic_import_file && matches!(neighbor, NodeId::Symbol { .. }) {
+                    continue;
+                }
+                let owner_bridge_allowed = symbol_owner_bridge_allowed(
+                    node,
+                    neighbor,
+                    &root_nodes,
+                    from_is_dynamic_import_file,
+                );
+                if is_symbol_owner_bridge(node, neighbor) && !owner_bridge_allowed {
+                    continue;
+                }
+                if !edge_allowed(node, neighbor, *kind, allowed, owner_bridge_allowed) {
+                    continue;
+                }
 
-            if visited.insert(neighbor) {
-                let next_depth = depth + 1;
-                if should_emit_node(node, neighbor, *kind, allowed, owner_bridge_allowed) {
-                    let index = result.len();
-                    result.push(NodeEntry {
-                        node: neighbor.clone(),
-                        depth: next_depth,
-                        via: vec![*kind],
-                    });
-                    result_idx.insert(neighbor, index);
+                if visited.insert(neighbor) {
+                    let next_depth = depth + 1;
+                    if should_emit_node(node, neighbor, *kind, allowed, owner_bridge_allowed) {
+                        let index = result.len();
+                        result.push(NodeEntry {
+                            node: neighbor.clone(),
+                            depth: next_depth,
+                            via: vec![*kind],
+                        });
+                        result_idx.insert(neighbor, index);
+                    }
+                    if *kind == EdgeKind::DynamicImport && matches!(neighbor, NodeId::File(_)) {
+                        dynamic_import_files.insert(neighbor);
+                    }
+                    if should_expand_node(node, neighbor, owner_bridge_allowed) {
+                        queue.push_back((neighbor, next_depth));
+                    }
+                } else if let Some(&index) = result_idx.get(neighbor) {
+                    add_via_kind(&mut result[index], *kind);
                 }
-                if *kind == EdgeKind::DynamicImport && matches!(neighbor, NodeId::File(_)) {
-                    dynamic_import_files.insert(neighbor);
-                }
-                if should_expand_node(node, neighbor, owner_bridge_allowed) {
-                    queue.push_back((neighbor, next_depth));
-                }
-            } else if let Some(&index) = result_idx.get(neighbor) {
-                add_via_kind(&mut result[index], *kind);
             }
         }
     }

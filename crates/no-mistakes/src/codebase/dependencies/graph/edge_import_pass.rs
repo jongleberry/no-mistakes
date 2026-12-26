@@ -86,7 +86,7 @@ fn import_file_pass(
                         .workspace_path()
                         .and_then(|entry| graph_files.visible_path(entry))
                         .filter(|entry| Some(*entry) != target_path && target_path.is_some())
-                        .map(|entry| Arc::new(NodeId::file_in(interner, entry))),
+                        .map(|entry| FileNode::new(interner.intern_path(entry))),
                     dependency_eligible: kind
                         .is_some_and(|kind| kind != EdgeKind::ConditionalRequire)
                         || imp.function_scope_id.is_some_and(|scope_id| {

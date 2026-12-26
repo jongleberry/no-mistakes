@@ -35,7 +35,7 @@ struct SpecifierImportTargets {
 pub(crate) struct ImportTargetRecord {
     target: ImportTarget,
     // A paths alias can shadow a distinct runtime workspace entry.
-    workspace_entry: Option<Arc<NodeId>>,
+    workspace_entry: Option<FileNode>,
     dependency_eligible: bool,
     literal_require_export: bool,
     graph_edges: u8,

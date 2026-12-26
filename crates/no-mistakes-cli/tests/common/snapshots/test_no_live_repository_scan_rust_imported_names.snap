@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "scan": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/imported.rs",
+          "line": 10,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "list(env!(\"CARGO_MANIFEST_DIR\")).unwrap();",
+          "target": "fs::read_dir"
+        },
+        {
+          "file": "tests/imported.rs",
+          "line": 11,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fs::read_dir(env!(\"CARGO_MANIFEST_DIR\")).unwrap();",
+          "target": "fs::read_dir"
+        },
+        {
+          "file": "tests/imported.rs",
+          "line": 12,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory walker `WalkDir::new` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Walk::new(env!(\"CARGO_MANIFEST_DIR\"));",
+          "target": "WalkDir::new"
+        },
+        {
+          "file": "tests/imported.rs",
+          "line": 7,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory globber — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "glob(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/*.rs\")).unwrap();",
+          "target": "glob::glob"
+        },
+        {
+          "file": "tests/imported.rs",
+          "line": 8,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory globber — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "find(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/*.rs\")).unwrap();",
+          "target": "glob::glob"
+        },
+        {
+          "file": "tests/imported.rs",
+          "line": 9,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory globber — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "glob_with(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/*.rs\"), Default::default()).unwrap();",
+          "target": "glob::glob"
+        },
+        {
+          "file": "tests/own_functions.rs",
+          "line": 20,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "std::fs::read_dir(env!(\"CARGO_MANIFEST_DIR\")).unwrap();",
+          "target": "fs::read_dir"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

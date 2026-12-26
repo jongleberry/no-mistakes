@@ -1,4 +1,4 @@
-#[path = "../../../no-mistakes/tests/common/allow_shrink_repo.rs"]
+#[path = "../../../no-mistakes-cli/tests/common/allow_shrink_repo.rs"]
 mod allow_shrink_repo;
 
 use super::{

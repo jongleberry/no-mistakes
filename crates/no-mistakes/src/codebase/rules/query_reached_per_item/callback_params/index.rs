@@ -45,8 +45,8 @@ impl PerItemParamIndex {
         let mut file_eager: FileEagerParents = BTreeMap::new();
         let mut file_iter_invocations: BTreeMap<PathBuf, IterCallbackInvocations> = BTreeMap::new();
         let mut resolved_custom_methods = BTreeSet::new();
-        let mut callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>> = BTreeMap::new();
-        for site in graph.resolved_call_sites() {
+        let mut callers_by_target = super::CallersByTarget::new();
+        for (ordinal, site) in graph.resolved_call_sites().iter().enumerate() {
             if !site.targets().is_empty() {
                 resolved_custom_methods.insert((
                     site.file.clone(),
@@ -59,7 +59,7 @@ impl PerItemParamIndex {
                     callers_by_target
                         .entry(key.clone())
                         .or_default()
-                        .push(site.file.clone());
+                        .push(ordinal);
                     if site.invocation == InvocationKind::Call {
                         if let Some(caller) = site.caller_id {
                             let is_gen = usable_ts(facts, &site.file).is_some_and(|ts| {

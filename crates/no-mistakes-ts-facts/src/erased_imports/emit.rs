@@ -1,0 +1,116 @@
+use serde_json::Value;
+use std::sync::Arc;
+
+/// Keep absence distinct from an explicit false across multiple bases.
+#[derive(Clone, Debug, Default)]
+pub struct EmitOptions {
+    node_module_mode: Option<bool>,
+    pub(super) verbatim: Option<bool>,
+    strict: Option<bool>,
+    strict_null_checks: Option<bool>,
+    experimental: Option<bool>,
+    metadata: Option<bool>,
+    jsx: Option<Arc<str>>,
+    factory: Option<Arc<str>>,
+    fragment: Option<Arc<str>>,
+}
+
+impl EmitOptions {
+    /// TypeScript recognizes JSX pragmas in leading block comments. Use the
+    /// parser's spans so strings and comments after code cannot set the mode.
+    pub(super) fn pragmas(program: &oxc_ast::ast::Program<'_>) -> Option<Box<Self>> {
+        use oxc_span::GetSpan;
+        let start = program
+            .directives
+            .first()
+            .map(GetSpan::span)
+            .or_else(|| program.body.first().map(GetSpan::span))?
+            .start;
+        let mut overrides = None;
+        for comment in program.comments.iter().take_while(|c| c.span.end <= start) {
+            if !comment.is_block() {
+                continue;
+            }
+            let text = comment.content_span().source_text(program.source_text);
+            let mut words = text.split_whitespace().filter(|w| *w != "*");
+            while let Some(word) = words.next() {
+                let key = word.trim_start_matches('*');
+                if !matches!(key, "@jsx" | "@jsxFrag" | "@jsxRuntime") {
+                    continue;
+                }
+                let Some(value) = words.next() else { break };
+                let options = overrides.get_or_insert_with(Box::<Self>::default);
+                match key {
+                    "@jsx" => options.factory = Some(value.into()),
+                    "@jsxFrag" => options.fragment = Some(value.into()),
+                    _ if value == "classic" => options.jsx = Some("react".into()),
+                    _ if value == "automatic" => options.jsx = Some("react-jsx".into()),
+                    _ => {}
+                }
+            }
+        }
+        overrides
+    }
+
+    pub fn overlay(&mut self, later: Self) {
+        self.node_module_mode = later.node_module_mode.or(self.node_module_mode);
+        self.verbatim = later.verbatim.or(self.verbatim);
+        self.strict = later.strict.or(self.strict);
+        self.strict_null_checks = later.strict_null_checks.or(self.strict_null_checks);
+        self.experimental = later.experimental.or(self.experimental);
+        self.metadata = later.metadata.or(self.metadata);
+        self.jsx = later.jsx.or(self.jsx.take());
+        self.factory = later.factory.or(self.factory.take());
+        self.fragment = later.fragment.or(self.fragment.take());
+    }
+
+    pub fn read(&mut self, config: &Value) {
+        let Some(options) = config.get("compilerOptions") else {
+            return;
+        };
+        let string = |key: &str| options.get(key).and_then(Value::as_str).map(Arc::from);
+        let flag = |key: &str| options.get(key).and_then(Value::as_bool);
+        self.overlay(Self {
+            node_module_mode: options.get("module").map(|module| {
+                module.as_str().is_some_and(|value| {
+                    value.eq_ignore_ascii_case("node16") || value.eq_ignore_ascii_case("nodenext")
+                })
+            }),
+            verbatim: flag("verbatimModuleSyntax"),
+            strict: flag("strict"),
+            strict_null_checks: flag("strictNullChecks"),
+            experimental: flag("experimentalDecorators"),
+            metadata: flag("emitDecoratorMetadata"),
+            jsx: string("jsx"),
+            factory: string("jsxFactory").or_else(|| string("reactNamespace")),
+            fragment: string("jsxFragmentFactory"),
+        });
+    }
+
+    /// Whether the importer format determines the emitted static load.
+    pub fn node_module_mode(&self) -> bool {
+        self.node_module_mode.unwrap_or(false)
+    }
+
+    pub(super) fn strict_null_checks(&self) -> bool {
+        // TypeScript 6 defaults strict to true.
+        self.strict_null_checks.or(self.strict).unwrap_or(true)
+    }
+
+    pub(super) fn metadata(&self) -> bool {
+        self.experimental == Some(true) && self.metadata == Some(true)
+    }
+
+    pub(super) fn factory_uses(&self, name: &str, fragment: bool) -> bool {
+        if self.jsx.as_deref().is_some_and(|mode| {
+            ["react-jsx", "react-jsxdev"]
+                .iter()
+                .any(|automatic| mode.eq_ignore_ascii_case(automatic))
+        }) {
+            return false;
+        }
+        let matches = |factory: &str| factory.split('.').next() == Some(name);
+        matches(self.factory.as_deref().unwrap_or("React"))
+            || (fragment && self.fragment.as_deref().is_some_and(matches))
+    }
+}

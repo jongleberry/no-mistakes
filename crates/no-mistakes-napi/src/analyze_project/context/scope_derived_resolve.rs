@@ -91,18 +91,17 @@ impl PreparedScope {
         let visible_paths = self.traversal.visible_paths().paths_for(self.traversal.root());
         let visible: no_mistakes::fx::PathSet = visible_paths.iter().cloned().collect();
         let source_store = self.traversal.source_store();
-        let report = no_mistakes::codebase::queries::resolve_check::batch_report_with_module_mode(
+        let report = no_mistakes::codebase::queries::resolve_check::batch_report_from_prepared_facts(
             self.traversal.root(),
             files,
             self.traversal.prepared_facts(),
             no_mistakes::codebase::queries::resolve_check::PreparedResolveCheckResolution {
                 visible: &visible,
                 source_store: &source_store,
-                explicit_tsconfig: self.options.tsconfig.as_deref().map(|_| self.traversal.tsconfig()),
+                explicit_tsconfig: self.options.tsconfig.as_deref().map(std::path::Path::new),
                 session: &session,
                 workspace: &self.traversal.workspace_arc(),
             },
-            self.traversal.tsconfig_catalog().forced_node_module_mode(),
         )?;
         Ok(json_raw_report(&report))
     }

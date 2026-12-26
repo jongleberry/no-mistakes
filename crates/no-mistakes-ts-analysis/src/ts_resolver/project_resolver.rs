@@ -102,6 +102,15 @@ impl ImportResolution for ProjectImportResolver<'_> {
         }
     }
 
+    fn matches_only_catchall_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
+        match self {
+            Self::Scoped(resolver) => {
+                resolver.matches_only_catchall_paths_alias(specifier, importing_file)
+            }
+            Self::Legacy(resolver) => resolver.matches_only_catchall_alias(specifier),
+        }
+    }
+
     fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {
         match self {
             Self::Scoped(resolver) => resolver.mapped_paths(specifier, importing_file),
@@ -109,7 +118,11 @@ impl ImportResolution for ProjectImportResolver<'_> {
         }
     }
 
-    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<PathBuf> {
+    fn mapped_prefix_paths(
+        &self,
+        prefix: &str,
+        importing_file: &Path,
+    ) -> Vec<MappedPrefixEntry> {
         match self {
             Self::Scoped(resolver) => resolver.mapped_prefix_paths(prefix, importing_file),
             Self::Legacy(resolver) => resolver.mapped_prefix_paths(prefix),

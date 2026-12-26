@@ -56,9 +56,9 @@ fn load_tsconfig_inner(
     // rightmost definition wins for any given property. `paths` and `baseUrl`
     // inherit independently, so a later config that only defines `baseUrl` must
     // not discard earlier `paths`.
+    let mut emit = EmitOptions::default();
     let mut inherited_paths: Option<TsConfigFound> = None;
     let mut inherited_base_url: Option<PathBuf> = None;
-    let mut node_module_mode = None;
     let mut unloaded = Vec::new();
     for raw in extends_list(&v, path)? {
         let entry = Extends { path, dir: &dir, raw };
@@ -73,8 +73,8 @@ fn load_tsconfig_inner(
         else {
             continue;
         };
+        emit.overlay(base.emit.clone());
         unloaded.append(&mut base.unloaded);
-        node_module_mode = base.node_module_mode.or(node_module_mode);
         if let Some(base_url) = &base.inner.base_url {
             inherited_base_url = Some(base_url.clone());
         }
@@ -83,12 +83,8 @@ fn load_tsconfig_inner(
         }
     }
 
+    emit.read(&v);
     let base_url = own_base_url.or(inherited_base_url);
-    if let Some(module) = v.pointer("/compilerOptions/module") {
-        node_module_mode = Some(module.as_str().is_some_and(|value| {
-            value.eq_ignore_ascii_case("node16") || value.eq_ignore_ascii_case("nodenext")
-        }));
-    }
 
     // Child defines its own paths (even if empty). An explicit `paths: {}`
     // overrides any paths from the extends chain, but not an inherited baseUrl.
@@ -102,8 +98,8 @@ fn load_tsconfig_inner(
                 paths_dir,
                 base_url,
             },
+            emit,
             paths_found: true,
-            node_module_mode,
             locations,
             unloaded,
         });
@@ -118,8 +114,8 @@ fn load_tsconfig_inner(
                 paths_dir: base.inner.paths_dir,
                 base_url,
             },
+            emit,
             paths_found: true,
-            node_module_mode,
             locations: base.locations,
             unloaded,
         });
@@ -133,8 +129,8 @@ fn load_tsconfig_inner(
             paths_dir: dir,
             base_url,
         },
+        emit,
         paths_found: false,
-        node_module_mode,
         locations: None,
         unloaded,
     })

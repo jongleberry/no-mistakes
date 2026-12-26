@@ -44,7 +44,9 @@ fn classifies_supported_dependency_maps_without_hiding_mixed_configuration() {
     );
     assert_eq!(
         classify_change(&base, &fixture("mixed.json")),
-        Ok(PackageManifestChange::Broad)
+        Ok(PackageManifestChange::Resolution {
+            previous_name: Some("fixture".to_owned()),
+        })
     );
     assert_eq!(
         classify_change(&base, &fixture("package-manager.json")),
@@ -160,6 +162,7 @@ fn resolution_changes_warn_and_respect_global_fallback() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/quarry-resolution");
     for (edit, path) in [
+        ("name.json", "pods/fog/package.json"),
         ("exports.json", "pods/fog/package.json"),
         ("workspaces.json", "package.json"),
     ] {
@@ -168,34 +171,37 @@ fn resolution_changes_warn_and_respect_global_fallback() {
         git_init(&root);
         git_commit_all(&root, "base");
         let manifest = root.join(path);
-        let generate = |fallback| {
-            crate::tests::plan::generate_plan(&plan_args(
-                &root,
-                vec![manifest.clone()],
-                Some("HEAD"),
-                fallback,
-            ))
-            .unwrap()
+        let generate = |framework, fallback| {
+            let mut args = plan_args(&root, vec![manifest.clone()], Some("HEAD"), fallback);
+            args.framework = framework;
+            crate::tests::plan::generate_plan(&args).unwrap()
         };
-        assert!(generate(false).warnings.is_empty());
+        let frameworks = [None, Some(TestFramework::Vitest)];
+        for framework in frameworks {
+            let clean = generate(framework, false);
+            assert!(clean.warnings.is_empty());
+            assert!(clean.selected_tests.is_empty());
+        }
         std::fs::copy(root.join("changes").join(edit), &manifest).unwrap();
-        let plan = generate(false);
-        assert!(!plan.fallback_triggered);
-        if edit == "exports.json" {
-            assert!(plan
+        for framework in frameworks {
+            let plan = generate(framework, false);
+            assert!(!plan.fallback_triggered);
+            if path == "pods/fog/package.json" {
+                assert!(plan
+                    .selected_tests
+                    .iter()
+                    .any(|test| test.test_file == "src/hue.test.ts"));
+            }
+            assert!(plan.warnings.iter().any(|warning| {
+                warning.r#type == "package-resolution-changed" && warning.file == path
+            }));
+            let expanded = generate(framework, true);
+            assert!(expanded.fallback_triggered);
+            assert!(expanded
                 .selected_tests
                 .iter()
                 .any(|test| test.test_file == "src/hue.test.ts"));
         }
-        assert!(plan.warnings.iter().any(|warning| {
-            warning.r#type == "package-resolution-changed" && warning.file == path
-        }));
-        let expanded = generate(true);
-        assert!(expanded.fallback_triggered);
-        assert!(expanded
-            .selected_tests
-            .iter()
-            .any(|test| test.test_file == "src/hue.test.ts"));
     }
 }
 

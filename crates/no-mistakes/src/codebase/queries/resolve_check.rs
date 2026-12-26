@@ -10,9 +10,7 @@ use std::process::ExitCode;
 mod batch;
 pub use batch::BatchResolveCheckReport;
 use batch::{batch_report, compute_many};
-pub use batch::{
-    batch_report_from_prepared_facts, batch_report_with_module_mode, PreparedResolveCheckResolution,
-};
+pub use batch::{batch_report_from_prepared_facts, PreparedResolveCheckResolution};
 
 /// `resolve-check`: do all imports in one or more files resolve?
 #[derive(clap::Parser, Debug)]
@@ -83,12 +81,13 @@ impl ResolveCheckReport {
     }
 }
 
+mod alias_fallthrough;
 mod classification;
 mod ignored;
 use ignored::IgnoredBy;
 mod module_urls;
 use classification::{
-    classify, classify_prepared, classify_resolution_operations, unresolved_glob_alias_rows,
+    classify, classify_resolution_operations, unresolved_glob_alias_rows, Importer,
 };
 use module_urls::module_url_rows;
 

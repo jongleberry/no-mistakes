@@ -94,7 +94,11 @@ pub(crate) fn analyze_package_manifest_changes(
                 analysis.broad_trigger_exclusions.insert(manifest.clone());
                 analysis.handled_files.insert(manifest.clone());
             }
-            Ok(PackageManifestChange::Resolution) if !before_absent && !after_absent => {
+            Ok(PackageManifestChange::Resolution { previous_name }) if !before_absent && !after_absent => {
+                // Imports left on the old name can still be traced as module nodes.
+                if let Some(name) = previous_name {
+                    analysis.seed_consumers(&name, &file);
+                }
                 if let Some(package) = manifest.parent().and_then(|dir| workspace_map.package_by_dir(dir)) {
                     analysis.seed_consumers(&package.name, &file);
                 }
@@ -113,7 +117,7 @@ pub(crate) fn analyze_package_manifest_changes(
                     line: None,
                 });
             }
-            Ok(PackageManifestChange::Broad | PackageManifestChange::Resolution) => {
+            Ok(PackageManifestChange::Broad | PackageManifestChange::Resolution { .. }) => {
                 if (before_absent || after_absent) && analysis.fallback_trigger.is_none() {
                     analysis.fallback_trigger = Some((
                         format!(

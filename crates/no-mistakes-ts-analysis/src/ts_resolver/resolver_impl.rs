@@ -112,15 +112,32 @@ impl<'a> ImportResolver<'a> {
     }
 
     /// Returns `true` if `specifier` matches any configured tsconfig path
-    /// alias pattern, regardless of whether the target exists on disk. Used by
-    /// `resolve-check` to flag a configured alias whose target is missing as a
-    /// real error rather than an external/bare specifier.
+    /// alias pattern, regardless of whether the target exists on disk. An alias
+    /// without a file is no error on its own: `resolve-check` reports it only when
+    /// nothing else, such as a package or a builtin, provides the name.
     pub fn matches_alias(&self, specifier: &str) -> bool {
         let specifier = strip_specifier_query_fragment(specifier);
         self.tsconfig()
             .paths
             .iter()
             .any(|(pattern, _)| match_alias(pattern, specifier).is_some())
+    }
+
+    /// Returns `true` if `specifier` matches tsconfig `paths` only via the
+    /// catch-all `"*"` entry (no exact or narrower wildcard alias matches it).
+    pub fn matches_only_catchall_alias(&self, specifier: &str) -> bool {
+        let specifier = strip_specifier_query_fragment(specifier);
+        let mut matched_catchall = false;
+        for (pattern, _) in &self.tsconfig().paths {
+            if match_alias(pattern, specifier).is_some() {
+                if pattern == "*" {
+                    matched_catchall = true;
+                } else {
+                    return false;
+                }
+            }
+        }
+        matched_catchall
     }
 
     fn tsconfig(&self) -> &TsConfig {

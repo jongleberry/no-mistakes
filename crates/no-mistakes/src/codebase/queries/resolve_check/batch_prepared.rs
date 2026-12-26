@@ -1,6 +1,6 @@
 use super::super::{
-    classify_prepared, classify_resolution_operations, ignored, module_url_rows,
-    unresolved_glob_alias_rows,
+    classify, classify_resolution_operations, ignored, module_url_rows, unresolved_glob_alias_rows,
+    Importer,
 };
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
@@ -12,7 +12,7 @@ use rayon::prelude::*;
 pub struct PreparedResolveCheckResolution<'a> {
     pub visible: &'a dyn VisiblePathLookup,
     pub source_store: &'a crate::codebase::ts_source::SourceStore,
-    pub explicit_tsconfig: Option<&'a crate::codebase::ts_resolver::TsConfig>,
+    pub explicit_tsconfig: Option<&'a std::path::Path>,
     pub session: &'a crate::codebase::analysis_session::AnalysisSession,
     pub workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 }
@@ -24,17 +24,6 @@ pub fn batch_report_from_prepared_facts(
     files: impl IntoIterator<Item = std::path::PathBuf>,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
     resolution: PreparedResolveCheckResolution<'_>,
-) -> Result<BatchResolveCheckReport> {
-    batch_report_with_module_mode(root, files, facts, resolution, false)
-}
-
-#[doc(hidden)]
-pub fn batch_report_with_module_mode(
-    root: &std::path::Path,
-    files: impl IntoIterator<Item = std::path::PathBuf>,
-    facts: &crate::codebase::ts_source::facts::TsFactMap,
-    resolution: PreparedResolveCheckResolution<'_>,
-    forced_node_mode: bool,
 ) -> Result<BatchResolveCheckReport> {
     let PreparedResolveCheckResolution {
         visible,
@@ -54,24 +43,18 @@ pub fn batch_report_with_module_mode(
         .iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
-    let (configs, assignments) = super::selection::group_configs(
-        files.iter().map(|file| file.as_path()),
-        explicit_tsconfig.map(|config| (config.clone(), forced_node_mode)),
-        &normalized_visible,
+    let resolver_caches = dashmap::DashMap::new();
+    let configs = super::import_configs(
         root,
-        source_store,
-    );
-    let resolvers: Vec<_> = configs
-        .iter()
-        .map(|(config, _)| {
-            let cache = session.resolver_cache(config, Some(&visible_cache_key));
-            ImportResolver::new_in_session_with_cache(config, Some(visible), cache, session)
-        })
-        .collect();
+        session,
+        explicit_tsconfig,
+        files.iter().map(|file| file.as_path()),
+        &normalized_visible,
+    )?;
     let rows = files
         .par_iter()
-        .zip(assignments)
-        .map(|(file, index)| {
+        .zip(configs)
+        .map(|(file, (tsconfig, emit))| {
             let file_facts = facts
                 .get(file)
                 .ok_or_else(|| anyhow::anyhow!("missing prepared facts for {}", file.display()))?;
@@ -86,31 +69,39 @@ pub fn batch_report_with_module_mode(
                 let file = super::super::super::shared::rel_str(file, root);
                 anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
             }
-            let resolver = &resolvers[index];
+            let resolver_cache = resolver_caches
+                .entry(tsconfig.clone())
+                .or_insert_with(|| session.resolver_cache(&tsconfig, Some(&visible_cache_key)))
+                .clone();
+            let resolver = ImportResolver::new_in_session_with_cache(
+                &tsconfig,
+                Some(visible),
+                resolver_cache,
+                session,
+            );
+            let importer = Importer {
+                file,
+                root,
+                emit: &emit,
+                facts: file_facts,
+                sources: source_store,
+            };
             let mut rows = Vec::new();
             for imp in &file_facts.imports {
                 rows.extend(classify_resolution_operations(imp, |operation| {
-                    classify_prepared(
-                        operation,
-                        file,
-                        root,
-                        resolver,
-                        workspace,
-                        visible,
-                        configs[index].1,
-                    )
+                    classify(operation, importer, &resolver, workspace, visible)
                 }));
             }
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
-                resolver,
+                &resolver,
             ));
             rows.extend(module_url_rows(
                 &file_facts.resource_calls,
                 file,
                 root,
                 visible,
-                |call| module_url_candidates(call, file, resolver, workspace),
+                |call| module_url_candidates(call, file, &resolver, workspace),
             ));
             Ok((super::super::super::shared::rel_str(file, root), rows))
         })

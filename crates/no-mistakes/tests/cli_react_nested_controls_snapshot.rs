@@ -188,6 +188,73 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "issue-9237/require-condition", "check.yml"),
             ),
             (
+                "issue_9267_exact_only_imports",
+                rules_path(RULE, "issue-9267/exact-only-imports", "."),
+                rules_path(RULE, "issue-9267/exact-only-imports", "check.yml"),
+            ),
+            (
+                "issue_9267_narrower_package_wildcards",
+                rules_path(RULE, "issue-9267/narrower-package-wildcards", "."),
+                rules_path(RULE, "issue-9267/narrower-package-wildcards", "check.yml"),
+            ),
+            (
+                "issue_9267_catchall_rooted_prefix",
+                rules_path(RULE, "issue-9267/catchall-rooted-prefix", "."),
+                rules_path(RULE, "issue-9267/catchall-rooted-prefix", "check.yml"),
+            ),
+            (
+                "issue_9267_narrower_alias_dir_boundary",
+                rules_path(RULE, "issue-9267/narrower-alias-dir-boundary", "."),
+                rules_path(RULE, "issue-9267/narrower-alias-dir-boundary", "check.yml"),
+            ),
+            (
+                "issue_9267_unbuilt_exact_alias",
+                rules_path(RULE, "issue-9267/unbuilt-exact-alias", "."),
+                rules_path(RULE, "issue-9267/unbuilt-exact-alias", "check.yml"),
+            ),
+            (
+                "issue_9267_unbuilt_exact_alias_clean",
+                rules_path(RULE, "issue-9267/unbuilt-exact-alias-clean", "."),
+                rules_path(RULE, "issue-9267/unbuilt-exact-alias-clean", "check.yml"),
+            ),
+            (
+                "issue_9267_rooted_paths_alias",
+                rules_path(RULE, "issue-9267/rooted-paths-alias", "."),
+                rules_path(RULE, "issue-9267/rooted-paths-alias", "check.yml"),
+            ),
+            (
+                "issue_9267_external_wildcard_with_local_imports",
+                rules_path(RULE, "issue-9267/external-wildcard-with-local-imports", "."),
+                rules_path(
+                    RULE,
+                    "issue-9267/external-wildcard-with-local-imports",
+                    "check.yml",
+                ),
+            ),
+            (
+                "issue_9267_unbuilt_narrower_wildcard_clean",
+                rules_path(RULE, "issue-9267/unbuilt-narrower-wildcard-clean", "."),
+                rules_path(
+                    RULE,
+                    "issue-9267/unbuilt-narrower-wildcard-clean",
+                    "check.yml",
+                ),
+            ),
+            (
+                "issue_9267_unbuilt_rooted_exact_alias",
+                rules_path(RULE, "issue-9267/unbuilt-rooted-exact-alias", "."),
+                rules_path(RULE, "issue-9267/unbuilt-rooted-exact-alias", "check.yml"),
+            ),
+            (
+                "issue_9267_unbuilt_rooted_wildcard_alias",
+                rules_path(RULE, "issue-9267/unbuilt-rooted-wildcard-alias", "."),
+                rules_path(
+                    RULE,
+                    "issue-9267/unbuilt-rooted-wildcard-alias",
+                    "check.yml",
+                ),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

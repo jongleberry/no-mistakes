@@ -1,0 +1,7 @@
+{
+  "name": "exact-only-imports-fixture",
+  "private": true,
+  "imports": {
+    "#widgets/a": "./src/ui/button.tsx"
+  }
+}

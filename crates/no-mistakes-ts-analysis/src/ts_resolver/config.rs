@@ -19,23 +19,31 @@ pub struct TsConfig {
 /// is stored in `TsConfig::paths_dir`. Relative targets are anchored there unless
 /// `baseUrl` is set; `${configDir}` targets use the loaded config's folder.
 pub fn load_tsconfig(path: &Path) -> Result<TsConfig> {
-    load_tsconfig_with_sources(path, None).map(|(config, _)| config)
+    load_tsconfig_with_sources(path, None)
 }
 
 pub fn load_tsconfig_from_source_store(
     path: &Path,
     sources: &dyn crate::source_access::SourceAccess,
 ) -> Result<TsConfig> {
-    load_tsconfig_with_sources(path, Some(sources)).map(|(config, _)| config)
+    load_tsconfig_with_sources(path, Some(sources))
 }
 
-/// Keep the nearest-config loader's paths policy while retaining the emitted
-/// module mode from the same config and extends pass.
-#[doc(hidden)]
-pub fn load_tsconfig_with_sources(
+fn load_tsconfig_with_sources(
     path: &Path,
     sources: Option<&dyn crate::source_access::SourceAccess>,
-) -> Result<(TsConfig, bool)> {
+) -> Result<TsConfig> {
+    load_tsconfig_with_emit(path, sources).map(|(config, _)| config)
+}
+
+pub use no_mistakes_ts_facts::erased_imports::EmitOptions;
+
+/// Return the effective emit settings from the same extends walk.
+#[doc(hidden)]
+pub fn load_tsconfig_with_emit(
+    path: &Path,
+    sources: Option<&dyn crate::source_access::SourceAccess>,
+) -> Result<(TsConfig, EmitOptions)> {
     let found = load_tsconfig_inner(path, &mut HashSet::new(), sources, false, None)?;
     let mut config = found.inner;
     // Resolvers read `paths` targets as paths. `load_tsconfig_with_path_locations`
@@ -45,7 +53,7 @@ pub fn load_tsconfig_with_sources(
             *target = expand_config_dir(target, &config.dir);
         }
     }
-    Ok((config, found.node_module_mode.unwrap_or(false)))
+    Ok((config, found.emit))
 }
 
 /// Internal result that carries whether `paths` was *explicitly defined* (even if empty)
@@ -53,8 +61,8 @@ pub fn load_tsconfig_with_sources(
 /// TS override semantics: a later entry that defines `paths: {}` must win over an
 /// earlier entry that defines `paths: { ... }`, even though the resolved vec is empty.
 struct TsConfigFound {
+    emit: EmitOptions,
     inner: TsConfig,
-    node_module_mode: Option<bool>,
     /// `true` when `compilerOptions.paths` was present in the JSON of this config
     /// or of some config it inherited from. `false` means "not defined anywhere".
     paths_found: bool,

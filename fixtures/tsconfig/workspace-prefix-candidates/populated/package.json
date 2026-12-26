@@ -1,0 +1,20 @@
+{
+  "name": "@acme/root",
+  "private": true,
+  "exports": {
+    "./ui/*": "./src/ui/*.tsx",
+    "./cjs/*": { "require": "./src/cjs/*.cjs" },
+    "./internal/*": null
+  },
+  "imports": {
+    "#widgets/local/*": { "import": "./src/local/*.tsx", "require": "./src/local-cjs/*.cjs" },
+    "#widgets/blocked": null,
+    "#widgets/bad": "@orphan-scope",
+    "#widgets/self/*": "@acme/root/ui/*",
+    "#widgets/vendor/*": "external-vendor/*",
+    "#widgets/legacy/*": "@acme/legacy/src/*",
+    "#widgets/kit-public/*": "@acme/kit/public/*",
+    "#widgets/kit-private/*": "@acme/kit/private/*",
+    "#widgets/kit-root": "@acme/kit"
+  }
+}

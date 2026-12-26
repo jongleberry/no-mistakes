@@ -1,14 +1,13 @@
 use super::{
     classify, classify_resolution_operations, ignored, module_url_rows, unresolved_glob_alias_rows,
-    ImportRow, ResolveCheckArgs, ResolveCheckReport, Status,
+    ImportRow, Importer, ResolveCheckArgs, ResolveCheckReport, Status,
 };
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
-use crate::codebase::ts_resolver::{
-    find_tsconfig_from_normalized_visible, load_tsconfig_with_sources, module_url_candidates,
-    ImportResolver, TsConfig,
-};
+use crate::codebase::ts_resolver::{module_url_candidates, ImportResolver};
 use anyhow::Result;
+mod emit;
+use emit::import_configs;
 use rayon::prelude::*;
 use serde::Serialize;
 use std::process::ExitCode;
@@ -27,14 +26,27 @@ pub struct BatchResolveCheckReport {
 fn compute_target(
     target: &super::super::shared::Target,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    emit: &crate::codebase::ts_resolver::EmitOptions,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    node_mode: bool,
 ) -> Result<(String, Vec<ImportRow>)> {
+    let importer = Importer {
+        file: &target.abs_file,
+        root: &target.root,
+        facts,
+        emit,
+        sources: &target.sources,
+    };
     let mut rows = Vec::new();
     for imp in &facts.imports {
         rows.extend(classify_resolution_operations(imp, |operation| {
-            classify(operation, target, resolver, workspace, node_mode)
+            classify(
+                operation,
+                importer,
+                resolver,
+                workspace,
+                target.visible_files(),
+            )
         }));
     }
     rows.extend(unresolved_glob_alias_rows(
@@ -87,16 +99,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     // `resolve_targets` rejects an empty request before preparing its session.
     // Indexing here keeps that boundary invariant explicit and avoids a second,
     // unreachable empty-batch branch in the analysis layer.
-    let first = &targets[0];
-    let explicit = args
-        .tsconfig
-        .as_ref()
-        .map(|path| {
-            let path = crate::config::resolve(&first.root, path);
-            load_tsconfig_with_sources(&path, Some(first.sources.as_ref()))
-                .map_err(|error| anyhow::anyhow!("loading tsconfig {}: {error:#}", path.display()))
-        })
-        .transpose()?;
+    targets[0].validate_explicit_tsconfig()?;
     for target in &targets {
         anyhow::ensure!(
             is_indexable(&target.abs_file),
@@ -106,30 +109,39 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     }
     let facts = super::super::reverse::collect_target_import_facts(&targets[0], &targets);
     let workspace = targets[0].session.workspace(&targets[0].root);
+    let first = &targets[0];
     let visible = first.session.prepared_visible(first.visible_files());
-    let (configs, assignments) = selection::group_configs(
-        targets.iter().map(|target| target.abs_file.as_path()),
-        explicit,
-        first.visible_files(),
+    let configs = import_configs(
         &first.root,
-        &first.sources,
-    );
-    let resolvers: Vec<_> = configs
-        .iter()
-        .map(|(config, _)| {
-            ImportResolver::new_in_session(config, Some(visible.as_ref()), &first.session)
-        })
-        .collect();
+        &first.session,
+        args.tsconfig.as_deref(),
+        targets.iter().map(|target| target.abs_file.as_path()),
+        first.visible_files(),
+    )?;
+    let mut policies = crate::fx::fx_map();
+    let mut resolvers = Vec::new();
+    let mut assignments = Vec::new();
+    for (config, emit) in &configs {
+        let index = *policies.entry(config).or_insert_with(|| {
+            resolvers.push(ImportResolver::new_in_session(
+                config,
+                Some(visible.as_ref()),
+                &first.session,
+            ));
+            resolvers.len() - 1
+        });
+        assignments.push((index, emit));
+    }
     let rows = targets
         .par_iter()
         .zip(assignments)
-        .map(|(target, index)| {
+        .map(|(target, (index, emit))| {
             compute_target(
                 target,
                 target_imports(target, &facts)?,
+                emit,
                 &resolvers[index],
                 &workspace,
-                configs[index].1,
             )
         })
         .collect::<Result<Vec<_>>>()?;
@@ -137,8 +149,6 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     reports.sort_by(|left, right| left.file.cmp(&right.file));
     Ok(reports)
 }
-
-mod selection;
 
 pub(super) fn batch_report(results: Vec<ResolveCheckReport>) -> BatchResolveCheckReport {
     let unresolved_files: Vec<String> = results
@@ -155,9 +165,7 @@ pub(super) fn batch_report(results: Vec<ResolveCheckReport>) -> BatchResolveChec
 
 #[path = "batch_prepared.rs"]
 mod prepared;
-pub use prepared::{
-    batch_report_from_prepared_facts, batch_report_with_module_mode, PreparedResolveCheckResolution,
-};
+pub use prepared::{batch_report_from_prepared_facts, PreparedResolveCheckResolution};
 
 impl BatchResolveCheckReport {
     pub(super) fn exit_code(&self) -> ExitCode {

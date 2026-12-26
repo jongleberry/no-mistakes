@@ -40,13 +40,19 @@ impl ExactSizeIterator for ResolvedCallNodes<'_> {}
 
 impl ResolvedCallSite {
     pub fn target_nodes(&self) -> ResolvedCallNodes<'_> {
-        match &self.target {
+        ResolvedCallNodes::new(&self.target, self.target_node.as_ref())
+    }
+}
+
+impl<'a> ResolvedCallNodes<'a> {
+    fn new(target: &'a ResolvedCallTarget, single: Option<&'a NodeId>) -> Self {
+        match target {
             ResolvedCallTarget::Alternatives(alternatives) => ResolvedCallNodes {
                 single: None,
                 alternatives: alternatives.nodes.iter(),
             },
             _ => ResolvedCallNodes {
-                single: self.target_node.as_ref(),
+                single,
                 alternatives: [].iter(),
             },
         }

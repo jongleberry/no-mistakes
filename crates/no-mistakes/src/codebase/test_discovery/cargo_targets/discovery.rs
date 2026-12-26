@@ -53,10 +53,10 @@ impl CargoTargets {
                     super::super::TestRunner::Cargo,
                     &relative,
                 );
-            let is_library_entry = owners
+            let is_crate_entry = owners
                 .clone()
-                .any(|(_, package)| package.has_library_entry(file));
-            if !is_test && !is_library_entry {
+                .any(|(_, package)| package.has_crate_entry(file));
+            if !is_test && !is_crate_entry {
                 continue;
             }
             if is_test {

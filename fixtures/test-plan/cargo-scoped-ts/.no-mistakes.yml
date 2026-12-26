@@ -1,0 +1,6 @@
+projects:
+  web:
+    root: web
+tests:
+  rust:
+    packages: [.]

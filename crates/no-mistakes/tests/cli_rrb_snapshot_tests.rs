@@ -404,6 +404,11 @@ fn test_no_unmocked_dynamic_imports_json_matches_snapshot() {
     assert_saved_fixture(
         "test_no_unmocked_dynamic_imports",
         &[
+            c(
+                "mock_bindings",
+                "test-no-unmocked-dynamic-imports/fixture/mock-bindings",
+                ".no-mistakes.yml",
+            ),
             c("default_max", dir, ".no-mistakes-default-max.yml"),
             c("report", dir, ".no-mistakes-report.yml"),
             c("advise", dir, ".no-mistakes-advise.yml"),

@@ -28,7 +28,7 @@ fn conditional_effect_failure_reaches_its_executor_only() {
         CheckFileFacts {
             postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
                 query_annotation_heads: Some(Arc::new(heads)),
-                embedded_sql: vec![(profile.clone(), embedded)],
+                embedded_sql: vec![(profile.clone(), embedded.into())],
                 ..Default::default()
             }
             .into_payload(),

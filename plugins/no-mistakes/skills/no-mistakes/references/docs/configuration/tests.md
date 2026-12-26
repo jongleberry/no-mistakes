@@ -135,7 +135,7 @@ Language test plans follow the same native shape. Configure
 `tests.python.packages`, `tests.go.modules`, `tests.rust.packages`,
 `tests.rails.apps`, `tests.php.apps`, `tests.java.packages`, `tests.kotlin.packages`, `tests.elixir.apps`, or `tests.dart.packages`. Empty lists disable that frontend.
 `tests plan python|go|cargo|rails|php|java|kotlin|elixir|dart` then emits `pytest` /
-`python -m unittest`, `go test`, `cargo test -p`, `bin/rails test` / `rspec`,
+`python -m unittest`, `go [-C <module>] test`, `cargo test -p`, `bin/rails test` / `rspec`,
 `phpunit` / `php artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
 `gradle [-p <package>] test --tests`, `mix test <path>`, or `dart test` / `dart pub --directory <package> run test` targets. Untraceable source under those
 roots falls back to discovered tests in the owning package, module, or app.
@@ -832,6 +832,20 @@ With `build`, provide both target names and list additional tags explicitly
 (including compiler, release or cgo tags when needed). This filters graph
 inputs only. Run selected packages with the same Go environment and tags.
 
+Run the Go commands of `tests plan`, `tests targets` and `impacted-checks` from
+the repository root. The nearest `go.mod` decides the module of a test, also when `modules`
+leaves it out. A module in a subfolder gets `go -C <module> test ./<package>`,
+which needs Go 1.20 or later. When the root `go.work` lists the module, the
+command is `go test ./<module>/<package>`, with or without `workspace`. In JSON,
+run `base_command` and `runner_args` from the root too, not from the folder in
+`config`.
+
+For the plan warning `go-module-not-in-go-work`, add a `use` entry for the module
+to the root `go.work`, or run the command with `GOWORK=off`. Go refuses the tests
+of a module that this file leaves out. For `go-work-unreadable`, fix the file: Go
+refuses every command while it is invalid. `--format commands` prints both
+warnings on `stderr`. `tests targets go` gives neither.
+
 A changed non-test file selects the tests of its own package, in `package cart`
 and `package cart_test`, and the tests of the packages that import it.
 `dependents` also follows package-level functions, types, variables and constants,
@@ -847,7 +861,9 @@ do not narrow the plan: those of the file's own package and those in
 the tests of every configured module that holds the file or such a program.
 `fallback_reason` names the programs. This includes a program with
 `//go:build ignore`; set `build` to leave it out. To keep a plan narrow, test the
-package from another package that imports it.
+package from another package that imports it. With `--global-config-fallback true`
+a changed file whose own module has no test runs every Go test. A program whose
+module has no test adds nothing.
 
 One other test is enough to keep the plan narrow, and an end-to-end test is then
 not selected. Neither is one in a configured module that holds neither the file

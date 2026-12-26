@@ -10,9 +10,14 @@ TS/JS file imports them. Tracked files in build-output folders (`build`,
 `filesystem.followBuildOutput: true` is set (default `false`); while off,
 queries that report gaps emit one `build-output-imports-skipped` diagnostic with
 the count and setting name without reading those files or changing exit codes.
-`tests plan`, the `testImpact` of `importers --tests`, other languages and
-imported non-TS/JS assets leave these folders out, and an `import.meta.glob`
-alone adds no file from them. See
+`tests plan`, `tests impact`, `impacted-checks` and the `testImpact` field of
+`importers --tests` follow these chains. `tests plan` warns about omitted
+build-output imports. `tests impact` omits them silently. The CLI commands
+`effects` and `rsc-callers` do not follow these imports, so check these
+folders for missing callers.
+Explicit `filesystem.skipDirectories` exclusions win even with build output
+enabled. Other languages and imported non-TS/JS assets leave these folders out.
+An `import.meta.glob` alone adds no file from them. See
 [imported files in built-in skip directories](docs/configuration/discovery.md#imported-files-in-built-in-skip-directories).
 
 ## baseUrl-only imports

@@ -3,6 +3,9 @@ use super::{
     GraphFiles, GraphImportResolver, ImportKind, ImportResolution, SkippedConfigRule,
     SkippedPreFilter, TsConfig, TsFactLookup, TsFactMap, TsFileFacts,
 };
+use crate::integration_tests::test_config::jest::mapper::{
+    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
+};
 use anyhow::Result;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use std::collections::BTreeSet;
@@ -39,40 +42,7 @@ impl GraphFiles {
         probe: &SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
     ) -> Vec<PathBuf> {
-        if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
-            return Vec::new();
-        }
-        let prefilter = SkippedPreFilter::new(
-            self.skipped_root(),
-            self.candidate_dir_mask() | self.withheld_build_output_mask(),
-            probe.tsconfig,
-            probe.tsconfig_catalog,
-            probe.session,
-        );
-        probe
-            .session
-            .record_work("graph.skipped_import_probes", self.indexable.len() as u64);
-        let matches = |path: &PathBuf| {
-            let Some(file) = facts.get_ts_facts(path) else {
-                // A lazy importer may acquire facts before diagnostics run.
-                return self.withheld_build_output_mask() != 0;
-            };
-            let in_skipped_dir = path_has_admittable_dir(prefilter.root, path, prefilter.dir_mask);
-            file_has_candidate_specifier(file, path, in_skipped_dir, &prefilter, probe.workspace)
-        };
-        if self.indexable.len() >= 1024 {
-            self.indexable
-                .par_iter()
-                .filter(|path| matches(path))
-                .cloned()
-                .collect()
-        } else {
-            self.indexable
-                .iter()
-                .filter(|path| matches(path))
-                .cloned()
-                .collect()
-        }
+        self.candidate_files(probe, facts, &[], 0)
     }
 
     /// Admit the files in built-in skipped folders that analyzed files import,
@@ -87,7 +57,8 @@ impl GraphFiles {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
             return Ok(None);
         }
-        let initial_frontier = self.collect_skipped_import_candidate_files(&probe, facts);
+        let initial_frontier =
+            self.candidate_files(&probe, facts, &[], self.withheld_build_output_mask());
         // Keep the union only for the unchanged universe. Admission can add
         // importers, in which case diagnostics use the expanded index.
         let build_importers = (self.withheld_build_output_mask() != 0)
@@ -100,6 +71,17 @@ impl GraphFiles {
         Ok(admitted)
     }
 
+    pub(crate) fn admit_skipped_imports_with_jest(
+        &mut self,
+        probe: SkippedImportProbe<'_>,
+        facts: &dyn TsFactLookup,
+        jest: &[Vec<CompiledModuleNameMapping>],
+        collect: impl Fn(&[PathBuf]) -> TsFactMap,
+    ) -> Result<Option<TsFactMap>> {
+        let candidates = self.candidate_files(&probe, facts, jest, 0);
+        self.admit_candidates(candidates, probe, facts, jest, collect)
+    }
+
     /// Same as [`Self::admit_skipped_imports`], reusing the candidate files
     /// returned by [`Self::collect_skipped_import_candidate_files`].
     pub(crate) fn admit_skipped_imports_from_candidates(
@@ -107,6 +89,17 @@ impl GraphFiles {
         initial_frontier: Vec<PathBuf>,
         probe: SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
+        collect: impl Fn(&[PathBuf]) -> TsFactMap,
+    ) -> Result<Option<TsFactMap>> {
+        self.admit_candidates(initial_frontier, probe, facts, &[], collect)
+    }
+
+    fn admit_candidates(
+        &mut self,
+        initial_frontier: Vec<PathBuf>,
+        probe: SkippedImportProbe<'_>,
+        facts: &dyn TsFactLookup,
+        jest: &[Vec<CompiledModuleNameMapping>],
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
@@ -149,7 +142,7 @@ impl GraphFiles {
                         .get_ts_facts(path)
                         .or_else(|| facts.get_ts_facts(path));
                     file.map_or_else(Vec::new, |file| {
-                        skipped_targets(path, file, self, &resolver, &prefilter, &probe)
+                        skipped_targets(path, file, self, &resolver, &prefilter, &probe, jest)
                     })
                 })
                 .collect();

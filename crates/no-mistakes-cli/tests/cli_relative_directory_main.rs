@@ -210,6 +210,15 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
                 "--json",
             ]);
             assert_eq!(code, 0, "{runner}: {plan}");
+            for test in plan["selected_tests"].as_array().unwrap() {
+                let confidence = if test["test_file"] == "vine.test.ts" {
+                    "medium"
+                } else {
+                    "high"
+                };
+                assert_eq!(test["confidence"], confidence, "{test}");
+                assert_eq!(test["reasons"][0]["path"][0], manifest, "{test}");
+            }
             assert_eq!(
                 planned_tests(&plan),
                 expected,
@@ -233,10 +242,12 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
     assert_eq!(code, 0, "{deps}");
     assert_eq!(file_paths(&deps), ["lilac.js"]);
 
+    std::fs::copy(root.join("explicit.json"), root.join(manifest)).unwrap();
+    check(manifest, &consumers);
     std::fs::copy(root.join("metadata.json"), root.join(manifest)).unwrap();
     check(manifest, &[]);
     let literal = "petal#mist/package.json";
-    std::fs::copy(root.join("switch.json"), root.join(literal)).unwrap();
+    std::fs::copy(root.join("mist-switch.json"), root.join(literal)).unwrap();
     check(literal, &["other.test.ts"]);
     git(root, &["restore", literal]);
     for unused in ["quiet/package.json", "shade/package.json"] {

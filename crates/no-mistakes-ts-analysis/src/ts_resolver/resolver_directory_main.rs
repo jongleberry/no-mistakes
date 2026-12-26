@@ -123,14 +123,13 @@ pub fn relative_import_directory(
         if recorded_file_wins(&literal, specifier, resolved) {
             return None;
         }
-        if changed(&literal)
-            && (is_directory_relative_specifier(specifier)
-                || explicit_extension(&literal).is_none())
-        {
-            return Some(literal);
-        }
-        if resolved.is_some_and(|target| literal_directory_wins(&literal, target, sources)) {
-            return None;
+        if is_directory_relative_specifier(specifier) || explicit_extension(&literal).is_none() {
+            if changed(&literal) {
+                return Some(literal);
+            }
+            if resolved.is_some_and(|target| literal_directory_wins(&literal, target, sources)) {
+                return None;
+            }
         }
     }
     let base = normalize_path(&parent.join(stripped));

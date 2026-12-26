@@ -1,1 +1,1 @@
-import "./petal#view";
+await import("./petal");

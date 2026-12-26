@@ -1,1 +1,1 @@
-import "./petal";
+import "./petal#view.js";

@@ -1,4 +1,4 @@
-use super::{DepGraph, LockfileChangedPackage, NodeId};
+use super::{DepGraph, EdgeKind, LockfileChangedPackage, NodeId};
 use crate::tests::prepared_plan::ResolutionChange;
 use no_mistakes::codebase::ts_resolver::{
     alternate_node_builtin_specifier, relative_import_directory,
@@ -7,12 +7,13 @@ use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
+type DirectoryImporters = HashMap<PathBuf, BTreeSet<(NodeId, EdgeKind)>>;
 type Targets = HashMap<String, BTreeSet<NodeId>>;
 
 pub(in crate::tests) struct PackageSubpaths {
     modules: Targets,
     files: Targets,
-    directories: HashMap<PathBuf, BTreeSet<NodeId>>,
+    directories: DirectoryImporters,
 }
 
 impl PackageSubpaths {
@@ -23,7 +24,7 @@ impl PackageSubpaths {
     ) -> Self {
         let mut modules = Targets::new();
         let mut files = Targets::new();
-        let mut directories = HashMap::<PathBuf, BTreeSet<NodeId>>::new();
+        let mut directories = DirectoryImporters::new();
         for change in changes {
             if let ResolutionChange::Directory(dir) = &change.resolution_change {
                 directories.entry(dir.clone()).or_default();
@@ -45,17 +46,17 @@ impl PackageSubpaths {
         // A resolved subpath has a file edge and may never touch the root entry.
         if !files.is_empty() || !directories.is_empty() {
             for (importer, imports) in graph.local_import_resolutions() {
-                for (specifier, target, _) in imports {
+                for (specifier, target, kind) in imports {
                     if !directories.is_empty() {
                         if let Some(dir) =
                             relative_import_directory(importer, specifier, target, sources, |dir| {
                                 directories.contains_key(dir)
                             })
                         {
-                            directories
-                                .entry(dir)
-                                .or_default()
-                                .insert(NodeId::file(importer));
+                            directories.entry(dir).or_default().insert((
+                                NodeId::file(importer),
+                                crate::codebase::dependencies::graph::import_kind_edge(kind),
+                            ));
                         }
                     }
                     if let Some(path) = target {
@@ -74,7 +75,7 @@ impl PackageSubpaths {
     pub(super) fn directory_importers(
         &self,
         dir: &std::path::Path,
-    ) -> impl Iterator<Item = &NodeId> {
+    ) -> impl Iterator<Item = &(NodeId, EdgeKind)> {
         self.directories.get(dir).into_iter().flatten()
     }
 

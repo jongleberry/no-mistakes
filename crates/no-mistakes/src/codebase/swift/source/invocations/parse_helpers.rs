@@ -94,6 +94,7 @@ pub(super) fn record_typealias(
         if !alias.is_empty() {
             out.push(SwiftTypeAlias {
                 block_id,
+                closure: super::signature::accepts_closure(value_node),
                 alias,
                 target,
             });
@@ -121,6 +122,7 @@ pub(super) fn record_parameters(
         if child.kind() == "parameter" {
             let ty = child
                 .child_by_field_name("type")
+                .filter(|n| matches!(n.kind(), "user_type" | "optional_type"))
                 .and_then(|t| extract_type_name(t, source));
             let name_node = child
                 .child_by_field_name("name")
@@ -161,7 +163,7 @@ pub(super) fn record_parameters(
     }
 }
 
-pub(super) fn unique_local_scope(
+pub(super) fn unique_scope(
     base: String,
     counts: &mut crate::fx::FxHashMap<String, usize>,
 ) -> String {

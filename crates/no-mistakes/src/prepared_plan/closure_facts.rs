@@ -48,6 +48,12 @@ pub(super) fn collect_ts_closure_facts(
                 &request.sources,
             ));
         }
+        // Cargo can seed TypeScript resources through include_str! without
+        // requesting JS edges. Keep the seeds, but only follow imports when
+        // the plan collected Vitest import calls or their full call records.
+        if !fact_plan.imports && !fact_plan.function_calls {
+            break;
+        }
         frontier = advance_frontier(&frontier, |path| ts_facts.get(path), scope, files);
     }
     Box::new(ts_facts)

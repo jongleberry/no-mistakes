@@ -1,6 +1,6 @@
 use anyhow::Result;
 use clap::{Args, Subcommand};
-use no_mistakes::codebase::lockfile::{self, git_ref_exists, PackageManager};
+use no_mistakes::codebase::lockfile::{self, PackageManager};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -71,13 +71,6 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
     let lockfile_paths = if let Some(lf) = args.lockfile {
         vec![root.join(lf)]
     } else if let Some(head) = args.head.as_deref() {
-        if !git_ref_exists(&git_root, head)? {
-            eprintln!(
-                "warning: head ref `{}` does not exist; no lockfiles detected",
-                head
-            );
-            return Ok(ExitCode::SUCCESS);
-        }
         lockfile::detect_lockfiles_at_refs(&git_root, &root, &args.base, head)?
     } else {
         let visible_paths = no_mistakes::codebase::ts_source::try_discover_visible_paths(&root)?;
@@ -98,7 +91,7 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
 
         let head = args.head.as_deref().unwrap_or("HEAD");
         let new_content = if args.head.is_some() {
-            let RefContent::Readable(c) = git_content(&git_root, head, &rel)? else {
+            let RefContent::Readable(c) = git_content(&git_root, head, &rel, "head")? else {
                 continue;
             };
             c
@@ -111,7 +104,8 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
                 }
             }
         };
-        let RefContent::Readable(old_content) = git_content(&git_root, &args.base, &rel)? else {
+        let RefContent::Readable(old_content) = git_content(&git_root, &args.base, &rel, "base")?
+        else {
             continue;
         };
 

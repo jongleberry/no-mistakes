@@ -111,7 +111,7 @@ pub(super) fn project(
             .unwrap()
             .postgres_if_present_mut()
             .unwrap();
-        let pending = &mut postgres.embedded_sql[index].1.pending_relative;
+        let pending = &mut postgres.embedded_mut(index).pending_relative;
         match result {
             Ok(()) => {
                 pending.typed.proven.insert(seq);

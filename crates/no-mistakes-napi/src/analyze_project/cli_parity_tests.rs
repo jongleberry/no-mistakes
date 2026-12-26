@@ -40,6 +40,37 @@ fn cli_parity_builders_cover_defaults_and_validation() {
     assert_eq!(from_git_diff_plan.base, None);
     assert_eq!(from_git_diff_plan.head, None);
 
+    let stdin_plan = crate::cli_parity::build_plan_args(crate::options::TestsPlanOptions {
+        framework: Some("vitest".to_string()),
+        diff_stdin: true,
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(stdin_plan.diff_stdin);
+    assert_eq!(stdin_plan.diff_command, None);
+    assert_eq!(stdin_plan.diff, None);
+    assert_eq!(stdin_plan.diff_content, None);
+
+    let command_plan = crate::cli_parity::build_plan_args(crate::options::TestsPlanOptions {
+        framework: Some("vitest".to_string()),
+        diff_command: Some("git diff".to_string()),
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!command_plan.diff_stdin);
+    assert_eq!(command_plan.diff_command, Some("git diff".to_string()));
+    assert_eq!(command_plan.diff, None);
+    assert_eq!(command_plan.diff_content, None);
+
+    let conflicting_diff = crate::cli_parity::build_plan_args(crate::options::TestsPlanOptions {
+        framework: Some("vitest".to_string()),
+        diff_stdin: true,
+        diff_command: Some("git diff".to_string()),
+        ..Default::default()
+    })
+    .unwrap_err();
+    assert!(conflicting_diff.to_string().contains("mutually exclusive"));
+
     let why = crate::cli_parity::build_why_args(crate::options::TestsWhyOptions {
         test: Some("src/app.test.ts".to_string()),
         changed: Some("src/app.ts".to_string()),

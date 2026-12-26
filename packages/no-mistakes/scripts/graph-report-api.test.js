@@ -572,6 +572,39 @@ test(
   },
 );
 
+test("compiled Playwright reports agree on imported visits", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(repository, "test-cases/playwright/tern-visits");
+  const { routes } = await api.playwrightCheck({ root });
+  const { edges } = await api.playwrightEdges({ root });
+  const { tests } = await api.playwrightTests({ root });
+  const check = await api.check({ root });
+  assert.equal(routes.length, 5);
+  assert.equal(edges.length, 5);
+  assert.equal(tests.length, 5);
+  for (const { route, covered } of routes) {
+    const expected = route !== "/uncertain";
+    assert.equal(covered, expected, route);
+    assert.equal(
+      edges.some((e) => e.route === route),
+      expected,
+      route,
+    );
+    assert.equal(
+      tests.some((t) => t.routes.includes(route)),
+      expected,
+      route,
+    );
+    const related = await api.playwrightRelated({ root, files: [`app${route}/page.tsx`] });
+    assert.deepEqual(related.tests, expected ? ["e2e/visits.spec.ts"] : []);
+  }
+  assert.deepEqual(
+    check.rules.filter((r) => r.file.startsWith("app/")).map((r) => r.target),
+    ["/uncertain"],
+  );
+  assert.ok(check.rules.some((r) => r.message.includes("unanalyzable")));
+});
+
 test(
   "bundler imports append an omitted source extension only after literal resolution misses",
   { skip: !compiled },

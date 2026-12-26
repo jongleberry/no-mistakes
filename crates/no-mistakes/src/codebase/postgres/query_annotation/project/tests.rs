@@ -91,7 +91,8 @@ pub(super) fn prepared_fixture_with_profiles(
                         .map(|options| {
                             (
                                 options.clone(),
-                                extract_embedded_sql_from_program(&path, program, &source, options),
+                                extract_embedded_sql_from_program(&path, program, &source, options)
+                                    .into(),
                             )
                         })
                         .collect(),

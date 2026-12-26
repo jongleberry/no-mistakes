@@ -1,4 +1,4 @@
-use super::{ClassifiedPath, FileId, FileClassification, FileInventory};
+use super::{ClassifiedPath, FileClassification, FileId, FileInventory};
 use std::hash::BuildHasher;
 use std::path::{Path, PathBuf};
 

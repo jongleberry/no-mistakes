@@ -329,5 +329,8 @@ fn inventory_slots_verify_bytes_and_fall_back_on_collisions() {
     // Force both real paths and a miss into one bucket, independent of hasher.
     inventory.path_slots = Box::new([FileId(1)]);
     assert_eq!(inventory.id_for_normalized_path(&paths[0]), Some(FileId(0)));
-    assert_eq!(inventory.id_for_normalized_path(&fixture("absent.ts")), None);
+    assert_eq!(
+        inventory.id_for_normalized_path(&fixture("absent.ts")),
+        None
+    );
 }

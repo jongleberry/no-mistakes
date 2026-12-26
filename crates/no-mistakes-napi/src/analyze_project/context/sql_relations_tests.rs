@@ -18,7 +18,7 @@ fn query() -> Value {
     })
 }
 
-fn root() -> PathBuf {
+pub(super) fn root() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/napi/analyze-project-sql-relations/project"),
@@ -152,6 +152,3 @@ fn a_report_without_a_tag_is_rejected_before_any_file_is_read() {
         "at least one of sqlTags or importSpecifier is required"
     );
 }
-
-#[path = "sql_relations_tests/executors_tests.rs"]
-mod executors;

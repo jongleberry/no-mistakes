@@ -1,10 +1,10 @@
-use super::super::super::analyze_project_json_impl;
-use super::super::{prepared_sql_relations, AnalyzeProjectOptions};
+use super::super::analyze_project_json_impl;
+use super::{prepared_sql_relations, AnalyzeProjectOptions};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
 fn root() -> PathBuf {
-    super::root()
+    super::sql_relations_tests::root()
 }
 
 #[test]

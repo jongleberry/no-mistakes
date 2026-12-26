@@ -101,6 +101,10 @@ mod config_dir_tests;
 mod catalog_effective_config_tests;
 
 #[cfg(test)]
+#[path = "ts_resolver/catalog_resolution_mode_tests.rs"]
+mod catalog_resolution_mode_tests;
+
+#[cfg(test)]
 #[path = "ts_resolver/catalog_membership_tests.rs"]
 mod catalog_membership_tests;
 

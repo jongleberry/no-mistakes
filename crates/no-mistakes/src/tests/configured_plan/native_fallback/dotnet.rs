@@ -147,3 +147,44 @@ pub(super) fn parse_solution_projects(
         .map(|project| project.project)
         .collect()
 }
+
+/// MSBuild's current Compile items cannot prove ownership of a removed file.
+/// Seed every enclosing project, keeping the original path for attribution.
+/// Explicit global fallback still covers linked files outside those projects.
+pub(super) fn add_deleted_owners(
+    scope: super::NativeFallbackScope<'_>,
+    deleted: &[PathBuf],
+    triggers: &mut BTreeMap<PathBuf, BTreeSet<PathBuf>>,
+) -> bool {
+    if scope.framework != super::TestFramework::Dotnet
+        || scope.allow_full_suite_fallback
+        || deleted.is_empty()
+    {
+        return false;
+    }
+    let Some(graph) = scope.graph else {
+        return false;
+    };
+    let mut by_dir = BTreeMap::<_, Vec<_>>::new();
+    for (project, _) in &graph.dotnet_configured_projects {
+        if let Some(dir) = project.parent() {
+            by_dir.entry(dir).or_default().push(project);
+        }
+    }
+    let mut scoped = false;
+    for path in deleted
+        .iter()
+        .filter(|p| p.extension().is_some_and(|ext| ext == "cs"))
+    {
+        let Some(extra) = triggers.get_mut(path) else {
+            continue;
+        };
+        for dir in path.ancestors().skip(1) {
+            if let Some(projects) = by_dir.get(dir) {
+                extra.extend(projects.iter().copied().cloned());
+                scoped = true;
+            }
+        }
+    }
+    scoped
+}

@@ -73,9 +73,8 @@ pub(super) fn native_fallback_selection(
         used,
         owners,
     } = inputs;
-    let NativeFallbackScope {
-        framework, root, ..
-    } = scope;
+    let framework = scope.framework;
+    let root = scope.root;
     let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
     for (untraced, unknown) in untraced_native_changes(
         scope,
@@ -89,6 +88,7 @@ pub(super) fn native_fallback_selection(
         return None;
     }
 
+    let scoped_deletion = dotnet::add_deleted_owners(scope, deleted_files, &mut triggers);
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let mut module_tests = ModuleTests::new(scope, owners);
     for (trigger_file, extra) in &triggers {
@@ -117,7 +117,9 @@ pub(super) fn native_fallback_selection(
         .map(|trigger| format!("`{}`", relative_path(root, trigger)))
         .collect::<Vec<_>>()
         .join(", ");
-    let cause = if framework == TestFramework::Go {
+    let cause = if scoped_deletion {
+        " because deleted Compile items have uncertain ownership, using containing projects and their dependents".to_owned()
+    } else if framework == TestFramework::Go {
         go_programs::cause(root, &triggers)
     } else {
         unknown_users::cause(root, &triggers)

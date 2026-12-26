@@ -63,13 +63,13 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
             }
             AstKind::TaggedTemplateExpression(tagged) => {
-                self.record_target(&tagged.tag);
+                self.invoke_target(&tagged.tag);
                 for substitution in &tagged.quasi.expressions {
                     self.record_target(substitution);
                 }
             }
             AstKind::NewExpression(new) => {
-                self.record_target(&new.callee);
+                self.invoke_target(&new.callee);
                 self.record_arguments(&new.arguments);
                 if let Expression::ClassExpression(class) = new.callee.get_inner_expression() {
                     for element in &class.body.body {

@@ -74,7 +74,7 @@ impl<'ast> References<'_, '_, 'ast> {
         if super::stored::function_bind(call, self.syntax) {
             return;
         }
-        self.record_target(&call.callee);
+        self.invoke_target(&call.callee);
         // An unknown helper may invoke any callback supplied to it. Ordinary
         // conversions and logging only evaluate the argument expressions.
         if is_sync_builtin_call(call, self.syntax.semantic) {

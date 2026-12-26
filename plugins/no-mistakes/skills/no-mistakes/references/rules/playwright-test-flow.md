@@ -208,6 +208,12 @@ as `Object.is` and `Number.isNaN` do not coerce their arguments.
 A container that holds a callback does not establish that every member
 has the built-in function method `bind`.
 
+An array spread consumes its iterator even in a log. Deep cloning
+can read nested getters. Calling a returned function also runs code,
+so an unresolved call target makes the flow incomplete. By contrast,
+mapping with a generator function and discarding the iterators does
+not run their bodies.
+
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.
 Calling the same callback with a page object could click a button, so the

@@ -1,5 +1,4 @@
 use super::{LowerError, Syntax, Trial, Value};
-use crate::test_flow::ContainerFacts;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
 
@@ -16,7 +15,7 @@ impl Syntax<'_, '_> {
 
     fn log_operand(&self, expr: &Expression<'_>, discarded: bool) -> Result<Value, LowerError> {
         let mut elements = Vec::new();
-        let mut facts = ContainerFacts::default();
+        let mut facts;
         match expr.get_inner_expression() {
             // Only the logger discards these values. A nested call can run them.
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
@@ -25,6 +24,8 @@ impl Syntax<'_, '_> {
                 return Ok(Value::Other)
             }
             Expression::ArrayExpression(array) => {
+                // Array spreads iterate their input before the logger sees it.
+                facts = crate::test_flow::containers::collect(self, expr, Trial::Absent);
                 for item in &array.elements {
                     if let ArrayExpressionElement::SpreadElement(spread) = item {
                         elements.push(self.log_operand(&spread.argument, discarded)?);

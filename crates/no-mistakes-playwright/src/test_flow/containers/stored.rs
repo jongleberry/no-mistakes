@@ -118,3 +118,31 @@ pub(super) fn known_function<'ast>(
         }
     }
 }
+
+impl<'ast> super::References<'_, '_, 'ast> {
+    // Arguments may merely store a return value. A callee, tag or constructor
+    // executes it. Only bind gives us a known target for a returned function.
+    pub(super) fn invoke_target(&mut self, target: &super::Expression<'ast>) {
+        use super::Expression;
+        match target.get_inner_expression() {
+            Expression::CallExpression(call) if bind_receiver(call).is_none() => {
+                self.facts.references.invokes_inline = true;
+                self.facts.operations.invokes_inline = true;
+            }
+            Expression::ConditionalExpression(choice) => {
+                self.invoke_target(&choice.consequent);
+                self.invoke_target(&choice.alternate);
+            }
+            Expression::LogicalExpression(choice) => {
+                self.invoke_target(&choice.left);
+                self.invoke_target(&choice.right);
+            }
+            Expression::SequenceExpression(seq) => {
+                if let Some(last) = seq.expressions.last() {
+                    self.invoke_target(last);
+                }
+            }
+            _ => self.record_target(target),
+        }
+    }
+}

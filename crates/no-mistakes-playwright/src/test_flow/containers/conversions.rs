@@ -6,6 +6,7 @@ use crate::test_flow::syntax::{forwards_handle_call, is_sync_builtin_call};
 #[derive(Clone, Copy, PartialEq)]
 enum Conversion {
     Json,
+    DeepRead,
     Primitive,
     Read,
 }
@@ -33,10 +34,11 @@ impl<'ast> References<'_, '_, 'ast> {
         }
         let kind = if callee.is_specific_member_access("JSON", "stringify") {
             Conversion::Json
-        } else if callee.is_specific_id("structuredClone")
-            || ["values", "entries", "assign", "fromEntries"]
-                .iter()
-                .any(|name| callee.is_specific_member_access("Object", name))
+        } else if callee.is_specific_id("structuredClone") {
+            Conversion::DeepRead
+        } else if ["values", "entries", "assign", "fromEntries"]
+            .iter()
+            .any(|name| callee.is_specific_member_access("Object", name))
         {
             Conversion::Read
         } else if crate::test_flow::syntax::inert_predicate(callee)
@@ -133,7 +135,9 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
                 for item in &object.properties {
                     match item {
-                        ObjectPropertyKind::ObjectProperty(field) if kind == Conversion::Json => {
+                        ObjectPropertyKind::ObjectProperty(field)
+                            if matches!(kind, Conversion::Json | Conversion::DeepRead) =>
+                        {
                             self.converted(&field.value, kind);
                         }
                         ObjectPropertyKind::SpreadProperty(spread) => {

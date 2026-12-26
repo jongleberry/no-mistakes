@@ -7,6 +7,9 @@ pub(in crate::test_flow) fn method_use(
     func: &Function<'_>,
     semantic: &Semantic<'_>,
 ) -> CallbackParamUse {
+    if func.generator && unused_iterator(func, semantic) {
+        return CallbackParamUse::default();
+    }
     inspect(
         func.r#async,
         &func.params,
@@ -72,5 +75,35 @@ fn inspect<'ast>(
         unawaited: finder.found_unawaited,
         kind: finder.kind,
         is_async,
+    }
+}
+
+// Collection callbacks can return generators without advancing them. Keep
+// checking possible consumers when the result escapes or parameters run code.
+fn unused_iterator(func: &Function<'_>, semantic: &Semantic<'_>) -> bool {
+    use oxc_ast::{ast::BindingPattern, AstKind};
+    if func.params.items.iter().any(|param| {
+        param.initializer.is_some()
+            || !matches!(param.pattern, BindingPattern::BindingIdentifier(_))
+    }) {
+        return false;
+    }
+    let nodes = semantic.nodes();
+    let AstKind::CallExpression(call) = nodes.parent_kind(func.node_id()) else {
+        return false;
+    };
+    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+        return false;
+    };
+    if !crate::test_flow::containers::is_collection_method(member.property.name.as_str()) {
+        return false;
+    }
+    match nodes.parent_kind(call.node_id()) {
+        AstKind::ExpressionStatement(_) => true,
+        AstKind::VariableDeclarator(decl) => {
+            matches!(&decl.id, BindingPattern::BindingIdentifier(id)
+            if id.symbol_id.get().is_some_and(|symbol| semantic.symbol_references(symbol).next().is_none()))
+        }
+        _ => false,
     }
 }

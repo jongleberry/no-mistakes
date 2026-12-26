@@ -99,6 +99,11 @@ fn no_empty_or_comments_only_files_json_matches_snapshot() {
                 rules_path(RULE, "configs", "default-extensions.yml"),
             ),
             (
+                "rust_comments",
+                case("rust-comments"),
+                rules_path(RULE, "configs", "default-extensions.yml"),
+            ),
+            (
                 "unknown_extension",
                 case("unknown-extension-treated-as-raw-content"),
                 rules_path(RULE, "configs", "xml.yml"),

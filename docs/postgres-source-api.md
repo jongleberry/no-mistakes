@@ -97,7 +97,7 @@ preserve the modifiers. A selective `ON DELETE SET NULL (a)` or
 column list in the constraint span. These facts describe syntax. They do
 not establish that a referenced key exists or that periods are covered.
 
-Index parsing accepts tablespace clauses, parameterized operator classes,
+Index parsing accepts storage placement clauses, parameterized operator classes,
 `ALTER INDEX` maintenance actions and `DROP INDEX CONCURRENTLY`. Rename
 and partition attachment have typed index operations. Maintenance actions
 such as setting statistics remain `other` statements. Index identities

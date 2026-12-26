@@ -99,7 +99,7 @@ impl WalkCtx<'_> {
     }
 }
 
-fn type_parameters(node: Node<'_>, source: &str) -> Vec<String> {
+pub(super) fn type_parameters(node: Node<'_>, source: &str) -> Vec<String> {
     let Some(params) = node.child_by_field_name("type_parameters") else {
         return Vec::new();
     };

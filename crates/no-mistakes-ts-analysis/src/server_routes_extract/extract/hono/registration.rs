@@ -60,6 +60,10 @@ impl ServerRouteVisitor<'_> {
                     self.warn_route(start, "Cannot resolve Hono mount path");
                 }
                 if let Some(child) = args.get(1).and_then(|arg| self.hono_child(arg)) {
+                    self.facts.hono_mount_lines.insert(
+                        self.facts.mounts.len(),
+                        crate::text::line_number(self.source, start),
+                    );
                     self.facts.mounts.push(MountSite {
                         parent: app.owner.clone(),
                         child,
@@ -76,7 +80,7 @@ impl ServerRouteVisitor<'_> {
                     if args.len() == 1 {
                         return;
                     }
-                } else if self.handler_first(args) {
+                } else if self.handler_first(args, method) {
                     if method == "use" {
                         app.path = Some("*".into());
                     }
@@ -129,12 +133,21 @@ impl ServerRouteVisitor<'_> {
         )
     }
 
-    fn handler_first(&self, args: &[Argument<'_>]) -> bool {
+    fn handler_first(&self, args: &[Argument<'_>], method: &str) -> bool {
         match args.first() {
             Some(Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_)) => true,
-            // String coercion returns a path, even when its input is dynamic.
             Some(Argument::CallExpression(call)) => {
-                !matches!(call.callee.get_inner_expression(), oxc_ast::ast::Expression::Identifier(id) if id.name == "String")
+                // use(factory()) accepts arbitrary middleware. Verbs need evidence
+                // because a path builder would otherwise reuse the previous path.
+                match call.callee.get_inner_expression() {
+                    oxc_ast::ast::Expression::Identifier(id) => {
+                        let name = id.name.as_str();
+                        (method == "use" && name != "String")
+                            || (self.const_strings.is_unbound(name)
+                                && self.hono.factories.contains(name))
+                    }
+                    _ => method == "use",
+                }
             }
             Some(Argument::Identifier(id)) => {
                 let name = id.name.as_str();
@@ -143,7 +156,6 @@ impl ServerRouteVisitor<'_> {
                         && (self.hono.value_imports.contains(name)
                             || self.named_handler_query_params.contains_key(name)))
             }
-            Some(Argument::StaticMemberExpression(_)) => args.len() == 1,
             _ => false,
         }
     }

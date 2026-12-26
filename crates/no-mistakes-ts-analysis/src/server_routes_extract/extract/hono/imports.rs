@@ -29,6 +29,18 @@ impl HonoState {
                         {
                             self.middleware.insert(spec.local.name.to_string());
                         }
+                        if matches!(
+                            (
+                                import.source.value.as_str().unwrap_or_default(),
+                                module_export_name(&spec.imported).as_str()
+                            ),
+                            ("hono/validator", "validator")
+                                | ("hono/cors", "cors")
+                                | ("hono/logger", "logger")
+                                | ("hono/factory", "createMiddleware")
+                        ) {
+                            self.factories.insert(spec.local.name.to_string());
+                        }
                         &spec.local
                     }
                     _ => continue,
@@ -56,6 +68,27 @@ impl HonoState {
 }
 
 impl ServerRouteVisitor<'_> {
+    pub(in crate::server_routes_extract::extract) fn record_named_exports(
+        &mut self,
+        specifiers: &[oxc_ast::ast::ExportSpecifier<'_>],
+        source: Option<&str>,
+    ) {
+        for spec in specifiers {
+            if spec.export_kind != ImportOrExportKind::Value {
+                continue;
+            }
+            let exported = module_export_name(&spec.exported);
+            let local = module_export_name(&spec.local);
+            if let Some(source) = source {
+                self.facts
+                    .reexports
+                    .insert(exported, (source.to_owned(), local));
+            } else {
+                self.facts.exports.insert(exported, local);
+            }
+        }
+    }
+
     pub(in crate::server_routes_extract::extract) fn record_hono_exports(&mut self) {
         for (export, local) in &self.facts.exports {
             let value = if self.named_handler_query_params.contains_key(local) {

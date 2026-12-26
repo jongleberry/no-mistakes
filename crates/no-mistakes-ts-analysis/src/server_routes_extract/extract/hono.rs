@@ -8,6 +8,7 @@ pub(super) struct HonoState {
     // Calls in a chain share their start, but each closing parenthesis is unique.
     starts: HashMap<u32, u32>,
     apps: Vec<App>,
+    factories: HashSet<String>,
     middleware: HashSet<String>,
     value_imports: HashSet<String>,
 }

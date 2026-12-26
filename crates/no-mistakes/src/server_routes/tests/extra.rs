@@ -367,3 +367,70 @@ fn koa_nested_prefixes_only_expose_complete_mounts() {
         assert_eq!(contracts.routes[0].query_params, ["tone"]);
     }
 }
+
+#[test]
+fn hono_mallow_resolves_named_values_and_mounts_before_filtering() {
+    let root = fixture("hono-mallow");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.line, r.method.as_str(), r.route.as_str()))
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            (6, "get", "/mallow"),
+            (7, "get", "/mallow/bank/finch"),
+            (7, "post", "/mallow"),
+            (8, "put", "/mallow/reed"),
+            (10, "get", "/mallow/seed"),
+            (13, "all", "/mallow/*"),
+            (14, "all", "/mallow/*"),
+            (15, "get", "/mallow/clear"),
+        ]
+    );
+    let warnings: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|d| (d.file.as_str(), d.line, d.message.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            ("app.ts", 11, "Cannot resolve Hono route path"),
+            ("app.ts", 12, "Cannot resolve Hono route path"),
+            ("unknown.ts", 4, "Cannot resolve Hono route path"),
+            ("unknown.ts", 5, "Cannot resolve Hono child app"),
+        ]
+    );
+    for file in ["app.ts", "fern.ts"] {
+        let filtered = analyze_project(&root, None, &[file.into()]).unwrap();
+        assert_eq!(filtered.summary.total_files, 1);
+        assert!(filtered
+            .routes
+            .iter()
+            .eq(report.routes.iter().filter(|r| r.file == file)));
+        assert!(filtered
+            .diagnostics
+            .iter()
+            .eq(report.diagnostics.iter().filter(|d| d.file == file)));
+    }
+}
+
+#[test]
+fn koa_sorrel_local_constructor_uses_chained_and_exported_evidence() {
+    let report = analyze_project(&fixture("koa-sorrel"), None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty());
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| {
+            assert_eq!(r.framework, crate::server_routes::Framework::KoaRouter);
+            r.route.as_str()
+        })
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(routes, ["/dune/sorrel", "/glen/sorrel", "/mire/sorrel"]);
+}

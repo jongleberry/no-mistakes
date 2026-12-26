@@ -27,6 +27,27 @@ fn has_spread(elements: &[Element<'_>]) -> bool {
         .any(|element| matches!(element, Element::SpreadElement(_)))
 }
 
+/// The name a binding position assigns plus what its default may supply: a
+/// defaulted binding evaluates the default only when the source position is
+/// absent, so the name may hold either object — both join its shares.
+fn defaulted_binding<'p>(
+    pattern: &'p oxc_ast::ast::BindingPattern<'_>,
+) -> Option<(&'p str, Vec<String>)> {
+    use oxc_ast::ast::BindingPattern as Pattern;
+    match pattern {
+        Pattern::BindingIdentifier(local) => Some((local.name.as_str(), Vec::new())),
+        Pattern::AssignmentPattern(default) => {
+            let Pattern::BindingIdentifier(local) = &default.left else {
+                return None;
+            };
+            let mut shared = Vec::new();
+            collect_shared(&default.right, &mut shared);
+            Some((local.name.as_str(), shared))
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn note_array_literal_shares(
     scan: &mut Assigned,
     pattern: &oxc_ast::ast::ArrayPattern<'_>,
@@ -37,12 +58,10 @@ pub(super) fn note_array_literal_shares(
     // holds. Positions before every spread still match exactly.
     let spreaded = has_spread(&array.elements);
     for (index, element) in pattern.elements.iter().enumerate() {
-        let Some(oxc_ast::ast::BindingPattern::BindingIdentifier(local)) =
-            element.as_binding_pattern()
+        let Some((local, mut shared)) = element.as_binding_pattern().and_then(defaulted_binding)
         else {
             continue;
         };
-        let mut shared = Vec::new();
         let unknowable = array
             .elements
             .iter()
@@ -56,7 +75,7 @@ pub(super) fn note_array_literal_shares(
             }
         }
         for source in shared {
-            scan.note_share(local.name.as_str(), &source);
+            scan.note_share(local, &source);
         }
     }
     // A rest binding collects the positions past the named ones into a new
@@ -86,11 +105,12 @@ pub(super) fn note_object_literal_shares(
     object: &ObjectExpression<'_>,
 ) {
     for property in &pattern.properties {
-        let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
-            (&property.value, &property.key)
+        let Some((local, key)) =
+            defaulted_binding(&property.value).map(|pair| (pair, &property.key))
         else {
             continue;
         };
+        let (local, mut shared) = local;
         let Some(key) = no_mistakes_ts_facts::ast::property_key_name(key) else {
             continue;
         };
@@ -112,7 +132,6 @@ pub(super) fn note_object_literal_shares(
                     _ => None,
                 }
             });
-        let mut shared = Vec::new();
         if let Some((_, value)) = direct {
             collect_shared(value, &mut shared);
         }
@@ -123,7 +142,7 @@ pub(super) fn note_object_literal_shares(
             }
         }
         for source in shared {
-            scan.note_share(local.name.as_str(), &source);
+            scan.note_share(local, &source);
         }
     }
     // An object rest collects the remaining keys into a new object whose

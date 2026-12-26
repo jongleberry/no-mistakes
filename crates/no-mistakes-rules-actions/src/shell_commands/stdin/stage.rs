@@ -47,13 +47,12 @@ fn stdout_redirect(source: &Text, redirect: Node<'_>) -> StdoutRedirect {
     else {
         return StdoutRedirect::Unknown;
     };
-    let keeps = (op == Some(">&") && dest.text() == "1")
-        || (op != Some(">&")
-            && matches!(dest.text(), "/dev/stdout" | "/dev/fd/1" | "/proc/self/fd/1"));
-    if keeps {
-        StdoutRedirect::None
-    } else {
-        StdoutRedirect::Suppress
+    match (op, dest.text()) {
+        (Some(">&"), "1") => StdoutRedirect::None,
+        (Some(">&"), "2") => StdoutRedirect::Suppress,
+        (Some(">&"), _) => StdoutRedirect::Unknown,
+        (_, "/dev/stdout" | "/dev/fd/1" | "/proc/self/fd/1") => StdoutRedirect::None,
+        _ => StdoutRedirect::Suppress,
     }
 }
 
@@ -62,21 +61,22 @@ fn redirect_output<'a>(
     node: Node<'_>,
     redirects: impl Iterator<Item = Node<'a>>,
 ) -> Option<StageOutput> {
-    let mut unknown = false;
+    let (mut suppress, mut unknown) = (false, false);
     for redirect in redirects {
         match stdout_redirect(source, redirect) {
-            StdoutRedirect::Suppress => return Some(StageOutput::Suppressed),
+            StdoutRedirect::Suppress => suppress = true,
             StdoutRedirect::Unknown => unknown = true,
             StdoutRedirect::None => {}
         }
     }
-    unknown.then(|| {
-        if contains_printer(source, node) {
+    if unknown {
+        return Some(if contains_printer(source, node) {
             StageOutput::Unread(source.slice(node.byte_range()))
         } else {
             StageOutput::None
-        }
-    })
+        });
+    }
+    suppress.then_some(StageOutput::Suppressed)
 }
 
 pub(in crate::shell_commands) fn contains_printer(source: &Text, node: Node<'_>) -> bool {

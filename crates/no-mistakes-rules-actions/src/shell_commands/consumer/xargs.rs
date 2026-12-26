@@ -9,6 +9,15 @@ pub(in crate::shell_commands) enum XargsTarget {
     Unread(Text),
 }
 
+impl XargsTarget {
+    pub(in crate::shell_commands) fn unread_text(&self) -> Text {
+        match self {
+            Self::Append(words) => Text::join(words.iter().map(|word| &word.value)),
+            Self::Unread(text) => text.clone(),
+        }
+    }
+}
+
 pub(in crate::shell_commands) fn push_xargs(
     mut target: Vec<Word>,
     text: Text,
@@ -96,12 +105,14 @@ pub(super) fn xargs_consumer(source: &Text, node: Node<'_>) -> Option<XargsTarge
             at += 1;
             continue;
         }
-        if is_complex_xargs_flag(text) || (!word.literal && text.starts_with('-')) {
-            complex = true;
-        }
         match spec.step(text) {
             Step::Command => break,
-            Step::Option(width) => at += width,
+            Step::Option(width) => {
+                if !word.literal || !is_safe_xargs_flag(text) {
+                    complex = true;
+                }
+                at += width;
+            }
             Step::Unknown => {
                 complex = true;
                 at += 1;
@@ -124,24 +135,10 @@ fn reads_stdin_path(path: &str) -> bool {
     matches!(path, "-" | "/dev/stdin" | "/dev/fd/0")
 }
 
-fn is_complex_xargs_flag(text: &str) -> bool {
+fn is_safe_xargs_flag(text: &str) -> bool {
     matches!(
         text,
-        "-I" | "--replace"
-            | "-0"
-            | "--null"
-            | "-d"
-            | "--delimiter"
-            | "-n"
-            | "--max-args"
-            | "-L"
-            | "--max-lines"
-    ) || text.starts_with("-I")
-        || text.starts_with("-d")
-        || text.starts_with("-n")
-        || text.starts_with("-L")
-        || text.starts_with("--replace=")
-        || text.starts_with("--delimiter=")
-        || text.starts_with("--max-args=")
-        || text.starts_with("--max-lines=")
+        "-r" | "--no-run-if-empty" | "-t" | "--verbose" | "-P" | "--max-procs"
+    ) || text.starts_with("-P")
+        || text.starts_with("--max-procs=")
 }

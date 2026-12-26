@@ -110,24 +110,31 @@ pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, scr
             (Consumer::Xargs(XargsTarget::Append(target_words)), StageOutput::Parsed(text)) => {
                 super::consumer::push_xargs(target_words, text, place, script);
             }
-            (Consumer::Xargs(XargsTarget::Unread(target)), StageOutput::Parsed(text)) => {
+            (consumer @ Consumer::Xargs(XargsTarget::Unread(_)), StageOutput::Parsed(text)) => {
                 script.unread.push(Unread {
-                    value: Text::join([&target, &text].into_iter()),
+                    value: unread_value(&consumer, text),
                     parent: place.parent,
                 });
             }
-            (_, StageOutput::Unread(text)) => script.unread.push(Unread {
-                value: text,
+            (consumer, StageOutput::Unread(text)) => script.unread.push(Unread {
+                value: unread_value(&consumer, text),
                 parent: place.parent,
             }),
-            (_, StageOutput::None) if contains_printer(source, *stage) => {
+            (consumer, StageOutput::None) if contains_printer(source, *stage) => {
                 script.unread.push(Unread {
-                    value: source.slice(stage.byte_range()),
+                    value: unread_value(&consumer, source.slice(stage.byte_range())),
                     parent: place.parent,
                 });
             }
             (_, StageOutput::Suppressed | StageOutput::None) => {}
         }
+    }
+}
+
+fn unread_value(consumer: &Consumer, text: Text) -> Text {
+    match consumer {
+        Consumer::Shell => text,
+        Consumer::Xargs(target) => Text::join([&target.unread_text(), &text].into_iter()),
     }
 }
 

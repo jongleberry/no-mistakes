@@ -18,3 +18,6 @@ jobs:
       - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" >&"$FD" | sh
       - run: IFS=; tool $(echo '--base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}')
       - run: echo "'--base' ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" | xargs tool
+      - run: printf '%s\n' STOP '--base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | xargs -E STOP check
+      - run: printf '%s\t%s\n' --head ${{ github.sha }} | xargs check --base ${{ github.event.pull_request.base.sha }}
+      - run: echo 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 3>&1 >/dev/null >&3 | sh

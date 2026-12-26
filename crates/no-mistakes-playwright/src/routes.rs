@@ -3,6 +3,13 @@ pub use no_mistakes_ts_analysis::routes::Route;
 use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
+/// Next.js excludes the whole subtree of a private App Router folder.
+pub fn private_app_folder(relative_dir: &Path) -> bool {
+    relative_dir
+        .iter()
+        .any(|part| part.as_encoded_bytes().starts_with(b"_"))
+}
+
 pub fn interception_warning(route: &str) -> String {
     format!(
         "Coverage of intercepted route `{route}` is unanalyzable from URLs alone. Silence this file with `// no-mistakes-disable-file playwright-coverage`, exclude its path on the rule, or set `options.unanalyzable` to `advise` or `ignore`."

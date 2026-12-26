@@ -275,7 +275,10 @@ fn unique_exports_import_barrels_json_matches_snapshot() {
 fn unique_exports_nextjs_generators_json_matches_snapshot() {
     assert_saved_fixture(
         "unique_exports_nextjs_generators",
-        &[unique("clean", "nextjs-generators")],
+        &[
+            unique("clean", "nextjs-generators"),
+            unique("private", "private-orchard"),
+        ],
     );
 }
 

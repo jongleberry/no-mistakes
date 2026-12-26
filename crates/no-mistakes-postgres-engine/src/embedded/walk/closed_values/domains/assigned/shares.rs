@@ -66,6 +66,14 @@ pub(super) fn collect_shared(expression: &Expression<'_>, out: &mut Vec<String>)
                 collect_shared(last, out);
             }
         }
+        // A plain assignment evaluates to its right side: `copy = options`
+        // passes the object behind `options` exactly as `options` itself
+        // does.
+        Expression::AssignmentExpression(assign)
+            if assign.operator == oxc_ast::ast::AssignmentOperator::Assign =>
+        {
+            collect_shared(&assign.right, out);
+        }
         _ => {}
     }
 }

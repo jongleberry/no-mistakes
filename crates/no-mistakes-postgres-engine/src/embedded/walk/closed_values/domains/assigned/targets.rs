@@ -105,6 +105,13 @@ pub(super) fn write_root_names(expression: &Expression<'_>, out: &mut Vec<String
             write_root_names(&logical.left, out);
             write_root_names(&logical.right, out);
         }
+        // A plain assignment evaluates to its right side, so a write through
+        // its result targets what the right side holds.
+        Expression::AssignmentExpression(assign)
+            if assign.operator == oxc_ast::ast::AssignmentOperator::Assign =>
+        {
+            write_root_names(&assign.right, out);
+        }
         _ => {}
     }
 }

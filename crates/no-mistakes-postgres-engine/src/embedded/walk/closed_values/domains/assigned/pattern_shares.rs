@@ -19,13 +19,33 @@ pub(super) fn note_array_literal_shares(
             continue;
         };
         let mut shared = Vec::new();
-        match array.elements.get(index) {
-            Some(Element::SpreadElement(spread)) => collect_shared(&spread.argument, &mut shared),
-            Some(Element::Elision(_)) | None => {}
-            Some(element) => {
-                if let Some(value) = element.as_expression() {
-                    collect_shared(value, &mut shared);
+        // A spread at or before the binding's position expands to an unknown
+        // number of elements, so no position after it matches exactly: the
+        // name may bind what any element holds.
+        let spreaded = array
+            .elements
+            .iter()
+            .take(index + 1)
+            .any(|element| matches!(element, Element::SpreadElement(_)));
+        if spreaded {
+            for element in &array.elements {
+                match element {
+                    Element::SpreadElement(spread) => {
+                        collect_shared(&spread.argument, &mut shared);
+                    }
+                    Element::Elision(_) => {}
+                    _ => {
+                        if let Some(value) = element.as_expression() {
+                            collect_shared(value, &mut shared);
+                        }
+                    }
                 }
+            }
+        } else if let Some(element) = array.elements.get(index) {
+            // Positions before any spread match exactly; a spread here is
+            // already covered by the unknowable-positions branch above.
+            if let Some(value) = element.as_expression() {
+                collect_shared(value, &mut shared);
             }
         }
         for source in shared {

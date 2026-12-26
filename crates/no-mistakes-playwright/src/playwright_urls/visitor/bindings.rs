@@ -7,6 +7,7 @@ pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
+    options: Vec<SymbolId>,
 }
 
 impl Receivers {
@@ -18,6 +19,52 @@ impl Receivers {
     /// potential suite options, never a native page or test registration.
     pub(super) fn imported_receiver(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
         stable_symbol(value, scope).is_some_and(|id| self.option_receivers.contains(&id))
+    }
+
+    pub(super) fn remember(&mut self, id: SymbolId, value: &Expression<'_>, scope: &Scoping) {
+        if self.imported_receiver(value, scope) {
+            self.option_receivers.push(id);
+        }
+        if self.has_options(value, scope) {
+            self.options.push(id);
+        }
+    }
+
+    pub(super) fn has_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+        use oxc_ast::ast::ObjectPropertyKind;
+        let mut pending = vec![value];
+        while let Some(value) = pending.pop() {
+            match value.get_inner_expression() {
+                Expression::ObjectExpression(object) => {
+                    for item in &object.properties {
+                        match item {
+                            ObjectPropertyKind::ObjectProperty(property)
+                                if static_property_key_name(&property.key)
+                                    .as_deref()
+                                    .is_some_and(
+                                        crate::playwright_urls::overrides_project_page,
+                                    ) =>
+                            {
+                                return true
+                            }
+                            ObjectPropertyKind::SpreadProperty(spread) => {
+                                pending.push(&spread.argument);
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                Expression::ConditionalExpression(choice) => {
+                    pending.extend([&choice.consequent, &choice.alternate]);
+                }
+                expr if stable_symbol(expr, scope).is_some_and(|id| self.options.contains(&id)) => {
+                    return true
+                }
+                _ => {}
+            }
+        }
+        false
     }
 
     pub(super) fn matches(&self, value: &Expression<'_>, scope: &Scoping) -> bool {

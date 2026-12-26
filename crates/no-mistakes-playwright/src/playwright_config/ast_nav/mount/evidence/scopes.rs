@@ -23,6 +23,9 @@ impl<'a> Evidence<'_, 'a> {
         let mut previous = BTreeMap::new();
         for statement in statements {
             if let Statement::VariableDeclaration(vars) = statement {
+                if vars.kind == oxc_ast::ast::VariableDeclarationKind::Var {
+                    continue;
+                }
                 for var in &vars.declarations {
                     for id in var.id.get_binding_identifiers() {
                         let name = id.name.as_str();
@@ -39,6 +42,23 @@ impl<'a> Evidence<'_, 'a> {
             written,
             previous,
         });
+    }
+
+    pub(super) fn function_vars(&mut self, vars: &'a oxc_ast::ast::VariableDeclaration<'a>) {
+        if self.scopes.is_empty() || vars.kind != oxc_ast::ast::VariableDeclarationKind::Var {
+            return;
+        }
+        let mut hoisted = BTreeMap::new();
+        for var in &vars.declarations {
+            if let Some(value) = &var.init {
+                super::super::patterns::bind(&var.id, value, &mut hoisted);
+            }
+            for id in var.id.get_binding_identifiers() {
+                if let Some(value) = hoisted.get(id.name.as_str()) {
+                    self.replacements.push((id.name.as_str(), *value));
+                }
+            }
+        }
     }
 
     pub(super) fn exit_block(&mut self) {

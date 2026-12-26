@@ -152,6 +152,9 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
         if matches!(node, oxc_ast::AstKind::BlockStatement(_)) {
             self.exit_block();
         }
+        if let oxc_ast::AstKind::VariableDeclaration(vars) = node {
+            self.function_vars(vars);
+        }
         let oxc_ast::AstKind::AssignmentExpression(assignment) = node else {
             return;
         };

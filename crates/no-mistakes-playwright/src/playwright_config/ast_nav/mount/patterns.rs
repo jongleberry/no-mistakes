@@ -26,7 +26,7 @@ pub(super) fn collect<'a>(
     }
 }
 
-fn bind<'a>(
+pub(super) fn bind<'a>(
     pattern: &'a BindingPattern<'a>,
     init: &'a Expression<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,

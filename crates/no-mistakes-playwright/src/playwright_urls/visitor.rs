@@ -42,6 +42,9 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
                 .as_ref()
                 .map(Expression::get_inner_expression)
             {
+                if let Some(id) = binding.symbol_id.get() {
+                    self.test_bindings.remember(id, value, self.scope);
+                }
                 let classify = |bindings: &Receivers, inherit| {
                     project_base::derived_test(value, bindings, self.scope, inherit)
                 };

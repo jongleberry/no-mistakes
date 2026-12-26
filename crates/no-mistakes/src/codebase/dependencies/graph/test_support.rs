@@ -68,6 +68,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         swift_warnings: Vec::new(),
         launch_gaps: Vec::new(),
         name_gaps: Vec::new(),
+        native_unknowns: fx_map(),
         native_syntax_gaps: fx_map(),
         parse_errors: HashMap::new(),
         resource_edge_details: fx_map(),

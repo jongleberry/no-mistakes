@@ -14,6 +14,13 @@ pub(super) fn extract_member_call(func: Node<'_>, source: &str) -> (CSharpCallKi
     let Some(member) = callable_ident_name(name_node, source) else {
         return (CSharpCallKind::Unknown, 0);
     };
+    if expr.kind() == "base" {
+        let kind = super::parse_arguments::base_type(expr, source).map_or(
+            CSharpCallKind::Unknown,
+            |owner| CSharpCallKind::Base { owner, member },
+        );
+        return (kind, callable_type_arity(name_node));
+    }
     let (receiver_chain, receiver_created_type, is_this) = extract_receiver(expr, source);
     (
         CSharpCallKind::Member {
@@ -128,7 +135,11 @@ pub(super) fn extract_receiver(
     }
 }
 
-pub(super) fn csharp_node_scope(node: Node<'_>, source: &str) -> (Option<String>, bool) {
+pub(super) fn csharp_node_scope(
+    node: Node<'_>,
+    source: &str,
+    scopes: &crate::fx::FxHashMap<usize, &str>,
+) -> (Option<String>, bool) {
     let mut parts: Vec<String> = Vec::new();
     let mut inside_body = false;
     let mut saw_namespace = false;
@@ -137,8 +148,8 @@ pub(super) fn csharp_node_scope(node: Node<'_>, source: &str) -> (Option<String>
         match parent.kind() {
             "block" | "declaration_list" | "arrow_expression_clause" => inside_body = true,
             "method_declaration" | "local_function_statement" | "constructor_declaration" => {
-                if let Some(n) = parent.child_by_field_name("name") {
-                    parts.push(clean_ident(&source[n.byte_range()]));
+                if let Some(scope) = scopes.get(&parent.id()) {
+                    return (Some((*scope).to_owned()), false);
                 }
             }
             "class_declaration"

@@ -88,6 +88,7 @@ fn runtime_dispatch_stays_unknown() {
             site.source_callee
         );
         assert!(site.target_node.is_none());
+        assert!(graph.native_unknown_reason(site).is_some());
     }
 }
 

@@ -7,7 +7,7 @@ pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
 pub(super) enum RepoDeclLookup {
     Found(TargetPair),
-    Ambiguous,
+    Unknown(&'static str),
     NotFound,
 }
 
@@ -124,7 +124,11 @@ impl super::resolve::FileResolveCtx<'_> {
         }
         if let Some(ns) = &inv.namespace {
             let same_ns = format!("{ns}.{expanded}");
-            if self.types_by_fq.contains_key(&same_ns) {
+            if self
+                .types_by_fq
+                .get(&same_ns)
+                .is_some_and(|fs| fs.iter().any(|f| self.is_visible(f)))
+            {
                 return Some(same_ns);
             }
         }

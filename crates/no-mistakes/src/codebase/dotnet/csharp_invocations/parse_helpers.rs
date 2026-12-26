@@ -52,6 +52,7 @@ pub(super) fn qualified_type_name(node: Node<'_>, source: &str) -> Option<String
                 .filter(|s| !s.is_empty());
             found
         }
+        "predefined_type" => Some(source[node.byte_range()].to_owned()),
         "nullable_type" => node
             .named_child(0)
             .and_then(|c| qualified_type_name(c, source)),
@@ -120,27 +121,32 @@ pub(super) fn record_using_directive(
     }
 }
 
-pub(super) fn parameter_signature(node: Node<'_>, source: &str) -> String {
+pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<(String, String)> {
     let mut cursor = node.walk();
     let Some(list) = node
         .named_children(&mut cursor)
         .find(|c| c.kind() == "parameter_list")
     else {
-        return String::new();
+        return Vec::new();
     };
     let mut p_cursor = list.walk();
     list.named_children(&mut p_cursor)
         .filter(|c| c.kind() == "parameter")
         .map(|p| {
-            p.child_by_field_name("type")
+            let name = p
+                .child_by_field_name("name")
+                .map(|n| clean_ident(&source[n.byte_range()]))
+                .unwrap_or_default();
+            let ty = p
+                .child_by_field_name("type")
                 .map(|t| {
                     source[t.byte_range()]
                         .split_whitespace()
                         .collect::<Vec<_>>()
                         .join(" ")
                 })
-                .unwrap_or_else(|| "_".to_string())
+                .unwrap_or_else(|| "_".to_string());
+            (name, ty)
         })
-        .collect::<Vec<_>>()
-        .join(",")
+        .collect()
 }

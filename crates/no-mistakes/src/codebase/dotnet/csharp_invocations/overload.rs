@@ -1,0 +1,74 @@
+use super::resolve::FileResolveCtx;
+use super::resolve_helpers::RepoDeclLookup;
+use super::types::{Argument, ArgumentValue, CSharpCallKind, CSharpCallableDecl, CSharpInvocation};
+use std::path::Path;
+
+pub(super) type Candidate<'a> = (&'a Path, &'a CSharpCallableDecl);
+
+impl FileResolveCtx<'_> {
+    pub(super) fn argument_type<'a>(
+        &'a self,
+        inv: &CSharpInvocation,
+        arg: &Argument,
+    ) -> Option<&'a str> {
+        match &arg.value {
+            ArgumentValue::Exact(ty) => Some(ty),
+            ArgumentValue::Binding(name) => self.binding_type(inv, name),
+            ArgumentValue::Unknown => None,
+        }
+    }
+
+    // An exact built-in identity conversion beats implicit conversions. Never
+    // rank user conversions or compare unqualified user type spellings.
+    fn exact_arguments(&self, inv: &CSharpInvocation, decl: &CSharpCallableDecl) -> bool {
+        if inv.arguments.len() != decl.parameters.len() {
+            return false;
+        }
+        inv.arguments.iter().enumerate().all(|(index, arg)| {
+            let param = match &arg.name {
+                Some(name) => decl.parameters.iter().find(|(key, _)| key == name),
+                None => decl.parameters.get(index),
+            };
+            let Some(ty) = self.argument_type(inv, arg) else {
+                return false;
+            };
+            matches!(ty, "int" | "string" | "bool" | "char")
+                && param.is_some_and(|(_, expected)| expected == ty)
+        })
+    }
+
+    pub(super) fn lookup_repo_decl(&self, fq: &str, inv: &CSharpInvocation) -> RepoDeclLookup {
+        let Some(entries) = self.decls_by_fq.get(fq) else {
+            return RepoDeclLookup::NotFound;
+        };
+        let visible: Vec<_> = entries
+            .iter()
+            .copied()
+            .filter(|(path, decl)| {
+                self.is_visible(path) && (inv.type_arity == 0 || inv.type_arity == decl.type_arity)
+            })
+            .collect();
+        let (path, decl) = match visible.as_slice() {
+            [] => return RepoDeclLookup::NotFound,
+            [only] => *only,
+            _ => {
+                let mut exact = visible.into_iter().filter(|(_, d)| {
+                    d.type_arity == inv.type_arity && self.exact_arguments(inv, d)
+                });
+                let Some(best) = exact.next() else {
+                    return RepoDeclLookup::Unknown("no unique overload with exact argument types");
+                };
+                if exact.next().is_some() {
+                    return RepoDeclLookup::Unknown("no unique overload with exact argument types");
+                }
+                best
+            }
+        };
+        if decl.runtime_dispatch && !matches!(inv.kind, CSharpCallKind::Base { .. }) {
+            return RepoDeclLookup::Unknown(
+                "interface or virtual dispatch depends on the runtime receiver",
+            );
+        }
+        RepoDeclLookup::Found(self.repo_target(path, &decl.canonical_scope))
+    }
+}

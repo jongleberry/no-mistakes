@@ -137,11 +137,7 @@ fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
             if f == &safe && s == "Demo.Safe.Client.Send"
     ));
-    assert!(matches!(
-        &cond[1].target,
-        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "System" && export_path == "Action.Invoke"
-    ));
+    assert_eq!(cond[1].target, ResolvedCallTarget::Unknown);
     assert_eq!(cond[2].target, ResolvedCallTarget::Unknown);
 
     let chains = sites_in_caller(&graph, &review, "Demo.App.ReviewFindings.LocalMemberChains");

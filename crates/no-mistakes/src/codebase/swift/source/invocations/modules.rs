@@ -1,12 +1,13 @@
 use crate::codebase::dependencies::graph::swift_dependency_targets;
 use crate::codebase::swift::{SwiftFactMap, SwiftFileFacts, SwiftTargetFacts};
-use crate::fx::{fx_map, FxHashMap};
+use crate::fx::{fx_map, FxHashMap, FxHashSet};
 use std::path::Path;
 
 // A module name alone is not an identity: independent packages may both
 // declare a target with that name. Use the target's ordinal in this fact map.
 pub(super) struct Modules<'a> {
     owners: FxHashMap<&'a Path, usize>,
+    names: FxHashSet<&'a str>,
     targets: Vec<&'a SwiftTargetFacts>,
     imports: Vec<Vec<usize>>,
     reexports: Vec<Vec<usize>>,
@@ -71,6 +72,7 @@ impl<'a> Modules<'a> {
             .collect();
         Self {
             owners,
+            names: targets.iter().map(|target| target.name.as_str()).collect(),
             targets,
             imports,
             reexports,
@@ -89,7 +91,7 @@ impl<'a> Modules<'a> {
     }
 
     pub fn contains(&self, name: &str) -> bool {
-        self.targets.iter().any(|t| t.name == name)
+        self.names.contains(name)
     }
     pub fn name(&self, id: usize) -> &str {
         &self.targets[id].name

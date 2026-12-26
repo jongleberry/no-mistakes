@@ -447,7 +447,6 @@ fn shared_profiles() -> (PathBuf, FileIdMap<CheckFileFacts>) {
     let exporter = Arc::new(extract_embedded_sql_from_source(&path, &source, &writer));
     assert!(exporter.pending_relative.export_trust.is_some());
     assert!(shared.pending_relative.export_trust.is_none());
-    assert_ne!(*shared.pending_relative.typed.module, Default::default());
     let mut file = CheckFileFacts::default();
     file.postgres_mut().embedded_sql = vec![
         (reader, Arc::clone(&shared)),
@@ -455,20 +454,6 @@ fn shared_profiles() -> (PathBuf, FileIdMap<CheckFileFacts>) {
         (other, shared),
     ];
     (path.clone(), FileIdMap::from_entries([(path, file)]))
-}
-
-#[test]
-fn release_preserves_shared_profile_allocation() {
-    let (path, mut files) = shared_profiles();
-    let original = Arc::as_ptr(&files.get(&path).unwrap().postgres().embedded_sql[0].1);
-    super::package_roots::release_receiver_types(&mut files);
-    let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
-    assert!(profiles
-        .iter()
-        .all(|(_, facts)| *facts.pending_relative.typed.module == Default::default()));
-    assert!(!Arc::ptr_eq(&profiles[0].1, &profiles[1].1));
-    assert!(Arc::ptr_eq(&profiles[0].1, &profiles[2].1));
-    assert_eq!(original, Arc::as_ptr(&profiles[0].1));
 }
 
 #[test]

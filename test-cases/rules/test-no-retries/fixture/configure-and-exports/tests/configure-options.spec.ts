@@ -58,3 +58,11 @@ function resetHelper(o: { retries: number }) {
 const helperReset = { retries: 2 };
 resetHelper(helperReset);
 test.describe.configure(helperReset);
+
+function identityHelper<T>(o: T): T {
+  return o;
+}
+const returnedAliasBase = { retries: 2 };
+const returnedAlias = identityHelper(returnedAliasBase);
+returnedAlias.retries = 0;
+test.describe.configure(returnedAliasBase);

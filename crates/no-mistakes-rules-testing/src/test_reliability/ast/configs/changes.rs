@@ -2,7 +2,7 @@ use super::super::Collector;
 use super::constants::ConstWrites;
 use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
+use oxc_ast::ast::{AssignmentTarget, CallExpression, Expression, IdentifierReference};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
@@ -11,6 +11,7 @@ use oxc_syntax::operator::UnaryOperator;
 mod call_args;
 mod effect;
 mod writes;
+pub(super) use call_args::{is_container_wrapper, is_escaped_member, is_value_wrapper};
 pub(super) use effect::{classify_write_effect, WriteEffect};
 
 impl<'ast> Collector<'_, 'ast> {
@@ -74,14 +75,26 @@ impl<'ast> Collector<'_, 'ast> {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
         let mut path = MemberPath::new();
+        let mut wrapped = false;
+        let mut in_container = false;
         let mut parents = nodes.ancestor_kinds(reference);
         for parent in parents.by_ref() {
-            if is_transparent_wrapper(parent) || path.step(parent, span) {
+            if is_transparent_wrapper(parent) {
+                span = parent.span();
+                continue;
+            }
+            if !in_container && path.step(parent, span) {
+                span = parent.span();
+                continue;
+            }
+            if !is_primitive && is_escaped_member(&path) && is_value_wrapper(parent, span) {
+                wrapped = true;
+                in_container |= is_container_wrapper(parent);
                 span = parent.span();
                 continue;
             }
             let (write_span, is_first_arg, is_array) =
-                self.write_target(parent, span, &path, is_primitive)?;
+                self.write_target(parent, span, &path, is_primitive, wrapped)?;
             if in_nested_fn {
                 return Some((write_span.end, false, WriteEffect::Opaque));
             }
@@ -99,20 +112,30 @@ impl<'ast> Collector<'_, 'ast> {
         span: Span,
         path: &MemberPath<'ast>,
         is_primitive: bool,
+        wrapped: bool,
     ) -> Option<(Span, bool, bool)> {
         match parent {
             AstKind::AssignmentExpression(set) if path.has_member() && set.left.span() == span => {
-                Some((set.span, false, false))
+                Some((set.span, wrapped, false))
             }
-            AstKind::UpdateExpression(upd) if path.has_member() => Some((upd.span, false, false)),
+            AstKind::AssignmentExpression(set)
+                if !is_primitive
+                    && is_escaped_member(path)
+                    && set.right.span() == span
+                    && !matches!(set.left, AssignmentTarget::AssignmentTargetIdentifier(_))
+                    && !self.is_exports_assignment_target(&set.left) =>
+            {
+                Some((set.span, true, false))
+            }
+            AstKind::UpdateExpression(upd) if path.has_member() => Some((upd.span, wrapped, false)),
             AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-                Some((unary.span, false, false))
+                Some((unary.span, wrapped, false))
             }
-            AstKind::CallExpression(call) if call.callee.span() == span => {
-                path.is_mutating_call().then_some((call.span, false, true))
-            }
+            AstKind::CallExpression(call) if call.callee.span() == span => path
+                .is_mutating_call()
+                .then_some((call.span, wrapped, true)),
             AstKind::CallExpression(call) => self
-                .mutating_call_arg(call, span, path, is_primitive)
+                .mutating_call_arg(call, span, path, is_primitive, wrapped)
                 .then_some((call.span, true, false)),
             AstKind::NewExpression(call) => self
                 .mutating_new_arg(call, span, path, is_primitive)

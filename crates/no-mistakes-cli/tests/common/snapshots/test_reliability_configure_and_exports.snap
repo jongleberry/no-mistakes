@@ -580,6 +580,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "tests/configure-options.spec.ts",
+          "line": 68,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(returnedAliasBase);",
+          "target": "unanalyzable"
+        },
+        {
           "file": "vitest/cjs-changed.config.cjs",
           "line": 2,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
@@ -1015,6 +1023,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
           "rule": "test-no-retries",
           "sourceLine": "test.describe.configure(helperReset);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 68,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(returnedAliasBase);",
           "target": "unanalyzable"
         },
         {

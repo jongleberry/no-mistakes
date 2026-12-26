@@ -98,12 +98,7 @@ impl<'ast> Collector<'_, 'ast> {
                     WriteEffect::NarrowOther => {}
                 }
             }
-            if let Some(alias_sym) = self.alias_target(reference.node_id()) {
-                neighbors.push(alias_sym);
-            }
-            if !is_primitive {
-                self.push_call_param_aliases(reference.node_id(), &mut neighbors);
-            }
+            self.push_alias_targets(reference.node_id(), is_primitive, &mut neighbors);
         }
         if let Some(Expression::Identifier(src)) = self
             .bindings

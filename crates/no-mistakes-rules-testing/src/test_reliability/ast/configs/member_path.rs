@@ -1,6 +1,6 @@
 use super::super::Collector;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression};
+use oxc_ast::ast::{AssignmentTarget, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
@@ -107,34 +107,55 @@ impl<'ast> MemberPath<'ast> {
 }
 
 impl Collector<'_, '_> {
-    pub(super) fn alias_target(&self, reference: NodeId) -> Option<SymbolId> {
+    pub(super) fn push_alias_targets(
+        &self,
+        reference: NodeId,
+        is_primitive: bool,
+        out: &mut Vec<SymbolId>,
+    ) {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
+        let mut path = MemberPath::new();
+        let mut in_container = false;
         for parent in nodes.ancestor_kinds(reference) {
             if is_transparent_wrapper(parent) {
                 span = parent.span();
                 continue;
             }
-            return match parent {
+            if !in_container && path.step(parent, span) {
+                if !super::changes::is_escaped_member(&path) {
+                    return;
+                }
+                span = parent.span();
+                continue;
+            }
+            if !is_primitive
+                && super::changes::is_escaped_member(&path)
+                && super::changes::is_value_wrapper(parent, span)
+            {
+                in_container |= super::changes::is_container_wrapper(parent);
+                span = parent.span();
+                continue;
+            }
+            match parent {
                 AstKind::VariableDeclarator(decl)
                     if decl.init.as_ref().is_some_and(|i| i.span() == span) =>
                 {
-                    if let BindingPattern::BindingIdentifier(bid) = &decl.id {
-                        bid.symbol_id.get()
-                    } else {
-                        None
-                    }
+                    out.extend(
+                        decl.id
+                            .get_binding_identifiers()
+                            .into_iter()
+                            .filter_map(|bid| bid.symbol_id.get()),
+                    );
                 }
                 AstKind::AssignmentExpression(assign) if assign.right.span() == span => {
                     if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assign.left {
-                        self.bindings.symbol(ident)
-                    } else {
-                        None
+                        out.extend(self.bindings.symbol(ident));
                     }
                 }
-                _ => None,
-            };
+                _ => {}
+            }
+            return;
         }
-        None
     }
 }

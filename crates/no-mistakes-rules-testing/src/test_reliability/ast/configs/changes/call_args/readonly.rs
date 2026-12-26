@@ -17,42 +17,30 @@ const READONLY_GLOBAL_FNS: &[&str] = &[
 
 const READONLY_OBJECT_METHODS: &[&str] = &[
     "freeze",
-    "seal",
-    "preventExtensions",
     "keys",
-    "values",
-    "entries",
     "getOwnPropertyNames",
     "getOwnPropertySymbols",
-    "getOwnPropertyDescriptor",
-    "getOwnPropertyDescriptors",
-    "getPrototypeOf",
     "is",
     "isExtensible",
     "isFrozen",
     "isSealed",
     "hasOwn",
-    "fromEntries",
 ];
 
-const READONLY_REFLECT_METHODS: &[&str] = &[
-    "get",
-    "has",
-    "ownKeys",
-    "getOwnPropertyDescriptor",
-    "getPrototypeOf",
-    "isExtensible",
-];
+const READONLY_REFLECT_METHODS: &[&str] = &["has", "ownKeys", "isExtensible"];
 
-pub(super) fn is_escaped_member(path: &MemberPath<'_>) -> bool {
+pub(in super::super::super) fn is_escaped_member(path: &MemberPath<'_>) -> bool {
     !path.has_member() || matches!(path.first_property(), Some("test" | "use" | "projects"))
 }
 
-fn is_readonly_global_method(object: &str, name: &str, arg_index: usize) -> bool {
+fn is_readonly_global_method(object: &str, name: &str, arg_index: usize, wrapped: bool) -> bool {
     match object {
-        "Object" => (name == "assign" && arg_index > 0) || READONLY_OBJECT_METHODS.contains(&name),
+        "Object" => {
+            (name == "assign" && arg_index > 0 && !wrapped)
+                || READONLY_OBJECT_METHODS.contains(&name)
+        }
         "Reflect" => READONLY_REFLECT_METHODS.contains(&name),
-        "Array" => matches!(name, "isArray" | "from"),
+        "Array" => name == "isArray",
         "JSON" => name == "stringify",
         "console" => true,
         _ => false,
@@ -80,12 +68,16 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn is_global_readonly_callee(&self, callee: &Expression<'_>, arg_index: usize) -> bool {
+    fn is_global_readonly_callee(
+        &self,
+        callee: &Expression<'_>,
+        arg_index: usize,
+        wrapped: bool,
+    ) -> bool {
         let callee = unwrap_ts_wrappers(callee);
         if let Expression::Identifier(id) = callee {
-            let name = id.name.as_str();
             return self.bindings.symbol(id).is_none()
-                && (READONLY_GLOBAL_FNS.contains(&name) || name == "structuredClone");
+                && READONLY_GLOBAL_FNS.contains(&id.name.as_str());
         }
         let Some(member) = callee.as_member_expression() else {
             return false;
@@ -98,7 +90,7 @@ impl<'ast> Collector<'_, 'ast> {
                 .static_property_name()
                 .and_then(|n| n.as_str())
                 .is_some_and(|name| {
-                    is_readonly_global_method(object.name.as_str(), name, arg_index)
+                    is_readonly_global_method(object.name.as_str(), name, arg_index, wrapped)
                 })
     }
 
@@ -106,11 +98,12 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         call: &'ast CallExpression<'ast>,
         arg_index: usize,
+        wrapped: bool,
     ) -> bool {
         self.bindings.call(&call.callee).is_some()
             || self.is_test_call(call)
             || self.merged_arguments(call, Runner::Playwright).is_some()
             || self.merged_arguments(call, Runner::Vitest).is_some()
-            || self.is_global_readonly_callee(&call.callee, arg_index)
+            || self.is_global_readonly_callee(&call.callee, arg_index, wrapped)
     }
 }

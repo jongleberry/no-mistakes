@@ -4,7 +4,7 @@ use super::returns::{collect_returns, Returned};
 use super::unread::Unread;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, CallExpression, Expression, FormalParameters, Function, FunctionBody,
+    ArrowFunctionExpression, CallExpression, Expression, Function, FunctionBody,
     IdentifierReference, Statement,
 };
 use oxc_ast::AstKind;
@@ -22,13 +22,6 @@ impl<'ast> LocalFunction<'ast> {
         match self {
             Self::Arrow(arrow) => arrow.span,
             Self::Function(function) => function.span,
-        }
-    }
-
-    pub(super) fn params(self) -> &'ast FormalParameters<'ast> {
-        match self {
-            Self::Arrow(arrow) => &arrow.params,
-            Self::Function(function) => &function.params,
         }
     }
 

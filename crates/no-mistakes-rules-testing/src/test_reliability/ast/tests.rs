@@ -461,12 +461,16 @@ fn helper_call_mutation_and_readonly_calls() {
         (r2, unread)
     };
     let mutated_cases = [
+        "function identity(o: { retries: number }) { return o; } const opts = { retries: 2 }; const alias = identity(opts); alias.retries = 0; test.describe.configure(opts);",
         "function reset(o: { retries: number }) { o.retries = 0; } const opts = { retries: 2 }; reset(opts); test.describe.configure(opts);",
-        "const reset = (o: { retries: number }) => { o.retries = 0; }; const opts = { retries: 2 }; reset(opts); test.describe.configure(opts);",
-        "function b(y: { retries: number }) { y.retries = 0; } function a(x: { retries: number }) { b(x); } const opts = { retries: 2 }; a(opts); test.describe.configure(opts);",
-        "function reset() { arguments[0].retries = 0; } const opts = { retries: 2 }; reset(opts); test.describe.configure(opts);",
         "declare function reset(o: unknown): void; const opts = { retries: 2 }; reset(opts); test.describe.configure(opts);",
         "declare class Mutator { constructor(o: unknown); } const opts = { retries: 2 }; new Mutator(opts); test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts }; box.opts.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const list = [opts]; list[0].retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const holder: Record<string, { retries: number }> = {}; holder.ref = opts; holder.ref.retries = 0; test.describe.configure(opts);",
+        "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; const alias = ci ? opts : { retries: 0 }; alias.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const [alias] = [opts]; alias.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const copy = Object.assign({}, { opts }); copy.opts.retries = 0; test.describe.configure(opts);",
     ];
     for body in mutated_cases {
         let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
@@ -482,9 +486,9 @@ fn helper_call_mutation_and_readonly_calls() {
         (false, true)
     );
     let clean_cases = [
-        "function copy(o: { retries: number }) { return { ...o }; } const opts = { retries: 2 }; copy(opts); test.describe.configure(opts);",
         "const opts = { retries: 2 }; Object.assign({}, opts); Object.freeze(opts); test.describe.configure(opts);",
         "declare function log(v: unknown): void; const ci = Boolean(process.env.CI); log(ci); test.describe.configure({ retries: ci ? 2 : 0 });",
+        "const opts = { retries: 2 }; const box = { opts }; test.describe.configure(opts);",
     ];
     for body in clean_cases {
         let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");

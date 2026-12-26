@@ -21,6 +21,20 @@ pub(super) struct Snapshot {
     /// The plain texts that a call in the arm can change (`given_calls`).
     pub(super) given: super::given_calls::GivenTexts,
 }
+#[cfg(test)]
+mod snapshot_tests;
+
+// Restore and join treat a missing entry as None. Keep Some(empty), which
+// records that path restriction eliminated all alternatives for a binding.
+fn snapshot_entry(
+    name: &str,
+    variants: &Option<Vec<Recovered>>,
+) -> Option<(String, Option<Vec<Recovered>>)> {
+    variants
+        .as_ref()
+        .map(|values| (name.to_owned(), Some(values.clone())))
+}
+
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk::variants) fn variant_snapshot(&self) -> Snapshot {
         let scopes = self
@@ -29,7 +43,7 @@ impl ScopeVisitor<'_> {
             .map(|scope| {
                 scope
                     .iter()
-                    .map(|(name, state)| (name.clone(), state.variants.clone()))
+                    .filter_map(|(name, state)| snapshot_entry(name, &state.variants))
                     .collect()
             })
             .collect();

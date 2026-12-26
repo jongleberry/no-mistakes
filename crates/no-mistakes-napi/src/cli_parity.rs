@@ -42,6 +42,10 @@ pub(crate) fn fetches_json_impl(options: serde_json::Value) -> napi::Result<Stri
 }
 
 pub(crate) fn resolve_config_json_impl(options: serde_json::Value) -> napi::Result<String> {
+    crate::option_fields::reject_unread(
+        crate::option_fields::SharedOptionsFunction::ResolveConfig,
+        &options,
+    )?;
     let options = parse_options_value::<ConfigResolveOptions>(options)?;
     let root = resolve_project_root(options.project.root.as_deref()).map_err(to_napi_error)?;
     let config = options.project.config.map(PathBuf::from);

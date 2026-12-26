@@ -74,6 +74,7 @@ function declarationExportNames() {
     "index-dynamodb.d.ts",
     "index-postgres-lock-inventory.d.ts",
     "index-queues.d.ts",
+    "index-server.d.ts",
     "index-react.d.ts",
     "invocation-types.d.ts",
     "diagnostics-collector.d.ts",

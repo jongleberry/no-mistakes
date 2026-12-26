@@ -184,6 +184,7 @@ fn import_usage_writers_surface_io_errors() {
             path: "src/empty.ts".to_string(),
             imports: vec![],
         }],
+        warnings: vec![],
     };
     for report in [&populated, &empty] {
         for format in [

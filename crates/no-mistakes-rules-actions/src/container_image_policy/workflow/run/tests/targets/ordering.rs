@@ -34,6 +34,58 @@ fn explicit_bash_pipefail_makes_a_pipeline_build_certain_after_it() {
 }
 
 #[test]
+fn disabled_pipefail_makes_a_pipeline_build_uncertain_after_it() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - shell: bash\n",
+        "        run: |\n",
+        "          set +o pipefail\n",
+        "          docker build -t redis:pipeline-no-pipefail . | cat\n",
+        "          docker run redis:pipeline-no-pipefail\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn restored_pipefail_restores_pipeline_build_certainty() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - shell: bash\n",
+        "        run: |\n",
+        "          set +o pipefail\n",
+        "          set -o pipefail\n",
+        "          docker build -t redis:pipeline-restored . | cat\n",
+        "          docker run redis:pipeline-restored\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 0, "{:?}", diagnostics.findings);
+}
+
+#[test]
+fn conditional_pipefail_opt_in_does_not_make_a_build_certain() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          if [ -n \"$PIPEFAIL\" ]; then\n",
+        "            set -o pipefail\n",
+        "          fi\n",
+        "          docker build -t redis:pipeline-conditional-pipefail . | cat\n",
+        "          docker run redis:pipeline-conditional-pipefail\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
 fn final_pipeline_stage_build_is_certain_without_pipefail() {
     let source = concat!(
         "on: push\njobs:\n  test:\n    steps:\n",

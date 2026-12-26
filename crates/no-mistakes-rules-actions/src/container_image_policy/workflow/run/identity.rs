@@ -67,10 +67,14 @@ fn stable_job_expression(inner: &str) -> bool {
     let Some(mut index) = root_end else {
         return false;
     };
+    let root = &inner[..index];
     if !matches!(
-        &inner[..index],
+        root,
         "github" | "inputs" | "matrix" | "needs" | "runner" | "strategy" | "vars"
     ) {
+        return false;
+    }
+    if root == "github" && step_specific_github_property(inner, index) {
         return false;
     }
     while index < inner.len() {
@@ -106,6 +110,43 @@ fn stable_job_expression(inner: &str) -> bool {
         }
     }
     true
+}
+
+fn step_specific_github_property(inner: &str, index: usize) -> bool {
+    let Some(property) = direct_property(inner, index) else {
+        return false;
+    };
+    matches!(
+        property.as_str(),
+        "action" | "action_path" | "action_ref" | "action_repository" | "action_status"
+    )
+}
+
+fn direct_property(inner: &str, index: usize) -> Option<String> {
+    match inner.as_bytes().get(index)? {
+        b'.' => {
+            let start = index + 1;
+            let mut end = start;
+            while inner
+                .as_bytes()
+                .get(end)
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+            {
+                end += 1;
+            }
+            (end > start).then(|| inner[start..end].to_owned())
+        }
+        b'[' => {
+            let end = inner[index + 1..].find(']').map(|end| index + 1 + end)?;
+            let key = &inner[index + 1..end];
+            let key = key
+                .strip_prefix('\'')
+                .and_then(|key| key.strip_suffix('\''))
+                .or_else(|| key.strip_prefix('"').and_then(|key| key.strip_suffix('"')))?;
+            Some(key.to_owned())
+        }
+        _ => None,
+    }
 }
 
 /// Shell expansion followed by workflow-expression identity canonicalization.

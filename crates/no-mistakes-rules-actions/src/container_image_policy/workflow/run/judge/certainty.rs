@@ -2,6 +2,8 @@
 
 use crate::shell_commands::{invoked_shell_mode, Command};
 
+mod pipefail;
+
 pub(super) fn command_definitely_runs(commands: &[Command], command: &Command) -> bool {
     if !command.definitely_runs {
         return false;
@@ -62,17 +64,29 @@ pub(super) fn shell_mode(
     command: &Command,
     step_mode: (bool, bool),
 ) -> (bool, bool) {
+    let (owner, mut mode) = explicit_shell_mode(commands, command, step_mode);
+    if let Some(pipefail) = pipefail::pipefail_before(commands, command, owner) {
+        mode.1 = pipefail;
+    }
+    mode
+}
+
+fn explicit_shell_mode(
+    commands: &[Command],
+    command: &Command,
+    step_mode: (bool, bool),
+) -> (Option<usize>, (bool, bool)) {
     let mut parent = command.parent;
     while let Some(index) = parent {
         let Some(parent_command) = commands.get(index) else {
-            return step_mode;
+            return (None, step_mode);
         };
         if let Some(mode) = invoked_shell_mode(parent_command) {
-            return mode;
+            return (Some(index), mode);
         }
         parent = parent_command.parent;
     }
-    step_mode
+    (None, step_mode)
 }
 
 /// Whether a `set +e` command before this one disabled the step shell's

@@ -67,3 +67,21 @@ fn shell_assignments_do_not_rewrite_interpolated_env_expressions() {
         Some("redis:shell-value")
     );
 }
+
+#[test]
+fn step_specific_github_action_expressions_do_not_match_as_identity() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n",
+        "          load: true\n",
+        "          tags: local:${{ github.action }}\n",
+        "      - run: docker run \"local:${{ github.action }}\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}

@@ -110,7 +110,6 @@ pub(crate) fn generate_impact_plan_with_prepared(
                 continue;
             }
         }
-
         for start_node in start_nodes {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);

@@ -1,8 +1,7 @@
 use super::{DepGraph, EdgeKind, LockfileChangedPackage, NodeId};
 use crate::tests::prepared_plan::ResolutionChange;
 use no_mistakes::codebase::ts_resolver::{
-    alternate_node_builtin_specifier, relative_import_directory, specifier_reads_config,
-    ScopedImportResolver,
+    alternate_node_builtin_specifier, relative_import_directory, ScopedImportResolver,
 };
 use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
 use std::collections::{BTreeSet, HashMap};
@@ -69,7 +68,7 @@ impl PackageSubpaths {
                         };
                         if let Some(dir) = relative {
                             record_dir(&dir);
-                        } else if specifier_reads_config(specifier) {
+                        } else {
                             resolver.visit_mapped_directories(
                                 importer, specifier, target, sources, record_dir,
                             );

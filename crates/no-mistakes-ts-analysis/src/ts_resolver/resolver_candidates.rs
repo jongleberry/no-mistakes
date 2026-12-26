@@ -119,8 +119,8 @@ impl ScopedImportResolver<'_> {
                         visit(candidate);
                         false
                     });
-                let unresolved_workspace =
-                    current.is_none() && workspace.recognizes_specifier_from(specifier, importer);
+                let unresolved_workspace = current.is_none()
+                    && workspace.recognizes_specifier_from(specifier, importer);
                 let target = match (resolved, current) {
                     (None, Some(target)) => Some(Some(target)),
                     (None, None) if unresolved_workspace => Some(None),
@@ -144,37 +144,9 @@ impl ScopedImportResolver<'_> {
             visit_with(&self.resolver_for(importer));
         }
     }
+}
 
-    /// Earlier replacements may lose their main and let a later replacement win.
-    #[doc(hidden)]
-    pub fn visit_mapped_directories(
-        &self,
-        importer: &Path,
-        specifier: &str,
-        resolved: Option<&Path>,
-        sources: &dyn crate::source_access::SourceAccess,
-        mut visit: impl FnMut(&Path),
-    ) {
-        let stripped = strip_specifier_query_fragment(specifier);
-        let literal = (specifier != stripped && !specifier.contains('?')).then_some(specifier);
-        let mut bases = literal
-            .into_iter()
-            .chain([stripped])
-            .flat_map(|name| self.mapped_paths(name, importer))
-            .peekable();
-        while let Some(base) = bases.next() {
-            if recorded_file_wins(&base, stripped, resolved) {
-                return;
-            }
-            visit(&base);
-            if bases.peek().is_some()
-                && resolved.is_some_and(|target| literal_directory_wins(&base, target, sources))
-            {
-                return;
-            }
-        }
-    }
-
+impl ScopedImportResolver<'_> {
     fn type_declaration(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         if let Some(resolver) = self.fixed_resolver_for(importing_file) {
             return resolver.type_declaration(specifier, importing_file);

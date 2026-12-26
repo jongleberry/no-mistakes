@@ -232,7 +232,12 @@ fn directory_manifest_changes_select_only_directory_consumers() {
     git(root, &["restore", iris]);
 
     let manifest = "petal/package.json";
-    let consumers = ["alias.test.ts", "base.test.ts", "vine.test.ts"];
+    let consumers = [
+        "alias.test.ts",
+        "base.test.ts",
+        "inherited/leaf.test.ts",
+        "vine.test.ts",
+    ];
     std::fs::copy(root.join("switch.json"), root.join(manifest)).unwrap();
     check(manifest, &consumers);
     let (code, deps) = run_json(&[
@@ -261,10 +266,22 @@ fn directory_manifest_changes_select_only_directory_consumers() {
     std::fs::copy(root.join("mist-switch.json"), root.join(literal)).unwrap();
     check(literal, &["other.test.ts"]);
     git(root, &["restore", literal]);
-    for unused in ["quiet/package.json", "shade/package.json"] {
-        std::fs::copy(root.join("switch.json"), root.join(unused)).unwrap();
-        check(unused, &[]);
-        git(root, &["restore", unused]);
+    for (path, replacement, expected) in [
+        (
+            "quiet/package.json",
+            "switch.json",
+            &["nested/leaf.test.ts"][..],
+        ),
+        ("shade/package.json", "switch.json", &[]),
+        (
+            "sealed/package.json",
+            "sealed-switch.json",
+            &["direct.test.ts"],
+        ),
+    ] {
+        std::fs::copy(root.join(replacement), root.join(path)).unwrap();
+        check(path, expected);
+        git(root, &["restore", path]);
     }
     git(root, &["rm", "-qf", manifest]);
     check(manifest, &consumers);

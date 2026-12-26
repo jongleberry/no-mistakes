@@ -81,12 +81,21 @@ pub(crate) fn analyze_package_manifest_changes(
             Ok(PackageManifestChange::FormattingOnly) => {
                 analysis.handled_files.insert(manifest.clone());
             }
-            Ok(PackageManifestChange::Resolution { previous_name }) if !before_absent && !after_absent => {
+            Ok(PackageManifestChange::Resolution { previous_name, main_only }) if !before_absent && !after_absent => {
+                let package = manifest.parent().and_then(|dir| workspace_map.package_by_dir(dir));
+                if main_only {
+                    // Directory imports still consult main even when package imports use exports.
+                    analysis.seed_directory(manifest, &file);
+                    if package.is_some_and(classify::uses_root_export) {
+                        analysis.handled_files.insert(manifest.clone());
+                        continue;
+                    }
+                }
                 // Imports left on the old name can still be traced as module nodes.
                 if let Some(name) = previous_name {
                     analysis.seed_consumers(&name, &file);
                 }
-                if let Some(package) = manifest.parent().and_then(|dir| workspace_map.package_by_dir(dir)) {
+                if let Some(package) = package {
                     analysis.seed_consumers(&package.name, &file);
                 }
                 // The current graph cannot show consumers that lost their old resolution.

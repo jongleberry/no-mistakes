@@ -62,9 +62,9 @@ fn async_json_task_rejects_non_utf8_options() {
 
 #[test]
 fn async_json_value_task_parses_options_once() {
-    let mut task = JsonValueTask::new(json_buffer(r#"{"timeout":4,"root":"fixture"}"#), value_task);
+    let mut task = JsonValueTask::new(json_buffer(r#"{"timeout":4,"root":"."}"#), value_task);
 
-    assert_eq!(utf8(task.compute().unwrap()), "fixture:true");
+    assert_eq!(utf8(task.compute().unwrap()), ".:true");
     assert_eq!(
         utf8(
             task.resolve(Env::from_raw(std::ptr::null_mut()), json_buffer("done"))

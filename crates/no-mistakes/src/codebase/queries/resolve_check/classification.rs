@@ -1,3 +1,4 @@
+use super::ignored::import_candidates;
 use super::{ImportRow, Status};
 use crate::codebase::dependencies::extract::{ExtractedImport, ImportKind};
 use crate::codebase::ts_resolver::ImportResolver;
@@ -51,6 +52,8 @@ fn classify_for_importer(
             status: Status::Unresolved,
             resolved: None,
             computed: true,
+            ignored_by: None,
+            candidates: Vec::new(),
         };
     }
     let classification =
@@ -76,12 +79,19 @@ fn classify_for_importer(
     } else {
         Status::External
     };
+    let candidates = if status == Status::Unresolved {
+        import_candidates(resolver, imp, importing_file, root, workspace, visible)
+    } else {
+        Vec::new()
+    };
     ImportRow {
         specifier: imp.specifier.clone(),
         kind: kind_str(imp.kind),
         status,
         resolved: target_path.map(|path| super::super::shared::rel_str(path, root)),
         computed: false,
+        ignored_by: None,
+        candidates,
     }
 }
 
@@ -136,6 +146,8 @@ pub(super) fn unresolved_glob_alias_rows(
             status: Status::Unresolved,
             resolved: None,
             computed: true,
+            ignored_by: None,
+            candidates: Vec::new(),
         })
         .collect()
 }

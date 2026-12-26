@@ -27,7 +27,7 @@ pub struct TestTargetRow {
 pub struct SwiftWarning {
     #[serde(rename = "type")]
     pub r#type: String,
-    /// Relative path to the package manifest, project, workspace, test plan, or scheme that could
+    /// Relative path to the package folder, manifest, project, workspace, test plan, or scheme that could
     /// not be fully analyzed.
     pub file: String,
     /// Line of a package manifest whose targets, dependencies or local packages could not be read.
@@ -88,7 +88,19 @@ pub(crate) fn collect_warnings(root: &Path, facts: &SwiftFactMap) -> Vec<SwiftWa
                   package is left out. Make it a readable UTF-8 file."
             .into(),
     });
-    let mut warnings: Vec<SwiftWarning> = xcode.chain(manifests).chain(unread).collect();
+    let missing = facts.missing_package_roots.iter().map(|path| SwiftWarning {
+        r#type: "swift-manifest-incomplete".into(),
+        file: if path == root { ".".into() } else { relative(path) },
+        line: None,
+        message: "No usable Swift manifest was found in this folder, so its package is left out. \
+                  Check tests.swift.packages and tests.swift.toolchainVersion, or add Package.swift."
+            .into(),
+    });
+    let mut warnings: Vec<SwiftWarning> = xcode
+        .chain(manifests)
+        .chain(unread)
+        .chain(missing)
+        .collect();
     warnings.sort();
     warnings.dedup();
     warnings

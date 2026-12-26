@@ -69,7 +69,7 @@ fn no_raw_ephemeral_port_cli_fails_for_listen_zero() {
     assert!(!output.status.success(), "expected exit 1");
     assert!(body.contains("no-raw-ephemeral-port"), "{body}");
     assert!(
-        body.contains("raw ephemeral port 0 bind/listen can occupy a deterministic runner slice"),
+        body.contains("Pass the port assigned by your runner or allocator"),
         "{body}"
     );
 }

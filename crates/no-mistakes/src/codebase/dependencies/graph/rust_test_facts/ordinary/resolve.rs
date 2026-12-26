@@ -42,6 +42,7 @@ struct Trace<'n, 'a> {
 
 /// The files that each file names, and what could not be followed.
 pub(crate) struct Resolved {
+    pub(crate) path_modules: super::names::PathModules,
     pub(crate) links: Vec<(PathBuf, Vec<PathBuf>)>,
     pub(crate) lost: Vec<LostNames>,
 }
@@ -64,7 +65,11 @@ pub(crate) fn resolve_names(
         })
         .collect();
     let lost = lost::lost_names(&names, &borrowed.by);
-    Resolved { links, lost }
+    Resolved {
+        links,
+        lost,
+        path_modules: names.path_modules,
+    }
 }
 
 fn file_targets<'a>(names: &Names<'a>, file: &'a Path, parsed: &'a Parsed) -> Vec<PathBuf> {

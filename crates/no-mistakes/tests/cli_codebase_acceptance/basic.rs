@@ -90,24 +90,21 @@ fn dependencies_acceptance_basic_cli_behaviors() {
     assert_success(&paths);
     assert!(stdout(&paths).lines().any(|line| line == "b.mts"));
 
+    let isolated = crate::saved_fixture::materialize_path(&root);
+    let isolated_arg = isolated.path().to_string_lossy();
     let missing = run_in(
-        &root,
+        isolated.path(),
         &[
             "dependencies",
             "--root",
-            root_arg.as_ref(),
+            isolated_arg.as_ref(),
             "--format",
             "json",
             "nonexistent_xyz.mts",
         ],
     );
-    assert_success(&missing);
-    assert!(
-        serde_json::from_str::<Value>(&stdout(&missing)).unwrap()["files"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    assert_eq!(missing.status.code(), Some(2));
+    assert!(stdout(&missing).is_empty());
 
     let relative_root = run(&[
         "dependencies",
@@ -229,24 +226,21 @@ fn dependents_acceptance_basic_cli_behaviors() {
         vec!["src/mid.mts", "src/top.mts"]
     );
 
+    let isolated = crate::saved_fixture::materialize_path(&root);
+    let isolated_arg = isolated.path().to_string_lossy();
     let missing = run_in(
-        &root,
+        isolated.path(),
         &[
             "dependents",
             "--root",
-            root_arg.as_ref(),
+            isolated_arg.as_ref(),
             "--format",
             "json",
             "nonexistent_xyz_97.mts",
         ],
     );
-    assert_success(&missing);
-    assert!(
-        serde_json::from_str::<Value>(&stdout(&missing)).unwrap()["files"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    assert_eq!(missing.status.code(), Some(2));
+    assert!(stdout(&missing).is_empty());
 
     let relative = run_json(
         &root,

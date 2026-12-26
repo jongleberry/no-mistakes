@@ -30,6 +30,8 @@ mod cli_computed_created_require;
 mod cli_computed_import;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
+#[path = "cli_dart_visibility.rs"]
+mod cli_dart_visibility;
 #[path = "cli_deleted_import_priority.rs"]
 mod cli_deleted_import_priority;
 #[path = "cli_diagnostic_resources.rs"]
@@ -52,6 +54,8 @@ mod cli_format;
 mod cli_format2;
 #[path = "cli_full_suite_projects_without_top_level.rs"]
 mod cli_full_suite_projects_without_top_level;
+#[path = "cli_graph_config.rs"]
+mod cli_graph_config;
 #[path = "cli_import_usages.rs"]
 mod cli_import_usages;
 #[path = "cli_infra_swift.rs"]
@@ -76,6 +80,8 @@ mod cli_lockfile;
 mod cli_lockfile2;
 #[path = "cli_markdown_reachability_depth_three.rs"]
 mod cli_markdown_reachability_depth_three;
+#[path = "cli_missing_paths.rs"]
+mod cli_missing_paths;
 #[path = "cli_native_graph_gaps.rs"]
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]
@@ -165,6 +171,8 @@ mod cli_test_plan_playwright_http_wrappers;
 mod cli_test_plan_playwright_page_objects;
 #[path = "cli_test_plan_playwright_route_scope.rs"]
 mod cli_test_plan_playwright_route_scope;
+#[path = "cli_test_plan_unread_backend.rs"]
+mod cli_test_plan_unread_backend;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
 #[path = "cli_workspace_tsconfig_config_use.rs"]

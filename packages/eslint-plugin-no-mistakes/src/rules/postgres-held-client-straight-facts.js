@@ -163,19 +163,10 @@ function holdByName(holds, name) {
   return name ? holds.find((hold) => hold.name === name) : undefined;
 }
 
-function dropHold(holds, name) {
-  const hold = holdByName(holds, name);
-  if (!hold) return;
-  for (let index = holds.length - 1; index >= 0; index -= 1) {
-    if (holds[index].id === hold.id) holds.splice(index, 1);
-  }
-}
-
 module.exports = {
   collectImports,
   collectLocals,
   connectPoolName,
-  dropHold,
   holdByName,
   identName,
   importBinding,

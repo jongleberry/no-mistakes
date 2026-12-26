@@ -49,6 +49,15 @@ impl ResolveState {
         result
     }
 
+    /// Run one alternative branch inheriting ancestor reads without sharing
+    /// reads recorded inside this branch with sibling alternatives.
+    pub(super) fn glob_branch<T>(&mut self, query: impl FnOnce(&mut Self) -> T) -> T {
+        let saved = self.seen_globs.clone();
+        let result = query(self);
+        self.seen_globs = saved;
+        result
+    }
+
     pub(super) fn first_read(&mut self, binding: &RustUseBinding, name: &str) -> bool {
         let key = (std::ptr::from_ref(binding), name.to_string());
         if self.seen_globs.contains(&key) {

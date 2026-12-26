@@ -15,7 +15,7 @@ use oxc_ast_visit::Visit;
 use oxc_span::{GetSpan, Span};
 use param::{
     bind_callback_param, can_bind_param, inline_executors, is_destructured_param,
-    is_non_callback_value, resolve_query, visit_args_quiet,
+    is_non_callback_value, resolve_query, uses_arguments, visit_args_quiet,
 };
 
 pub(super) fn is_opener(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_>) -> bool {
@@ -88,7 +88,7 @@ fn try_inline_callback<'a>(
     opener: bool,
 ) -> bool {
     if params.items.is_empty() && params.rest.is_none() {
-        if opener && body.is_ok() {
+        if opener && body.map_or_else(|block| !uses_arguments(block), |_| true) {
             visit_args_quiet(walker, call);
             return true;
         }

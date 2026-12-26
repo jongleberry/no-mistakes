@@ -28,8 +28,13 @@ impl ScopedImportResolver<'_> {
                     kind.into(),
                     conditions,
                 );
+                let resolver_target = self.resolve(specifier, importing_file).or_else(|| {
+                    (kind == ImportKind::Type && workspace_target.is_none())
+                        .then(|| self.type_declaration(specifier, importing_file))
+                        .flatten()
+                });
                 return ImportClassification {
-                    resolver_target: self.resolve(specifier, importing_file),
+                    resolver_target,
                     workspace_recognized: workspace_target.is_some()
                         || workspace.recognizes_specifier_from(specifier, importing_file),
                     workspace_target,

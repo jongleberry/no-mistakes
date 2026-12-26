@@ -1,0 +1,6 @@
+checks:
+  commands:
+    - name: lint
+      command: [pnpm, exec, oxlint]
+      include: ["src/**/*.ts"]
+      fileArgs: append

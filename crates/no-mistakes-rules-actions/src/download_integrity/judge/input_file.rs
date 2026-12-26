@@ -82,7 +82,7 @@ fn input_file_value(token: &str) -> Option<&str> {
 
 /// The URLs a lone `echo` or `printf` prints as literal text.
 fn printed(body: &str) -> impl Iterator<Item = (String, usize)> {
-    let mut commands = words::parse(body).commands;
+    let mut commands = words::parse_bourne_ordered(body, false, false).commands;
     let command = (commands.len() == 1).then(|| commands.remove(0));
     let args = command.and_then(|command| {
         let (name, at) = words::command_at(&command.words)?;

@@ -1,4 +1,4 @@
-use super::config::sink;
+use super::config::{exempt, sink};
 use super::traces::{node_label, shortest};
 use super::*;
 use crate::config::v2::schema::EffectKindConfig;
@@ -440,4 +440,55 @@ fn multi_caller_callback_helper_reports_only_effect_reaching_call_sites() {
             .all(|finding| finding.message.contains("per-item callback argument")),
         "{rule_findings:#?}"
     );
+}
+
+#[test]
+fn effect_pairs_scan_once_and_keep_distinct_sink_and_batch_policies() {
+    use crate::codebase::dependencies::graph::GraphBuildPlan;
+    let root = root();
+    let ts = crate::codebase::dependencies::TsConfig {
+        dir: root.clone(),
+        paths: Vec::new(),
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &ts,
+        GraphBuildPlan {
+            calls: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut config = NoMistakesConfig::default();
+    let read = EffectKindConfig {
+        categories: [("lookup".into(), vec!["read".into()])].into(),
+        ..Default::default()
+    };
+    let batch = EffectKindConfig {
+        batch_functions: vec!["read".into()],
+        ..read.clone()
+    };
+    config.effects.insert("read".into(), read);
+    config.effects.insert("batch".into(), batch);
+    let kinds = ["read".into(), "batch".into(), "read".into()];
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    crate::diagnostics::with_observer(Some(observer.clone()), || {
+        let mut projections = candidate_policy::sink_sites(&graph, &config, &kinds);
+        let visits = graph.resolved_call_sites().len() as u64;
+        let first = projections.next().unwrap();
+        assert_eq!(first.kind, "read");
+        assert!(!first.sinks.is_empty());
+        let second = projections.next().unwrap();
+        assert_eq!(second.kind, "batch");
+        assert!(second.sinks.is_empty());
+        assert_eq!(observer.snapshot().work[SINK_SITES_METRIC], visits);
+        assert_eq!(
+            projections.next().unwrap().sinks.keys().collect::<Vec<_>>(),
+            first.sinks.keys().collect::<Vec<_>>()
+        );
+        assert!(projections.next().is_none());
+        assert_eq!(observer.snapshot().work[SINK_SITES_METRIC], visits * 2);
+    });
 }

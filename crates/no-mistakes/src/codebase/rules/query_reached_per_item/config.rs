@@ -1,15 +1,18 @@
 use super::RULE_ID;
 use crate::codebase::dependencies::graph::{GraphBuildPlan, KnownCallTargetRef, ResolvedCallSite};
 use crate::config::v2::{schema::EffectKindConfig, NoMistakesConfig};
+use crate::fx::FxHashSet;
 use anyhow::{bail, Result};
 pub(crate) use no_mistakes_rules_quality::query_reached_per_item::{Allowance, Options};
 
 /// Index selectors once per family; every occurrence uses the prepared binding.
 pub(in crate::codebase::rules) struct Sinks<'a> {
     config: &'a EffectKindConfig,
-    returned: crate::fx::FxHashMap<&'a str, crate::fx::FxHashSet<&'a str>>,
-    nodes: crate::fx::FxHashSet<crate::codebase::dependencies::graph::NodeId>,
-    targets: crate::fx::FxHashMap<&'a str, crate::fx::FxHashSet<&'a str>>,
+    functions: FxHashSet<&'a str>,
+    batches: FxHashSet<&'a str>,
+    returned: crate::fx::FxHashMap<&'a str, FxHashSet<&'a str>>,
+    nodes: FxHashSet<crate::codebase::dependencies::graph::NodeId>,
+    targets: crate::fx::FxHashMap<&'a str, FxHashSet<&'a str>>,
     provenance: crate::effect_provenance::EffectProvenance,
 }
 
@@ -18,8 +21,7 @@ impl<'a> Sinks<'a> {
         config: &'a EffectKindConfig,
         graph: &crate::codebase::dependencies::graph::DepGraph,
     ) -> Self {
-        let mut targets: crate::fx::FxHashMap<_, crate::fx::FxHashSet<_>> =
-            crate::fx::FxHashMap::default();
+        let mut targets: crate::fx::FxHashMap<_, FxHashSet<_>> = crate::fx::FxHashMap::default();
         for target in &config.targets {
             targets
                 .entry(target.module.as_str())
@@ -31,8 +33,7 @@ impl<'a> Sinks<'a> {
             .iter()
             .flat_map(|target| graph.module_export_nodes(&target.module, &target.export))
             .collect();
-        let mut returned: crate::fx::FxHashMap<_, crate::fx::FxHashSet<_>> =
-            crate::fx::FxHashMap::default();
+        let mut returned: crate::fx::FxHashMap<_, FxHashSet<_>> = crate::fx::FxHashMap::default();
         for target in &config.returned_executors {
             returned
                 .entry(target.module.as_str())
@@ -43,9 +44,19 @@ impl<'a> Sinks<'a> {
             provenance: crate::effect_provenance::EffectProvenance::new(config, &[]),
             returned,
             config,
+            functions: functions(config).collect(),
+            batches: config.batch_functions.iter().map(String::as_str).collect(),
             targets,
             nodes,
         }
+    }
+
+    fn named(&self, name: &str) -> Option<bool> {
+        classify(self.config, name, |key| self.functions.contains(key))
+    }
+
+    pub(super) fn exempt(&self, name: &str) -> bool {
+        matches_name(name, |key| self.batches.contains(key))
     }
 
     pub(in crate::codebase::rules) fn match_site(&self, site: &ResolvedCallSite) -> Option<bool> {
@@ -74,7 +85,7 @@ impl<'a> Sinks<'a> {
         if !multiple && (provenance.is_some() || returned) {
             return Some(true);
         }
-        let named = sink(self.config, &site.source_callee).filter(|transaction| {
+        let named = self.named(&site.source_callee).filter(|transaction| {
             !*transaction
                 || site.source_callee.contains('.')
                 || !site.returned_from.is_empty()
@@ -99,7 +110,7 @@ impl<'a> Sinks<'a> {
                     ..
                 } => {
                     if export_path.contains('.') {
-                        if let Some(transaction) = sink(self.config, export_path) {
+                        if let Some(transaction) = self.named(export_path) {
                             return Some(transaction);
                         }
                     }
@@ -109,7 +120,7 @@ impl<'a> Sinks<'a> {
                         .then_some(false)
                         .or_else(|| {
                             alternative_identity
-                                .then(|| sink(self.config, export_path))
+                                .then(|| self.named(export_path))
                                 .flatten()
                         })
                 }
@@ -141,38 +152,7 @@ impl<'a> Sinks<'a> {
     }
 }
 
-pub(super) fn sink(config: &EffectKindConfig, name: &str) -> Option<bool> {
-    if config
-        .transaction_functions
-        .iter()
-        .any(|value| value == name)
-    {
-        Some(true)
-    } else if config
-        .functions
-        .iter()
-        .chain(config.categories.values().flatten())
-        .any(|value| {
-            value == name
-                || name
-                    .rsplit_once('.')
-                    .is_some_and(|(_, terminal)| value == terminal)
-        })
-    {
-        Some(false)
-    } else {
-        None
-    }
-}
-pub(super) fn exempt(config: &EffectKindConfig, name: &str) -> bool {
-    config.batch_functions.iter().any(|value| {
-        value == name
-            || name
-                .rsplit_once('.')
-                .is_some_and(|(_, terminal)| value == terminal)
-    })
-}
-
+include!("config_names.rs");
 include!("config_validation.rs");
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     config.rule_configured(RULE_ID).then(|| GraphBuildPlan {

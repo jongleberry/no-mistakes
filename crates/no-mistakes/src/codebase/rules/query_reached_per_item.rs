@@ -16,7 +16,7 @@ pub(in crate::codebase::rules) mod config;
 mod languages;
 pub(in crate::codebase::rules) mod traces;
 pub(crate) use config::graph_plan;
-use config::{exempt, Options, Sinks};
+use config::{Options, Sinks};
 use traces::{
     build_finding, prefer_nontransaction, select_transitive_reach, source_node, Reach, SiteFinding,
 };
@@ -61,19 +61,12 @@ pub(crate) fn check_with_graph_and_session(
             options.effects.as_slice()
         };
         let known_imports = callback_params::known_imports(config, effects);
-        for kind in effects {
+        let projections = candidate_policy::sink_sites(graph, config, effects);
+        for candidate_policy::EffectSites { kind, configured_sinks, sinks, excluded } in projections {
             let effect = &config.effects[kind];
-            let configured_sinks = Sinks::new(effect, graph);
-            let resolved_sites = graph.resolved_call_sites();
-            if let Some(observer) = &observer {
-                observer.increment(SINK_SITES_METRIC, resolved_sites.len() as u64);
-            }
-            let (sinks, excluded) =
-                candidate_policy::sink_sites(resolved_sites, &configured_sinks, effect);
             let policy = candidate_policy::CandidatePolicy {
                 sinks: &configured_sinks,
                 options: &options,
-                effect,
                 excluded: &excluded,
             };
             let mut candidates: Vec<_> = scoped_sites

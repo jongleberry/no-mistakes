@@ -9,6 +9,7 @@ pub(super) struct HonoState {
     starts: HashMap<u32, u32>,
     apps: Vec<App>,
     factories: HashSet<String>,
+    namespaces: HashSet<String>,
     middleware: HashSet<String>,
     value_imports: HashSet<String>,
 }
@@ -21,7 +22,9 @@ impl HonoState {
     }
 }
 
+mod builders;
 mod imports;
+pub(super) use builders::{returns_string, string_factory};
 mod registration;
 
 #[derive(Clone)]
@@ -47,7 +50,7 @@ impl ServerRouteVisitor<'_> {
     pub(super) fn bind_hono_chain(&mut self, name: &str, expr: &Expression<'_>) {
         match expr.get_inner_expression() {
             Expression::CallExpression(call) => {
-                if self.hono.handler(expr).is_some() {
+                if self.hono_factory(call) {
                     self.const_strings.bind_handler(name);
                 }
                 self.record_hono_chain(Some(name), call);

@@ -32,10 +32,16 @@ current path, so later handlers cannot be attributed to a stale endpoint.
 A bracketed literal such as `app["get"]` keeps the same prefix as
 `app.get`. A new app declared inside a block has its own current path.
 For a leading import, a resolved string export selects the path and a
-resolved function export registers a handler. An unresolved value produces
-a warning instead of a route at the previous path. This includes unknown
-calls and property reads in verb position. Middleware factories in
-`use` still register middleware.
+resolved function export registers a handler. Middleware factories imported
+from `hono/*` or `@hono/*` keep the current path. For example,
+`app.get("/books", list).post(zValidator("json", schema), create)`
+registers both GET and POST at `/books`.
+
+An uncertain call in verb position may be middleware. The report keeps
+the registration and subsequent handlers at the current path and warns
+that the path is uncertain. A known string builder such as `() => "/other"`
+or an unresolved property read warns and clears the path to avoid
+attributing handlers to a stale endpoint.
 
 Named re-exports preserve handler, path and child app identity. A file
 filter selects the reported registrations while keeping evidence from

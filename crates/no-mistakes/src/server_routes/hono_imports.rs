@@ -22,15 +22,16 @@ pub(super) fn imported_routes(
     for group in &file.hono_imports {
         let value = resolve_export(path, &group.local, facts, resolver)
             .and_then(|(_, target, name)| target.hono_exports.get(name));
-        let (current, skip_selector) = match value {
-            Some(HonoExport::Path(value)) => (Some(value.as_str()), group.select_only),
-            Some(HonoExport::Handler) => {
-                let current = group
-                    .previous
-                    .map_or(group.fallback.as_deref(), |i| paths[i]);
-                (current, false)
+        let previous = group
+            .previous
+            .map_or(group.fallback.as_deref(), |i| paths[i]);
+        let (current, skip_selector) = match (group.called, value) {
+            (true, Some(HonoExport::PathBuilder)) => (None, false),
+            (true, _) | (false, Some(HonoExport::Handler | HonoExport::PathBuilder)) => {
+                (previous, false)
             }
-            None => {
+            (false, Some(HonoExport::Path(value))) => (Some(value.as_str()), group.select_only),
+            (false, None) => {
                 diagnostics.push(Diagnostic {
                     severity: Severity::Warning,
                     file: super::source::relative_string(root, path),

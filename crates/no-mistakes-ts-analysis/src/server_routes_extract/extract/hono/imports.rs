@@ -18,6 +18,8 @@ impl HonoState {
             if import.import_kind != ImportOrExportKind::Value {
                 continue;
             }
+            let source = import.source.value.as_str().unwrap_or_default();
+            let hono = source.starts_with("hono/") || source.starts_with("@hono/");
             for specifier in import.specifiers.iter().flatten() {
                 let local = match specifier {
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => &spec.local,
@@ -29,22 +31,17 @@ impl HonoState {
                         {
                             self.middleware.insert(spec.local.name.to_string());
                         }
-                        if matches!(
-                            (
-                                import.source.value.as_str().unwrap_or_default(),
-                                module_export_name(&spec.imported).as_str()
-                            ),
-                            ("hono/validator", "validator")
-                                | ("hono/cors", "cors")
-                                | ("hono/logger", "logger")
-                                | ("hono/factory", "createMiddleware")
-                        ) {
-                            self.factories.insert(spec.local.name.to_string());
-                        }
                         &spec.local
+                    }
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) if hono => {
+                        self.namespaces.insert(spec.local.name.to_string());
+                        continue;
                     }
                     _ => continue,
                 };
+                if hono {
+                    self.factories.insert(local.name.to_string());
+                }
                 self.value_imports.insert(local.name.to_string());
             }
         }
@@ -68,6 +65,22 @@ impl HonoState {
 }
 
 impl ServerRouteVisitor<'_> {
+    pub(super) fn hono_factory(&self, call: &oxc_ast::ast::CallExpression<'_>) -> bool {
+        let (name, imports) = match call.callee.get_inner_expression() {
+            Expression::Identifier(id) => (id.name.as_str(), &self.hono.factories),
+            callee => {
+                let Some(member) = callee.as_member_expression() else {
+                    return false;
+                };
+                let Expression::Identifier(id) = member.object().get_inner_expression() else {
+                    return false;
+                };
+                (id.name.as_str(), &self.hono.namespaces)
+            }
+        };
+        self.const_strings.is_unbound(name) && imports.contains(name)
+    }
+
     pub(in crate::server_routes_extract::extract) fn record_named_exports(
         &mut self,
         specifiers: &[oxc_ast::ast::ExportSpecifier<'_>],
@@ -91,7 +104,11 @@ impl ServerRouteVisitor<'_> {
 
     pub(in crate::server_routes_extract::extract) fn record_hono_exports(&mut self) {
         for (export, local) in &self.facts.exports {
-            let value = if self.named_handler_query_params.contains_key(local) {
+            let value = if self.const_strings.is_path_builder(local) {
+                HonoExport::PathBuilder
+            } else if self.named_handler_query_params.contains_key(local)
+                || self.const_strings.is_handler(local)
+            {
                 HonoExport::Handler
             } else if let Some(path) = self.const_strings.get(local) {
                 HonoExport::Path(path)
@@ -107,8 +124,11 @@ impl ServerRouteVisitor<'_> {
         decl: &ExportDefaultDeclarationKind<'_>,
     ) {
         let value = match decl {
-            ExportDefaultDeclarationKind::FunctionDeclaration(_)
-            | ExportDefaultDeclarationKind::FunctionExpression(_)
+            ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
+                HonoExport::from_function(function)
+            }
+            _ if decl.as_expression().is_some_and(super::string_factory) => HonoExport::PathBuilder,
+            ExportDefaultDeclarationKind::FunctionExpression(_)
             | ExportDefaultDeclarationKind::ArrowFunctionExpression(_) => HonoExport::Handler,
             _ => {
                 let Some(path) = decl.as_expression().and_then(const_string) else {
@@ -118,5 +138,38 @@ impl ServerRouteVisitor<'_> {
             }
         };
         self.facts.hono_exports.insert("default".into(), value);
+    }
+}
+
+use oxc_ast::ast::{Argument, CallExpression};
+
+impl ServerRouteVisitor<'_> {
+    pub(super) fn path_builder(&self, call: &CallExpression<'_>) -> bool {
+        let oxc_ast::ast::Expression::Identifier(id) = call.callee.get_inner_expression() else {
+            return false;
+        };
+        let name = id.name.as_str();
+        self.const_strings.is_path_builder(name)
+            || (name == "String"
+                && self.const_strings.is_unbound(name)
+                && !self.hono.value_imports.contains(name))
+    }
+
+    pub(super) fn handler_first(&self, args: &[Argument<'_>], method: &str) -> bool {
+        match args.first() {
+            Some(Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_)) => true,
+            Some(Argument::CallExpression(call)) => {
+                self.hono_factory(call) || (method == "use" && !self.path_builder(call))
+            }
+            Some(Argument::Identifier(id)) => {
+                let name = id.name.as_str();
+                self.const_strings.is_handler(name)
+                    || (self.const_strings.is_unbound(name)
+                        && (self.hono.value_imports.contains(name)
+                            || self.named_handler_query_params.contains_key(name)))
+            }
+            Some(Argument::StaticMemberExpression(_)) => method == "use" && args.len() == 1,
+            _ => false,
+        }
     }
 }

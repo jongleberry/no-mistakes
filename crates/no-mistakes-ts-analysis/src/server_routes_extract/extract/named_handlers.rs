@@ -61,7 +61,9 @@ impl<'a> ServerRouteVisitor<'a> {
                     if let (Some(id), Some(body)) = (&function.id, &function.body) {
                         self.facts.hono_exports.insert(
                             id.name.to_string(),
-                            crate::server_routes_extract::model::HonoExport::Handler,
+                            crate::server_routes_extract::model::HonoExport::from_function(
+                                function,
+                            ),
                         );
                         handlers.insert(
                             id.name.to_string(),

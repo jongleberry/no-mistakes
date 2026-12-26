@@ -40,9 +40,11 @@ verbs at `/park/owls`. Mount named children with `route("/park", birds)`.
 Use literal paths, local string constants or imported strings. Named
 re-exports work for paths, handlers and child apps. Keep the exporting
 files in configured scope even when using `--filter` to select route files.
-Use `app.use(factory())` for custom middleware. A leading Hono
-`validator(...)` counts as a handler. Unknown calls and member reads
-in verb position clear the current path and produce a warning.
+Use `app.use(factory())` for custom middleware. In verb position, calls
+to factories imported from `hono/*` or `@hono/*` count as handlers, including
+aliased imports. An uncertain call keeps the current path with a warning.
+Use an explicit path to disambiguate it. Known string builders and unresolved
+member reads clear the current path and produce a warning.
 Check `serverRoutes().diagnostics` for unresolved paths before relying
 on a missing endpoint.
 

@@ -70,6 +70,7 @@ pub struct FileFacts {
 
 #[derive(Debug, Clone)]
 pub enum HonoExport {
+    PathBuilder,
     Handler,
     Path(String),
 }
@@ -83,6 +84,7 @@ pub struct HonoImport {
     pub previous: Option<usize>,
     pub fallback: Option<String>,
     pub select_only: bool,
+    pub called: bool,
     pub sites: Vec<RouteSite>,
 }
 

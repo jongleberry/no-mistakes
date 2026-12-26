@@ -12,6 +12,25 @@ impl CallbackParamFinder<'_, '_> {
         }
     }
 
+    pub(super) fn track_assignment(
+        &mut self,
+        assign: &oxc_ast::ast::AssignmentExpression<'_>,
+        symbols: Vec<oxc_semantic::SymbolId>,
+    ) {
+        // A property write can change data visible through any alias. Binding
+        // stability alone cannot prove a later method is still a value method.
+        if !matches!(
+            assign.left,
+            oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(_)
+        ) && !self.plain_value(&assign.right)
+        {
+            self.value_params.clear();
+        }
+        if self.expr_tracks_handle(&assign.right) {
+            self.track_symbols(&assign.right, symbols);
+        }
+    }
+
     pub(super) fn plain_value(&self, expression: &Expression<'_>) -> bool {
         let mut expr = expression.get_inner_expression();
         loop {

@@ -40,6 +40,7 @@ impl<'ast> References<'_, '_, 'ast> {
         if self.execution.deferred() {
             return;
         }
+        self.operator_effects(kind);
         match kind {
             AstKind::StaticMemberExpression(member) => self.literal_member(
                 member.object.get_inner_expression(),
@@ -78,6 +79,59 @@ impl<'ast> References<'_, '_, 'ast> {
                             _ => {}
                         }
                     }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn visit_body(&self, start: u32, node: oxc_semantic::NodeId) -> bool {
+        self.execution.invoked.contains(&start) || !super::only_stored(node, self.syntax.semantic)
+    }
+
+    pub(super) fn coerce_key(&mut self, key: &PropertyKey<'ast>) {
+        if !self.execution.deferred() {
+            if let Some(expr) = key.as_expression() {
+                self.coerce(expr);
+            }
+        }
+    }
+
+    fn operator_effects(&mut self, kind: AstKind<'ast>) {
+        use oxc_syntax::operator::BinaryOperator;
+        match kind {
+            AstKind::UnaryExpression(expr)
+                if expr.operator.is_arithmetic() || expr.operator.is_bitwise() =>
+            {
+                self.coerce(&expr.argument)
+            }
+            AstKind::BinaryExpression(expr) => match expr.operator {
+                BinaryOperator::StrictEquality | BinaryOperator::StrictInequality => {}
+                BinaryOperator::Instanceof => self.literal_member(
+                    expr.right.get_inner_expression(),
+                    Some("Symbol.hasInstance"),
+                    true,
+                ),
+                BinaryOperator::In => self.coerce(&expr.left),
+                _ => {
+                    self.coerce(&expr.left);
+                    self.coerce(&expr.right);
+                }
+            },
+            AstKind::AssignmentExpression(expr)
+                if expr.operator.is_arithmetic() || expr.operator.is_bitwise() =>
+            {
+                self.coerce(&expr.right)
+            }
+            AstKind::ComputedMemberExpression(member) => self.coerce(&member.expression),
+            AstKind::TemplateLiteral(template)
+                if !matches!(
+                    self.syntax.semantic.nodes().parent_kind(template.node_id()),
+                    AstKind::TaggedTemplateExpression(_)
+                ) =>
+            {
+                for part in &template.expressions {
+                    self.coerce(part);
                 }
             }
             _ => {}

@@ -105,12 +105,8 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'ast>) {
-        if self.expr_tracks_handle(&assign.right) {
-            self.track_symbols(
-                &assign.right,
-                collect_assignment_symbols(&assign.left, self.semantic),
-            );
-        }
+        let symbols = collect_assignment_symbols(&assign.left, self.semantic);
+        self.track_assignment(assign, symbols);
         walk::walk_assignment_expression(self, assign);
     }
 

@@ -43,6 +43,10 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
+    pub(super) fn coerce(&mut self, value: &Expression<'ast>) {
+        self.converted(value, Conversion::Primitive);
+    }
+
     fn converted(&mut self, value: &Expression<'ast>, kind: Conversion) {
         let value = value.get_inner_expression();
         match value {

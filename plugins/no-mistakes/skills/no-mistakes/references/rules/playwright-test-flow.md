@@ -189,6 +189,12 @@ when the result is just one field of a record. A caught exception can
 also hide a call because JavaScript evaluates the thrown value first.
 Logging `{ open: () => page.reload() }` alone never runs the function.
 
+Operators and property keys can also run conversion hooks. For example,
+`+report` may call `report.valueOf()`, while `!report` does not.
+A callback that writes an unknown value through a property or alias
+can replace plain data with a page object. Subsequent method calls
+then need fresh evidence that their receivers are plain values.
+
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.
 Calling the same callback with a page object could click a button, so the

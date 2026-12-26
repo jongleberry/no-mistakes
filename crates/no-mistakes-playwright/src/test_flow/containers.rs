@@ -1,6 +1,6 @@
 use super::{syntax::Syntax, LOCATORS};
 use oxc_ast::{
-    ast::{CallExpression, Expression, ObjectPropertyKind},
+    ast::{ArrowFunctionExpression, CallExpression, Expression, ObjectPropertyKind},
     AstKind,
 };
 use oxc_ast_visit::Visit;
@@ -116,22 +116,23 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         function: &oxc_ast::ast::Function<'ast>,
         flags: oxc_semantic::ScopeFlags,
     ) {
-        if !crate::test_flow::containers::only_stored(function.node_id(), self.syntax.semantic) {
+        if self.visit_body(function.span.start, function.node_id()) {
             oxc_ast_visit::walk::walk_function(self, function, flags);
         }
     }
 
-    fn visit_arrow_function_expression(
-        &mut self,
-        arrow: &oxc_ast::ast::ArrowFunctionExpression<'ast>,
-    ) {
-        if !crate::test_flow::containers::only_stored(arrow.node_id(), self.syntax.semantic) {
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'ast>) {
+        if self.visit_body(arrow.span.start, arrow.node_id()) {
             oxc_ast_visit::walk::walk_arrow_function_expression(self, arrow);
         }
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         self.collect_call(call);
+    }
+    fn visit_property_key(&mut self, key: &oxc_ast::ast::PropertyKey<'ast>) {
+        self.coerce_key(key);
+        oxc_ast_visit::walk::walk_property_key(self, key);
     }
 
     fn visit_property_definition(&mut self, field: &oxc_ast::ast::PropertyDefinition<'ast>) {

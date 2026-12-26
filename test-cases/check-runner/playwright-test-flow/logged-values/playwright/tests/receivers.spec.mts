@@ -413,3 +413,68 @@ test('log a getter without reading it', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('write direct', async ({ page }) => {
+  const run = (text: string, garden: Garden) => {
+    const box: { item: string | Garden } = { item: text };
+    box.item = garden;
+    return box.item.find();
+  };
+  const pending = run('', new Garden(sessionPage));
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('write alias', async ({ page }) => {
+  const run = (text: string, garden: Garden) => {
+    const box: { item: string | Garden } = { item: text };
+    const alias = box; alias.item = garden;
+    return box.item.find();
+  };
+  const pending = run('', new Garden(sessionPage));
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('write computed', async ({ page }) => {
+  const run = (text: string, garden: Garden) => {
+    const box: { item: string | Garden } = { item: text };
+    box['item'] = garden;
+    return box.item.find();
+  };
+  const pending = run('', new Garden(sessionPage));
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('write destructure', async ({ page }) => {
+  const run = (text: string, garden: Garden) => {
+    const box: { item: string | Garden } = { item: text };
+    [box.item] = [garden];
+    return box.item.find();
+  };
+  const pending = run('', new Garden(sessionPage));
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('write plain', async ({ page }) => {
+  const run = (text: string, garden: Garden) => {
+    const box: { item: string | Garden } = { item: text };
+    box.item = text;
+    return box.item.find();
+  };
+  const pending = run('', new Garden(sessionPage));
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

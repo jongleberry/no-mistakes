@@ -1,4 +1,5 @@
 use super::{deadlines, setup_dependencies, shared, Ctx, Extends, Options, VitestSetupField};
+use crate::integration_tests::test_config::shared_project_arrays::TestScope;
 use anyhow::Result;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_span::GetSpan;
@@ -37,7 +38,7 @@ pub(super) fn merge_property(
                         }),
                 ),
             };
-            if !ctx.is_test_object {
+            if !ctx.test_scope.is_nested() {
                 options.deadline_extends = options.extends.clone();
             }
         }
@@ -49,7 +50,10 @@ pub(super) fn merge_property(
         Some("include") => {
             use super::pattern_arrays::{resolve_pattern_array, sources};
             let include = resolve_pattern_array(value, ctx, "include")?;
-            if include.values.is_empty() && !include.unread_spread {
+            if ctx.test_scope != TestScope::Suite
+                && include.values.is_empty()
+                && !include.unread_spread
+            {
                 anyhow::bail!("expected string literal or string array for include");
             }
             options.unread_include = include.unread_spread || include.changed;
@@ -111,7 +115,11 @@ fn merge_suite(
     value: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
-    let nested = super::expression_object_options(value, ctx)?.unwrap_or_else(|| Options {
+    // An explicit empty include disables this suite without invalidating its project.
+    let previous = std::mem::replace(&mut ctx.test_scope, TestScope::Suite);
+    let parsed = super::expression_object_options(value, ctx);
+    ctx.test_scope = previous;
+    let nested = parsed?.unwrap_or_else(|| Options {
         incomplete_projects: true,
         ..Options::default()
     });

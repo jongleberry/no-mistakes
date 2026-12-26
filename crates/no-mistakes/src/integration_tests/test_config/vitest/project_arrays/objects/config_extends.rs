@@ -39,7 +39,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
                 let mut local_seen = BTreeSet::new();
                 let mut object_seen = BTreeSet::new();
                 let mut inherited_ctx = Ctx {
-                    is_test_object: ctx.is_test_object,
+                    test_scope: ctx.test_scope,
                     source,
                     bindings,
                     module: None,

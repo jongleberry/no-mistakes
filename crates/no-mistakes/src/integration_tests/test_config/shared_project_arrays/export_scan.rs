@@ -35,7 +35,11 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
     let (bindings, functions, reassigned) =
         super::functions::imported_scope(program, path, ops.exclude_written_objects);
     let mut ctx = Context {
-        is_test_object: ops.preserve_test_scope && parent.is_test_object,
+        test_scope: if ops.preserve_test_scope {
+            parent.test_scope
+        } else {
+            Default::default()
+        },
         source,
         bindings,
         module: None,

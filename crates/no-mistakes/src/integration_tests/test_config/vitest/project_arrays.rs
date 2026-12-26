@@ -70,7 +70,7 @@ fn with_program_ctx<'a, T>(
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut ctx = Ctx {
-        is_test_object: false,
+        test_scope: Default::default(),
         source,
         bindings: shared::top_level_object_bindings(program),
         module: None,

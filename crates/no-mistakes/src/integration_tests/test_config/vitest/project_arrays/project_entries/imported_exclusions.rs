@@ -128,7 +128,7 @@ fn with_imported_exclusion_ctx(
             let mut local_seen = BTreeSet::new();
             let mut object_seen = BTreeSet::new();
             let mut ctx = Ctx {
-                is_test_object: parent.is_test_object,
+                test_scope: parent.test_scope,
                 source,
                 bindings: shared::top_level_object_bindings(program),
                 module: None,

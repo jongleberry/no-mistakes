@@ -29,7 +29,7 @@ pub(super) fn hides_fields(
     spread: &SpreadElement<'_>,
     ctx: &Ctx<'_, '_>,
 ) -> bool {
-    if ctx.is_test_object {
+    if ctx.test_scope.is_nested() {
         return may_set(&spread.argument, TEST_KEYS, &ctx.bindings);
     }
     if !sets_later(object, index, "test") {
@@ -54,7 +54,7 @@ pub(super) fn replaces_fields(
     index: usize,
     ctx: &Ctx<'_, '_>,
 ) -> bool {
-    let kept = !ctx.is_test_object && sets_later(object, index, "test");
+    let kept = !ctx.test_scope.is_nested() && sets_later(object, index, "test");
     !kept && follows_fields(object, index, ctx)
 }
 
@@ -80,7 +80,7 @@ pub(super) fn follows_fields(
     index: usize,
     ctx: &Ctx<'_, '_>,
 ) -> bool {
-    let keys = if ctx.is_test_object {
+    let keys = if ctx.test_scope.is_nested() {
         TEST_KEYS
     } else {
         ROOT_KEYS

@@ -15,8 +15,8 @@ pub(super) fn validate(root: &Path, config: &FileConfig, targets: &[String]) -> 
     let raw_frontend = config.frontend_root.as_deref().unwrap_or("app");
     let frontend = RepoPath::resolve_os_path(root, raw_frontend);
     let candidates = literals.map(|target| {
-        let at_root = normalize_path(&root.join(target));
-        let at_frontend = normalize_path(&frontend.join(target));
+        let at_root = normalize_path(&RepoPath::resolve_os_path(root, target));
+        let at_frontend = normalize_path(&RepoPath::resolve_os_path(&frontend, target));
         (target, [at_root, at_frontend])
     });
     let paths = candidates.clone().flat_map(|(_, paths)| paths);

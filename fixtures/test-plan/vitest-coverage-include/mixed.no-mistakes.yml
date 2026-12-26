@@ -1,0 +1,8 @@
+tests:
+  vitest:
+    configs: suites.mjs
+  jest:
+    configs: jest.cjs
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

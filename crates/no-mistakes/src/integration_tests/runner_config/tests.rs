@@ -310,6 +310,7 @@ fn parsed_runner_configs_filter_analyses_and_return_matching_projects() {
                 (retained_analysis.clone(), FileAnalysis::default()),
                 (omitted_analysis, FileAnalysis::default()),
             ]),
+            vitest_patterns: Default::default(),
             has_config_export: false,
             unresolved_vitest: BTreeMap::new(),
         },

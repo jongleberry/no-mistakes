@@ -281,3 +281,25 @@ fn load_config_fixture(root: &Path, name: &str) -> NoMistakesConfig {
     let yaml = std::fs::read_to_string(path).unwrap();
     serde_yaml::from_str(&yaml).unwrap()
 }
+
+#[test]
+fn standalone_vitest_coverage_include_keeps_sources_out_of_tests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-coverage-include");
+    let filter = TestFileFilter::new(&root, &NoMistakesConfig::default());
+    assert!(filter.is_match_rel("test/leaf.test.ts"));
+    assert!(!filter.is_match_rel("src/fern.ts"));
+
+    let config = load_config_fixture(&root, "mixed");
+    let mixed = TestFileFilter::new(&root, &config);
+    for file in [
+        "modes/types.test-d.ts",
+        "modes/measure.speed.ts",
+        "modes/other.jest.ts",
+    ] {
+        assert!(mixed.is_match_rel(file), "{file}");
+    }
+    for file in ["src/fern.ts", "modes/skip.test-d.ts", "modes/skip.speed.ts"] {
+        assert!(!mixed.is_match_rel(file), "{file}");
+    }
+}

@@ -1,0 +1,60 @@
+use super::{BTreeMap, Evidence, MountWrites};
+use oxc_ast::ast::{Expression, Statement};
+
+pub(super) struct Frame<'a> {
+    bindings: BTreeMap<String, &'a Expression<'a>>,
+    written: MountWrites,
+    previous: BTreeMap<String, Option<Option<u32>>>,
+}
+
+impl<'a> Evidence<'_, 'a> {
+    /// Resolve declarations once per block, restoring shadowed locals on exit.
+    pub(super) fn enter_block(&mut self, statements: &'a [Statement<'a>]) {
+        let (mut bindings, mut written) = match self.scopes.last() {
+            Some(parent) => (parent.bindings.clone(), parent.written.clone()),
+            None => (self.bindings.clone(), self.written.clone()),
+        };
+        let mut previous = BTreeMap::new();
+        for statement in statements {
+            if let Statement::VariableDeclaration(vars) = statement {
+                for var in &vars.declarations {
+                    for id in var.id.get_binding_identifiers() {
+                        let name = id.name.as_str();
+                        bindings.remove(name);
+                        previous.insert(name.to_owned(), self.locals.remove(name));
+                    }
+                }
+            }
+        }
+        super::super::patterns::collect(statements, &mut bindings);
+        written.unknown_patterns(statements, &bindings);
+        self.scopes.push(Frame {
+            bindings,
+            written,
+            previous,
+        });
+    }
+
+    pub(super) fn exit_block(&mut self) {
+        if let Some(frame) = self.scopes.pop() {
+            for (name, previous) in frame.previous {
+                self.locals.remove(&name);
+                if let Some(value) = previous {
+                    self.locals.insert(name, value);
+                }
+            }
+        }
+    }
+
+    pub(super) fn scoped_result(&self, value: &Expression<'a>) -> Option<u32> {
+        let Some(frame) = self.scopes.last() else {
+            return self.returned_value(value);
+        };
+        let mut child = Evidence::new(self.program, &frame.bindings, &frame.written);
+        child.active.clone_from(&self.active);
+        child.changes.clone_from(&self.changes);
+        child.replacements.clone_from(&self.replacements);
+        child.locals.clone_from(&self.locals);
+        child.returned_value(value)
+    }
+}

@@ -9,10 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 mod factories;
 mod local_writes;
 mod results;
+mod scopes;
 mod selections;
 pub(super) struct Evidence<'b, 'a> {
     program: &'a oxc_ast::ast::Program<'a>,
     active: BTreeSet<u32>,
+    scopes: Vec<scopes::Frame<'a>>,
     changes: local_writes::Writes,
     replacements: Vec<(&'a str, &'a Expression<'a>)>,
     bindings: &'b BTreeMap<String, &'a Expression<'a>>,
@@ -31,6 +33,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
         Self {
             program,
             active: BTreeSet::new(),
+            scopes: Vec::new(),
             changes: Default::default(),
             replacements: Vec::new(),
             bindings,
@@ -44,7 +47,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
     // Branches can produce several values for one local. Keep evidence
     // from any reaching assignment and track objects shared by aliases.
     fn bind(&mut self, name: &str, value: &Expression<'a>) {
-        let start = self.result(value);
+        let start = self.scoped_result(value);
         let local = self.locals.entry(name.to_owned()).or_default();
         *local = local.or(start);
         if let Expression::Identifier(other) = value.get_inner_expression() {
@@ -133,6 +136,12 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
     fn visit_function(&mut self, _: &Function<'a>, _: oxc_semantic::ScopeFlags) {}
     fn visit_arrow_function_expression(&mut self, _: &oxc_ast::ast::ArrowFunctionExpression<'a>) {}
 
+    fn enter_node(&mut self, node: oxc_ast::AstKind<'a>) {
+        if let oxc_ast::AstKind::BlockStatement(block) = node {
+            self.enter_block(&block.body);
+        }
+    }
+
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         if let (Some(name), Some(value)) = (binding_identifier_name(&decl.id), &decl.init) {
             self.bind(name, value);
@@ -140,6 +149,9 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
     }
 
     fn leave_node(&mut self, node: oxc_ast::AstKind<'a>) {
+        if matches!(node, oxc_ast::AstKind::BlockStatement(_)) {
+            self.exit_block();
+        }
         let oxc_ast::AstKind::AssignmentExpression(assignment) = node else {
             return;
         };
@@ -172,7 +184,7 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
 
     fn visit_return_statement(&mut self, ret: &ReturnStatement<'a>) {
         if let Some(value) = &ret.argument {
-            self.location = self.location.or_else(|| self.returned_value(value));
+            self.location = self.location.or_else(|| self.scoped_result(value));
         }
     }
 }

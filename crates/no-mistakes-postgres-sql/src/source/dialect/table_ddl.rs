@@ -53,7 +53,7 @@ fn drop_index(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
     })
 }
 
-fn create(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
+pub(super) fn create(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
     let mut statement = match parser.try_parse(|p| p.parse_create()) {
         Ok(statement) => statement,
         Err(ParserError::RecursionLimitExceeded) => {
@@ -62,7 +62,16 @@ fn create(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
         Err(error) if parser.peek_keyword(K::INDEX) || parser.peek_keyword(K::UNIQUE) => {
             return parser.maybe_parse(index::parse)?.ok_or(error);
         }
-        Err(error) => parser.maybe_parse(create::table)?.ok_or(error)?,
+        Err(error) => {
+            let mut statement = parser.maybe_parse(create::table)?.ok_or(error)?;
+            if let Statement::CreateTable(table) = &mut statement {
+                table
+                    .constraints
+                    .iter()
+                    .try_for_each(constraint::validate)?;
+            }
+            return Ok(statement);
+        }
     };
     match &mut statement {
         Statement::CreateIndex(index)
@@ -73,12 +82,19 @@ fn create(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
                 index.predicate = Some(parser.parse_expr()?);
             }
         }
-        Statement::CreateTable(table) if table.query.is_none() => {
-            create::tail(parser, table)?;
-            table
-                .constraints
-                .iter()
-                .try_for_each(constraint::validate)?;
+        Statement::CreateTable(table) => {
+            if table.global.is_some() && !table.temporary {
+                return Err(ParserError::ParserError(
+                    "LOCAL or GLOBAL requires TEMPORARY".into(),
+                ));
+            }
+            if table.query.is_none() {
+                create::tail(parser, table)?;
+                table
+                    .constraints
+                    .iter()
+                    .try_for_each(constraint::validate)?;
+            }
         }
         _ => {}
     }

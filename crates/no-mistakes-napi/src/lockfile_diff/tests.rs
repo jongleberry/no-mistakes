@@ -197,14 +197,13 @@ fn lockfile_diff_json_impl_empty_base_returns_err() {
 #[test]
 fn lockfile_diff_json_impl_invalid_head_returns_err() {
     let dir = committed_lock("lodash-4.17.20-old.yaml", "initial");
-    // Explicit lockfile plus an invalid head fails in git_show_file.
     let result = invoke(
         dir.path(),
         r#""base": "HEAD", "head": "nonexistent-ref-xyz", "lockfile": "pnpm-lock.yaml""#,
     );
-    assert!(
-        result.is_err(),
-        "invalid head ref should be an error when lockfile is explicit"
+    assert_eq!(
+        result.unwrap_err().reason,
+        "head ref `nonexistent-ref-xyz` does not exist or does not resolve to a tree"
     );
 }
 
@@ -240,10 +239,9 @@ fn lockfile_diff_json_impl_invalid_head_no_lockfile_returns_err() {
         dir.path(),
         r#""base": "HEAD", "head": "nonexistent-ref-xyz""#,
     );
-    assert!(result.is_err(), "invalid head ref should return an error");
-    assert!(
-        result.unwrap_err().reason.contains("does not exist"),
-        "error should mention ref does not exist"
+    assert_eq!(
+        result.unwrap_err().reason,
+        "head ref `nonexistent-ref-xyz` does not exist or does not resolve to a tree"
     );
 }
 

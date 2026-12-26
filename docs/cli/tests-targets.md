@@ -3,6 +3,12 @@
 The result maps known test files to their runner and project commands, removing
 ambiguity when several projects share a test framework.
 
+Kotlin Multiplatform tests use the JVM task declared in the package's
+`build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
+`desktop` runs `desktopTest`. A shared test needs a single identifiable JVM
+target. If the task is uncertain, the report retains `test` and warns with
+`kotlin-task-unresolved`. Conventional `src/test` keeps its existing command.
+
 Playwright resolves `testDir` relative to its config. A nested config owns
 the same specs whether it spells that directory `./e2e` or `e2e`.
 

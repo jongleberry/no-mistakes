@@ -184,15 +184,15 @@ fn mjs_type_import_uses_mode_specific_declaration() {
 }
 
 #[test]
-fn explicit_declaration_value_import_is_unresolved() {
+fn explicit_declaration_import_used_as_a_type_resolves() {
     let report = kinds_compute("dts-explicit-value-user.ts");
-    assert!(!report.all_resolve);
-    assert_eq!(report.unresolved, vec!["./types.d.ts".to_string()]);
+    assert!(report.all_resolve);
+    assert_eq!(report.imports[0].resolved.as_deref(), Some("types.d.ts"));
 }
 
 #[test]
-fn value_import_of_declaration_module_is_unresolved() {
-    // A non-type import of a `.d.ts`-only module needs an emitted runtime module.
+fn import_of_a_declaration_module_used_as_a_type_resolves() {
+    // TypeScript removes the import from its output, so it needs no runtime module.
     let root = named_fixture("queries-kinds");
     let report = compute(&ResolveCheckArgs {
         files: vec![PathBuf::from("dts-value-user.ts")],
@@ -202,8 +202,8 @@ fn value_import_of_declaration_module_is_unresolved() {
         json: false,
     })
     .unwrap();
-    assert!(!report.all_resolve);
-    assert_eq!(report.unresolved, vec!["./types".to_string()]);
+    assert!(report.all_resolve);
+    assert_eq!(report.imports[0].resolved.as_deref(), Some("types.d.ts"));
 }
 
 #[test]

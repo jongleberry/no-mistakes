@@ -1,0 +1,7 @@
+{
+  "name": "unbuilt-narrower-wildcard-app",
+  "imports": {
+    "#gen/ok": "./src/gen/ok-button.tsx",
+    "#gen/missing": "./dist/gen/missing.js"
+  }
+}

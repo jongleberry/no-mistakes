@@ -128,7 +128,7 @@ pub(super) fn extract_resolved_targets(
         push_classification_targets(&classification, lookup, &mut targets);
         if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
             if let Some(resolved) = resolver
-                .resolve(&imp.specifier, path)
+                .resolve_for_load(&imp.specifier, path, imp.kind)
                 .and_then(|target| lookup.visible_path(&target))
             {
                 targets.push(resolved.to_path_buf());
@@ -158,6 +158,17 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
+    use crate::codebase::ts_resolver::WorkspaceFallbackResolver;
+    let mock_resolver = WorkspaceFallbackResolver::new(resolver, workspace, lookup);
+    targets.extend(lookup.manual_mock_targets(facts, |specifier, kind| {
+        let load = mock_resolver.emitted_load(path, kind);
+        scope
+            .jest
+            .iter()
+            .filter_map(|mapper| lookup.jest_mapped_target(mapper, specifier, load, scope.session))
+            .chain(mock_resolver.resolve_for_load(specifier, path, kind))
+            .collect::<Vec<_>>()
+    }));
     targets.extend(paths::module_url_scripts(
         path, facts, resolver, workspace, lookup,
     ));

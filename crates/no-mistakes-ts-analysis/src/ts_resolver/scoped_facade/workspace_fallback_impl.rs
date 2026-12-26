@@ -30,6 +30,11 @@ impl<'a> WorkspaceFallbackResolver<'a> {
 }
 
 impl WorkspaceFallbackResolver<'_> {
+    #[doc(hidden)]
+    pub fn emitted_load(&self, importer: &Path, kind: ImportKind) -> ImportKind {
+        super::workspace_import_kind(self.inner, self.workspace, importer, kind)
+    }
+
     /// Nearest package manifest `type` for an importing file, when workspace
     /// preparation discovered that manifest.
     #[doc(hidden)]
@@ -61,8 +66,7 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
                     specifier,
                     importing_file,
                     self.visible,
-                    super::workspace_import_kind(self.inner, self.workspace, importing_file, kind)
-                        .into(),
+                    self.emitted_load(importing_file, kind).into(),
                 )
             })
     }
@@ -81,8 +85,7 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
             self.inner
                 .resolution_candidates_for_load(specifier, importing_file, kind);
         if !specifier.starts_with('.') {
-            let kind =
-                super::workspace_import_kind(self.inner, self.workspace, importing_file, kind);
+            let kind = self.emitted_load(importing_file, kind);
             candidates.extend(self.workspace.resolution_candidates(
                 specifier,
                 importing_file,
@@ -134,11 +137,7 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
         self.inner.mapped_paths(specifier, importing_file)
     }
 
-    fn mapped_prefix_paths(
-        &self,
-        prefix: &str,
-        importing_file: &Path,
-    ) -> Vec<MappedPrefixEntry> {
+    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<MappedPrefixEntry> {
         self.inner.mapped_prefix_paths(prefix, importing_file)
     }
 }

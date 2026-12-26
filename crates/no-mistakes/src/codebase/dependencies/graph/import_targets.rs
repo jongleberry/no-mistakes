@@ -15,6 +15,8 @@ include!("import_targets_dynamic.rs");
 pub(crate) struct FileImportTargets {
     // Lazy runner mappings need the emitted load after the resolver is gone.
     static_require: bool,
+    /// Factory-free runner calls awaiting project-specific Jest resolution.
+    manual_mocks: ManualMockLoads,
     injected: Vec<PathBuf>,
     /// `import.meta.glob` alias patterns or bases that no tsconfig path names.
     pub(crate) unresolved_glob_aliases: Vec<(String, u32)>,

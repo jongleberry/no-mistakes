@@ -103,16 +103,26 @@ impl DepGraph {
             if !seen.insert(source.clone()) {
                 continue;
             }
-            let mut follow = |path: &PathBuf| {
+            let mut follow = |path: &Path| {
                 parents
-                    .entry(path.clone())
+                    .entry(path.to_path_buf())
                     .or_default()
                     .push(source.clone());
-                pending.push(path.clone());
+                pending.push(path.to_path_buf());
             };
             let Some(targets) = self.import_targets.get(&source) else {
                 continue;
             };
+            if !targets.manual_mocks.is_empty() {
+                self.follow_local_manual_mocks(&source, &mut follow);
+            }
+            for (specifier, load) in &targets.manual_mocks {
+                for mock in project.mapped_manual_mocks(specifier, *load, known_files)
+                {
+                    follow(&mock);
+                    mappings.push((source.clone(), mock, EdgeKind::Resource));
+                }
+            }
             for (specifier, records) in &targets.records {
                 for record in records.by_kind.values().filter(|r| r.dependency_eligible) {
                     if let ImportTarget::File(path) = &record.target {
@@ -126,34 +136,32 @@ impl DepGraph {
                         |candidate| known_files.contains(candidate),
                     ) {
                         follow(&resolved);
-                        mappings.push((source.clone(), resolved));
+                        mappings.push((source.clone(), resolved, EdgeKind::Import));
                     }
                 }
             }
         }
-        let mut reachable: FxHashMap<PathBuf, crate::fx::PathSet> = fx_map();
-        while let Some((source, target)) = mappings.pop() {
+        let mut reachable: FxHashMap<PathBuf, FxHashSet<(PathBuf, EdgeKind)>> = fx_map();
+        while let Some((source, target, kind)) = mappings.pop() {
             if reachable
                 .entry(source.clone())
                 .or_default()
-                .insert(target.clone())
+                .insert((target.clone(), kind))
             {
                 mappings.extend(
                     parents
                         .get(&source)
                         .into_iter()
                         .flatten()
-                        .map(|parent| (parent.clone(), target.clone())),
+                        .map(|parent| (parent.clone(), target.clone(), kind)),
                 );
             }
         }
         for test in tests {
-            for target in reachable.remove(test).into_iter().flatten() {
-                edges.push(CanonicalEdge::new(
-                    NodeId::file(test),
-                    NodeId::file(target),
-                    EdgeKind::Import,
-                ));
+            for (target, kind) in reachable.remove(test).into_iter().flatten() {
+                if self.include_mapped_imports || kind == EdgeKind::Resource {
+                    edges.push(CanonicalEdge::new(NodeId::file(test), NodeId::file(target), kind));
+                }
             }
         }
     }

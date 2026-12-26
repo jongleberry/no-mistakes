@@ -167,3 +167,17 @@ fn commonjs_changes_reach_static_readers_in_reverse_queries_and_test_plans() {
         .collect();
     assert_eq!(json!(selected), expected);
 }
+
+#[test]
+fn manual_mock_loads_follow_the_operation_in_commonjs() {
+    for (mock, reader) in [
+        ("module/__mocks__/esm.ts", "module/dynamic.test.cts"),
+        ("module/__mocks__/common.ts", "module/static.test.cts"),
+    ] {
+        let plan = report(&["tests", "plan", "vitest", "--changed-file", mock]);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{plan}");
+        assert_eq!(tests[0]["test_file"], reader);
+    }
+}

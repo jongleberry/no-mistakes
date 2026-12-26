@@ -105,6 +105,7 @@ pub struct TsFileFacts {
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
+    pub manual_mock_specifiers: Vec<(String, no_mistakes_ts_facts::extract::ImportKind)>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: DemandVec<FunctionCall>,

@@ -48,7 +48,7 @@ fn parsed_imports_for_plan<'a>(
     files: &'a [PathBuf],
     facts: Option<&'a dyn TsFactLookup>,
 ) -> Result<ParsedImports<'a>> {
-    if !(plan.imports || plan.workspace || plan.assets) {
+    if !(plan.imports || plan.resources || plan.workspace || plan.assets) {
         return Ok(Vec::new());
     }
     let Some(facts) = facts else {

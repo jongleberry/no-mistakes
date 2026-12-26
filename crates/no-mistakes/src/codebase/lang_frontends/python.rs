@@ -42,7 +42,7 @@ pub(crate) fn collect_python_facts(
             fixtures.insert(path.to_owned(), parsed);
         }
         let (file, names, scope) =
-            parse_python_file(root, path, &roots, packages, source, tree.as_deref().ok());
+            parse_python_file(root, path, &roots, packages, source, tree.as_deref());
         if let Some(scope) = scope {
             bindings.insert(path.to_owned(), scope);
         }

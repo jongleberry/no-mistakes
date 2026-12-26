@@ -106,12 +106,38 @@ impl Reader<'_> {
 impl<'a> Visitor<'a> for Reader<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
-            Stmt::ClassDef(class) => self.declaration(class.name.as_str(), true),
+            Stmt::ClassDef(class) => {
+                for decorator in &class.decorator_list {
+                    self.visit_decorator(decorator);
+                }
+                if let Some(params) = &class.type_params {
+                    self.visit_type_params(params);
+                }
+                if let Some(args) = &class.arguments {
+                    self.visit_arguments(args);
+                }
+                self.declaration(class.name.as_str(), true);
+                self.visit_body(&class.body);
+                self.scopes.pop();
+            }
             Stmt::FunctionDef(function) => {
+                // The parameter names only become local in the body.
+                for decorator in &function.decorator_list {
+                    self.visit_decorator(decorator);
+                }
+                if let Some(params) = &function.type_params {
+                    self.visit_type_params(params);
+                }
+                self.visit_parameters(&function.parameters);
+                if let Some(returns) = &function.returns {
+                    self.visit_annotation(returns);
+                }
                 self.declaration(function.name.as_str(), false);
                 for param in &function.parameters {
                     self.bind(param.name().as_str(), None);
                 }
+                self.visit_body(&function.body);
+                self.scopes.pop();
             }
             Stmt::Import(import) => {
                 for alias in &import.names {
@@ -127,11 +153,7 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 }
             }
             Stmt::ImportFrom(import) => self.from(import),
-            _ => {}
-        }
-        walk_stmt(self, stmt);
-        if matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_)) {
-            self.scopes.pop();
+            _ => walk_stmt(self, stmt),
         }
     }
 

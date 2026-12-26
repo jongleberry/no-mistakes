@@ -66,19 +66,22 @@ pub(super) fn parse(
     path: &Path,
     source: &str,
     sources: &SourceStore,
-) -> Result<std::sync::Arc<ruff_python_ast::ModModule>, String> {
+) -> Option<std::sync::Arc<ruff_python_ast::ModModule>> {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or_default();
-    if path.ancestors().any(|dir| dir.ends_with("tests"))
+    let parsed = if path.ancestors().any(|dir| dir.ends_with("tests"))
         && name != "conftest.py"
         && !is_python_test_name(name)
     {
         sources.python_module(path, source)
     } else {
         crate::codebase::ts_source::parse_python(source).map(std::sync::Arc::new)
-    }
+    };
+    parsed
+        .map_err(|error| sources.record_python_error(path, error))
+        .ok()
 }
 
 pub(super) fn extract(
@@ -86,7 +89,7 @@ pub(super) fn extract(
     source: &str,
     sources: &SourceStore,
     layout: &PythonLayout<'_>,
-    parsed: Result<&ruff_python_ast::ModModule, &String>,
+    parsed: Option<&ruff_python_ast::ModModule>,
 ) -> Option<Fixtures> {
     let name = path.file_name()?.to_str()?;
     let conftest = name == "conftest.py";
@@ -97,16 +100,7 @@ pub(super) fn extract(
     if !planned && !hooks && !source.contains("fixture") && !source.contains("def test") {
         return None;
     }
-    let module = match parsed {
-        Ok(module) => module,
-        Err(error) => {
-            // Python cannot import such a file, so only a planned one matters.
-            if planned {
-                sources.record_python_error(path, error.clone());
-            }
-            return None;
-        }
-    };
+    let module = parsed?;
     let kind = match (conftest, planned) {
         (true, _) => Kind::Conftest,
         (_, true) => Kind::Test(named || layout.may_hold_tests(path, source, module)),

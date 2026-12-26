@@ -1,0 +1,80 @@
+use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+use std::process::Command;
+
+#[test]
+fn forbidden_dependencies_python_visibility() {
+    let report = assert_saved_fixture_report(
+        "forbidden_dependencies_python_visibility",
+        &[crate::check_json_case::case(
+            "shop",
+            "test-cases/rules/forbidden-dependencies/python-visibility",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let findings = report["shop"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["file"], "shop/send.py");
+    assert_eq!(findings[0]["target"], "shop/users.py");
+}
+
+#[test]
+fn python_visibility_follows_only_the_imported_status() {
+    let root = rules_path("forbidden-dependencies", "python-visibility", "");
+    let paths = |direction: &str, file: &str| {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                direction, file, "--depth", "1", "--format", "paths", "--root",
+            ])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap().replace('\r', "")
+    };
+    assert_eq!(
+        paths("dependencies", "shadow.py"),
+        "src/harbor/__init__.py\n"
+    );
+    assert_eq!(paths("dependencies", "shop/views.py"), "shop/orders.py\n");
+    assert_eq!(paths("dependents", "shop/users.py"), "shop/send.py\n");
+    assert_eq!(
+        paths("dependents", "shop/orders.py"),
+        "read.py\nshop/__init__.py\nshop/views.py\nstar.py\ntest_orders.py\n"
+    );
+    assert_eq!(
+        paths("dependents", "src/harbor/flags.py"),
+        "annotated.py\nconditional.py\ndisplay.py\ndotted.py\nlocal.py\nreport.py\nsrc/harbor/__init__.py\n"
+    );
+}
+
+#[test]
+fn python_visibility_warns_about_unparsed_production_bindings() {
+    let root = rules_path("forbidden-dependencies", "python-unparsed", "");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "tests",
+            "plan",
+            "python",
+            "--changed-file",
+            "ledger.py",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(root)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(
+        plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["file"] == "ledger.py"
+                && warning["type"] == "python-fixture-unanalyzable"),
+        "{plan}"
+    );
+}

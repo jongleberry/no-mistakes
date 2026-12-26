@@ -34,6 +34,8 @@ pub(crate) struct Options {
     pub(crate) base_url: Option<BrowserSetting>,
     pub(crate) test_id_attribute: Option<BrowserSetting>,
     pub(crate) browser_use: Option<(BrowserSetting, BrowserSetting)>,
+    dependencies: Option<Vec<Option<String>>>,
+    name_unresolved: bool,
     pub(crate) name: Option<String>,
     pub(crate) test_dir: Option<String>,
     directory_error: Option<String>,
@@ -127,11 +129,7 @@ fn merge_project(
     let has_project = project.is_some();
     let project = project.unwrap_or_default();
     let runner_project_arg = project.name.clone();
-    let mut deadlines = if has_project {
-        project.deadlines.clone()
-    } else {
-        root.deadlines.clone()
-    };
+    let mut deadlines = if has_project { &project } else { root }.deadlines.clone();
     if has_project {
         let path = root
             .deadlines
@@ -155,8 +153,10 @@ fn merge_project(
         unproved_binding,
     );
     PlaywrightProject {
+        dependencies: project.dependencies.unwrap_or_default(),
         policy_name: project.name.or_else(|| root.name.clone()),
         runner_project_arg,
+        name_unresolved: project.name_unresolved,
         storage_state: project.storage_state.effective(&root.storage_state),
         deadlines,
         config_dir: config_dir.to_path_buf(),

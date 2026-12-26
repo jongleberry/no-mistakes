@@ -1,5 +1,13 @@
+pub(crate) struct PlaywrightSetup {
+    pub(crate) name: Option<String>,
+    pub(crate) dependencies: Vec<Option<String>>,
+    pub(crate) patterns: Option<crate::codebase::playwright_facts::test_patterns::PatternOptions>,
+    pub(crate) certain: bool,
+}
+
 /// Compact Vitest project ownership retained until test-edge traversal.
 pub(crate) struct VitestSetupProject {
+    pub(crate) playwright_setup: Option<PlaywrightSetup>,
     pub(crate) runner: crate::codebase::test_discovery::TestRunner,
     pub(crate) config: Option<String>,
     pub(crate) scope: Option<String>,
@@ -40,6 +48,70 @@ pub(crate) struct StorageState {
 }
 
 impl DepGraph {
+    pub(crate) fn is_playwright_prerequisite(&self, file: &Path) -> bool {
+        self.playwright_setup_projects().next().is_some()
+            && self.dependents_of_node(&NodeId::file(file)).is_some_and(|edges| {
+                edges.iter().any(|(_, kind)| *kind == EdgeKind::PlaywrightProjectDependency)
+            })
+    }
+
+    pub(crate) fn playwright_setup_projects(&self) -> impl Iterator<Item = (&VitestSetupProject, &PlaywrightSetup)> {
+        self.vitest_setup_projects.iter().filter_map(|project| {
+            Some((project, project.playwright_setup.as_ref()?))
+        })
+    }
+
+    fn append_playwright_setup_edges(&self, owners: &[Vec<PathBuf>], edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>) {
+        let projects = self.vitest_setup_projects.iter().zip(owners).filter_map(|(project, tests)| {
+            let setup = project.playwright_setup.as_ref()?;
+            Some((project, setup, tests))
+        });
+        let mut prerequisites = BTreeMap::new();
+        for (project, setup, tests) in projects.clone() {
+            if let Some(name) = &setup.name {
+                prerequisites.entry((&project.config, name))
+                    .or_insert_with(Vec::new).push((setup, tests));
+            }
+        }
+        for (project, setup, tests) in projects {
+            // Both endpoint lists already passed owns_setup per file. An
+            // unreadable alternative cannot undo a confirmed literal match.
+            if tests.is_empty() {
+                continue;
+            }
+            let mut pending = setup.dependencies.iter().flatten().collect::<Vec<_>>();
+            let mut seen = BTreeSet::new();
+            let mut files = BTreeSet::new();
+            while let Some(name) = pending.pop() {
+                if !seen.insert(name) {
+                    continue;
+                }
+                let key = (&project.config, name);
+                for (prerequisite, matches) in prerequisites.get(&key).into_iter().flatten() {
+                    if matches.is_empty() {
+                        // A literal chain still runs even when this step has
+                        // no confirmed files to represent it in the graph.
+                        pending.extend(prerequisite.dependencies.iter().flatten());
+                    } else {
+                        files.extend(matches.iter());
+                    }
+                }
+            }
+            for test in tests {
+                for &file in &files {
+                    if test == file {
+                        continue;
+                    }
+                    edges.push(CanonicalEdge::new(
+                        NodeId::file(test),
+                        NodeId::file(file),
+                        EdgeKind::PlaywrightProjectDependency,
+                    ));
+                }
+            }
+        }
+    }
+
     // In a configured plan these reads are projected with target provenance.
     // They must not hide an independent, longer path to a shared spec in BFS.
     pub(crate) fn project_storage_by_target(&mut self) {

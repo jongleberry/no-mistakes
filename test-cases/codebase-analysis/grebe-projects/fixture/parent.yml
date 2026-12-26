@@ -1,0 +1,3 @@
+tests:
+  playwright:
+    configs: [parent.config.ts, start/playwright.config.ts]

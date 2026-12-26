@@ -29,6 +29,8 @@ pub(super) fn apply_method_property(
             options.directory_error = None;
             options.directory_accessor = Some(ctx.path.to_owned());
         }
+        Some("name") => options.name_unresolved = true,
+        Some("dependencies") => options.dependencies = Some(vec![None]),
         Some("use") => {
             let offset = span.start as usize;
             options

@@ -1,4 +1,4 @@
-use super::{shared, Ctx, Options};
+use super::{shared, unwrap_ts_wrappers, Ctx, Options};
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
 use anyhow::Result;
@@ -30,10 +30,8 @@ pub(super) fn merge_property(
     property_start: u32,
     ctx: &Ctx<'_, '_>,
 ) -> Result<()> {
-    if name == Some("timeout") {
-        options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
-    }
     match name {
+        Some("timeout") => options.deadlines.case = Some(deadlines::declaration(value, ctx.path)),
         Some("use") => {
             browser::merge_use(options, value, ctx);
             return Ok(());
@@ -44,9 +42,25 @@ pub(super) fn merge_property(
         }
         _ => {}
     }
-    let value = shared::expression_value(value, &ctx.bindings);
+    let value = unwrap_ts_wrappers(shared::expression_value(value, &ctx.bindings));
     match name {
-        Some("name") => options.name = shared::optional_string(value, ctx.source),
+        Some("name") => {
+            options.name = shared::optional_string(value, ctx.source);
+            options.name_unresolved = options.name.is_none();
+        }
+        Some("dependencies") => {
+            options.dependencies = Some(match value {
+                Expression::ArrayExpression(array) => array
+                    .elements
+                    .iter()
+                    .map(|item| {
+                        let value = shared::expression_value(item.as_expression()?, &ctx.bindings);
+                        shared::optional_string(unwrap_ts_wrappers(value), ctx.source)
+                    })
+                    .collect(),
+                _ => vec![None],
+            });
+        }
         Some("testDir") => {
             // A later spread or declaration can replace an unreadable directory.
             options.directory_accessor = None;
@@ -75,6 +89,8 @@ pub(super) fn merge_property(
 }
 
 pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
+    options.name_unresolved = true;
+    options.dependencies = Some(vec![None]);
     obscure_browser_settings(options, ctx, span, |_| false, None);
     obscure_test_files(options, ctx, span);
 }
@@ -87,6 +103,12 @@ pub(super) fn obscure_by_spread<'a>(
     spread: &'a SpreadElement<'a>,
 ) {
     let omits = |key: &str| project_spread_omits(&spread.argument, key, ctx);
+    if !omits("name") {
+        options.name_unresolved = true;
+    }
+    if !omits("dependencies") {
+        options.dependencies = Some(vec![None]);
+    }
     obscure_browser_settings(options, ctx, spread.span, omits, Some(&spread.argument));
     obscure_test_files(options, ctx, spread.span);
 }

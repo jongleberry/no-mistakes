@@ -150,6 +150,9 @@ pub(super) fn materialize_project(
         additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
+        playwright_patterns: None,
+        playwright_dependencies: Vec::new(),
+        playwright_name_unresolved: false,
         vitest_setup: setups,
         module_name_mapper,
     })

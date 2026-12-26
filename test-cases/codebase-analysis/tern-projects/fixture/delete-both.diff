@@ -1,0 +1,15 @@
+diff --git a/dune/e2e/nest.setup.ts b/dune/e2e/nest.setup.ts
+deleted file mode 100644
+--- a/dune/e2e/nest.setup.ts
++++ /dev/null
+@@ -1,2 +0,0 @@
+-import { test } from "@playwright/test";
+-test("nest", async () => {});
+diff --git a/beach/e2e/nest.setup.ts b/beach/e2e/nest.setup.ts
+deleted file mode 100644
+--- a/beach/e2e/nest.setup.ts
++++ /dev/null
+@@ -1,3 +0,0 @@
+-import { test } from "@playwright/test";
+-import { nestLabel } from "./label";
+-test(nestLabel, async () => {});

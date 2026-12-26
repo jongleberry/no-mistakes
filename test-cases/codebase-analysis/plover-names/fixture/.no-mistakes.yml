@@ -1,0 +1,10 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+testPlan:
+  playwright:
+    fullSuiteTriggers:
+      triggers:
+        - { name: sow, paths: [sow.txt], targets: [seed] }
+        - { name: fly, paths: [fly.txt], targets: [wren] }
+        - { name: land, paths: [land.txt], targets: [finch] }

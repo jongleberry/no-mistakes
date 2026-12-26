@@ -6,13 +6,15 @@ use super::super::OrdinaryWorkspace;
 use super::borrowed::Borrowed;
 use super::names::Names;
 use super::ExternalPaths;
-use crate::fx::PathSet;
+use crate::codebase::lang_frontends::declaration_lines::ReExportAlias;
+use crate::fx::{FxHashMap, PathSet};
 use rayon::prelude::*;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod lookup;
 mod lost;
+mod reexports;
 mod trace;
 pub(crate) use lost::LostNames;
 
@@ -37,12 +39,12 @@ struct Trace<'n, 'a> {
     // Imports being followed. An import never explains its own path.
     open: Vec<&'a ScopedPath>,
     /// The names that the module before them does not declare.
-    lost: BTreeSet<&'a str>,
+    lost: BTreeSet<String>,
 }
 
 /// The files that each file names, and what could not be followed.
 pub(crate) struct Resolved {
-    pub(crate) path_modules: super::names::PathModules,
+    pub(crate) re_export_targets: BTreeMap<PathBuf, Vec<Option<Vec<PathBuf>>>>,
     pub(crate) links: Vec<(PathBuf, Vec<PathBuf>)>,
     pub(crate) lost: Vec<LostNames>,
 }
@@ -51,6 +53,7 @@ pub(crate) fn resolve_names(
     workspace: &OrdinaryWorkspace,
     files: &[(PathBuf, ExternalPaths)],
     borrowed: &Borrowed,
+    re_exports: &FxHashMap<&Path, &[ReExportAlias]>,
 ) -> Resolved {
     let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
     let mut names = Names::new(workspace, files, &inventory, &borrowed.taken);
@@ -64,11 +67,22 @@ pub(crate) fn resolve_names(
             (file.to_owned(), targets)
         })
         .collect();
+    let mut re_export_files: Vec<_> = re_exports.iter().map(|(f, a)| (*f, *a)).collect();
+    re_export_files.sort_by_key(|(file, _)| *file);
+    let re_export_targets: BTreeMap<_, _> = re_export_files
+        .into_par_iter()
+        .map(|(file, aliases)| {
+            (
+                file.to_owned(),
+                reexports::file_re_exports(&names, file, aliases),
+            )
+        })
+        .collect();
     let lost = lost::lost_names(&names, &borrowed.by);
     Resolved {
+        re_export_targets,
         links,
         lost,
-        path_modules: names.path_modules,
     }
 }
 

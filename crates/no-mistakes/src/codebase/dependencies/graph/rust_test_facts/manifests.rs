@@ -46,8 +46,8 @@ struct Named {
 pub(super) struct Package {
     pub(super) library_name: String,
     pub(super) library: Option<PathBuf>,
-    legacy: bool,
-    target_editions: FxHashMap<PathBuf, bool>,
+    pub(super) legacy: bool,
+    pub(super) target_editions: FxHashMap<PathBuf, bool>,
     displaced_targets: PathSet,
     automatic_targets: [(&'static str, bool); 4],
 }

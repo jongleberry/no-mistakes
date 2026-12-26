@@ -7,6 +7,9 @@ pub(crate) type DeclarationRecords = BTreeMap<(String, &'static str), u32>;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ReExportAlias {
     pub absolute: bool,
+    pub scope: Vec<String>,
+    pub segments: Vec<String>,
+    pub resolved: bool,
     pub source_paths: Vec<std::path::PathBuf>,
     pub exported: String,
     pub original: String,
@@ -14,27 +17,29 @@ pub(crate) struct ReExportAlias {
     pub line: u32,
 }
 
-/// Match the logical name in a use tree to the physical file selected by `#[path]`.
-pub(super) fn bind_path_modules(
-    file: &mut super::LangFileFacts,
-    paths: &BTreeMap<String, std::collections::BTreeSet<std::path::PathBuf>>,
+pub(super) fn re_exports_by_file(
+    facts: &super::LangFactMap,
+) -> crate::fx::FxHashMap<&std::path::Path, &[ReExportAlias]> {
+    facts
+        .files
+        .iter()
+        .filter(|(_, file)| !file.re_exports.is_empty())
+        .map(|(path, file)| (path.as_path(), file.re_exports.as_slice()))
+        .collect()
+}
+
+pub(super) fn apply_re_export_targets(
+    facts: &mut super::LangFactMap,
+    targets: BTreeMap<std::path::PathBuf, Vec<Option<Vec<std::path::PathBuf>>>>,
 ) {
-    let prefix = file
-        .module
-        .as_ref()
-        .map(|name| format!("{name}."))
-        .unwrap_or_default();
-    for export in &mut file.re_exports {
-        // A leading :: selects the extern prelude, even with a same-named local mount.
-        if export.absolute {
-            continue;
-        }
-        let local = export
-            .source_module
-            .as_deref()
-            .and_then(|name| name.strip_prefix(&prefix));
-        if let Some(files) = local.and_then(|name| paths.get(name)) {
-            export.source_paths.extend(files.iter().cloned());
+    for (file_path, resolved) in targets {
+        if let Some(file) = facts.files.get_mut(&file_path) {
+            for (export, paths) in file.re_exports.iter_mut().zip(resolved) {
+                if let Some(paths) = paths {
+                    export.resolved = true;
+                    export.source_paths = paths;
+                }
+            }
         }
     }
 }

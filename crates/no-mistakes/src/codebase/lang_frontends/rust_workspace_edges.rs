@@ -37,22 +37,18 @@ pub(super) fn resolve_file_location<'a>(
     let src_root = owner_pkg
         .and_then(|p| p.library.as_deref()?.parent().map(Path::to_path_buf))
         .or_else(|| {
-            package_root.as_ref().map(|pkg| {
-                let src = pkg.join("src");
-                if src.is_dir() {
-                    src
+            package_root.as_ref().map(|p| {
+                if p.join("src").is_dir() {
+                    p.join("src")
                 } else {
-                    pkg.clone()
+                    p.clone()
                 }
             })
         });
-    let module = if is_custom_lib {
-        None
-    } else {
-        src_root
-            .as_ref()
-            .and_then(|pkg| rust_module_from_path(pkg, path))
-    };
+    let module = src_root
+        .as_ref()
+        .filter(|_| !is_custom_lib)
+        .and_then(|p| rust_module_from_path(p, path));
     FileLocation {
         package,
         package_root,
@@ -169,18 +165,17 @@ pub(super) fn apply_workspace_facts(
             file.resolved_imports = resolved.into_iter().collect();
         }
     }
+    let re_exports = super::super::declaration_lines::re_exports_by_file(facts);
     let named = crate::perf_trace::trace("rust.resolve_names", || {
-        resolve_names(workspace, external_by_file, borrowed)
+        resolve_names(workspace, external_by_file, borrowed, &re_exports)
     });
     for (file_path, mut targets) in named.links {
         if let Some(file) = facts.files.get_mut(&file_path) {
-            if let Some(paths) = named.path_modules.get(&file_path) {
-                super::super::declaration_lines::bind_path_modules(file, paths);
-            }
             targets.retain(|target| file.resolved_imports.binary_search(target).is_err());
             file.named_imports = targets;
         }
     }
+    super::super::declaration_lines::apply_re_export_targets(facts, named.re_export_targets);
     named.lost
 }
 

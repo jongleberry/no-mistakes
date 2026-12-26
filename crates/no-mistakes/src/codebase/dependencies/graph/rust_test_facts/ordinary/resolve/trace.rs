@@ -8,7 +8,7 @@ impl<'a> Trace<'_, 'a> {
         &mut self,
         node: usize,
         file: &'a Path,
-        path: &'a ScopedPath,
+        path: &ScopedPath,
         kind: Kind,
     ) -> Option<Vec<Found<'a>>> {
         let nodes = &self.names.nodes;
@@ -17,13 +17,24 @@ impl<'a> Trace<'_, 'a> {
         let kind_of = |last: bool| if last { kind } else { Kind::Other };
         let head_kind = kind_of(rest.is_empty());
         let single = path.import == Some(false) && rest.is_empty();
+        let target = &self.names.targets[nodes[node].target];
         let mut found = match head.as_str() {
-            _ if path.absolute => self.external(node, head)?,
-            "crate" => vec![Found::Module(self.names.targets[nodes[node].target].root)],
+            _ if path.absolute && path.import.is_none() => self.external(node, head)?,
+            _ if path.absolute => {
+                if target.legacy_edition {
+                    self.crate_or_external(node, target.root, head, head_kind)?
+                } else {
+                    self.external(node, head)?
+                }
+            }
+            "crate" => vec![Found::Module(target.root)],
             "self" => vec![Found::Module(node)],
             "super" => vec![Found::Module(nodes[node].parent?)],
             _ => match self.in_blocks(node, file, path, head_kind) {
                 Some(found) => found,
+                None if target.legacy_edition && path.import == Some(true) => {
+                    self.crate_or_external(node, target.root, head, head_kind)?
+                }
                 None => match self.lookup(node, head, head_kind, None, &mut Vec::new()) {
                     Some(found) => found,
                     None if single => return None,
@@ -47,7 +58,7 @@ impl<'a> Trace<'_, 'a> {
                             // The path names this module, whatever declares the rest.
                             None => {
                                 self.files.push(nodes[node].file);
-                                self.lost.insert(name);
+                                self.lost.insert(name.to_owned());
                             }
                         }
                     }
@@ -56,6 +67,19 @@ impl<'a> Trace<'_, 'a> {
             found = next;
         }
         Some(found)
+    }
+
+    fn crate_or_external(
+        &mut self,
+        node: usize,
+        root: usize,
+        head: &str,
+        head_kind: Kind,
+    ) -> Option<Vec<Found<'a>>> {
+        match self.lookup(root, head, head_kind, None, &mut Vec::new()) {
+            Some(found) => Some(found),
+            None => self.external(node, head),
+        }
     }
 
     fn external(&self, node: usize, name: &str) -> Option<Vec<Found<'a>>> {
@@ -80,7 +104,7 @@ impl<'a> Trace<'_, 'a> {
         &mut self,
         node: usize,
         file: &'a Path,
-        path: &'a ScopedPath,
+        path: &ScopedPath,
         kind: Kind,
     ) -> Option<Vec<Found<'a>>> {
         let parsed = self.names.parsed[file];

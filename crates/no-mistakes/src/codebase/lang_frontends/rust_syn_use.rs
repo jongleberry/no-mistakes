@@ -1,12 +1,14 @@
 use super::super::super::declaration_lines::{DeclarationRecords, ReExportAlias};
 use super::super::rust_use;
 use proc_macro2::Ident;
+use syn::ext::IdentExt;
 use syn::UseTree;
 
 pub(super) fn collect_use_exports(
     tree: &UseTree,
     prefix: &mut Vec<String>,
     module: Option<&str>,
+    scope: &[String],
     absolute: bool,
     out: &mut DeclarationRecords,
     re_exports: &mut Vec<ReExportAlias>,
@@ -17,20 +19,19 @@ pub(super) fn collect_use_exports(
             let Some(ident) = (if is_self {
                 prefix.last().cloned()
             } else {
-                Some(name.ident.to_string())
+                Some(name.ident.unraw().to_string())
             }) else {
                 return;
             };
             let line = name.ident.span().start().line as u32;
-            let src_prefix = if is_self {
-                &prefix[..prefix.len() - 1]
-            } else {
-                prefix.as_slice()
-            };
+            let (src_prefix, segments) = use_segments(prefix, is_self, &ident);
             record_str(out, &ident, line, "re-export");
             re_exports.push(ReExportAlias {
                 exported: ident.clone(),
                 absolute,
+                scope: scope.to_vec(),
+                segments,
+                resolved: false,
                 source_paths: Vec::new(),
                 original: ident,
                 source_module: qualify_use_prefix(src_prefix, module),
@@ -44,18 +45,17 @@ pub(super) fn collect_use_exports(
             let Some(original) = (if is_self {
                 prefix.last().cloned()
             } else {
-                Some(rename.ident.to_string())
+                Some(rename.ident.unraw().to_string())
             }) else {
                 return;
             };
-            let src_prefix = if is_self {
-                &prefix[..prefix.len() - 1]
-            } else {
-                prefix.as_slice()
-            };
+            let (src_prefix, segments) = use_segments(prefix, is_self, &original);
             re_exports.push(ReExportAlias {
-                exported: rename.rename.to_string(),
+                exported: rename.rename.unraw().to_string(),
                 absolute,
+                scope: scope.to_vec(),
+                segments,
+                resolved: false,
                 source_paths: Vec::new(),
                 original,
                 source_module: qualify_use_prefix(src_prefix, module),
@@ -63,16 +63,30 @@ pub(super) fn collect_use_exports(
             });
         }
         UseTree::Path(path) => {
-            prefix.push(path.ident.to_string());
-            collect_use_exports(&path.tree, prefix, module, absolute, out, re_exports);
+            prefix.push(path.ident.unraw().to_string());
+            collect_use_exports(&path.tree, prefix, module, scope, absolute, out, re_exports);
             prefix.pop();
         }
         UseTree::Group(group) => {
             for item in &group.items {
-                collect_use_exports(item, prefix, module, absolute, out, re_exports);
+                collect_use_exports(item, prefix, module, scope, absolute, out, re_exports);
             }
         }
         UseTree::Glob(_) => {}
+    }
+}
+
+fn use_segments<'a>(
+    prefix: &'a [String],
+    is_self: bool,
+    ident: &str,
+) -> (&'a [String], Vec<String>) {
+    if is_self {
+        (&prefix[..prefix.len() - 1], prefix.to_vec())
+    } else {
+        let mut segments = prefix.to_vec();
+        segments.push(ident.to_string());
+        (prefix, segments)
     }
 }
 
@@ -105,4 +119,14 @@ fn qualify_use_prefix(prefix: &[String], module: Option<&str>) -> Option<String>
     }
     let qualified = rust_use::qualify_rust_use(kind, &rest.join("."), module);
     (!qualified.is_empty()).then_some(qualified)
+}
+
+pub(in super::super) fn template_index(path: &syn::Path) -> Option<usize> {
+    match path.segments.last()?.ident.to_string().as_str() {
+        "write" | "writeln" | "assert" | "debug_assert" => Some(1),
+        "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => Some(2),
+        "format" | "format_args" | "print" | "println" | "eprint" | "eprintln" | "panic"
+        | "todo" | "unimplemented" | "unreachable" => Some(0),
+        _ => None,
+    }
 }

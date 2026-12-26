@@ -5,6 +5,7 @@ use super::{
 use crate::codebase::symbols::ExportKindArg;
 
 mod path_modules;
+mod reexports;
 
 #[test]
 fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {

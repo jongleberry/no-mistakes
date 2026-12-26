@@ -119,3 +119,62 @@ fn unreadable_configured_caller_matches_dead_exports_napi() {
     );
     assert_eq!(dead, napi_dead);
 }
+
+#[test]
+fn rust_reexport_signature_impact_matches_cli_napi_and_analyze_project() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/symbols");
+    let cases = [
+        ("rust-mounted-reexports", "src/shaded/root.rs", "water"),
+        ("rust-mounted-reexports", "src/bin_helper.rs", "spark"),
+        ("rust-mounted-reexports", "src/twin.rs", "water"),
+        ("rust-absolute-reexports/app2021", "src/seed.rs", "bud"),
+        ("rust-absolute-reexports", "seed/src/lib.rs", "bud"),
+        ("rust-absolute-reexports", "app2015/src/seed.rs", "bud"),
+    ];
+    for (fixture, file, symbol) in cases {
+        let root = base.join(fixture);
+        let root_str = root.display().to_string();
+        let cli = parse(
+            symbols_json(SymbolsArgs {
+                files: vec![PathBuf::from(file)],
+                root: Some(root),
+                tsconfig: None,
+                config: None,
+                mode: SymbolsMode::SignatureImpact,
+                symbol: Some(symbol.to_string()),
+                kinds: Vec::new(),
+                include: Include::Exports,
+                format: Some(Format::Json),
+                json: true,
+                timings: false,
+            })
+            .unwrap(),
+        );
+        let napi = parse(
+            crate::codebase::symbols_json_impl(json!({
+                "root": &root_str,
+                "files": [file],
+                "mode": "signature-impact",
+                "symbol": symbol,
+            }))
+            .unwrap(),
+        );
+        let batch = parse(
+            crate::analyze_project::analyze_project_json_impl(json!({
+                "root": &root_str,
+                "reports": [{
+                    "type": "symbols",
+                    "files": [file],
+                    "mode": "signature-impact",
+                    "symbol": symbol,
+                }],
+            }))
+            .unwrap(),
+        );
+        assert_eq!(cli, napi, "{fixture} {file}#{symbol} standalone");
+        assert_eq!(
+            cli, batch["reports"][0]["result"],
+            "{fixture} {file}#{symbol} analyzeProject"
+        );
+    }
+}

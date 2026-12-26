@@ -29,14 +29,99 @@ fn page(value: &Runtime<'_>) -> Option<u32> {
 pub(in crate::test_flow::evaluate) fn carries_fixture(value: &Runtime<'_>) -> bool {
     page(value).is_some()
         || matches!(value, Runtime::Record(record) if record.any(carries_fixture))
+        || matches!(value, Runtime::Sequence(items) if items.iter().any(carries_fixture))
         || matches!(
             value,
             Runtime::Context | Runtime::Object(_) | Runtime::ContainerWithFixture { .. }
         )
 }
 
-pub(in crate::test_flow::evaluate) fn container_fixture(binding: &Runtime<'_>) -> bool {
+pub(in crate::test_flow::evaluate) fn tracked_container_fixture(binding: &Runtime<'_>) -> bool {
     carries_fixture(binding) || matches!(binding, Runtime::Assertion(Some(_)))
+}
+
+pub(in crate::test_flow::evaluate) fn is_opaque(binding: &Runtime<'_>) -> bool {
+    matches!(binding, Runtime::OpaqueFixture | Runtime::OpaqueAssertion)
+}
+
+pub(super) fn expect_value<'a>(arg: Option<&Runtime<'a>>) -> Runtime<'a> {
+    if matches!(arg, Some(Runtime::OpaqueFixture)) {
+        Runtime::OpaqueAssertion
+    } else {
+        Runtime::Assertion(arg.and_then(assertion_subject))
+    }
+}
+
+pub(super) fn any_opaque(args: &[Runtime<'_>]) -> bool {
+    args.iter().any(has_opaque)
+}
+
+pub(in crate::test_flow::evaluate) fn check_thrown(
+    value: &Runtime<'_>,
+) -> Result<(), &'static str> {
+    if carries_fixture(value) || has_opaque(value) || matches!(value, Runtime::UnknownEvent) {
+        Err("could not follow a thrown Playwright fixture")
+    } else {
+        Ok(())
+    }
+}
+
+pub(in crate::test_flow::evaluate) fn has_opaque(value: &Runtime<'_>) -> bool {
+    match value {
+        Runtime::OpaqueFixture => true,
+        Runtime::Sequence(items) => items.iter().any(has_opaque),
+        Runtime::Record(record) => record.any(has_opaque),
+        _ => false,
+    }
+}
+
+pub(super) fn record_user_action(
+    effects: &mut crate::test_flow::evaluate::Effects,
+    receiver: &Runtime<'_>,
+    method: &str,
+    args: &[Runtime<'_>],
+    line: Option<u32>,
+    helper: &Option<std::sync::Arc<str>>,
+) {
+    match crate::test_flow::evaluate::trial::trial_action(receiver, method, args) {
+        Some(false) => effects.acts = true,
+        Some(true) => {}
+        None => {
+            let reason = "could not resolve the Playwright trial option";
+            let uncertain = line.map(|line| (line, reason, helper.clone()));
+            effects.uncertain_action = effects.uncertain_action.take().or(uncertain);
+        }
+    }
+}
+
+pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {
+    !matches!(
+        value,
+        Runtime::Other
+            | Runtime::Options(_)
+            | Runtime::Text(_)
+            | Runtime::Number(_)
+            | Runtime::Boolean(_)
+            | Runtime::Absent
+            | Runtime::Registrar
+            | Runtime::Callback
+            | Runtime::OpaqueFixture
+    )
+}
+
+pub(super) fn page_listener_callback(
+    receiver: &Runtime<'_>,
+    method: &str,
+    args: &[Runtime<'_>],
+) -> bool {
+    use crate::test_flow::evaluate::handles::is_page_listener;
+    use crate::test_flow::evaluate::helpers::HelperValue;
+    let event = match args.first() {
+        Some(Runtime::Text(text)) => Some(text.as_ref()),
+        _ => None,
+    };
+    matches!(args.get(1), Some(Runtime::Callback))
+        && is_page_listener(receiver.handle(), method, event)
 }
 
 pub(in crate::test_flow::evaluate) fn unknown<'a>(

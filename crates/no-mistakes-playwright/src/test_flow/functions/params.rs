@@ -1,6 +1,7 @@
 use super::UNSUPPORTED;
 use crate::test_flow::{syntax::Syntax, Param, Value};
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters};
+use oxc_semantic::SymbolId;
 use std::sync::Arc;
 
 const DESTRUCTURED: &str = "the helper destructures a parameter the check cannot follow";
@@ -8,11 +9,22 @@ const DESTRUCTURED: &str = "the helper destructures a parameter the check cannot
 pub(super) fn params(
     syntax: &Syntax<'_, '_>,
     params: &FormalParameters<'_>,
-) -> Result<Vec<Param>, &'static str> {
-    if params.rest.is_some() {
-        return Err("the helper takes rest parameters");
-    }
-    params
+) -> Result<(Vec<Param>, Option<SymbolId>), &'static str> {
+    let rest = params
+        .rest
+        .as_ref()
+        .map(|rest| {
+            let BindingPattern::BindingIdentifier(id) = &rest.rest.argument else {
+                return Err("the helper takes rest parameters");
+            };
+            let symbol = id.symbol_id.get().ok_or(UNSUPPORTED)?;
+            if syntax.semantic.scoping().symbol_is_mutated(symbol) {
+                return Err("the helper reassigns a parameter");
+            }
+            Ok(symbol)
+        })
+        .transpose()?;
+    let positional = params
         .items
         .iter()
         .map(|param| {
@@ -35,14 +47,15 @@ pub(super) fn params(
             let (symbol, default) = binding(syntax, &param.pattern, param.initializer.as_deref())?;
             Ok(Param::Name(symbol, default))
         })
-        .collect()
+        .collect::<Result<Vec<_>, &'static str>>()?;
+    Ok((positional, rest))
 }
 
 fn binding(
     syntax: &Syntax<'_, '_>,
     pattern: &BindingPattern<'_>,
     initializer: Option<&Expression<'_>>,
-) -> Result<(oxc_semantic::SymbolId, Option<Value>), &'static str> {
+) -> Result<(SymbolId, Option<Value>), &'static str> {
     let (pattern, initializer) = match pattern {
         BindingPattern::AssignmentPattern(assignment) => {
             (&assignment.left, Some(&assignment.right))
@@ -58,7 +71,7 @@ fn binding(
     }
     let default = initializer
         .map(|expression| match syntax.value(expression) {
-            Some(value @ (Value::Text(_) | Value::Boolean(_) | Value::Number(_))) => Ok(value),
+            Ok(value @ (Value::Text(_) | Value::Boolean(_) | Value::Number(_))) => Ok(value),
             _ => Err("the helper has a parameter default the check cannot follow"),
         })
         .transpose()?;

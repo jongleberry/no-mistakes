@@ -64,7 +64,7 @@ impl<'ast> Syntax<'_, 'ast> {
         else {
             return None;
         };
-        let super::Value::Member(owner, method) = self.value(&call.callee)? else {
+        let super::Value::Member(owner, method) = self.value(&call.callee).ok()? else {
             return None;
         };
         let super::Value::Import(import) = *owner else {
@@ -122,4 +122,69 @@ pub(in crate::test_flow) fn fixture(
         };
         id.symbol_id.get()
     })
+}
+
+const BUILTIN_FIXTURES: &[&str] = &[
+    "acceptDownloads",
+    "actionTimeout",
+    "baseURL",
+    "browser",
+    "browserName",
+    "bypassCSP",
+    "channel",
+    "clientCertificates",
+    "colorScheme",
+    "connectOptions",
+    "contextOptions",
+    "contrast",
+    "defaultBrowserType",
+    "deviceScaleFactor",
+    "extraHTTPHeaders",
+    "forcedColors",
+    "geolocation",
+    "hasTouch",
+    "headless",
+    "httpCredentials",
+    "ignoreHTTPSErrors",
+    "isMobile",
+    "javaScriptEnabled",
+    "launchOptions",
+    "locale",
+    "navigationTimeout",
+    "offline",
+    "permissions",
+    "playwright",
+    "proxy",
+    "reducedMotion",
+    "request",
+    "screenshot",
+    "serviceWorkers",
+    "storageState",
+    "testIdAttribute",
+    "timezoneId",
+    "trace",
+    "userAgent",
+    "video",
+    "viewport",
+];
+
+pub(in crate::test_flow) fn custom_fixtures(pattern: Option<&BindingPattern<'_>>) -> Vec<SymbolId> {
+    let Some(BindingPattern::ObjectPattern(pattern)) = pattern else {
+        return Vec::new();
+    };
+    pattern
+        .properties
+        .iter()
+        .filter_map(|field| {
+            let key = field.key.static_name()?;
+            let name = key.as_str()?;
+            if matches!(name, "page" | "context") || BUILTIN_FIXTURES.contains(&name) {
+                return None;
+            }
+            let BindingPattern::BindingIdentifier(id) = &field.value else {
+                return None;
+            };
+            id.symbol_id.get()
+        })
+        .collect()
 }

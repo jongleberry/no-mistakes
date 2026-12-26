@@ -56,12 +56,7 @@ impl<'a> Reader<'a> {
             .get(name.id.as_str())
             .is_some_and(|index| *index < self.file.stars.len());
         let function = self.definitions[&position];
-        // Creating a coroutine or generator does not execute its body.
-        if function.is_async
-            || ruff_python_ast::helpers::any_over_body(&function.body, |expr| {
-                matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_))
-            })
-        {
+        if !runs_body(function) {
             return false;
         }
         // A small acyclic call tree can expand exponentially. Bound the

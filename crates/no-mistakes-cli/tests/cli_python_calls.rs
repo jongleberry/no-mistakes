@@ -323,20 +323,30 @@ fn recursive_global_warnings_only_cover_reachable_writes() {
         &["tests", "plan", "python", "--changed-file", "pebble.py"],
     );
     let warnings = plan["warnings"].as_array().unwrap();
-    assert!(!warnings.is_empty(), "{plan}");
-    for warning in warnings {
-        assert_eq!(warning["file"], "writer.py", "{plan}");
+    for (file, names) in [
+        ("writer.py", &["tiles"][..]),
+        (
+            "captures.py",
+            &["captured", "starred", "rest", "caught", "nested"][..],
+        ),
+    ] {
+        let messages: Vec<_> = warnings
+            .iter()
+            .filter(|w| w["file"] == file)
+            .map(|w| w["message"].as_str().unwrap())
+            .collect();
         assert!(
-            !warning["message"].as_str().unwrap().contains("other"),
+            messages.iter().any(|m| m.contains("deeply nested")),
             "{plan}"
         );
+        assert_eq!(messages.len(), names.len() + 1, "{plan}");
+        for name in names {
+            assert!(
+                messages.iter().any(|m| m.contains(&format!("`{name}`"))),
+                "{plan}"
+            );
+        }
     }
-    assert!(
-        warnings
-            .iter()
-            .any(|w| w["message"].as_str().unwrap().contains("deeply nested")),
-        "{plan}"
-    );
 }
 
 #[test]

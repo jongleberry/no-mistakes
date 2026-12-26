@@ -152,7 +152,11 @@ fn merge_language_frontend_edges(
         sources,
         &inputs.interner,
         session,
-        FrontendEdgeFlags::new(inputs.plan.correspondence_frontends, inputs.plan.rust_test_plan),
+        FrontendEdgeFlags {
+            correspondence: inputs.plan.correspondence_frontends,
+            skip_rust: inputs.plan.rust_test_plan,
+            symbols: inputs.plan.symbols,
+        },
     );
     merge_seeded_edges(forward, edges);
 }

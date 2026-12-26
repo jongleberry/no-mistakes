@@ -466,6 +466,7 @@ fn configured_vitest_and_playwright_plans_keep_resource_impact_scoped_to_the_run
     }
 }
 
+include!("plan/deleted_imports_tests.rs");
 include!("plan_resources_tests/emitted.rs");
 include!("plan_resources_tests/untracked.rs");
 
@@ -481,7 +482,6 @@ fn adjacent_manual_mock_selects_only_consumers_without_an_explicit_factory() {
     let root = fixture.path().canonicalize().unwrap();
     let changed = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "__mocks__/clock.ts");
     use crate::tests::TestFramework;
-
     for (framework, expected) in [
         (TestFramework::Vitest, "manual-vitest.test.ts"),
         (TestFramework::Jest, "manual-jest.test.ts"),

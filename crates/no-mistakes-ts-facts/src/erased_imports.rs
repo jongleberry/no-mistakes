@@ -144,7 +144,7 @@ impl<'a> Visit<'a> for Unused<'_> {
     }
 
     fn visit_statement(&mut self, statement: &Statement<'a>) {
-        if !self.0.is_empty() && !self.2.contains(statement) {
+        if !self.0.is_empty() && !self.2.skip_alias(statement) {
             walk::walk_statement(self, statement);
         }
     }

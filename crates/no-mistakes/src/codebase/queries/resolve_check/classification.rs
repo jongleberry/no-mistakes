@@ -29,7 +29,7 @@ include!("importer.rs");
 /// Both standalone and prepared reports resolve the same collected facts.
 pub(super) fn classify(
     imp: &ExtractedImport,
-    equals: bool,
+    equals_index: Option<usize>,
     source: &str,
     importer: Importer<'_>,
     resolver: &ImportResolver,
@@ -48,7 +48,15 @@ pub(super) fn classify(
         };
     }
     let specifier = imp.specifier.as_str();
-    let erased = importer.is_erased(imp, equals);
+    let equals = equals_index.is_some();
+    let ambient = equals_index.is_some_and(|index| {
+        importer
+            .facts
+            .namespaces
+            .ambient_import_equals
+            .contains(&index)
+    });
+    let erased = ambient || importer.is_erased(imp, equals);
     let operation = if equals {
         ImportKind::Require
     } else if imp.kind == ImportKind::Static && importer.emit.node_module_mode() {
@@ -71,6 +79,7 @@ pub(super) fn classify(
         .filter(answers)
         .or_else(|| classification.workspace_path().filter(answers));
     let ambiguous_export = erased
+        && !ambient
         && imp.kind != ImportKind::Type
         && !is_declaration_file(importer.file)
         && importer.facts.erased_imports.exported_alias(specifier)
@@ -144,13 +153,13 @@ pub(super) fn import_rows(
     };
     let mut rows = Vec::new();
     for (imp, source) in importer.facts.imports_with_source() {
-        rows.push(row(imp, source, false));
+        rows.push(row(imp, source, None));
         if let Some(type_import) = imp.mixed_type_operation() {
-            rows.push(row(&type_import, source, false));
+            rows.push(row(&type_import, source, None));
         }
     }
-    for imp in &importer.facts.namespaces.import_equals {
-        rows.push(row(imp, &imp.specifier, true));
+    for (index, imp) in importer.facts.namespaces.import_equals.iter().enumerate() {
+        rows.push(row(imp, &imp.specifier, Some(index)));
     }
     rows
 }

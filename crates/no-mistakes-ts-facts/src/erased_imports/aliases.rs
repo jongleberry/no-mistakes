@@ -34,7 +34,11 @@ impl<'a> Aliases<'a> {
     /// A separate export clause has the same emit ambiguity as export import.
     pub(super) fn export_local(&mut self, specifier: &oxc_ast::ast::ExportSpecifier<'_>) -> bool {
         let name = crate::ast::module_export_name(&specifier.local);
-        let Some(local) = self.locals.get(name.as_ref()) else {
+        self.export_name(name.as_ref())
+    }
+
+    fn export_name(&mut self, name: &str) -> bool {
+        let Some(local) = self.locals.get(name) else {
             return false;
         };
         self.exported.insert(*local);
@@ -78,8 +82,17 @@ impl<'a> Aliases<'a> {
         }
     }
 
-    pub(super) fn contains(&self, statement: &Statement<'_>) -> bool {
+    pub(super) fn skip_alias(&mut self, statement: &Statement<'_>) -> bool {
+        use oxc_ast::ast::{ExportDefaultDeclarationKind, Expression};
         let import = match statement {
+            Statement::ExportDefaultDeclaration(export) => {
+                return matches!(&export.declaration, ExportDefaultDeclarationKind::Identifier(id)
+                    if self.export_name(id.name.as_str()));
+            }
+            Statement::TSExportAssignment(export) => {
+                return matches!(&export.expression, Expression::Identifier(id)
+                    if self.export_name(id.name.as_str()));
+            }
             Statement::TSImportEqualsDeclaration(import) => import,
             Statement::ExportDeclaration(export) => {
                 let oxc_ast::ast::Declaration::TSImportEqualsDeclaration(import) =

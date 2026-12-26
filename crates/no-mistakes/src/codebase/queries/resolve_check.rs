@@ -123,7 +123,7 @@ impl Report for ResolveCheckReport {
                 }
                 (Status::Unresolved, _) => writeln!(w, "  MISSING  {}", row.specifier)?,
                 (Status::Unknown | Status::UnknownAlias, _) => {
-                    writeln!(w, "  unknown  {}", row.specifier)?
+                    writeln!(w, "  unknown  {}", row.specifier)?;
                 }
                 (Status::Ignored, _) => {
                     if let Some(by) = &row.ignored_by {

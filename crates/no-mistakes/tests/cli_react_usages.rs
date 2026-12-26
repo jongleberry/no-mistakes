@@ -428,3 +428,59 @@ fn frontend_missing_paths_playwright_cli() {
         assert!(String::from_utf8_lossy(&typo.stderr).contains("not a file: mistyped.tsx"));
     }
 }
+
+#[test]
+fn react_route_targets_distinguish_literal_paths_from_classes() {
+    let root = react_fixture("route-targets");
+    for command in [
+        vec!["analyze"],
+        vec!["check", "--assert-no-fetch"],
+        vec!["usages", "app/Widget.tsx#Widget", "--scan"],
+    ] {
+        for (target, expected) in [
+            ("app/[slug]", Some("app/[slug]/page.tsx")),
+            ("app/[slug]/page.tsx", Some("app/[slug]/page.tsx")),
+            ("[slug]/page.tsx", Some("app/[slug]/page.tsx")),
+            ("app/[ab]/page.tsx", Some("app/a/page.tsx")),
+            ("app/[xy]/page.tsx", None),
+        ] {
+            let output = Command::new(bin())
+                .arg("react")
+                .args(&command)
+                .args([target, "--json", "--root"])
+                .arg(&root)
+                .output()
+                .unwrap();
+            let violation = command[0] == "check" && expected.is_some();
+            assert_eq!(
+                output.status.code(),
+                Some(i32::from(violation)),
+                "{output:?}"
+            );
+            let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            let rows = report
+                .get("callsites")
+                .unwrap_or(&report)
+                .as_array()
+                .unwrap();
+            let files: Vec<_> = rows
+                .iter()
+                .map(|row| row["file"].as_str().unwrap())
+                .collect();
+            assert_eq!(
+                files,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{command:?} {target}"
+            );
+        }
+        let output = Command::new(bin())
+            .arg("react")
+            .args(&command)
+            .args(["app/[slug]/typo.tsx", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("not a file: app/[slug]/typo.tsx"));
+    }
+}

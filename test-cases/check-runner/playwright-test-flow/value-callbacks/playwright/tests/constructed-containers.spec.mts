@@ -206,3 +206,36 @@ test('nested sync map formatter, map(String), and zero-arg sort before awaited s
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('map identity on tracked handle array navigating deferred stays incomplete', async ({ page }) => {
+  const open = (p: Page) => [p].map((item) => item)[0].goto('/restricted');
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('slice on tracked handle array navigating deferred stays incomplete', async ({ page }) => {
+  const open = (p: Page) => [p].slice(0)[0].goto('/restricted');
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('map identity on constructed CookieBanner array calling accept stays incomplete', async ({ page }) => {
+  const accept = (p: Page) => [new CookieBanner(p)].map((b) => b)[0].accept();
+  await runWithPage(accept);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('chained primitive status read on response callback stays clean', async ({ page }) => {
+  await page.waitForResponse((r) => r.status().toString().startsWith('2'));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

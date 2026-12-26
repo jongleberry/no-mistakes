@@ -581,6 +581,8 @@ test(
     for (const [file, expected] of [
       ["main.ts", ["dew.css.js", "flow.scss.js", "twig.tsx.js"]],
       ["literal.ts", ["real.tsx"]],
+      ["types.ts", ["rain.css.d.ts"]],
+      ["value.ts", ["rain.css.js"]],
       ["implicit/entry.ts", ["dew.css.js"]],
       ["esm/entry.mts", []],
     ]) {

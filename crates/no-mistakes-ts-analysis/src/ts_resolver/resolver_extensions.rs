@@ -62,7 +62,7 @@ impl ImportResolver<'_> {
         }
         explicit_extension(target)?;
         let base = normalize_path(target);
-        [".ts", ".tsx", ".d.ts", ".js", ".jsx"]
+        [".ts", ".tsx", ".js", ".jsx", ".d.ts"]
             .into_iter()
             .find_map(|suffix| {
                 let mut name = base.as_os_str().to_owned();

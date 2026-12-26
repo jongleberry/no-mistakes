@@ -154,9 +154,9 @@ fn load_metrics_inputs(
     let mut diagnostics = AnalysisDiagnostics::default();
     for path in candidate_paths {
         let rel = relative_slash_path(root, path);
-        let Ok(raw) = sources.read_source_path(path) else {
-            record_missing_input(&rel, session)?;
-            continue;
+        let raw = match sources.read_source_path(path) {
+            Ok(raw) => raw,
+            Err(error) => { record_missing_input(&rel, &error, session)?; continue; }
         };
         match parse_sanitized_metrics(path, &raw) {
             Ok(parsed) => inputs.push((rel, parsed)),
@@ -178,10 +178,10 @@ fn load_metrics_inputs(
     Ok((inputs, diagnostics))
 }
 
-fn record_missing_input(rel: &str, session: Option<&AnalysisSession>) -> Result<()> {
+fn record_missing_input(rel: &str, error: &std::io::Error, session: Option<&AnalysisSession>) -> Result<()> {
     let err = CheckInputFailure::source(
         rel,
-        "Could not read DynamoDB metrics input. Verify metricsPaths and permissions.",
+        format!("Could not read DynamoDB metrics input: {error}. Verify metricsPaths and permissions."),
     );
     let Some(session) = session else {
         return Err(err.into());

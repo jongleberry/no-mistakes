@@ -137,7 +137,12 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
 
     if matches!(
         request.args.framework,
-        None | Some(TestFramework::Vitest | TestFramework::Jest | TestFramework::Bun)
+        None | Some(
+            TestFramework::Vitest
+                | TestFramework::Jest
+                | TestFramework::Bun
+                | TestFramework::Playwright
+        )
     ) {
         let requested_runner = request.args.framework.map(super::test_runner);
         let setups = request

@@ -95,10 +95,8 @@ fn malformed_manifests_route_policy_and_keep_definite_findings() {
             assert_eq!(uncertain, if policy == "ignore" { 0 } else { 4 });
         }
         // Repeated policy queries borrow one store and reuse failure identities.
-        assert_eq!(
-            sources.physical_read_count(),
-            files.len() + usize::from(rule == pnpm_overrides_ban::RULE_ID)
-        );
+        // `pnpm-overrides-ban` skips the root workspace file when no YAML file is selected.
+        assert_eq!(sources.physical_read_count(), files.len());
     }
 }
 

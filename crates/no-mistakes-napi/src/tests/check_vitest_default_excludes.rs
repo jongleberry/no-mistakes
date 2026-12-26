@@ -381,11 +381,11 @@ fn invalid_rule_options_reject_with_cli_and_batch_parity() {
         crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
             json!({
                 "root": bad_frag_root,
-                "reports": [{"type": "symbols", "files": ["index.ts"]}],
+                "reports": [{"type": "ciTopology"}],
             })
             .to_string(),
         ))
-        .expect_err("malformed fragment must reject symbols batch");
+        .expect_err("malformed fragment must reject a config-dependent topology batch");
     assert!(
         bad_frag_err.reason.contains("broken.yml"),
         "{}",

@@ -5,10 +5,11 @@ use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+mod skipped;
 mod targets;
 pub(crate) use targets::{
-    resolve_input_file_checked, resolve_input_files_checked, resolve_targets,
-    resolve_targets_with_session,
+    resolve_input_file_checked, resolve_input_files_checked, resolve_target_with_config,
+    resolve_targets, resolve_targets_with_session,
 };
 
 /// Resolved root, tsconfig, and the single absolute target file. Shared setup
@@ -23,6 +24,7 @@ pub(crate) struct Target {
     pub sources: Arc<crate::codebase::ts_source::SourceStore>,
     dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
     explicit_tsconfig: Option<PathBuf>,
+    pub(crate) explicit_config: Option<PathBuf>,
     visible_files: Arc<OnceLock<crate::fx::PathSet>>,
     tsconfig: OnceLock<std::result::Result<TsConfig, String>>,
 }
@@ -125,11 +127,17 @@ impl Target {
             &[],
             &visible_paths,
         );
-        let graph_files =
+        let mut graph_files =
             crate::codebase::dependencies::graph::GraphFiles::from_files_with_resource_candidates(
                 all,
                 self.visible_paths.paths_for(&self.root).as_ref().clone(),
             );
+        graph_files.set_deferred_skipped_candidates(
+            &self.root,
+            Arc::clone(&visible_paths),
+            Vec::new(),
+            true,
+        );
         let runtime_workspace = self.dataset.workspace();
         let workspace = runtime_workspace.for_reverse_queries();
         let tsconfig_catalog = match &self.explicit_tsconfig {

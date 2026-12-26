@@ -76,7 +76,7 @@ fn has_rule_configuration(body: &str, rule_id: &str) -> bool {
             .and_then(serde_yaml::Value::as_sequence)
             .is_some_and(|rules| {
                 rules.iter().any(|entry| {
-                    entry.get("rule").and_then(serde_yaml::Value::as_str) == Some(rule_id)
+                    no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(entry) == Some(rule_id)
                 })
             })
     })

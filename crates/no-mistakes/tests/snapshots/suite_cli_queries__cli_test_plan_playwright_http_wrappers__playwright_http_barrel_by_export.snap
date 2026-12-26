@@ -128,13 +128,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     ],
     "inventory": {
       "scope": "projects",
-      "total_files": 18,
+      "total_files": 19,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 14,
         "runner_tests": 4,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0
@@ -238,13 +238,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     ],
     "inventory": {
       "scope": "projects",
-      "total_files": 18,
+      "total_files": 19,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 14,
         "runner_tests": 4,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0
@@ -348,13 +348,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     ],
     "inventory": {
       "scope": "projects",
-      "total_files": 18,
+      "total_files": 19,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 14,
         "runner_tests": 4,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0
@@ -404,13 +404,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     "fallback_reason": null,
     "inventory": {
       "scope": "projects",
-      "total_files": 18,
+      "total_files": 19,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 14,
         "runner_tests": 4,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0

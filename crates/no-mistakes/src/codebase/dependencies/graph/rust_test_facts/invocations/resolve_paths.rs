@@ -25,6 +25,11 @@ impl RustCallIndex<'_> {
             mod_path,
             block_id,
         };
+        if !absolute && segments.len() > 1 {
+            if let Some(target) = self.generic_target(scope, segments, depth) {
+                return target;
+            }
+        }
         self.resolve_path_inner(scope, segments, absolute, depth, &mut state)
     }
 

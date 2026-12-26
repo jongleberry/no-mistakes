@@ -11,7 +11,11 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     std::mem::forget(shared);
     for diagnostic in &result.diagnostics {
         let kind = diagnostic.kind;
-        if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
+        if matches!(
+            kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::BuildOutputImportsSkipped
+        ) {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
         if let (crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob, Some(config)) =

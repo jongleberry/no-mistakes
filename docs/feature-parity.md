@@ -957,8 +957,26 @@ path(prefix + "/users/", views.user_list)
 Pytest plans select whole files. Required test parameters connect to local
 fixtures and the nearest visible `conftest.py` providers within a configured
 Python package. Fixture dependencies resolve from the test's directory, so
-nested overrides also apply to inherited fixtures. Dynamic fixture lookup,
-plugin registration and automatically applied fixtures are outside this analysis.
+nested overrides also apply to inherited fixtures. An automatic fixture applies to
+every test below its `conftest.py`, and a mark can name fixtures too.
+
+A `conftest.py` can also reach tests in ways that name no fixture, such as a hook,
+a plugin or a lookup by a computed name. A fixture that no test asks for can
+serve a plugin too: pytest-django asks for `django_db_setup` by name. The users of
+such a file are not all known. A short list would look complete, so the plan also
+runs the tests of its package, and of the package of the changed file.
+
+A test folder also holds helpers. A `conftest.py`, factory or other file that is
+proven to hold no tests is planned as source, so changing it selects the tests
+that use it instead of running a file that collects nothing. PHP helpers under
+`tests/` are traced the same way.
+
+An absolute import resolves from the import roots of the configured packages, so
+a `src/` layout, a service folder and a shared library reach the files that use
+them. A name that matches several files, or one that lies in a folder outside the
+configured packages, is reported, not guessed. Every plan says so, because a test
+left out for that reason looks the same as one that is not affected.
+
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments.

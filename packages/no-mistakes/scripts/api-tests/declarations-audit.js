@@ -76,6 +76,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
     "unread-include",
     "computed-import",
     "unresolved-glob",
+    "build-output-imports-skipped",
   ]) {
     assert.ok(declarations.includes(`| "${reason}"`));
   }
@@ -96,6 +97,11 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   assert.match(declarations, /partial\?: boolean;/);
   assert.match(declarations, /incompleteFiles: QueryIncompleteFile\[\];/);
   assert.match(declarations, /incompleteFiles\?: QueryIncompleteFile\[\];/);
+  const named = readFileSync(join(packageRoot, "named-query-types.d.ts"), "utf8");
+  assert.match(
+    named,
+    /export interface DataPwReport \{[\s\S]*?incompleteFiles\?: QueryIncompleteFile\[\];/,
+  );
 });
 
 test("audit declarations export named artifacts, evidence and async report contracts", () => {

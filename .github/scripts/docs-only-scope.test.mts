@@ -68,7 +68,7 @@ test("CLI reads NUL-separated name-status pairs and fails closed without a base"
   assert.notEqual(run("R100\0a.md\0").status, 0);
 });
 
-const DOCS_SUITE = /^crates\/no-mistakes\/tests\/(docs_|support\/docs_|mermaid_validation)/;
+const DOCS_SUITE = /^crates\/no-mistakes-cli\/tests\/(docs_|support\/docs_|mermaid_validation)/;
 const RELATIVE_DOC = /(?:\.\.\/){2,}((?:docs\/[\w./-]+|[A-Z_]+)\.mdx?)\b/g;
 const JOINED_DOC = /["']docs["'],\s*((?:["'][\w.-]+["'],\s*)*["'][\w.-]+\.mdx?["'])/g;
 

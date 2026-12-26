@@ -1,0 +1,88 @@
+---
+source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+expression: "queues_check(\"class-workers\")"
+---
+{
+  "findings": [
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "src/workers.ts",
+      "line": 32,
+      "queueFile": "src/producers.ts",
+      "queueName": "repeated",
+      "job": "again",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "shared-queue-rate-limit",
+      "file": "src/rate-limits.ts",
+      "line": 21,
+      "queueFile": "src/rate-limits.ts",
+      "queueName": "mail",
+      "job": null,
+      "message": "`mail` carries more than one job (digest, welcome), so this rate limit stalls every job on that queue. Move that job kind to its own queue, or use per-group rate limits."
+    },
+    {
+      "kind": "shared-queue-rate-limit",
+      "file": "src/rate-limits.ts",
+      "line": 32,
+      "queueFile": "src/rate-limits.ts",
+      "queueName": "push",
+      "job": null,
+      "message": "`push` carries more than one job (alert, reminder), so this rate limit stalls every job on that queue. Move that job kind to its own queue, or use per-group rate limits."
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/namespace-workers.ts",
+      "line": 10,
+      "queueFile": "src/namespace-workers.ts",
+      "queueName": "first-queue",
+      "job": "one-missed",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/namespace-workers.ts",
+      "line": 12,
+      "queueFile": "src/namespace-workers.ts",
+      "queueName": "second-queue",
+      "job": "two-missed",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 11,
+      "queueFile": "src/producers.ts",
+      "queueName": "foreign-processor",
+      "job": "foreign-job",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 12,
+      "queueFile": "src/producers.ts",
+      "queueName": "foreign-worker",
+      "job": "thread-job",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 14,
+      "queueFile": "src/producers.ts",
+      "queueName": "dispatched",
+      "job": "missed",
+      "message": "static queue producer has no matching worker"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/workers.ts",
+      "line": 37,
+      "message": "unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read"
+    }
+  ]
+}

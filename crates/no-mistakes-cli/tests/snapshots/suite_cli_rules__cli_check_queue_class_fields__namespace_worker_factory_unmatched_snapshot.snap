@@ -1,0 +1,37 @@
+---
+source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+assertion_line: 117
+expression: "queues_check(\"namespace-worker-factory-unmatched\")"
+---
+{
+  "findings": [
+    {
+      "kind": "unmatched-producer",
+      "file": "src/workers.ts",
+      "line": 9,
+      "queueFile": "src/workers.ts",
+      "queueName": "factory-first",
+      "job": "one-missing",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/workers.ts",
+      "line": 11,
+      "queueFile": "src/workers.ts",
+      "queueName": "factory-second",
+      "job": "two-missing",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-worker",
+      "file": "src/workers.ts",
+      "line": 23,
+      "queueFile": "src/workers.ts",
+      "queueName": "factory-first",
+      "job": "first-unused",
+      "message": "static queue worker has no matching producer"
+    }
+  ],
+  "diagnostics": []
+}

@@ -30,7 +30,7 @@
     "fixtures/metrics/crap/first.lcov",
     "fixtures/metrics/duplication/send.ts",
     "crates/no-mistakes-metrics/src/duplication.rs",
-    "crates/no-mistakes/tests/quality_rules_contract.rs"
+    "crates/no-mistakes-cli/tests/quality_rules_contract.rs"
   ],
   "coverage": [
     "crates/no-mistakes-coverage/src/parse.rs",
@@ -44,7 +44,7 @@
     "crates/no-mistakes-invocation/Cargo.toml",
     "fixtures/invocation/deadline-json/unicode.json",
     "fixtures/invocation/not-a-directory/not-a-directory",
-    "crates/no-mistakes/tests/invocation_contract.rs"
+    "crates/no-mistakes-cli/tests/invocation_contract.rs"
   ],
   "rustSourceFixtures": [
     {

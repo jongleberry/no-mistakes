@@ -1,6 +1,6 @@
-use super::{run_command, Cli, Command};
 use anyhow::{Context, Result};
 use no_mistakes::cli::init_rayon_threads;
+use no_mistakes::cli_entry::{run_command, Cli, Command};
 use no_mistakes::diagnostics::{InvocationGuard, ProgressGuard, TimingKind};
 use no_mistakes::invocation::{CliErrorOutput, InvocationGuard as ExecutionGuard};
 use std::{process::ExitCode, sync::Arc};
@@ -21,7 +21,7 @@ pub fn wants_json(matches: &clap::ArgMatches) -> bool {
 }
 
 /// Check `--root` once for every command, before any of them reads a file.
-pub(super) fn ensure_root(matches: &clap::ArgMatches) -> Result<()> {
+pub fn ensure_root(matches: &clap::ArgMatches) -> Result<()> {
     if let Some(mut roots) = matches.try_get_raw("root").ok().flatten() {
         if let Some(root) = roots.next() {
             no_mistakes::cli::ensure_root_directory(root.as_ref()).context("invalid --root")?;

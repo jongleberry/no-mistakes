@@ -1,0 +1,434 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "declarations_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/modules/format/index.test.mts",
+          "line": 1,
+          "message": "backend/modules/format/index.test.mts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "import { expect, test } from 'vitest';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "file_suppression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/modules/format/index.test.mts",
+          "line": 1,
+          "message": "backend/modules/format/index.test.mts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "import { expect, test } from 'vitest';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "folder_index_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scope_dot_slash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orphan.test.ts",
+          "line": 1,
+          "message": "src/orphan.test.ts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export {};"
+        },
+        {
+          "file": "src/untested.ts",
+          "line": 1,
+          "message": "src/untested.ts: no corresponding test file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export const untested = 1;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_empty": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "empty scope entry in vitest-test-correspondence; use `.` to select the whole repository, or remove the empty entry",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "rules:",
+          "target": ""
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_escaping": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "../outside: configured scope escapes the repository",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "rules:",
+          "target": "../outside"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_normalized_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scope_plain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orphan.test.ts",
+          "line": 1,
+          "message": "src/orphan.test.ts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export {};"
+        },
+        {
+          "file": "src/untested.ts",
+          "line": 1,
+          "message": "src/untested.ts: no corresponding test file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export const untested = 1;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_trailing_slash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orphan.test.ts",
+          "line": 1,
+          "message": "src/orphan.test.ts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export {};"
+        },
+        {
+          "file": "src/untested.ts",
+          "line": 1,
+          "message": "src/untested.ts: no corresponding test file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export const untested = 1;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "source_to_test_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/modules/untested/index.mts",
+          "line": 1,
+          "message": "backend/modules/untested/index.mts: no corresponding test file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "source_to_test_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stem_suffix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/mod/orphan.test.tsx",
+          "line": 1,
+          "message": "backend/mod/orphan.test.tsx: no corresponding source file found; configured stemSuffixesToStrip: `.mock`, `.generated`",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "test(\"orphan without source\", () => {});"
+        },
+        {
+          "file": "backend/mod/page.mock.test.tsx",
+          "line": 1,
+          "message": "backend/mod/page.mock.test.tsx: no corresponding source file found; stripped configured stem suffixes: `.mock`",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "test(\"mock without source\", () => {});"
+        },
+        {
+          "file": "backend/mod/widget.tsx",
+          "line": 1,
+          "message": "backend/mod/widget.tsx: no corresponding test file found; configured stemSuffixesToStrip: `.mock`, `.generated`",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "test_to_source_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/modules/orphan/index.test.mts",
+          "line": 1,
+          "message": "backend/modules/orphan/index.test.mts: no corresponding source file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "import \"./index.mts\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "test_to_source_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tests_dir_normalized": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tsx_missing_test": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/components/widget.tsx",
+          "line": 1,
+          "message": "backend/components/widget.tsx: no corresponding test file found",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "export function Widget() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

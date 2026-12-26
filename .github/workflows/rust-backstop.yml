@@ -291,7 +291,7 @@ jobs:
           export NM_TEST_SHARD=$((SHARD - 1))
           status=0
           env -u CARGO_BIN_EXE_no-mistakes /usr/bin/time -v -o time.log \
-            cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0 || status=$?
+            cargo nextest run --locked -p no-mistakes-core --lib --no-fail-fast --retries 0 || status=$?
           grep "Maximum resident set size" time.log || true
           for cli in target/debug/no-mistakes target/debug/no-mistakes.exe; do
             if [[ -e "$cli" ]]; then

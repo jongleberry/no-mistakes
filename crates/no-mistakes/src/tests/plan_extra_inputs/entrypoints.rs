@@ -31,6 +31,11 @@ pub(crate) fn trace_entrypoints(
                 format!("{}#{}", relative_path(root, &normalized), symbol)
             });
 
+        if symbol.is_none() {
+            crate::tests::storage_candidates::select_storage(
+                root, graph, test_filter, &normalized, selected_map,
+            );
+        }
         if test_filter.is_match(root, &normalized) {
             let rel_test = relative_path(root, &normalized);
             let entry = selected_map
@@ -60,6 +65,8 @@ pub(crate) fn trace_entrypoints(
         for start_node in start_nodes {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);
+            crate::tests::setup_candidates::Trace::from_node(&start_node, &path_parents, &rel_changed)
+                .merge(root, graph, test_filter, selected_map);
 
             for (test_node, edge_path) in reachable_tests {
                 let test_path = match &test_node {

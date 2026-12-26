@@ -3,6 +3,16 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+Changing a Playwright storage state file selects the projects that can read
+it. The generic plan and impact report show a proven read as `resource`.
+Possible reads and project-scoped Playwright selections use
+`playwright-storage-state` so a shared spec can retain its affected projects.
+
+When a Playwright matcher or test directory is uncertain, plans and impact
+reports retain possible consumers of the config and resolved global hooks.
+The low-confidence `playwright-setup` step records that uncertainty without
+claiming a proven graph edge.
+
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
 `desktop` runs `desktopTest`. A shared test needs a single identifiable JVM

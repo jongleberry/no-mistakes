@@ -119,7 +119,7 @@ fn stale_findings(
 ) -> Vec<no_mistakes_rule_kernel::finding::RuleFinding> {
     let options = rule.try_rule_options().unwrap();
     let empty = std::collections::BTreeSet::new();
-    super::super::scan_application(
+    no_mistakes_rules_tsconfig_gate::application::scan_application(
         &options,
         &empty,
         &empty,

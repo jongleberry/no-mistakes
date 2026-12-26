@@ -1,0 +1,40 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-duplicate-bodies",
+          "file": "broken.test.ts",
+          "message": "2:1: syntax error: Expected `}` but found `EOF` (Opened here: 1:37). Repair this file so test-no-duplicate-bodies can compare its tests."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "clean.test.ts",
+          "line": 1,
+          "message": "Identical test bodies: \"reads the ticket total\" at clean.test.ts:1, \"reads the initial total\" at clean.test.ts:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"reads the ticket total\", () => expect(totalTickets()).toBe(0));"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

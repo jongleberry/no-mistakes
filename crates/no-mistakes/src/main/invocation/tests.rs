@@ -134,5 +134,8 @@ fn json_output_uses_validated_command_arguments() {
 #[test]
 fn lock_status_parses_as_its_own_command() {
     let cli = Cli::try_parse_from(["no-mistakes", "lock", "status", "--format", "json"]).unwrap();
-    assert!(matches!(cli.command, super::super::Command::Lock(_)));
+    assert!(matches!(
+        cli.command,
+        no_mistakes::cli_entry::Command::Lock(_)
+    ));
 }

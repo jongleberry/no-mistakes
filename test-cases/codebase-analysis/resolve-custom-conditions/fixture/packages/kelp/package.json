@@ -1,0 +1,1 @@
+{"name":"kelp","type":"module","exports":{"./frond":{"@kelp/source":"./src/frond.ts","import":"./frond.js"}}}

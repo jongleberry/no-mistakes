@@ -175,11 +175,14 @@ impl TsConfigCatalog {
         })
     }
 
-    /// Use the same mode when Playwright shares classifications with the graph.
+    /// Use the same mode and conditions when Playwright shares classifications with the graph.
     pub fn owned_resolver_at(&self, index: Option<usize>) -> ImportResolver<'static> {
         let (config, mode, _) = self.resolver_scope_at(index);
         let mut resolver = ImportResolver::new_owned(std::sync::Arc::new(config.clone()));
         resolver.bundler = mode == Some("bundler");
+        if let Some(index) = index {
+            resolver = resolver.with_custom_conditions(&self.configs[index].custom_conditions);
+        }
         resolver
     }
 

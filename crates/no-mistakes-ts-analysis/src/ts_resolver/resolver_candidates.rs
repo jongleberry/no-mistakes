@@ -38,7 +38,7 @@ impl ImportResolver<'_> {
         {
             workspace.visit_candidates_before_target(
                 specifier,
-                (importing_file, &[]),
+                (importing_file, self.custom_conditions()),
                 None,
                 visible_files,
                 kind.into(),

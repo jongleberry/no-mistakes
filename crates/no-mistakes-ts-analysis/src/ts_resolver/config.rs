@@ -38,12 +38,20 @@ fn load_tsconfig_with_sources(
 
 pub use no_mistakes_ts_facts::erased_imports::EmitOptions;
 
-/// Return the effective emit settings from the same extends walk.
 #[doc(hidden)]
-pub fn load_tsconfig_with_emit(
+#[derive(Clone, Debug, Default)]
+pub struct LoadedTsConfig {
+    pub config: TsConfig,
+    pub emit: EmitOptions,
+    pub custom_conditions: Vec<String>,
+}
+
+/// Return the effective emit settings and gated custom conditions from the same extends walk.
+#[doc(hidden)]
+pub fn load_tsconfig_with_options(
     path: &Path,
     sources: Option<&dyn crate::source_access::SourceAccess>,
-) -> Result<(TsConfig, EmitOptions)> {
+) -> Result<LoadedTsConfig> {
     let found = load_tsconfig_inner(path, &mut HashSet::new(), sources, false, None)?;
     let mut config = found.inner;
     // Resolvers read `paths` targets as paths. `load_tsconfig_with_path_locations`
@@ -53,7 +61,21 @@ pub fn load_tsconfig_with_emit(
             *target = expand_config_dir(target, &config.dir);
         }
     }
-    Ok((config, found.emit))
+    Ok(LoadedTsConfig {
+        config,
+        emit: found.emit,
+        custom_conditions: found.conditions.effective_conditions(),
+    })
+}
+
+/// Return the effective emit settings from the same extends walk.
+#[doc(hidden)]
+pub fn load_tsconfig_with_emit(
+    path: &Path,
+    sources: Option<&dyn crate::source_access::SourceAccess>,
+) -> Result<(TsConfig, EmitOptions)> {
+    let loaded = load_tsconfig_with_options(path, sources)?;
+    Ok((loaded.config, loaded.emit))
 }
 
 /// Internal result that carries whether `paths` was *explicitly defined* (even if empty)
@@ -62,6 +84,7 @@ pub fn load_tsconfig_with_emit(
 /// earlier entry that defines `paths: { ... }`, even though the resolved vec is empty.
 struct TsConfigFound {
     emit: EmitOptions,
+    conditions: ConditionOptions,
     inner: TsConfig,
     /// `true` when `compilerOptions.paths` was present in the JSON of this config
     /// or of some config it inherited from. `false` means "not defined anywhere".
@@ -71,6 +94,7 @@ struct TsConfigFound {
     unloaded: Vec<UnloadedBase>,
 }
 
+include!("config_conditions.rs");
 include!("config_load.rs");
 
 /// Diagnostic metadata is opt-in so ordinary resolver loads retain no locations.

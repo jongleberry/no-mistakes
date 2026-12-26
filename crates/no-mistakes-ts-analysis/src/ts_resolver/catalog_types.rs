@@ -124,7 +124,7 @@ impl CatalogConfig {
     fn forced(path: PathBuf, config: TsConfig, effective: Option<EffectiveConfig>) -> Self {
         let matcher = ConfigMatcher::all(config.dir.clone());
         let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
-        let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
+        let custom_conditions = effective.as_ref().map(EffectiveConfig::effective_custom_conditions).unwrap_or_default();
         let module_resolution = effective.as_ref().and_then(|c| c.module_resolution.clone());
         let resolves_json = effective.as_ref().is_some_and(EffectiveConfig::resolves_json);
         let module = effective.and_then(|config| config.module.flatten());
@@ -138,9 +138,10 @@ impl CatalogConfig {
         let resolves_json = effective.resolves_json();
         let module = effective.module.clone().flatten();
         let verbatim_module_syntax = effective.verbatim_module_syntax();
+        let custom_conditions = effective.effective_custom_conditions();
         let identity = effective.identity.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted }
+        Self { path, config, matcher, custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted }
     }
 
     fn owns_source(&self, file: &Path) -> bool {

@@ -128,6 +128,10 @@ pub trait ImportResolverFacade: Sync {
 pub use ImportResolverFacade as ImportResolution;
 
 impl ImportResolverFacade for ImportResolver<'_> {
+    fn custom_conditions(&self, _importer: &Path) -> &[String] {
+        ImportResolver::custom_conditions(self)
+    }
+
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         ImportResolver::resolve(self, specifier, importing_file)
     }

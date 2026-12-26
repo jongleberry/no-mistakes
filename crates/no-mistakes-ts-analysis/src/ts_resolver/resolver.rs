@@ -3,6 +3,7 @@ pub struct ImportResolver<'a> {
     visible: Option<ResolverVisible<'a>>,
     alias_order: Vec<usize>,
     bundler: bool,
+    custom_conditions: Option<Arc<[String]>>,
     policy: ImportResolutionPolicy<'a>,
     cache_enabled: bool,
     cache: std::sync::Arc<ResolverResultCache>,
@@ -84,6 +85,7 @@ struct ClassificationKey {
     specifier: Arc<str>,
     policy: ClassificationPolicy,
     load: crate::workspace_resolution::WorkspaceLoadKind,
+    conditions: Option<Arc<[String]>>,
     workspace: crate::workspace_resolution::WorkspaceProjectionKey,
 }
 

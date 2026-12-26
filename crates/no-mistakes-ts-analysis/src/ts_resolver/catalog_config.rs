@@ -105,6 +105,15 @@ impl EffectiveConfig {
         self.verbatim_module_syntax.unwrap_or(false)
     }
 
+    fn effective_custom_conditions(&self) -> Vec<String> {
+        let module = self.module.as_ref().and_then(|value| value.as_deref());
+        let resolution = self.module_resolution.as_deref();
+        if !custom_conditions_enabled(module, resolution) {
+            return Vec::new();
+        }
+        self.custom_conditions.clone().unwrap_or_default()
+    }
+
     fn matcher(&self) -> ConfigMatcher {
         let excludes = self.excludes.clone().unwrap_or_else(|| default_excludes(&self.dir));
         ConfigMatcher {

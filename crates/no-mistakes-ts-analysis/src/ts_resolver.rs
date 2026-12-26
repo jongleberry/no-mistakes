@@ -139,3 +139,7 @@ mod package_extends_tests;
 #[cfg(test)]
 #[path = "ts_resolver/directory_main_tests.rs"]
 mod directory_main_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/custom_conditions_tests.rs"]
+mod custom_conditions_tests;

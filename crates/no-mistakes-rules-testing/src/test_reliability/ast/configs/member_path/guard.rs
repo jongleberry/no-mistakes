@@ -1,5 +1,6 @@
 use super::super::choices::Choice;
 use super::is_transparent_wrapper;
+use oxc_ast::ast::IfStatement;
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::LogicalOperator;
@@ -11,6 +12,45 @@ pub(in super::super) enum WriteGuard<'ast> {
     Complex,
 }
 
+fn record_guard<'ast>(slot: &mut Option<Choice<'ast>>, choice: Choice<'ast>) -> bool {
+    if slot.is_some() {
+        return false;
+    }
+    *slot = Some(choice);
+    true
+}
+
+fn expr_guard(parent: AstKind<'_>, child: Span) -> Option<Choice<'_>> {
+    match parent {
+        AstKind::LogicalExpression(log) if log.right.span() == child => match log.operator {
+            LogicalOperator::And => Some(Choice::new(&log.left, true)),
+            LogicalOperator::Or => Some(Choice::new(&log.left, false)),
+            LogicalOperator::Coalesce => None,
+        },
+        AstKind::ConditionalExpression(cond) if cond.consequent.span() == child => {
+            Some(Choice::new(&cond.test, true))
+        }
+        AstKind::ConditionalExpression(cond) if cond.alternate.span() == child => {
+            Some(Choice::new(&cond.test, false))
+        }
+        _ => None,
+    }
+}
+
+fn if_guard<'ast>(stmt: &'ast IfStatement<'ast>, child: Span) -> Option<Choice<'ast>> {
+    if stmt.consequent.span() == child {
+        Some(Choice::new(&stmt.test, true))
+    } else if stmt
+        .alternate
+        .as_ref()
+        .is_some_and(|alt| alt.span() == child)
+    {
+        Some(Choice::new(&stmt.test, false))
+    } else {
+        None
+    }
+}
+
 pub(in super::super) fn write_guard<'ast>(
     parents: impl Iterator<Item = AstKind<'ast>>,
     write_span: Span,
@@ -18,70 +58,38 @@ pub(in super::super) fn write_guard<'ast>(
     let mut child_span = write_span;
     let mut guard: Option<Choice<'ast>> = None;
     let mut seen_expr_stmt = false;
-    let mut set_guard = |choice: Choice<'ast>| {
-        if guard.is_some() {
-            return false;
-        }
-        guard = Some(choice);
-        true
-    };
     for parent in parents {
         if is_transparent_wrapper(parent) {
             child_span = parent.span();
             continue;
         }
-        match parent {
-            AstKind::LogicalExpression(log)
-                if !seen_expr_stmt && log.right.span() == child_span =>
-            {
-                let choice = match log.operator {
-                    LogicalOperator::And => Choice::new(&log.left, true),
-                    LogicalOperator::Or => Choice::new(&log.left, false),
-                    LogicalOperator::Coalesce => return WriteGuard::Complex,
-                };
-                if !set_guard(choice) {
-                    return WriteGuard::Complex;
-                }
-                child_span = log.span;
-            }
-            AstKind::ConditionalExpression(cond) if !seen_expr_stmt => {
-                let choice = if cond.consequent.span() == child_span {
-                    Choice::new(&cond.test, true)
-                } else if cond.alternate.span() == child_span {
-                    Choice::new(&cond.test, false)
-                } else {
-                    return WriteGuard::Complex;
-                };
-                if !set_guard(choice) {
-                    return WriteGuard::Complex;
-                }
-                child_span = cond.span;
-            }
-            AstKind::ExpressionStatement(stmt) if !seen_expr_stmt => {
+        if !seen_expr_stmt {
+            if let AstKind::ExpressionStatement(stmt) = parent {
                 seen_expr_stmt = true;
                 child_span = stmt.span;
+                continue;
             }
-            AstKind::BlockStatement(block) if seen_expr_stmt => {
-                child_span = block.span;
+            let Some(choice) = expr_guard(parent, child_span) else {
+                return WriteGuard::Complex;
+            };
+            if !record_guard(&mut guard, choice) {
+                return WriteGuard::Complex;
             }
-            AstKind::IfStatement(stmt) if seen_expr_stmt => {
-                let choice = if stmt.consequent.span() == child_span {
-                    Choice::new(&stmt.test, true)
-                } else if stmt
-                    .alternate
-                    .as_ref()
-                    .is_some_and(|alt| alt.span() == child_span)
-                {
-                    Choice::new(&stmt.test, false)
-                } else {
+            child_span = parent.span();
+            continue;
+        }
+        match parent {
+            AstKind::BlockStatement(block) => child_span = block.span,
+            AstKind::IfStatement(stmt) => {
+                let Some(choice) = if_guard(stmt, child_span) else {
                     return WriteGuard::Complex;
                 };
-                if !set_guard(choice) {
+                if !record_guard(&mut guard, choice) {
                     return WriteGuard::Complex;
                 }
                 child_span = stmt.span;
             }
-            AstKind::Program(_) | AstKind::FunctionBody(_) if seen_expr_stmt => {
+            AstKind::Program(_) | AstKind::FunctionBody(_) => {
                 return guard.map_or(WriteGuard::Unconditional, WriteGuard::Guarded);
             }
             _ => return WriteGuard::Complex,

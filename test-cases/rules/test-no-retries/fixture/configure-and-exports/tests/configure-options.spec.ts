@@ -51,3 +51,10 @@ test.describe.configure(dynamicReset);
 const guardedReset = { retries: 2 };
 if (ci) guardedReset.retries = 0;
 test.describe.configure(ci ? guardedReset : { retries: 0 });
+
+function resetHelper(o: { retries: number }) {
+  o.retries = 0;
+}
+const helperReset = { retries: 2 };
+resetHelper(helperReset);
+test.describe.configure(helperReset);

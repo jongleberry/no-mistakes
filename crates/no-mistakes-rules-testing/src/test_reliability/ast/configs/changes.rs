@@ -8,6 +8,7 @@ use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
 
+mod call_args;
 mod effect;
 mod writes;
 pub(super) use effect::{classify_write_effect, WriteEffect};
@@ -68,6 +69,7 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         reference: NodeId,
         in_nested_fn: bool,
+        is_primitive: bool,
     ) -> Option<(u32, bool, WriteEffect<'ast>)> {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
@@ -78,7 +80,8 @@ impl<'ast> Collector<'_, 'ast> {
                 span = parent.span();
                 continue;
             }
-            let (write_span, is_first_arg, is_array) = self.write_target(parent, span, &path)?;
+            let (write_span, is_first_arg, is_array) =
+                self.write_target(parent, span, &path, is_primitive)?;
             if in_nested_fn {
                 return Some((write_span.end, false, WriteEffect::Opaque));
             }
@@ -95,6 +98,7 @@ impl<'ast> Collector<'_, 'ast> {
         parent: AstKind<'ast>,
         span: Span,
         path: &MemberPath<'ast>,
+        is_primitive: bool,
     ) -> Option<(Span, bool, bool)> {
         match parent {
             AstKind::AssignmentExpression(set) if path.has_member() && set.left.span() == span => {
@@ -108,7 +112,10 @@ impl<'ast> Collector<'_, 'ast> {
                 path.is_mutating_call().then_some((call.span, false, true))
             }
             AstKind::CallExpression(call) => self
-                .mutates_first_arg(call, span)
+                .mutating_call_arg(call, span, path, is_primitive)
+                .then_some((call.span, true, false)),
+            AstKind::NewExpression(call) => self
+                .mutating_new_arg(call, span, path, is_primitive)
                 .then_some((call.span, true, false)),
             _ => None,
         }

@@ -167,7 +167,7 @@ impl<'ast> Collector<'_, 'ast> {
                 path.is_mutating_call().then_some((call.span, false, true))
             }
             AstKind::CallExpression(call) => self
-                .mutates_first_arg(call, span)
+                .commonjs_mutating_call_arg(call, span, path)
                 .then_some((call.span, true, false)),
             _ => None,
         }

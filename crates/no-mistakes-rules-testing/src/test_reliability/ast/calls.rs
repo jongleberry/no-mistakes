@@ -61,6 +61,10 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
+    pub(super) fn is_test_call(&self, call: &CallExpression<'_>) -> bool {
+        self.test_call(call).is_some()
+    }
+
     fn test_call(
         &self,
         call: &CallExpression<'_>,

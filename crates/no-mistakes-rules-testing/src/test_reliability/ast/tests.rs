@@ -390,6 +390,12 @@ fn conditional_overwrite_under_matching_or_uncomparable_guard_drops_stale_settin
     };
     let retry_cases = [
         "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; if (ci) opts.retries = 0; test.describe.configure(ci ? opts : { retries: 0 });",
+        "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; ci && (opts.retries = 0); test.describe.configure(ci ? opts : { retries: 0 });",
+        "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; ci || (opts.retries = 0); test.describe.configure(!ci ? opts : { retries: 0 });",
+        "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; ci ? (opts.retries = 0) : null; test.describe.configure(ci ? opts : { retries: 0 });",
+        "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; ci ? null : (opts.retries = 0); test.describe.configure(!ci ? opts : { retries: 0 });",
+        "const x: unknown = process.env.CI; const opts = { retries: 2 }; x ?? (opts.retries = 0); test.describe.configure(opts);",
+        "const a = Boolean(process.env.A); const b = Boolean(process.env.B); const opts = { retries: 2 }; if (a) { if (b) opts.retries = 0; } test.describe.configure(opts);",
         "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; if (ci) opts.retries = 0; else opts.retries = 0; test.describe.configure(opts);",
         "declare function choose(): boolean; const opts = { retries: 2 }; if (choose()) opts.retries = 0; test.describe.configure(opts);",
         "const opts = { retries: 2 }; for (let i = 0; i < 1; i++) opts.retries = 0; test.describe.configure(opts);",
@@ -436,4 +442,52 @@ test.describe.configure(ci ? opts : { mode: \"parallel\" });
     assert!(!serial_locs
         .iter()
         .any(|loc| matches!(loc.shape, Shape::Serial(_))));
+}
+
+#[test]
+fn helper_call_mutation_and_readonly_calls() {
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let flags = |src: &str, path: &str, demand: SourceDemand| {
+        let locs = collect_demand(src, path, demand);
+        let r2 = locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::Retry(_, Some(2))));
+        let unread = locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+        (r2, unread)
+    };
+    let mutated_cases = [
+        "function reset(o: { retries: number }) { o.retries = 0; } const opts = { retries: 2 }; reset(opts); test.describe.configure(opts);",
+        "const reset = (o: { retries: number }) => { o.retries = 0; }; const opts = { retries: 2 }; reset(opts); test.describe.configure(opts);",
+        "function b(y: { retries: number }) { y.retries = 0; } function a(x: { retries: number }) { b(x); } const opts = { retries: 2 }; a(opts); test.describe.configure(opts);",
+        "function reset() { arguments[0].retries = 0; } const opts = { retries: 2 }; reset(opts); test.describe.configure(opts);",
+        "declare function reset(o: unknown): void; const opts = { retries: 2 }; reset(opts); test.describe.configure(opts);",
+        "declare class Mutator { constructor(o: unknown); } const opts = { retries: 2 }; new Mutator(opts); test.describe.configure(opts);",
+    ];
+    for body in mutated_cases {
+        let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+        assert_eq!(flags(&src, "spec.ts", pw), (false, true), "{body}");
+    }
+    let cjs = "function reset(c) { c.retries = 0; } module.exports = { retries: 2 }; reset(module.exports);";
+    let cjs_demand = SourceDemand {
+        playwright_config: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        flags(cjs, "playwright.config.cjs", cjs_demand),
+        (false, true)
+    );
+    let clean_cases = [
+        "function copy(o: { retries: number }) { return { ...o }; } const opts = { retries: 2 }; copy(opts); test.describe.configure(opts);",
+        "const opts = { retries: 2 }; Object.assign({}, opts); Object.freeze(opts); test.describe.configure(opts);",
+        "declare function log(v: unknown): void; const ci = Boolean(process.env.CI); log(ci); test.describe.configure({ retries: ci ? 2 : 0 });",
+    ];
+    for body in clean_cases {
+        let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+        assert_eq!(flags(&src, "spec.ts", pw), (true, false), "{body}");
+    }
 }

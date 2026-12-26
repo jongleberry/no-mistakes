@@ -47,6 +47,11 @@ impl<'ast> Collector<'_, 'ast> {
         let mut direct_map: FxHashMap<&'ast str, u32> = FxHashMap::default();
         let mut guarded_map: FxHashMap<&'ast str, Vec<(u32, Choice<'ast>)>> = FxHashMap::default();
         let mut neighbors = Vec::new();
+        let is_primitive = !scope.symbol_is_mutated(symbol)
+            && self
+                .bindings
+                .any_var_initializer(symbol)
+                .is_some_and(|init| self.is_definitely_primitive(init));
         for reference in scope.get_resolved_references(symbol) {
             let ref_scope = reference.scope_id();
             let same_scope = ref_scope == symbol_scope;
@@ -56,7 +61,7 @@ impl<'ast> Collector<'_, 'ast> {
                     .take_while(|&id| id != symbol_scope)
                     .any(|id| scope.scope_flags(id).is_function());
             if let Some((write_end, unconditional, effect)) =
-                self.classify_write(reference.node_id(), in_nested_fn)
+                self.classify_write(reference.node_id(), in_nested_fn, is_primitive)
             {
                 own_any_write = true;
                 let bound = if unconditional { write_end } else { 0 };
@@ -95,6 +100,9 @@ impl<'ast> Collector<'_, 'ast> {
             }
             if let Some(alias_sym) = self.alias_target(reference.node_id()) {
                 neighbors.push(alias_sym);
+            }
+            if !is_primitive {
+                self.push_call_param_aliases(reference.node_id(), &mut neighbors);
             }
         }
         if let Some(Expression::Identifier(src)) = self

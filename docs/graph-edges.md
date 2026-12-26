@@ -488,6 +488,12 @@ factories and ordinary imports alone add no manual mock edge. Test plans
 also trace deleted manual mocks back to their consumers without treating
 the deleted files as live modules.
 
+A Playwright test has a `resource` edge to a file named by its effective
+`use.storageState` when the project and path are known. Graph queries can
+therefore find the specs that read that file. An opaque spread or unresolved
+test directory can make the dependency uncertain. The planner keeps those
+possible readers without adding a graph edge.
+
 Literal runtime filesystem access produces `resource` edges. Plain relative
 paths resolve from the analysis root, while `new URL("./schema.sql",
 import.meta.url)` resolves from the calling module. `readFile`, `readdir`, and

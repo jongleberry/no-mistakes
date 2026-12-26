@@ -1,3 +1,4 @@
+mod aliases;
 mod declarations;
 mod extension_names;
 mod index;

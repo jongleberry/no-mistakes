@@ -126,6 +126,7 @@
             class_ancestry,
             call_sites_by_file,
             vitest_setup_projects: Vec::new(),
+            playwright_owners: Default::default(),
             effective_edges: OnceLock::new(),
             go: fact_diagnostics.go,
             swift_warnings: edge_inputs.swift_facts.map_or_else(Vec::new, |facts| crate::swift_api::collect_warnings(root, facts)),

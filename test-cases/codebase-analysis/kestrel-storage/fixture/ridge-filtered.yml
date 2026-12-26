@@ -1,0 +1,12 @@
+tests:
+  playwright:
+    configs: [ridge/playwright.config.ts]
+test_plan:
+  playwright:
+    environments:
+      excludeRidge:
+        exclude: ["ridge/e2e/**"]
+      includeMeadow:
+        include: ["meadow/**"]
+      includeRidge:
+        include: ["ridge/**"]

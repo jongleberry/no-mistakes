@@ -6,5 +6,5 @@ sql`WITH feed AS (SELECT * FROM iris_feed)
 
 sql`WITH changed AS (
     MERGE INTO amber_bins USING amber_feed ON true
-    WHEN NOT MATCHED THEN INSERT DEFAULT VALUES RETURNING id
-) SELECT * FROM changed`;
+    WHEN NOT MATCHED THEN INSERT DEFAULT VALUES
+) SELECT 1`;

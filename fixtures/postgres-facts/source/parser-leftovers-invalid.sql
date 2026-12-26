@@ -1,0 +1,15 @@
+SELECT 1;
+DO $$ BEGIN IF true THEN DROP DOMAIN alder_bad birch_bad; END IF; END; $$;
+DO $$ BEGIN IF true THEN DROP DOMAIN; END IF; END; $$;
+ALTER MATERIALIZED VIEW sorrel_mv SET (a.b.c = 1);
+ALTER MATERIALIZED VIEW sorrel_mv SET (toast. = off);
+ALTER MATERIALIZED VIEW sorrel_mv SET (fillfactor = );
+ALTER MATERIALIZED VIEW sorrel_mv RESET (a.b.c);
+ALTER MATERIALIZED VIEW sorrel_mv RESET (toast.);
+CREATE FUNCTION yarrow_bad() RETURNS int LANGUAGE sql COST 1 AS U&'SELECT \1';
+CREATE TABLE willow_bad (LIKE willow_base) WITHOUT bogus;
+CREATE TABLE willow_bad_pk (LIKE willow_base, id int, span daterange, PRIMARY KEY (id, span WITHOUT));
+CREATE TABLE lichen_bad_order OF lichen_type WITH (fillfactor = 80) PARTITION BY RANGE (code);
+CREATE TABLE lichen_bad_as OF lichen_type AS SELECT 1;
+CREATE TABLE lichen_bad_ts OF lichen_type TABLESPACE;
+SELECT 2;

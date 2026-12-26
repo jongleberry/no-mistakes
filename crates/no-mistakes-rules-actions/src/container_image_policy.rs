@@ -23,7 +23,7 @@ mod workflow;
 
 pub use options::validate_rule;
 
-pub use no_mistakes_actions_engine::ids::CONTAINER_IMAGE_POLICY as RULE_ID;
+pub const RULE_ID: &str = no_mistakes_actions_engine::ids::CONTAINER_IMAGE_POLICY;
 
 pub fn evaluate(
     sources: &impl ContainerHost,

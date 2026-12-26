@@ -6,7 +6,7 @@ mod job;
 mod permissions;
 mod scan;
 
-pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_JOB_PERMISSIONS as RULE_ID;
+pub const RULE_ID: &str = no_mistakes_actions_engine::ids::GITHUB_ACTIONS_JOB_PERMISSIONS;
 
 pub use ceiling::{validate_options, Options, PermissionLevel};
 pub use findings::unresolved;

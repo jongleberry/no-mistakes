@@ -8,26 +8,38 @@ impl Mappings {
     pub fn shadows_page_with(&self, page: &str, intercepted: impl Fn(Phase, &str) -> bool) -> bool {
         let browser = format!("{}{}", self.mount, page);
         let browser = crate::matcher::reference_path(&browser);
-        // A rewrite after the redirect phase can still serve the page.
-        if self.rules.iter().enumerate().any(|(index, rule)| {
-            rule.phase != Phase::Redirect
-                && rule
-                    .declared_destination
-                    .as_deref()
-                    .is_none_or(|target| overlaps(target, page))
-                && !rule.source.as_deref().is_some_and(|source| {
-                    (literal_path(source)
-                        || (rule.phase == Phase::Fallback && rule.capture.is_some()))
-                        && intercepted(rule.phase, source)
-                })
-                && !self.earlier_rule_intercepts(index, rule)
-                && !self.later_rewrite_intercepts(index, rule, browser)
+        if !self.rules.iter().any(|rule| {
+            matches!(rule.phase, Phase::Redirect | Phase::Before) && Self::hides(rule, browser)
         }) {
             return false;
         }
-        self.rules.iter().any(|rule| {
-            matches!(rule.phase, Phase::Redirect | Phase::Before) && Self::hides(rule, browser)
-        })
+
+        // Only a reachable rewrite can restore a consumed path. Carry those
+        // rules forward in routing order so chains need no recursive search.
+        let mut reachable = Vec::new();
+        for (index, rule) in self.rules.iter().enumerate() {
+            if rule.phase == Phase::Redirect {
+                reachable.push(rule);
+                continue;
+            }
+            if rule.source.as_deref().is_some_and(|source| {
+                (literal_path(source) || (rule.phase == Phase::Fallback && rule.capture.is_some()))
+                    && intercepted(rule.phase, source)
+            }) || self.earlier_rule_intercepts(&reachable, rule)
+            {
+                continue;
+            }
+            if rule
+                .declared_destination
+                .as_deref()
+                .is_none_or(|target| overlaps(target, page))
+                && !self.later_rewrite_intercepts(index, rule, browser)
+            {
+                return false;
+            }
+            reachable.push(rule);
+        }
+        true
     }
 
     // Next continues through beforeFiles after a match. A later rewrite
@@ -61,13 +73,13 @@ impl Mappings {
             })
     }
 
-    fn earlier_rule_intercepts(&self, index: usize, rewrite: &Rule) -> bool {
+    fn earlier_rule_intercepts(&self, reachable: &[&Rule], rewrite: &Rule) -> bool {
         let Some(source) = rewrite.source.as_deref() else {
             return false;
         };
         // Walk backwards: a rewrite can restore a path consumed by a
         // redirect or an earlier beforeFiles rule. The last change wins.
-        for rule in self.rules[..index].iter().rev() {
+        for rule in reachable.iter().rev() {
             if rule.phase != Phase::Redirect
                 && rule.declared_destination.as_deref().is_none_or(|target| {
                     self.local(source)

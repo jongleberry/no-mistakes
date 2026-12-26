@@ -91,6 +91,7 @@
         if fact_plan.needs_value_flow() {
             require_complete_value_flow(graph_files.indexable(), facts)?;
         }
+        let mut supplemental_references = fx_set();
         let mut forward: EdgeMap = EdgeMap::default();
         let mut selector_import_sites = SelectorImportSites::default();
         let mut resource_edge_details: ResourceEdgeDetails = fx_map();
@@ -153,6 +154,7 @@
             &parsed_imports,
             workspace,
             EdgeMaps {
+                supplemental_references: &mut supplemental_references,
                 forward: &mut forward,
                 resource_edge_details: &mut resource_edge_details,
                 selector_import_sites: &mut selector_import_sites,

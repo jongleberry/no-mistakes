@@ -1,6 +1,7 @@
 use super::kind::Frontend;
 use super::lines;
 use super::load::{rel, Corpus};
+use crate::codebase::dependencies::graph::rust_test_facts::BuildTargetGap;
 use crate::codebase::dependencies::graph::{EdgeKind, ReferenceFacts, UndecidedSources};
 use crate::codebase::lang_frontends::{CollectedLangFacts, LangFactMap};
 use crate::codebase::ts_source::SourceStore;
@@ -45,6 +46,16 @@ impl View {
             Facts::Swift(facts) => facts.unread_files.iter().cloned().collect(),
             Facts::Dotnet(facts) => facts.unread_files.iter().cloned().collect(),
         }
+    }
+
+    pub(super) fn build_target_gaps(&self) -> Vec<(PathBuf, BuildTargetGap)> {
+        let Facts::Lang(f, p, _) = &self.facts else {
+            return Vec::new();
+        };
+        p(f).build_target_gaps
+            .iter()
+            .map(|(k, v)| (k.clone(), *v))
+            .collect()
     }
 
     pub(super) fn reference_files(&self, name: &str) -> BTreeSet<PathBuf> {

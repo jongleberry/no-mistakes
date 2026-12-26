@@ -38,6 +38,26 @@ fn nextjs_no_caching_json_matches_snapshot() {
             c("report", effort, "report.yml"),
             c("typed", "rules/nextjs-no-caching/cedar", ".no-mistakes.yml"),
             c("typed_low", "rules/nextjs-no-caching/cedar", "low.yml"),
+            c(
+                "spread_order",
+                "rules/nextjs-no-caching/spread-order",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "spread_order_advise",
+                "rules/nextjs-no-caching/spread-order",
+                "advise.yml",
+            ),
+            c(
+                "spread_order_ignore",
+                "rules/nextjs-no-caching/spread-order",
+                "ignore.yml",
+            ),
+            c(
+                "spread_order_low",
+                "rules/nextjs-no-caching/spread-order",
+                "low.yml",
+            ),
             c("advise", effort, "advise.yml"),
             c("ignore", effort, "ignore.yml"),
         ],

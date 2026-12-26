@@ -7,7 +7,9 @@ mod bindings;
 mod cache_imports;
 mod config;
 mod const_values;
+mod fetch_options;
 pub mod low;
+mod mutations;
 mod patterns;
 pub mod rendering;
 mod visitor;
@@ -66,7 +68,13 @@ pub fn evaluate_files(
             };
             let selected = cache_facts
                 .into_iter()
-                .filter(|fact| !fact.unanalyzable || policy.unanalyzable == Unanalyzable::Report)
+                .filter(|fact| {
+                    !fact.unanalyzable
+                        || matches!(
+                            policy.unanalyzable,
+                            Unanalyzable::Report | Unanalyzable::Error
+                        )
+                })
                 .collect::<Vec<_>>();
             rendering::findings_for_file(root, path, &source, &selected, false)
         })
@@ -84,6 +92,10 @@ mod evaluation_tests;
 #[cfg(test)]
 mod extraction_tests;
 #[cfg(test)]
+mod mutation_escape_tests;
+#[cfg(test)]
 mod next_config_tests;
+#[cfg(test)]
+mod spread_order_tests;
 #[cfg(test)]
 mod tests;

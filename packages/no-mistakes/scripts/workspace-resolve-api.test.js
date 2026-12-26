@@ -27,6 +27,7 @@ test(
         ["@fx/lib/target", "packages/lib/target.mts"],
         ["@fx/main", "packages/main/entry.mts"],
         ["@fx/lib/alias", "packages/app/alias.mts"],
+        ["@fx/lib/alias-missing", "packages/lib/alias-missing.mts"],
         ["./relative.mjs", "packages/app/relative.mts"],
         ["#local", "packages/app/relative.mts"],
       ]) {
@@ -38,7 +39,6 @@ test(
         ["@fx/lib/missing", "static"],
         ["@fx/lib/missing-dynamic", "dynamic"],
         ["@fx/lib/types.d", "static"],
-        ["@fx/lib/alias-missing", "static"],
         ["@fx/closed/private", "static"],
         ["./missing.mjs", "static"],
         ["#missing", "static"],
@@ -90,6 +90,63 @@ test(
         );
         assert.deepEqual(derived.unresolvedFiles, [options.file]);
       }
+    }
+  },
+);
+
+test(
+  "compiled async resolver handles dot extends, base file precedence, and jsx type siblings",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const tsFixtures = resolve(__dirname, "../../../crates/no-mistakes/fixtures/ts-resolver");
+    const codeFixtures = resolve(__dirname, "../../../test-cases/codebase-analysis");
+
+    for (const fixtureName of [
+      "extends-dot-with-sibling-json",
+      "extends-dot-with-sibling-json-clean",
+    ]) {
+      const fixtureRoot = resolve(tsFixtures, fixtureName);
+      for (const [file, tsconfig, expected] of [
+        ["workspace/app/main.ts", undefined, "workspace/shared/parent.ts"],
+        ["workspace/app/main.ts", "workspace/app/tsconfig.app.json", "workspace/shared/parent.ts"],
+        ["workspace/self/main.ts", "workspace/self/tsconfig.app.json", "workspace/shared/self.ts"],
+      ]) {
+        const options = { root: fixtureRoot, file, tsconfig };
+        const report = await cjs.resolveCheck(options);
+        assert.deepEqual(await esm.resolveCheck(options), report);
+        assert.equal(report.imports[0].resolved, expected);
+      }
+    }
+
+    for (const fixtureName of ["base-file-before-directory", "explicit-base-file"]) {
+      const fixtureRoot = resolve(tsFixtures, fixtureName);
+      const resolved = await cjs.resolveCheck({ root: fixtureRoot, file: "app/main.ts" });
+      assert.deepEqual(
+        await esm.resolveCheck({ root: fixtureRoot, file: "app/main.ts" }),
+        resolved,
+      );
+      assert.equal(resolved.imports[0].resolved, "shared/fruit.ts");
+      const readers = await cjs.importers({ root: fixtureRoot, file: "shared/fruit.ts" });
+      assert.deepEqual(readers.directImporters, ["app/main.ts"]);
+      const unused = await cjs.importers({ root: fixtureRoot, file: "other/fruit.ts" });
+      assert.deepEqual(unused.directImporters, []);
+    }
+
+    for (const [fixtureName, expected] of [
+      ["jsx-type-tsx-sibling", "widget.tsx"],
+      ["jsx-type-tsx-sibling-clean", "widget.jsx"],
+    ]) {
+      const fixtureRoot = resolve(codeFixtures, fixtureName, "fixture");
+      const resolved = await cjs.resolveCheck({ root: fixtureRoot, file: "widget.test.ts" });
+      assert.deepEqual(
+        await esm.resolveCheck({ root: fixtureRoot, file: "widget.test.ts" }),
+        resolved,
+      );
+      assert.equal(resolved.imports[0].resolved, expected);
+      const readers = await cjs.importers({ root: fixtureRoot, file: expected });
+      assert.deepEqual(readers.directImporters, ["widget.test.ts"]);
     }
   },
 );

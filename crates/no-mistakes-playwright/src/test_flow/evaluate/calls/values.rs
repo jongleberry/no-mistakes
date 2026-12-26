@@ -106,6 +106,14 @@ pub(in crate::test_flow::evaluate) fn has_awaited_callback(value: &Runtime<'_>) 
     }
 }
 
+pub(in crate::test_flow::evaluate) fn is_pending_or_awaited_callback(value: &Runtime<'_>) -> bool {
+    matches!(value, Runtime::PendingCallback) || has_awaited_callback(value)
+}
+
+pub(super) fn is_pending_call(target: &Runtime<'_>, args: &[Runtime<'_>]) -> bool {
+    is_pending_or_awaited_callback(target) || args.iter().any(has_awaited_callback)
+}
+
 pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {
     !matches!(
         value,
@@ -117,6 +125,7 @@ pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {
             | Runtime::Absent
             | Runtime::Registrar
             | Runtime::Callback(_)
+            | Runtime::PendingCallback
             | Runtime::OpaqueFixture
     )
 }

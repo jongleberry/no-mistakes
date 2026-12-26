@@ -112,6 +112,19 @@ pub(in crate::test_flow::evaluate::nav_pass) fn has_awaited_callback(value: &Nav
     }
 }
 
+pub(in crate::test_flow::evaluate::nav_pass) fn is_pending_or_awaited_callback(
+    value: &NavValue<'_>,
+) -> bool {
+    matches!(value, NavValue::PendingCallback) || has_awaited_callback(value)
+}
+
+pub(in crate::test_flow::evaluate::nav_pass) fn is_pending_call(
+    target: &NavValue<'_>,
+    args: &[NavValue<'_>],
+) -> bool {
+    is_pending_or_awaited_callback(target) || args.iter().any(has_awaited_callback)
+}
+
 fn is_opaque(value: &NavValue<'_>) -> bool {
     matches!(value, NavValue::OpaqueFixture)
 }

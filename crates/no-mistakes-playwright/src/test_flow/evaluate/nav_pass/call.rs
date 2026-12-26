@@ -1,8 +1,8 @@
 use super::{
     args::is_tracked,
     expr::{
-        carries_fixture, check_unknown_args, has_awaited_callback, is_fixture_container,
-        nav_locator_chain, nav_user_action, page_listener_callback,
+        carries_fixture, check_unknown_args, is_fixture_container, is_pending_call,
+        is_pending_or_awaited_callback, nav_locator_chain, nav_user_action, page_listener_callback,
     },
     NavCount, NavFrame, NavPass, NavValue,
 };
@@ -38,10 +38,17 @@ impl<'a> NavPass<'a, '_, '_> {
                 _ if expanded.evaluated.iter().any(carries_fixture) => {
                     self.call_function(frame, callee, expanded, line)?
                 }
-                _ if awaited && has_awaited_callback(&callee_val) => return Err(INLINE_CALLBACK),
+                _ if awaited && is_pending_or_awaited_callback(&callee_val) => {
+                    return Err(INLINE_CALLBACK)
+                }
                 _ => {
                     check_unknown_args(&expanded.evaluated)?;
-                    (NavValue::Other, NavCount::Exact(0))
+                    let val = if is_pending_call(&callee_val, &expanded.evaluated) {
+                        NavValue::PendingCallback
+                    } else {
+                        NavValue::Other
+                    };
+                    (val, NavCount::Exact(0))
                 }
             };
             return Ok((result, c_nav.add(a_nav).add(call_nav)));
@@ -69,7 +76,7 @@ impl<'a> NavPass<'a, '_, '_> {
             return Err(UNTRACKED);
         }
         if page_listener_callback(&receiver, method, args)
-            || (awaited && has_awaited_callback(&receiver))
+            || (awaited && is_pending_or_awaited_callback(&receiver))
         {
             return Err(INLINE_CALLBACK);
         }
@@ -125,11 +132,16 @@ impl<'a> NavPass<'a, '_, '_> {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }
             receiver => {
-                if let NavValue::Record(record) = receiver {
+                if let NavValue::Record(ref record) = receiver {
                     record.escape();
                 }
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
-                Ok((NavValue::Other, NavCount::Exact(0)))
+                let val = if !awaited && is_pending_call(&receiver, args) {
+                    NavValue::PendingCallback
+                } else {
+                    NavValue::Other
+                };
+                Ok((val, NavCount::Exact(0)))
             }
         }
     }

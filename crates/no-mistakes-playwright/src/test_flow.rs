@@ -144,6 +144,7 @@ pub enum Value {
     Number(f64),
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
+    Await(Box<Value>),
     Spread(Box<Value>),
     Callback(ContainerReferences, CallbackParamUse),
     PromiseAll(Vec<Value>, bool),

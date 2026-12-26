@@ -4,7 +4,10 @@ use crate::test_flow::evaluate::locator::{chain, impl_locator_value};
 use crate::test_flow::{Value, ACTIONS};
 
 mod refs;
-pub(super) use refs::{carries_fixture, has_awaited_callback, is_fixture_container};
+pub(super) use refs::{
+    carries_fixture, has_awaited_callback, is_fixture_container, is_pending_call,
+    is_pending_or_awaited_callback,
+};
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_value(
@@ -64,6 +67,9 @@ impl<'a> NavPass<'a, '_, '_> {
             Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
             Value::PromiseAll(elements, awaited) => {
                 let (values, nav) = self.eval_args(frame, elements, line)?;
+                if *awaited && values.iter().any(is_pending_or_awaited_callback) {
+                    return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+                }
                 let value = if *awaited {
                     NavValue::Sequence(values.into())
                 } else {
@@ -86,6 +92,13 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             Value::Call(callee, args, awaited) => {
                 self.eval_call(frame, callee, args, *awaited, line)
+            }
+            Value::Await(inner) => {
+                let (value, nav) = self.eval_value(frame, inner, line)?;
+                if is_pending_or_awaited_callback(&value) {
+                    return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+                }
+                Ok((value, nav))
             }
             Value::New(import, args) => self.eval_new(frame, import.as_ref(), args, line),
             _ => Ok((NavValue::Other, NavCount::Exact(0))),

@@ -137,7 +137,14 @@ impl Syntax<'_, '_> {
                 member.property.name.to_string(),
             ),
             Expression::AwaitExpression(await_expr) => {
-                return self.expression(await_expr.argument.get_inner_expression(), true);
+                let inner = await_expr.argument.get_inner_expression();
+                if matches!(
+                    inner,
+                    Expression::CallExpression(_) | Expression::AwaitExpression(_)
+                ) {
+                    return self.expression(inner, true);
+                }
+                Value::Await(Box::new(self.value(inner)?))
             }
             Expression::CallExpression(call) if !call.optional => {
                 if let Some(promise_all) = self.promise_all(call, awaited) {

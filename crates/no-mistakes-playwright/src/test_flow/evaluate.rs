@@ -58,6 +58,7 @@ enum Runtime<'a> {
     Expect,
     Registrar,
     Callback(bool),
+    PendingCallback,
     OpaqueFixture,
     OpaqueAssertion,
     Assertion(Option<(u32, bool)>),

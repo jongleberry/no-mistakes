@@ -72,6 +72,13 @@ impl<'a> Frame<'a> {
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?
             }
+            Value::Await(inner) => {
+                let value = self.value(inner, line, modules, effects)?;
+                if super::calls::is_pending_or_awaited_callback(&value) {
+                    return Err(super::handles::INLINE_CALLBACK);
+                }
+                value
+            }
             Value::New(import, args) => {
                 self.construct(import.as_ref(), args, line, modules, effects)?
             }
@@ -128,6 +135,13 @@ impl<'a> Frame<'a> {
             .iter()
             .map(|element| self.value(element, line, modules, effects))
             .collect::<Result<Vec<_>, _>>()?;
+        if awaited
+            && values
+                .iter()
+                .any(super::calls::is_pending_or_awaited_callback)
+        {
+            return Err(super::handles::INLINE_CALLBACK);
+        }
         if effects.navigations > navs_before && effects.confirmations > confirmations_before {
             effects.unchecked.truncate(unchecked_before);
             return Err(

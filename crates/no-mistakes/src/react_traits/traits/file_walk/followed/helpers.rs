@@ -38,7 +38,7 @@ fn variables(v: &VariableDeclaration<'_>, add: &mut impl FnMut(&BindingIdentifie
         if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) {
             match init.get_inner_expression() {
                 Expression::ArrowFunctionExpression(f) => {
-                    add(id, Helper::new(f.body.span(), &f.params))
+                    add(id, Helper::new(f.body.span(), &f.params));
                 }
                 Expression::FunctionExpression(f) if !f.generator => {
                     if let Some(body) = &f.body {

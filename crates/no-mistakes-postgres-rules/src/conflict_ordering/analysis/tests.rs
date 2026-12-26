@@ -258,8 +258,9 @@ fn bare_names_resolve_only_when_one_relation_can_supply_them() {
     );
     assert_eq!(resolved(&single, "a"), "i.a");
     assert_eq!(resolved(&single, "A"), "i.a");
-    // Not a bare identifier, or no select-list expression of that shape: left as written.
-    assert_eq!(resolved(&single, "lower(a)"), "lower(a)");
+    // Expressions qualify only unambiguous columns present in the select list.
+    assert_eq!(resolved(&single, "lower(a)"), "lower(i.a)");
+    assert_eq!(resolved(&single, "lower(b)"), "lower(b)");
     assert_eq!(resolved(&single, "b"), "b");
     let wildcard = shape(
         &format!("INSERT INTO t (a) SELECT * FROM u AS i {tail}"),

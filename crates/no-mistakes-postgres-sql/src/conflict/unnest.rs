@@ -8,6 +8,7 @@ use sqlparser::ast::{
 use std::collections::BTreeSet;
 
 mod format;
+mod wildcard;
 use format::UNNEST_POS_PREFIX;
 pub use format::{format_unnest_positions, unnest_position_label};
 
@@ -19,15 +20,13 @@ pub(super) enum SelectExpansion {
 
 pub(super) fn expand_select_list(body: &SetExpr) -> SelectExpansion {
     let SetExpr::Select(select) = body else {
-        return SelectExpansion::Other;
+        return if wildcard::set_expr_has_wildcard(body) {
+            SelectExpansion::UnexpandedWildcard
+        } else {
+            SelectExpansion::Other
+        };
     };
-    let has_wildcard = select.projection.iter().any(|item| {
-        matches!(
-            item,
-            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..)
-        )
-    });
-    if !has_wildcard {
+    if !wildcard::set_expr_has_wildcard(body) {
         return SelectExpansion::Mapped(
             select
                 .projection

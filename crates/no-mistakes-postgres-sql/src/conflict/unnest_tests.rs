@@ -193,6 +193,9 @@ fn marks_unexpandable_wildcards() {
         "INSERT INTO t (a) SELECT * FROM public.unnest($1::uuid[]) ON CONFLICT (a) DO NOTHING",
         "INSERT INTO t (a) SELECT * FROM generate_series(1, 2) ON CONFLICT (a) DO NOTHING",
         "INSERT INTO t (a) SELECT * FROM pg_catalog.unnest($1::uuid[], $2::uuid[]) ON CONFLICT (a) DO NOTHING",
+        "INSERT INTO t (a) (SELECT * FROM pending_items ORDER BY 1) ON CONFLICT (a) DO NOTHING",
+        "INSERT INTO t (a) SELECT * FROM a UNION ALL SELECT a FROM b ON CONFLICT (a) DO NOTHING",
+        "INSERT INTO t (a) SELECT a FROM a UNION ALL SELECT * FROM b ON CONFLICT (a) DO NOTHING",
     ] {
         let parsed = shape(sql);
         assert!(parsed.unexpanded_wildcard, "expected unexpanded wildcard: {sql}");

@@ -1,14 +1,14 @@
 //! `ORDER BY` normalization: select aliases, positional references and constant keys.
 use super::super::RULE_ID;
 use no_mistakes_postgres_engine::{
-    catalog::normalize_identifier as normalize_catalog_identifier, parse_postgres_expression,
-    CanonicalOrderKey, SchemaCatalog,
+    catalog::normalize_identifier as normalize_catalog_identifier, CanonicalOrderKey, SchemaCatalog,
 };
 use no_mistakes_postgres_sql::expression_is_constant;
 use no_mistakes_postgres_sql::{SqlConflictInsertFact, SqlInsertSourceShape};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use sqlparser::ast::Expr;
 use std::collections::BTreeSet;
+
+mod qualify;
 
 /// Replace a select alias or an integer position with the select-list expression it names.
 pub(super) fn resolve_references(
@@ -23,7 +23,7 @@ pub(super) fn resolve_references(
                 .get(&key.expression.to_ascii_lowercase())
                 .cloned()
                 .or_else(|| positional(&key.expression, source))
-                .or_else(|| qualified(&key.expression, source))
+                .or_else(|| qualify::qualify_expression(&key.expression, source))
                 .unwrap_or_else(|| key.expression.clone()),
             ascending: key.ascending,
             nulls_first: key.nulls_first,
@@ -37,41 +37,6 @@ fn positional(expression: &str, source: &SqlInsertSourceShape) -> Option<String>
         .select_list
         .as_ref()?
         .get(position.checked_sub(1)?)
-        .cloned()
-}
-
-/// A bare column name resolves to `relation.column` only when exactly one relation in scope
-/// can supply it: the sole relation, or the only one whose declared columns include the name.
-/// A relation with unknown columns (a plain table) makes a multi-relation scope ambiguous.
-fn qualified(expression: &str, source: &SqlInsertSourceShape) -> Option<String> {
-    let name = match parse_postgres_expression(expression)? {
-        Expr::Identifier(ident) => ident.value.to_ascii_lowercase(),
-        _ => return None,
-    };
-    let relations = source.relations.as_ref()?;
-    let owner = match relations.as_slice() {
-        [only] => only,
-        _ => {
-            let mut owners = relations.iter().filter(|relation| {
-                relation
-                    .columns
-                    .as_ref()
-                    .is_none_or(|columns| columns.contains(&name))
-            });
-            let owner = owners.next()?;
-            if owners.next().is_some() || owner.columns.is_none() {
-                return None;
-            }
-            owner
-        }
-    };
-    let qualified = format!("{}.{name}", owner.qualifier.as_ref()?);
-    // Only a select-list expression of that exact shape can be the one the key names.
-    source
-        .select_list
-        .as_ref()?
-        .iter()
-        .find(|item| item.eq_ignore_ascii_case(&qualified))
         .cloned()
 }
 

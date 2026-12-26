@@ -127,13 +127,18 @@ impl RouteIndex {
         if url.contains("${") {
             let folded = url.to_ascii_lowercase();
             let reference = matcher::reference_segments(&folded);
-            for source in self.mappings.keys() {
+            for (source, destination) in &self.mappings {
+                let Some(destination) = destination else {
+                    continue;
+                };
                 let segments: Vec<_> = matcher::pattern_segments(source)
                     .into_iter()
                     .map(str::to_owned)
                     .collect();
                 if matcher::can_match_segments(&reference, &segments) {
-                    for route in self.matching(source) {
+                    // The normalized source can have a static page even
+                    // when another casing reaches the rewrite destination.
+                    for route in self.matching(destination) {
                         if !linked
                             .iter()
                             .chain(&unlinked)

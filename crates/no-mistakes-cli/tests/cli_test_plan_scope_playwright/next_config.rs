@@ -6,7 +6,8 @@ fn aliases_fold_case_without_changing_page_paths() {
     let root = fixture.path().to_str().unwrap();
     let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
     let edges = report["edges"].as_array().unwrap();
-    assert_eq!(edges.len(), 3, "{report}");
+    assert_eq!(edges.len(), 4, "{report}");
+    assert!(edges.iter().any(|edge| edge["url"] == "/photo"));
     for edge in edges {
         let expected = if edge["url"] == "/list" {
             "/list"
@@ -30,6 +31,16 @@ fn aliases_fold_case_without_changing_page_paths() {
     assert_eq!(
         plan["selected_tests"][0]["test_file"],
         "specs/alias.spec.ts"
+    );
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "playwright-navigation-unresolved"
+                && warning["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("partial.spec.ts")
+        }),
+        "{plan}"
     );
 }
 

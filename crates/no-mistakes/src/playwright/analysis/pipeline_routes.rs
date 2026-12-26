@@ -37,7 +37,11 @@ pub(crate) fn mapped_index(
                 index.before_rewrites.insert(path.to_owned(), page);
             }
         };
-        for page in routes {
+        for page in index
+            .root
+            .iter()
+            .chain(index.literal_first.values().flatten())
+        {
             record(&page.pattern, true);
         }
         for handler in &handlers {

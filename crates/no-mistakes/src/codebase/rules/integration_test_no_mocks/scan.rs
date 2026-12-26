@@ -123,8 +123,12 @@ fn module_findings<'a>(
                 continue;
             }
             let content_offset = comments_removed[..matched.start()].chars().count() as u32;
+            let inside_ident = comments_removed[..matched.start()]
+                .chars()
+                .next_back()
+                .is_some_and(|ch| matches!(ch, '$' | '#' | '_') || ch.is_alphanumeric());
             if matched.as_str().starts_with("require")
-                && non_loader_offsets.binary_search(&content_offset).is_ok()
+                && (inside_ident || non_loader_offsets.binary_search(&content_offset).is_ok())
             {
                 continue;
             }

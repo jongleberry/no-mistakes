@@ -43,3 +43,6 @@ export { fromModule }
 const prefixed = require('nock' + '-helper')
 const templatePrefix = require(`nock/${String('helper')}`)
 export { prefixed, templatePrefix }
+const $require = (key: string) => key
+const dollarResult = $require('nock')
+export { dollarResult }

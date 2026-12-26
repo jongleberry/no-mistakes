@@ -30,6 +30,8 @@ mod cli_computed_created_require;
 mod cli_computed_import;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
+#[path = "cli_dart_visibility.rs"]
+mod cli_dart_visibility;
 #[path = "cli_deleted_import_priority.rs"]
 mod cli_deleted_import_priority;
 #[path = "cli_diagnostic_resources.rs"]

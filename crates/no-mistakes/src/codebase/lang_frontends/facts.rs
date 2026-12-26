@@ -53,6 +53,8 @@ pub(crate) struct KotlinSymbols {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFactMap {
+    /// Visible Dart declarations, keyed by source file and referenced type.
+    pub dart_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,

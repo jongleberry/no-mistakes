@@ -1,5 +1,5 @@
 /* new Command(async () => { });
-   /* new Command(async () => { }); */
+      new Command(async () => { });
 */
 var url = "https://example.test/new Command(async () => { })";
 var escaped = "say \\\"new Command(async () => { })\\\"";
@@ -15,7 +15,7 @@ var actual = new Command(async () => { });
 // In a raw interpolated string, the inner double-brace group is executable;
 // the outer braces are literal text grouped around it.
 var escapedInterpolation = $"{{new Command(async () => {{ }})}}";
-var rawEscapedInterpolation = $$"""{{{{new Command(async () => {{ }})}}}}""";
+var rawEscapedInterpolation = $$"""{ {{new Command(async () => { })}} }""";
 // Both brace halves are literal text; the rule must consume each complete escape group.
 var escapedClosing = $"literal }} new Command(async () => {{ }})";
 var rawLiteralBraces = $$"""literal } new Command(async () => { })""";

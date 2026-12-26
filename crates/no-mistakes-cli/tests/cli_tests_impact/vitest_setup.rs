@@ -253,6 +253,7 @@ fn vitest_helper_under_tests_reaches_importers() {
 #[test]
 fn vitest_nested_suites_keep_independent_exclusions() {
     for (fixture, expected) in [
+        ("vitest-nested-project", &["src/a.test-d.ts"][..]),
         (
             "vitest-nested",
             &["src/a.test-d.ts", "src/leaf.speed.ts", "src/leaf.unit.ts"][..],
@@ -286,4 +287,25 @@ fn vitest_nested_suites_keep_independent_exclusions() {
             assert_live_path(&root, "src/fern.ts", test);
         }
     }
+}
+
+#[test]
+fn vitest_nested_suites_do_not_create_plain_execution_targets() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/vitest-nested");
+    let output = run(&[
+        "tests",
+        "targets",
+        "vitest",
+        "src/a.test-d.ts",
+        "src/leaf.speed.ts",
+        "src/leaf.unit.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report:#}");
+    assert_eq!(report["tests"][0]["testFile"], "src/leaf.unit.ts");
 }

@@ -54,14 +54,21 @@ fn filters_with_sources(
         )
         .into_iter()
         .filter(|project| project.directory_fallback.is_none())
-        .filter_map(move |project| {
-            if runner == TestRunner::Jest {
-                compile_project_filter(&project).ok()
-            } else {
-                compile_candidate_filter(&project).ok()
-            }
-        })
+        .flat_map(move |project| classification_filters(runner, &project))
         .map(move |filter| (runner, filter))
     })
     .collect()
+}
+
+/// Generic impact and checks classify files across modes. Runner target discovery
+/// must only advertise tests that its ordinary invocation actually collects.
+fn classification_filters(runner: TestRunner, project: &ConfigProject) -> Vec<ProjectTestFilter> {
+    let primary = if runner == TestRunner::Jest {
+        compile_project_filter(project)
+    } else {
+        compile_candidate_filter(project)
+    };
+    primary.into_iter().chain(project.additional_suites.iter().filter_map(|suite| {
+        ProjectTestFilter::from_patterns(&suite.include, &suite.exclude).ok()
+    })).collect()
 }

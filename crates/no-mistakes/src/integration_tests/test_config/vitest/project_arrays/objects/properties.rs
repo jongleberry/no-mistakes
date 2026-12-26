@@ -51,7 +51,30 @@ pub(super) fn merge_property(
             }
         }
         Some(key @ ("typecheck" | "benchmark")) if !nested_test => {
-            read_suite(options, key, resolved, ctx);
+            let nested = super::expression_object_options(value, ctx)?.unwrap_or_else(|| Options {
+                incomplete_projects: true,
+                ..Options::default()
+            });
+            if nested.incomplete_projects
+                || nested.hidden_fields
+                || nested.unread_include
+                || nested.unresolved_entry
+            {
+                options.incomplete_projects = true;
+                let line = super::super::line_for_offset(ctx.source, value.span().start);
+                crate::integration_tests::runner_config::record_unresolved_vitest_projects(
+                    ctx.path, line,
+                );
+            }
+            let suite = options.suites.get_mut(key);
+            suite.enabled = nested.enabled;
+            suite.include = nested.include;
+            suite.exclude = nested.exclude;
+        }
+        Some("enabled") => {
+            if let Expression::BooleanLiteral(flag) = resolved {
+                options.enabled = Some(flag.value);
+            }
         }
         Some("include") => {
             use super::pattern_arrays::{resolve_pattern_array, sources};
@@ -112,39 +135,4 @@ fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
                 _ => None,
             })
     })
-}
-
-fn read_suite(options: &mut Options, key: &str, resolved: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {
-    let suite = options.suites.get_mut(key);
-    *suite = Default::default();
-    if let Expression::ObjectExpression(object) =
-        crate::codebase::ts_source::unwrap_ts_wrappers(resolved)
-    {
-        for field in &object.properties {
-            let ObjectPropertyKind::ObjectProperty(field) = field else {
-                continue;
-            };
-            match shared::property_key_name(&field.key).as_deref() {
-                Some("enabled") => {
-                    if let Expression::BooleanLiteral(flag) =
-                        shared::expression_value(&field.value, &ctx.bindings)
-                    {
-                        suite.enabled = Some(flag.value);
-                    }
-                }
-                Some(name @ ("include" | "exclude")) => {
-                    let patterns =
-                        super::pattern_arrays::resolve_pattern_array(&field.value, ctx, name)
-                            .ok()
-                            .map(|patterns| patterns.values);
-                    if name == "include" {
-                        suite.include = patterns;
-                    } else {
-                        suite.exclude = patterns;
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
 }

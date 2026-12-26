@@ -9,6 +9,8 @@ export default {
   async rewrites() {
     return {
       beforeFiles: [
+        { source: '/entry', destination: '/old/42' },
+        { source: '/old/42', destination: '/fruit/42' },
         { source: '/preview', destination: '/draft', has: [{ type: 'cookie', key: 'draft' }] },
         { source: '/remote', destination: 'https://example.org/remote', basePath: false },
       ],

@@ -6,6 +6,8 @@ impl Mappings {
     }
 
     pub fn shadows_page_with(&self, page: &str, intercepted: impl Fn(Phase, &str) -> bool) -> bool {
+        let browser = format!("{}{}", self.mount, page);
+        let browser = crate::matcher::reference_path(&browser);
         // A rewrite after the redirect phase can still serve the page.
         if self.rules.iter().enumerate().any(|(index, rule)| {
             rule.phase != Phase::Redirect
@@ -19,23 +21,44 @@ impl Mappings {
                         && intercepted(rule.phase, source)
                 })
                 && !self.redirect_intercepts(index, rule)
+                && !self.later_rewrite_intercepts(index, rule, browser)
         }) {
             return false;
         }
-        let browser = format!("{}{}", self.mount, page);
-        let browser = crate::matcher::reference_path(&browser);
-        // Only unconditional rules before filesystem routing can hide a page.
         self.rules.iter().any(|rule| {
-            !rule.conditional
-                && matches!(rule.phase, Phase::Redirect | Phase::Before)
-                && rule.source.as_deref().is_some_and(|source| {
-                    if literal_path(source) {
-                        crate::matcher::reference_path(source).eq_ignore_ascii_case(browser)
-                    } else {
-                        rule.capture.is_some() && covers(source, browser)
-                    }
-                })
+            matches!(rule.phase, Phase::Redirect | Phase::Before) && Self::hides(rule, browser)
         })
+    }
+
+    // Next continues through beforeFiles after a match. A later rewrite
+    // can own the entire page or just the incoming subset of its URLs.
+    fn later_rewrite_intercepts(&self, index: usize, incoming: &Rule, browser: &str) -> bool {
+        if incoming.phase != Phase::Before {
+            return false;
+        }
+        let target = incoming
+            .declared_destination
+            .as_deref()
+            .filter(|target| !target.contains(['*', '+', '?']))
+            .map(|target| format!("{}{target}", self.mount));
+        self.rules[index + 1..].iter().any(|next| {
+            next.phase == Phase::Before
+                && (Self::hides(next, browser)
+                    || target
+                        .as_deref()
+                        .is_some_and(|path| Self::hides(next, path)))
+        })
+    }
+
+    fn hides(rule: &Rule, browser: &str) -> bool {
+        !rule.conditional
+            && rule.source.as_deref().is_some_and(|source| {
+                if literal_path(source) {
+                    crate::matcher::reference_path(source).eq_ignore_ascii_case(browser)
+                } else {
+                    rule.capture.is_some() && covers(source, browser)
+                }
+            })
     }
 
     fn redirect_intercepts(&self, index: usize, rewrite: &Rule) -> bool {

@@ -176,6 +176,7 @@ fn incoming_rewrites_can_serve_a_redirected_page() {
     assert_eq!(mappings.resolve("/preview"), None);
     assert!(!mappings.shadows_page("/old/:id"));
     assert!(mappings.shadows_page("/archive/:id"));
+    assert!(mappings.shadows_page("/bridge/:id"));
     assert!(!mappings.shadows_page("/hidden/:id"));
     assert!(mappings.shadows_page("/alias/:id"));
     assert!(!mappings.shadows_page("/alias/*"));

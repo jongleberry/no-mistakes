@@ -20,6 +20,7 @@ mod walk;
 mod word;
 
 pub(crate) use assignments::Assignment;
+pub(crate) use nested::container_exec_boundary;
 pub(crate) use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;

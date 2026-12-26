@@ -331,3 +331,29 @@ fn read_option_and_destination_forms_invalidate_conservatively() {
         Some("unanalyzable")
     );
 }
+
+#[test]
+fn container_exec_builds_do_not_exempt_host_uses() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker exec builder sh -c 'docker build -t redis:23 .'\n",
+        "          docker run redis:23\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:23"));
+}
+
+#[test]
+fn docker_global_options_do_not_hide_container_exec_boundaries() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker --context remote exec builder sh -c 'docker build -t redis:24 .'\n",
+        "          docker run redis:24\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:24"));
+}

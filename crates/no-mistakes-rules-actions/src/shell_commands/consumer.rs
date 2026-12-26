@@ -1,6 +1,9 @@
 //! Whether a command reads its standard input as a shell script.
 
-use super::nested::{command_option, is_shell, joined, ssh_command};
+use super::nested::{
+    command_option, container_exec_with_stdin, executable, is_shell, joined, launcher_command,
+    ssh_command,
+};
 use super::parse::tree;
 use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
@@ -28,17 +31,36 @@ pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
 }
 
 fn command_feeds_shell(words: &[Word], depth: usize) -> bool {
-    words.iter().enumerate().any(|(index, word)| {
-        let rest = &words[index + 1..];
-        match word.base_name() {
-            name if is_shell(name) => shell_reads_input(rest),
-            "su" | "runuser" => command_option(rest).is_none(),
-            "sudo" => sudo_opens_shell(rest),
-            "ssh" => ssh_reads_input(rest, depth),
-            "stdin" => word.text() == "/dev/stdin",
-            _ => false,
+    if words.first().is_some_and(|word| word.base_name() == "sudo") && sudo_opens_shell(&words[1..])
+    {
+        return true;
+    }
+    let Some(index) = executable(words, 0) else {
+        return false;
+    };
+    executable_feeds_shell(words, index, depth)
+}
+
+fn executable_feeds_shell(words: &[Word], index: usize, depth: usize) -> bool {
+    let Some(word) = words.get(index) else {
+        return false;
+    };
+    let rest = &words[index + 1..];
+    match word.base_name() {
+        name if is_shell(name) => shell_reads_input(rest),
+        "su" | "runuser" => command_option(rest).is_none(),
+        "sudo" => sudo_opens_shell(rest),
+        "ssh" => ssh_reads_input(rest, depth),
+        "vagrant" if rest.first().is_some_and(|word| word.base_name() == "ssh") => {
+            ssh_reads_input(&rest[1..], depth)
         }
-    })
+        "stdin" => word.text() == "/dev/stdin",
+        "docker" | "podman" => container_exec_with_stdin(words, index)
+            .is_some_and(|command| executable_feeds_shell(words, command, depth)),
+        "timeout" | "gtimeout" => launcher_command(words, index, word.base_name())
+            .is_some_and(|command| executable_feeds_shell(words, command, depth)),
+        _ => false,
+    }
 }
 
 /// A shell reads its input without `-c` and without a script file to run.

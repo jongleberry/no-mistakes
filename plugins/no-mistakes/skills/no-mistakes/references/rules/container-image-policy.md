@@ -60,6 +60,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 - The image operands of `docker run`, `docker create`, and `docker pull` in
   POSIX-shell `run:` steps, including steps in `parallel` groups, scripts fed
   to a shell on standard input, and shell commands nested in another shell.
+  Standard input is treated as a script only when the verified executable
+  consumes it; text merely printed by a command such as `printf` is not. Input
+  reaches a command inside `docker` or `podman exec` only in interactive mode.
   Option values such as `--name cache` and `-v input:/data` are not images, an
   unknown option form follows `options.unanalyzable`, `docker compose`
   is not Docker Engine image use, and words after the image are its command.
@@ -105,7 +108,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   otherwise violate the policy. `docker image rm` and `docker rmi` remove a
   matching local-image exemption when they definitely run; a conditional or
   unreadable removal makes the presence uncertain. A command nested under
-  `ssh` runs on the remote host, so its builds never exempt a local use.
+  `ssh` runs on the remote host, and a command inside `docker` or `podman
+  exec` does not necessarily use the calling shell's daemon, so their builds
+  never exempt a local use.
   Inside a `parallel` group, a build in a
   sibling branch may finish first but cannot be assumed to do so, so it makes
   the use `unanalyzable`; the group's implicit wait makes a completed build

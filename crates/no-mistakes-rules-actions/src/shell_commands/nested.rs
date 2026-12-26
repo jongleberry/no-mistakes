@@ -5,6 +5,8 @@ use super::{Command, Text, Word};
 
 mod positions;
 
+pub(super) use positions::{container_exec_with_stdin, executable, launcher_command};
+
 pub(super) fn is_shell(name: &str) -> bool {
     matches!(name, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh")
 }
@@ -19,6 +21,18 @@ pub(super) fn scripts(command: &Command) -> Vec<Text> {
         scan_executable(&command.words, index, &mut out);
     }
     out
+}
+
+/// Whether this command executes another command inside a container.
+pub(crate) fn container_exec_boundary(command: &Command) -> bool {
+    let Some(index) = positions::executable(&command.words, 0) else {
+        return false;
+    };
+    let Some(word) = command.words.get(index) else {
+        return false;
+    };
+    matches!(word.base_name(), "docker" | "podman")
+        && positions::container_exec(&command.words, index).is_some()
 }
 
 fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {

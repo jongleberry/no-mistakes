@@ -85,7 +85,8 @@ pub(super) fn scan_step(
         } else {
             BuildCertainty::SameStep(step.step_node)
         };
-        let remote = execution_scope::nested_under_ssh(&script.commands, command);
+        let remote = execution_scope::nested_under_ssh(&script.commands, command)
+            || execution_scope::nested_under_container_exec(&script.commands, command);
         for fact in docker::facts(command, &step.text, effective) {
             let fact = if remote {
                 execution_scope::fact_with_unknown_target(fact)

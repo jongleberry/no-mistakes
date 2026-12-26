@@ -5,7 +5,7 @@ use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::launchers::{launcher, timeout, Step};
 
 /// The first word of the program reached through transparent command wrappers.
-pub(super) fn executable(words: &[Word], start: usize) -> Option<usize> {
+pub(crate) fn executable(words: &[Word], start: usize) -> Option<usize> {
     let slice = words.get(start..)?;
     let wrapper_words: Vec<_> = slice
         .iter()
@@ -22,8 +22,23 @@ pub(super) fn executable(words: &[Word], start: usize) -> Option<usize> {
 }
 
 /// The command inside `docker exec` or `podman exec`, if its options are known.
-pub(super) fn container_exec(words: &[Word], docker: usize) -> Option<usize> {
+pub(crate) fn container_exec(words: &[Word], docker: usize) -> Option<usize> {
+    container_exec_details(words, docker).map(|(command, _)| command)
+}
+
+/// The command inside `docker exec -i`, which forwards standard input.
+pub(crate) fn container_exec_with_stdin(words: &[Word], docker: usize) -> Option<usize> {
+    container_exec_details(words, docker).and_then(|(command, stdin)| stdin.then_some(command))
+}
+
+fn container_exec_details(words: &[Word], docker: usize) -> Option<(usize, bool)> {
     let mut index = docker + 1;
+    while words
+        .get(index)
+        .is_some_and(|word| word.text().starts_with('-') && word.text() != "-")
+    {
+        index += docker_global_width(words.get(index)?.text())?;
+    }
     if words
         .get(index)
         .is_some_and(|word| word.text() == "container")
@@ -34,15 +49,63 @@ pub(super) fn container_exec(words: &[Word], docker: usize) -> Option<usize> {
         return None;
     }
     index += 1;
+    let mut stdin = false;
     while let Some(word) = words.get(index) {
         let text = word.text();
         if !text.starts_with('-') || text == "-" {
             break;
         }
+        stdin |= exec_opens_stdin(text);
         index += exec_option_width(text)?;
     }
     let command = index + 1;
-    executable(words, command)
+    executable(words, command).map(|command| (command, stdin))
+}
+
+fn docker_global_width(text: &str) -> Option<usize> {
+    let (body, inline) = text
+        .split_once('=')
+        .map_or((text, None), |(name, value)| (name, Some(value)));
+    if matches!(
+        body,
+        "-D" | "--debug" | "--help" | "-v" | "--version" | "--tls" | "--tlsverify"
+    ) {
+        return Some(1);
+    }
+    if matches!(
+        body,
+        "-H" | "--host"
+            | "--config"
+            | "--context"
+            | "--log-level"
+            | "--tlscacert"
+            | "--tlscert"
+            | "--tlskey"
+    ) {
+        return Some(if inline.is_some() { 1 } else { 2 });
+    }
+    None
+}
+
+fn exec_opens_stdin(text: &str) -> bool {
+    let (body, inline) = text
+        .split_once('=')
+        .map_or((text, None), |(name, value)| (name, Some(value)));
+    if body == "--interactive" {
+        return !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False"));
+    }
+    let Some(cluster) = body.strip_prefix('-').filter(|rest| !rest.starts_with('-')) else {
+        return false;
+    };
+    for flag in cluster.chars() {
+        if flag == 'i' {
+            return true;
+        }
+        if matches!(flag, 'e' | 'u' | 'w') {
+            return false;
+        }
+    }
+    false
 }
 
 fn exec_option_width(text: &str) -> Option<usize> {
@@ -80,7 +143,7 @@ fn exec_option_width(text: &str) -> Option<usize> {
 }
 
 /// The command run by `timeout` or `xargs`, skipping the duration of `timeout`.
-pub(super) fn launcher_command(words: &[Word], index: usize, name: &str) -> Option<usize> {
+pub(crate) fn launcher_command(words: &[Word], index: usize, name: &str) -> Option<usize> {
     let spec = launcher(name).or_else(|| timeout(name))?;
     let mut at = index + 1;
     while let Some(word) = words.get(at) {

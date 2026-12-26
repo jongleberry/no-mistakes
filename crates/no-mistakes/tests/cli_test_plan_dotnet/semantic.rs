@@ -467,15 +467,18 @@ fn semantic_fixture_uses_explicit_compile_items_without_sdk_imports() {
 
 #[test]
 fn deleted_compile_item_uses_containing_project_without_global_fallback() {
+    for diff in ["delete-app-service.diff", "delete-test-helper.diff"] {
+        assert_deleted_owner(diff);
+    }
+}
+
+fn assert_deleted_owner(diff: &str) {
     let root = fixture("dotnet-scoped-fallback");
+    let path = root.join(diff);
     let output = run(&[
-        "tests",
-        "plan",
-        "dotnet",
-        "--root",
-        root.to_str().unwrap(),
+        "tests", "plan", "dotnet", "--root", root.to_str().unwrap(),
         "--diff",
-        root.join("delete-app-service.diff").to_str().unwrap(),
+        path.to_str().unwrap(),
         "--format",
         "json",
     ]);

@@ -17,21 +17,19 @@ pub(crate) fn mapped_index(
     snapshot: &VisiblePathSnapshot,
 ) -> super::context::RouteIndex {
     let mut index = route_index(root, routes);
-    if let Some((path, mappings)) = app_mappings(root, settings, facts, snapshot) {
-        let Some(package) = path.parent() else {
-            return index;
-        };
-        index.next_config = Some(path.clone());
-        if mappings.incomplete {
-            let file = crate::codebase::ts_source::relative_slash_path(root, &path);
-            index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Use unconditional literal local paths."));
-        }
-        index.aliases = mappings.clone();
-        if !mappings.has_rules() {
-            return index;
-        }
+    if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
         let classifier = snapshot.classifier_for(root);
         let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+        let path = &entries.path;
+        index.next_config = Some(path.clone());
+        if entries.incomplete {
+            let file = crate::codebase::ts_source::relative_slash_path(root, path);
+            index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Use unconditional literal local paths."));
+        }
+        index.aliases = entries.clone();
+        if !entries.has_rules() {
+            return index;
+        }
         let exists = |file: &Path| {
             classifier
                 .classification_for(file)
@@ -106,7 +104,7 @@ fn app_mappings<'a>(
         return None;
     }
     let entries = facts.get_ts_facts(&path)?.next_mappings.as_deref()?;
-    Some((path, entries))
+    (!entries.is_empty()).then(|| (package.to_owned(), entries))
 }
 
 pub(crate) fn retain_browser_routes(

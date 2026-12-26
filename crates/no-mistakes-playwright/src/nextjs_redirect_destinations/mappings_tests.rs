@@ -4,7 +4,9 @@ fn earlier_patterns_mask_only_possible_matches() {
     let mappings = no_mistakes_ts_facts::ast::with_program(
         std::path::Path::new("next.config.ts"),
         source,
-        |program, _| super::mappings::collect(program),
+        |program, _| {
+            super::mappings::collect(std::path::Path::new("next.config.ts"), Some(program))
+        },
     )
     .unwrap();
     assert_eq!(mappings.entries.len(), 2, "{mappings:?}");
@@ -77,7 +79,9 @@ fn next_config_unproven_destinations_do_not_supply_edges() {
         let mappings = no_mistakes_ts_facts::ast::with_program(
             std::path::Path::new("next.config.ts"),
             source,
-            |program, _| super::mappings::collect(program),
+            |program, _| {
+                super::mappings::collect(std::path::Path::new("next.config.ts"), Some(program))
+            },
         )
         .unwrap();
         assert!(mappings.incomplete);
@@ -95,7 +99,9 @@ fn standalone_and_headers_each_preserve_both_methods() {
         let mappings = no_mistakes_ts_facts::ast::with_program(
             std::path::Path::new("next.config.ts"),
             source,
-            |program, _| super::mappings::collect(program),
+            |program, _| {
+                super::mappings::collect(std::path::Path::new("next.config.ts"), Some(program))
+            },
         )
         .unwrap();
         assert!(!mappings.incomplete);
@@ -110,7 +116,9 @@ fn mounted_literal_uses_browser_source_and_app_destination() {
     let mappings = no_mistakes_ts_facts::ast::with_program(
         std::path::Path::new("next.config.ts"),
         source,
-        |program, _| super::mappings::collect(program),
+        |program, _| {
+            super::mappings::collect(std::path::Path::new("next.config.ts"), Some(program))
+        },
     )
     .unwrap();
     assert!(!mappings.incomplete);
@@ -127,9 +135,14 @@ fn mounted_captures_preserve_values_and_cardinality() {
     let mappings = no_mistakes_ts_facts::ast::with_program(
         std::path::Path::new("next.config.ts"),
         source,
-        |program, _| super::mappings::collect(program),
+        |program, _| {
+            super::mappings::collect(std::path::Path::new("next.config.ts"), Some(program))
+        },
     )
     .unwrap();
+    assert!(mappings.possible_capture(None));
+    assert!(mappings.possible_capture(Some("/market/old/${id}")));
+    assert!(!mappings.possible_capture(Some("/elsewhere/${id}")));
     for (path, target) in [
         ("/market/stall", "/fruit/42"),
         ("/market/OLD/Pear", "/fruit/Pear"),
@@ -172,7 +185,9 @@ fn missing_duplicate_and_chained_captures_cannot_prove_a_page() {
     let mappings = no_mistakes_ts_facts::ast::with_program(
         std::path::Path::new("next.config.ts"),
         source,
-        |program, _| super::mappings::collect(program),
+        |program, _| {
+            super::mappings::collect(std::path::Path::new("next.config.ts"), Some(program))
+        },
     )
     .unwrap();
     for path in [

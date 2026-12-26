@@ -187,10 +187,8 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         setup,
         test_analysis,
         facts,
-        (snapshot, session),
+        (snapshot, session, route_idx.config_warning),
     )?;
-    let next_warnings = &mut analysis.next_config_warnings;
-    next_warnings.extend(route_idx.config_warning);
     let warnings = &mut analysis.coverage.warnings;
     warnings.extend(matcher_warnings.iter().cloned());
     analysis.coverage.browser_setting_warnings =

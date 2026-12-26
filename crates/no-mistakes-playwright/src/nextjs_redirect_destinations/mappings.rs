@@ -18,20 +18,25 @@ pub enum Phase {
 pub struct Mappings {
     pub mount: String,
     rules: std::sync::Arc<[Rule]>,
+    pub path: std::path::PathBuf,
     pub entries: BTreeMap<String, (String, Phase)>,
     pub incomplete: bool,
 }
 
-pub fn unreadable() -> Mappings {
-    Mappings {
-        incomplete: true,
-        ..Default::default()
+impl Mappings {
+    pub fn is_empty(&self) -> bool {
+        !self.has_rules() && !self.incomplete
     }
 }
 
-pub fn collect(program: &Program<'_>) -> Mappings {
-    let Some((mount, ordered)) = config::rules(program) else {
-        return unreadable();
+pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mappings {
+    let path = path.to_owned();
+    let Some((mount, ordered)) = program.and_then(config::rules) else {
+        return Mappings {
+            path,
+            incomplete: true,
+            ..Default::default()
+        };
     };
     let mut mappings = BTreeMap::new();
     for (index, rule) in ordered.iter().enumerate() {
@@ -59,6 +64,7 @@ pub fn collect(program: &Program<'_>) -> Mappings {
         );
     }
     Mappings {
+        path,
         incomplete: mappings.len() + ordered.iter().filter(|r| r.capture.is_some()).count()
             != ordered.len(),
         rules: ordered.into(),

@@ -32,6 +32,15 @@ impl Mappings {
         !self.rules.is_empty()
     }
 
+    /// Partial navigations can still depend on a capture-only config. A
+    /// literal segment before the first unknown can rule out the source.
+    pub fn possible_capture(&self, url: Option<&str>) -> bool {
+        self.rules.iter().any(|rule| {
+            rule.capture.is_some()
+                && url.is_none_or(|path| rule.could_match(path) || path.starts_with("/${"))
+        })
+    }
+
     /// A matched source with no target remains a possible config dependency.
     pub fn resolve(&self, path: &str) -> Option<(Phase, Option<String>)> {
         if self.rules.is_empty() {

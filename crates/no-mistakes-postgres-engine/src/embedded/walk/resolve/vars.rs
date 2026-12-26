@@ -166,6 +166,11 @@ pub(super) fn record_declarator(
         );
         visitor.note_text_const(init, scope_index, init_name, joined);
         note_fragment_const(visitor, init, scope_index, init_name);
+        if let Some(holder) = super::super::imported::args::holders::const_holder(visitor, init) {
+            visitor
+                .literal_objects
+                .note_holder(scope_index, init_name, holder);
+        }
     }
     // What a binding holds is captured at the declarator's actual visit, not
     // in this pre-scan: only then have the statements before it run, so a

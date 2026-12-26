@@ -22,12 +22,11 @@ impl DepGraph {
                 _ => None,
             })
             .collect::<std::collections::BTreeSet<_>>();
-        for path in self.import_targets.keys() {
-            known_files.insert(path.clone());
+        known_files.extend(self.import_targets.keys().cloned());
+        if self.vitest_setup_projects.iter().any(|p| !p.module_name_mapper.is_empty()) {
+            known_files.extend(self.visible_files.iter().cloned());
         }
-        if let Some(previous) = previous {
-            known_files.extend(previous.iter().cloned());
-        }
+        known_files.extend(previous.into_iter().flatten().cloned());
         tests.extend(
             self.vitest_setup_projects
                 .iter()
@@ -74,11 +73,7 @@ impl DepGraph {
             if tests.is_empty() {
                 continue;
             }
-            if let Ok(mapper) = crate::integration_tests::test_config::jest::mapper::compile_mapper(
-                &project.module_name_mapper,
-            ) {
-                self.emit_mapped_imports(&tests, project, &mapper, &known_files, &mut edges);
-            }
+            self.emit_mapped_imports(&tests, project, &known_files, &mut edges);
         }
         edges
     }
@@ -87,14 +82,9 @@ impl DepGraph {
         &self,
         tests: &[PathBuf],
         project: &VitestSetupProject,
-        mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
         known_files: &crate::fx::PathSet,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
     ) {
-        use crate::integration_tests::test_config::jest::mapper::{
-            apply_compiled_mapper, resolve_path_with_extensions,
-        };
-
         // Walk each source once per project. Propagate each mapped target
         // back to all its importers, including cycles and shared setup chains.
         let mut pending = tests.to_vec();
@@ -112,58 +102,65 @@ impl DepGraph {
             if !seen.insert(source.clone()) {
                 continue;
             }
-            let mut follow = |path: &PathBuf| {
+            let mut follow = |path: &Path| {
                 parents
-                    .entry(path.clone())
+                    .entry(path.to_path_buf())
                     .or_default()
                     .push(source.clone());
-                pending.push(path.clone());
+                pending.push(path.to_path_buf());
             };
             let Some(targets) = self.import_targets.get(&source) else {
                 continue;
             };
+            if !targets.manual_mocks.is_empty() {
+                self.follow_local_manual_mocks(&source, &mut follow);
+            }
+            for (specifier, load) in &targets.manual_mocks {
+                for mock in project.mapped_manual_mocks(specifier, *load, known_files)
+                {
+                    follow(&mock);
+                    mappings.push((source.clone(), mock, EdgeKind::Resource));
+                }
+            }
             for (specifier, records) in &targets.records {
                 for record in records.by_kind.values().filter(|r| r.dependency_eligible) {
                     if let ImportTarget::File(path) = &record.target {
                         follow(path);
                     }
                 }
-                for mapped in apply_compiled_mapper(mapper, specifier) {
-                    if let Some(resolved) =
-                        resolve_path_with_extensions(Path::new(&mapped), |candidate| {
-                            known_files.contains(candidate)
-                        })
-                    {
+                for mapper in &project.module_name_mapper {
+                    if let Some(resolved) = mapper.resolve_visible(
+                        specifier,
+                        records.by_kind.keys().map(|kind| targets.emitted_load(kind)),
+                        |candidate| known_files.contains(candidate),
+                    ) {
                         follow(&resolved);
-                        mappings.push((source.clone(), resolved));
-                        break;
+                        mappings.push((source.clone(), resolved, EdgeKind::Import));
                     }
                 }
             }
         }
-        let mut reachable: FxHashMap<PathBuf, crate::fx::PathSet> = fx_map();
-        while let Some((source, target)) = mappings.pop() {
+        let mut reachable: FxHashMap<PathBuf, FxHashSet<(PathBuf, EdgeKind)>> = fx_map();
+        while let Some((source, target, kind)) = mappings.pop() {
             if reachable
                 .entry(source.clone())
                 .or_default()
-                .insert(target.clone())
+                .insert((target.clone(), kind))
             {
                 mappings.extend(
                     parents
                         .get(&source)
                         .into_iter()
                         .flatten()
-                        .map(|parent| (parent.clone(), target.clone())),
+                        .map(|parent| (parent.clone(), target.clone(), kind)),
                 );
             }
         }
         for test in tests {
-            for target in reachable.remove(test).into_iter().flatten() {
-                edges.push(CanonicalEdge::new(
-                    NodeId::file(test),
-                    NodeId::file(target),
-                    EdgeKind::Import,
-                ));
+            for (target, kind) in reachable.remove(test).into_iter().flatten() {
+                if self.include_mapped_imports || kind == EdgeKind::Resource {
+                    edges.push(CanonicalEdge::new(NodeId::file(test), NodeId::file(target), kind));
+                }
             }
         }
     }

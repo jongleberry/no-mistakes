@@ -1,3 +1,20 @@
+/// Falls back to workspace package manifests for specifiers the wrapped
+/// resolver leaves unresolved, so `@scope/package`, its `exports` subpaths, and
+/// package `imports` (`#name`) reach the package source the same way import
+/// edges reach it. Canonical call resolution wraps the graph's resolver in this
+/// type so call edges, resolved call sites, and callable export resolutions
+/// follow the same specifiers as the import graph.
+///
+/// The workspace map is consulted only when the wrapped resolver returns
+/// `None`, and only against the visible-file lookup supplied at construction
+/// (the graph's own files, exactly what import classification uses), so a
+/// workspace entry outside the graph stays unresolved.
+pub struct WorkspaceFallbackResolver<'a> {
+    inner: &'a dyn ImportResolverFacade,
+    workspace: &'a crate::workspace_resolution::IndexedWorkspaceMap,
+    visible: &'a dyn VisiblePathLookup,
+}
+
 impl<'a> WorkspaceFallbackResolver<'a> {
     pub fn new(
         inner: &'a dyn ImportResolverFacade,
@@ -13,6 +30,11 @@ impl<'a> WorkspaceFallbackResolver<'a> {
 }
 
 impl WorkspaceFallbackResolver<'_> {
+    #[doc(hidden)]
+    pub fn emitted_load(&self, importer: &Path, kind: ImportKind) -> ImportKind {
+        super::workspace_import_kind(self.inner, self.workspace, importer, kind)
+    }
+
     /// Nearest package manifest `type` for an importing file, when workspace
     /// preparation discovered that manifest.
     #[doc(hidden)]
@@ -44,18 +66,30 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
                     specifier,
                     importing_file,
                     self.visible,
-                    kind.into(),
+                    self.emitted_load(importing_file, kind).into(),
                 )
             })
     }
 
     fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
-        let mut candidates = self.inner.resolution_candidates(specifier, importing_file);
+        self.resolution_candidates_for_load(specifier, importing_file, ImportKind::Static)
+    }
+
+    fn resolution_candidates_for_load(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        kind: ImportKind,
+    ) -> BTreeSet<PathBuf> {
+        let mut candidates =
+            self.inner
+                .resolution_candidates_for_load(specifier, importing_file, kind);
         if !specifier.starts_with('.') {
+            let kind = self.emitted_load(importing_file, kind);
             candidates.extend(self.workspace.resolution_candidates(
                 specifier,
                 importing_file,
-                crate::workspace_resolution::WorkspaceLoadKind::Import,
+                kind.into(),
                 self.inner.custom_conditions(importing_file),
             ));
         }
@@ -103,11 +137,7 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
         self.inner.mapped_paths(specifier, importing_file)
     }
 
-    fn mapped_prefix_paths(
-        &self,
-        prefix: &str,
-        importing_file: &Path,
-    ) -> Vec<MappedPrefixEntry> {
+    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<MappedPrefixEntry> {
         self.inner.mapped_prefix_paths(prefix, importing_file)
     }
 }

@@ -210,6 +210,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "integration-tests/web-api/mocked.test.mts",
           "import": "nock",
+          "line": 3,
+          "message": "integration-tests/web-api/mocked.test.mts: cannot statically determine whether `require` loads mocking library `nock`; use a proven local helper, import a real dependency, or configure `options.unanalyzable`",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "return require('nock')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "integration-tests/web-api/mocked.test.mts",
+          "import": "nock",
           "line": 8,
           "message": "integration-tests/web-api/mocked.test.mts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
           "rule": "integration-test-no-mocks",

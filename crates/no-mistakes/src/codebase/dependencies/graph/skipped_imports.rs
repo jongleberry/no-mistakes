@@ -3,9 +3,7 @@ use super::{
     GraphFiles, GraphImportResolver, ImportKind, ImportResolution, SkippedConfigRule,
     SkippedPreFilter, TsConfig, TsFactLookup, TsFactMap, TsFileFacts,
 };
-use crate::integration_tests::test_config::jest::mapper::{
-    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
-};
+use crate::integration_tests::test_config::jest::mapper::BoundMapper;
 use anyhow::Result;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use std::collections::BTreeSet;
@@ -22,6 +20,18 @@ pub(crate) struct SkippedImportProbe<'a> {
 }
 
 impl GraphFiles {
+    pub(crate) fn is_skipped_tiered_or_probed(&self) -> bool {
+        self.skipped.tiered || self.skipped.probed
+    }
+
+    pub(crate) fn mark_skipped_probed(&mut self) {
+        self.skipped.probed = true;
+    }
+
+    pub(crate) fn build_output_importers(&self) -> &[PathBuf] {
+        self.skipped.build_importers.as_deref().unwrap_or(self.indexable())
+    }
+
     /// Collect the indexable files that have at least one non-computed import
     /// which may target a built-in skipped folder. Scans import texts once
     /// without building a resolver or allocating a skipped candidate list.
@@ -30,7 +40,7 @@ impl GraphFiles {
         probe: &SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
     ) -> Vec<PathBuf> {
-        self.candidate_files(probe, facts, &[])
+        self.candidate_files(probe, facts, &[], 0)
     }
 
     /// Admit the files in built-in skipped folders that analyzed files import,
@@ -42,17 +52,31 @@ impl GraphFiles {
         facts: &dyn TsFactLookup,
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
-        self.admit_skipped_imports_with_jest(probe, facts, &[], collect)
+        if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
+            return Ok(None);
+        }
+        let initial_frontier =
+            self.candidate_files(&probe, facts, &[], self.withheld_build_output_mask());
+        // Keep the union only for the unchanged universe. Admission can add
+        // importers, in which case diagnostics use the expanded index.
+        let build_importers = (self.withheld_build_output_mask() != 0)
+            .then(|| initial_frontier.clone());
+        let admitted =
+            self.admit_skipped_imports_from_candidates(initial_frontier, probe, facts, collect)?;
+        if admitted.is_none() {
+            self.skipped.build_importers = build_importers;
+        }
+        Ok(admitted)
     }
 
     pub(crate) fn admit_skipped_imports_with_jest(
         &mut self,
         probe: SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
-        jest: &[Vec<CompiledModuleNameMapping>],
+        jest: &[BoundMapper],
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
-        let candidates = self.candidate_files(&probe, facts, jest);
+        let candidates = self.candidate_files(&probe, facts, jest, 0);
         self.admit_candidates(candidates, probe, facts, jest, collect)
     }
 
@@ -73,7 +97,7 @@ impl GraphFiles {
         initial_frontier: Vec<PathBuf>,
         probe: SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
-        jest: &[Vec<CompiledModuleNameMapping>],
+        jest: &[BoundMapper],
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {

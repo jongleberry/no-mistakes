@@ -7,6 +7,28 @@ use std::sync::Arc;
 pub(super) type ConfigWithEmit = (Arc<TsConfig>, crate::codebase::ts_resolver::EmitOptions);
 
 impl AnalysisDataset {
+    /// Single-file and batch queries use the same visible configuration for
+    /// aliases and emit. Automatic discovery is best effort in both cases.
+    pub(crate) fn nearest_tsconfig_with_emit(
+        &self,
+        file: &Path,
+        visible: &crate::fx::PathSet,
+    ) -> ConfigWithEmit {
+        let nearest = ts_resolver::find_tsconfig_from_normalized_visible(file, visible);
+        if let Some(ref path) = nearest {
+            if let Ok(selected) = self.tsconfig_with_emit(Some(path)) {
+                return (*selected).clone();
+            }
+        }
+        let dir = if nearest.is_some() { &self.root } else { file };
+        let config = TsConfig {
+            dir: dir.to_owned(),
+            paths_dir: dir.to_owned(),
+            ..Default::default()
+        };
+        (Arc::new(config), Default::default())
+    }
+
     pub(crate) fn tsconfig(
         &self,
         tsconfig_path: Option<&Path>,

@@ -5,6 +5,7 @@ use oxc_semantic::Semantic;
 /// Retain the function only until the shared semantic pass populates its
 /// references. The linked facts own just the names and destinations.
 pub struct Candidate<'a> {
+    pub local: &'a str,
     export: String,
     method: Option<String>,
     function: &'a Function<'a>,

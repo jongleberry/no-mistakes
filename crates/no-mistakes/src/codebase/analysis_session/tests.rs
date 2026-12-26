@@ -370,3 +370,48 @@ fn test_file_filter_reuses_the_request_scoped_cell() {
     let second = session.test_file_filter(&root, &config);
     assert!(std::sync::Arc::ptr_eq(&first, &second));
 }
+
+#[test]
+fn resolver_sources_reads_prepared_and_supplemental_paths() {
+    use no_mistakes_ts_analysis::ts_resolver::ResolverSession;
+
+    let session = AnalysisSession::new(None);
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/codebase-analysis/relative-directory-main"),
+    );
+    let manifest = root.join("package.json");
+    let sources = ResolverSession::resolver_sources(&session).expect("session provides sources");
+    let arc_sources =
+        ResolverSession::resolver_sources(&std::sync::Arc::clone(&session)).expect("arc sources");
+    let ref_sources = ResolverSession::resolver_sources(&session.as_ref()).expect("ref sources");
+
+    // Unprepared path hits supplemental_sources fallback.
+    assert_eq!(
+        arc_sources.parse_json_path(&manifest).unwrap()["main"],
+        "lib/main.js"
+    );
+    assert!(ref_sources
+        .read_path(&manifest)
+        .unwrap()
+        .contains("lib/main.js"));
+    assert!(sources
+        .read_source_path(&root.join("main.ts"))
+        .unwrap()
+        .contains("./branch"));
+
+    // Prepare dataset so longest-prefix lookup hits self.datasets.
+    let _ = session.dataset(&root);
+    assert_eq!(
+        sources.parse_json_path(&manifest).unwrap()["main"],
+        "lib/main.js"
+    );
+    assert!(sources
+        .read_path(&manifest)
+        .unwrap()
+        .contains("lib/main.js"));
+    assert!(sources
+        .read_source_path(&root.join("main.ts"))
+        .unwrap()
+        .contains("./folder"));
+}

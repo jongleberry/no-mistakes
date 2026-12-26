@@ -383,3 +383,32 @@ fn tests_plan_newly_added_lockfile_traces_packages() {
 
 // Test for invalid-head-ref behavior moved to cli_tests_plan_lockfile2.rs to
 // keep this file under the 500-line test limit.
+
+#[test]
+fn formatting_only_manifest_edit_selects_its_reader_with_base() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/emberfin-manifest");
+    let dir = crate::saved_fixture::materialize_path(&fixture.join("fixture"));
+    let root = dir.path();
+    git_init(root);
+    git_commit(root, &["-A"], "initial");
+    copy_saved(&fixture.join("formatted.json"), &root.join("package.json"));
+
+    let output = Command::new(bin())
+        .args(["tests", "plan", "vitest", "--root"])
+        .arg(root)
+        .args(["--changed-file", "package.json", "--base", "HEAD", "--json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(plan["warnings"], serde_json::json!([]));
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan}");
+    assert_eq!(selected[0]["test_file"], "glimmer.test.ts");
+    assert_eq!(
+        selected[0]["reasons"][0]["via"],
+        serde_json::json!(["asset"])
+    );
+}

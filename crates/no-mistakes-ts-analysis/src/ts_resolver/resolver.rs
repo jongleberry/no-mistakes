@@ -2,6 +2,7 @@ pub struct ImportResolver<'a> {
     tsconfig: ResolverTsConfig<'a>,
     visible: Option<ResolverVisible<'a>>,
     alias_order: Vec<usize>,
+    bundler: bool,
     policy: ImportResolutionPolicy<'a>,
     cache_enabled: bool,
     cache: std::sync::Arc<ResolverResultCache>,
@@ -10,6 +11,7 @@ pub struct ImportResolver<'a> {
     session_exact_visibility: bool,
     observer: Option<std::sync::Arc<dyn crate::hooks::MetricsObserver>>,
     interner: Option<Arc<crate::path_interner::PathInterner>>,
+    sources: Option<Arc<dyn crate::source_access::SourceAccess>>,
 }
 
 /// The ordinary resolver borrows its config. Long-lived, request-scoped
@@ -85,8 +87,7 @@ struct ClassificationKey {
     workspace: crate::workspace_resolution::WorkspaceProjectionKey,
 }
 
-pub type ResolverResultCache =
-    DashMap<ResolveKey, Option<PathBuf>, rustc_hash::FxBuildHasher>;
+pub type ResolverResultCache = DashMap<ResolveKey, Option<PathBuf>, rustc_hash::FxBuildHasher>;
 
 /// Exact identity for a resolver cache within one analysis invocation.
 ///

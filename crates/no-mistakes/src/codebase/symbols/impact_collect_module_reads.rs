@@ -5,26 +5,6 @@ fn caller_side(root: &Path, file: &Path, test_filter: &TestFileFilter, want_test
     is_test == want_tests && (is_test || !is_test_like_file(file))
 }
 
-fn resolve_import_target(
-    source: &str,
-    file: &Path,
-    kind: crate::codebase::workspace_resolution::WorkspaceLoadKind,
-    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::WorkspaceMap,
-    remapper: &crate::codebase::ts_source::FrozenPathRemapper,
-) -> Option<PathBuf> {
-    let target = resolver.resolve(source, file).or_else(|| {
-        workspace.resolve_from_with_conditions(
-            source,
-            file,
-            Some(resolver.visible_files()?),
-            kind,
-            resolver.custom_conditions(file),
-        )
-    })?;
-    remapper.remap(&target)
-}
-
 /// Adds the files that load a target module and may read the symbol from it in a
 /// way no call or reference traces: `.then()`, a module passed on whole, or
 /// `ns.name` outside any function.
@@ -43,7 +23,7 @@ fn with_module_read_callers(
         if known.contains(&relative) || !wanted(file) {
             continue;
         }
-        let mut reads = graph::symbol_module_reads(facts);
+        let mut reads = graph::symbol_module_reads(facts).filter(|read| !read.unused_namespace);
         let kind = reads.find_map(|read| {
             // The report lists a file that exports the symbol again as an export.
             if read.namespace.is_some() && read.names.is_some() && target_symbols.contains_key(file)

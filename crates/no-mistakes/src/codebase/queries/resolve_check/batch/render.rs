@@ -42,6 +42,9 @@ impl Report for BatchResolveCheckReport {
     }
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        for result in &self.results {
+            result.warn_versioned_imports();
+        }
         let paths: BTreeSet<&str> = self
             .results
             .iter()

@@ -21,6 +21,8 @@ project rather than the Next.js application.
 
 It reports App Router `route` files with supported JS/TS extensions under
 `app/` or `src/app/`, and JS/TS source files under `pages/api/` or `src/pages/api/`.
+An `_`-prefixed folder inside the App Router makes its subtree private, so
+`app/_tools/route.ts` does not define an endpoint.
 JSON, MDX, and other metadata are excluded even when another enabled rule
 prepares facts or source text for them.
 The check judges file paths and needs no AST parse of its own, so malformed

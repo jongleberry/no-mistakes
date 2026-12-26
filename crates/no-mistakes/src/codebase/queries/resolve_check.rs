@@ -39,7 +39,7 @@ enum Status {
     Resolved,
     Unresolved,
     External,
-    /// A `new URL()` target that is not in the project and may not exist yet.
+    /// A missing URL target or a type import with an unknown compiler version.
     Unknown,
     /// The target is a file that Git ignores.
     Ignored,
@@ -72,6 +72,14 @@ pub struct ResolveCheckReport {
 }
 
 impl ResolveCheckReport {
+    fn warn_versioned_imports(&self) {
+        for row in &self.imports {
+            if row.kind == "type" && row.status == Status::Unknown {
+                eprintln!("warning: {}: The installed TypeScript version is unknown. typesVersions for '{}' may select different declarations.", self.file, row.specifier);
+            }
+        }
+    }
+
     fn exit_code(&self) -> ExitCode {
         if self.all_resolve {
             ExitCode::SUCCESS
@@ -126,6 +134,7 @@ impl Report for ResolveCheckReport {
     }
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        self.warn_versioned_imports();
         for row in &self.imports {
             if let Some(target) = &row.resolved {
                 writeln!(w, "{target}")?;

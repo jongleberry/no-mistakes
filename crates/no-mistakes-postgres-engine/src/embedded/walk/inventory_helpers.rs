@@ -63,7 +63,6 @@ mod value_uses_scan;
 pub use body_copy::ModuleObjects;
 pub(in crate::embedded::walk) use body_options_build::unwrap_empty_object_fallback;
 pub(in crate::embedded::walk) use collect::collect;
-pub(in crate::embedded::walk) use invocation_callee::{rest_is_opaque, rest_shadows_key};
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 pub use sql_summary::{NameRef, SqlNames, SqlSummary};
 

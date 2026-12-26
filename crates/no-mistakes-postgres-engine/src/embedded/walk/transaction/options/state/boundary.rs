@@ -52,27 +52,7 @@ pub(super) fn note_inventory_object(
                             })
                 );
                 if is_inventory_object {
-                    if !entries.is_empty() {
-                        return;
-                    }
-                    if let Expression::Identifier(id) = arg {
-                        if let Some(inner_id) = visitor
-                            .lookup(id.name.as_str())
-                            .and_then(|binding| binding.value_identity)
-                        {
-                            if let Some(inner_entries) =
-                                visitor.transaction_options.inventory_objects.get(&inner_id)
-                            {
-                                entries.extend(
-                                    inner_entries
-                                        .iter()
-                                        .filter(|(captured, _)| captured.in_scope(visitor))
-                                        .cloned(),
-                                );
-                            }
-                        }
-                    }
-                    continue;
+                    return;
                 }
                 entries.clear();
             }

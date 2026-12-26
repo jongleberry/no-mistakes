@@ -64,9 +64,11 @@ impl ScopeVisitor<'_> {
     ) {
         let skip_escape = self.executor_options.preserve_sql_receiver_identity
             && self.is_trusted_inventory_call(call);
+        let span = (call.span.start, call.span.end);
         let call_span = (self.executor_options.preserve_sql_receiver_identity
-            && !invocations.is_empty())
-        .then_some((call.span.start, call.span.end));
+            && (!invocations.is_empty()
+                || self.member_query_proof.opened_forwarded.contains_key(&span)))
+        .then_some(span);
         self.revoke_args(
             &call.callee,
             &call.arguments,
@@ -107,9 +109,19 @@ impl ScopeVisitor<'_> {
                 }
                 let recorded = !skip_escape
                     && !matches!(argument, Argument::SpreadElement(_))
-                    && self.inventory_helper_invocations[invocations.clone()]
+                    && (self.inventory_helper_invocations[invocations.clone()]
                         .iter()
-                        .any(|inv| inv.slot.as_ref().is_some_and(|s| s.arg_index() == index));
+                        .any(|inv| inv.slot.as_ref().is_some_and(|s| s.arg_index() == index))
+                        || call_span.is_some_and(|span| {
+                            self.all_opened_transaction_origins(expression, span.0)
+                                && self
+                                    .member_query_proof
+                                    .opened_forwarded
+                                    .get(&span)
+                                    .is_some_and(|slots| {
+                                        slots.iter().any(|s| s.arg_index() == index)
+                                    })
+                        }));
                 self.revoke_expression(
                     callee,
                     index,

@@ -64,7 +64,7 @@ impl ScopeVisitor<'_> {
                 }
             }
             if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expression) {
-                for (prop_idx, prop) in obj.properties.iter().enumerate() {
+                for prop in &obj.properties {
                     match prop {
                         ObjectPropertyKind::ObjectProperty(prop) => {
                             let Some(fact) = self.transaction_argument_fact(
@@ -84,16 +84,15 @@ impl ScopeVisitor<'_> {
                             self.push_inventory_invocation(call, callee.clone(), slot, fact);
                         }
                         ObjectPropertyKind::SpreadProperty(spread) => {
-                            self.record_spread_argument(
+                            if let Some(fact) = self.transaction_argument_fact(
                                 call,
-                                &callee,
+                                &spread.argument,
                                 callee_name,
                                 index,
                                 allow_client,
-                                &spread.argument,
-                                &obj.properties[prop_idx + 1..],
-                                !saw_spread && !call.optional,
-                            );
+                            ) {
+                                self.push_inventory_invocation(call, None, None, fact);
+                            }
                         }
                         ObjectPropertyKind::MethodProperty(_) => {}
                     }
@@ -102,7 +101,7 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    pub(super) fn transaction_argument_fact(
+    fn transaction_argument_fact(
         &self,
         call: &CallExpression<'_>,
         expression: &Expression<'_>,
@@ -147,7 +146,7 @@ impl ScopeVisitor<'_> {
         Some(fact)
     }
 
-    pub(super) fn finish_inventory_fact(
+    fn finish_inventory_fact(
         &self,
         call: &CallExpression<'_>,
         callee_name: &str,
@@ -166,7 +165,7 @@ impl ScopeVisitor<'_> {
         fact.kind = EmbeddedSqlKind::Dynamic;
     }
 
-    pub(super) fn push_inventory_invocation(
+    fn push_inventory_invocation(
         &mut self,
         call: &CallExpression<'_>,
         callee: Option<HelperCallee>,

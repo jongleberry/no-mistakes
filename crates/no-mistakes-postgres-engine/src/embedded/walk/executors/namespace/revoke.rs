@@ -28,7 +28,7 @@ impl ScopeVisitor<'_> {
                             &spread.argument,
                         );
                     if matches!(arg, Expression::Identifier(_))
-                        && !self.aggregate_all_origins(arg).is_empty()
+                        && self.all_opened_transaction_origins(arg, obj.span.start)
                     {
                         false
                     } else {

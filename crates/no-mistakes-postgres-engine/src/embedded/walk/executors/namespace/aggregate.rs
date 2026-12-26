@@ -33,17 +33,37 @@ impl ScopeVisitor<'_> {
                         ObjectPropertyKind::ObjectProperty(property) => {
                             if let Some(key) = static_property_key_name(&property.key) {
                                 let origins = self.receiver_origins(&property.value);
-                                if !origins.is_empty() {
+                                if origins.is_empty() {
+                                    fields.remove(key.as_ref());
+                                } else {
                                     fields.insert(key.to_string(), origins);
                                 }
                             }
                         }
                         ObjectPropertyKind::SpreadProperty(spread) => {
-                            for origin in self
-                                .receiver_origins(&spread.argument)
-                                .into_iter()
-                                .chain(self.aggregate_all_origins(&spread.argument))
-                            {
+                            let arg =
+                                crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(
+                                    &spread.argument,
+                                );
+                            if let Expression::Identifier(binding) = arg {
+                                if let Some(inner) =
+                                    self.aggregate_fields(binding.name.as_str()).cloned()
+                                {
+                                    for (key, origins) in inner.iter() {
+                                        if key.is_empty() {
+                                            for origin in origins {
+                                                if !spread_origins.contains(origin) {
+                                                    spread_origins.push(origin.clone());
+                                                }
+                                            }
+                                        } else {
+                                            fields.insert(key.clone(), origins.clone());
+                                        }
+                                    }
+                                    continue;
+                                }
+                            }
+                            for origin in self.receiver_origins(&spread.argument) {
                                 if !spread_origins.contains(&origin) {
                                     spread_origins.push(origin);
                                 }
@@ -78,12 +98,13 @@ impl ScopeVisitor<'_> {
         let Expression::Identifier(binding) = unwrap_ts_wrappers(member.object()) else {
             return &[];
         };
+        let Some(fields) = self.aggregate_fields(binding.name.as_str()) else {
+            return &[];
+        };
         member
             .static_property_name()
-            .and_then(|name| {
-                self.aggregate_fields(binding.name.as_str())?
-                    .get(name.as_str()?)
-            })
+            .and_then(|name| fields.get(name.as_str()?))
+            .or_else(|| fields.get(""))
             .map_or(&[], Vec::as_slice)
     }
 

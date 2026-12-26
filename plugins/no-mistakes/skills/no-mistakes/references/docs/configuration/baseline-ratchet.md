@@ -90,6 +90,11 @@ new: run `no-mistakes check --write-baseline --allow-growth` and review the chan
 A parse failure, and a rule that falls back to line 1 because it
 cannot find the real line, still use that text.
 
+Current-format baselines can also gain new rows (or show stale joined targets
+on `workflow-topology-policy`) after upgrading where a replacing `message`
+previously collapsed several findings on one line into a single row. Review
+those rows and run `no-mistakes check --write-baseline --allow-growth`.
+
 Baselines written by 0.117.0 or earlier use older fingerprints that include the
 finding text. Any entry with a `message` can show new and stale rows after
 upgrading — including where a `message` used to replace the rule's text (and

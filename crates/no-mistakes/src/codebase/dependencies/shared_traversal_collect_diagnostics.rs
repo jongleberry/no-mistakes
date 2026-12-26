@@ -166,3 +166,26 @@ fn dotnet_traversal_diagnostics(
     })
     .collect()
 }
+
+fn playwright_project_diagnostics(
+    shared: &SharedTraversalContext,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    if !allowed.is_some_and(|kinds| {
+        kinds.contains(&EdgeKind::RouteTest) || kinds.contains(&EdgeKind::Selector)
+    }) {
+        return Vec::new();
+    }
+    shared
+        .prepared_graph
+        .unresolved_projects()
+        .iter()
+        .map(|issue| {
+            crate::codebase::ts_resolver::TsConfigDiagnostic::config(
+                crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnresolvedPlaywrightProjects,
+                &issue.path,
+                issue.graph_detail(),
+            )
+        })
+        .collect()
+}

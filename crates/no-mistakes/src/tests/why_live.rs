@@ -42,6 +42,9 @@ fn run_live_analysis(
         let plan = generate_plan_with_prepared(prepared.args(), &prepared, None)?;
         Ok((plan, prepared))
     })?;
+    // The steps have no field for the plan's warnings.
+    let sources = prepared.source_store();
+    sources.print_python_import_gaps(&prepared.root);
     // An unknown changed file says nothing against the paths of the other files.
     // An unread page only adds tests, and the path that it adds starts at the page.
     let warnings: Vec<_> = plan

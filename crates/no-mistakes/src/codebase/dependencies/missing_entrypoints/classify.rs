@@ -14,7 +14,7 @@ const PATH_EXTENSIONS: &[&str] = &[
     "sql", "svg", "swift", "tf", "toml", "ts", "tsx", "vue", "yaml", "yml",
 ];
 
-pub(super) fn may_export(symbols: &FileSymbols, file: &Path, name: &str) -> bool {
+pub(crate) fn may_export(symbols: &FileSymbols, file: &Path, name: &str) -> bool {
     let is_default = name == "default";
     let exported = symbols.exports.iter().any(|export| match export.kind {
         ExportKind::Default => is_default,

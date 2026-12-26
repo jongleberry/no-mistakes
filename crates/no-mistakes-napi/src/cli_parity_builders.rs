@@ -1,5 +1,11 @@
 pub(crate) fn build_plan_args(options: TestsPlanOptions) -> AnyhowResult<no_mistakes::tests::PlanArgs> {
     validate_head_requires_base(options.base.as_deref(), options.head.as_deref())?;
+    validate_diff_sources([
+        options.diff.is_some(),
+        options.diff_file.is_some(),
+        options.diff_stdin,
+        options.diff_command.is_some(),
+    ])?;
     let framework = options
         .framework
         .as_deref()
@@ -47,9 +53,9 @@ pub(crate) fn build_plan_args(options: TestsPlanOptions) -> AnyhowResult<no_mist
         changed_file: strings_to_paths(options.changed_files),
         changed_files: options.changed_files_file.map(PathBuf::from),
         changes: options.changes.map(PathBuf::from),
-        diff: None,
-        diff_stdin: false,
-        diff_command: None,
+        diff: options.diff_file.map(PathBuf::from),
+        diff_stdin: options.diff_stdin,
+        diff_command: options.diff_command,
         entrypoints,
         entrypoint_symbols,
         include_symbols: options.include_symbols,

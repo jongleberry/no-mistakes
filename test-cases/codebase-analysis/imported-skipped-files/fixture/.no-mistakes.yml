@@ -1,0 +1,4 @@
+filesystem:
+  skipDirectories:
+    - generated
+    - src/build/excluded

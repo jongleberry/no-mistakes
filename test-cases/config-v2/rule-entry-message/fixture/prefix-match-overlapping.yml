@@ -1,0 +1,11 @@
+projects:
+  web:
+    root: web
+    type: nextjs
+rules:
+  - rule: nextjs-no-api-routes
+    projects: [web]
+    message: Next.js
+  - rule: nextjs-no-api-routes
+    projects: [web]
+    message: Move to backend

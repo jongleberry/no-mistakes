@@ -29,7 +29,7 @@ pub(crate) fn language_dead_rows(
     let Some(view) = load::prepare_file(file, root, config)? else {
         return Ok(None);
     };
-    Ok(Some(build_dead_rows(&view, names)))
+    build_dead_rows(&view, names).map(Some)
 }
 
 pub(crate) fn language_dead_rows_with_prepared(
@@ -40,10 +40,20 @@ pub(crate) fn language_dead_rows_with_prepared(
     let Some(view) = load::prepare_file_with_prepared(file, prepared)? else {
         return Ok(None);
     };
-    Ok(Some(build_dead_rows(&view, names)))
+    build_dead_rows(&view, names).map(Some)
 }
 
-fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
+fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows> {
+    // Other frontends can omit bindings such as Python module assignments.
+    // Imported Rust names may also come from a wildcard re-export.
+    let declared: crate::fx::FxHashSet<_> = view.declarations.iter().collect();
+    let complete = matches!(&view.facts, view::Facts::Lang(facts, project, _)
+        if project(facts).rust_members.get(&view.abs_file).is_some_and(|m| m.exports_complete));
+    if complete {
+        if let Some(name) = names.iter().find(|name| !declared.contains(*name)) {
+            anyhow::bail!("{} exports no `{name}`", view.rel_file);
+        }
+    }
     let mut wanted = if names.is_empty() {
         view.declarations.clone()
     } else {
@@ -60,14 +70,14 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
             DeadExportRow {
                 referenced: !users.is_empty(),
                 importer_count: users.len(),
-                uncertain: more && users.is_empty(),
+                uncertain: users.is_empty() && (more || !declared.contains(&name)),
                 name,
             }
         })
         .collect();
-    DeadExportRows {
+    Ok(DeadExportRows {
         file: view.rel_file.clone(),
         rows,
         diagnostics: unread.diagnostics(),
-    }
+    })
 }

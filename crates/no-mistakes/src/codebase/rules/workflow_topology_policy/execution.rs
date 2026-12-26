@@ -39,6 +39,7 @@ pub fn diagnostics_prepared(
     let availability = MergeAvailability::new(inputs.topology());
     // The strictest application that needs reusable files decides unreadable ones.
     let mut reusable: Option<Unanalyzable> = None;
+    let mut reusable_messages: Vec<&str> = Vec::new();
     let mut locations = locations::Locations::default();
     let mut with_custom_message = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
@@ -47,10 +48,18 @@ pub fn diagnostics_prepared(
         if opts.forbid_reusable_workflow_concurrency {
             let policy = config.effective_rule_analysis(rule)?.unanalyzable;
             reusable = Some(reusable.map_or(policy, |current| current.stricter(policy)));
+            if policy == Unanalyzable::Advise {
+                if let Some(message) = rule.message.as_deref().map(str::trim_ascii) {
+                    if !message.is_empty() && !reusable_messages.contains(&message) {
+                        reusable_messages.push(message);
+                    }
+                }
+            }
         }
         let entries =
             crate::codebase::rules::config_diagnostic::config_entries(root, config, sources, rule);
         let first_finding = output.findings.len();
+        let first_advisory = output.advisories.len();
         let topology_findings = evaluate(inputs.topology(), &opts, &availability)?;
         let inventory = opts
             .secret_inventory
@@ -87,17 +96,20 @@ pub fn diagnostics_prepared(
                 authored.map(|(path, _)| path).or(config_path),
             ));
         }
+        if let Some(message) = &rule.message {
+            for finding in &mut output.advisories[first_advisory..] {
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+            }
+            for mut finding in output.findings.split_off(first_finding) {
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+                with_custom_message.push(finding);
+            }
+        }
         if !unlocated.is_empty() {
             let mut uncertainty =
                 file_diagnostics::route_application(config, rule, unlocated.clone(), |_| true)?;
             output.findings.append(&mut uncertainty.findings);
             output.advisories.append(&mut uncertainty.advisories);
-        }
-        if let Some(message) = &rule.message {
-            for mut finding in output.findings.split_off(first_finding) {
-                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
-                with_custom_message.push(finding);
-            }
         }
     }
     // Two entries with the same message and generated text still collapse into one finding.
@@ -113,7 +125,12 @@ pub fn diagnostics_prepared(
                             let file = Path::new(&diagnostic.workflow_path);
                             session.record_check_file_analysis_gap(RULE_ID, file);
                         }
-                        output.unanalyzable(policy, malformed::advisory(diagnostic));
+                        let mut advisory = malformed::advisory(diagnostic);
+                        for message in reusable_messages.iter().rev() {
+                            advisory.message =
+                                with_message(Some(message), std::mem::take(&mut advisory.message));
+                        }
+                        output.unanalyzable(policy, advisory);
                     }
                     _ => malformed::report_malformed(diagnostic, session)?,
                 }

@@ -18,6 +18,18 @@ rule:
     - pattern: SymbolIndex::build_from_facts($$$)
     - pattern: SymbolIndex::build_from_facts_with_session($$$)
     - pattern: SymbolIndex::build_from_facts_workspace_resolution_cache_and_session($$$)
+    - all:
+        - any:
+            - pattern: collect_reverse_facts($$$)
+            - pattern: crate::codebase::queries::reverse::collect_reverse_facts($$$)
+        - not:
+            inside:
+              all:
+                - kind: function_item
+                - has:
+                    field: name
+                    regex: '^admit_skipped_imports$'
+              stopBy: end
 files:
   - "crates/no-mistakes/src/codebase/queries/**"
 ignores:

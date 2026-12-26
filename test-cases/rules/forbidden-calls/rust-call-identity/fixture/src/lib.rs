@@ -38,3 +38,11 @@ pub fn same_name_entry() {
 extern crate alloc;
 extern crate proc_macro;
 mod shadow;
+
+pub fn extension_entry(value: Vec<u8>) {
+    use extension::Custom;
+    let _: Vec<u8> = Vec::new();
+    value.new();
+}
+
+mod extension;

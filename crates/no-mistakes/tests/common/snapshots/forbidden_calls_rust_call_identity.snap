@@ -159,6 +159,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/lib.rs",
+          "import": "value.new",
+          "line": 45,
+          "message": "forbidden call: unknown call (Rust callee binding or receiver type could not be proven); use a concrete receiver or a direct path to a configured workspace declaration",
+          "rule": "forbidden-calls",
+          "sourceLine": "value.new();",
+          "target": "unknown call (Rust callee binding or receiver type could not be proven)"
+        },
+        {
           "file": "src/shadow.rs",
           "import": "Ok",
           "line": 6,

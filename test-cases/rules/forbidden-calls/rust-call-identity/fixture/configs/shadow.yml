@@ -11,6 +11,7 @@ rules:
       roots:
         - function: { file: src/shadow.rs, symbol: check }
         - function: { file: src/lib.rs, symbol: suppressed_entry }
+        - function: { file: src/lib.rs, symbol: extension_entry }
       targets:
         - function: { file: src/shadow.rs, symbol: Ok }
         - function: { file: src/forbidden.rs, symbol: forbidden }

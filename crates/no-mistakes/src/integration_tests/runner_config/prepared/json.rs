@@ -26,7 +26,21 @@ impl PreparedIntegrationRunnerConfigs {
                 framework: spec.framework,
                 raw: spec.raw.clone(),
                 deadline_error: None,
-                projects: if spec.framework == Framework::Vitest
+                projects: if spec.framework == Framework::Jest {
+                    project_config::load_jest_json_projects(
+                        &ConfigProjectInput {
+                            root: &self.root,
+                            framework: spec.framework,
+                            raw: &spec.raw,
+                            path: &path,
+                            source,
+                            config_dir,
+                            resolver: &resolver,
+                        },
+                        &self.visible_files,
+                    )
+                    .map_err(CheckInputFailure::from_error)
+                } else if spec.framework == Framework::Vitest
                     && crate::integration_tests::is_vitest_project_array_path(&path)
                 {
                     project_config::load_vitest_json_projects(ConfigProjectInput {

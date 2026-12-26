@@ -58,6 +58,7 @@ pub(crate) fn generate_plan_with_prepared(
             let (graph, json_assets) = prepared.graph_with_json_assets()?;
             json_assets.narrow_plan(&prepared.root, graph, &mut plan);
             super::launch_warnings::extend(&prepared.root, graph, &mut plan);
+            super::launch_warnings::names(&prepared.root, graph, &mut plan);
         }
         // Configured framework plans apply this filter while discovering tests so
         // their groups, limits, fallback, and targets use the requested slice.

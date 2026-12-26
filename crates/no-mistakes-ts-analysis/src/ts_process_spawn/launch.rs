@@ -87,7 +87,6 @@ pub(super) fn argv_launch(
                         &elements[start..],
                         Some(Runtime::Node),
                         Folder::Same,
-                        false,
                         &is_file,
                     )
                 })

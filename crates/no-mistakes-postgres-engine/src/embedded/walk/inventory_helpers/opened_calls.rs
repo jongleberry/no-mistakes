@@ -104,8 +104,8 @@ impl ScopeVisitor<'_> {
     }
 }
 
-// The call recorder reads an options variable only by its configured property
-// names, in the function that declares it, and not through a spread.
+// The call recorder reads every static non-computed key of a spread-free
+// `const` options object in the function that declares it, not nested holders.
 #[expect(
     clippy::type_complexity,
     reason = "the parts of one effect, taken apart at once"

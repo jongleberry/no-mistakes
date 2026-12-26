@@ -1,5 +1,6 @@
+use super::state::ANY_MEMBER;
 use super::{Arguments, Cell, Evaluator, FixtureKey, Memo, Site, Value, Values};
-use crate::navigation::ir::{Expr, ExprId};
+use crate::navigation::ir::{Expr, ExprId, Key};
 
 impl Evaluator<'_> {
     /// The value of a fixture. Running it is what makes its code reachable.
@@ -117,15 +118,42 @@ impl Evaluator<'_> {
         let mut next = 0;
         while let Some(&current) = tests.get(next) {
             next += 1;
-            let definitions = self.definitions(current);
-            for (name, value) in self.fixture_properties(definitions) {
-                if self.is_automatic(value) {
-                    self.fixture(FixtureKey {
-                        root: Some(test),
-                        level: Some(test),
-                        name,
-                        overridden: false,
-                    });
+            let mut objects: Vec<_> = self.definitions(current).iter().collect();
+            let mut obj_next = 0;
+            while let Some(&object) = objects.get(obj_next) {
+                obj_next += 1;
+                let Value::Object(object) = object else {
+                    continue;
+                };
+                for &(key, value) in self.properties(object) {
+                    let value = (object.0, value);
+                    match key {
+                        Key::Named(name) if self.is_automatic(value) => {
+                            let name = self.text_id(object.0, name);
+                            self.fixture(FixtureKey {
+                                root: Some(test),
+                                level: Some(test),
+                                name,
+                                overridden: false,
+                            });
+                        }
+                        Key::Computed if self.is_automatic(value) => {
+                            self.fixture(FixtureKey {
+                                root: Some(test),
+                                level: Some(test),
+                                name: ANY_MEMBER,
+                                overridden: false,
+                            });
+                        }
+                        Key::Spread => {
+                            for spread in self.eval(value.0, value.1).iter() {
+                                if !objects.contains(&spread) {
+                                    objects.push(spread);
+                                }
+                            }
+                        }
+                        Key::Named(_) | Key::Computed | Key::Getter(_) | Key::Setter(_) => {}
+                    }
                 }
             }
             for parent in self.cell(Cell::Parents(current)).iter() {
@@ -139,6 +167,12 @@ impl Evaluator<'_> {
     }
 
     fn is_automatic(&mut self, value: Site) -> bool {
+        if matches!(
+            self.expression(value.0, value.1),
+            Expr::Function(_) | Expr::Text(_) | Expr::Undefined | Expr::Object(_)
+        ) {
+            return false;
+        }
         self.eval(value.0, value.1).iter().any(|fixture| {
             let Value::Array(array) = fixture else {
                 return false;

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "App/Named.cs",
           "line": 40,
-          "message": "App/Named.cs:40: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "message": "App/Named.cs:40: executed SQL is not statically recoverable for bounded statements; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await joined.ExecuteNonQueryAsync();",
           "target": "delete, select, update"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "App/Positional.cs",
           "line": 40,
-          "message": "App/Positional.cs:40: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "message": "App/Positional.cs:40: executed SQL is not statically recoverable for bounded statements; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await joined.ExecuteNonQueryAsync();",
           "target": "delete, select, update"

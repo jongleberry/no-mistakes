@@ -206,3 +206,16 @@ test("coverage retries overwrite both shard diagnostics artifacts", () => {
     assert.equal(artifact.with.overwrite, true, id);
   }
 });
+
+test("setup-bun disables caching in ci.yml and javascript-main.yml", () => {
+  for (const relPath of ["../workflows/ci.yml", "../workflows/javascript-main.yml"]) {
+    const parsed = YAML.parse(readFileSync(path.join(import.meta.dirname, relPath), "utf8"));
+    const bunSteps = Object.values(parsed.jobs ?? {}).flatMap((job) =>
+      (job.steps ?? []).filter((step) => step.uses?.startsWith("oven-sh/setup-bun@")),
+    );
+    assert.ok(bunSteps.length > 0, relPath);
+    for (const step of bunSteps) {
+      assert.equal(step.with?.["no-cache"], true, relPath);
+    }
+  }
+});

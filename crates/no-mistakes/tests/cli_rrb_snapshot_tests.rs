@@ -487,6 +487,9 @@ fn vitest_test_correspondence_json_matches_snapshot() {
             correspondence("scope_dot_slash", "scope-dot-slash"),
             correspondence("scope_plain", "scope-plain"),
             correspondence("scope_normalized_clean", "scope-normalized-clean"),
+            correspondence("scope_empty", "scope-empty"),
+            correspondence("scope_escaping", "scope-escaping"),
+            correspondence("tests_dir_normalized", "tests-dir-normalized"),
         ],
     );
 }

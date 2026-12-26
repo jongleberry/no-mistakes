@@ -6,8 +6,9 @@ use crate::fx::fx_map;
 use std::path::Path;
 
 impl RustTestFacts {
-    /// Whether only following a name to its declaration leads from `file` to
-    /// `target`. No written module path or shared name does.
+    /// Whether only following a name to its declaration, or to an `impl` in
+    /// another package, leads from `file` to `target`. No written module path or
+    /// shared name does.
     pub(crate) fn only_by_name(&self, file: &Path, target: &Path) -> bool {
         let links = self.name_links.get(file);
         links.is_some_and(|links| links.contains(target))
@@ -27,8 +28,10 @@ impl RustTestFacts {
         else {
             return self;
         };
+        let mut links_beyond = super::super::links_beyond_modules(facts);
         for file in facts.files.values() {
-            if file.named_imports.is_empty() {
+            let beyond = links_beyond.remove(file.path.as_path()).unwrap_or_default();
+            if file.named_imports.is_empty() && beyond.is_empty() {
                 continue;
             }
             let mut producers = fx_map();
@@ -41,7 +44,7 @@ impl RustTestFacts {
             let targets = file.named_imports.iter();
             let targets = targets.filter(|target| producers.get(target.as_path()) == Some(&1));
             self.name_links
-                .insert(file.path.clone(), targets.cloned().collect());
+                .insert(file.path.clone(), targets.cloned().chain(beyond).collect());
         }
         self
     }

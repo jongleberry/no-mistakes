@@ -63,8 +63,9 @@ import { ARCHIVED } from './shared';
 export const STATUS = ['open', 'closed', ARCHIVED] as const;
 ```
 
-An SQL enum is found by name, quoted or not. If two schemas have an enum with
-that name, the check asks for the schema instead of picking one.
+An SQL enum is found by name, quoted or not. If multiple schema-qualified
+enums share that name without an unqualified declaration, the check asks for
+the schema instead of picking one.
 
 ## Related rules
 

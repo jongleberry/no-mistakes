@@ -6,6 +6,7 @@ use crate::fetch::types::SkippedHttpHelperCall;
 struct GraphFactDiagnostics {
     go: go_graph_facts::GoGraphFacts,
     launch_gaps: Vec<LaunchGap>,
+    name_gaps: Vec<NameGap>,
     parse_errors: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
@@ -48,6 +49,29 @@ fn graph_fact_diagnostics(
         }
     }
     diagnostics
+}
+
+fn record_rust_name_gaps(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    session: &AnalysisSession,
+    fact_diagnostics: &mut GraphFactDiagnostics,
+) {
+    // `tests plan cargo` draws no edge from a bare name, so it has none to report.
+    let plan = inputs.plan;
+    let asked = plan.language_frontends && !plan.rust_test_plan;
+    if let Some(options) = inputs
+        .config_options
+        .filter(|o| asked && !o.rust_packages.is_empty())
+    {
+        let sources = graph_edge_sources(session, inputs);
+        let native = session.lang_frontend_facts(
+            inputs.root,
+            &inputs.graph_files.all_shared(),
+            &lang_config_from_options(options),
+            &sources,
+        );
+        fact_diagnostics.name_gaps = rust_name_gaps(&native.rust);
+    }
 }
 
 fn record_go_diagnostics(
@@ -98,6 +122,24 @@ impl DepGraph {
     /// Launches whose folder cannot be read, so they have no process edge.
     pub fn launch_gaps(&self) -> &[LaunchGap] {
         &self.launch_gaps
+    }
+
+    /// Pairs of Rust files that a name may or may not join, so they have no edge.
+    pub fn name_gaps(&self) -> &[NameGap] {
+        &self.name_gaps
+    }
+
+    /// Links each undecided name. For test planning only.
+    pub fn link_name_gaps(&mut self) {
+        if self.name_gaps.is_empty() {
+            return;
+        }
+        let edges = self.name_gaps.iter().map(|gap| {
+            let source = NodeId::file(&gap.source);
+            (source, NodeId::file(&gap.target), EdgeKind::RustUse)
+        });
+        let edges = edges.collect::<Vec<_>>();
+        self.append_canonical_edges(edges);
     }
 
     /// Links each unreadable launch to every one of `files` that it could name.

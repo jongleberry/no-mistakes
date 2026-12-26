@@ -152,6 +152,7 @@ pub(crate) fn collect_with_postgres(
                 .flatten()
         }),
         fixture_initializers: prepared.fixture_initializers,
+        exported_project_lists: prepared.exported_project_lists,
         lint_suppressions: plan.collect_lint_suppressions(path, program, source),
         vitest_default_excludes: prepared.vitest_default_excludes,
         csp_allowed_origins: crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins(

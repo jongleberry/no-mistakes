@@ -25,19 +25,7 @@ fn parse_action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
         })?;
         parser.expect_token(&Token::RParen)?;
     } else if parser.parse_keyword(Keyword::RENAME) {
-        if parser.parse_keyword(Keyword::TO) {
-            parser.parse_identifier()?;
-        } else if parser.parse_keyword(Keyword::VALUE) {
-            enum_label(parser)?;
-            parser.expect_keyword(Keyword::TO)?;
-            enum_label(parser)?;
-        } else {
-            expect_attribute(parser)?;
-            parser.parse_identifier()?;
-            parser.expect_keyword(Keyword::TO)?;
-            parser.parse_identifier()?;
-            cascade_or_restrict(parser);
-        }
+        rename(parser)?;
     } else if parser.parse_keywords(&[Keyword::ADD, Keyword::VALUE]) {
         let _ = parser.parse_keywords(&[Keyword::IF, Keyword::NOT, Keyword::EXISTS]);
         enum_label(parser)?;
@@ -54,15 +42,7 @@ fn parse_action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
         parser.parse_identifier()?;
         cascade_or_restrict(parser);
     } else if parser.parse_keyword(Keyword::ALTER) {
-        expect_attribute(parser)?;
-        parser.parse_identifier()?;
-        let _ = parser.parse_keywords(&[Keyword::SET, Keyword::DATA]);
-        parser.expect_keyword_is(Keyword::TYPE)?;
-        parser.parse_data_type()?;
-        if parser.parse_keyword(Keyword::COLLATE) {
-            super::name(parser)?;
-        }
-        cascade_or_restrict(parser);
+        alter_attribute(parser)?;
     } else {
         return Err(ParserError::ParserError(
             "unsupported ALTER TYPE action".into(),
@@ -103,4 +83,32 @@ fn enum_label(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     } else {
         parser.expected("quoted enum label", parser.peek_token())
     }
+}
+fn rename(parser: &mut Parser<'_>) -> Result<(), ParserError> {
+    if parser.parse_keyword(Keyword::TO) {
+        parser.parse_identifier()?;
+    } else if parser.parse_keyword(Keyword::VALUE) {
+        enum_label(parser)?;
+        parser.expect_keyword(Keyword::TO)?;
+        enum_label(parser)?;
+    } else {
+        expect_attribute(parser)?;
+        parser.parse_identifier()?;
+        parser.expect_keyword(Keyword::TO)?;
+        parser.parse_identifier()?;
+        cascade_or_restrict(parser);
+    }
+    Ok(())
+}
+fn alter_attribute(parser: &mut Parser<'_>) -> Result<(), ParserError> {
+    expect_attribute(parser)?;
+    parser.parse_identifier()?;
+    let _ = parser.parse_keywords(&[Keyword::SET, Keyword::DATA]);
+    parser.expect_keyword_is(Keyword::TYPE)?;
+    parser.parse_data_type()?;
+    if parser.parse_keyword(Keyword::COLLATE) {
+        super::name(parser)?;
+    }
+    cascade_or_restrict(parser);
+    Ok(())
 }

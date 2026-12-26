@@ -50,25 +50,7 @@ fn parse_action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
         parser.expect_keyword(Keyword::TO)?;
         parser.parse_identifier()?;
     } else if parser.parse_keyword(Keyword::ALTER) {
-        let _ = parser.parse_keyword(Keyword::COLUMN);
-        parser.parse_identifier()?;
-        if parser.parse_keywords(&[Keyword::SET, Keyword::STATISTICS]) {
-            parser.parse_number()?;
-        } else if parser.parse_keywords(&[Keyword::SET, Keyword::STORAGE]) {
-            if !parser.parse_keyword(Keyword::DEFAULT) {
-                parser.parse_identifier()?;
-            }
-        } else if parser.parse_keywords(&[Keyword::SET, Keyword::COMPRESSION]) {
-            super::name(parser)?;
-        } else if parser.parse_keyword(Keyword::SET) {
-            parse_options(parser)?;
-        } else if parser.parse_keyword(Keyword::RESET) {
-            parse_names(parser)?;
-        } else {
-            return Err(ParserError::ParserError(
-                "expected SET STATISTICS, SET STORAGE, SET, or RESET after ALTER COLUMN".into(),
-            ));
-        }
+        alter_column(parser)?;
     } else if parser.parse_keyword(Keyword::SET) {
         parse_options(parser)?;
     } else if parser.parse_keyword(Keyword::RESET) {
@@ -95,4 +77,26 @@ fn parse_names(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     parser.expect_token(&Token::LParen)?;
     parser.parse_comma_separated(|parser| parser.parse_identifier())?;
     parser.expect_token(&Token::RParen).map(|_| ())
+}
+fn alter_column(parser: &mut Parser<'_>) -> Result<(), ParserError> {
+    let _ = parser.parse_keyword(Keyword::COLUMN);
+    parser.parse_identifier()?;
+    if parser.parse_keywords(&[Keyword::SET, Keyword::STATISTICS]) {
+        parser.parse_number()?;
+    } else if parser.parse_keywords(&[Keyword::SET, Keyword::STORAGE]) {
+        if !parser.parse_keyword(Keyword::DEFAULT) {
+            parser.parse_identifier()?;
+        }
+    } else if parser.parse_keywords(&[Keyword::SET, Keyword::COMPRESSION]) {
+        super::name(parser)?;
+    } else if parser.parse_keyword(Keyword::SET) {
+        parse_options(parser)?;
+    } else if parser.parse_keyword(Keyword::RESET) {
+        parse_names(parser)?;
+    } else {
+        return Err(ParserError::ParserError(
+            "expected SET STATISTICS, SET STORAGE, SET, or RESET after ALTER COLUMN".into(),
+        ));
+    }
+    Ok(())
 }

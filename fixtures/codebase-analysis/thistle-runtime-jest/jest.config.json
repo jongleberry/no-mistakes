@@ -1,0 +1,1 @@
+{"testMatch":["<rootDir>/garden.test.js"],"moduleNameMapper":{"^@thistle/sprig$":"<rootDir>/packages/sprig/src/index.ts"}}

@@ -17,6 +17,7 @@ pub(super) enum ReadSite<'a> {
 
 #[derive(Clone)]
 struct Project {
+    aliases: crate::codebase::rules::runtime_aliases::Aliases,
     filter: ProjectTestFilter,
     setups: Vec<PathBuf>,
     global_setups: Vec<PathBuf>,
@@ -27,6 +28,7 @@ struct Project {
 #[derive(Clone)]
 pub(in super::super) struct ConfiguredSetups {
     root: PathBuf,
+    pub(in super::super) runtime: Option<std::sync::Arc<crate::codebase::dependencies::graph::TestRuntimeEdges>>,
     projects: Vec<Project>,
     known: bool,
     configs_known: bool,
@@ -34,6 +36,7 @@ pub(in super::super) struct ConfiguredSetups {
     gap: Option<SetupGap>,
 }
 
+mod projection;
 impl ConfiguredSetups {
     pub(in super::super) fn new(
         root: &Path,
@@ -53,6 +56,7 @@ impl ConfiguredSetups {
             && projects.iter().all(|project| project.config.is_some());
         Self {
             root: root.to_path_buf(),
+            runtime: None,
             known,
             projects,
             configs_known,
@@ -62,15 +66,6 @@ impl ConfiguredSetups {
 
     pub(super) fn root(&self) -> &Path {
         &self.root
-    }
-
-    pub(super) fn setup_files_for(&self, file: &Path) -> Vec<PathBuf> {
-        let relative = crate::codebase::ts_source::relative_slash_path(&self.root, file);
-        self.projects
-            .iter()
-            .filter(|project| project.filter.is_match(&relative))
-            .flat_map(|project| project.setups.clone())
-            .collect()
     }
 
     pub(super) fn gap(&self) -> Option<&SetupGap> {

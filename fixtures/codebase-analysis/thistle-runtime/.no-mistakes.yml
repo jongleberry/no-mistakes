@@ -1,0 +1,24 @@
+tests:
+  jest:
+    configs: [jest.config.json]
+  vitest:
+    configs: vitest.config.ts
+rules:
+  - rule: required-entrypoint-reachability
+    scope: repository
+    options:
+      sourceGlobs: ["packages/sprig/index.js"]
+      entrypoints: ["garden.test.js"]
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: meadow.test.ts
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["garden.test.js", "meadow.test.ts"]
+      forbiddenFiles: ["packages/sprig/index.js"]
+      relationships: [import, workspace]

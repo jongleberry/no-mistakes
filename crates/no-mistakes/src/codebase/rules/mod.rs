@@ -20,6 +20,7 @@ mod graph_source_prerequisites;
 pub mod host;
 mod ids;
 mod lexical_mask;
+mod runtime_aliases;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};
 pub mod entry_messages;
 mod manifest_analysis;

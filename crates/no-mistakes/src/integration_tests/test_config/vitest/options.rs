@@ -7,6 +7,8 @@ mod any_folder;
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {
+    pub(in crate::integration_tests::test_config) test_aliases: RuntimeAliases,
+    pub(in crate::integration_tests::test_config) aliases: RuntimeAliases,
     pub(in crate::integration_tests::test_config) concurrent: Option<bool>,
     pub(in crate::integration_tests::test_config) deadlines:
         crate::integration_tests::types::DeclaredDeadlines,
@@ -50,6 +52,8 @@ pub(in crate::integration_tests::test_config) struct Options {
     /// be left in, and none to be left out by that list.
     pub(in crate::integration_tests::test_config) unread_exclude: bool,
     /// What each list took from names, until the names that change are known.
+    pub(in crate::integration_tests::test_config) alias_sources: Vec<ListSource>,
+    pub(in crate::integration_tests::test_config) test_alias_sources: Vec<ListSource>,
     pub(in crate::integration_tests::test_config) include_sources: Vec<ListSource>,
     pub(in crate::integration_tests::test_config) exclude_sources: Vec<ListSource>,
     /// `root` is not proven, so the patterns can belong to another folder. A `root`
@@ -96,6 +100,12 @@ impl Options {
         is_outdated: impl Fn(&ListSource) -> bool,
     ) {
         let is_stale = |source: &ListSource| source.module == module && is_outdated(source);
+        if self.test_alias_sources.iter().any(is_stale) {
+            self.test_aliases = RuntimeAliases::Unknown;
+        }
+        if self.alias_sources.iter().any(is_stale) {
+            self.aliases = RuntimeAliases::Unknown;
+        }
         for source in self
             .include_sources
             .iter()
@@ -122,7 +132,12 @@ impl Options {
         &self,
         module: &Path,
     ) -> BTreeSet<PathBuf> {
-        let sources = self.include_sources.iter().chain(&self.exclude_sources);
+        let sources = self
+            .include_sources
+            .iter()
+            .chain(&self.exclude_sources)
+            .chain(&self.test_alias_sources)
+            .chain(&self.alias_sources);
         let modules = sources.map(|source| source.module.clone());
         modules.filter(|imported| imported != module).collect()
     }
@@ -164,3 +179,21 @@ pub(in crate::integration_tests::test_config) enum Extends {
         span: Option<(u32, u32)>,
     },
 }
+
+// First match wins. Put test aliases before resolve aliases and later mergeConfig parts first.
+pub(super) fn combined_aliases(
+    preferred: RuntimeAliases,
+    fallback: RuntimeAliases,
+) -> RuntimeAliases {
+    use RuntimeAliases::{Absent, Unknown, Vite};
+    match (preferred, fallback) {
+        (Unknown, _) | (_, Unknown) => Unknown,
+        (Absent, aliases) | (aliases, Absent) => aliases,
+        (Vite(mut aliases), Vite(other)) => {
+            aliases.extend(other);
+            Vite(aliases)
+        }
+    }
+}
+
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;

@@ -80,15 +80,29 @@ impl DepGraph {
         roots: &[NodeId],
         max_depth: Option<usize>,
     ) -> std::collections::BTreeSet<PathBuf> {
-        let mut groups: FxHashMap<Vec<&PathBuf>, Vec<NodeId>> = fx_map();
+        self.import_sources_with_projection(roots, max_depth, None)
+    }
+
+    pub(crate) fn import_sources_with_projection(
+        &self,
+        roots: &[NodeId],
+        max_depth: Option<usize>,
+        runtime: Option<&TestRuntimeEdges>,
+    ) -> std::collections::BTreeSet<PathBuf> {
+        let mut groups: FxHashMap<Vec<&Path>, Vec<NodeId>> = fx_map();
         for root in roots {
             let Some(file) = root.as_file() else { continue };
-            let mut blocked: Vec<_> = self
-                .root_mock_boundaries
-                .get(file)
-                .into_iter()
-                .flat_map(|value| value.blocked.iter())
-                .collect();
+            let mut blocked = Vec::new();
+            if let Some(boundaries) = self.root_mock_boundaries.get(file) {
+                blocked.extend(boundaries.blocked.iter().map(PathBuf::as_path));
+                if let Some(overlay) = runtime {
+                    for (target, name) in &boundaries.specifiers {
+                        if boundaries.blocked.contains(target) {
+                            blocked.extend(overlay.entries_for(target, name));
+                        }
+                    }
+                }
+            }
             blocked.sort_unstable();
             groups.entry(blocked).or_default().push(NodeId::file(file));
         }
@@ -97,7 +111,8 @@ impl DepGraph {
             .into_par_iter()
             .map(|(blocked, roots)| {
                 let mut files = std::collections::BTreeSet::new();
-                let blocked: FxHashSet<_> = blocked.into_iter().map(PathBuf::as_path).collect();
+                let blocked: FxHashSet<_> = blocked.into_iter().collect();
+                let edges = runtime.map(|projection| self.test_runtime_edges(Some(projection)));
                 let mut seen = fx_set();
                 let mut queue = VecDeque::new();
                 for node in roots {
@@ -116,7 +131,11 @@ impl DepGraph {
                     if max_depth.is_some_and(|cap| depth >= cap.saturating_sub(1)) {
                         continue;
                     }
-                    if let Some(neighbors) = self.dependencies_of_node(&node) {
+                    let neighbors = match &edges {
+                        Some(edges) => edges.forward_neighbors(&node),
+                        None => self.dependencies_of_node(&node),
+                    };
+                    if let Some(neighbors) = neighbors {
                         for (node, kind) in neighbors {
                             if matches!(
                                 kind,

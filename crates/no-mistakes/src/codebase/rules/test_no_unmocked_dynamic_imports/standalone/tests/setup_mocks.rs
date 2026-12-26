@@ -1,4 +1,4 @@
-use super::{imported_helpers, resolve_mock_specifiers};
+use super::{imported_helpers, imported_helpers::resolve_mock_specifiers};
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::rules::test_no_unmocked_dynamic_imports::{ast, config, reachable};
 use crate::codebase::ts_resolver::ImportResolution;
@@ -38,9 +38,9 @@ pub(super) fn precompute_setup_mock_map(
         .iter()
         .flat_map(|file| {
             let rel = crate::codebase::ts_source::relative_slash_path(root, file);
-            config::setup_contexts_for_test_precomputed(&rel, setup_data, selected_runners)
+            config::executions(&rel, setup_data, selected_runners)
                 .into_iter()
-                .flatten()
+                .flat_map(|execution| execution.files)
         })
         .collect();
     unique_setups

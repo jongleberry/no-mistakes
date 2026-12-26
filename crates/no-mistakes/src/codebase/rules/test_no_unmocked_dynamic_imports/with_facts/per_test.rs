@@ -1,6 +1,6 @@
 use super::super::checker::{check_dynamic_import, DynamicCheckContext};
 use super::super::RULE_ID;
-use super::super::{reachable, resolve_mock_specifiers};
+use super::super::{reachable, runtime::resolve_loads};
 use super::PerTestResult;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
@@ -20,6 +20,7 @@ pub(super) struct Request<'a> {
     pub(super) root: &'a Path,
     pub(super) config: &'a NoMistakesConfig,
     pub(super) resolver: &'a ScopedImportResolver<'a>,
+    pub(super) runtime: super::super::runtime::Runtime<'a>,
     pub(super) graph: &'a DepGraph,
     pub(super) graph_files: &'a GraphFiles,
     pub(super) visible_files: &'a crate::fx::PathSet,
@@ -38,6 +39,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         config,
         resolver,
         graph,
+        runtime,
         graph_files,
         visible_files,
         manual_mocks,
@@ -71,25 +73,34 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     audit.record(shared, &file);
     let mut mocks = manual_mocks.clone();
     mocks.extend(setup_mocks.iter().cloned());
-    mocks.extend(resolve_mock_specifiers(
+    mocks.extend(resolve_loads(
         &facts.mock_specifiers,
         &file,
         resolver,
-        Some(graph_files),
-    ));
-    mocks.extend(helper_mocks::collect(helper_mocks::Request {
-        audit,
-        test_file: &file,
-        graph,
         graph_files,
-        visible_files,
-        resolver,
-        shared,
-        excluded: &mocks,
-    })?);
+        runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
+    ));
+    let Some(registrations) = helper_mocks::collect(
+        helper_mocks::Request {
+            audit,
+            test_file: &file,
+            graph,
+            graph_files,
+            visible_files,
+            resolver,
+            shared,
+            excluded: &mocks,
+        },
+        runtime,
+    )?
+    else {
+        return Ok(PerTestResult::default());
+    };
+    mocks.extend(registrations);
     let mut direct_findings = Vec::new();
     {
         let mut check_context = DynamicCheckContext {
+            runtime,
             root,
             file: &file,
             resolver,
@@ -108,6 +119,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     }
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {
+            runtime,
             root,
             config,
             resolver,

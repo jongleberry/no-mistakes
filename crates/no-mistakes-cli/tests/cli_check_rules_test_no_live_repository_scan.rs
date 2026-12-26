@@ -283,3 +283,205 @@ fn import_meta_main_reachability_check_json_snapshot() {
         &cases,
     );
 }
+
+#[test]
+fn shadowed_workspace_entries_are_visible_only_to_runtime_test_rules() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis/thistle-runtime")
+        .canonicalize()
+        .unwrap();
+    let cases = [("thistle", root.clone(), root.join(".no-mistakes.yml"))];
+    for (rule, name, target) in [
+        (RULE, "thistle_scan", "live repository scan"),
+        (
+            "test-no-unmocked-dynamic-imports",
+            "thistle_dynamic",
+            "packages/sprig/pollen.js",
+        ),
+        (
+            "required-entrypoint-reachability",
+            "thistle_entry",
+            "garden.test.js",
+        ),
+    ] {
+        let mut args = vec!["--only", rule];
+        for snapshot in [name.to_owned(), format!("{name}_combined")] {
+            let result = crate::check_json_snapshot::assert_saved_fixture_report(
+                &snapshot,
+                &cases,
+                &[],
+                &args,
+            );
+            let rows = &result["thistle"]["report"]["rules"];
+            assert_eq!(rows.as_array().unwrap().len(), 1, "{result}");
+            assert_eq!(rows[0]["rule"], rule);
+            assert_eq!(rows[0]["file"], "packages/sprig/index.js");
+            assert_eq!(rows[0]["target"], target);
+            args.extend(["--only", "forbidden-dependencies"]);
+        }
+    }
+}
+
+#[test]
+fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis")
+        .canonicalize()
+        .unwrap();
+    let shared = [
+        "vitest",
+        "unknown",
+        "overlap",
+        "test-alias",
+        "merge",
+        "inherited",
+        "independent",
+        "require",
+        "getter",
+        "policy",
+        "replace",
+        "fallback",
+        "spread",
+        "source-mock",
+        "mutated",
+        "uncertain",
+        "test-helper",
+        "test-unknown",
+    ];
+    for (name, rule, extra) in [
+        (
+            "thistle_runner_dynamic",
+            "test-no-unmocked-dynamic-imports",
+            &["jest", "jest-unknown", "direct", "registration"][..],
+        ),
+        (
+            "thistle_runner_scan",
+            RULE,
+            &["broken", "mocked", "setup", "config"][..],
+        ),
+    ] {
+        let projects = shared.iter().chain(extra);
+        let cases = projects
+            .map(|&project| {
+                let root = fixtures.join(format!("thistle-runtime-{project}"));
+                (project, root.clone(), root.join(".no-mistakes.yml"))
+            })
+            .collect::<Vec<_>>();
+        let result = crate::check_json_snapshot::assert_saved_fixture_report(
+            name,
+            &cases,
+            &[],
+            &["--only", rule],
+        );
+        assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
+        assert_eq!(result["test-alias"]["exitCode"], 0, "{result}");
+        for case in ["mutated", "uncertain", "test-helper", "spread"] {
+            let rows = result[case]["report"]["rules"].as_array().unwrap();
+            assert_eq!(rows.len(), 1, "{result}");
+            assert_eq!(rows[0]["target"], "unanalyzable", "{result}");
+        }
+        assert_eq!(
+            result["uncertain"]["report"]["rules"][0]["file"],
+            "helper.ts"
+        );
+        assert_eq!(result["policy"]["exitCode"], 0, "{result}");
+        assert_eq!(result["fallback"]["exitCode"], 0, "{result}");
+        assert_eq!(result["inherited"]["exitCode"], 0, "{result}");
+        for case in ["independent", "require", "source-mock", "replace"] {
+            assert_eq!(
+                result[case]["report"]["rules"][0]["file"], "packages/sprig/index.js",
+                "{result}"
+            );
+        }
+        assert_eq!(
+            result["getter"]["report"]["rules"][0]["target"], "unanalyzable",
+            "{result}"
+        );
+        assert_eq!(result["merge"]["exitCode"], 0, "{result}");
+        assert_eq!(
+            result["test-unknown"]["report"]["rules"][0]["target"], "unanalyzable",
+            "{result}"
+        );
+        if rule == RULE {
+            assert_eq!(
+                result["overlap"]["report"]["rules"][0]["file"],
+                "packages/sprig/index.js"
+            );
+            assert_eq!(result["mocked"]["exitCode"], 0, "{result}");
+            for root in ["setup", "config"] {
+                assert!(
+                    result[root]["report"]["incomplete"][0]["file"]
+                        .as_str()
+                        .unwrap()
+                        .ends_with("packages/sprig/pollen.js"),
+                    "{result}"
+                );
+            }
+            assert_eq!(result["broken"]["exitCode"], 1, "{result}");
+            assert!(result["broken"]["report"]["incomplete"][0]["file"]
+                .as_str()
+                .unwrap()
+                .ends_with("packages/sprig/index.js"));
+        } else {
+            assert_eq!(
+                result["jest-unknown"]["report"]["rules"][0]["target"],
+                "unanalyzable"
+            );
+            let targets = result["direct"]["report"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| row["target"].as_str().unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                targets,
+                ["packages/sprig/index.js", "packages/sprig/pollen.js"]
+            );
+            assert_eq!(result["jest"]["exitCode"], 0, "{result}");
+            for case in ["overlap", "registration"] {
+                assert_eq!(result[case]["exitCode"], 0, "{result}");
+            }
+        }
+        let report = &result["unknown"]["report"];
+        let rows = report["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .chain(report["rules"].as_array().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(rows.len(), 1, "{result}");
+        assert_eq!(rows[0]["target"], "unanalyzable");
+    }
+}
+
+#[test]
+fn shadowed_workspace_entries_use_the_selected_project_and_helper_mocks() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis")
+        .canonicalize()
+        .unwrap();
+    let cases = ["extension", "projects", "helper"].map(|name| {
+        let root = fixtures.join(format!("thistle-runtime-{name}"));
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    for (rule, snapshot) in [
+        (RULE, "thistle_project_scan"),
+        (
+            "test-no-unmocked-dynamic-imports",
+            "thistle_project_dynamic",
+        ),
+    ] {
+        let results = crate::check_json_snapshot::assert_saved_fixture_report(
+            snapshot,
+            &cases,
+            &[],
+            &["--only", rule],
+        );
+        assert_eq!(
+            results["extension"]["report"]["rules"][0]["file"], "packages/sprig/index.js",
+            "{results}"
+        );
+        assert_eq!(results["projects"]["exitCode"], 0, "{results}");
+        assert_eq!(results["helper"]["exitCode"], 0, "{results}");
+    }
+}

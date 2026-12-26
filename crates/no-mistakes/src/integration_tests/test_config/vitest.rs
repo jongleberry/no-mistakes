@@ -171,6 +171,7 @@ fn to_project(
         unproven_include: prefix_globs(root, &project_root, &unproven_include),
         any_folder,
         matcher_warnings: Vec::new(),
+        runtime_aliases: options::combined_aliases(options.test_aliases, options.aliases),
         vitest_concurrent: options.concurrent.unwrap_or(false),
         module_name_mapper: Vec::new(),
         playwright_storage_state: None,

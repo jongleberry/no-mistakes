@@ -44,11 +44,14 @@ fn named_project_helper_does_not_supply_an_unscoped_setup_fallback() {
     // alternate config. A's raw setup must not cover B's execution here.
     assert_eq!(prepared.setup_data().len(), 2);
     assert_eq!(
-        setup_contexts_for_test_precomputed(
+        executions(
             "shared/setup.test.mts",
             prepared.setup_data(),
             SelectedRunners::for_config(&config),
-        ),
+        )
+        .into_iter()
+        .map(|execution| execution.files)
+        .collect::<Vec<_>>(),
         vec![vec![root.join("setup/mock.mts")], Vec::new()]
     );
 }
@@ -186,11 +189,14 @@ fn playwright_targets_reuse_prepared_runner_facts_and_ignore_unselected_vitest()
         assert!(prepared.test_filter().is_match("web/covered.test.mts"));
         assert_eq!(prepared.setup_data().len(), 1);
         assert_eq!(
-            setup_contexts_for_test_precomputed(
+            executions(
                 "web/covered.test.mts",
                 prepared.setup_data(),
                 SelectedRunners::for_config(&config),
-            ),
+            )
+            .into_iter()
+            .map(|execution| execution.files)
+            .collect::<Vec<_>>(),
             vec![Vec::<PathBuf>::new()]
         );
     }

@@ -97,6 +97,7 @@ pub(super) fn materialize_project(
 
     let for_rules = written.map_or_else(|| options.clone(), |written| *written);
 
+    let mapper_count = options.module_name_mapper.len();
     let module_name_mapper = options
         .module_name_mapper
         .into_iter()
@@ -147,6 +148,11 @@ pub(super) fn materialize_project(
         unproven_include,
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
+        runtime_aliases: if options.mapper_unread || mapper_count != module_name_mapper.len() {
+            no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases::Unknown
+        } else {
+            Default::default()
+        },
         vitest_concurrent: false,
         playwright_storage_state: None,
         vitest_setup: setups,

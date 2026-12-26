@@ -132,6 +132,7 @@ fn configured_project(
         playwright_storage_state: runtime.storage_state,
         vitest_setup: runtime.setups,
         module_name_mapper: runtime.mapper,
+        runtime_aliases: Default::default(),
         vitest_concurrent: runtime.concurrent,
         declared_deadlines: runtime.deadlines,
     })

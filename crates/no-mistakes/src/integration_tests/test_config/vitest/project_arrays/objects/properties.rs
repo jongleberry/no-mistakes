@@ -1,5 +1,6 @@
 use super::{deadlines, setup_dependencies, shared, Ctx, Extends, Options, VitestSetupField};
 use anyhow::Result;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
@@ -24,6 +25,16 @@ pub(super) fn merge_property(
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
+        Some("alias") if ctx.is_test_object => {
+            options.test_alias_sources.clear();
+            options.test_aliases = aliases::read_map(value, ctx, &mut options.test_alias_sources)
+                .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
+        }
+        Some("resolve") if !ctx.is_test_object => {
+            options.alias_sources.clear();
+            options.aliases = aliases::read(value, ctx, &mut options.alias_sources)
+                .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
+        }
         Some("name") => options.name = static_project_name(resolved, ctx.source),
         Some("root") => {
             let root = super::config_root::config_root(value, ctx);
@@ -110,3 +121,5 @@ fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
             })
     })
 }
+
+mod aliases;

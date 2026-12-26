@@ -21,14 +21,15 @@ use discovery::{extract_property_strings, extract_test_regexes};
 pub use filter::TestFilter;
 pub(crate) use filter::{runner_test_filter, runner_test_filter_from_visible};
 pub(super) use prepared::prepare_with_runner_facts;
-pub(super) use project_setups::{
-    explicit_project_setup_data, setup_contexts_for_test_precomputed, SelectedRunners,
-};
+pub(super) use project_setups::{executions, explicit_project_setup_data, SelectedRunners};
 
 pub(crate) use runner_catalog::jest_config_paths;
 pub(crate) use runner_demand::{needs_playwright_configs, needs_vitest_configs};
 
-pub use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::ConfigSetupData;
+pub(super) type ConfigSetupData =
+    no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::ConfigSetupData<
+        crate::codebase::rules::runtime_aliases::Aliases,
+    >;
 fn precompute_setup_data_from_config_files_from_visible(
     root: &Path,
     config_files: &[ConfigFile],
@@ -63,6 +64,7 @@ fn precompute_setup_data_from_config_files_inner(
         if config_file.runner == discovery::Runner::Vitest {
             if let Some((config, facts)) = runner_facts {
                 result.extend(vitest_setups::from_facts(
+                    root,
                     config,
                     &config_file.path,
                     visible_files.expect("prepared Vitest configs require an inventory"),
@@ -74,7 +76,12 @@ fn precompute_setup_data_from_config_files_inner(
         }
         if let (discovery::Runner::Jest, Some((_, facts))) = (config_file.runner, runner_facts) {
             let visible = visible_files.expect("prepared Jest configs require an inventory");
-            result.extend(jest_projects::setup_data(&config_file.path, visible, facts)?);
+            result.extend(jest_projects::setup_data(
+                root,
+                &config_file.path,
+                visible,
+                facts,
+            )?);
             continue;
         }
         let source = match sources {
@@ -111,6 +118,7 @@ fn precompute_setup_data_from_config_files_inner(
         );
         let setup_files = setup_files?;
         result.push(ConfigSetupData {
+            aliases: None,
             workspace: false,
             filter,
             setup_files,

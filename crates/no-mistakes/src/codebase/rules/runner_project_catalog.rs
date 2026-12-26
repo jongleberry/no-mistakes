@@ -63,9 +63,15 @@ pub(crate) fn merge_explicit_projects(
     explicit: Vec<ConfigProject>,
 ) -> Vec<ConfigProject> {
     for mut project in explicit {
-        project.vitest_concurrent |= projects.iter().any(|existing| {
-            existing.policy_name == project.policy_name && existing.vitest_concurrent
-        });
+        // Ownership overrides the test universe, not the runner's resolution base.
+        for existing in projects
+            .iter()
+            .filter(|p| p.policy_name == project.policy_name)
+        {
+            project.vitest_concurrent |= existing.vitest_concurrent;
+            project.runtime_aliases = existing.runtime_aliases.clone();
+            project.config.clone_from(&existing.config);
+        }
         projects
             .retain(|existing| existing.policy_name.as_deref() != project.policy_name.as_deref());
         projects.push(project);

@@ -42,7 +42,9 @@ fn parse_json_object(object: &Map<String, Value>, path: &Path) -> Result<JestRaw
     parse_json_matchers(object, &mut options, path);
     parse_json_setups(object, path, &mut options)?;
     if let Some(mapper) = object.get("moduleNameMapper") {
-        options.module_name_mapper = recover(parse_json_mapper(mapper), path).unwrap_or_default();
+        let parsed = recover(parse_json_mapper(mapper), path);
+        options.mapper_unread = parsed.is_none();
+        options.module_name_mapper = parsed.unwrap_or_default();
     }
     if let Some(timeout) = object.get("testTimeout") {
         options.deadlines.case = Some(deadlines::json_declaration(timeout, path));

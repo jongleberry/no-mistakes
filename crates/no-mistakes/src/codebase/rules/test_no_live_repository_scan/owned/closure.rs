@@ -33,7 +33,7 @@ impl Owners<'_> {
         };
         let extra = sites.len().saturating_sub(1) as u32;
         let reached = super::closure_path::reach_path(
-            self.graph,
+            self.graph, self.setups.runtime.as_deref(),
             &self.gate_roots,
             &file,
             self.setups.root(),
@@ -59,9 +59,9 @@ impl Owners<'_> {
         sites.sort();
         sites.dedup();
         sites.sort_by(|left, right| {
-            super::closure_path::hops(self.graph, &self.gate_roots, &right.0)
+            super::closure_path::hops(self.graph, self.setups.runtime.as_deref(), &self.gate_roots, &right.0)
                 .cmp(&super::closure_path::hops(
-                    self.graph,
+                    self.graph, self.setups.runtime.as_deref(),
                     &self.gate_roots,
                     &left.0,
                 ))
@@ -87,7 +87,7 @@ impl Owners<'_> {
                 seeds.push(file.to_path_buf());
             }
         }
-        super::super::reachable::module_files(self.graph, &seeds)
+        super::super::reachable::module_files(self.graph, self.setups.runtime.as_deref(), &seeds)
     }
 }
 

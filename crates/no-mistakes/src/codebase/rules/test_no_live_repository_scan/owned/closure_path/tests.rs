@@ -30,7 +30,7 @@ fn duplicate_gate_keeps_the_shortest_load_path() {
         ),
     ]);
     let graph = from_typed_maps(root.clone(), forward, FxHashMap::default());
-    let path = reach_path(&graph, &[gate.clone(), gate], &dest, &root);
+    let path = reach_path(&graph, None, &[gate.clone(), gate], &dest, &root);
     assert_eq!(path, "gate.mts → a.mts → dest.mts");
 }
 
@@ -40,6 +40,7 @@ fn a_gate_without_edges_names_no_path() {
     let graph = from_typed_maps(root.clone(), FxHashMap::default(), FxHashMap::default());
     let path = reach_path(
         &graph,
+        None,
         &[root.join("missing.mts")],
         &root.join("other.mts"),
         &root,
@@ -76,6 +77,6 @@ fn hops_counts_load_edges_and_is_zero_when_unreached() {
         ),
     ]);
     let graph = from_typed_maps(root.clone(), forward, FxHashMap::default());
-    assert_eq!(hops(&graph, &[gate.clone(), gate.clone()], &dest), 2);
-    assert_eq!(hops(&graph, &[gate], &root.join("other.mts")), 0);
+    assert_eq!(hops(&graph, None, &[gate.clone(), gate.clone()], &dest), 2);
+    assert_eq!(hops(&graph, None, &[gate], &root.join("other.mts")), 0);
 }

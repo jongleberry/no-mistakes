@@ -1,5 +1,5 @@
 //! Call sources a Vitest root executes: its calls plus module scope of everything it imports.
-use crate::codebase::dependencies::graph::{CallRoot, CallTraversal, DepGraph, EdgeKind, NodeId};
+use crate::codebase::dependencies::graph::{CallRoot, DepGraph, EdgeKind, NodeId};
 use crate::fx::FxHashSet;
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -19,29 +19,28 @@ pub(super) fn sources(
     let config_roots = setups
         .config_files()
         .map(|files| files.into_iter().collect::<Vec<_>>());
+    let runtime = setups.runtime.as_deref();
     let required: Vec<NodeId> = root_files
         .iter()
         .chain(&setup_files)
         .chain(config_roots.iter().flatten())
+        .chain(setups.global_setup_files().iter().flatten())
         .map(NodeId::file)
         .collect();
-    super::super::graph_source_prerequisites::require_import_sources(
+    super::super::graph_source_prerequisites::require_sources(
         super::RULE_ID,
         graph,
         &required,
         None,
+        Some(runtime.unwrap_or_else(|| graph.test_runtime_overlay())),
     )?;
-    let entries: Vec<NodeId> = root_files.iter().map(NodeId::file).collect();
-    // Importing a module runs its top level, so each imported module's
-    // module-scope calls start a call chain of their own.
-    let loads = load_kinds();
-    let test_modules: Vec<PathBuf> = graph
-        .deps_of(&entries, None, Some(&loads))
-        .into_iter()
-        .filter_map(|entry| entry.node.as_file().map(std::path::Path::to_path_buf))
-        .collect();
+    // Each imported module runs its top level unless the root mocks it.
+    let mut test_modules = module_files(graph, runtime, root_files);
+    for file in root_files {
+        test_modules.remove(file);
+    }
     let modules: Vec<CallRoot> = test_modules.iter().cloned().map(CallRoot::Module).collect();
-    let setup_modules = module_files(graph, &setup_files);
+    let setup_modules = module_files(graph, runtime, &setup_files);
     let mut all = roots.to_vec();
     all.extend(graph.expand_call_roots(&modules));
     all.extend(
@@ -55,13 +54,14 @@ pub(super) fn sources(
     );
     all.sort();
     all.dedup();
-    let sources = graph.call_source_nodes(&all, CallTraversal::Transitive, None);
+    // Keep called functions available for the vi.mock parameter-provenance advisory.
+    let sources = graph.call_source_nodes(&all, crate::codebase::dependencies::graph::CallTraversal::Transitive, None);
     let mut gate_roots = root_files.to_vec();
     gate_roots.extend(setup_files.iter().cloned());
     if let Some(globals) = setups.global_setup_files() {
         gate_roots.extend(globals);
     }
-    let test_closure = module_files(graph, &gate_roots);
+    let test_closure = module_files(graph, runtime, &gate_roots);
     let mut files: FxHashSet<PathBuf> = root_files.iter().cloned().collect();
     files.extend(test_modules);
     files.extend(setup_modules);
@@ -75,7 +75,7 @@ pub(super) fn sources(
     proof_files.extend(test_closure.iter().cloned());
     let config_files = config_roots
         .as_ref()
-        .map(|configs| module_files(graph, configs));
+        .map(|configs| module_files(graph, runtime, configs));
     if let Some(configs) = &config_files {
         files.extend(configs.iter().cloned());
     } else {
@@ -105,16 +105,17 @@ pub(super) struct Scope {
     pub(super) gate_roots: Vec<PathBuf>,
 }
 
-pub(super) fn module_files(graph: &DepGraph, roots: &[PathBuf]) -> FxHashSet<PathBuf> {
-    let mut files: FxHashSet<PathBuf> = roots.iter().cloned().collect();
+pub(super) fn module_files(
+    graph: &DepGraph,
+    runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>,
+    roots: &[PathBuf],
+) -> FxHashSet<PathBuf> {
     let entries: Vec<NodeId> = roots.iter().map(NodeId::file).collect();
-    files.extend(
-        graph
-            .deps_of(&entries, None, Some(&load_kinds()))
-            .into_iter()
-            .filter_map(|entry| entry.node.as_file().map(std::path::Path::to_path_buf)),
-    );
-    files
+    let projection = runtime.unwrap_or_else(|| graph.test_runtime_overlay());
+    graph
+        .import_sources_with_projection(&entries, None, Some(projection))
+        .into_iter()
+        .collect()
 }
 
 pub(super) fn load_kinds() -> HashSet<EdgeKind> {

@@ -4,6 +4,7 @@ use crate::integration_tests::test_config::vitest::Extends;
 use crate::integration_tests::types::DeadlineUnknownReason;
 use crate::integration_tests::types::VitestSetupField;
 use anyhow::Result;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use std::collections::BTreeSet;
@@ -98,10 +99,14 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
             ObjectPropertyKind::ObjectProperty(property) => {
                 property_options::apply_property(&mut options, property, nested_test, ctx)?;
                 if shared::property_key_name(&property.key).is_none() {
+                    obscure_aliases(&mut options, ctx, None);
                     options.replaced_fields |= spread_keys::follows_fields(object, index, ctx);
                 }
             }
             ObjectPropertyKind::MethodProperty(property) => {
+                if shared::property_key_name(&property.key).is_none() {
+                    obscure_aliases(&mut options, ctx, None);
+                }
                 property_options::apply_method_property(&mut options, property, nested_test, ctx);
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
@@ -112,6 +117,7 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                         options.incomplete_projects |= getter_spread;
                     }
                     unresolved => {
+                        obscure_aliases(&mut options, ctx, Some(&spread.argument));
                         options.incomplete_projects |= unresolved.is_some() || getter_spread;
                         if spread_keys::hides_fields(object, index, spread, ctx) {
                             options.hidden_fields = true;
@@ -156,4 +162,16 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
     }
     resolve_config_extends(&mut options, ctx)?;
     Ok(options)
+}
+
+// Apply in object order so later explicit fields can settle each policy independently.
+fn obscure_aliases(options: &mut Options, ctx: &Ctx<'_, '_>, spread: Option<&Expression<'_>>) {
+    let may_set =
+        |key| spread.is_none_or(|value| spread_keys::may_set(value, &[key], &ctx.bindings));
+    if !ctx.is_test_object && may_set("resolve") {
+        options.aliases = RuntimeAliases::Unknown;
+    }
+    if may_set(if ctx.is_test_object { "alias" } else { "test" }) {
+        options.test_aliases = RuntimeAliases::Unknown;
+    }
 }

@@ -18,6 +18,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         playwright_storage_state: None,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
+        runtime_aliases: Default::default(),
         vitest_concurrent: concurrent,
         declared_deadlines: Default::default(),
     }

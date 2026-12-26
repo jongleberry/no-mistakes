@@ -1,5 +1,5 @@
 use super::fixture;
-use crate::codebase::rules::test_no_unmocked_dynamic_imports::resolve_mock_specifiers;
+use crate::codebase::rules::test_no_unmocked_dynamic_imports::standalone::imported_helpers::resolve_mock_specifiers;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
 use std::path::PathBuf;
 

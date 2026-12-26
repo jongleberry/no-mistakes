@@ -24,6 +24,7 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_path_ignore_patterns: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Vec<VitestSetupDependency>,
     pub(in crate::integration_tests::test_config) global_setup: Vec<VitestSetupDependency>,
+    pub(in crate::integration_tests::test_config) mapper_unread: bool,
     pub(in crate::integration_tests::test_config) module_name_mapper: Vec<(String, Vec<String>)>,
     pub(in crate::integration_tests::test_config) deadlines: DeclaredDeadlines,
     pub(in crate::integration_tests::test_config) projects: Option<Vec<JestProjectEntry>>,

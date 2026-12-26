@@ -47,7 +47,7 @@ fn base_subject(key: &ConditionKey) -> &ConditionKey {
     }
 }
 
-fn is_independent_root(key: &ConditionKey) -> bool {
+pub(super) fn is_independent_root(key: &ConditionKey) -> bool {
     matches!(
         key,
         ConditionKey::Member(MemberRoot::Process | MemberRoot::ImportMeta, _)

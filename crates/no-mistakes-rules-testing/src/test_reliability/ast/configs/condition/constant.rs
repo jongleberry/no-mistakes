@@ -3,8 +3,8 @@ use super::key::MAX_CONDITION_DEPTH;
 use super::relation::LiteralKey;
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BinaryExpression, Expression};
-use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
+use oxc_ast::ast::{BinaryExpression, Expression, LogicalExpression};
+use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
 
 impl<'ast> Collector<'_, 'ast> {
     pub(in super::super) fn const_bool(
@@ -24,6 +24,7 @@ impl<'ast> Collector<'_, 'ast> {
                 self.const_bool(&unary.argument, depth + 1).map(|v| !v)
             }
             Expression::BinaryExpression(bin) => self.const_strict_eq(bin, depth + 1),
+            Expression::LogicalExpression(logical) => self.const_logical(logical, depth + 1),
             Expression::CallExpression(call) => {
                 self.const_bool(self.boolean_call_arg(call)?, depth + 1)
             }
@@ -31,6 +32,23 @@ impl<'ast> Collector<'_, 'ast> {
                 self.const_bool(self.immutable_const_init(ident)?, depth + 1)
             }
             _ => None,
+        }
+    }
+
+    fn const_logical(&self, logical: &'ast LogicalExpression<'ast>, depth: usize) -> Option<bool> {
+        match logical.operator {
+            LogicalOperator::And => match self.const_bool(&logical.left, depth)? {
+                false => Some(false),
+                true => self.const_bool(&logical.right, depth),
+            },
+            LogicalOperator::Or => match self.const_bool(&logical.left, depth)? {
+                true => Some(true),
+                false => self.const_bool(&logical.right, depth),
+            },
+            LogicalOperator::Coalesce => match self.const_literal(&logical.left, depth)? {
+                LiteralKey::Null | LiteralKey::Undefined => self.const_bool(&logical.right, depth),
+                lit => Some(lit.is_truthy()),
+            },
         }
     }
 

@@ -43,9 +43,11 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     pub(super) fn is_symbol_changed(&self, symbol: oxc_semantic::SymbolId) -> bool {
-        let scope = self.bindings.semantic.scoping();
-        let mut uses = scope.get_resolved_references(symbol);
-        uses.any(|reference| self.changes(reference.node_id()).is_some())
+        self.read_constants.cached_changed(symbol, || {
+            let scope = self.bindings.semantic.scoping();
+            let mut uses = scope.get_resolved_references(symbol);
+            uses.any(|reference| self.changes(reference.node_id()).is_some())
+        })
     }
 
     /// Returns `None` if no reference writes `name`'s binding, or `Some(invalidated)`

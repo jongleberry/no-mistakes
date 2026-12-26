@@ -2,13 +2,43 @@ use super::super::{bindings::Runner, Collector};
 use super::combinations::Configs;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
+use oxc_semantic::SymbolId;
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
 
-/// The configurations of values that were read before, by their address. A
-/// constant that names another one twice would double the work at each step.
+/// Memoized config reads and per-symbol immutability/mutation results for one
+/// file. Reusing them avoids exponential config walks and repeated reference
+/// scans across conditions.
 #[derive(Default)]
-pub(in super::super) struct ReadConstants<'ast>(RefCell<FxHashMap<(usize, bool), Configs<'ast>>>);
+pub(in super::super) struct ReadConstants<'ast> {
+    configs: RefCell<FxHashMap<(usize, bool), Configs<'ast>>>,
+    immutable_symbols: RefCell<FxHashMap<SymbolId, bool>>,
+    changed_symbols: RefCell<FxHashMap<SymbolId, bool>>,
+}
+
+impl ReadConstants<'_> {
+    pub(super) fn cached_immutable(
+        &self,
+        symbol: SymbolId,
+        compute: impl FnOnce() -> bool,
+    ) -> bool {
+        if let Some(&cached) = self.immutable_symbols.borrow().get(&symbol) {
+            return cached;
+        }
+        let value = compute();
+        self.immutable_symbols.borrow_mut().insert(symbol, value);
+        value
+    }
+
+    pub(super) fn cached_changed(&self, symbol: SymbolId, compute: impl FnOnce() -> bool) -> bool {
+        if let Some(&cached) = self.changed_symbols.borrow().get(&symbol) {
+            return cached;
+        }
+        let value = compute();
+        self.changed_symbols.borrow_mut().insert(symbol, value);
+        value
+    }
+}
 
 impl<'ast> Collector<'_, 'ast> {
     /// Every configuration that `expression` can evaluate to.
@@ -49,7 +79,7 @@ impl<'ast> Collector<'_, 'ast> {
         circle: Configs<'ast>,
         read: impl FnOnce() -> Configs<'ast>,
     ) -> Configs<'ast> {
-        let known = &self.read_constants.0;
+        let known = &self.read_constants.configs;
         let key = (std::ptr::from_ref(source).addr(), runner == Runner::Vitest);
         if let Some(known) = known.borrow().get(&key) {
             return known.clone();

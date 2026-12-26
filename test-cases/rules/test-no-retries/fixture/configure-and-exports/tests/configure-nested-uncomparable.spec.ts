@@ -47,3 +47,8 @@ test.describe.configure({ mode: mutAliasMode });
 
 const importedAliasMode = importedCi ? "parallel" : (importedAlias ? "serial" : "parallel");
 test.describe.configure({ mode: importedAliasMode });
+
+const envAndFalse = Boolean(process.env.CI) && false;
+test.describe.configure({ mode: envAndFalse ? "serial" : "parallel" });
+let letFalse = false;
+test.describe.configure({ mode: letFalse ? "serial" : "parallel" });

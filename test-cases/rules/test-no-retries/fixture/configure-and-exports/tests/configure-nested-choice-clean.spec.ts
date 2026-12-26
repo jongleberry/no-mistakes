@@ -112,3 +112,12 @@ const constBoolCallMode = constBoolCall ? "serial" : "parallel";
 const constBoolCallEqMode = constBoolCall === true ? "serial" : "parallel";
 test.describe.configure({ mode: constBoolCallMode });
 test.describe.configure({ mode: constBoolCallEqMode });
+
+const falseAndEnv = false && Boolean(process.env.CI);
+const trueOrEnv = true || Boolean(process.env.CI);
+const nullCoalesceFalse = null ?? false;
+const strCoalesceEnv = "x" ?? Boolean(process.env.CI);
+test.describe.configure({ mode: falseAndEnv ? "serial" : "parallel" });
+test.describe.configure({ mode: trueOrEnv ? "parallel" : "serial" });
+test.describe.configure({ mode: nullCoalesceFalse ? "serial" : "parallel" });
+test.describe.configure({ mode: strCoalesceEnv ? "parallel" : "serial" });

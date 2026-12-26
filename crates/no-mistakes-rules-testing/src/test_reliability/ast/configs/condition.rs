@@ -3,12 +3,14 @@ use super::choices::{Choice, Choices};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_semantic::SymbolId;
+use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
 mod constant;
 mod key;
 mod member;
 mod relation;
-use relation::{compare_keys, KeyRelation};
+use key::MAX_CONDITION_DEPTH;
+use relation::{compare_keys, is_independent_root, KeyRelation};
 
 pub(super) enum BranchOutcome {
     Forced(bool),
@@ -52,7 +54,11 @@ impl<'ast> Collector<'_, 'ast> {
             return BranchOutcome::Forced(val);
         }
         if choices.is_empty() {
-            return BranchOutcome::Both;
+            return if self.is_supported_runtime_condition(test, 0) {
+                BranchOutcome::Both
+            } else {
+                BranchOutcome::Uncomparable
+            };
         }
         let inner = self.comparable_choice(Choice::new(test, true));
         let mut saw_uncomparable = inner.is_none();
@@ -77,9 +83,90 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
+    fn is_supported_runtime_condition(
+        &self,
+        expression: &'ast Expression<'ast>,
+        depth: usize,
+    ) -> bool {
+        if depth > MAX_CONDITION_DEPTH {
+            return false;
+        }
+        let expr = unwrap_ts_wrappers(expression);
+        match expr {
+            Expression::UnaryExpression(unary) => {
+                unary.operator == UnaryOperator::LogicalNot
+                    && self.is_supported_runtime_condition(&unary.argument, depth + 1)
+            }
+            Expression::CallExpression(call) => self
+                .boolean_call_arg(call)
+                .is_some_and(|arg| self.is_supported_runtime_condition(arg, depth + 1)),
+            Expression::BinaryExpression(bin)
+                if matches!(
+                    bin.operator,
+                    BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
+                ) =>
+            {
+                if self.literal_key(&bin.right).is_some() {
+                    self.is_supported_runtime_condition(&bin.left, depth + 1)
+                } else if self.literal_key(&bin.left).is_some() {
+                    self.is_supported_runtime_condition(&bin.right, depth + 1)
+                } else {
+                    self.is_env_vs_other_runtime(&bin.left, &bin.right, depth + 1)
+                }
+            }
+            Expression::Identifier(ident) => {
+                let Some(symbol) = self.bindings.symbol(ident) else {
+                    return ident.name != "undefined";
+                };
+                if !self.is_immutable_symbol(symbol) {
+                    return false;
+                }
+                if let Some(init) = self.bindings.constant_initializer(ident) {
+                    return self.is_supported_runtime_condition(init, depth + 1);
+                }
+                if let Some((init, prop)) = self.destructured_member(ident) {
+                    return self
+                        .resolve_member_root(init, vec![prop], depth + 1)
+                        .is_some_and(|key| is_independent_root(&key));
+                }
+                self.bindings.any_var_initializer(symbol).is_none()
+                    && !self
+                        .bindings
+                        .semantic
+                        .scoping()
+                        .symbol_flags(symbol)
+                        .is_import()
+            }
+            _ => self
+                .comparable_member(expr, depth)
+                .is_some_and(|key| is_independent_root(&key)),
+        }
+    }
+
+    fn is_env_vs_other_runtime(
+        &self,
+        left: &'ast Expression<'ast>,
+        right: &'ast Expression<'ast>,
+        depth: usize,
+    ) -> bool {
+        let is_env = |expr| {
+            self.comparable_member(expr, depth)
+                .is_some_and(|key| is_independent_root(&key))
+        };
+        if is_env(left) {
+            !is_env(right) && self.is_supported_runtime_condition(right, depth + 1)
+        } else if is_env(right) {
+            self.is_supported_runtime_condition(left, depth + 1)
+        } else {
+            false
+        }
+    }
+
     fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
-        let scope = self.bindings.semantic.scoping();
-        !scope.get_resolved_references(symbol).any(|r| r.is_write())
+        self.read_constants.cached_immutable(symbol, || {
+            let scope = self.bindings.semantic.scoping();
+            !scope.get_resolved_references(symbol).any(|r| r.is_write())
+        })
     }
 
     fn immutable_const_init(

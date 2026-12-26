@@ -16,7 +16,7 @@ pub(super) fn expand_globs_from_files(
     root: &Path,
     targets: &Targets,
     visible_paths: &[PathBuf],
-) -> Result<Vec<PathBuf>> {
+) -> Result<(Vec<PathBuf>, bool)> {
     // VisiblePathSnapshot normalizes its returned candidates. Use the same
     // lexical form for prefix and glob matching without canonicalizing away a
     // caller-selected symlink root.
@@ -33,9 +33,10 @@ pub(super) fn expand_globs_from_files(
 
     // Apply React-specific glob, extension, and skip-directory rules to the
     // caller's ignore-aware candidate list.
-    let mut files = visible_matching_files(&root, visible_paths, targets, &globset);
+    let (mut files, matched_pattern) =
+        visible_matching_files(&root, visible_paths, targets, &globset);
     files.sort();
-    Ok(files)
+    Ok((files, matched_pattern))
 }
 
 fn visible_matching_files(
@@ -43,24 +44,28 @@ fn visible_matching_files(
     files: &[PathBuf],
     targets: &Targets,
     globset: &GlobSet,
-) -> Vec<PathBuf> {
-    files
+) -> (Vec<PathBuf>, bool) {
+    let mut matched_pattern = false;
+    let selected = files
         .iter()
         .filter_map(|path| {
             let path = crate::codebase::ts_source::normalize_discovery_path(path);
-            let matches = path.strip_prefix(root).is_ok_and(|rel| {
-                !is_under_skip_dir(rel)
-                    && has_matching_extension(rel)
-                    && (targets.files.contains(&path)
-                        || globset.is_match(rel)
-                        || (!targets.directories.is_empty()
-                            && path
-                                .ancestors()
-                                .any(|dir| targets.directories.contains(dir))))
-            });
+            let rel = path.strip_prefix(root).ok()?;
+            if is_under_skip_dir(rel) || !has_matching_extension(rel) {
+                return None;
+            }
+            let pattern = globset.is_match(rel);
+            matched_pattern |= pattern;
+            let matches = pattern
+                || targets.files.contains(&path)
+                || (!targets.directories.is_empty()
+                    && path
+                        .ancestors()
+                        .any(|dir| targets.directories.contains(dir)));
             matches.then_some(path)
         })
-        .collect()
+        .collect();
+    (selected, matched_pattern)
 }
 
 /// True when any directory component of `rel` (a path relative to the walk

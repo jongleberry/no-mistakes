@@ -234,3 +234,21 @@ fn react_route_targets_distinguish_literal_paths_from_classes() {
         }
     }
 }
+
+#[test]
+fn frontend_literals_do_not_mask_frontend_globs() {
+    let root = category_fixture("react-traits-usages", "route-targets");
+    let options = json!({"targets": ["Widget.tsx", "a/*.tsx"]});
+    let direct = parse_json(separate(crate::react_analyze_json_impl, &root, &options).unwrap());
+    assert_eq!(batched(&root, "reactAnalyze", &options).unwrap(), std::slice::from_ref(&direct));
+    let files: Vec<_> = direct.as_array().unwrap().iter().map(|row| row["file"].as_str().unwrap()).collect();
+    assert_eq!(files, ["app/Widget.tsx", "app/a/page.tsx"]);
+}
+
+#[test]
+fn root_literal_survives_an_unmatched_pattern_without_a_frontend() {
+    let root = category_fixture("nextjs-fetches", "disabled-react-check");
+    let options = json!({"targets": ["seedling.ts", "absent*.tsx"]});
+    let direct = parse_json(separate(crate::react_analyze_json_impl, &root, &options).unwrap());
+    assert_eq!(batched(&root, "reactAnalyze", &options).unwrap(), [direct]);
+}

@@ -69,10 +69,19 @@ pub(super) fn discover(
     if targets.is_empty() {
         selected.patterns = default_patterns();
     }
-    let from_root = expand_globs_from_files(root, &selected, visible_paths)?;
-    if !from_root.is_empty() {
-        return Ok(from_root);
+    // A frontend-relative literal already has an absolute path. Its match
+    // says nothing about whether the patterns need the frontend fallback.
+    let (mut files, matched_pattern) = expand_globs_from_files(root, &selected, visible_paths)?;
+    if matched_pattern || (!files.is_empty() && selected.patterns.is_empty()) {
+        return Ok(files);
     }
-    let frontend = super::resolve_frontend_root(root, config)?;
-    expand_globs_from_files(&frontend, &selected, visible_paths)
+    let frontend = match super::resolve_frontend_root(root, config) {
+        Err(_) if !files.is_empty() => return Ok(files),
+        result => result?,
+    };
+    let (fallback, _) = expand_globs_from_files(&frontend, &selected, visible_paths)?;
+    files.extend(fallback);
+    files.sort();
+    files.dedup();
+    Ok(files)
 }

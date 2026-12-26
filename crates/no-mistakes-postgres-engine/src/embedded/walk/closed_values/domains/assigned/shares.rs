@@ -104,15 +104,15 @@ impl Assigned {
             else {
                 continue;
             };
-            let oxc_ast::ast::PropertyKey::StaticIdentifier(key) = key else {
+            let Some(key) = no_mistakes_ts_facts::ast::property_key_name(key) else {
                 continue;
             };
             let value = object.properties.iter().rev().find_map(|candidate| {
                 let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(candidate) = candidate else {
                     return None;
                 };
-                match &candidate.key {
-                    oxc_ast::ast::PropertyKey::StaticIdentifier(name) if name.name == key.name => {}
+                match no_mistakes_ts_facts::ast::property_key_name(&candidate.key) {
+                    Some(name) if name == key => {}
                     _ => return None,
                 }
                 Some(&candidate.value)

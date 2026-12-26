@@ -2,8 +2,8 @@ use super::{unwrap_ts_wrappers, Assigned, Scope};
 use crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_name;
 use oxc_ast::ast::{
     AccessorProperty, AssignmentExpression, Expression, ForInStatement, ForOfStatement,
-    ForStatementLeft, PropertyDefinition, SimpleAssignmentTarget, UpdateExpression,
-    VariableDeclaration, VariableDeclarationKind,
+    PropertyDefinition, SimpleAssignmentTarget, UpdateExpression, VariableDeclaration,
+    VariableDeclarationKind,
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
@@ -129,30 +129,32 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {
-        self.loop_target(&statement.left);
+        self.note_loop_target(&statement.left);
         walk::walk_for_of_statement(self, statement);
     }
 
     fn visit_property_definition(&mut self, prop: &PropertyDefinition<'a>) {
-        self.visit_decorators(&prop.decorators);
-        self.visit_property_key(&prop.key);
-        if let Some(annotation) = &prop.type_annotation {
-            self.visit_ts_type_annotation(annotation);
-        }
-        self.visit_field_init(prop.r#static, prop.value.as_ref());
+        self.visit_class_field(
+            &prop.decorators,
+            &prop.key,
+            prop.type_annotation.as_deref(),
+            prop.r#static,
+            prop.value.as_ref(),
+        );
     }
 
     fn visit_accessor_property(&mut self, prop: &AccessorProperty<'a>) {
-        self.visit_decorators(&prop.decorators);
-        self.visit_property_key(&prop.key);
-        if let Some(annotation) = &prop.type_annotation {
-            self.visit_ts_type_annotation(annotation);
-        }
-        self.visit_field_init(prop.r#static, prop.value.as_ref());
+        self.visit_class_field(
+            &prop.decorators,
+            &prop.key,
+            prop.type_annotation.as_deref(),
+            prop.r#static,
+            prop.value.as_ref(),
+        );
     }
 
     fn visit_for_in_statement(&mut self, statement: &ForInStatement<'a>) {
-        self.loop_target(&statement.left);
+        self.note_loop_target(&statement.left);
         walk::walk_for_in_statement(self, statement);
     }
 
@@ -166,6 +168,15 @@ impl<'a> Visit<'a> for Assigned {
         walk::walk_new_expression(self, expression);
     }
 
+    fn visit_tagged_template_expression(
+        &mut self,
+        template: &oxc_ast::ast::TaggedTemplateExpression<'a>,
+    ) {
+        let expressions: Vec<&Expression<'_>> = template.quasi.expressions.iter().collect();
+        self.note_tag_escapes(&template.tag, &expressions);
+        walk::walk_tagged_template_expression(self, template);
+    }
+
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
         self.bind_function_name(function);
         walk::walk_function(self, function, flags);
@@ -174,27 +185,5 @@ impl<'a> Visit<'a> for Assigned {
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
         self.bind_class_name(class);
         walk::walk_class(self, class);
-    }
-}
-
-impl Assigned {
-    /// A name of the scope itself is not captured, so it is not kept.
-    fn read(&mut self, name: &str) {
-        let scope = &mut self.scopes[self.current];
-        if scope.deferred && !scope.names.contains(name) && !scope.reads.contains(name) {
-            scope.reads.insert(name.to_owned());
-        }
-    }
-
-    fn visit_field_init(&mut self, is_static: bool, value: Option<&Expression<'_>>) {
-        if let Some(value) = value {
-            self.deferred_inits += usize::from(!is_static);
-            self.visit_expression(value);
-            self.deferred_inits -= usize::from(!is_static);
-        }
-    }
-
-    fn loop_target(&mut self, left: &ForStatementLeft<'_>) {
-        self.note_loop_target(left);
     }
 }

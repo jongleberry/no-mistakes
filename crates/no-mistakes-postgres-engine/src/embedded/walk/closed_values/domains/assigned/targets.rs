@@ -1,5 +1,7 @@
 //! The member expressions writes pass through, behind any TS wrapping.
 
+use oxc_ast_visit::Visit;
+
 /// The member expression a simple assignment target writes through, behind
 /// any TS wrapping.
 pub(super) fn target_member<'b, 'a>(
@@ -136,5 +138,38 @@ impl Assigned {
     fn bind_enclosing(&mut self, name: &str) {
         let parent = self.scopes[self.current].parent;
         self.scopes[parent].names.insert(name.to_string());
+    }
+}
+impl Assigned {
+    /// A name of the scope itself is not captured, so it is not kept.
+    pub(super) fn read(&mut self, name: &str) {
+        let scope = &mut self.scopes[self.current];
+        if scope.deferred && !scope.names.contains(name) && !scope.reads.contains(name) {
+            scope.reads.insert(name.to_owned());
+        }
+    }
+
+    pub(super) fn visit_class_field(
+        &mut self,
+        decorators: &oxc_allocator::Vec<'_, oxc_ast::ast::Decorator<'_>>,
+        key: &oxc_ast::ast::PropertyKey<'_>,
+        annotation: Option<&oxc_ast::ast::TSTypeAnnotation<'_>>,
+        is_static: bool,
+        value: Option<&Expression<'_>>,
+    ) {
+        self.visit_decorators(decorators);
+        self.visit_property_key(key);
+        if let Some(annotation) = annotation {
+            self.visit_ts_type_annotation(annotation);
+        }
+        self.visit_field_init(is_static, value);
+    }
+
+    fn visit_field_init(&mut self, is_static: bool, value: Option<&Expression<'_>>) {
+        if let Some(value) = value {
+            self.deferred_inits += usize::from(!is_static);
+            self.visit_expression(value);
+            self.deferred_inits -= usize::from(!is_static);
+        }
     }
 }

@@ -18,3 +18,7 @@ export class ImportedBox {
     void value;
   }
 }
+export function pass(strings: TemplateStringsArray, ...values: unknown[]) {
+  void values;
+  return strings[0];
+}

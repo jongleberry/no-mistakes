@@ -67,6 +67,21 @@ pub(super) fn object_holder(
     if !fragment_shaped {
         return None;
     }
+    // An accessor is code the analysis does not follow, and reading it
+    // evaluates before whatever the read reorder reaches: what the object
+    // holds is unproven rather than the classification the data properties
+    // answer. A plain method only runs when something calls it, so it keeps
+    // the spread marker exactly as before.
+    let accessor = object.properties.iter().any(|property| {
+        matches!(
+            property,
+            ObjectPropertyKind::MethodProperty(method)
+                if matches!(method.kind, oxc_ast::ast::ObjectMethodKind::Get | oxc_ast::ast::ObjectMethodKind::Set)
+        )
+    });
+    if accessor {
+        return Some(Holder::Unreadable);
+    }
     let arg = if open {
         SiteArg::OpenObject(props)
     } else {

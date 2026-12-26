@@ -35,13 +35,28 @@ impl Assigned {
         callee: &Expression<'_>,
         arguments: &[oxc_ast::ast::Argument<'_>],
     ) {
+        let expressions: Vec<&Expression<'_>> =
+            arguments.iter().filter_map(argument_expression).collect();
+        self.note_escapes(callee, &expressions);
+    }
+
+    /// A tagged-template invocation is the same kind of call: the tag may
+    /// mutate every interpolation exactly as a callee may mutate its
+    /// arguments, and a bare tag the file declares is unproven as far.
+    pub(super) fn note_tag_escapes(
+        &mut self,
+        tag: &Expression<'_>,
+        expressions: &[&Expression<'_>],
+    ) {
+        self.note_escapes(tag, expressions);
+    }
+
+    fn note_escapes(&mut self, callee: &Expression<'_>, expressions: &[&Expression<'_>]) {
         if let Expression::Identifier(callee) = unwrap_ts_wrappers(callee) {
-            for argument in arguments {
-                if let Some(expression) = argument_expression(argument) {
-                    for root in Self::argument_roots(expression) {
-                        self.pending_escapes
-                            .push((self.current, root, callee.name.to_string()));
-                    }
+            for expression in expressions {
+                for root in Self::argument_roots(expression) {
+                    self.pending_escapes
+                        .push((self.current, root, callee.name.to_string()));
                 }
             }
             return;
@@ -53,11 +68,9 @@ impl Assigned {
         };
         let Some(object) = object else { return };
         self.note_member_write_root(object);
-        for argument in arguments {
-            if let Some(expression) = argument_expression(argument) {
-                for root in Self::argument_roots(expression) {
-                    self.pending_mutations.push((self.current, root));
-                }
+        for expression in expressions {
+            for root in Self::argument_roots(expression) {
+                self.pending_mutations.push((self.current, root));
             }
         }
     }

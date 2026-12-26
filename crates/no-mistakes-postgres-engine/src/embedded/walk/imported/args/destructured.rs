@@ -38,8 +38,8 @@ fn inline_property_value<'e>(init: &'e Expression<'e>, key: &str) -> Option<&'e 
         let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        match &property.key {
-            oxc_ast::ast::PropertyKey::StaticIdentifier(name) if name.name.as_str() == key => {}
+        match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
+            Some(name) if name == key => {}
             _ => return None,
         }
         Some(&property.value)
@@ -79,11 +79,13 @@ pub(in crate::embedded::walk) fn note_destructured(
     let writey = super::pattern_writes::pattern_writey(pattern, visitor)
         || super::pattern_writes::contains_mutation(init, visitor);
     for property in &pattern.properties {
-        let simple = match (&property.value, &property.key) {
-            (
-                oxc_ast::ast::BindingPattern::BindingIdentifier(local),
-                oxc_ast::ast::PropertyKey::StaticIdentifier(name),
-            ) => Some((local, name.name.as_str())),
+        let simple = match &property.value {
+            oxc_ast::ast::BindingPattern::BindingIdentifier(local) => {
+                match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
+                    Some(key) => Some((local, key)),
+                    None => None,
+                }
+            }
             _ => None,
         };
         // A position the classification cannot read — a default, a nested
@@ -104,7 +106,7 @@ pub(in crate::embedded::walk) fn note_destructured(
             );
             continue;
         }
-        match destructured_read(visitor, init, key) {
+        match destructured_read(visitor, init, key.as_ref()) {
             Destructured::Classified(holder) => {
                 // A destructured object or array is the one object behind the
                 // source's property, not a copy of it: a mutation reaching the
@@ -123,7 +125,7 @@ pub(in crate::embedded::walk) fn note_destructured(
                     // bare one does, at any depth.
                     let shared = match unwrap_ts_wrappers(init) {
                         Expression::Identifier(_) => Some(init),
-                        _ => inline_property_value(init, key),
+                        _ => inline_property_value(init, key.as_ref()),
                     };
                     // An imported or untracked name is completion-owned, never
                     // a local sharing participant: edging to one chains every

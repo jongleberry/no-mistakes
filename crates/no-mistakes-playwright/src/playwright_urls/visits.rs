@@ -137,26 +137,7 @@ pub fn calls(
             let Some(call) = awaited(statement) else {
                 continue;
             };
-            let (callee, args, method) = match &call.callee {
-                Expression::StaticMemberExpression(member) if !member.optional => {
-                    let Expression::NewExpression(new) = &member.object else {
-                        continue;
-                    };
-                    (
-                        &new.callee,
-                        &new.arguments,
-                        Some(member.property.name.to_string()),
-                    )
-                }
-                callee => (callee, &call.arguments, None),
-            };
-            let Some(arg) = args.first().and_then(Argument::as_expression) else {
-                continue;
-            };
-            if symbol(semantic, arg) != Some(page) {
-                continue;
-            }
-            let Some(id) = symbol(semantic, callee) else {
+            let Some((id, method)) = navigation_target(semantic, call, page) else {
                 continue;
             };
             let Some((module, export)) = imports.get(&Some(id)) else {
@@ -180,4 +161,28 @@ pub fn calls(
         }
     }
     visits
+}
+
+fn navigation_target(
+    semantic: &Semantic<'_>,
+    call: &CallExpression<'_>,
+    page: SymbolId,
+) -> Option<(SymbolId, Option<String>)> {
+    let (callee, args, method) = match &call.callee {
+        Expression::StaticMemberExpression(member) if !member.optional => {
+            let Expression::NewExpression(new) = &member.object else {
+                return None;
+            };
+            (
+                &new.callee,
+                &new.arguments,
+                Some(member.property.name.to_string()),
+            )
+        }
+        callee => (callee, &call.arguments, None),
+    };
+    if symbol(semantic, args.first()?.as_expression()?) != Some(page) {
+        return None;
+    }
+    Some((symbol(semantic, callee)?, method))
 }

@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use super::{fixture, report_for, run, stdout, Value};
 
 #[test]
@@ -18,6 +19,8 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-member",
         "orchard-member-clean",
         "orchard-arm-clean",
+        "orchard-array",
+        "orchard-array-clean",
         "orchard-picked-sibling",
         "orchard-picked-local-clean",
         "orchard-pick",
@@ -76,6 +79,8 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-fallback",
         "orchard-member-env",
         "orchard-arm",
+        "orchard-array-dynamic",
+        "orchard-array-spread",
         "orchard-picked-write",
         "orchard-picked-local",
         "orchard-pick-local",

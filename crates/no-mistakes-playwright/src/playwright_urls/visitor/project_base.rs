@@ -116,12 +116,23 @@ pub(super) fn may_override_base(
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
     use oxc_ast::ast::{Argument, ObjectPropertyKind};
 
-    if !project_test(call, bindings, scope) {
-        return false;
-    }
+    let known = project_test(call, bindings, scope);
     let Some(Argument::ObjectExpression(options)) = call.arguments.first() else {
-        return true;
+        return known;
     };
+    if !known {
+        let Some(method) = call.callee.get_inner_expression().as_member_expression() else {
+            return false;
+        };
+        if !bindings.imported_receiver(method.object(), scope) {
+            return false;
+        }
+        // A handler, generic options or a spread alone does not identify a suite.
+        return options.properties.iter().any(|entry| matches!(entry,
+            ObjectPropertyKind::ObjectProperty(property) if static_property_key_name(&property.key)
+                .as_deref().is_some_and(crate::playwright_urls::overrides_project_page)
+        ));
+    }
     options.properties.iter().any(|entry| match entry {
         ObjectPropertyKind::ObjectProperty(property) => static_property_key_name(&property.key)
             .as_deref()

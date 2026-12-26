@@ -97,10 +97,14 @@ impl MountWrites {
         self.opaque.contains(name)
     }
 
-    pub(crate) fn overlaps(&self, name: &str, keys: &[Option<&str>]) -> bool {
+    pub(crate) fn overlaps(&self, name: &str, keys: &[Option<String>]) -> bool {
         self.paths.get(name).is_some_and(|paths| {
             paths.iter().any(|path| {
-                let selected = keys.iter().rev().copied().chain([Some("basePath")]);
+                let selected = keys
+                    .iter()
+                    .rev()
+                    .map(Option::as_deref)
+                    .chain([Some("basePath")]);
                 path.iter().zip(selected).all(|(written, selected)| {
                     written.is_none() || selected.is_none() || written.as_deref() == selected
                 })

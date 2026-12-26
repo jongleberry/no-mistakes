@@ -31,6 +31,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "app/photo/tools/page.tsx",
             vec![
                 "specs/alias-control.spec.ts",
+                "specs/apricot-clean.spec.ts",
                 "specs/assign-label.spec.ts",
                 "specs/clean-extend.spec.ts",
                 "specs/computed-clean.spec.ts",
@@ -99,6 +100,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/alias-target.spec.ts",
             "specs/derived-use.spec.ts",
             "specs/foreign-use.spec.ts",
+            "specs/apricot.spec.ts",
             "specs/foreign-space.spec.ts",
             "specs/mixed-page.spec.ts",
             "specs/custom-page.spec.ts",

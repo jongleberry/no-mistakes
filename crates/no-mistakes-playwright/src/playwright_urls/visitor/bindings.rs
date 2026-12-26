@@ -6,11 +6,18 @@ use oxc_semantic::{Scoping, SymbolId};
 pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
+    option_receivers: Vec<SymbolId>,
 }
 
 impl Receivers {
     pub(super) fn is_empty(&self) -> bool {
         self.direct.is_empty() && self.namespaces.is_empty()
+    }
+
+    /// An opaque fixture can be imported under any name. This only identifies
+    /// potential suite options, never a native page or test registration.
+    pub(super) fn imported_receiver(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        stable_symbol(value, scope).is_some_and(|id| self.option_receivers.contains(&id))
     }
 
     pub(super) fn matches(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
@@ -34,6 +41,11 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
         let playwright =
             import.source.value == "@playwright/test" || import.source.value == "playwright/test";
         for specifier in import.specifiers.iter().flatten() {
+            if !playwright {
+                suite
+                    .option_receivers
+                    .extend(specifier.local().symbol_id.get());
+            }
             let id = match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(spec)
                     if crate::ast::module_export_name(&spec.imported) == "test" =>

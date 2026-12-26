@@ -61,17 +61,7 @@ pub fn mount_object<'a>(
         return None;
     }
     let declared = |name: Option<&str>, evidence: &mut Option<u32>| {
-        let function = declarations::find(program, name)?;
-        Some((
-            returned(
-                program,
-                function.body.as_deref()?,
-                bindings,
-                written,
-                evidence,
-            )?,
-            !function.params.items.is_empty(),
-        ))
+        declared_result(program, name, bindings, written, evidence)
     };
     let (mut value, mut shadowed) =
         declarations::initial(program, bindings, written, evidence, declared)?;
@@ -121,29 +111,59 @@ pub fn mount_object<'a>(
                 Some(argument) => argument.as_expression()?,
                 None => &call.callee,
             },
-            Expression::ArrowFunctionExpression(arrow) => {
-                shadowed |= !arrow.params.items.is_empty();
-                match &arrow.body {
-                    ArrowFunctionBody::FunctionBody(body) => {
-                        returned(program, body, bindings, written, evidence)?
-                    }
-                    body => body.as_expression()?,
-                }
-            }
-            Expression::FunctionExpression(function) => {
-                shadowed |= !function.params.items.is_empty();
-                returned(
-                    program,
-                    function.body.as_deref()?,
-                    bindings,
-                    written,
-                    evidence,
-                )?
-            }
             _ => {
-                *evidence = Evidence::new(program, bindings, written).result(inner);
-                return None;
+                let (result, parameters) =
+                    factory_result(inner, program, bindings, written, evidence)?;
+                shadowed |= parameters;
+                result
             }
         };
     }
+}
+
+fn factory_result<'a>(
+    value: &'a Expression<'a>,
+    program: &'a Program<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
+    evidence: &mut Option<u32>,
+) -> Option<(&'a Expression<'a>, bool)> {
+    let (body, parameters) = match value {
+        Expression::ArrowFunctionExpression(arrow) => {
+            let parameters = !arrow.params.items.is_empty();
+            match &arrow.body {
+                ArrowFunctionBody::FunctionBody(body) => (body.as_ref(), parameters),
+                body => return Some((body.as_expression()?, parameters)),
+            }
+        }
+        Expression::FunctionExpression(function) => {
+            (function.body.as_deref()?, !function.params.items.is_empty())
+        }
+        _ => {
+            *evidence = Evidence::new(program, bindings, written).result(value);
+            return None;
+        }
+    };
+    Some((
+        returned(program, body, bindings, written, evidence)?,
+        parameters,
+    ))
+}
+
+fn declared_result<'a>(
+    program: &'a Program<'a>,
+    name: Option<&str>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
+    evidence: &mut Option<u32>,
+) -> Option<(&'a Expression<'a>, bool)> {
+    let function = declarations::find(program, name)?;
+    let value = returned(
+        program,
+        function.body.as_deref()?,
+        bindings,
+        written,
+        evidence,
+    )?;
+    Some((value, !function.params.items.is_empty()))
 }

@@ -41,6 +41,19 @@ pub fn generic_factory<Service: Dispatch>() -> Service {
     Service::create()
 }
 
+pub fn outer<Service: Dispatch>() {
+    mod inner {
+        struct Service;
+        impl Service {
+            fn create() {}
+        }
+        pub fn call() {
+            Service::create();
+        }
+    }
+    Service::create();
+}
+
 pub fn nearer_import<Service: Dispatch>(value: &Service) {
     use crate::call_scopes::Service;
     Service::create();

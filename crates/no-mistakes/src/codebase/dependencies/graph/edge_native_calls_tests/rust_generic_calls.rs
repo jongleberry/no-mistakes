@@ -18,6 +18,17 @@ fn rust_generic_calls_require_a_concrete_receiver() {
         ));
     }
     let concrete = sites_in_caller(&graph, &file, "concrete_receiver");
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "inner::call",
+        &file,
+        "inner::Service::create"
+    ));
+    assert_eq!(
+        sites_in_caller(&graph, &file, "outer")[0].target,
+        ResolvedCallTarget::Unknown
+    );
     let forwarded = sites_in_caller(&graph, &file, "Service::forward");
     assert_eq!(forwarded.len(), 6);
     for site in forwarded {

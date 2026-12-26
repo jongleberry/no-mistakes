@@ -68,7 +68,13 @@ impl WalkCtx<'_> {
             self.impl_is_trait = false;
         }
         if !parameters.is_empty() {
-            self.out.type_parameters.insert(self.block_id, parameters);
+            self.out.type_parameters.insert(
+                self.block_id,
+                super::types::GenericScope {
+                    module: self.mod_path.clone(),
+                    names: parameters,
+                },
+            );
         }
         record_fn_parameters(node, self.source, self.block_id, &mut self.out.locals);
         if let Some(body) = node.child_by_field_name("body") {

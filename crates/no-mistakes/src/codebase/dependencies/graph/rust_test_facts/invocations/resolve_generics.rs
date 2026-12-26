@@ -17,11 +17,15 @@ impl RustCallIndex<'_> {
         let mut block = Some(scope.block_id);
         while let Some(id) = block {
             block = parsed.block_parents[id];
-            if !parsed
-                .type_parameters
-                .get(&id)
-                .is_some_and(|names| names.iter().any(|n| n == head))
-            {
+            let Some(parameters) = parsed.type_parameters.get(&id) else {
+                continue;
+            };
+            // Inline modules retain their parent block for module navigation,
+            // but cannot capture that parent's generic parameters.
+            if parameters.module != scope.mod_path {
+                return false;
+            }
+            if !parameters.names.iter().any(|n| n == head) {
                 continue;
             }
             // Lookup only returns ancestors. Parents are allocated first,

@@ -6,14 +6,16 @@ use oxc_ast::{
 use oxc_semantic::{Semantic, SemanticBuilder};
 use oxc_syntax::symbol::SymbolId;
 
-pub(super) fn static_templates(program: &Program<'_>) -> FxHashMap<u32, String> {
+pub(super) fn static_templates(program: &Program<'_>) -> FxHashMap<oxc_span::Span, String> {
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
     static_templates_from_semantic(&built.semantic)
 }
 
 /// Symbol identity keeps parameter/block shadowing and imports distinct. All
 /// consumers borrow this projection of the caller's already parsed program.
-pub fn static_templates_from_semantic(semantic: &Semantic<'_>) -> FxHashMap<u32, String> {
+pub fn static_templates_from_semantic(
+    semantic: &Semantic<'_>,
+) -> FxHashMap<oxc_span::Span, String> {
     let values = semantic
         .scoping()
         .symbol_ids()
@@ -24,10 +26,10 @@ pub fn static_templates_from_semantic(semantic: &Semantic<'_>) -> FxHashMap<u32,
         .iter()
         .filter_map(|node| match node.kind() {
             AstKind::TemplateLiteral(template) => {
-                fold_template(semantic, template, &values).map(|text| (template.span.start, text))
+                fold_template(semantic, template, &values).map(|text| (template.span, text))
             }
             AstKind::CallExpression(call) => {
-                route_builder(semantic, call).map(|text| (call.span.start, text))
+                route_builder(semantic, call).map(|text| (call.span, text))
             }
             _ => None,
         })

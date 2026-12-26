@@ -6,12 +6,21 @@ use serde_json::{json, Value};
 fn changed_playwright_setup_direct_seed_reaches_an_importer_in_another_config() {
     let root = fixture("murre-bridge");
     let seed = "sand/seed/wing.spec.ts";
-    for config in [".no-mistakes.yml", "import-only.yml"] {
-        let output = run(&[
-            "tests",
-            "plan",
-            "playwright",
-            "--changed-file",
+    for (mut args, config) in [
+        (
+            vec!["tests", "plan", "playwright", "--changed-file"],
+            ".no-mistakes.yml",
+        ),
+        (
+            vec!["tests", "plan", "playwright", "--changed-file"],
+            "import-only.yml",
+        ),
+        (vec!["tests", "plan", "--changed-file"], "import-only.yml"),
+        (vec!["tests", "plan", "--entrypoint"], "import-only.yml"),
+        (vec!["tests", "impact"], "import-only.yml"),
+    ] {
+        let configured = args.contains(&"playwright");
+        args.extend([
             seed,
             "--config",
             config,
@@ -20,6 +29,7 @@ fn changed_playwright_setup_direct_seed_reaches_an_importer_in_another_config() 
             "--format",
             "json",
         ]);
+        let output = run(&args);
         assert!(output.status.success(), "{output:?}");
         let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
         let selected = plan["selected_tests"].as_array().unwrap();
@@ -35,7 +45,9 @@ fn changed_playwright_setup_direct_seed_reaches_an_importer_in_another_config() 
         assert_eq!(files, expected, "{plan}");
         let leaf = selected.last().unwrap();
         assert_eq!(leaf["confidence"], "high");
-        assert_eq!(leaf["targets"][0]["project"], "leaf");
+        if configured {
+            assert_eq!(leaf["targets"][0]["project"], "leaf");
+        }
         assert_eq!(
             leaf["reasons"][0]["path"],
             json!([seed, "tide/bridge/wing.spec.ts", "tide/leaf/wing.spec.ts"])

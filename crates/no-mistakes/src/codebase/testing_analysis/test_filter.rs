@@ -123,6 +123,12 @@ impl TestFileFilter {
         })
     }
 
+    pub(crate) fn is_playwright_member(&self, relative: &str) -> bool {
+        self.suites
+            .iter()
+            .any(|suite| suite.runner == TestRunner::Playwright && suite.filter.is_match(relative))
+    }
+
     pub fn is_configured_suite_match(&self, root: &Path, path: &Path) -> bool {
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         self.configured_suite_match(&rel) == Some(true)

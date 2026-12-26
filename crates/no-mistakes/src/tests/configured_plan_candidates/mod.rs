@@ -115,6 +115,23 @@ pub(super) fn group_candidates(
     }
 }
 
+/// Frameworkless queries also follow named first hops because they have no
+/// separate configured group handling confirmed project dependencies.
+pub(super) fn traverse_playwright_spec(
+    graph: &DepGraph,
+    filter: &no_mistakes::codebase::test_filter::TestFileFilter,
+    file: &Path,
+    relative: &str,
+) -> bool {
+    graph.is_playwright_prerequisite(file)
+        || (filter.is_playwright_member(relative)
+            && traverse_direct_test(
+                super::args::TestFramework::Playwright,
+                graph,
+                &NodeId::file(file),
+            ))
+}
+
 include!("direct.rs");
 include!("graph.rs");
 include!("bfs.rs");

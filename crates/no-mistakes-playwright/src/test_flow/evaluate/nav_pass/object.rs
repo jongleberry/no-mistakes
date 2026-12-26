@@ -154,6 +154,9 @@ impl<'a> NavPass<'a, '_, '_> {
         let returned = returned_value(&outcome).map_err(|_| {
             "could not resolve a consistent return value from the page-object method"
         })?;
+        if super::expr::is_pending_or_awaited_callback(&returned) {
+            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+        }
         Ok((returned, outcome.counts.max_any()))
     }
 }

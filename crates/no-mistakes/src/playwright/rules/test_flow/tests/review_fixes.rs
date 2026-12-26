@@ -135,12 +135,31 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
             awaited_new.is_empty(),
             "{config_name}: awaited-new-page-object must stay clean, got: {incomplete:?}"
         );
+        let helpers = parse_incomplete_lines(&incomplete, "helpers.spec.mts");
+        let expected_helpers = if config_name == ".no-mistakes.yml" {
+            vec![33, 40, 47]
+        } else {
+            // Frame and NavPass report distinct reasons for ambiguous branching helper returns.
+            vec![33, 40, 40, 47]
+        };
+        assert_eq!(
+            helpers,
+            expected_helpers,
+            "{config_name}: expected helpers/page-object returning pending callbacks incomplete, got: {incomplete:?}"
+        );
         assert!(
-            incomplete.iter().all(|(_, msg)| {
+            incomplete.iter().all(|(file, msg)| {
                 if msg.starts_with("test on line 256:") {
                     msg.contains(
                         "could not analyze Playwright operations inside a branch condition",
                     )
+                } else if file
+                    .as_deref()
+                    .is_some_and(|f| f.ends_with("helpers.spec.mts"))
+                    && msg.starts_with("test on line 40:")
+                {
+                    msg.contains("which value the helper returns")
+                        || msg.contains("consistent return value from the helper")
                 } else {
                     msg.contains(
                         "could not analyze Playwright operations inside an inline callback",

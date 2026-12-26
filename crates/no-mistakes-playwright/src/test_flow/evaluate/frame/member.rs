@@ -80,8 +80,13 @@ impl<'a> Frame<'a> {
         if !awaited || !args.is_empty() {
             return Err("the page-object method must be awaited and called without arguments");
         }
-        self.in_object(object, line, effects)?
+        let result = self
+            .in_object(object, line, effects)?
             .run(body, modules, effects)
-            .map_err(|(_, reason)| reason)
+            .map_err(|(_, reason)| reason)?;
+        if crate::test_flow::evaluate::calls::is_pending_or_awaited_callback(&result) {
+            return Err(super::super::handles::INLINE_CALLBACK);
+        }
+        Ok(result)
     }
 }

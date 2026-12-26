@@ -71,6 +71,9 @@ impl<'a> Frame<'a> {
         let result = frame
             .run_helper(&function.body, modules, effects)
             .inspect_err(|_| effects.note_call(Some(&name)))?;
+        if args.awaited && is_pending_or_awaited_callback(&result) {
+            return Err(super::handles::INLINE_CALLBACK);
+        }
         if !args.awaited && before != effects.snapshot() {
             return Err(UNAWAITED);
         }

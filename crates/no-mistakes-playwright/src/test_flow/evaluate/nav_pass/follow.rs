@@ -84,6 +84,9 @@ impl<'a> NavPass<'a, '_, '_> {
             Err(false) => NavValue::Other,
             Err(true) => return Err("could not resolve a consistent return value from the helper"),
         };
+        if args.awaited && is_pending_or_awaited_callback(&returned) {
+            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+        }
         Ok((returned, count))
     }
 }

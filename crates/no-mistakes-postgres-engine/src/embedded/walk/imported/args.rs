@@ -31,6 +31,19 @@ pub(super) fn classify<'a>(
     visitor: &ScopeVisitor<'_>,
     call: &'a CallExpression<'a>,
 ) -> Option<(Vec<SiteArg>, Option<&'a Expression<'a>>)> {
+    // Arguments evaluate in order before the call reads any of them: a
+    // mutation one carries may rewrite what a sibling's snapshot already
+    // recorded, and nothing connects the write to the objects the sibling
+    // holds, so the call classifies only when no argument can mutate.
+    if call.arguments.len() > 1
+        && call.arguments.iter().any(|argument| {
+            argument
+                .as_expression()
+                .is_some_and(|expression| pattern_writes::contains_mutation(expression, visitor))
+        })
+    {
+        return None;
+    }
     let mut args = Vec::with_capacity(call.arguments.len());
     let mut builder = None;
     let mut literals = Vec::new();

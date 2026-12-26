@@ -126,4 +126,24 @@ pub(super) fn note_object_literal_shares(
             scan.note_share(local.name.as_str(), &source);
         }
     }
+    // An object rest collects the remaining keys into a new object whose
+    // values alias what the source holds: which keys survive is unproven,
+    // so every property's and spread's sources may be among them.
+    let Some(rest) = &pattern.rest else { return };
+    let mut shared = Vec::new();
+    for candidate in &object.properties {
+        match candidate {
+            Property::ObjectProperty(candidate) => collect_shared(&candidate.value, &mut shared),
+            Property::SpreadProperty(spread) => collect_shared(&spread.argument, &mut shared),
+            Property::MethodProperty(_) => {}
+        }
+    }
+    if shared.is_empty() {
+        return;
+    }
+    crate::embedded::walk::resolve::for_each_bound_name(&rest.argument, &mut |name| {
+        for source in &shared {
+            scan.note_share(name, source);
+        }
+    });
 }

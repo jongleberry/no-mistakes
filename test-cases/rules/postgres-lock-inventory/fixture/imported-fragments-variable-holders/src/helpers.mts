@@ -22,3 +22,6 @@ export function pass(strings: TemplateStringsArray, ...values: unknown[]) {
   void values;
   return strings[0];
 }
+export function filteredIgnoring({ filter }: { filter: SQLStatement }, _ignored = false) {
+  return sql`SELECT id FROM members WHERE ${filter}`;
+}

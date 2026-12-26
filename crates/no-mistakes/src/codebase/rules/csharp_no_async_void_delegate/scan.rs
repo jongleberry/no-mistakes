@@ -85,10 +85,12 @@ fn has_async_delegate(args: Node<'_>, source: &str) -> bool {
         .any(|arg| {
             let mut children = arg.walk();
             let direct = arg.named_children(&mut children).any(|child| {
-                child.kind() == "lambda_expression"
-                    && child.named_children(&mut child.walk()).any(|modifier| {
-                        modifier.kind() == "modifier" && &source[modifier.byte_range()] == "async"
-                    })
+                matches!(
+                    child.kind(),
+                    "lambda_expression" | "anonymous_method_expression"
+                ) && child.named_children(&mut child.walk()).any(|modifier| {
+                    modifier.kind() == "modifier" && &source[modifier.byte_range()] == "async"
+                })
             });
             direct
         });
@@ -111,7 +113,8 @@ fn configured(call: Node<'_>, source: &str, opts: &CompiledOptions) -> bool {
     };
     let full = &source[name.start_byte()..id.end_byte()];
     targets.iter().any(|target| {
-        full == target
+        &source[id.byte_range()] == target
+            || full == target
             || full
                 .strip_suffix(target)
                 .is_some_and(|prefix| prefix.ends_with('.'))

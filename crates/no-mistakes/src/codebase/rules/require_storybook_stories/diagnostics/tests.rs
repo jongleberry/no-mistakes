@@ -38,7 +38,7 @@ fn prepared_story_errors_use_authoritative_causes_and_sources() {
             .unwrap()
             .parse_error = Some(cause.clone());
         let (incomplete, findings) = malformed_stories(&root, &shared, &stories, false);
-        assert!(incomplete);
+        assert!(incomplete.is_some());
         assert_eq!(findings.len(), 1);
         assert!(findings[0].message.contains(expected), "{findings:#?}");
         assert!(!findings[0].message.contains("()"));
@@ -55,7 +55,7 @@ fn prepared_story_errors_use_authoritative_causes_and_sources() {
         .unwrap()
         .source = source;
     let (incomplete, findings) = malformed_stories(&root, &shared, &stories, false);
-    assert!(incomplete);
+    assert!(incomplete.is_some());
     assert!(findings.is_empty());
     assert_eq!(malformed_stories(&root, &shared, &stories, true).1.len(), 1);
     std::sync::Arc::get_mut(shared.ts.get_mut(&story).unwrap())
@@ -110,6 +110,6 @@ fn malformed_recovered_story_facts_cannot_prove_coverage_or_namespace_errors() {
     std::sync::Arc::get_mut(shared.ts.get_mut(&story).unwrap())
         .unwrap()
         .parse_error = None;
-    assert!(!malformed_stories(&root, &shared, &stories, false).0);
-    assert!(!malformed_stories(&root, &CheckFactMap::default(), &stories, false).0);
+    assert!(malformed_stories(&root, &shared, &stories, false).0.is_none());
+    assert!(malformed_stories(&root, &CheckFactMap::default(), &stories, false).0.is_none());
 }

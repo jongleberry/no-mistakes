@@ -133,13 +133,17 @@ fn collect_remaining_edges(
     crate::perf_trace::trace("graph.playwright_routes", || -> Result<()> {
         if plan.playwright_routes {
             let snapshot = require_playwright_route_snapshot(playwright_snapshot)?;
+            let scope = crate::codebase::playwright_hooks::PlaywrightGraphScope {
+                navigation_lowering: Some((session, sources.as_ref())),
+                ..edge_inputs.playwright_settings
+            };
             let routes = (crate::codebase::playwright_hooks::hooks().route_edges)(
                 root,
                 edge_inputs.config_path,
                 graph_files.all(),
                 facts,
                 (snapshot, edge_inputs.tsconfig, edge_inputs.tsconfig_catalog),
-                edge_inputs.playwright_settings,
+                scope,
                 &edge_inputs.interner,
             );
             merge_edges(forward, routes.edges);

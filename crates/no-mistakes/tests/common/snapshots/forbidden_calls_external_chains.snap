@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/aliases.mts",
           "import": "defaultFull",
           "line": 15,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "defaultFull()",
           "target": "unknown call"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/aliases.mts",
           "import": "nsFull",
           "line": 13,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "nsFull()",
           "target": "unknown call"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "local.a.b",
           "line": 13,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "local.a.b()",
           "target": "unknown call"
@@ -55,7 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "ns.a.b",
           "line": 6,
-          "message": "forbidden call (application #1): module export `some-pkg#a.b`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `some-pkg#a.b`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "ns.a.b()",
           "target": "module export `some-pkg#a.b`"
@@ -64,7 +64,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "ns.default.b",
           "line": 11,
-          "message": "forbidden call (application #1): module export `some-pkg#default.b`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `some-pkg#default.b`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "ns.default.b()",
           "target": "module export `some-pkg#default.b`"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "value.a.b",
           "line": 7,
-          "message": "forbidden call (application #1): module export `some-pkg#default.a.b`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `some-pkg#default.a.b`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "value.a.b()",
           "target": "module export `some-pkg#default.a.b`"
@@ -82,7 +82,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "value.b",
           "line": 12,
-          "message": "forbidden call (application #1): module export `some-pkg#default.b`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `some-pkg#default.b`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "value.b()",
           "target": "module export `some-pkg#default.b`"
@@ -104,7 +104,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "ns.a.b",
           "line": 6,
-          "message": "forbidden call (application #1): module export `some-pkg#a.b`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `some-pkg#a.b`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "ns.a.b()",
           "target": "module export `some-pkg#a.b`"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "ns.default.b",
           "line": 11,
-          "message": "forbidden call (application #1): module export `some-pkg#default.b`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `some-pkg#default.b`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "ns.default.b()",
           "target": "module export `some-pkg#default.b`"
@@ -122,7 +122,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "value.a.b",
           "line": 7,
-          "message": "forbidden call (application #1): module export `some-pkg#default.a.b`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `some-pkg#default.a.b`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "value.a.b()",
           "target": "module export `some-pkg#default.a.b`"
@@ -131,7 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "value.b",
           "line": 12,
-          "message": "forbidden call (application #1): module export `some-pkg#default.b`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `some-pkg#default.b`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "value.b()",
           "target": "module export `some-pkg#default.b`"
@@ -153,7 +153,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "local.a.b",
           "line": 13,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "local.a.b()",
           "target": "unknown call"
@@ -162,7 +162,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "ns.a.b",
           "line": 6,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "ns.a.b()",
           "target": "unknown call"
@@ -171,7 +171,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "ns.default.b",
           "line": 11,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "ns.default.b()",
           "target": "unknown call"
@@ -180,7 +180,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/calls.mts",
           "import": "value.a.b",
           "line": 7,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "value.a.b()",
           "target": "unknown call"

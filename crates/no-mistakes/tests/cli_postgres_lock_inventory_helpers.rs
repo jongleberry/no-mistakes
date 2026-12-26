@@ -471,3 +471,27 @@ fn two_callers_share_one_leaf_gap_and_keep_their_own_locks() {
         ]
     );
 }
+
+#[test]
+fn nested_template_helpers_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "nested-template-helpers",
+    );
+    let cases = [(
+        "nested-template-helpers",
+        root.clone(),
+        root.join(".no-mistakes.yml"),
+    )];
+    let reports = assert_saved_fixture_report(
+        "postgres_lock_inventory_nested_template_helpers",
+        &cases,
+        &[],
+        &[],
+    );
+    let rules = reports["nested-template-helpers"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(!rules.is_empty());
+}

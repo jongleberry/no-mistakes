@@ -1,0 +1,14 @@
+queues:
+  requiredJobOptions: [attempts]
+  unboundedJobRetention: true
+  factories:
+    queue:
+      - { callee: createAssignedQueue, name: 0 }
+      - { callee: createWrittenQueue, name: 0 }
+      - { callee: createHelperQueue, name: 0 }
+      - { callee: createMergedQueue, name: 0 }
+      - { callee: createSpreadQueue, name: 0 }
+      - { callee: createPrefixedQueue, name: 0 }
+      - { callee: createDelayedQueue, name: 0 }
+      - { callee: createRenamedQueue, name: 0 }
+      - { callee: createRenamedBareQueue, name: 0 }

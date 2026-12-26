@@ -17,8 +17,10 @@ impl SharedTraversalContext {
         std::sync::Arc::clone(&self.tsconfig_catalog)
     }
 
+    /// The request's own file set. Skipped files that a dependency report
+    /// admits are not part of it, so no other report depends on that report.
     pub fn graph_files(&self) -> &graph::GraphFiles {
-        &self.graph_files
+        self.graph_files.ordinary()
     }
 
     pub fn set_ordinary_excluded_files(
@@ -88,8 +90,8 @@ impl SharedTraversalContext {
         graph_files: &'a graph::GraphFiles,
     ) -> graph::SnapshotResolutionVisible<'a> {
         graph::SnapshotResolutionVisible::new(
-            graph_files,
-            self.resolution_universe(),
+            graph_files.ordinary(),
+            self.resolution_universe().ordinary(),
             self.dataset.visible_paths(),
             &self.root,
         )

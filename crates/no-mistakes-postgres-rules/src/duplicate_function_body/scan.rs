@@ -69,17 +69,22 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<RuleFinding
         for (index, name) in members.iter().enumerate() {
             let names = other_names(&members, index);
             let text = finding_text(count, &names, key.kind);
-            let mut finding = catalog.schema_finding(
+            let finding = catalog.schema_finding(
                 RULE_ID,
                 &compiled.schema_catalog_path,
                 &CatalogObjectRef::Function(name.clone()),
                 &text,
             );
-            finding.message = with_message(compiled.message.as_deref(), finding.message);
             findings.push(finding);
         }
     }
-    compiled.allow.clone().apply(findings)
+    let mut findings = compiled.allow.clone().apply(findings);
+    if let Some(message) = compiled.message.as_deref() {
+        for finding in &mut findings {
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+        }
+    }
+    findings
 }
 
 fn other_names(members: &[String], index: usize) -> Vec<&str> {

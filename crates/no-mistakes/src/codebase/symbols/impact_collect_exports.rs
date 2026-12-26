@@ -1,30 +1,73 @@
+// Several public names can reference one binding without a graph edge between them.
+fn binding_exports(
+    facts: &TsFactMap,
+    file: &Path,
+    definition: &SymbolLocation,
+) -> BTreeSet<SymbolLocation> {
+    let mut exports = BTreeSet::from([definition.clone()]);
+    let locals = facts
+        .get(file)
+        .and_then(|facts| facts.symbols.as_ref())
+        .into_iter()
+        .flat_map(|symbols| {
+            // A CommonJS property name alone says nothing about the value it holds.
+            let first_cjs = symbols.exports.len() - symbols.commonjs_exports;
+            symbols.exports.iter().enumerate().filter_map(move |(index, export)| {
+                (index < first_cjs || export.local.is_some()).then_some(export)
+            })
+        })
+        .filter(|export| !matches!(export.kind, ExportKind::ReExport { .. }));
+    let Some(target) = locals
+        .clone()
+        .find(|export| export_name(&export.kind, &export.name) == definition.symbol)
+    else {
+        return exports;
+    };
+    let binding = target.local.as_ref().unwrap_or(&target.name);
+    for export in locals {
+        if export.local.as_ref().unwrap_or(&export.name) == binding
+            && export.is_type_only == target.is_type_only
+            && export_name(&export.kind, &export.name) != definition.symbol
+        {
+            exports.insert(SymbolLocation {
+                file: definition.file.clone(),
+                symbol: export_name(&export.kind, &export.name).to_string(),
+                line: export.line,
+                kind: export_kind_str(&export.kind),
+            });
+        }
+    }
+    exports
+}
+
 fn export_paths(
     graph: &DepGraph,
     facts: &TsFactMap,
-    target: &NodeId,
-    target_symbol: &str,
+    target_file: &Path,
     root: &Path,
     definition: &SymbolLocation,
     interner: &crate::codebase::analysis_session::PathInterner,
-) -> (Vec<SymbolLocation>, BTreeSet<NodeId>) {
-    let mut exports = BTreeSet::from([definition.clone()]);
-    let mut export_nodes = BTreeSet::from([target.clone()]);
-    let mut frontier = vec![(target.clone(), target_symbol.to_string())];
-    let mut seen = BTreeSet::from([target.clone()]);
-    frontier.push((
-        NodeId::file_in(
-            interner,
-            crate::config::resolve(root, Path::new(&definition.file)),
-        ),
-        target_symbol.to_string(),
-    ));
+) -> (Vec<SymbolLocation>, BTreeSet<NodeId>, Vec<NodeId>) {
+    let mut exports = binding_exports(facts, target_file, definition);
+    let mut export_nodes = BTreeSet::new();
+    let mut frontier = Vec::new();
+    let file = NodeId::file_in(interner, target_file);
+    for export in &exports {
+        let node = NodeId::symbol_in(interner, target_file, &export.symbol);
+        if export_nodes.insert(node.clone()) {
+            frontier.push((node, export.symbol.clone()));
+            frontier.push((file.clone(), export.symbol.clone()));
+        }
+    }
+    let targets = export_nodes.iter().cloned().collect();
     while let Some((node, current_symbol)) = frontier.pop() {
         if let Some(neighbors) = graph.dependents_of_node(&node) {
             for (neighbor, _) in neighbors {
                 let NodeId::Symbol { file, symbol, .. } = neighbor else {
                     continue;
                 };
-                if seen.insert(neighbor.clone()) {
+                // An import rejected for one name may re-export another alias.
+                if !export_nodes.contains(neighbor) {
                     if let Some(location) = export_location(facts, file, root, symbol, true)
                         .ok()
                         .flatten()
@@ -45,7 +88,7 @@ fn export_paths(
             }
         }
     }
-    (exports.into_iter().collect(), export_nodes)
+    (exports.into_iter().collect(), export_nodes, targets)
 }
 
 fn local_import_export(facts: &TsFactMap, file: &Path, symbol: &str, current_symbol: &str) -> bool {

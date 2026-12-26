@@ -129,3 +129,29 @@ fn postgres_held_client_native_allow_usage_json_matches_snapshot() {
     });
     assert_saved_fixture_report("postgres_held_client_native_allow_usage", &cases, &[], &[]);
 }
+
+#[test]
+fn postgres_held_client_go_goroutine_receiver_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "go-goroutine-receiver");
+    let cases = [("listed", root.clone(), root.join(".no-mistakes.yml"))];
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_go_goroutine_receiver",
+        &cases,
+        &[],
+        &[],
+    );
+    let findings = reports["listed"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 3, "{findings:?}");
+    let summary: Vec<_> = findings
+        .iter()
+        .map(|f| (f["line"].as_u64().unwrap(), f["target"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            (33, "external-call"),
+            (43, "external-call"),
+            (74, "unanalyzable"),
+        ]
+    );
+}

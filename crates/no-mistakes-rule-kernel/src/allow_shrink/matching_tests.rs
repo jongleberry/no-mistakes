@@ -174,3 +174,20 @@ fn a_name_the_base_repeats_is_ambiguous_between_every_candidate() {
     };
     assert_eq!(candidates.len(), 2);
 }
+
+#[test]
+fn repository_shorthand_preserves_enabled_base_applications_and_options() {
+    let source = include_str!(
+        "../../../../test-cases/rules/options-audit/fixture/issue-8750/repository/historical.yml"
+    );
+    let path = ".no-mistakes.yml";
+    let id = "github-actions-job-timeouts";
+    let apps = applications_in(&[file(path, source)], id, false).unwrap();
+    assert_eq!(apps.len(), 1);
+    assert_eq!(apps[0].name.as_deref(), Some("slow"));
+    assert_eq!(apps[0].options["maxMinutes"], 20);
+    assert_eq!(
+        super::enabled_rule_options(source, std::path::Path::new(path), id).unwrap(),
+        [apps[0].options.clone()]
+    );
+}

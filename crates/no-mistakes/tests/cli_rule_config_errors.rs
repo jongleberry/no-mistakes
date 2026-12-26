@@ -60,7 +60,11 @@ fn unknown_nested_keys_stop_the_run() {
             6,
             "options.deniedTokens[0].reason",
         ),
-        ("live-scan-roots.yml", 5, "options.roots: invalid roots"),
+        (
+            "live-scan-roots.yml",
+            5,
+            "options.roots[0].exclude: unknown field `exclude`",
+        ),
         ("naming-plural.yml", 6, "options.plural.enabeld"),
         (
             "partition-exemption.yml",
@@ -236,5 +240,29 @@ fn valid_twins_still_run() {
         let stderr = String::from_utf8(out.stderr).unwrap();
         assert_eq!(out.status.code(), Some(code), "{config}: {stderr}");
         assert!(!out.stdout.is_empty(), "{config}: {stderr}");
+    }
+}
+
+#[test]
+fn repository_shorthand_matches_explicit_rules_in_order() {
+    use no_mistakes::config::v2::load_v2_config;
+    let root = rules_path("options-audit", "fixture", "issue-8750").join("repository");
+    let expected = load_v2_config(&root, Some(&root.join("explicit.yml"))).unwrap();
+    let actual = load_v2_config(&root, None).unwrap();
+    assert_eq!(expected.rules.len(), 2);
+    assert_eq!(actual.rules, expected.rules);
+}
+
+#[test]
+fn repository_shorthand_checks_ids_and_conflicting_keys() {
+    for (file, message) in [
+        ("unknown", "Did you mean `unique-exports`?"),
+        ("scope", "without `rule` or `scope`"),
+        ("rule", "without `rule` or `scope`"),
+        ("invalid", "nonempty rule ID"),
+        ("advisory", "advisory only"),
+        ("typo", "unknown key `serverity`"),
+    ] {
+        assert_rejected(&format!("repository/{file}.yml"), &[], 2, message);
     }
 }

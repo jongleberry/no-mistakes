@@ -33,6 +33,8 @@ fn overrides_in(dir: &Path, sources: &SourceStore) -> bool {
     if matches!(path.try_exists(), Ok(false)) {
         return false;
     }
+    // `.is_none_or` returns true on read failure, conservatively assuming overrides exist.
+    // ast-grep-ignore: no-discarded-source-read
     sources
         .read_path(&path)
         .ok()

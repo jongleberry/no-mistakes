@@ -9,7 +9,7 @@ use super::async_task::JsonValueTask;
 use super::options::{parse_options_value, to_napi_error};
 use no_mistakes::cli::Format;
 use no_mistakes::codebase::queries::{
-    CallSitesArgs, DeadExportsArgs, ExportsOfArgs, ImportersArgs, ResolveCheckArgs,
+    CallSitesArgs, DeadExportsArgs, ExportsOfArgs, ImportersArgs,
 };
 
 json_binding!(importers_json, "importersJson", importers_json_impl);
@@ -74,47 +74,57 @@ fn require_file(file: &str) -> napi::Result<()> {
     Ok(())
 }
 
-pub(crate) fn importers_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let options = parse_options_value::<ImportersOptions>(options)?;
-    require_file(&options.file)?;
-    no_mistakes::codebase::queries::importers::run_json(ImportersArgs {
-        file: PathBuf::from(options.file),
-        tests: options.tests,
-        root: options.root.map(PathBuf::from),
-        tsconfig: options.tsconfig.map(PathBuf::from),
-        format: Some(Format::Json),
-        json: true,
-    })
-    .map_err(to_napi_error)
+macro_rules! file_query_with_config {
+    ($impl_fn:ident, $cfg_fn:ident, $opts:ty, $args:ident, $run:path, $extra_field:ident) => {
+        pub(crate) fn $impl_fn(options: serde_json::Value) -> napi::Result<String> {
+            $cfg_fn(options, None)
+        }
+        pub(crate) fn $cfg_fn(
+            options: serde_json::Value,
+            config: Option<&std::path::Path>,
+        ) -> napi::Result<String> {
+            let opts = parse_options_value::<$opts>(options)?;
+            require_file(&opts.file)?;
+            $run(
+                $args {
+                    file: PathBuf::from(opts.file),
+                    $extra_field: opts.$extra_field,
+                    root: opts.root.map(PathBuf::from),
+                    tsconfig: opts.tsconfig.map(PathBuf::from),
+                    format: Some(Format::Json),
+                    json: true,
+                },
+                config,
+            )
+            .map_err(to_napi_error)
+        }
+    };
 }
 
-pub(crate) fn exports_of_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let options = parse_options_value::<ExportsOfOptions>(options)?;
-    require_file(&options.file)?;
-    no_mistakes::codebase::queries::exports_of::run_json(ExportsOfArgs {
-        file: PathBuf::from(options.file),
-        no_importers: options.no_importers,
-        root: options.root.map(PathBuf::from),
-        tsconfig: options.tsconfig.map(PathBuf::from),
-        format: Some(Format::Json),
-        json: true,
-    })
-    .map_err(to_napi_error)
-}
-
-pub(crate) fn dead_exports_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let options = parse_options_value::<DeadExportsOptions>(options)?;
-    require_file(&options.file)?;
-    no_mistakes::codebase::queries::dead_exports::run_json(DeadExportsArgs {
-        file: PathBuf::from(options.file),
-        names: options.names,
-        root: options.root.map(PathBuf::from),
-        tsconfig: options.tsconfig.map(PathBuf::from),
-        format: Some(Format::Json),
-        json: true,
-    })
-    .map_err(to_napi_error)
-}
+file_query_with_config!(
+    importers_json_impl,
+    importers_json_impl_with_config,
+    ImportersOptions,
+    ImportersArgs,
+    no_mistakes::codebase::queries::importers::run_json_with_config,
+    tests
+);
+file_query_with_config!(
+    exports_of_json_impl,
+    exports_of_json_impl_with_config,
+    ExportsOfOptions,
+    ExportsOfArgs,
+    no_mistakes::codebase::queries::exports_of::run_json_with_config,
+    no_importers
+);
+file_query_with_config!(
+    dead_exports_json_impl,
+    dead_exports_json_impl_with_config,
+    DeadExportsOptions,
+    DeadExportsArgs,
+    no_mistakes::codebase::queries::dead_exports::run_json_with_config,
+    names
+);
 
 pub(crate) fn call_sites_json_impl(options: serde_json::Value) -> napi::Result<String> {
     let options = parse_options_value::<CallSitesOptions>(options)?;
@@ -133,46 +143,8 @@ pub(crate) fn call_sites_json_impl(options: serde_json::Value) -> napi::Result<S
     .map_err(to_napi_error)
 }
 
-pub(crate) fn resolve_check_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let options = parse_options_value::<ResolveCheckOptions>(options)?;
-    let (files, batch) = match (options.file, options.files) {
-        (Some(file), None) => {
-            require_file(&file)?;
-            (vec![PathBuf::from(file)], false)
-        }
-        (None, Some(files)) => {
-            if files.is_empty() {
-                return Err(napi::Error::from_reason(
-                    "files must contain at least one path",
-                ));
-            }
-            if files.iter().any(|file| file.trim().is_empty()) {
-                return Err(napi::Error::from_reason(
-                    "files must not contain an empty path",
-                ));
-            }
-            (files.into_iter().map(PathBuf::from).collect(), true)
-        }
-        _ => {
-            return Err(napi::Error::from_reason(
-                "exactly one of file or files is required",
-            ))
-        }
-    };
-    let args = ResolveCheckArgs {
-        files,
-        root: options.root.map(PathBuf::from),
-        tsconfig: options.tsconfig.map(PathBuf::from),
-        format: Some(Format::Json),
-        json: true,
-    };
-    if batch {
-        no_mistakes::codebase::queries::resolve_check::run_json_batch(args)
-    } else {
-        no_mistakes::codebase::queries::resolve_check::run_json(args)
-    }
-    .map_err(to_napi_error)
-}
+mod resolve_check;
+pub(crate) use resolve_check::resolve_check_json_impl;
 
 pub mod sql_relations;
 pub(crate) use sql_relations::{build_sql_relations_args, SqlRelationsOptions};

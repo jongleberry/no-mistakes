@@ -1,4 +1,5 @@
 use super::super::manifests::Manifest;
+use crate::codebase::lang_frontends::source_text::SourceLanguage;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use rayon::prelude::*;
@@ -43,11 +44,17 @@ pub(super) fn load_manifests(
         if !visited.insert(path.clone()) {
             continue;
         }
-        let Ok(source) = sources.read_path(&path) else {
-            if known.contains(&path) {
-                failed.insert(path);
+        let source = match sources.read_path(&path) {
+            Ok(source) => source,
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    sources.record_unread_source(&path, SourceLanguage::Rust, &error);
+                    failed.insert(path);
+                } else if known.contains(&path) {
+                    failed.insert(path);
+                }
+                continue;
             }
-            continue;
         };
         let value = toml::from_str::<toml::Value>(&source).ok();
         let parsed = value
@@ -164,4 +171,29 @@ impl super::OrdinaryWorkspace {
         let listed = self.packages.get(dir).map(|package| package.name.clone());
         listed.unwrap_or_else(|| package_display_name(root, dir, &[], &[]))
     }
+}
+
+/// Single-target local dependency aliases declared by the manifest.
+pub(super) fn local_dep_names(
+    resolution: &super::WorkspaceResolution,
+    dir: &Path,
+    manifest: &toml::Value,
+) -> crate::fx::FxHashSet<String> {
+    let sections = ["dependencies", "dev-dependencies", "build-dependencies"];
+    let (aliases, _) = resolution.resolve_section_aliases(dir, manifest, &sections, |_| true);
+    aliases.into_keys().collect()
+}
+
+pub(crate) struct OrdinaryPackage {
+    pub(crate) name: String,
+    pub(crate) library_name: String,
+    pub(crate) library: Option<PathBuf>,
+    pub(crate) build_script: Option<PathBuf>,
+    pub(crate) dep_aliases: FxHashMap<String, PathBuf>,
+    pub(crate) build_dep_aliases: FxHashMap<String, PathBuf>,
+    pub(crate) dep_packages: Vec<PathBuf>,
+    /// Local dependency names (registry crates cannot reach workspace files).
+    pub(crate) local_deps: crate::fx::FxHashSet<String>,
+    /// The dependency closure, or `None` when it cannot be proven.
+    pub(crate) reachable: Option<PathSet>,
 }

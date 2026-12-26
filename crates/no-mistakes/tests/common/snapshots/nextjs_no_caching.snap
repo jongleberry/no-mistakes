@@ -244,5 +244,117 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "typed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 3,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/fir', { cache: 'force-cache' });"
+        },
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 4,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch?.('/larch', { cache: 'force-cache' as const });"
+        },
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 5,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/spruce', { cache: 'force-cache' } satisfies RequestInit);"
+        },
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 6,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/elm', { next: { revalidate: 45 } as const } as const);"
+        },
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 7,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/pine', { next: { tags: ['pine'] as const } });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "typed_low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 3,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/fir', { cache: 'force-cache' });"
+        },
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 4,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch?.('/larch', { cache: 'force-cache' as const });"
+        },
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 5,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/spruce', { cache: 'force-cache' } satisfies RequestInit);"
+        },
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 6,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/elm', { next: { revalidate: 45 } as const } as const);"
+        },
+        {
+          "file": "cedar/app/cached/page.tsx",
+          "line": 7,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/pine', { next: { tags: ['pine'] as const } });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

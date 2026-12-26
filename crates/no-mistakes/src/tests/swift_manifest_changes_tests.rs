@@ -272,6 +272,27 @@ fn computed_dependency_name_warns_and_keeps_the_same_tests_in_each_form() {
 }
 
 #[test]
+fn swift_plan_names_missing_and_incompatible_packages_and_keeps_valid_tests() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-missing-package/fixture");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let changed = root.join("garden/Sources/Garden/Seed.swift");
+    let plan = crate::tests::plan::generate_plan(&plan_args(&root, changed, None, false)).unwrap();
+    let missing: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|warning| warning.r#type == "swift-manifest-incomplete")
+        .map(|warning| warning.file.as_str())
+        .collect();
+    assert_eq!(missing, ["pond", "shed"]);
+    assert_eq!(
+        dependency_group(&plan),
+        ["garden/Tests/GardenTests/SeedTests.swift"]
+    );
+}
+
+#[test]
 fn nested_version_requirements_are_static_and_keep_trigger_selection() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/swift-versioned-plan/fixture");
@@ -279,6 +300,7 @@ fn nested_version_requirements_are_static_and_keep_trigger_selection() {
         "core-version-bump.swift",
         "core-major-bump.swift",
         "core-commented-dependency.swift",
+        "core-prerelease.swift",
     ] {
         let plan = changed_plan_in(&source, change, "swift-clients/core/Package.swift", false);
         assert!(!plan.fallback_triggered, "{change}: {plan:#?}");
@@ -341,6 +363,7 @@ fn computed_declarations_keep_the_full_suite_trigger() {
         "core-platforms-computed-path.swift",
         "core-computed-package-name.swift",
         "core-computed-branch.swift",
+        "core-computed-requirements.swift",
     ] {
         let plan = changed_plan_in(&source, change, "swift-clients/core/Package.swift", false);
         assert!(plan.fallback_triggered, "{change}: {plan:#?}");

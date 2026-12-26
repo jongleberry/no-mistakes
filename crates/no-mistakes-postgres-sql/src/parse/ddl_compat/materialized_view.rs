@@ -5,7 +5,7 @@ use super::word;
 
 // sqlparser has no data-clause field on CreateView. Drop the suffix from
 // parser input only, leaving the located source tokens available to policies.
-pub(super) fn suffix_start(chunk: &[TokenWithSpan]) -> Option<usize> {
+pub(crate) fn suffix_start(chunk: &[TokenWithSpan]) -> Option<usize> {
     let mut code = chunk.iter().filter(|token| is_code(token));
     let first = code.next()?;
     let create = if word(first, "EXPLAIN") {

@@ -5,7 +5,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "all": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/orders.ts",
+          "line": 14,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await ordersQueue.add(\"import\", { id }, options);",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [
@@ -65,7 +74,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "empty-globs": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/orders.ts",
+          "line": 14,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await ordersQueue.add(\"import\", { id }, options);",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [
@@ -151,7 +169,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "producer-globs": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/orders.ts",
+          "line": 14,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await ordersQueue.add(\"import\", { id }, options);",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [
@@ -296,7 +323,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "required-options": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/orders.ts",
+          "line": 14,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await ordersQueue.add(\"import\", { id }, options);",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [
@@ -360,7 +396,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "with-retention": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/orders.ts",
+          "line": 14,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await ordersQueue.add(\"import\", { id }, options);",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [

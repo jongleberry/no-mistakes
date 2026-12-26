@@ -23,6 +23,7 @@ fn base_args() -> ImportUsagesArgs {
 fn sample_report() -> ImportUsagesReport {
     ImportUsagesReport {
         roots: vec!["fixture".to_string()],
+        warnings: vec![],
         files: vec![
             ImportUsageFile {
                 path: "src/empty.mts".to_string(),
@@ -88,13 +89,13 @@ fn scan_roots_filters_and_output_roots_cover_path_branches() {
     scan_args.filters = vec!["src/".to_string()];
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
 
-    let files = paths::resolve_files_with_session(&session, &scan_args, &root, &cwd).unwrap();
+    let (files, _) = paths::resolve_files_with_session(&session, &scan_args, &root, &cwd).unwrap();
     assert!(files.iter().any(|path| path.ends_with("src/main.mts")));
     assert_eq!(paths::roots_for_output(&scan_args, &root), vec!["."]);
 
     let mut absolute_scan_args = base_args();
     absolute_scan_args.scan_roots = vec![root.join("src")];
-    let absolute_files =
+    let (absolute_files, _) =
         paths::resolve_files_with_session(&session, &absolute_scan_args, &root, &cwd).unwrap();
     assert!(absolute_files
         .iter()
@@ -109,7 +110,7 @@ fn scan_roots_filters_and_output_roots_cover_path_branches() {
 
     let mut absolute_file_args = base_args();
     absolute_file_args.files = vec![root.join("src/main.mts")];
-    let absolute_input =
+    let (absolute_input, _) =
         paths::resolve_files_with_session(&session, &absolute_file_args, &root, &cwd).unwrap();
     assert_eq!(absolute_input, vec![root.join("src/main.mts")]);
 }
@@ -128,7 +129,7 @@ fn session_scan_roots_reuse_inside_snapshot_and_discover_external_root() {
     let mut args = base_args();
     args.scan_roots = vec![PathBuf::from("src"), root.join("src"), external_root];
 
-    let files = paths::resolve_files_with_session(&session, &args, &root, &cwd).unwrap();
+    let (files, _) = paths::resolve_files_with_session(&session, &args, &root, &cwd).unwrap();
 
     assert_eq!(files.iter().filter(|path| *path == &root_main).count(), 1);
     assert!(files.contains(&external_consumer));
@@ -139,7 +140,7 @@ fn relative_roots_and_empty_package_segments_are_handled() {
     let mut file_args = base_args();
     file_args.files = vec![PathBuf::from("src/main.mts")];
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    let files =
+    let (files, _) =
         paths::resolve_files_with_session(&session, &file_args, Path::new("."), &fixture_root())
             .unwrap();
 

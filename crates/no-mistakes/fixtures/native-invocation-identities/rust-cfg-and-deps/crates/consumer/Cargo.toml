@@ -1,0 +1,22 @@
+[package]
+name = "consumer"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+wire_http = "1"
+bookkeeping = { package = "ledger", path = "../ledger" }
+ws_http = { package = "wire_http", workspace = true }
+ws_ledger = { package = "ledger", workspace = true }
+router = { path = "../router" }
+codec = { path = "../codec" }
+nested_mod = { path = "../nested_mod" }
+alias-lib-pkg = { path = "../alias_lib" }
+renamed_api = { package = "alias-lib-pkg", path = "../alias_lib" }
+patched_svc = "2"
+
+[target.'cfg(unix)'.dependencies]
+clock_dep = { package = "clock_unix", path = "../clock_unix" }
+
+[target.'cfg(not(unix))'.dependencies]
+clock_dep = { package = "clock_other", path = "../clock_other" }

@@ -30,7 +30,11 @@ pub(in crate::tests::configured_plan) fn apply_selection(
         group_results,
         fallback_reasons,
     } = selection_state;
-    if !matches!(framework, TestFramework::Vitest | TestFramework::Jest) || all_test_count == 0 {
+    if !matches!(
+        framework,
+        TestFramework::Vitest | TestFramework::Jest | TestFramework::Playwright
+    ) || all_test_count == 0
+    {
         return None;
     }
     let fallback_remaining = dependency_group

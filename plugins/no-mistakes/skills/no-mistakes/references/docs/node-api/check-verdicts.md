@@ -53,8 +53,8 @@ unavailable partner, requested effort, and effective effort. It is omitted when
 there are no partner fallbacks. Rules without a low-effort implementation
 continue at `max` and add a named, non-failing warning when low was requested;
 they do not produce a partner fallback record.
-`effort` is also accepted and ignored by other N-API commands because they
-share general project options; it changes analysis only for check reports.
+Only `check()`, `writeCheckBaseline()` and check reports read `effort`. Every
+other N-API function rejects it.
 
 Rule options may set `effort` and the shared `unanalyzable` policy.
 `unanalyzableSql` is a backward-compatible SQL alias for the same policy.

@@ -173,3 +173,115 @@ fn ordinary_workspace_respects_exclude_and_reports_broken_manifest() {
         broken_facts.unread_files
     );
 }
+
+#[test]
+fn unreadable_cargo_manifests_record_unread_sources_and_errors() {
+    use crate::codebase::lang_frontends::source_text::SourceLanguage;
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/unreadable-cargo-workspace")
+        .canonicalize()
+        .unwrap();
+    let root = base.join("fixture");
+    let app_manifest = root.join("crates/app/Cargo.toml");
+    let app_lib = root.join("crates/app/src/lib.rs");
+    let broken_manifest = root.join("crates/broken/Cargo.toml");
+    let broken_lib = root.join("crates/broken/src/lib.rs");
+    let root_manifest = root.join("Cargo.toml");
+    let files = vec![
+        app_manifest.clone(),
+        app_lib.clone(),
+        broken_manifest.clone(),
+        broken_lib.clone(),
+        root_manifest.clone(),
+    ];
+    let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&files),
+    ));
+
+    // `invocations::collect_rust_invocations` records unreadable package Cargo.toml.
+    let interner = crate::codebase::analysis_session::PathInterner::new();
+    let inv = super::super::invocations::collect_rust_invocations(
+        &root,
+        &files,
+        &["crates/broken".into(), "crates/missing".into()],
+        &sources,
+        crate::codebase::dependencies::graph::CallTraversal::Direct,
+        &interner,
+    );
+    assert!(
+        inv.parse_errors.contains_key(&broken_manifest),
+        "{:?}",
+        inv.parse_errors
+    );
+    assert!(sources
+        .unread_sources(|p, lang| p == broken_manifest && lang == SourceLanguage::Rust)
+        .contains_key(&broken_manifest));
+
+    // `manifest_files::prepare` records unreadable Cargo.toml.
+    let mf_sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&files),
+    ));
+    let mut facts = super::super::RustTestFacts::default();
+    let _ = super::super::manifest_files::prepare(&root, &files, &mf_sources, false, &mut facts);
+    assert!(facts.failed_manifests.contains(&root_manifest));
+    assert!(mf_sources
+        .unread_sources(|p, lang| p == root_manifest && lang == SourceLanguage::Rust)
+        .contains_key(&root_manifest));
+
+    // `ordinary_workspace` records unreadable ancestor Cargo.toml even when omitted from `all_files`.
+    let partial_files = vec![app_manifest, app_lib];
+    let ow_sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&partial_files),
+    ));
+    let ws = super::super::ordinary_workspace(
+        &root,
+        &partial_files,
+        &[root.join("crates/app")],
+        &["crates/app".into()],
+        &ow_sources,
+    );
+    assert!(ws.failed_manifests.contains(&root_manifest));
+    assert!(ow_sources
+        .unread_sources(|p, lang| p == root_manifest && lang == SourceLanguage::Rust)
+        .contains_key(&root_manifest));
+
+    // Clean twin records no unread sources and no failed manifests.
+    let clean = base.join("clean");
+    let clean_files = vec![
+        clean.join("crates/app/Cargo.toml"),
+        clean.join("crates/app/src/lib.rs"),
+        clean.join("crates/broken/Cargo.toml"),
+        clean.join("crates/broken/src/lib.rs"),
+        clean.join("Cargo.toml"),
+    ];
+    let clean_sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&clean_files),
+    ));
+    let clean_inv = super::super::invocations::collect_rust_invocations(
+        &clean,
+        &clean_files,
+        &["crates/broken".into()],
+        &clean_sources,
+        crate::codebase::dependencies::graph::CallTraversal::Direct,
+        &interner,
+    );
+    assert!(
+        clean_inv.parse_errors.is_empty(),
+        "{:?}",
+        clean_inv.parse_errors
+    );
+    let mut clean_facts = super::super::RustTestFacts::default();
+    let _ = super::super::manifest_files::prepare(
+        &clean,
+        &clean_files,
+        &clean_sources,
+        false,
+        &mut clean_facts,
+    );
+    assert!(
+        clean_facts.failed_manifests.is_empty(),
+        "{:?}",
+        clean_facts.failed_manifests
+    );
+    assert!(clean_sources.unread_sources(|_, _| true).is_empty());
+}

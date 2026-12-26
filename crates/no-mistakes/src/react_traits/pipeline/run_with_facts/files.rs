@@ -2,7 +2,7 @@ use super::{ComponentFacts, HashMap, Path, PathBuf};
 use crate::codebase::analysis_session::parsing::unread::failure;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::import_lookup::ImportInputs;
-use crate::react_traits::analyze::link::link_components;
+use crate::react_traits::analyze::link::link_file;
 use no_mistakes_ts_facts::unread::Unread;
 use std::sync::Arc;
 
@@ -12,6 +12,7 @@ use std::sync::Arc;
 pub(super) struct PreparedFiles {
     pub(super) components: HashMap<PathBuf, Arc<Vec<ComponentFacts>>>,
     pub(super) unread: HashMap<PathBuf, Unread>,
+    pub(super) reported: HashMap<PathBuf, usize>,
 }
 
 pub(super) fn prepare(
@@ -20,9 +21,6 @@ pub(super) fn prepare(
     resolution: &ImportInputs<'_>,
 ) -> PreparedFiles {
     let lookup = resolution.lookup();
-    let link = |path: &Path, components: &[ComponentFacts]| {
-        Arc::new(link_components(components, root, path, &lookup))
-    };
     let mut files = PreparedFiles::default();
     for (path, facts) in &shared.ts {
         let path = crate::codebase::ts_source::normalize_discovery_path(path);
@@ -30,7 +28,10 @@ pub(super) fn prepare(
         if let Some(failure) = failure(facts.parse_error.as_deref(), operational) {
             files.unread.insert(path, failure);
         } else if let Some(analysis) = &facts.react {
-            let linked = link(&path, &analysis.components);
+            let linked = Arc::new(link_file(analysis, root, &path, &lookup));
+            files
+                .reported
+                .insert(path.clone(), analysis.components.len());
             files.components.insert(path, linked);
         }
     }

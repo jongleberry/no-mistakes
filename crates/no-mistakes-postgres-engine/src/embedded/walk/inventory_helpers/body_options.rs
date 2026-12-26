@@ -36,6 +36,16 @@ pub(super) fn walk_options_object<'a>(
                 if property(&tracked.origin).is_some()
                     && walker.later(rest, "query") != Later::Keeps
                 {
+                    if walker.later(rest, "query") == Later::Unread
+                        && super::body_options_spread::later_same_executor(
+                            walker,
+                            rest,
+                            "query",
+                            &tracked.origin,
+                        )
+                    {
+                        continue;
+                    }
                     walker.mark_unresolved(tracked, call.span);
                     continue;
                 }

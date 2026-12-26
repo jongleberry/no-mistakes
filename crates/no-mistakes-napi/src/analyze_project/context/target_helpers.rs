@@ -187,6 +187,7 @@ fn prepare_ordinary_call_sites(
             &files,
             root,
             options.tsconfig.as_deref().map(Path::new),
+            options.config.as_deref().map(Path::new),
             session,
         )?,
     ))

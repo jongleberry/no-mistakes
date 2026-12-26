@@ -45,8 +45,16 @@ impl<'a> SameFile<'a> {
         let mut declared: Vec<(&str, Span)> = collect_local_vars(program).into_iter().collect();
         let mut initializers = HashMap::new();
         let mut names = HashMap::new();
+        let mut forwarded = std::collections::HashSet::new();
         for statement in &program.body {
             match statement {
+                Statement::ExportFromDeclaration(export) if !export.export_kind.is_type() => {
+                    for spec in &export.specifiers {
+                        if !spec.export_kind.is_type() {
+                            forwarded.insert(crate::ast::module_export_name(&spec.exported));
+                        }
+                    }
+                }
                 Statement::VariableDeclaration(declaration) => {
                     declarators(declaration, &mut declared, &mut initializers);
                 }
@@ -78,7 +86,7 @@ impl<'a> SameFile<'a> {
                 continue;
             }
             // An export can give this name to another component.
-            let shown = if reported.iter().any(|def| def.name == name) {
+            let shown = if forwarded.contains(name) || reported.iter().any(|def| def.name == name) {
                 format!("{name} (local)")
             } else {
                 name.to_string()

@@ -4,7 +4,12 @@ impl SharedTraversalContext {
         self.invalidate_analysis_caches();
     }
 
-    pub fn ensure_facts(&mut self) {
+    pub fn ensure_facts(&mut self) -> Result<()> {
+        self.ensure_ordinary_facts();
+        self.admit_skipped_imports()
+    }
+
+    fn ensure_ordinary_facts(&mut self) {
         if crate::codebase::playwright_facts::integration::configured(&self.config)
             && self.facts.as_ref().is_none_or(|facts| facts.integration_route_links.is_empty())
         {
@@ -22,7 +27,7 @@ impl SharedTraversalContext {
                 return;
             }
         }
-        let remaining = self
+        let mut remaining = self
             .graph_files
             .indexable()
             .iter()
@@ -43,6 +48,10 @@ impl SharedTraversalContext {
             return;
         }
         let sources = self.dataset.sources_for(&self.root);
+        self.collect_playwright_navigation_closure(&mut remaining, &sources);
+        if remaining.is_empty() {
+            return;
+        }
         let collected =
             crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
                 &self.session,
@@ -77,14 +86,16 @@ impl SharedTraversalContext {
         facts: &crate::codebase::check_facts::CheckFactMap,
     ) -> Result<std::sync::Arc<graph::DepGraph>> {
         let vitest_setup_projects = self.prepared_vitest_setup_projects();
-        let key = EffectiveGraphPlanKey::new(plan, &self.graph_files);
+        // `check` uses the ordinary graph files rather than admitted skipped files.
+        let graph_files = self.graph_files.ordinary();
+        let key = EffectiveGraphPlanKey::new(plan, graph_files);
         let (graph, built) = self.graph_cache.get_or_build_status(key, || {
             build_canonical_graph(CanonicalGraphBuild {
                 root: &self.root,
                 tsconfig: &self.tsconfig,
                 tsconfig_catalog: &self.tsconfig_catalog,
                 plan,
-                graph_files: &self.graph_files,
+                graph_files,
                 config_path: self.config_path.as_deref(),
                 prepared_graph: &self.prepared_graph,
                 facts: Some(facts as &dyn graph::TsFactLookup),

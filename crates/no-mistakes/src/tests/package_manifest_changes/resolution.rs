@@ -1,0 +1,26 @@
+use super::PackageManifestAnalysis;
+use crate::tests::prepared_plan::LockfileChangedPackage;
+use std::borrow::Cow;
+
+impl PackageManifestAnalysis {
+    pub(super) fn seed_consumers(&mut self, name: &str, file: &str) {
+        self.resolution_seeds.push(LockfileChangedPackage {
+            package_name: name.to_owned(),
+            lockfile_rel: file.to_owned(),
+            // Unlike a dependency bump, an entry change affects importers outside its owner.
+            manifest_scope: Vec::new(),
+            // The manifest warning already covers imports lost during resolution.
+            warn_if_untraceable: false,
+        });
+    }
+
+    pub(in crate::tests) fn with_resolution_seeds<'a>(
+        &'a self,
+        packages: &'a [LockfileChangedPackage],
+    ) -> Cow<'a, [LockfileChangedPackage]> {
+        if self.resolution_seeds.is_empty() {
+            return Cow::Borrowed(packages);
+        }
+        Cow::Owned([packages, &self.resolution_seeds].concat())
+    }
+}

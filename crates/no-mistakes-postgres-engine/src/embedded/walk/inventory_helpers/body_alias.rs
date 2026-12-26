@@ -107,18 +107,13 @@ pub(super) fn resolve_tracked_expr(
             {
                 return resolve_tracked_expr(walker, &choice.left);
             }
-            let Expression::Identifier(fallback) = unwrap_ts_wrappers(&choice.right) else {
-                return None;
-            };
-            if !walker
-                .ctx
-                .executor_bindings
-                .contains(fallback.name.as_str())
-                || walker.lookup_binding(fallback.name.as_str()).is_some()
-            {
+            if !super::body_options_spread::is_executor_fallback(walker, &choice.right) {
                 return None;
             }
             resolve_tracked_expr(walker, &choice.left)
+        }
+        Expression::ConditionalExpression(cond) => {
+            super::body_options_spread::resolve_tracked_conditional(walker, cond)
         }
         Expression::CallExpression(call) if !call.optional => resolve_tracked_bind(walker, call),
         _ => None,
@@ -153,7 +148,7 @@ impl<'a> BodyWalker<'a, '_> {
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
                 if let Expression::ObjectExpression(obj) = init {
-                    return self.bind_object(id, obj, init);
+                    return self.bind_object(id, obj);
                 }
                 let Some(tracked) = resolve_tracked_expr(self, init) else {
                     return false;

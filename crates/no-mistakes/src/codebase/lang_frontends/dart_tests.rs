@@ -1,5 +1,16 @@
-use super::{collect_dart_facts, extract_dart_imports};
+use super::collect_dart_facts;
 use std::path::{Path, PathBuf};
+
+fn extract_dart_imports(
+    source: &str,
+    path: &Path,
+    root: Option<&Path>,
+    name: Option<&str>,
+) -> Vec<String> {
+    let (tree, _) = super::http::parse(source);
+    let mut directives = super::directives::extract(tree.as_ref(), source);
+    super::extract_dart_imports(&mut directives, path, root, name)
+}
 
 #[test]
 fn package_and_relative_imports_extract() {
@@ -107,10 +118,10 @@ fn pubspec_name_accepts_quotes_and_trailing_comments() {
 
 #[test]
 fn extension_type_declarations_are_indexed() {
-    let names = super::extract_named(
+    let names = super::named_declarations(
         "extension type UserId(int value) {}\nextension Foo on Bar {}",
         super::dart_decl_re(),
     );
-    assert!(names.contains(&"UserId".to_string()));
-    assert!(names.contains(&"Foo".to_string()));
+    assert!(names.contains_key("UserId"));
+    assert!(names.contains_key("Foo"));
 }

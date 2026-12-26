@@ -14,9 +14,14 @@ fn message_comes_first_and_the_generated_text_stays() {
 }
 
 #[test]
-fn message_is_added_once() {
-    let once = with_message(Some("Ask billing"), "generated".to_owned());
-    assert_eq!(with_message(Some("Ask billing"), once.clone()), once);
+fn message_is_added_even_when_generated_text_starts_with_it() {
+    assert_eq!(
+        with_message(
+            Some("Next.js"),
+            "Next.js API/server routes are disabled".to_owned(),
+        ),
+        "Next.js: Next.js API/server routes are disabled"
+    );
 }
 
 #[test]

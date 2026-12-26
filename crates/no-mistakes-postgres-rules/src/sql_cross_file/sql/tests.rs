@@ -86,6 +86,7 @@ fn embedded(
         ratchet_unproven: None,
         explain_write_rollback: Vec::new(),
         composed_builders: Vec::new(),
+        unread_executor_lines: Vec::new(),
     }
 }
 

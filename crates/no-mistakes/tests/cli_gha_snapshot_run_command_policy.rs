@@ -237,3 +237,23 @@ fn analysis_boundary_cases(root: &Path) -> [(&'static str, PathBuf, PathBuf); 3]
         )
     })
 }
+
+#[test]
+fn github_actions_run_command_policy_nested_commands_match_snapshot() {
+    let policy = rules_path(RULE, "configs", "policy.yml");
+    assert_saved_fixture(
+        "github_actions_run_command_policy_nested_commands",
+        &[
+            (
+                "nested",
+                rules_path(RULE, "fixture", "nested-commands"),
+                policy.clone(),
+            ),
+            (
+                "clean",
+                rules_path(RULE, "fixture", "nested-commands-clean"),
+                policy,
+            ),
+        ],
+    );
+}

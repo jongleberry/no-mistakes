@@ -1,5 +1,14 @@
 use super::const_values::{property_name, static_value, ConstMap, StaticValue};
-use oxc_ast::ast::{BindingPattern, Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, BindingPattern, Expression, ObjectExpression, ObjectPropertyKind};
+
+pub(super) fn fetch_options<'a, 'b>(
+    argument: &'b Argument<'a>,
+) -> Option<&'b ObjectExpression<'a>> {
+    match argument.as_expression()?.get_inner_expression() {
+        Expression::ObjectExpression(options) => Some(options),
+        _ => None,
+    }
+}
 
 pub(super) fn banned_next_cache_import(name: &str) -> bool {
     matches!(
@@ -33,7 +42,7 @@ pub(super) fn fetch_cache_findings(
                 );
             }
             "next" => {
-                let Expression::ObjectExpression(next) = &prop.value else {
+                let Expression::ObjectExpression(next) = prop.value.get_inner_expression() else {
                     continue;
                 };
                 findings.extend(next_fetch_cache_findings(next, scopes));
@@ -60,7 +69,12 @@ fn next_fetch_cache_findings(next: &ObjectExpression<'_>, scopes: &[ConstMap]) -
                         .to_string(),
                 );
             }
-            "tags" if matches!(prop.value, Expression::ArrayExpression(_)) => {
+            "tags"
+                if matches!(
+                    prop.value.get_inner_expression(),
+                    Expression::ArrayExpression(_)
+                ) =>
+            {
                 findings.push("fetch next.tags caching is disabled; remove cache tags".to_string());
             }
             _ => {}

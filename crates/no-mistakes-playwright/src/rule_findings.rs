@@ -49,7 +49,15 @@ pub fn findings_from_report_with_effort(
     let mut diagnostics = AnalysisDiagnostics::default();
     let report = &analysis.coverage;
     if coverage.enabled {
-        findings.extend(emit::coverage(report, coverage, low.coverage.is_some()));
+        findings.extend(emit::coverage(
+            report,
+            coverage,
+            low.coverage.is_some(),
+            (
+                &mut diagnostics,
+                low.coverage.unwrap_or(low.uncertain.coverage),
+            ),
+        ));
     }
     if unique_test_ids || unique_html_ids {
         findings.extend(emit::unique(

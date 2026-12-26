@@ -26,8 +26,14 @@ pub fn evaluate_with_deferrals(
     } else {
         Vec::new()
     };
+    let message = compiled.message.clone();
     let mut findings = scan(compiled, catalog, findings, deferred);
     findings.extend(gaps);
+    if let Some(message) = message.as_deref() {
+        for finding in &mut findings {
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+        }
+    }
     Ok(findings)
 }
 
@@ -135,14 +141,6 @@ fn scan(
         &compiled.shapes,
         catalog,
     );
-    if let Some(message) = compiled
-        .message
-        .filter(|message| !message.trim().is_empty())
-    {
-        for finding in &mut findings {
-            finding.message = with_message(Some(&message), std::mem::take(&mut finding.message));
-        }
-    }
     compiled.allow.bind_catalog_columns(catalog).apply_with(
         findings,
         |finding| finding,

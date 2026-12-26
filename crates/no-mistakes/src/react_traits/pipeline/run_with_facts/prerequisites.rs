@@ -40,22 +40,30 @@ pub(super) fn accept(
 ) -> Result<bool> {
     for (file, failure) in failures {
         let message = failure.message();
-        match session {
-            Some(session) if session.partial_checks_enabled() => {
-                session.record_check_failure(crate::codebase::check_outcome::CheckFailure {
-                    consumer: "assert-no-fetch".into(),
-                    file: Some(file.clone()),
-                    property: None,
-                    message: no_mistakes_ts_facts::syntax_error::located(file.display(), message),
-                });
-            }
-            _ => anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
-                file.display(),
-                message
-            )),
-        }
+        record_gap(
+            session,
+            file.clone(),
+            no_mistakes_ts_facts::syntax_error::located(file.display(), message),
+        )?;
     }
     Ok(failures.is_empty())
+}
+
+pub(super) fn record_gap(
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    file: PathBuf,
+    message: String,
+) -> Result<()> {
+    let Some(session) = session.filter(|session| session.partial_checks_enabled()) else {
+        anyhow::bail!(message);
+    };
+    session.record_check_failure(crate::codebase::check_outcome::CheckFailure {
+        consumer: "assert-no-fetch".into(),
+        file: Some(file),
+        property: None,
+        message,
+    });
+    Ok(())
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

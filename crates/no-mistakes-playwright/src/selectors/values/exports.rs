@@ -75,6 +75,9 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
 }
 
 fn name(export: &mut StaticExport, binding: &str) {
+    if !export.members.is_empty() {
+        export.map_binding = Some(binding.to_owned());
+    }
     for values in [&mut export.returns, &mut export.all_members] {
         evaluated(values, binding, |_| binding.to_string());
     }
@@ -147,6 +150,7 @@ impl<'a> Resolver<'_, 'a> {
         let returns: Vec<StaticValue> = self.fresh().symbol(symbol, &Access::Call);
         let (members, all_members) = self.fresh().export_members(symbol);
         let mut export = StaticExport {
+            map_binding: None,
             value,
             members,
             all_members,

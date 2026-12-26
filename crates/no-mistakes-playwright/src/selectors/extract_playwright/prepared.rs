@@ -48,6 +48,7 @@ impl PreparedIds {
             else {
                 continue;
             };
+            file.track_map_writes(visible);
             let values = resolve(&file, arg, &imports, "");
             if let [value] = values.as_slice() {
                 if value.certainty == Certainty::Sure && !value.conditional {

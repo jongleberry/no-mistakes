@@ -54,6 +54,8 @@ impl PartialEq<&str> for StaticValue {
 /// The strings one export is worth for each way of reading it.
 #[derive(Clone, Default)]
 pub struct StaticExport {
+    /// Canonical declaration shared by named and default exports of a map.
+    pub map_binding: Option<String>,
     pub value: Vec<StaticValue>,
     pub members: FxHashMap<String, Vec<StaticValue>>,
     pub all_members: Vec<StaticValue>,

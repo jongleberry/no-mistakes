@@ -36,7 +36,11 @@ pub(in crate::embedded::walk) fn capture_uncertain(
         && (visitor.literal_objects.mutable_holders.contains(name)
             || alias_component(visitor, name)
                 .iter()
-                .any(|alias| visitor.mutates_object(alias, position)))
+                .any(|alias| visitor.mutates_object(alias, position))
+            // A copy declared after the nested function has no walk-order edge
+            // when the capture is checked, so the program-wide share scan
+            // answers what ordering cannot.
+            || visitor.mutates_shared(name, position))
 }
 
 /// What a holder read sees. Only the unproven reading is honest when the

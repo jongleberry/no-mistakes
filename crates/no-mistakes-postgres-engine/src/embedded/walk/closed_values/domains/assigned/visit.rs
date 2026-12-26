@@ -71,10 +71,11 @@ impl<'a> Visit<'a> for Assigned {
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
         for_each_assigned_name(&assign.left, &mut |name| self.write(name));
+        self.note_assignment_share(assign);
         if let Some(member) = assign
             .left
             .as_simple_assignment_target()
-            .and_then(target_member)
+            .and_then(super::targets::target_member)
         {
             self.note_member_write_root(member.object());
         }
@@ -95,6 +96,7 @@ impl<'a> Visit<'a> for Assigned {
             if var && declarator.init.is_some() {
                 self.write_pattern(&declarator.id);
             }
+            self.note_declaration_shares(declarator);
         }
         walk::walk_variable_declaration(self, declaration);
     }
@@ -110,10 +112,19 @@ impl<'a> Visit<'a> for Assigned {
                 }
             }
         }
-        if let Some(member) = target_member(&update.argument) {
+        if let Some(member) = super::targets::target_member(&update.argument) {
             self.note_member_write_root(member.object());
         }
         walk::walk_update_expression(self, update);
+    }
+
+    fn visit_unary_expression(&mut self, unary: &oxc_ast::ast::UnaryExpression<'a>) {
+        // A delete removes a property from its object exactly as writing one
+        // replaces it: the capture scan records the root the same way.
+        if unary.operator.is_delete() {
+            self.note_member_write_root(&unary.argument);
+        }
+        walk::walk_unary_expression(self, unary);
     }
 
     fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {
@@ -173,25 +184,5 @@ impl Assigned {
         if let Some(target) = left.as_assignment_target() {
             for_each_assigned_name(target, &mut |name| self.write(name));
         }
-    }
-}
-
-/// The member expression a simple assignment target writes through, behind
-/// any TS wrapping.
-fn target_member<'b, 'a>(
-    target: &'b oxc_ast::ast::SimpleAssignmentTarget<'a>,
-) -> Option<&'b oxc_ast::ast::MemberExpression<'a>> {
-    use oxc_ast::ast::SimpleAssignmentTarget as Target;
-    let wrapped = match target {
-        Target::AssignmentTargetIdentifier(_) => return None,
-        Target::TSAsExpression(value) => Some(&value.expression),
-        Target::TSSatisfiesExpression(value) => Some(&value.expression),
-        Target::TSNonNullExpression(value) => Some(&value.expression),
-        Target::TSTypeAssertion(value) => Some(&value.expression),
-        _ => None,
-    };
-    match wrapped {
-        Some(expression) => expression.get_inner_expression().as_member_expression(),
-        None => target.as_member_expression(),
     }
 }

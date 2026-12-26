@@ -13,7 +13,7 @@ use oxc_ast::ast::{
 };
 use std::sync::Arc;
 pub(super) mod arrays;
-mod assigned;
+pub(in crate::embedded::walk) mod assigned;
 mod column;
 pub(in crate::embedded::walk) mod deferred;
 mod derived;
@@ -83,7 +83,7 @@ pub(in crate::embedded::walk) struct Domains {
     module_const_strings: FxHashMap<String, String>,
     module_const_objects: FxHashMap<String, no_mistakes_ts_facts::derived_arrays::Val>,
     object_global_shadowed: bool,
-    reassigned: assigned::Assigned,
+    pub(in crate::embedded::walk) reassigned: assigned::Assigned,
     missing: Vec<FxHashMap<String, String>>,
     pub(in crate::embedded::walk) taint: taint::Taint,
 }
@@ -91,10 +91,6 @@ impl Domains {
     fn rows_of(&self, name: &str) -> Option<&Rows> {
         self.arrays.get(name).map(Arc::as_ref)
     }
-    pub(in crate::embedded::walk) fn mutates_object(&self, name: &str, position: u32) -> bool {
-        self.reassigned.mutates_object(name, position)
-    }
-
     pub(super) fn push(&mut self) {
         self.deferred.aliases.push(Default::default());
         self.deferred.bindings.push(Default::default());

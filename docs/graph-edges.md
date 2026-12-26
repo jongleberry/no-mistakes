@@ -485,7 +485,7 @@ Jest project mappings determine the module before candidate lookup. If both
 dependencies. Changing either can select the test. For non-JS/TS targets such
 as JSON modules (`./data.json`), only the exact adjacent filename
 (`__mocks__/data.json`) is a candidate, matching Jest and Vitest. When a JS/TS
-module shares a stem with a JSON module, extensionless mock calls keep JS/TS
+module shares a stem with a JSON module, mock calls without an extension keep JS/TS
 resolution precedence. These edges do not claim
 which implementation runs or suppress calls to the real module. Explicit
 factories and ordinary imports alone add no manual mock edge. Test plans

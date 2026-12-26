@@ -10,9 +10,9 @@ pub(super) fn file_re_exports<'a>(
     names: &Names<'a>,
     file: &'a Path,
     aliases: &'a [ReExportAlias],
-) -> Vec<Option<Vec<PathBuf>>> {
+) -> Vec<(bool, Vec<PathBuf>)> {
     let Some(mounts) = names.mounts.get(file) else {
-        return vec![None; aliases.len()];
+        return vec![(false, Vec::new()); aliases.len()];
     };
     aliases
         .iter()
@@ -25,61 +25,112 @@ fn resolve_alias<'a>(
     file: &'a Path,
     mounts: &FxHashMap<Vec<String>, Vec<usize>>,
     alias: &'a ReExportAlias,
-) -> Option<Vec<PathBuf>> {
-    let nodes = mounts.get(&alias.scope).filter(|nodes| !nodes.is_empty())?;
-    let (last, prefix) = alias.segments.split_last()?;
+) -> (bool, Vec<PathBuf>) {
+    let Some(nodes) = mounts.get(&alias.scope).filter(|nodes| !nodes.is_empty()) else {
+        return (false, Vec::new());
+    };
+    let Some((last, prefix)) = alias.segments.split_last() else {
+        return (false, Vec::new());
+    };
     let mut targets: BTreeSet<&'a Path> = BTreeSet::new();
+    let mut all_resolved = true;
     for &node in nodes {
-        if prefix.is_empty() {
-            let path = scoped_path(alias, alias.segments.clone());
-            let mut trace = Trace::new(names);
-            let hits = trace
-                .resolve(node, file, &path, Kind::Any)
-                .unwrap_or_default();
-            collect_hits(names, &hits, &trace.files, file, &mut targets);
-        } else {
-            let path = scoped_path(alias, prefix.to_vec());
-            let mut trace = Trace::new(names);
-            let parents = trace
-                .resolve(node, file, &path, Kind::Other)
-                .unwrap_or_default();
-            for parent in parents {
-                match parent {
-                    Found::Item(item_file, _) => {
-                        if item_file != file {
-                            targets.insert(item_file);
-                        }
-                    }
-                    Found::Module(mod_node) => {
-                        let mut step = Trace::new(names);
-                        match step.lookup(mod_node, last, Kind::Any, None, &mut Vec::new()) {
-                            Some(hits) => {
-                                collect_hits(names, &hits, &step.files, file, &mut targets);
-                                for hit in hits {
-                                    if matches!(hit, Found::Module(_))
-                                        && names.nodes[mod_node].file != file
-                                    {
-                                        targets.insert(names.nodes[mod_node].file);
-                                    }
-                                }
-                            }
-                            None => {
-                                let mod_file = names.nodes[mod_node].file;
-                                let opaque = names
-                                    .parsed
-                                    .get(mod_file)
-                                    .is_none_or(|parsed| parsed.opaque_item);
-                                if opaque && mod_file != file {
-                                    targets.insert(mod_file);
-                                }
-                            }
-                        }
-                    }
-                }
+        all_resolved &= resolve_in_node(names, file, node, alias, prefix, last, &mut targets);
+    }
+    (
+        all_resolved,
+        targets.into_iter().map(Path::to_owned).collect(),
+    )
+}
+
+fn resolve_in_node<'a>(
+    names: &Names<'a>,
+    file: &'a Path,
+    node: usize,
+    alias: &'a ReExportAlias,
+    prefix: &[String],
+    last: &str,
+    targets: &mut BTreeSet<&'a Path>,
+) -> bool {
+    if prefix.is_empty() {
+        let path = scoped_path(alias, alias.segments.clone());
+        let mut trace = Trace::new(names);
+        let Some(hits) = trace
+            .resolve(node, file, &path, Kind::Any)
+            .filter(|hits| !hits.is_empty())
+        else {
+            return false;
+        };
+        collect_hits(names, &hits, &trace.files, file, targets);
+        return true;
+    }
+    let path = scoped_path(alias, prefix.to_vec());
+    let mut trace = Trace::new(names);
+    let Some(parents) = trace
+        .resolve(node, file, &path, Kind::Other)
+        .filter(|parents| !parents.is_empty())
+    else {
+        return false;
+    };
+    let mut matched = false;
+    for parent in parents {
+        matched |= resolve_parent(names, file, parent, last, targets);
+    }
+    matched
+}
+
+fn resolve_parent<'a>(
+    names: &Names<'a>,
+    file: &'a Path,
+    parent: Found<'a>,
+    last: &str,
+    targets: &mut BTreeSet<&'a Path>,
+) -> bool {
+    match parent {
+        Found::Item(item_file, _) => {
+            if item_file != file {
+                targets.insert(item_file);
+            }
+            true
+        }
+        Found::Module(mod_node) => resolve_in_module(names, file, mod_node, last, targets),
+    }
+}
+
+fn resolve_in_module<'a>(
+    names: &Names<'a>,
+    file: &'a Path,
+    mod_node: usize,
+    last: &str,
+    targets: &mut BTreeSet<&'a Path>,
+) -> bool {
+    let mut step = Trace::new(names);
+    let mod_file = names.nodes[mod_node].file;
+    match step.lookup(mod_node, last, Kind::Any, None, &mut Vec::new()) {
+        Some(hits) if !hits.is_empty() => {
+            collect_hits(names, &hits, &step.files, file, targets);
+            if hits.iter().any(|hit| matches!(hit, Found::Module(_))) && mod_file != file {
+                targets.insert(mod_file);
+            }
+            true
+        }
+        Some(_) => {
+            collect_hits(names, &[], &step.files, file, targets);
+            false
+        }
+        None => {
+            let opaque = names
+                .parsed
+                .get(mod_file)
+                .is_none_or(|parsed| parsed.opaque_item);
+            if opaque && mod_file != file {
+                targets.insert(mod_file);
+                true
+            } else {
+                false
             }
         }
     }
-    Some(targets.into_iter().map(Path::to_owned).collect())
 }
 
 fn collect_hits<'a>(

@@ -44,7 +44,7 @@ struct Trace<'n, 'a> {
 
 /// The files that each file names, and what could not be followed.
 pub(crate) struct Resolved {
-    pub(crate) re_export_targets: BTreeMap<PathBuf, Vec<Option<Vec<PathBuf>>>>,
+    pub(crate) re_export_targets: BTreeMap<PathBuf, Vec<(bool, Vec<PathBuf>)>>,
     pub(crate) links: Vec<(PathBuf, Targets)>,
     pub(crate) lost: Vec<LostNames>,
 }

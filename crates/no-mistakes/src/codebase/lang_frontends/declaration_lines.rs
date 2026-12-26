@@ -30,15 +30,13 @@ pub(super) fn re_exports_by_file(
 
 pub(super) fn apply_re_export_targets(
     facts: &mut super::LangFactMap,
-    targets: BTreeMap<std::path::PathBuf, Vec<Option<Vec<std::path::PathBuf>>>>,
+    targets: BTreeMap<std::path::PathBuf, Vec<(bool, Vec<std::path::PathBuf>)>>,
 ) {
     for (file_path, resolved) in targets {
         if let Some(file) = facts.files.get_mut(&file_path) {
-            for (export, paths) in file.re_exports.iter_mut().zip(resolved) {
-                if let Some(paths) = paths {
-                    export.resolved = true;
-                    export.source_paths = paths;
-                }
+            for (export, (is_resolved, paths)) in file.re_exports.iter_mut().zip(resolved) {
+                export.resolved = is_resolved;
+                export.source_paths = paths;
             }
         }
     }

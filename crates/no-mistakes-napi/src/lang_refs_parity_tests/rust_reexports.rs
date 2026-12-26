@@ -17,6 +17,13 @@ fn rust_reexport_signature_impact_matches_cli_napi_and_analyze_project() {
         ("rust-absolute-reexports/app2021", "src/seed.rs", "bud"),
         ("rust-absolute-reexports", "seed/src/lib.rs", "bud"),
         ("rust-absolute-reexports", "app2015/src/seed.rs", "bud"),
+        ("rust-macro-module-reexports", "src/mac_sys.rs", "open"),
+        (
+            "rust-macro-module-reexports",
+            "src/mac_facade/hidden.rs",
+            "probe",
+        ),
+        ("rust-macro-module-reexports", "src/plain.rs", "extra"),
     ];
     for (fixture, file, symbol) in cases {
         let root = base.join(fixture);

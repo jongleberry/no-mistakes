@@ -2,6 +2,9 @@ use super::{caller_files, impact_val};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
+#[path = "reexports_fallback.rs"]
+mod fallback;
+
 fn fixture(name: &str) -> PathBuf {
     no_mistakes_invocation::RepoPath::resolve_os_path(
         Path::new(env!("CARGO_MANIFEST_DIR")),

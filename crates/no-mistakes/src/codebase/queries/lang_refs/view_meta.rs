@@ -104,17 +104,14 @@ pub(super) fn rust_re_exports_of(
         .iter()
         .filter(|item| {
             item.original == original_name
-                && if item.resolved {
-                    item.source_paths.contains(&source.path)
-                } else {
-                    item.source_paths.contains(&source.path)
-                        || (!item.absolute
-                            && re_export_source_matches(
-                                item.source_module.as_deref(),
-                                source,
-                                lang_facts,
-                            ))
-                }
+                && (item.source_paths.contains(&source.path)
+                    || (!item.resolved
+                        && !item.absolute
+                        && re_export_source_matches(
+                            item.source_module.as_deref(),
+                            source,
+                            lang_facts,
+                        )))
         })
         .map(|item| (item.exported.clone(), item.line))
         .collect();

@@ -6,6 +6,7 @@ use super::patterns::{banned_segment_config, single_binding_name};
 use super::NextjsCachingFinding;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{AssignmentExpression, CallExpression, Declaration, Expression, FunctionBody};
+use oxc_span::GetSpan;
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
 
@@ -20,7 +21,7 @@ pub struct NextjsCachingVisitor<'a> {
     segment_config: bool,
     next_config: bool,
     pub(super) const_scopes: Vec<ConstMap>,
-    pub(super) mutated_objects: FxHashSet<String>,
+    pub(super) mutated_objects: FxHashSet<u32>,
 }
 
 impl<'a> NextjsCachingVisitor<'a> {
@@ -125,7 +126,8 @@ impl<'a> NextjsCachingVisitor<'a> {
                 continue;
             };
             if var_decl.kind == oxc_ast::ast::VariableDeclarationKind::Const {
-                record_const(&mut self.const_scopes, &name, init, &self.mutated_objects);
+                let mutated = self.mutated_objects.contains(&decl.id.span().start);
+                record_const(&mut self.const_scopes, &name, init, mutated);
             }
             if banned_segment_config(name.as_str(), init, &self.const_scopes) {
                 self.push(decl.span.start, segment_config_message(&name));
@@ -184,10 +186,7 @@ impl<'a> NextjsCachingVisitor<'a> {
     }
 
     fn is_next_cache_namespace(&self, expr: &Expression<'a>) -> bool {
-        matches!(
-            expr,
-            Expression::Identifier(id) if self.next_cache_namespaces.contains(id.name.as_str())
-        )
+        matches!(expr, Expression::Identifier(id) if self.next_cache_namespaces.contains(id.name.as_str()))
     }
 }
 

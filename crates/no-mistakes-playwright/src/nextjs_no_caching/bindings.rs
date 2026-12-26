@@ -4,6 +4,7 @@ use oxc_ast::ast::{
     BindingPattern, Declaration, ImportDeclarationSpecifier, Program, Statement,
     VariableDeclaration, VariableDeclarationKind,
 };
+use oxc_span::GetSpan;
 use rustc_hash::FxHashSet;
 use std::collections::HashMap;
 
@@ -12,13 +13,13 @@ pub(super) struct TopLevelBindings {
     pub(super) segment_config: HashMap<String, String>,
     pub(super) local_fetch: bool,
     pub(super) static_consts: Vec<ConstMap>,
-    pub(super) mutated_objects: FxHashSet<String>,
+    pub(super) mutated_objects: FxHashSet<u32>,
 }
 
 pub(super) fn top_level_bindings(
     program: &Program<'_>,
     segment_config: bool,
-    mutated_objects: FxHashSet<String>,
+    mutated_objects: FxHashSet<u32>,
 ) -> TopLevelBindings {
     let mut bindings = TopLevelBindings {
         next_config: HashMap::new(),
@@ -107,12 +108,8 @@ fn collect_top_level_var(
             continue;
         };
         if var.kind == VariableDeclarationKind::Const {
-            record_const(
-                &mut bindings.static_consts,
-                &name,
-                init,
-                &bindings.mutated_objects,
-            );
+            let is_mutated = bindings.mutated_objects.contains(&decl.id.span().start);
+            record_const(&mut bindings.static_consts, &name, init, is_mutated);
         } else {
             record_unknown(&mut bindings.static_consts, &name);
         }

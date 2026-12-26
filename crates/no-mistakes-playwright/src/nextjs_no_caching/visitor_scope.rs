@@ -6,6 +6,7 @@ use oxc_ast::ast::{
     Statement, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast_visit::Visit;
+use oxc_span::GetSpan;
 use oxc_syntax::scope::ScopeFlags;
 
 mod statements;
@@ -123,7 +124,8 @@ impl<'a> NextjsCachingVisitor<'a> {
         ) else {
             return false;
         };
-        try_record_resolved(&mut self.const_scopes, &name, init, &self.mutated_objects)
+        let mutated = self.mutated_objects.contains(&declarator.id.span().start);
+        try_record_resolved(&mut self.const_scopes, &name, init, mutated)
     }
 
     fn record_formal_parameters(&mut self, params: &FormalParameters<'a>) {

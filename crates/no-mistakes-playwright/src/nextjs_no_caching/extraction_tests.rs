@@ -337,4 +337,13 @@ export async function load() {\n\
     assert_eq!(copy_findings.len(), 1, "{copy_findings:?}");
     assert_eq!(copy_findings[0].line, 9);
     assert!(copy_findings[0].unanalyzable);
+
+    // 7. Mutations on shadowed parameters or locals do not invalidate unrelated bindings.
+    let shadowed = "function update(opts: RequestInit) { opts.headers = {}; }\n\
+const opts = { cache: 'no-store' };\n\
+export async function load() {\n\
+  await fetch('/clean', { cache: 'no-store', ...opts });\n\
+}\n";
+    let shadowed_findings = extract(Path::new("app/shadowed.tsx"), shadowed).unwrap();
+    assert!(shadowed_findings.is_empty(), "{shadowed_findings:?}");
 }

@@ -1,6 +1,6 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, PropertyKey, TemplateLiteral};
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 pub(super) type ConstMap = FxHashMap<String, StaticValue>;
 
@@ -30,13 +30,13 @@ pub(super) fn record_const(
     scopes: &mut [ConstMap],
     name: &str,
     init: &Expression<'_>,
-    mutated: &FxHashSet<String>,
+    is_mutated: bool,
 ) {
     let Some(value) = static_value(init, scopes) else {
         record_unknown(scopes, name);
         return;
     };
-    if is_mutated_container(name, &value, mutated) {
+    if is_mutated_container(&value, is_mutated) {
         record_unknown(scopes, name);
         return;
     }
@@ -51,12 +51,12 @@ pub(super) fn try_record_resolved(
     scopes: &mut [ConstMap],
     name: &str,
     init: &Expression<'_>,
-    mutated: &FxHashSet<String>,
+    is_mutated: bool,
 ) -> bool {
     let Some(value) = static_value(init, scopes) else {
         return false;
     };
-    if is_mutated_container(name, &value, mutated) {
+    if is_mutated_container(&value, is_mutated) {
         return false;
     }
     if let Some(scope) = scopes.last_mut() {
@@ -65,8 +65,8 @@ pub(super) fn try_record_resolved(
     true
 }
 
-fn is_mutated_container(name: &str, value: &StaticValue, mutated: &FxHashSet<String>) -> bool {
-    matches!(value, StaticValue::Object(_) | StaticValue::Array) && mutated.contains(name)
+fn is_mutated_container(value: &StaticValue, is_mutated: bool) -> bool {
+    is_mutated && matches!(value, StaticValue::Object(_) | StaticValue::Array)
 }
 
 fn insert_new(scopes: &mut [ConstMap], name: &str, value: StaticValue) {

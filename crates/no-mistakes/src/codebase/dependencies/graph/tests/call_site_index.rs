@@ -142,3 +142,40 @@ fn criterion_adapters_exercise_indexed_construction() {
     assert!(benchmark_construct_callable_file_index(&facts) >= 2);
     assert_eq!(benchmark_probe_call_site_files(8), 8);
 }
+
+#[test]
+fn resolved_call_site_sort_preserves_stable_occurrence_order() {
+    let mut sites = Vec::new();
+    for (id, (path, offset, line, caller, callee)) in [
+        ("/a.ts", 0, 1, None, "f"),
+        ("/a/b.ts", 2, 1, None, "f"),
+        ("/a/b.ts", 1, 2, None, "f"),
+        ("/a/b.ts", 1, 1, Some("g"), "f"),
+        ("/a/b.ts", 1, 1, None, "z"),
+        ("/a/b.ts", 1, 1, None, "f"),
+        ("/a/./b.ts", 1, 1, None, "f"),
+        ("/a/b.ts", 1, 1, None, "f"),
+        ("/z.ts", 0, 1, None, "f"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut site = test_call_site(path);
+        site.offset = offset;
+        site.line = line;
+        site.caller = caller.map(str::to_owned);
+        site.source_callee = callee.to_owned();
+        site.target = ResolvedCallTarget::Global { name: id.to_string() };
+        sites.push(site);
+    }
+    let mut expected = sites.clone();
+    expected.sort_by(|a, b| {
+        (&a.file, a.offset, a.line, &a.caller, &a.source_callee)
+            .cmp(&(&b.file, b.offset, b.line, &b.caller, &b.source_callee))
+    });
+    sort_resolved_call_sites(&mut sites);
+    assert_eq!(sites, expected);
+    sort_resolved_call_sites(&mut sites);
+    assert_eq!(sites, expected);
+    sort_resolved_call_sites(&mut []);
+}

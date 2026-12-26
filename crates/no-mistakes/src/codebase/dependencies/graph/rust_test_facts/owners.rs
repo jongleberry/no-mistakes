@@ -9,7 +9,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod records;
-pub(super) use records::TargetOwners;
+pub(super) use records::{SharedIncludeRefs, TargetOwners};
 
 pub(super) fn find_owner<'a>(
     path: &'a Path,

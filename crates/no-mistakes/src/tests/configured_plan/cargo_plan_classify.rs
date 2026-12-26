@@ -61,11 +61,8 @@ pub(super) fn classify_cargo_trigger(
     }
 
     let is_rs = path.extension().is_some_and(|ext| ext == "rs");
-    if deleted
-        && classify_deleted_include(ctx, path, &rel, full_suite_reasons, pkg_triggers)
-        && !is_rs
-    {
-        return;
+    if deleted {
+        classify_deleted_include(ctx, path, &rel, full_suite_reasons, pkg_triggers);
     }
     let reason = if requires_crate_rebuild(facts, owner.as_deref(), path, name) {
         Some((
@@ -82,7 +79,8 @@ pub(super) fn classify_cargo_trigger(
         Some((why.clone(), why, false))
     } else if ctx.untraced_fixture(&rel) {
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
-        Some((msg.clone(), msg, true))
+        let self_only = !(deleted && is_rs) || deleted_rs_self_only(owner.as_deref(), path);
+        Some((msg.clone(), msg, self_only))
     } else if is_rs && (deleted || owner.is_some()) && !traced.contains(&rel) {
         let (pkg, global) = ctx.untraced(path, &rel);
         let self_only = !deleted || deleted_rs_self_only(owner.as_deref(), path);

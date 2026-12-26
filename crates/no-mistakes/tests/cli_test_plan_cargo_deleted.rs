@@ -16,7 +16,11 @@ fn git(root: &Path, args: &[&str]) {
 }
 
 fn materialize_git_fixture() -> tempfile::TempDir {
-    let dir = saved_fixture::materialize("test-plan", "cargo-deleted-files");
+    materialize_git_fixture_named("cargo-deleted-files")
+}
+
+fn materialize_git_fixture_named(name: &str) -> tempfile::TempDir {
+    let dir = saved_fixture::materialize("test-plan", name);
     git(dir.path(), &["init", "-q"]);
     git(
         dir.path(),
@@ -293,4 +297,77 @@ fn deleted_include_in_unlisted_package_is_bounded_by_configured_dependents() {
             .any(|(pkg, _)| *pkg == "breeze" || *pkg == "notes"),
         "{dep_plan:#}"
     );
+}
+
+#[test]
+fn deleted_shared_fixture_included_by_one_crate_keeps_runtime_reader() {
+    let dir = materialize_git_fixture_named("cargo-deleted-files-fallbacks");
+    let rel = "fixtures/shared/data.json";
+    std::fs::remove_file(dir.path().join(rel)).unwrap();
+
+    let full = plan_json(dir.path(), &["--changed-file", rel]);
+    let full_targets = target_projects(&full);
+    assert_eq!(full["fallback_triggered"], true, "{full:#}");
+    assert!(full_targets.contains(&("alpha", "read_shared")), "{full:#}");
+    assert!(full_targets.contains(&("beta", "runtime_read")), "{full:#}");
+
+    let scoped = plan_json(
+        dir.path(),
+        &["--config", "beta-only.yml", "--changed-file", rel],
+    );
+    let scoped_targets = target_projects(&scoped);
+    assert_eq!(scoped["fallback_triggered"], true, "{scoped:#}");
+    assert!(
+        scoped_targets.contains(&("beta", "runtime_read")),
+        "{scoped:#}"
+    );
+}
+
+#[test]
+fn deleted_library_source_under_fixtures_selects_dependents() {
+    let dir = materialize_git_fixture_named("cargo-deleted-files-fallbacks");
+    let rel = "crates/meadow/src/fixtures/user.rs";
+    std::fs::remove_file(dir.path().join(rel)).unwrap();
+
+    let plan = plan_json(dir.path(), &["--changed-file", rel]);
+    let targets = target_projects(&plan);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(targets.contains(&("meadow", "--lib")), "{plan:#}");
+    assert!(targets.contains(&("bakery", "bake")), "{plan:#}");
+    assert!(
+        !targets
+            .iter()
+            .any(|(pkg, _)| *pkg == "beta" || *pkg == "alpha"),
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn deleted_include_in_unlisted_binary_crate_selects_configured_suite() {
+    let dir = materialize_git_fixture_named("cargo-deleted-files-fallbacks");
+    let rel = "crates/runner/src/banner.txt";
+    std::fs::remove_file(dir.path().join(rel)).unwrap();
+
+    let plan = plan_json(
+        dir.path(),
+        &["--config", "beta-only.yml", "--changed-file", rel],
+    );
+    let targets = target_projects(&plan);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(targets.contains(&("beta", "runtime_read")), "{plan:#}");
+}
+
+#[test]
+fn deleted_include_in_shared_multi_owner_source_selects_compiling_packages() {
+    let dir = materialize_git_fixture_named("cargo-deleted-files-fallbacks");
+    let rel = "crates/alpha/src/shared_data.txt";
+    std::fs::remove_file(dir.path().join(rel)).unwrap();
+
+    let plan = plan_json(dir.path(), &["--changed-file", rel]);
+    let targets = target_projects(&plan);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(targets.contains(&("alpha", "read_shared")), "{plan:#}");
+    assert!(targets.contains(&("meadow", "--lib")), "{plan:#}");
+    assert!(targets.contains(&("bakery", "bake")), "{plan:#}");
+    assert!(!targets.iter().any(|(pkg, _)| *pkg == "beta"), "{plan:#}");
 }

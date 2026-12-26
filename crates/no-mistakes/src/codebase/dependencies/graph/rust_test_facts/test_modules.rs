@@ -67,7 +67,8 @@ pub(super) fn populate(
     collect_test_module_targets(facts, packages, modules);
     facts.record_stand_ins(modules);
     record_file_flags(facts, modules);
-    missing_includes::emit(modules, files, edges, interner);
+    let shared = &facts.target_owners.shared_includes;
+    missing_includes::emit(modules, shared, files, edges, interner);
     facts.computed_fixture_readers =
         fixtures::emit_special_rust_edges(facts, modules, (root, files), edges, interner);
 }

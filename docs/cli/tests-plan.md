@@ -252,9 +252,13 @@ rule out running the including target.
 
 A deleted Cargo file tracked in Git selects its fallback scope whether reported
 by a diff or passed with `--changed-file` (or Node `changedFiles`). Deleting a
-library source file includes downstream workspace crates, while deleting a
-file under a package's `tests/` directory stays scoped to that package. Deleting
-a file still named by `include_str!`, `include_bytes!`, or `include!` selects
-the package that reads it and its dependents when read outside `tests/`.
+library source file (including under `fixtures/` or `test-cases/`) includes
+downstream workspace crates, while deleting a file under a package's `tests/`
+directory stays scoped to that package. Deleting a file still referenced by
+`include_str!`, `include_bytes!`, `include!`, or manifest-relative fixture
+paths selects every package that compiles a referencing source (and its
+dependents when read outside `tests/`, bounded for unlisted crates by configured
+dependents, dependency overrides, and workspace binaries) alongside any fixture
+or rebuild fallback.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

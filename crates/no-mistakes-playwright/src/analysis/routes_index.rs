@@ -61,33 +61,10 @@ impl RouteIndex {
         if let Some(mount) = self.next_mount.as_deref() {
             return crate::url::navigation_paths(raw, bases)
                 .into_iter()
-                .map(|path| local_path(&path, mount).map(str::to_owned).unwrap_or(path))
+                .filter_map(|path| local_path(&path, mount).map(str::to_owned))
                 .collect();
         }
-        if raw.starts_with('/') {
-            return crate::url::navigation_paths(raw, bases);
-        }
-        let mut paths = Vec::new();
-        for base in bases {
-            for path in crate::url::navigation_paths(raw, std::slice::from_ref(base)) {
-                paths.push(match self.mounted_path(&path, base) {
-                    Some(local) => local.to_owned(),
-                    None => path,
-                });
-            }
-        }
-        paths.sort();
-        paths.dedup();
-        paths
-    }
-
-    fn mounted_path<'a>(&self, path: &'a str, base: &str) -> Option<&'a str> {
-        let (_, base_path) = crate::url::split_origin(base)?;
-        let mount = base_path.split(['?', '#']).next()?.trim_end_matches('/');
-        if mount.is_empty() || self.can_open(path) {
-            return None;
-        }
-        local_path(path, mount).filter(|local| self.can_open(local))
+        crate::url::navigation_paths(raw, bases)
     }
 
     pub fn candidates<'a>(&'a self, reference_segments: &[&str]) -> Vec<&'a RouteTarget> {
@@ -144,7 +121,7 @@ impl RouteIndex {
 }
 
 fn local_path<'a>(path: &'a str, mount: &str) -> Option<&'a str> {
-    let suffix = path.strip_prefix(mount)?;
+    let suffix = path.split(['?', '#']).next()?.strip_prefix(mount)?;
     let local = if suffix.is_empty() { "/" } else { suffix };
     local.starts_with('/').then_some(local)
 }

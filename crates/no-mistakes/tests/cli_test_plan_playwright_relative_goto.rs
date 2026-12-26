@@ -26,6 +26,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         ),
         ("app/cart/page.tsx", vec!["specs/relative.spec.ts"]),
         ("app/42/page.tsx", vec!["specs/root.spec.ts"]),
+        ("app/manual/guide/page.tsx", vec!["specs/root.spec.ts"]),
         (
             "app/photo/tools/page.tsx",
             vec!["specs/clean-extend.spec.ts", "specs/unrelated.spec.ts"],
@@ -88,6 +89,16 @@ fn absolute_navigation_can_reach_a_page_under_a_next_mount() {
     let report = |args: &[&str]| report_for("playwright-app-mount", args);
     let coverage = report(&["playwright", "check", "--json"]);
     assert_eq!(coverage["summary"]["coveredRoutes"], 4, "{coverage}");
+    for page in coverage["routes"].as_array().unwrap() {
+        assert!(
+            !page["tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|spec| spec == "specs/outside.spec.ts"),
+            "{coverage}"
+        );
+    }
     assert_eq!(
         coverage["routes"]
             .as_array()

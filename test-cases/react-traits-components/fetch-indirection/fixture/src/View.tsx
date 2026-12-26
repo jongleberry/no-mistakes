@@ -38,8 +38,24 @@ export function CleanBarrel() {
   return <Water />;
 }
 
+export { default as Mint } from "./Leaf";
+
+function Mint() {
+  return <i />;
+}
+
+function* brew() {
+  yield fetch("/brew");
+}
+
+const pour = function* () {
+  yield fetch("/pour");
+};
+
 export function Clean() {
-  return <button onClick={refill} />;
+  brew();
+  pour();
+  return <button onClick={refill}><Mint /></button>;
 }
 
 export function Deferred() {

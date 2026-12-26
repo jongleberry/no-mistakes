@@ -12,14 +12,14 @@ pub(super) fn declarations(program: &Program<'_>) -> HashMap<String, Span> {
     };
     for stmt in &program.body {
         match stmt {
-            Statement::FunctionDeclaration(f) => {
+            Statement::FunctionDeclaration(f) if !f.generator => {
                 if let Some(id) = &f.id {
                     add(id, f.span);
                 }
             }
             Statement::VariableDeclaration(v) => variables(v, &mut add),
             Statement::ExportDeclaration(e) => match &e.declaration {
-                Declaration::FunctionDeclaration(f) => {
+                Declaration::FunctionDeclaration(f) if !f.generator => {
                     if let Some(id) = &f.id {
                         add(id, f.span);
                     }
@@ -36,11 +36,10 @@ pub(super) fn declarations(program: &Program<'_>) -> HashMap<String, Span> {
 fn variables(v: &VariableDeclaration<'_>, add: &mut impl FnMut(&BindingIdentifier<'_>, Span)) {
     for decl in &v.declarations {
         if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) {
-            if matches!(
-                init.get_inner_expression(),
-                Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
-            ) {
-                add(id, decl.span);
+            match init.get_inner_expression() {
+                Expression::ArrowFunctionExpression(_) => add(id, decl.span),
+                Expression::FunctionExpression(f) if !f.generator => add(id, decl.span),
+                _ => {}
             }
         }
     }

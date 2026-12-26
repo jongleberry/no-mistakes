@@ -150,7 +150,9 @@ fn record_runtime_require_import(
         );
         collector.push_computed(&specifier, kind, call.span.start as usize);
     } else {
-        collector.namespace.facts.computed_created_require = true;
+        let facts = &mut collector.namespace.facts;
+        facts.incomplete_created_require_target = true;
+        facts.computed_created_require |= kind == ImportKind::Require;
     }
 }
 

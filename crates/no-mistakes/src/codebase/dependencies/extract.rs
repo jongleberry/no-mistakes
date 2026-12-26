@@ -54,7 +54,7 @@ pub(crate) fn extract_import_facts_with_forwarders(
             }
             facts.imports.push(site);
         } else {
-            facts.namespaces.computed_created_require = true;
+            facts.namespaces.incomplete_created_require_target = true;
         }
     }
     if skip {

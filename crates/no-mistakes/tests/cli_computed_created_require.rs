@@ -30,12 +30,12 @@ fn computed_created_require_marks_reverse_query_incomplete() {
     assert_eq!(plain["directImporters"], json!(["app/literal.mts"]));
     assert_eq!(plain["partial"], true);
     assert_eq!(
-        plain["incompleteFiles"],
-        json!([{
-            "file": "app/computed.mts",
+        plain["incompleteFiles"].as_array().unwrap().as_slice(),
+        ["app/computed.mts", "app/lookup.mts"].map(|file| json!({
+            "file": file,
             "reason": "computed-created-require",
-            "message": "A created require loads a computed specifier; reverse results may omit its target"
-        }])
+            "message": "Reverse results may omit a createRequire target because the specifier is computed or the loader base is unknown"
+        }))
     );
     let mut with_tests = query(true);
     assert!(with_tests

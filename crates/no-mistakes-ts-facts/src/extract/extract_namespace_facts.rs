@@ -101,8 +101,12 @@ pub struct NamespaceFacts {
     /// Package imports retain the loader's resolution context for reverse queries.
     #[doc(hidden)]
     pub created_require_redirects: Vec<(String, RequireBase)>,
-    /// A runtime load through a created require without a literal specifier.
+    /// A created loader reads a computed specifier that could load a module.
+    /// Path-only `.resolve()` calls never count as runtime loads.
     pub computed_created_require: bool,
+    /// Reverse queries may miss a computed read or lookup, or a relative
+    /// JSON target whose loader base could not be resolved.
+    pub incomplete_created_require_target: bool,
     /// Literal `require.resolve()` call offsets return paths rather than module values.
     pub literal_require_resolve_offsets: Vec<u32>,
     /// Classes in an ambient declaration or in a module block that is not a

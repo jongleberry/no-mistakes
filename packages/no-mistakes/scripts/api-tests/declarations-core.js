@@ -1,12 +1,5 @@
-const {
-  assert,
-  test,
-  readFileSync,
-  join,
-  packageRoot,
-  repositoryRoot,
-  assertFixturesCompile,
-} = require("./context");
+const { assert, test, readFileSync, join, packageRoot } = require("./context");
+const { repositoryRoot, assertFixturesCompile } = require("./context");
 
 test("related remains declared as a deprecated alias for dependents", () => {
   const declarations = readFileSync(join(packageRoot, "index.d.ts"), "utf8");

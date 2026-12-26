@@ -119,4 +119,9 @@ fn reassigned_playwright_global_setup_and_teardown_emit_no_edges() {
         "harbor/active-setup.ts",
         "harbor/e2e/dock.spec.ts",
     );
+    assert_selection(
+        "playwright-reassigned-setup",
+        "harbor/shadowed-setup.ts",
+        "harbor/e2e/dock.spec.ts",
+    );
 }

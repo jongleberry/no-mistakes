@@ -60,6 +60,7 @@ fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
             json!([]),
         ),
         (json!(["harbor/active-setup.ts"]), json!(["harbor/e2e/dock.spec.ts"])),
+        (json!(["harbor/shadowed-setup.ts"]), json!(["harbor/e2e/dock.spec.ts"])),
     ] {
         let options = json!({ "root": root, "framework": "playwright", "changedFiles": changed });
         let standalone = parse_json(

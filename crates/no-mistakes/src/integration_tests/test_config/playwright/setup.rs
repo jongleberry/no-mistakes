@@ -13,10 +13,10 @@ pub(super) fn dependencies<'a>(
     source: &str,
     path: &Path,
 ) -> Vec<VitestSetupDependency> {
-    let reassigned = (!bindings.is_empty()).then(|| shared::reassigned_program_names(program));
+    let mutated = mutated_root_bindings(program, bindings);
     let stable: BTreeMap<String, &'a Expression<'a>> = bindings
         .iter()
-        .filter(|(name, _)| !reassigned.as_ref().is_some_and(|set| set.contains(*name)))
+        .filter(|(name, _)| !mutated.contains(*name))
         .map(|(name, expr)| (name.clone(), *expr))
         .collect();
     let mut setups = Vec::new();
@@ -61,4 +61,24 @@ pub(super) fn dependencies<'a>(
         }
     }
     setups
+}
+
+fn mutated_root_bindings(
+    program: &Program<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+) -> BTreeSet<String> {
+    if bindings.is_empty() {
+        return BTreeSet::new();
+    }
+    let built = oxc_semantic::SemanticBuilder::new().build(program);
+    let scoping = built.semantic.scoping();
+    bindings
+        .keys()
+        .filter(|name| {
+            scoping
+                .get_root_binding(name.as_str().into())
+                .is_some_and(|symbol| scoping.symbol_is_mutated(symbol))
+        })
+        .cloned()
+        .collect()
 }

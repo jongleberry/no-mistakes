@@ -92,6 +92,10 @@ fn collect_uncached_entries(
     Ok(entries)
 }
 
+fn is_rust_item(ep: &Entrypoint) -> bool {
+    ep.symbol.is_some() && is_rust(&ep.file) && !matches!(ep.node, NodeId::Module(_))
+}
+
 fn projected_symbol_dependents(
     shared: &SharedTraversalContext,
     entrypoints: &[Entrypoint],
@@ -104,7 +108,7 @@ fn projected_symbol_dependents(
     // deliberately uses the file projection for onward traversal.
     let rust: Vec<_> = entrypoints
         .iter()
-        .filter(|ep| is_rust(&ep.file) && !matches!(ep.node, NodeId::Module(_)))
+        .filter(|ep| is_rust_item(ep))
         .filter_map(|ep| {
             let name = ep.symbol.as_ref()?;
             Some(NodeId::symbol_in(shared.session.interner(), &ep.file, name))

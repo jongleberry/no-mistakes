@@ -10,9 +10,17 @@ fn rust_flow_reverse_query_selects_only_imported_items() {
             depth: Some(1),
             ..Default::default()
         };
-        let mut timings = crate::codebase::timing::PhaseTimings::start();
+        let mut shared = SharedTraversalContext::prepare(
+            root.clone(),
+            None,
+            None,
+            graph::GraphBuildPlan::all().with_symbols(true),
+        )
+        .unwrap();
         let result =
-            collect_and_filter_entries(&args, Direction::Dependents, &root, &mut timings).unwrap();
+            collect_and_filter_entries_shared(&args, Direction::Dependents, &root, &mut shared)
+                .unwrap();
+        assert_eq!(shared.graph_build_count(), 1, "{name}");
         assert_eq!(result.file_paths().count(), count, "{name}");
     }
 }

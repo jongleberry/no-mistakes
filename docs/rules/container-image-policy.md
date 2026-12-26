@@ -1,3 +1,5 @@
+<!-- cspell:ignore strconv -->
+
 # `container-image-policy`
 
 ## Why and when

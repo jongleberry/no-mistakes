@@ -6,7 +6,7 @@ use super::modules::{Modules, ParsedFile};
 use super::{syntax, RustTestFacts};
 use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
 use crate::codebase::ts_source::SourceStore;
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) struct FixtureInventory<'a> {
@@ -36,13 +36,21 @@ pub(super) fn classify_failed(
         sources,
         plan_mode,
     } = inputs;
+    let mut entries: FxHashSet<&Path> = FxHashSet::default();
+    if plan_mode {
+        for meta in workspace_deps.packages.values() {
+            entries.extend(meta.build_script.as_deref());
+            entries.extend(meta.targets.iter().map(|target| target.entry.as_path()));
+        }
+    }
     let mut proven = Vec::new();
     for (file, owner, entry) in parsed {
         if entry.is_some() {
             continue;
         }
         if plan_mode
-            && !is_manifest_entry_or_build_script(file.as_path(), workspace_deps)
+            && !entries.contains(file.as_path())
+            && file.file_name().is_none_or(|name| name != "build.rs")
             && file
                 .ancestors()
                 .find(|dir| packages.contains_key(*dir))
@@ -61,15 +69,4 @@ pub(super) fn classify_failed(
         facts.failed.insert((*file).clone());
     }
     proven
-}
-
-fn is_manifest_entry_or_build_script(file: &Path, workspace_deps: &WorkspaceDepGraph) -> bool {
-    file.file_name().is_some_and(|name| name == "build.rs")
-        || workspace_deps.packages.values().any(|meta| {
-            meta.build_script.as_deref() == Some(file)
-                || meta
-                    .targets
-                    .iter()
-                    .any(|target| target.entry.as_path() == file)
-        })
 }

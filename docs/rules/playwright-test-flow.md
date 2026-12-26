@@ -182,6 +182,13 @@ carry a page object even when the array contains only strings.
 A route handler can read `route.request().method()` before continuing
 the route because the request came from that route.
 
+Updating a property can run a conversion hook on its previous value.
+Likewise, `Promise.all(values)` runs a custom iterator even though it
+does not invoke functions stored in an ordinary array. Predicates such
+as `Object.is` and `Number.isNaN` do not coerce their arguments.
+A container that holds a callback does not establish that every member
+has the built-in function method `bind`.
+
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.
 Calling the same callback with a page object could click a button, so the

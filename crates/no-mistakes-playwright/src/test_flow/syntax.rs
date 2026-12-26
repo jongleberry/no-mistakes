@@ -4,7 +4,6 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{Expression, IdentifierReference, Statement};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
-
 mod callback;
 pub(super) use callback::{
     console_method, forwards_handle_call, is_sync_builtin_call, method_use, param_use,
@@ -189,4 +188,13 @@ impl Syntax<'_, '_> {
             }
         })
     }
+}
+
+pub(super) fn inert_predicate(callee: &Expression<'_>) -> bool {
+    callee.is_specific_id("Boolean")
+        || callee.is_specific_member_access("Array", "isArray")
+        || callee.is_specific_member_access("Object", "is")
+        || ["isNaN", "isFinite", "isInteger", "isSafeInteger"]
+            .iter()
+            .any(|name| callee.is_specific_member_access("Number", name))
 }

@@ -46,13 +46,15 @@ impl<'a> NavPass<'a, '_, '_> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
-            NavValue::CallbackContainer(kind) => (NavValue::Callback(kind), NavCount::Exact(0)),
+            NavValue::CallbackContainer(kind) => {
+                (NavValue::CallbackContainer(kind), NavCount::Exact(0))
+            }
             NavValue::PendingCallback => (NavValue::PendingCallback, NavCount::Exact(0)),
             NavValue::Record(record) => {
                 let value = record.get(name).unwrap_or_else(|| {
                     match record.max_callback_kind(super::expr::callback_kind) {
                         crate::test_flow::CallbackKind::Safe => NavValue::Other,
-                        kind => NavValue::Callback(kind),
+                        kind => NavValue::CallbackContainer(kind),
                     }
                 });
                 (value, NavCount::Exact(0))

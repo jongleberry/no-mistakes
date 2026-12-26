@@ -28,13 +28,19 @@ impl<'a> Frame<'a> {
             Runtime::Options { callback, .. }
                 if callback != crate::test_flow::CallbackKind::Safe =>
             {
-                Runtime::Callback(callback)
+                Runtime::Options {
+                    trial: None,
+                    callback,
+                }
             }
             Runtime::PendingCallback => Runtime::PendingCallback,
             Runtime::Record(record) => record.get(name).unwrap_or_else(|| {
                 match record.max_callback_kind(crate::test_flow::evaluate::calls::callback_kind) {
                     crate::test_flow::CallbackKind::Safe => Runtime::Other,
-                    kind => Runtime::Callback(kind),
+                    callback => Runtime::Options {
+                        trial: None,
+                        callback,
+                    },
                 }
             }),
             Runtime::UnknownEvent => Runtime::UnknownEvent,

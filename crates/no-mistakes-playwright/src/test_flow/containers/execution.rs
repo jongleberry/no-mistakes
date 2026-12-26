@@ -52,7 +52,16 @@ impl<'ast> References<'_, '_, 'ast> {
                 super::members::computed_key(member),
                 false,
             ),
-            AstKind::SpreadElement(spread) => self.read_spread(&spread.argument),
+            AstKind::SpreadElement(spread) => {
+                if matches!(
+                    self.syntax.semantic.nodes().parent_kind(spread.node_id()),
+                    AstKind::ObjectExpression(_)
+                ) {
+                    self.read_spread(&spread.argument);
+                } else {
+                    self.iterate(&spread.argument);
+                }
+            }
             AstKind::TaggedTemplateExpression(tagged) => {
                 self.record_target(&tagged.tag);
                 for substitution in &tagged.quasi.expressions {
@@ -121,8 +130,12 @@ impl<'ast> References<'_, '_, 'ast> {
             AstKind::AssignmentExpression(expr)
                 if expr.operator.is_arithmetic() || expr.operator.is_bitwise() =>
             {
+                if let Some(target) = expr.left.as_simple_assignment_target() {
+                    self.convert_target(target);
+                }
                 self.coerce(&expr.right);
             }
+            AstKind::UpdateExpression(expr) => self.convert_target(&expr.argument),
             AstKind::ComputedMemberExpression(member) => self.coerce(&member.expression),
             AstKind::TemplateLiteral(template)
                 if !matches!(

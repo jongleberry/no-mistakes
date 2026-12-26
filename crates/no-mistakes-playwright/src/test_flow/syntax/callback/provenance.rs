@@ -77,9 +77,8 @@ impl CallbackParamFinder<'_, '_> {
     // valueOf, iterators or getters even without an explicit callback.
     pub(super) fn builtin_may_invoke_user_code(&self, call: &CallExpression<'_>) -> bool {
         if !builtins::is_sync_builtin_call(call, self.semantic)
-            || call.callee.is_specific_id("Boolean")
+            || super::super::inert_predicate(&call.callee)
             || call.callee.is_specific_member_access("Object", "keys")
-            || call.callee.is_specific_member_access("Array", "isArray")
             || (call.callee.is_specific_member_access("Object", "freeze")
                 && matches!(
                     call.arguments.first(),

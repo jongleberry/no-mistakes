@@ -15,19 +15,22 @@ impl<'ast> References<'_, '_, 'ast> {
     // Serializing a stored function itself does not call the function.
     pub(super) fn record_conversion(&mut self, call: &CallExpression<'ast>) {
         let callee = &call.callee;
+        if callee.is_specific_member_access("Array", "from") {
+            if let Some(input) = call.arguments.first().and_then(Argument::as_expression) {
+                self.iterate(input);
+            }
+            return;
+        }
         let kind = if callee.is_specific_member_access("JSON", "stringify") {
             Conversion::Json
         } else if callee.is_specific_id("structuredClone")
             || ["values", "entries", "assign", "fromEntries"]
                 .iter()
                 .any(|name| callee.is_specific_member_access("Object", name))
-            || callee.is_specific_member_access("Array", "from")
         {
             Conversion::Read
-        } else if callee.is_specific_id("Boolean")
-            || callee.is_specific_member_access("Array", "isArray")
+        } else if crate::test_flow::syntax::inert_predicate(callee)
             || callee.is_specific_member_access("Object", "keys")
-            || callee.is_specific_member_access("Object", "is")
             || forwards_handle_call(call, self.syntax.semantic)
         {
             return;
@@ -40,6 +43,44 @@ impl<'ast> References<'_, '_, 'ast> {
             } else if let Some(value) = arg.as_expression() {
                 self.converted(value, kind);
             }
+        }
+    }
+
+    pub(super) fn convert_target(&mut self, target: &oxc_ast::ast::SimpleAssignmentTarget<'ast>) {
+        if let Some(member) = target.as_member_expression() {
+            self.record_target(member.object());
+        } else if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target
+        {
+            if let Some(symbol) = self.syntax.symbol(id) {
+                self.facts.references.invoked_bindings.push(symbol);
+                self.facts.operations.invoked_bindings.push(symbol);
+            }
+        } else if let Some(expr) = target.get_expression() {
+            self.coerce(expr);
+        }
+    }
+
+    pub(super) fn iterate(&mut self, value: &Expression<'ast>) {
+        match value.get_inner_expression() {
+            // The iterator yields array elements without calling them.
+            Expression::ArrayExpression(_) => {}
+            Expression::ObjectExpression(object) => {
+                self.literal_member(value.get_inner_expression(), Some("Symbol.iterator"), true);
+                for item in &object.properties {
+                    if let ObjectPropertyKind::SpreadProperty(spread) = item {
+                        self.iterate(&spread.argument);
+                    }
+                }
+            }
+            Expression::ConditionalExpression(choice) => {
+                self.iterate(&choice.consequent);
+                self.iterate(&choice.alternate);
+            }
+            Expression::LogicalExpression(choice) => {
+                self.iterate(&choice.left);
+                self.iterate(&choice.right);
+            }
+            other => self.record_target(other),
         }
     }
 

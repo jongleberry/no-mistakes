@@ -186,8 +186,8 @@ impl<'a> Reader<'a> {
         self.visit_body(&block.finalbody);
     }
     fn match_block(&mut self, block: &'a ruff_python_ast::StmtMatch) {
-        let initial = Branch::save(self);
         self.visit_expr(&block.subject);
+        let initial = Branch::save(self);
         let mut joined = initial.clone();
         for case in &block.cases {
             initial.clone().restore(self);

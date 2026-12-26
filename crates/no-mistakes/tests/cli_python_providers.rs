@@ -64,6 +64,7 @@ fn python_visibility_warns_only_for_unproven_providers() {
         [
             "breaks.py",
             "fallback.py",
+            "filtered.py",
             "maybe.py",
             "optional.py",
             "reverse.py",
@@ -102,6 +103,24 @@ fn python_visibility_distinguishes_same_named_targets_and_star_aliases() {
         );
         assert!(
             !sites.iter().any(|site| site["file"] == excluded),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn python_visibility_drops_overwritten_or_unknown_providers() {
+    for (target, consumer) in [
+        ("shop/orders.py", "subject.py"),
+        ("hidden.py", "filtered.py"),
+    ] {
+        let report = python_report("python-providers", &["call-sites", target, "Status"]);
+        assert!(
+            !report["callSites"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|site| site["file"] == consumer),
             "{report}"
         );
     }

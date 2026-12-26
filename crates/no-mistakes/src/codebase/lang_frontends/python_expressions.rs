@@ -180,3 +180,5 @@ impl<'a> Reader<'a> {
         self.deferred.push(Deferred::Function(function));
     }
 }
+
+include!("python_attributes.rs");

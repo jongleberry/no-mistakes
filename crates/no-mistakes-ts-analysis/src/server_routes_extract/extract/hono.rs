@@ -46,6 +46,9 @@ impl ServerRouteVisitor<'_> {
     pub(super) fn bind_hono_chain(&mut self, name: &str, expr: &Expression<'_>) {
         match expr.get_inner_expression() {
             Expression::CallExpression(call) => {
+                if self.hono.handler(expr).is_some() {
+                    self.const_strings.bind_handler(name);
+                }
                 self.record_hono_chain(Some(name), call);
             }
             Expression::NewExpression(new) => {

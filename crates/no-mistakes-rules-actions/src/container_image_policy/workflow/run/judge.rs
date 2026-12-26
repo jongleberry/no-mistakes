@@ -3,7 +3,7 @@
 use super::super::super::options::CompiledOptions;
 use super::super::super::policy::finding;
 use super::built::{BuildCertainty, BuiltImages};
-use super::{docker, env, step_definitely_runs};
+use super::{docker, env, shell_env, step_definitely_runs};
 use crate::script_expressions::StepRun;
 use crate::shell_commands::{parse_script, Command, RunStep};
 use crate::yaml_document::Document;
@@ -61,20 +61,8 @@ pub(super) fn scan_step(
             complete = false;
         }
     }
-    for command in &script.commands {
-        let before = command.range.as_ref().map_or_else(
-            || command.words.first().map_or(usize::MAX, |word| word.offset),
-            |range| range.start,
-        );
-        let effective = env::apply_shell_assignments(
-            &env,
-            &script.assignments,
-            &script.commands,
-            before,
-            &scope_chain(&script.commands, command.parent),
-            &step.text,
-        );
-        let process_env = env::command_environment(&effective, command, &step.text);
+    let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
+        let command = &script.commands[command_index];
         let certainty = if !command_definitely_runs(&script.commands, command) {
             BuildCertainty::Uncertain
         } else if step_certain {
@@ -82,30 +70,26 @@ pub(super) fn scan_step(
         } else {
             BuildCertainty::SameStep(step.step_node)
         };
-        for fact in docker::facts(command, &step.text, &effective, &process_env) {
+        for fact in docker::facts(command, &step.text, effective) {
             complete &= apply_fact(
                 context,
                 fact,
                 step,
-                &effective,
+                effective,
                 diagnostics,
                 built,
                 certainty,
             );
         }
-    }
+    };
+    shell_env::analyze(
+        &env,
+        &script.assignments,
+        &script.commands,
+        &step.text,
+        &mut visit,
+    );
     complete
-}
-
-fn scope_chain(commands: &[Command], parent: Option<usize>) -> Vec<Option<usize>> {
-    let mut chain = vec![parent];
-    let mut current = parent;
-    while let Some(index) = current {
-        current = commands.get(index).and_then(|command| command.parent);
-        chain.push(current);
-    }
-    chain.reverse();
-    chain
 }
 
 fn command_definitely_runs(commands: &[Command], command: &Command) -> bool {

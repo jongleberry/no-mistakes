@@ -1,0 +1,99 @@
+//! Incremental shell environments for the commands in one run script.
+
+use super::env::{apply_assignment, command_environment_expanding};
+use super::target_env::invalidate;
+use crate::shell_commands::{Assignment, Command};
+use rustc_hash::FxHashMap;
+
+/// Visit each command in source order with the environment its shell uses for
+/// expansion. `shell` tracks values as the current shell expands them. `child`
+/// is the conservative base a nested shell receives: assignments in an outer
+/// shell invalidate inherited values because their exported state cannot be
+/// read safely. Advancing both in source order avoids replaying assignments or
+/// snapshotting the whole environment for commands that never use one.
+pub(super) fn analyze(
+    base: &FxHashMap<String, String>,
+    assignments: &[Assignment],
+    commands: &[Command],
+    original: &str,
+    visit: &mut dyn FnMut(usize, &FxHashMap<String, String>),
+) {
+    Analyzer::new(assignments, commands, original).scope(None, base.clone(), visit);
+}
+
+struct Analyzer<'a> {
+    assignments: FxHashMap<Option<usize>, Vec<&'a Assignment>>,
+    commands: &'a [Command],
+    commands_by_scope: FxHashMap<Option<usize>, Vec<usize>>,
+    original: &'a str,
+}
+
+impl<'a> Analyzer<'a> {
+    fn new(assignments: &'a [Assignment], commands: &'a [Command], original: &'a str) -> Self {
+        let mut grouped_assignments: FxHashMap<Option<usize>, Vec<&Assignment>> =
+            FxHashMap::default();
+        for assignment in assignments {
+            grouped_assignments
+                .entry(assignment.parent)
+                .or_default()
+                .push(assignment);
+        }
+        let mut commands_by_scope: FxHashMap<Option<usize>, Vec<usize>> = FxHashMap::default();
+        for (index, command) in commands.iter().enumerate() {
+            commands_by_scope
+                .entry(command.parent)
+                .or_default()
+                .push(index);
+        }
+        for indexes in commands_by_scope.values_mut() {
+            indexes.sort_by_key(|&index| before(&commands[index]));
+        }
+        Self {
+            assignments: grouped_assignments,
+            commands,
+            commands_by_scope,
+            original,
+        }
+    }
+
+    fn scope(
+        &mut self,
+        scope: Option<usize>,
+        entry: FxHashMap<String, String>,
+        visit: &mut dyn FnMut(usize, &FxHashMap<String, String>),
+    ) {
+        let mut shell = entry.clone();
+        let mut child = entry;
+        let assignments = self.assignments.get(&scope).cloned().unwrap_or_default();
+        let command_indexes = self
+            .commands_by_scope
+            .get(&scope)
+            .cloned()
+            .unwrap_or_default();
+        let mut assignment_index = 0;
+        for command_index in command_indexes {
+            let command = &self.commands[command_index];
+            let before = before(command);
+            while let Some(assignment) = assignments.get(assignment_index) {
+                if assignment.offset >= before {
+                    break;
+                }
+                apply_assignment(&mut shell, assignment, self.original);
+                invalidate(&mut child, &assignment.name);
+                assignment_index += 1;
+            }
+            visit(command_index, &shell);
+            if self.commands_by_scope.contains_key(&Some(command_index)) {
+                let entry = command_environment_expanding(&child, &shell, command, self.original);
+                self.scope(Some(command_index), entry, visit);
+            }
+        }
+    }
+}
+
+fn before(command: &Command) -> usize {
+    command.range.as_ref().map_or_else(
+        || command.words.first().map_or(usize::MAX, |word| word.offset),
+        |range| range.start,
+    )
+}

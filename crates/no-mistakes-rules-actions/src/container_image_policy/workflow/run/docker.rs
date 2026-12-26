@@ -1,5 +1,6 @@
 //! Docker image references in one shell command.
 
+use super::env::command_environment;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::shell_commands::{Command, Word};
 use rustc_hash::FxHashMap;
@@ -76,12 +77,7 @@ pub(super) enum Fact {
     },
 }
 
-pub(super) fn facts(
-    command: &Command,
-    script: &str,
-    env: &FxHashMap<String, String>,
-    process_env: &FxHashMap<String, String>,
-) -> Vec<Fact> {
+pub(super) fn facts(command: &Command, script: &str, env: &FxHashMap<String, String>) -> Vec<Fact> {
     if command.prints_arguments() || command.array_literal {
         return Vec::new();
     }
@@ -116,7 +112,8 @@ pub(super) fn facts(
         return Vec::new();
     }
     index += 1;
-    let globals = match globals::scan(words, index, env, process_env) {
+    let process_env = command_environment(env, command, script);
+    let globals = match globals::scan(words, index, env, &process_env) {
         Ok(globals) => globals,
         Err(index) => return vec![unknown(words, index)],
     };

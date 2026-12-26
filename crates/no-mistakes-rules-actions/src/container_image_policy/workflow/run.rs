@@ -5,6 +5,7 @@ mod built;
 mod docker;
 mod env;
 mod judge;
+mod shell_env;
 mod target_env;
 mod wrapper_env;
 

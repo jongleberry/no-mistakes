@@ -56,6 +56,12 @@ jobs:
           PREFIXED_IMAGE=registry.example.test/prefix-blocked:1 sh -c 'docker run "$PREFIXED_IMAGE"'
           env WRAPPER_IMAGE=ghcr.io/acme/wrapper-allowed:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$WRAPPER_IMAGE"'
           env WRAPPER_IMAGE=registry.example.test/wrapper-blocked:1 sh -c 'docker run "$WRAPPER_IMAGE"'
+      - name: Loop shell variables
+        env:
+          IMAGE: ghcr.io/acme/inherited:1
+        run: |
+          for IMAGE in registry.example.test/loop:1; do docker run "$IMAGE"; done
+          docker run "$IMAGE"
       - name: Array declarations
         run: |
           args=(docker pull registry.example.test/array-only:1)

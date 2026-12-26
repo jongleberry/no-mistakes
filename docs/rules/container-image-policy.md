@@ -44,9 +44,10 @@ container builds.
   separate `--pull` value; an unquoted expansion whose resolved value does not
   keep exactly one shell word follows `options.unanalyzable`.
   A dynamic override, append assignment, or other possible shell assignment
-  invalidates the inherited value, and an unresolved or otherwise dynamic
-  reference follows `options.unanalyzable`. A tag written earlier in the same
-  job by `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
+  invalidates the inherited value. A `for` loop variable does so both in the
+  loop and after it. An unresolved or otherwise dynamic reference follows
+  `options.unanalyzable`. A tag written earlier in the same job by
+  `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
   `docker/build-push-action` with `load: true` is local and stays quiet unless
   the command is `docker pull` or its resolved pull policy is `always`. Only a
   build or tag write that definitely runs before the use grants the exemption,

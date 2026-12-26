@@ -31,6 +31,30 @@ pub(super) fn read_prefix(
     read_mode(source, node, parent, true)
 }
 
+/// The variable a `for` loop assigns. Its values depend on iteration, so the
+/// binding is never resolved; recording it invalidates an inherited value both
+/// inside the loop and after it.
+pub(super) fn read_loop_variable(
+    source: &Text,
+    node: Node<'_>,
+    parent: Option<usize>,
+) -> Option<Assignment> {
+    let variable = node.child_by_field_name("variable")?;
+    let name = &source.text[variable.byte_range()];
+    if name.is_empty() || !name.chars().all(is_name_part) {
+        return None;
+    }
+    let at = source.offset(variable.start_byte());
+    Some(Assignment {
+        name: name.to_owned(),
+        value: String::new(),
+        offset: at,
+        value_span: at..at,
+        parent,
+        resolvable: false,
+    })
+}
+
 fn read_mode(
     source: &Text,
     node: Node<'_>,
@@ -97,6 +121,7 @@ fn unconditional(mut node: Node<'_>) -> bool {
             | "else_clause"
             | "case_statement"
             | "for_statement"
+            | "c_style_for_statement"
             | "while_statement"
             | "function_definition"
             | "subshell"

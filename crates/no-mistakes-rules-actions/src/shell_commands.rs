@@ -6,12 +6,13 @@
 
 use crate::gh_api_shell::redirect_words::command_words;
 use std::ops::Range;
-use tree_sitter::{Node, Parser, Tree};
+use tree_sitter::Node;
 
 mod assignments;
 mod consumer;
 mod execution;
 mod nested;
+mod parse;
 mod run_steps;
 mod stdin;
 mod text;
@@ -99,7 +100,7 @@ pub fn parse_script(source: &str) -> Option<Script> {
         comments: Vec::new(),
         unread: Vec::new(),
     };
-    let tree = tree(source)?;
+    let tree = parse::tree(source)?;
     let place = Place {
         parent: None,
         depth: 0,
@@ -118,18 +119,9 @@ struct Place {
     depth: usize,
 }
 
-fn tree(source: &str) -> Option<Tree> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_bash::LANGUAGE.into())
-        .expect("tree-sitter-bash grammar");
-    let tree = parser.parse(source, None)?;
-    (!tree.root_node().has_error()).then_some(tree)
-}
-
 /// Read text that a command runs, keeping it for text matching when that fails.
 fn read(source: Text, place: Place, script: &mut Script) {
-    match tree(&source.text).filter(|_| place.depth <= 8) {
+    match parse::tree(&source.text).filter(|_| place.depth <= 8) {
         Some(tree) => walk(&source, tree.root_node(), place, script),
         None => script.unread.push(Unread {
             value: source,
@@ -145,6 +137,13 @@ fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
             "comment" if place.depth == 0 => script.comments.push(node.byte_range()),
             "variable_assignment" => {
                 if let Some(assignment) = assignments::read(source, node, place.parent) {
+                    script.assignments.push(assignment);
+                }
+            }
+            "for_statement" => {
+                if let Some(assignment) =
+                    assignments::read_loop_variable(source, node, place.parent)
+                {
                     script.assignments.push(assignment);
                 }
             }

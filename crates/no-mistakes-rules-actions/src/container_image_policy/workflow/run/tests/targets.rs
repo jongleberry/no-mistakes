@@ -224,3 +224,20 @@ fn repeated_conditional_step_builds_still_match_their_own_step() {
         Some("unanalyzable")
     );
 }
+
+#[test]
+fn loop_variables_do_not_keep_the_inherited_environment() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - env:\n          IMAGE: ghcr.io/acme/inherited:1\n",
+        "        run: |\n",
+        "          for IMAGE in redis:7; do docker run \"$IMAGE\"; done\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}

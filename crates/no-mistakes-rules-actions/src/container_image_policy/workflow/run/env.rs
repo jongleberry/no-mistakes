@@ -46,50 +46,6 @@ fn add_env(document: &Document, owner: usize, env: &mut FxHashMap<String, String
     }
 }
 
-/// Apply earlier assignments in the innermost shell script. A literal
-/// assignment known to run replaces the inherited value; any other possible
-/// assignment invalidates it. Assignments from outer scripts invalidate the
-/// inherited value because whether they are exported cannot be read safely;
-/// a separate expansion environment still tracks them because wrapper arguments
-/// expand in the calling shell. The prefix assignments of each command that
-/// invokes a nested shell are part of that shell's inherited environment before
-/// its own assignments run.
-pub(super) fn apply_shell_assignments(
-    base: &FxHashMap<String, String>,
-    assignments: &[Assignment],
-    commands: &[Command],
-    before: usize,
-    scopes: &[Option<usize>],
-    original: &str,
-) -> FxHashMap<String, String> {
-    let mut env = base.clone();
-    let mut expansion_env = base.clone();
-    for (index, scope) in scopes.iter().enumerate() {
-        if let Some(command) = scope.and_then(|index| commands.get(index)) {
-            let caller_expansion = expansion_env.clone();
-            for assignment in &command.environment {
-                apply_assignment(&mut env, assignment, original);
-            }
-            super::wrapper_env::apply(&mut env, &caller_expansion, command, original);
-            expansion_env = env.clone();
-        }
-        let current = index + 1 == scopes.len();
-        for assignment in assignments
-            .iter()
-            .filter(|assignment| assignment.parent == *scope && assignment.offset < before)
-        {
-            if !current {
-                invalidate(&mut env, &assignment.name);
-                apply_assignment(&mut expansion_env, assignment, original);
-                continue;
-            }
-            apply_assignment(&mut env, assignment, original);
-            apply_assignment(&mut expansion_env, assignment, original);
-        }
-    }
-    env
-}
-
 /// The process environment of one command. Prefix assignments do not affect
 /// expansion of that command's own words, but the command itself inherits them.
 pub(super) fn command_environment(
@@ -97,16 +53,30 @@ pub(super) fn command_environment(
     command: &Command,
     original: &str,
 ) -> FxHashMap<String, String> {
+    command_environment_expanding(base, base, command, original)
+}
+
+/// The environment a command starts, with wrapper operands expanded in a
+/// separate caller shell environment.
+pub(super) fn command_environment_expanding(
+    base: &FxHashMap<String, String>,
+    expansion_env: &FxHashMap<String, String>,
+    command: &Command,
+    original: &str,
+) -> FxHashMap<String, String> {
     let mut env = base.clone();
-    let expansion_env = env.clone();
     for assignment in &command.environment {
         apply_assignment(&mut env, assignment, original);
     }
-    super::wrapper_env::apply(&mut env, &expansion_env, command, original);
+    super::wrapper_env::apply(&mut env, expansion_env, command, original);
     env
 }
 
-fn apply_assignment(env: &mut FxHashMap<String, String>, assignment: &Assignment, original: &str) {
+pub(super) fn apply_assignment(
+    env: &mut FxHashMap<String, String>,
+    assignment: &Assignment,
+    original: &str,
+) {
     let original_value = original.get(assignment.value_span.clone());
     if assignment.resolvable {
         match original_value {

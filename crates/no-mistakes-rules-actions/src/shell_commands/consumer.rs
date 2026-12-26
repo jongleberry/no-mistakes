@@ -1,7 +1,8 @@
 //! Whether a command reads its standard input as a shell script.
 
 use super::nested::{command_option, is_shell, joined, ssh_command};
-use super::{stdin, tree, Text, Word};
+use super::parse::tree;
+use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
 use tree_sitter::Node;
 

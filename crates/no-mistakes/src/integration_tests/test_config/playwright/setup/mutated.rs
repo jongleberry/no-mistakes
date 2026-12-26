@@ -1,6 +1,7 @@
 use super::super::shared;
 use oxc_ast::ast::{
-    ArrayExpressionElement, Expression, ObjectExpression, ObjectPropertyKind, Program,
+    ArrayExpression, ArrayExpressionElement, Expression, IdentifierReference, ObjectExpression,
+    ObjectPropertyKind, Program,
 };
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SymbolId};
@@ -23,30 +24,9 @@ impl<'a> MutatedBindings<'a> {
         let Some(semantic) = self.semantic.as_ref() else {
             return BTreeSet::new();
         };
-        let (mut seen, mut out) = (BTreeSet::new(), BTreeSet::new());
-        for prop in &object.properties {
-            match prop {
-                ObjectPropertyKind::ObjectProperty(p)
-                    if shared::property_key_name(&p.key).as_deref() == Some(field_name) =>
-                {
-                    collect_literal_specifiers(
-                        &p.value, bindings, semantic, source, &mut seen, &mut out,
-                    );
-                }
-                ObjectPropertyKind::SpreadProperty(sp) => {
-                    collect_literal_specifiers(
-                        &sp.argument,
-                        bindings,
-                        semantic,
-                        source,
-                        &mut seen,
-                        &mut out,
-                    );
-                }
-                _ => {}
-            }
-        }
-        out
+        let mut collector = Collector::new(bindings, semantic, source, BTreeSet::new());
+        collector.object(object, Some(field_name));
+        collector.out
     }
 }
 
@@ -75,26 +55,16 @@ pub(super) fn analyze<'a>(
             continue;
         }
         mutated.insert(name.clone());
-        let mut found = BTreeSet::new();
-        let mut seen = BTreeSet::from([name.clone()]);
-        collect_literal_specifiers(
-            init,
+        let mut collector = Collector::new(
             bindings,
             &built.semantic,
             source,
-            &mut seen,
-            &mut found,
+            BTreeSet::from([name.clone()]),
         );
-        collect_writes(
-            symbol,
-            bindings,
-            &built.semantic,
-            source,
-            &mut seen,
-            &mut found,
-        );
-        if !found.is_empty() {
-            conservative.insert(name.clone(), found);
+        collector.expr(init);
+        collector.writes(symbol);
+        if !collector.out.is_empty() {
+            conservative.insert(name.clone(), collector.out);
         }
     }
     MutatedBindings {
@@ -104,87 +74,110 @@ pub(super) fn analyze<'a>(
     }
 }
 
-fn collect_writes(
-    symbol: SymbolId,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    semantic: &Semantic<'_>,
-    source: &str,
-    seen: &mut BTreeSet<String>,
-    out: &mut BTreeSet<String>,
-) {
-    let (scoping, nodes) = (semantic.scoping(), semantic.nodes());
-    for reference in scoping
-        .get_resolved_references(symbol)
-        .filter(|r| r.is_write())
-    {
-        if let AstKind::AssignmentExpression(assign) =
-            nodes.kind(nodes.parent_id(reference.node_id()))
-        {
-            collect_literal_specifiers(&assign.right, bindings, semantic, source, seen, out);
-        }
-    }
+struct Collector<'a, 'b> {
+    bindings: &'b BTreeMap<String, &'a Expression<'a>>,
+    semantic: &'b Semantic<'a>,
+    source: &'b str,
+    seen: BTreeSet<String>,
+    out: BTreeSet<String>,
 }
 
-fn collect_literal_specifiers(
-    expr: &Expression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    semantic: &Semantic<'_>,
-    source: &str,
-    seen: &mut BTreeSet<String>,
-    out: &mut BTreeSet<String>,
-) {
-    let expr = expr.get_inner_expression();
-    if let Some(s) = shared::optional_string(expr, source) {
-        out.insert(s);
-    } else if let Expression::Identifier(id) = expr {
-        let scoping = semantic.scoping();
+impl<'a, 'b> Collector<'a, 'b> {
+    fn new(
+        bindings: &'b BTreeMap<String, &'a Expression<'a>>,
+        semantic: &'b Semantic<'a>,
+        source: &'b str,
+        seen: BTreeSet<String>,
+    ) -> Self {
+        Self {
+            bindings,
+            semantic,
+            source,
+            seen,
+            out: BTreeSet::new(),
+        }
+    }
+
+    fn expr(&mut self, expr: &Expression<'a>) {
+        let expr = expr.get_inner_expression();
+        if let Some(s) = shared::optional_string(expr, self.source) {
+            self.out.insert(s);
+            return;
+        }
+        match expr {
+            Expression::Identifier(id) => self.identifier(id),
+            Expression::ConditionalExpression(cond) => {
+                self.expr(&cond.consequent);
+                self.expr(&cond.alternate);
+            }
+            Expression::LogicalExpression(logic) => {
+                self.expr(&logic.left);
+                self.expr(&logic.right);
+            }
+            Expression::ArrayExpression(arr) => self.array(arr),
+            Expression::ObjectExpression(obj) => self.object(obj, None),
+            _ => {}
+        }
+    }
+
+    fn identifier(&mut self, id: &IdentifierReference<'a>) {
+        let scoping = self.semantic.scoping();
         let Some(root_sym) = scoping.get_root_binding(id.name.as_str().into()) else {
             return;
         };
-        if scoping.get_reference(id.reference_id()).symbol_id() == Some(root_sym)
-            && seen.insert(id.name.to_string())
+        if scoping.get_reference(id.reference_id()).symbol_id() != Some(root_sym)
+            || !self.seen.insert(id.name.to_string())
         {
-            if let Some(init) = bindings.get(id.name.as_str()) {
-                collect_literal_specifiers(init, bindings, semantic, source, seen, out);
-            }
-            if scoping.symbol_is_mutated(root_sym) {
-                collect_writes(root_sym, bindings, semantic, source, seen, out);
-            }
+            return;
         }
-    } else if let Expression::ConditionalExpression(cond) = expr {
-        collect_literal_specifiers(&cond.consequent, bindings, semantic, source, seen, out);
-        collect_literal_specifiers(&cond.alternate, bindings, semantic, source, seen, out);
-    } else if let Expression::LogicalExpression(logic) = expr {
-        collect_literal_specifiers(&logic.left, bindings, semantic, source, seen, out);
-        collect_literal_specifiers(&logic.right, bindings, semantic, source, seen, out);
-    } else if let Expression::ArrayExpression(arr) = expr {
+        if let Some(init) = self.bindings.get(id.name.as_str()) {
+            self.expr(init);
+        }
+        if scoping.symbol_is_mutated(root_sym) {
+            self.writes(root_sym);
+        }
+    }
+
+    fn array(&mut self, arr: &ArrayExpression<'a>) {
         for item in &arr.elements {
-            match item {
-                ArrayExpressionElement::SpreadElement(sp) => {
-                    collect_literal_specifiers(&sp.argument, bindings, semantic, source, seen, out);
-                }
-                other => {
-                    if let Some(e) = other.as_expression() {
-                        collect_literal_specifiers(e, bindings, semantic, source, seen, out);
-                    }
-                }
+            if let ArrayExpressionElement::SpreadElement(sp) = item {
+                self.expr(&sp.argument);
+            } else if let Some(e) = item.as_expression() {
+                self.expr(e);
             }
         }
-    } else if let Expression::ObjectExpression(obj) = expr {
+    }
+
+    fn object(&mut self, obj: &ObjectExpression<'a>, only_field: Option<&str>) {
         for prop in &obj.properties {
             match prop {
                 ObjectPropertyKind::ObjectProperty(p)
-                    if matches!(
-                        shared::property_key_name(&p.key).as_deref(),
-                        Some("globalSetup" | "globalTeardown")
-                    ) =>
+                    if match only_field {
+                        Some(field) => shared::property_key_name(&p.key).as_deref() == Some(field),
+                        None => matches!(
+                            shared::property_key_name(&p.key).as_deref(),
+                            Some("globalSetup" | "globalTeardown")
+                        ),
+                    } =>
                 {
-                    collect_literal_specifiers(&p.value, bindings, semantic, source, seen, out);
+                    self.expr(&p.value);
                 }
-                ObjectPropertyKind::SpreadProperty(sp) => {
-                    collect_literal_specifiers(&sp.argument, bindings, semantic, source, seen, out);
-                }
+                ObjectPropertyKind::SpreadProperty(sp) => self.expr(&sp.argument),
                 _ => {}
+            }
+        }
+    }
+
+    fn writes(&mut self, symbol: SymbolId) {
+        let (scoping, nodes) = (self.semantic.scoping(), self.semantic.nodes());
+        for reference in scoping
+            .get_resolved_references(symbol)
+            .filter(|r| r.is_write())
+        {
+            if let AstKind::AssignmentExpression(assign) =
+                nodes.kind(nodes.parent_id(reference.node_id()))
+            {
+                self.expr(&assign.right);
             }
         }
     }

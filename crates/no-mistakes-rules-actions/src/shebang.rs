@@ -41,12 +41,11 @@ fn strip_env_comment(rest: &str) -> &str {
                     quote = None;
                 }
             }
-            Some('"') => match ch {
+            Some(_) => match ch {
                 '\\' => escaped = true,
                 '"' => quote = None,
                 _ => {}
             },
-            Some(_) => {}
             None => match ch {
                 '\\' => {
                     escaped = true;

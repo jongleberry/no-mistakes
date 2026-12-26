@@ -84,6 +84,14 @@ fn reads_direct_and_env_shebangs_with_shared_options() {
         Some("bash")
     );
     assert_eq!(
+        interpreter("#!/usr/bin/env -S FOO=\"a\\\"#b\" bash # don't edit\n").as_deref(),
+        Some("bash")
+    );
+    assert_eq!(
+        interpreter("#!/usr/bin/env -S FOO=a\\ #b bash # don't edit\n").as_deref(),
+        Some("bash")
+    );
+    assert_eq!(
         interpreter("#!/usr/bin/env -S FOO=a#b bash\n").as_deref(),
         Some("bash")
     );

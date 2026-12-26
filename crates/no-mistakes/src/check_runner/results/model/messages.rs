@@ -2,7 +2,27 @@ use super::CheckResults;
 use anyhow::Result;
 use no_mistakes::codebase::rules::entry_messages::EntryMessages;
 use no_mistakes::config::v2::NoMistakesConfig;
+use std::collections::BTreeSet;
 use std::path::Path;
+
+fn apply_advisory(
+    messages: &EntryMessages<'_>,
+    unprefixed: &BTreeSet<(String, String, usize, String)>,
+    rule: &str,
+    file: &str,
+    line: Option<usize>,
+    text: &mut String,
+) {
+    let split = !unprefixed.is_empty()
+        && line.is_some_and(|line| {
+            unprefixed.contains(&(rule.to_owned(), file.to_owned(), line, text.clone()))
+        });
+    if split {
+        messages.apply_unprefixed(rule, file, text);
+    } else {
+        messages.apply(rule, file, text);
+    }
+}
 
 impl CheckResults {
     /// Runs last, so suppression and the baseline do not see text added here.
@@ -17,18 +37,14 @@ impl CheckResults {
         }
         let unprefixed = &self.unprefixed_advisories;
         for finding in &mut self.advisories {
-            let split = !unprefixed.is_empty()
-                && unprefixed.contains(&(
-                    finding.rule.clone(),
-                    finding.file.clone(),
-                    finding.line,
-                    finding.message.clone(),
-                ));
-            if split {
-                messages.apply_unprefixed(&finding.rule, &finding.file, &mut finding.message);
-            } else {
-                messages.apply(&finding.rule, &finding.file, &mut finding.message);
-            }
+            apply_advisory(
+                &messages,
+                unprefixed,
+                &finding.rule,
+                &finding.file,
+                Some(finding.line),
+                &mut finding.message,
+            );
         }
         for finding in &mut self.codebase {
             messages.apply(&finding.rule, &finding.file, &mut finding.message);
@@ -41,19 +57,17 @@ impl CheckResults {
             );
         }
         for finding in &mut self.suppressed {
-            let split = finding.domain == "integration"
-                || (finding.domain == "advisories"
-                    && !unprefixed.is_empty()
-                    && finding.line.is_some_and(|line| {
-                        unprefixed.contains(&(
-                            finding.rule.clone(),
-                            finding.file.clone(),
-                            line,
-                            finding.reason.clone(),
-                        ))
-                    }));
-            if split {
+            if finding.domain == "integration" {
                 messages.apply_unprefixed(&finding.rule, &finding.file, &mut finding.reason);
+            } else if finding.domain == "advisories" {
+                apply_advisory(
+                    &messages,
+                    unprefixed,
+                    &finding.rule,
+                    &finding.file,
+                    finding.line,
+                    &mut finding.reason,
+                );
             } else {
                 messages.apply(&finding.rule, &finding.file, &mut finding.reason);
             }
@@ -65,23 +79,13 @@ impl CheckResults {
                 if let (Some(rule), Some(text)) =
                     (site.kind.strip_prefix("advisory:"), &mut site.message)
                 {
-                    let split = !unprefixed.is_empty()
-                        && site.line.is_some_and(|line| {
-                            unprefixed.contains(&(
-                                rule.to_owned(),
-                                file.clone(),
-                                line,
-                                text.clone(),
-                            ))
-                        });
-                    if split {
-                        messages.apply_unprefixed(rule, file, text);
-                    } else {
-                        messages.apply(rule, file, text);
-                    }
+                    apply_advisory(&messages, unprefixed, rule, file, site.line, text);
                 }
             }
         }
         Ok(())
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

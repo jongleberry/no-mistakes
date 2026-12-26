@@ -49,15 +49,19 @@ pub(super) fn check(
     let label = application_label(input.config, input.application, input.index);
     let mut findings = Vec::new();
     // Recovery can leave a selected file without a callable node.
-    let mut selected_files = files
-        .iter()
-        .map(PathBuf::as_path)
-        .chain(sources.iter().filter_map(NodeId::as_file))
-        .filter(|file| is_rust(file))
-        .collect::<Vec<_>>();
-    selected_files.sort();
-    selected_files.dedup();
-    for file in selected_files {
+    let mut scopes = std::collections::BTreeMap::<&Path, Vec<&str>>::new();
+    for file in files.iter().filter(|file| is_rust(file)) {
+        scopes.entry(file).or_default();
+    }
+    for source in &sources {
+        if let Some(file) = source.as_file().filter(|file| is_rust(file)) {
+            let local = scopes.entry(file).or_default();
+            if let Some((_, scope)) = source.as_symbol() {
+                local.push(scope);
+            }
+        }
+    }
+    for (file, local) in scopes {
         if !filter.is_match(file) {
             continue;
         }
@@ -65,10 +69,7 @@ pub(super) fn check(
         for gap in gaps {
             if gap.affects_file_scope
                 || gap.enclosing_scope.is_none()
-                || sources
-                    .iter()
-                    .filter_map(NodeId::as_symbol)
-                    .any(|(path, scope)| path == file && gap.affects_scope(Some(scope)))
+                || local.iter().any(|scope| gap.affects_scope(Some(scope)))
             {
                 let target = format!("unknown Rust syntax: {}", gap.message);
                 let message = if label.is_empty() {

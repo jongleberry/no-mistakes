@@ -44,6 +44,14 @@ impl<'a> Evidence<'_, 'a> {
     /// Each branch has its own locals. Calls can refer back to a factory
     /// through an alias, so stop when the same body is already being read.
     pub(in super::super) fn block(&self, body: &FunctionBody<'a>) -> Option<u32> {
+        self.selected_block(body, &[])
+    }
+
+    pub(super) fn selected_block(
+        &self,
+        body: &FunctionBody<'a>,
+        keys: &[Option<String>],
+    ) -> Option<u32> {
         if self.active.contains(&body.span.start) || self.active.len() >= 32 {
             return None;
         }
@@ -60,6 +68,7 @@ impl<'a> Evidence<'_, 'a> {
         child.functions.clone_from(&self.functions);
         collect(&body.statements, &mut child.functions);
         child.active.insert(body.span.start);
+        child.return_keys = keys.to_vec();
         child.visit_function_body(body);
         child.location
     }

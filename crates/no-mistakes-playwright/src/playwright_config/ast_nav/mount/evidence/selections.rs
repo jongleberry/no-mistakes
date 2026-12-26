@@ -35,7 +35,26 @@ impl<'a> Evidence<'_, 'a> {
                 ObjectPropertyKind::SpreadProperty(spread) => Some(spread.span.start),
             })
     }
-    fn at(&self, value: &super::Expression<'a>, keys: &[Option<String>]) -> Option<u32> {
+    pub(super) fn return_evidence(&mut self, value: &super::Expression<'a>) {
+        self.location = self
+            .location
+            .or_else(|| self.scoped_selection(value, &self.return_keys));
+    }
+
+    pub(in super::super) fn named_selection(
+        &self,
+        name: &str,
+        keys: &[Option<String>],
+    ) -> Option<u32> {
+        let body = self.functions.get(name).copied().or_else(|| {
+            super::super::declarations::find(self.program, Some(name))?
+                .body
+                .as_deref()
+        })?;
+        self.selected_block(body, keys)
+    }
+
+    pub(super) fn at(&self, value: &super::Expression<'a>, keys: &[Option<String>]) -> Option<u32> {
         if keys.is_empty() {
             return self.result(value);
         }
@@ -56,8 +75,21 @@ impl<'a> Evidence<'_, 'a> {
         value: &super::Expression<'a>,
         keys: &[Option<String>],
     ) -> Option<u32> {
+        use oxc_ast::ast::{ArrowFunctionBody, Expression};
         use oxc_span::GetSpan;
         let child = self.branch(value.span().start)?;
+        match value {
+            Expression::ArrowFunctionExpression(arrow) => {
+                return match &arrow.body {
+                    ArrowFunctionBody::FunctionBody(body) => child.selected_block(body, keys),
+                    body => child.at(body.as_expression()?, keys),
+                }
+            }
+            Expression::FunctionExpression(function) => {
+                return child.selected_block(function.body.as_deref()?, keys)
+            }
+            _ => {}
+        }
         let mut choices = Vec::new();
         self.expand(value, &mut choices);
         choices

@@ -44,7 +44,11 @@ pub(super) fn with_keys<'a>(
                     *evidence = Some(id.span.start);
                     return None;
                 }
-                value = bindings.get(id.name.as_str())?;
+                let Some(binding) = bindings.get(id.name.as_str()) else {
+                    *evidence = visitor.named_selection(id.name.as_str(), &keys);
+                    return None;
+                };
+                value = binding;
             }
             Expression::ArrayExpression(array) => {
                 value = element(visitor, array, &mut keys, evidence)?;

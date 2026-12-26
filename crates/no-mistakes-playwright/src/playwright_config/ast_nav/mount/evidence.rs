@@ -1,11 +1,9 @@
+use super::super::{binding_identifier_name, lookup, Property};
 use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{AssignmentTarget, CallExpression, Expression, Function, ReturnStatement};
 use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
-
-use super::super::{binding_identifier_name, lookup, Property};
 use std::collections::{BTreeMap, BTreeSet};
-
 mod factories;
 mod local_writes;
 mod results;
@@ -13,6 +11,7 @@ mod scopes;
 mod selections;
 pub(super) struct Evidence<'b, 'a> {
     program: &'a oxc_ast::ast::Program<'a>,
+    return_keys: Vec<Option<String>>,
     active: BTreeSet<u32>,
     functions: factories::Functions<'a>,
     scopes: Vec<scopes::Frame<'a>>,
@@ -33,6 +32,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
     ) -> Self {
         Self {
             program,
+            return_keys: Vec::new(),
             active: BTreeSet::new(),
             functions: Default::default(),
             scopes: Vec::new(),
@@ -189,7 +189,7 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
 
     fn visit_return_statement(&mut self, ret: &ReturnStatement<'a>) {
         if let Some(value) = &ret.argument {
-            self.location = self.location.or_else(|| self.scoped_result(value));
+            self.return_evidence(value);
         }
     }
 }

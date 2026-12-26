@@ -81,8 +81,23 @@ impl<'a> Evidence<'_, 'a> {
     }
 
     pub(super) fn scoped_result(&self, value: &Expression<'a>) -> Option<u32> {
+        self.scoped_selection(value, &[])
+    }
+
+    pub(super) fn scoped_selection(
+        &self,
+        value: &Expression<'a>,
+        keys: &[Option<String>],
+    ) -> Option<u32> {
+        let result = |context: &Evidence<'_, 'a>| {
+            if keys.is_empty() {
+                context.returned_value(value)
+            } else {
+                context.at(value, keys)
+            }
+        };
         let Some(frame) = self.scopes.last() else {
-            return self.returned_value(value);
+            return result(self);
         };
         let mut child = Evidence::new(self.program, &frame.bindings, &frame.written);
         child.functions.clone_from(&frame.functions);
@@ -90,6 +105,6 @@ impl<'a> Evidence<'_, 'a> {
         child.changes.clone_from(&self.changes);
         child.replacements.clone_from(&self.replacements);
         child.locals.clone_from(&self.locals);
-        child.returned_value(value)
+        result(&child)
     }
 }

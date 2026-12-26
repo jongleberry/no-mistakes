@@ -56,6 +56,21 @@ impl AnalysisSession {
             .set(Arc::clone(prepared.paths_arc()));
         prepared
     }
+
+    pub(crate) fn canonical_alias_for(&self, path: &Path) -> Option<Arc<Path>> {
+        let registry = self.visible_scopes();
+        if let Some(cached) = registry.canonical.get(path) {
+            return cached.value().clone();
+        }
+        let inventories = canonical::inventories(self);
+        let normalized = crate::codebase::ts_resolver::normalize_path(path);
+        registry
+            .canonical
+            .entry(canonical::CanonicalPath::new(path, &inventories))
+            .or_insert_with(|| prefix::cached_alias(self, path, &normalized))
+            .value()
+            .clone()
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

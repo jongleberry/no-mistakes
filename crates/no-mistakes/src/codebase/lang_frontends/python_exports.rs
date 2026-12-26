@@ -17,13 +17,43 @@ fn is_all(target: &Expr) -> bool {
     matches!(target, Expr::Name(name) if name.id.as_str() == "__all__")
 }
 
+fn elements(expr: &Expr) -> Option<&[Expr]> {
+    match expr {
+        Expr::List(list) => Some(&list.elts),
+        Expr::Tuple(tuple) => Some(&tuple.elts),
+        _ => None,
+    }
+}
+
+// Unpacking is positional only when neither side has starred elements.
+fn assigned(target: &Expr, value: Option<&Expr>) -> Option<Exports> {
+    if is_all(target) {
+        return Some(
+            value
+                .and_then(literal)
+                .map_or(Exports::Unknown, Exports::Known),
+        );
+    }
+    if let Expr::Starred(star) = target {
+        return assigned(&star.value, None);
+    }
+    let targets = elements(target)?;
+    let values = value.and_then(elements).filter(|values| {
+        targets.len() == values.len()
+            && !targets
+                .iter()
+                .chain(*values)
+                .any(|item| matches!(item, Expr::Starred(_)))
+    });
+    targets
+        .iter()
+        .enumerate()
+        .rev()
+        .find_map(|(i, item)| assigned(item, values.and_then(|items| items.get(i))))
+}
+
 fn literal(value: &Expr) -> Option<BTreeSet<String>> {
-    let elements = match value {
-        Expr::List(list) => &list.elts,
-        Expr::Tuple(tuple) => &tuple.elts,
-        _ => return None,
-    };
-    elements
+    elements(value)?
         .iter()
         .map(|expr| match expr {
             Expr::StringLiteral(name) => Some(name.value.to_str().to_owned()),
@@ -39,7 +69,17 @@ impl Exports {
                 *self = Self::Public;
                 return;
             }
-            Stmt::Assign(assign) if assign.targets.iter().any(is_all) => Some(&*assign.value),
+            Stmt::Assign(assign) => {
+                if let Some(policy) = assign
+                    .targets
+                    .iter()
+                    .rev()
+                    .find_map(|target| assigned(target, Some(&assign.value)))
+                {
+                    *self = policy;
+                }
+                return;
+            }
             Stmt::AnnAssign(assign) if is_all(&assign.target) => assign.value.as_deref(),
             Stmt::AugAssign(assign) if is_all(&assign.target) => {
                 *self = Self::Unknown;

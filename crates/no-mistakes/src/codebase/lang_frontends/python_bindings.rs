@@ -17,6 +17,7 @@ struct Scope {
     uncertain_globals: std::collections::BTreeSet<String>,
     global_imports: BTreeMap<String, (String, String)>,
     globals: std::collections::BTreeSet<String>,
+    returns: Vec<Branch>,
     executing: bool,
     class: bool,
     comprehension: bool,
@@ -75,60 +76,7 @@ impl Names {
     }
 }
 
-impl Reader<'_> {
-    fn from(&mut self, import: &StmtImportFrom) {
-        let mut module = import
-            .module
-            .as_ref()
-            .map(ToString::to_string)
-            .unwrap_or_default();
-        if import.level > 0 {
-            let relative = ".".repeat(import.level as usize) + &module;
-            let Some(target) = resolve_relative(&relative, self.path, self.root) else {
-                return;
-            };
-            module = prefix_package(self.package, target);
-            if import.module.is_none() {
-                self.file.relative.insert(module.clone());
-            }
-        }
-        if import.module.is_some() {
-            self.file.import(module.clone(), None, import.level == 0);
-        }
-        for alias in &import.names {
-            let name = alias.name.as_str();
-            self.postponed |= module == "__future__" && name == "annotations";
-            if name == "*" {
-                self.file.stars.push(module.clone());
-                continue;
-            }
-            self.file.import(
-                format!("{module}.{name}"),
-                alias.asname.as_ref(),
-                import.level == 0,
-            );
-            let local = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
-            self.bind(local, Some(format!("{module}.{name}")));
-            let binding = (module.clone(), name.to_owned());
-            if self.scopes.len() == 1 {
-                self.file.bindings.insert(local.to_owned(), binding.clone());
-            } else if let Some(scope) = self.scopes.last_mut().filter(|s| s.globals.contains(local))
-            {
-                scope
-                    .global_imports
-                    .insert(local.to_owned(), binding.clone());
-            }
-            self.file.record(binding, alias.start().to_usize());
-        }
-    }
-
-    fn declaration(&mut self, name: &str) {
-        self.bind(name, None);
-        if self.scopes.len() == 1 {
-            self.file.declared.insert(name.to_owned());
-        }
-    }
-}
+include!("python_from.rs");
 
 impl<'a> Visitor<'a> for Reader<'a> {
     fn visit_body(&mut self, body: &'a [Stmt]) {
@@ -140,6 +88,17 @@ impl<'a> Visitor<'a> for Reader<'a> {
             self.file.exports.statement(stmt);
         }
         match stmt {
+            Stmt::Return(_) => {
+                walk_stmt(self, stmt);
+                if self.scopes.last().is_some_and(|scope| scope.executing) {
+                    let exit = Branch::save(self);
+                    self.scopes
+                        .last_mut()
+                        .expect("function scope")
+                        .returns
+                        .push(exit);
+                }
+            }
             Stmt::Try(block) => self.try_block(block),
             Stmt::Match(block) => self.match_block(block),
             Stmt::If(branch) => self.conditional(branch),
@@ -157,6 +116,17 @@ impl<'a> Visitor<'a> for Reader<'a> {
                 if !matches!(&*assign.target, Expr::Name(_)) {
                     self.visit_expr(&assign.target);
                 }
+            }
+            Stmt::AnnAssign(assign)
+                if self.scopes.len() > 1 && !self.scopes.last().is_some_and(|s| s.class) =>
+            {
+                if let Some(value) = &assign.value {
+                    self.visit_expr(value);
+                }
+                let previous = std::mem::replace(&mut self.annotation, true);
+                self.visit_annotation(&assign.annotation);
+                self.annotation = previous;
+                self.visit_expr(&assign.target);
             }
             Stmt::Import(import) => {
                 for alias in &import.names {
@@ -188,7 +158,7 @@ impl<'a> Visitor<'a> for Reader<'a> {
 
     fn visit_annotation(&mut self, expr: &'a Expr) {
         let previous = self.annotation;
-        self.annotation = self.postponed;
+        self.annotation |= self.postponed;
         self.visit_expr(expr);
         self.annotation = previous;
     }

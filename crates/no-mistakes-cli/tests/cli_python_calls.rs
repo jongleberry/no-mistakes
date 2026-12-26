@@ -88,3 +88,38 @@ fn python_visibility_resolves_ordered_and_qualified_uses() {
         );
     }
 }
+
+#[test]
+fn python_visibility_respects_function_and_loop_exits() {
+    for (target, expected) in [
+        ("orders.py", vec!["local.py", "via_list.py", "via_tuple.py"]),
+        ("users.py", vec!["assigned.py", "immediate.py"]),
+        ("tuple_exports.py", vec![]),
+        ("list_exports.py", vec![]),
+    ] {
+        let report = python_report("python-flow", &["call-sites", target, "Status"]);
+        let files: Vec<_> = report["callSites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| site["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, expected, "{target}: {report}");
+    }
+    let plan = python_report(
+        "python-flow",
+        &["tests", "plan", "python", "--changed-file", "orders.py"],
+    );
+    let gaps: Vec<_> = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["type"] == "python-import-unresolved")
+        .map(|w| w["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(gaps, ["partial.py"], "{plan}");
+    for file in ["nested_break.py", "both_break.py"] {
+        let report = python_report("python-flow", &["dependencies", file, "--depth", "1"]);
+        assert_eq!(report["files"], serde_json::json!([]), "{report}");
+    }
+}

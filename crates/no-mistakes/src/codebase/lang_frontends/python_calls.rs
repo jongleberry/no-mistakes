@@ -1,4 +1,28 @@
 impl<'a> Reader<'a> {
+    fn immediate_lambda(&mut self, call: &'a ruff_python_ast::ExprCall) -> bool {
+        let Expr::Lambda(lambda) = &*call.func else {
+            return false;
+        };
+        if let Some(params) = &lambda.parameters {
+            self.visit_parameters(params);
+        }
+        self.visit_arguments(&call.arguments);
+        let pending = self.deferred.len();
+        self.scopes.push(Scope {
+            executing: self.executing(),
+            ..Scope::default()
+        });
+        if let Some(params) = &lambda.parameters {
+            for param in &**params {
+                self.bind(param.name().as_str(), None);
+            }
+        }
+        self.visit_expr(&lambda.body);
+        self.finish_nested(pending);
+        self.finish_executed_scope(false);
+        true
+    }
+
     fn direct_call(&mut self, call: &'a ruff_python_ast::ExprCall) -> bool {
         let Expr::Name(name) = &*call.func else {
             return false;
@@ -63,6 +87,15 @@ impl<'a> Reader<'a> {
             self.bind(param.name().as_str(), None);
         }
         self.visit_body(&function.body);
+        // A return bypasses later writes, even when another arm falls through.
+        let returns = std::mem::take(&mut self.scopes.last_mut().expect("function").returns);
+        if !returns.is_empty() {
+            let mut joined = Branch::save(self);
+            for exit in returns {
+                joined.merge(exit, self);
+            }
+            joined.restore(self);
+        }
         self.finish_nested(pending);
         self.active_calls.remove(&position);
         let decorated = shadowed || !function.decorator_list.is_empty();

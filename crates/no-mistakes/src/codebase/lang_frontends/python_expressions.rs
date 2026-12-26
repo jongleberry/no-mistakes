@@ -65,16 +65,7 @@ impl<'a> Reader<'a> {
                 }
                 return;
             }
-            Expr::Call(call) if matches!(&*call.func, Expr::Lambda(_)) => {
-                let outer = std::mem::take(&mut self.deferred);
-                self.visit_expr(&call.func);
-                let immediate = std::mem::replace(&mut self.deferred, outer);
-                self.visit_arguments(&call.arguments);
-                let outer = std::mem::replace(&mut self.deferred, immediate);
-                self.finish_scope();
-                self.deferred = outer;
-                return;
-            }
+            Expr::Call(call) if self.immediate_lambda(call) => return,
             Expr::Call(call) if self.direct_call(call) => return,
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {

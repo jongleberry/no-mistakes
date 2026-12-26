@@ -59,11 +59,10 @@ impl<'a> Reader<'a> {
         self.visit_body(body);
         let exits = self.exits.pop().expect("loop scope");
         let mut normal = Branch::save(self);
+        let falls_through = !body.iter().any(terminates);
+        let normal_exit =
+            runs.is_none() || (target.is_some() && (falls_through || !exits.continues.is_empty()));
         if repeats {
-            let falls_through = !matches!(
-                body.last(),
-                Some(Stmt::Break(_) | Stmt::Return(_) | Stmt::Raise(_))
-            );
             for state in exits
                 .continues
                 .iter()
@@ -81,7 +80,7 @@ impl<'a> Reader<'a> {
             normal.merge(state, self);
         }
         normal.restore(self);
-        if runs != Some(true) || !matches!(body.last(), Some(Stmt::Break(_))) {
+        if normal_exit {
             self.visit_body(otherwise);
         }
         if !exits.breaks.is_empty() {

@@ -3,6 +3,36 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_inferred_consumer_reseeds_shared_owners() {
+    let root = fixture("grebe-projects");
+    for mut args in [
+        vec!["tests", "plan", "playwright", "--changed-file"],
+        vec!["tests", "plan", "--changed-file"],
+        vec!["tests", "plan", "--entrypoint"],
+        vec!["tests", "impact"],
+    ] {
+        args.extend([
+            "state.json",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "relay.yml",
+            "--format",
+            "json",
+        ]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 3, "{plan}");
+        assert_eq!(selected[0]["test_file"], "coast/bay.spec.ts");
+        assert_eq!(selected[1]["test_file"], "delta/leaf.spec.ts");
+        assert_eq!(selected[1]["confidence"], "low");
+        assert_eq!(selected[2]["test_file"], "start/seed.spec.ts");
+    }
+}
+
+#[test]
 fn changed_playwright_setup_shared_reader_and_uncertain_middle() {
     let root = fixture("grebe-projects");
     for (config, changed) in [

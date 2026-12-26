@@ -30,6 +30,7 @@ pub(in crate::tests) fn storage_consumers<'a>(
             &mut possible,
         );
     }
+    expand_shared(graph, &labels, &[], &mut possible);
     let mut consumers = BTreeMap::new();
     for (owner, setup) in graph.playwright_setup_projects() {
         let key = (owner.config.as_deref(), setup.name.as_deref());
@@ -65,30 +66,81 @@ fn reader_owners<'a>(
     owners
 }
 
-/// Proven paths already come from storage traversal. Supplement only the
-/// relationships that cannot appear there, keeping the original reasons intact.
-pub(super) fn shared_dependencies<'a>(
+/// A consumer can itself be a prerequisite under a different identity.
+/// Follow proven continuations too, but leave their reasons to graph traversal.
+pub(super) fn expand_shared<'a>(
     graph: &'a DepGraph,
-    file: &'a PathBuf,
-    readers: &[(Option<&str>, Option<&str>, bool)],
     labels: &BTreeSet<Key<'a>>,
+    starts: &[&AffectedProjects<'a>],
     possible: &mut AffectedProjects<'a>,
 ) {
-    for key in reader_owners(graph, file, |_| true).into_keys() {
-        if readers
-            .iter()
-            .any(|&(config, name, _)| (config, name) == key)
-        {
+    let mut queue = Vec::new();
+    for projects in starts.iter().copied().chain([&*possible]) {
+        for (&key, files) in &projects.files {
+            queue.extend(files.iter().map(|&file| (key, file)));
+        }
+    }
+    if queue.is_empty() {
+        return;
+    }
+    let mut tests = BTreeMap::new();
+    let mut owners = BTreeMap::new();
+    // A standalone reader can share specs without declaring setup projects.
+    for (owner, state) in graph.storage_state_projects() {
+        let key = (owner.config.as_deref(), state.project.as_deref());
+        tests
+            .entry(key)
+            .or_insert_with(BTreeSet::new)
+            .extend(&owner.tests);
+    }
+    for (owner, setup) in graph.playwright_setup_projects() {
+        let key = (owner.config.as_deref(), setup.name.as_deref());
+        for path in &owner.tests {
+            tests.entry(key).or_default().insert(path);
+            owners
+                .entry(path)
+                .or_insert_with(Vec::new)
+                .push((key, owner, setup.certain));
+        }
+    }
+    let mut visited = BTreeSet::new();
+    let mut seeded = BTreeSet::new();
+    while let Some((key, file)) = queue.pop() {
+        if !visited.insert((key, file)) {
             continue;
         }
+        let mut pending = Vec::new();
+        for &path in tests.get(&key).into_iter().flatten() {
+            for &(other, owner, certain) in owners.get(path).into_iter().flatten() {
+                if other != key {
+                    let uncertain =
+                        !certain || !owner.matches_setup(&super::relative_path(graph.root(), path));
+                    if seeded.insert((file, other, uncertain)) {
+                        pending.push((other.0, other.1, uncertain));
+                    }
+                }
+            }
+        }
+        let mut proven = AffectedProjects::default();
+        let mut inferred = AffectedProjects::default();
         expand_dependents(
             graph,
             file,
-            &BTreeSet::from([key]),
+            &BTreeSet::new(),
             labels,
-            vec![(key.0, key.1, false)],
-            &mut AffectedProjects::default(),
-            possible,
+            pending,
+            &mut proven,
+            &mut inferred,
         );
+        queue.extend(
+            proven
+                .files
+                .keys()
+                .chain(inferred.files.keys())
+                .map(|&next| (next, file)),
+        );
+        for next in inferred.files.into_keys() {
+            possible.files.entry(next).or_default().insert(file);
+        }
     }
 }

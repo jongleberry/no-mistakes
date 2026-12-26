@@ -66,6 +66,7 @@ pub(super) fn candidates<'a>(
     }
     let mut affected = AffectedProjects::default();
     let mut possible = AffectedProjects::default();
+    let mut readers_by_project = AffectedProjects::default();
     for (file, removed) in changed {
         let mut pending = super::project_candidates::direct_owners(root, graph, discovered, file);
         if removed {
@@ -73,13 +74,13 @@ pub(super) fn candidates<'a>(
         }
         if let Some(readers) = storage.get(file) {
             pending.extend(readers.iter().copied());
-            super::possible_consumers::shared_dependencies(
-                graph,
-                file,
-                readers,
-                &fallback_labels,
-                &mut possible,
-            );
+            for &(config, name, _) in readers {
+                readers_by_project
+                    .files
+                    .entry((config, name))
+                    .or_default()
+                    .insert(file);
+            }
         }
         pending.extend(fallback.get(file.as_path()).into_iter().flatten().copied());
         let origins = pending
@@ -117,6 +118,12 @@ pub(super) fn candidates<'a>(
             &mut possible,
         );
     }
+    super::possible_consumers::expand_shared(
+        graph,
+        &fallback_labels,
+        &[&readers_by_project, &affected],
+        &mut possible,
+    );
     let mut candidates = affected.candidates(
         root,
         graph,

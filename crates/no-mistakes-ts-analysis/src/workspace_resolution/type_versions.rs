@@ -77,6 +77,10 @@ impl TypeVersions {
         subpath: Option<&str>,
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
+        // The public export map owns subpaths even when a nested manifest exists.
+        if package.exports.is_some() {
+            return None;
+        }
         if let Some(path) = subpath {
             let dir = normalize_path(&package.dir.join(path));
             if let Some(entry) = self.nested_entries.get(&dir) {

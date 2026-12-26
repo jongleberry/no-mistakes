@@ -57,7 +57,7 @@ pub(crate) fn trace_entrypoints(
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            if !test_filter.is_native_member(root, &normalized) {
+            if !test_filter.trace_test_consumers(root, &normalized) {
                 continue;
             }
         }

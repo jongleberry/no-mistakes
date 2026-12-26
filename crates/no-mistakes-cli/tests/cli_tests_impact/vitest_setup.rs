@@ -215,12 +215,16 @@ fn vitest_coverage_include_keeps_importing_tests_reachable() {
     assert_eq!(selected.len(), 1, "{plan:#}");
     assert_eq!(selected[0]["test_file"], "test/leaf.test.ts");
 
+    assert_live_path(&root, "src/fern.ts", "test/leaf.test.ts");
+}
+
+fn assert_live_path(root: &std::path::Path, changed: &str, test: &str) {
     let why = run(&[
         "tests",
         "why",
-        "test/leaf.test.ts",
+        test,
         "--changed",
-        "src/fern.ts",
+        changed,
         "--root",
         root.to_str().unwrap(),
         "--format",
@@ -228,7 +232,7 @@ fn vitest_coverage_include_keeps_importing_tests_reachable() {
     ]);
     assert!(why.status.success(), "{why:?}");
     let path: serde_json::Value = serde_json::from_str(&stdout(&why)).unwrap();
-    assert_eq!(path["src/fern.ts"][1]["node"], "test/leaf.test.ts");
+    assert_eq!(path[changed][1]["node"], test);
 }
 
 #[test]
@@ -243,4 +247,5 @@ fn vitest_helper_under_tests_reaches_importers() {
             .any(|test| test["test_file"] == "__tests__/leaf.test.ts"),
         "{plan:#}"
     );
+    assert_live_path(&root, "__tests__/helper.ts", "__tests__/leaf.test.ts");
 }

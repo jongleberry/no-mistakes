@@ -44,7 +44,7 @@ impl FileResolveCtx<'_> {
         for &(path, decl) in entries {
             if !self.is_visible(path)
                 || (inv.type_arity != 0 && inv.type_arity != decl.type_arity)
-                || !modes_compatible(inv, decl)
+                || !arguments_compatible(inv, decl)
             {
                 continue;
             }
@@ -81,10 +81,21 @@ impl FileResolveCtx<'_> {
     }
 }
 
-fn modes_compatible(inv: &CSharpInvocation, decl: &CSharpCallableDecl) -> bool {
+fn arguments_compatible(inv: &CSharpInvocation, decl: &CSharpCallableDecl) -> bool {
     inv.arguments.iter().enumerate().all(|(i, arg)| {
-        let param = parameter_for(decl, i, arg);
-        param.is_none_or(|p| arg.mode == p.mode || (arg.mode.is_none() && p.mode == Some("in")))
+        let Some(param) = parameter_for(decl, i, arg) else {
+            // Extra positional arguments may be elements of a params array.
+            return arg.name.is_none();
+        };
+        if arg.name.is_some()
+            && inv.arguments[..i]
+                .iter()
+                .enumerate()
+                .any(|(previous, other)| parameter_for(decl, previous, other) == Some(param))
+        {
+            return false;
+        }
+        arg.mode == param.mode || (arg.mode.is_none() && param.mode == Some("in"))
     })
 }
 

@@ -103,6 +103,8 @@ fn access_precedes_overload_ranking_and_builtin_receivers_keep_clr_names() {
             "Object.ToString",
             "IntPtr.ToString",
             "UIntPtr.ToString",
+            "Outbox.Scale.Set(long,int)",
+            "Outbox.Scale.Set(int,int)",
         ]
     );
 }

@@ -157,7 +157,8 @@ pub(super) fn csharp_node_scope(
             | "record_declaration"
             | "interface_declaration" => {
                 if let Some(n) = parent.child_by_field_name("name") {
-                    parts.push(clean_ident(&source[n.byte_range()]));
+                    let name = clean_ident(&source[n.byte_range()]);
+                    parts.push(super::parse_helpers::type_with_arity(name, parent));
                 }
             }
             "namespace_declaration" | "file_scoped_namespace_declaration" => {

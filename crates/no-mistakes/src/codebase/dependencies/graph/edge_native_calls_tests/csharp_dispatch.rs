@@ -111,7 +111,7 @@ fn syntax_recovery_uses_exact_caller() {
     let graph = build_native_graph(&root, native_plan());
     for (name, expected) in [
         ("OverloadGaps.cs", "Demo.App.Unrelated"),
-        ("NamespaceGaps.cs", "Demo.Packing.Label"),
+        ("NamespaceGaps.cs", "Demo.Packing.Label<1>"),
     ] {
         let source = rel(&root, &format!("src/App/{name}"));
         assert!(
@@ -122,6 +122,15 @@ fn syntax_recovery_uses_exact_caller() {
                     && !gap.affects_file_scope)
         );
     }
+    let generic = rel(&root, "src/App/NamespaceGaps.cs");
+    let scope = "Demo.Packing.Label<1>.Run";
+    let call = sites_in_caller(&graph, &generic, scope)[0];
+    assert_eq!(
+        graph
+            .relevant_native_syntax_gaps(&generic, Some(scope), call.offset as usize)
+            .len(),
+        1
+    );
     for method in [".ctor", "Apply"] {
         for ty in ["int", "string"] {
             let scope = format!("Demo.App.Stamp.{method}({ty})");

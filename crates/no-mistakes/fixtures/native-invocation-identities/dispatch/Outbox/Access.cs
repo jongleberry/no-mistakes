@@ -1,4 +1,5 @@
 using System;
+using Count = int;
 
 namespace Outbox;
 
@@ -12,7 +13,7 @@ public static class Meter
 
 public class Counter
 {
-    public void Run(int number, bool flag, string label)
+    public void Run(Count number, bool flag, string label)
     {
         Meter.Record(1);
         number.ToString();
@@ -40,5 +41,17 @@ public class Conversions
         item.ToString();
         offset.ToString();
         size.ToString();
+    }
+}
+
+public class Scale
+{
+    public static void Set(int width, int height) {}
+    public static void Set(long depth, int width) {}
+
+    public void Resize()
+    {
+        Set(1, width: 2);
+        Set(1, height: 2);
     }
 }

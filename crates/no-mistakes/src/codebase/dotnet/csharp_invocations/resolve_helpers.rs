@@ -118,13 +118,13 @@ impl super::resolve::FileResolveCtx<'_> {
         raw: &str,
     ) -> Option<String> {
         let call_ns = inv.namespace.as_deref();
-        if let Some(ty) = predefined_receiver(raw) {
+        let expanded = self.expand_alias(call_ns, raw)?;
+        if let Some(ty) = predefined_receiver(&expanded) {
             return Some(format!("System.{ty}"));
         }
-        if raw.ends_with('?') {
+        if expanded.ends_with('?') {
             return None;
         }
-        let expanded = self.expand_alias(call_ns, raw)?;
         if expanded.contains('.') {
             return Some(expanded);
         }

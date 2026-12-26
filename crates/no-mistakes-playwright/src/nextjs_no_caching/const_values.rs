@@ -9,6 +9,9 @@ pub(super) enum StaticValue {
     String(String),
     Number(f64),
     Bool(bool),
+    NullOrUndefined,
+    Array,
+    Object(super::fetch_options::FetchObjectSummary),
     /// A declared name with no tracked static value. It hides outer constants.
     Unknown,
 }
@@ -66,12 +69,26 @@ pub(super) fn static_value(expr: &Expression<'_>, scopes: &[ConstMap]) -> Option
         Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
             Some(StaticValue::String(template_text(template)))
         }
+        Expression::NullLiteral(_) => Some(StaticValue::NullOrUndefined),
+        Expression::ArrayExpression(_) => Some(StaticValue::Array),
+        Expression::ObjectExpression(object) => Some(StaticValue::Object(
+            super::fetch_options::summarize_object(object, scopes),
+        )),
         Expression::Identifier(identifier) => match lookup(scopes, identifier.name.as_str()) {
-            Some(StaticValue::Unknown) | None => None,
+            Some(StaticValue::Unknown) => None,
             Some(value) => Some(value.clone()),
+            None if identifier.name.as_str() == "undefined" => Some(StaticValue::NullOrUndefined),
+            None => None,
         },
         _ => None,
     }
+}
+
+pub(super) fn is_null_or_undefined(expr: &Expression<'_>, scopes: &[ConstMap]) -> bool {
+    matches!(
+        static_value(expr, scopes),
+        Some(StaticValue::NullOrUndefined)
+    )
 }
 
 pub(super) fn lookup<'a>(scopes: &'a [ConstMap], name: &str) -> Option<&'a StaticValue> {

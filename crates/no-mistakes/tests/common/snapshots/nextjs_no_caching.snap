@@ -245,6 +245,987 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "spread_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 14,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a', { cache: 'no-store', ...{ cache: 'force-cache' } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 15,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/b', { cache: 'no-store', ...({ cache: 'force-cache' } as const) } satisfies RequestInit);"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 16,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/c', { cache: 'no-store', cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 17,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d', { cache: 'no-store', ...cachedInit });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 18,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d-typed', { cache: 'no-store', ...typedCachedInit });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 19,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/e', cachedInitFull);"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 20,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...{ revalidate: 60 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 21,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-bool', { next: { revalidate: 0, ...{ revalidate: false } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 22,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-typed', { next: { revalidate: 0, ...typedRevalidateSpread } as const });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 23,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-const', { next: { revalidate: 0, ...revalidateSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 24,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-replace', { next: { revalidate: 0 }, ...{ next: { revalidate: 60 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 25,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g', { next: { ...{ tags: ['tag'] } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 26,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-typed', { next: { ...typedTagsSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 27,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-const', { next: { ...tagsSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 28,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['keep'], ...{ revalidate: 0 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 29,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-before', { ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 30,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-middle', { cache: 'no-store', ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 31,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-rev', { next: { ...unknownNext, revalidate: 60 } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 32,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-tags', { next: { ...unknownNext, tags: ['after'] } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 10,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a', { cache: 'force-cache', ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 11,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a-typed', { cache: 'force-cache', ...unknownInit } satisfies RequestInit);"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 12,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/b', { cache: 'no-store', ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 13,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/c', { next: { revalidate: 60 }, ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 14,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d', { next: { revalidate: 0 }, ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 15,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/e', { next: { revalidate: 60, ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 16,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 17,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g', { next: { tags: ['a'], ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 18,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['a'], ...unknownNext, revalidate: 0 } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 19,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i', { cache: 'force-cache', ...extra });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 20,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/j', uncertainInit);"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 25,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/k', { cache: 'force-cache', ...clean });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread_order_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 10,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a', { cache: 'force-cache', ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 11,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a-typed', { cache: 'force-cache', ...unknownInit } satisfies RequestInit);"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 12,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/b', { cache: 'no-store', ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 13,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/c', { next: { revalidate: 60 }, ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 14,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d', { next: { revalidate: 0 }, ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 15,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/e', { next: { revalidate: 60, ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 16,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 17,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g', { next: { tags: ['a'], ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 18,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['a'], ...unknownNext, revalidate: 0 } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 19,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i', { cache: 'force-cache', ...extra });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 20,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/j', uncertainInit);"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 25,
+          "message": "fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/k', { cache: 'force-cache', ...clean });"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 14,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a', { cache: 'no-store', ...{ cache: 'force-cache' } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 15,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/b', { cache: 'no-store', ...({ cache: 'force-cache' } as const) } satisfies RequestInit);"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 16,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/c', { cache: 'no-store', cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 17,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d', { cache: 'no-store', ...cachedInit });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 18,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d-typed', { cache: 'no-store', ...typedCachedInit });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 19,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/e', cachedInitFull);"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 20,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...{ revalidate: 60 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 21,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-bool', { next: { revalidate: 0, ...{ revalidate: false } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 22,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-typed', { next: { revalidate: 0, ...typedRevalidateSpread } as const });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 23,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-const', { next: { revalidate: 0, ...revalidateSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 24,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-replace', { next: { revalidate: 0 }, ...{ next: { revalidate: 60 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 25,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g', { next: { ...{ tags: ['tag'] } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 26,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-typed', { next: { ...typedTagsSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 27,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-const', { next: { ...tagsSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 28,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['keep'], ...{ revalidate: 0 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 29,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-before', { ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 30,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-middle', { cache: 'no-store', ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 31,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-rev', { next: { ...unknownNext, revalidate: 60 } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 32,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-tags', { next: { ...unknownNext, tags: ['after'] } });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread_order_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 14,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a', { cache: 'no-store', ...{ cache: 'force-cache' } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 15,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/b', { cache: 'no-store', ...({ cache: 'force-cache' } as const) } satisfies RequestInit);"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 16,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/c', { cache: 'no-store', cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 17,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d', { cache: 'no-store', ...cachedInit });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 18,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d-typed', { cache: 'no-store', ...typedCachedInit });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 19,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/e', cachedInitFull);"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 20,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...{ revalidate: 60 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 21,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-bool', { next: { revalidate: 0, ...{ revalidate: false } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 22,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-typed', { next: { revalidate: 0, ...typedRevalidateSpread } as const });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 23,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-const', { next: { revalidate: 0, ...revalidateSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 24,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-replace', { next: { revalidate: 0 }, ...{ next: { revalidate: 60 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 25,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g', { next: { ...{ tags: ['tag'] } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 26,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-typed', { next: { ...typedTagsSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 27,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-const', { next: { ...tagsSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 28,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['keep'], ...{ revalidate: 0 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 29,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-before', { ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 30,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-middle', { cache: 'no-store', ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 31,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-rev', { next: { ...unknownNext, revalidate: 60 } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 32,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-tags', { next: { ...unknownNext, tags: ['after'] } });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread_order_low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 14,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a', { cache: 'no-store', ...{ cache: 'force-cache' } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 15,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/b', { cache: 'no-store', ...({ cache: 'force-cache' } as const) } satisfies RequestInit);"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 16,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/c', { cache: 'no-store', cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 17,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d', { cache: 'no-store', ...cachedInit });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 18,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d-typed', { cache: 'no-store', ...typedCachedInit });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 19,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/e', cachedInitFull);"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 20,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...{ revalidate: 60 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 21,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-bool', { next: { revalidate: 0, ...{ revalidate: false } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 22,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-typed', { next: { revalidate: 0, ...typedRevalidateSpread } as const });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 23,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-const', { next: { revalidate: 0, ...revalidateSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 24,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-replace', { next: { revalidate: 0 }, ...{ next: { revalidate: 60 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 25,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g', { next: { ...{ tags: ['tag'] } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 26,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-typed', { next: { ...typedTagsSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 27,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-const', { next: { ...tagsSpread } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 28,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['keep'], ...{ revalidate: 0 } } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 29,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-before', { ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 29,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-before', { ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 30,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-middle', { cache: 'no-store', ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 30,
+          "message": "fetch cache: \"force-cache\" is disabled; use uncached request-time data",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-middle', { cache: 'no-store', ...unknownInit, cache: 'force-cache' });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 31,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-rev', { next: { ...unknownNext, revalidate: 60 } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 31,
+          "message": "fetch next.revalidate caching is disabled; use revalidate: 0 or no-store",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-rev', { next: { ...unknownNext, revalidate: 60 } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 32,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-tags', { next: { ...unknownNext, tags: ['after'] } });"
+        },
+        {
+          "file": "web/app/cached/page.tsx",
+          "line": 32,
+          "message": "fetch next.tags caching is disabled; remove cache tags",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-tags', { next: { ...unknownNext, tags: ['after'] } });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 17,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d', { cache: 'force-cache', ...cleanInit });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 18,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d-typed', { cache: 'force-cache', ...typedCleanInit });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 19,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/e', cleanInitFull);"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 22,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-typed', { next: { revalidate: 60, ...typedZeroRevalidateSpread } as const });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 23,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f-const', { next: { revalidate: 60, ...zeroRevalidateSpread } });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 25,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g-const', { next: { tags: ['tag'], ...clearTagsSpread } });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 28,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-before', { ...unknownInit, cache: 'no-store' });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 29,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-middle', { cache: 'force-cache', ...unknownInit, cache: 'no-store' });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 30,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-rev', { next: { ...unknownNext, revalidate: 0 } });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 31,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-rev-mid', { next: { revalidate: 60, ...unknownNext, revalidate: 0 } });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 32,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i-next-replace', { next: { revalidate: 60, tags: ['a'] }, ...unknownInit, next: { revalidate: 0 } });"
+        },
+        {
+          "file": "web/app/clean/page.tsx",
+          "line": 33,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/j', { cache: 'force-cache', ...safeAfterUnknown });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 10,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a', { cache: 'force-cache', ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 11,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/a-typed', { cache: 'force-cache', ...unknownInit } satisfies RequestInit);"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 12,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/b', { cache: 'no-store', ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 13,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/c', { next: { revalidate: 60 }, ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 14,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/d', { next: { revalidate: 0 }, ...unknownInit });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 15,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/e', { next: { revalidate: 60, ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 16,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/f', { next: { revalidate: 0, ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 17,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/g', { next: { tags: ['a'], ...unknownNext } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 18,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/h', { next: { revalidate: 60, tags: ['a'], ...unknownNext, revalidate: 0 } });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 19,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/i', { cache: 'force-cache', ...extra });"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 20,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/j', uncertainInit);"
+        },
+        {
+          "file": "web/app/uncertain/page.tsx",
+          "line": 25,
+          "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
+          "rule": "nextjs-no-caching",
+          "sourceLine": "await fetch('/k', { cache: 'force-cache', ...clean });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "typed": {
     "exitCode": 1,
     "report": {

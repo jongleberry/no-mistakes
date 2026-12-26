@@ -7,6 +7,7 @@ mod bindings;
 mod cache_imports;
 mod config;
 mod const_values;
+mod fetch_options;
 pub mod low;
 mod patterns;
 pub mod rendering;
@@ -66,7 +67,13 @@ pub fn evaluate_files(
             };
             let selected = cache_facts
                 .into_iter()
-                .filter(|fact| !fact.unanalyzable || policy.unanalyzable == Unanalyzable::Report)
+                .filter(|fact| {
+                    !fact.unanalyzable
+                        || matches!(
+                            policy.unanalyzable,
+                            Unanalyzable::Report | Unanalyzable::Error
+                        )
+                })
                 .collect::<Vec<_>>();
             rendering::findings_for_file(root, path, &source, &selected, false)
         })

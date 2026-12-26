@@ -61,8 +61,7 @@ impl<'a> Collector<'a> {
         super::finish_visitor(self.base)
     }
     fn unknown(&mut self, offset: u32) {
-        self.base.push(offset, "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site");
-        self.base.findings.last_mut().unwrap().unanalyzable = true;
+        self.base.push_unanalyzable(offset, "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site");
     }
     pub fn import_declaration(&mut self, node: &ImportDeclaration<'a>) {
         self.base.check_import(node);
@@ -84,14 +83,17 @@ impl<'a> Collector<'a> {
         let Some(argument) = call.arguments.get(1) else {
             return;
         };
-        let Some(object) = super::patterns::fetch_options(argument) else {
+        let Some(summary) = super::fetch_options::resolve_fetch_options(argument, &[]) else {
             self.unknown(call.span.start);
             return;
         };
-        for message in super::patterns::fetch_cache_findings(object, &[]) {
+        let evaluation = super::fetch_options::evaluate_summary(summary);
+        for message in evaluation.findings {
             self.base.push(call.span.start, message);
         }
-        self.object(object, Context::Fetch);
+        if evaluation.low_unanalyzable {
+            self.unknown(call.span.start);
+        }
     }
     pub fn export_declaration(&mut self, export: &ExportDeclaration<'a>) {
         if !self.segment {
@@ -170,16 +172,10 @@ impl<'a> Collector<'a> {
         for (offset, message) in super::config::object_findings(object, &[]) {
             self.base.push(offset, message);
         }
-        self.object(object, Context::Config);
+        self.object(object);
     }
 }
 
-#[derive(Clone, Copy)]
-enum Context {
-    Fetch,
-    Next,
-    Config,
-}
 fn literal(value: &Expression<'_>) -> bool {
     match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(value) {
         Expression::StringLiteral(_)

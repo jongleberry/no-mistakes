@@ -63,7 +63,13 @@ export const revalidate = 60;
 ```
 
 Same-file resolution follows `const` bindings, including one `const` that
-copies another, and expression-free template keys and values. A `let` or `var`
+copies another, and expression-free template keys and values. Fetch options
+resolve `cache`, `next`, `revalidate`, and `tags` in write order across inline
+objects, spreads, and same-file `const` objects, including TypeScript wrappers
+(`as const`, `satisfies`). An unknown spread after a `cache` or `next` setting
+routes through `options.unanalyzable` instead of becoming an ordinary finding
+or dropping silently. An unknown spread before the setting does not affect a
+later explicit setting at `max`. A `let` or `var`
 binding, a computed key whose name is an identifier (`{ [key]: "force-cache" }`),
 a template with an expression (`` `force-${kind}` ``), and a binding imported
 from another module are left alone. A `const` declared in a nested block is

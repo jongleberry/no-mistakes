@@ -109,8 +109,8 @@ Suppression still applies after extraction.
 
 Inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
 
-- Inputs this rule cannot prove (at low effort, fetch options that are not an inline object, spreads, computed keys, indirect segment exports, and configuration wrappers) follow `options.unanalyzable`:
-  - `report` (default): fails as a finding. The message is `Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site`.
+- Inputs this rule cannot prove (at `max`, an unknown spread after a `cache` or `next` fetch setting that can override it; at `low`, fetch options that are not an inline object, unknown spreads, computed keys, indirect segment exports, and configuration wrappers) follow `options.unanalyzable`:
+  - `report` (default): fails as a finding. At `max`, the message is `fetch caching options are unanalyzable because a later spread can override cache or next settings; place dynamic spreads before explicit cache options or use static object spreads`. At `low`, the message is `Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site`.
   - `advise`: a non-failing advisory.
   - `ignore`: omitted.
 
@@ -154,7 +154,13 @@ export const revalidate = 60;
 ```
 
 Same-file resolution follows `const` bindings, including one `const` that
-copies another, and expression-free template keys and values. A `let` or `var`
+copies another, and expression-free template keys and values. Fetch options
+resolve `cache`, `next`, `revalidate`, and `tags` in write order across inline
+objects, spreads, and same-file `const` objects, including TypeScript wrappers
+(`as const`, `satisfies`). An unknown spread after a `cache` or `next` setting
+routes through `options.unanalyzable` instead of becoming an ordinary finding
+or dropping silently. An unknown spread before the setting does not affect a
+later explicit setting at `max`. A `let` or `var`
 binding, a computed key whose name is an identifier (`{ [key]: "force-cache" }`),
 a template with an expression (`` `force-${kind}` ``), and a binding imported
 from another module are left alone. A `const` declared in a nested block is

@@ -187,3 +187,61 @@ export { revalidate } from './config'\n";
 
     assert!(findings.is_empty());
 }
+
+#[test]
+fn extract_handles_method_properties_and_nullish_spreads() {
+    let source = "export async function load() {\n\
+  await fetch('/getter', { cache: 'force-cache', get cache() { return 'no-store'; } });\n\
+  await fetch('/method', { next: { revalidate: 60, revalidate() { return 0; } } });\n\
+  await fetch('/nullish', { cache: 'force-cache', ...null, ...undefined });\n\
+}\n";
+    let path = Path::new("app/page.tsx");
+    let max = extract(path, source).unwrap();
+    assert_eq!(max.len(), 1);
+    assert_eq!(max[0].line, 4);
+    assert!(!max[0].unanalyzable);
+
+    let low = no_mistakes_ts_facts::ast::with_program(path, source, |program, _| {
+        super::low::extract_program(path, source, program)
+    })
+    .unwrap();
+    assert_eq!(low.len(), 3);
+    assert!(low.iter().any(|f| f.line == 2 && f.unanalyzable));
+    assert!(low.iter().any(|f| f.line == 3 && f.unanalyzable));
+    assert!(low.iter().any(|f| f.line == 4 && !f.unanalyzable));
+}
+
+#[test]
+fn extract_merges_const_objects_uncertain_states_and_next_refs() {
+    let source = "declare const unknown: RequestInit;\n\
+declare const otherUnknown: RequestInit;\n\
+const u = { cache: 'force-cache', ...unknown };\n\
+const p = { ...otherUnknown };\n\
+const nextCfg = { revalidate: 60 };\n\
+const t = ['a'] as const;\n\
+const nextUncertain = { revalidate: 0, ...unknown };\n\
+export async function load() {\n\
+  await fetch('/a', { ...u, ...p });\n\
+  await fetch('/b', { ...u, cache: 'no-store' });\n\
+  await fetch('/c', { next: { revalidate: 60, ...unknown }, ...p });\n\
+  await fetch('/d', { next: nextCfg });\n\
+  await fetch('/e', { next: { tags: t } });\n\
+  await fetch('/f', { next: nextUncertain });\n\
+}\n";
+    let findings = extract(Path::new("app/page.tsx"), source).unwrap();
+    let by_line: Vec<_> = findings
+        .iter()
+        .map(|f| (f.line, f.unanalyzable, f.message.as_str()))
+        .collect();
+    assert_eq!(by_line.len(), 5, "{by_line:?}");
+    assert!(by_line.iter().any(|(l, u, _)| *l == 9 && *u));
+    assert!(!by_line.iter().any(|(l, _, _)| *l == 10));
+    assert!(by_line.iter().any(|(l, u, _)| *l == 11 && *u));
+    assert!(by_line
+        .iter()
+        .any(|(l, u, m)| *l == 12 && !*u && m.contains("next.revalidate")));
+    assert!(by_line
+        .iter()
+        .any(|(l, u, m)| *l == 13 && !*u && m.contains("next.tags")));
+    assert!(by_line.iter().any(|(l, u, _)| *l == 14 && *u));
+}

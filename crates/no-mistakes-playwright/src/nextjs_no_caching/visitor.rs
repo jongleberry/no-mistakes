@@ -1,7 +1,7 @@
 use super::ast::is_cache_directive;
 use super::bindings::TopLevelBindings;
 use super::const_values::{record_const, ConstMap};
-use super::patterns::{banned_segment_config, fetch_cache_findings, single_binding_name};
+use super::patterns::{banned_segment_config, single_binding_name};
 use super::NextjsCachingFinding;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{AssignmentExpression, CallExpression, Declaration, Expression, FunctionBody};
@@ -50,22 +50,33 @@ impl<'a> NextjsCachingVisitor<'a> {
         });
     }
 
+    pub(super) fn push_unanalyzable(&mut self, byte_offset: u32, message: impl Into<String>) {
+        self.push(byte_offset, message);
+        if let Some(last) = self.findings.last_mut() {
+            last.unanalyzable = true;
+        }
+    }
+
     pub fn check_fetch_call(&mut self, call: &CallExpression<'a>) {
-        let Expression::Identifier(callee) = &call.callee else {
-            return;
-        };
-        if callee.name.as_str() != "fetch" || self.local_fetch {
+        if !matches!(&call.callee, Expression::Identifier(callee) if callee.name == "fetch")
+            || self.local_fetch
+        {
             return;
         }
-        let Some(options) = call
+        let Some(summary) = call
             .arguments
             .get(1)
-            .and_then(super::patterns::fetch_options)
+            .and_then(|arg| super::fetch_options::resolve_fetch_options(arg, &self.const_scopes))
         else {
             return;
         };
-        for finding in fetch_cache_findings(options, &self.const_scopes) {
+        let eval = super::fetch_options::evaluate_summary(summary);
+        for finding in eval.findings {
             self.push(call.span.start, finding);
+        }
+        if eval.max_unanalyzable {
+            let message = super::fetch_options::MAX_UNANALYZABLE_MESSAGE;
+            self.push_unanalyzable(call.span.start, message);
         }
     }
 

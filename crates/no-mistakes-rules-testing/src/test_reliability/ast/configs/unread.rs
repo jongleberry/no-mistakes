@@ -1,5 +1,6 @@
 use super::super::{Collector, Shape};
 use super::combinations::Configs;
+use super::condition::ChoicesFeasibility;
 use super::layers::{Config, Layer, Source};
 use crate::test_reliability::{playwright_provenance::ImportRef, Position, SettingsImport};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
@@ -103,6 +104,12 @@ impl<'ast> Collector<'_, 'ast> {
         name: &str,
         project: Option<&str>,
     ) {
+        if matches!(
+            self.choices_feasibility(&config.choices),
+            ChoicesFeasibility::Impossible
+        ) {
+            return;
+        }
         for unread in config.unread(name) {
             let shape = Shape::UnreadRetry(target, unread.position);
             let mut location = self.location(shape, unread.span, project);

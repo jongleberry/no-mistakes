@@ -17,18 +17,26 @@ impl<'ast> Collector<'_, 'ast> {
     ) -> Configs<'ast> {
         match unwrap_ts_wrappers(expression) {
             Expression::ObjectExpression(object) => self.object_configs(object, runner),
-            Expression::ConditionalExpression(choice) => Configs::either([
-                self.configs(&choice.consequent, runner)
-                    .when(&choice.test, true),
-                self.configs(&choice.alternate, runner)
-                    .when(&choice.test, false),
-            ]),
+            Expression::ConditionalExpression(choice) => match self.const_bool(&choice.test, 0) {
+                Some(true) => self.configs(&choice.consequent, runner),
+                Some(false) => self.configs(&choice.alternate, runner),
+                None => Configs::either([
+                    self.configs(&choice.consequent, runner)
+                        .when(&choice.test, true),
+                    self.configs(&choice.alternate, runner)
+                        .when(&choice.test, false),
+                ]),
+            },
             // `...(ci && { retry: 2 })` sets nothing when the condition is false.
             Expression::LogicalExpression(choice) if choice.operator == LogicalOperator::And => {
-                Configs::either([
-                    self.configs(&choice.right, runner).when(&choice.left, true),
-                    Configs::empty().when(&choice.left, false),
-                ])
+                match self.const_bool(&choice.left, 0) {
+                    Some(true) => self.configs(&choice.right, runner),
+                    Some(false) => Configs::empty(),
+                    None => Configs::either([
+                        self.configs(&choice.right, runner).when(&choice.left, true),
+                        Configs::empty().when(&choice.left, false),
+                    ]),
+                }
             }
             Expression::CallExpression(call) => {
                 if let Some(arguments) = self.merged_arguments(call, runner) {

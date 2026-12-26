@@ -85,3 +85,20 @@ test.describe.configure({ mode: truthyVsEmptyMode });
 test.describe.configure({ mode: boolNeqMode });
 test.describe.configure({ mode: localVsCiMode });
 test.describe.configure({ mode: nestedStrictEqMode });
+
+test.describe.configure(constFalse ? { retries: 2, mode: "serial" } : { retries: 0, mode: "parallel" });
+test.describe.configure(ci ? (local ? { retries: 2, mode: "serial" } : { retries: 0, mode: "parallel" }) : { retries: 0, mode: "parallel" });
+test.describe.configure({ ...(constFalse && { retries: 2, mode: "serial" }) });
+
+const flags = { ci: Boolean(process.env.CI) };
+const alias = flags;
+const aliasFlagMode = flags.ci ? "parallel" : (alias.ci ? "serial" : "parallel");
+test.describe.configure({ mode: aliasFlagMode });
+
+const { env: envObj } = process;
+const { CI: destructuredCi } = process.env;
+const envAlias = process.env;
+const envDestructMode = envObj.CI ? "parallel" : (process.env.CI ? "serial" : "parallel");
+const envLeafMode = destructuredCi ? "parallel" : (envAlias.CI ? "serial" : "parallel");
+test.describe.configure({ mode: envDestructMode });
+test.describe.configure({ mode: envLeafMode });

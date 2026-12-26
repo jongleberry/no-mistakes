@@ -49,7 +49,10 @@ fn base_subject(key: &ConditionKey) -> &ConditionKey {
 }
 
 fn is_opaque(key: &ConditionKey) -> bool {
-    matches!(key, ConditionKey::OpaqueSymbol(_))
+    matches!(
+        key,
+        ConditionKey::OpaqueSymbol(_) | ConditionKey::Member(MemberRoot::Symbol(_), _)
+    )
 }
 
 pub(super) fn compare_keys(

@@ -1,0 +1,124 @@
+use super::super::super::Collector;
+use super::key::MAX_CONDITION_DEPTH;
+use super::relation::LiteralKey;
+use no_mistakes_ts_facts::ast::js_literal;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{BinaryExpression, Expression};
+use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
+
+impl<'ast> Collector<'_, 'ast> {
+    pub(in super::super) fn const_bool(
+        &self,
+        expression: &'ast Expression<'ast>,
+        depth: usize,
+    ) -> Option<bool> {
+        if depth > MAX_CONDITION_DEPTH {
+            return None;
+        }
+        let expr = unwrap_ts_wrappers(expression);
+        if let Some(lit) = self.literal_key(expr) {
+            return Some(lit.is_truthy());
+        }
+        match expr {
+            Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
+                self.const_bool(&unary.argument, depth + 1).map(|v| !v)
+            }
+            Expression::BinaryExpression(bin) => self.const_strict_eq(bin, depth + 1),
+            Expression::Identifier(ident) => {
+                self.const_bool(self.immutable_const_init(ident)?, depth + 1)
+            }
+            _ => None,
+        }
+    }
+
+    pub(super) fn is_known_boolean(
+        &self,
+        expression: &'ast Expression<'ast>,
+        depth: usize,
+    ) -> bool {
+        if depth > MAX_CONDITION_DEPTH {
+            return false;
+        }
+        match unwrap_ts_wrappers(expression) {
+            Expression::BooleanLiteral(_) => true,
+            Expression::UnaryExpression(unary) => unary.operator == UnaryOperator::LogicalNot,
+            Expression::BinaryExpression(bin) => matches!(
+                bin.operator,
+                BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
+            ),
+            Expression::CallExpression(call) => self.boolean_call_arg(call).is_some(),
+            Expression::Identifier(ident) => self
+                .immutable_const_init(ident)
+                .is_some_and(|init| self.is_known_boolean(init, depth + 1)),
+            _ => false,
+        }
+    }
+
+    fn const_strict_eq(&self, bin: &'ast BinaryExpression<'ast>, depth: usize) -> Option<bool> {
+        let equal = match bin.operator {
+            BinaryOperator::StrictEquality => true,
+            BinaryOperator::StrictInequality => false,
+            _ => return None,
+        };
+        if let (Some(left), Some(right)) = (
+            self.const_literal(&bin.left, depth),
+            self.const_literal(&bin.right, depth),
+        ) {
+            return Some((left == right) == equal);
+        }
+        let non_bool_vs_bool = |a, b| {
+            self.is_known_boolean(a, depth)
+                && self
+                    .const_literal(b, depth)
+                    .is_some_and(|lit| !matches!(lit, LiteralKey::Bool(_)))
+        };
+        if non_bool_vs_bool(&bin.left, &bin.right) || non_bool_vs_bool(&bin.right, &bin.left) {
+            return Some(!equal);
+        }
+        None
+    }
+
+    fn const_literal(
+        &self,
+        expression: &'ast Expression<'ast>,
+        depth: usize,
+    ) -> Option<LiteralKey> {
+        if depth > MAX_CONDITION_DEPTH {
+            return None;
+        }
+        let expr = unwrap_ts_wrappers(expression);
+        if let Some(lit) = self.literal_key(expr) {
+            return Some(lit);
+        }
+        if matches!(
+            expr,
+            Expression::UnaryExpression(_) | Expression::BinaryExpression(_)
+        ) {
+            return self.const_bool(expr, depth).map(LiteralKey::Bool);
+        }
+        let Expression::Identifier(ident) = expr else {
+            return None;
+        };
+        self.const_literal(self.immutable_const_init(ident)?, depth + 1)
+    }
+
+    pub(super) fn literal_key(&self, expr: &'ast Expression<'ast>) -> Option<LiteralKey> {
+        match unwrap_ts_wrappers(expr) {
+            Expression::BooleanLiteral(lit) => Some(LiteralKey::Bool(lit.value)),
+            Expression::NullLiteral(_) => Some(LiteralKey::Null),
+            Expression::Identifier(ident)
+                if ident.name == "undefined" && self.bindings.symbol(ident).is_none() =>
+            {
+                Some(LiteralKey::Undefined)
+            }
+            Expression::StringLiteral(lit) => {
+                Some(LiteralKey::String(js_literal(lit).into_owned()))
+            }
+            Expression::NumericLiteral(lit) if lit.value.is_finite() => {
+                let normalized = if lit.value == 0.0 { 0.0 } else { lit.value };
+                Some(LiteralKey::Number(normalized.to_bits()))
+            }
+            _ => None,
+        }
+    }
+}

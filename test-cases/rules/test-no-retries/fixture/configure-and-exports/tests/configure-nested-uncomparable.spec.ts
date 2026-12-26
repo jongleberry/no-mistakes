@@ -31,3 +31,16 @@ test.describe.configure({ mode: falsyEqEmptyMode });
 const rawFlag = process.env.FLAG;
 const rawBoolNeqMode = rawFlag !== true ? (rawFlag === false ? "parallel" : "serial") : "parallel";
 test.describe.configure({ mode: rawBoolNeqMode });
+
+declare function otherFlag(): boolean;
+test.describe.configure(isCI() ? (otherFlag() ? { retries: 2, mode: "serial" } : { retries: 0 }) : { retries: 0 });
+
+const flagsObj = { ci: Boolean(process.env.CI), local: !process.env.CI };
+const flagsPairMode = flagsObj.ci ? "parallel" : (flagsObj.local ? "serial" : "parallel");
+test.describe.configure({ mode: flagsPairMode });
+
+const mutFlags = { ci: Boolean(process.env.CI) };
+mutFlags.ci = false;
+const mutAlias = mutFlags;
+const mutAliasMode = mutFlags.ci ? "parallel" : (mutAlias.ci ? "serial" : "parallel");
+test.describe.configure({ mode: mutAliasMode });

@@ -1,6 +1,6 @@
 use super::super::super::Collector;
 use super::super::choices::Choice;
-use super::relation::{ConditionKey, LiteralKey, MemberRoot};
+use super::relation::{ConditionKey, LiteralKey};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
@@ -32,9 +32,7 @@ impl<'ast> Collector<'_, 'ast> {
                     expr = unwrap_ts_wrappers(&unary.argument);
                 }
                 Expression::CallExpression(call) => {
-                    let Some(arg) = self.boolean_call_arg(call) else {
-                        return None;
-                    };
+                    let arg = self.boolean_call_arg(call)?;
                     expr = unwrap_ts_wrappers(arg);
                 }
                 _ => break,
@@ -51,7 +49,7 @@ impl<'ast> Collector<'_, 'ast> {
         if let Expression::Identifier(ident) = expr {
             return self.resolve_ident(ident, taken, depth);
         }
-        Some((self.comparable_member(expr)?, taken))
+        Some((self.comparable_member(expr, depth)?, taken))
     }
 
     fn strict_eq_expr(
@@ -133,9 +131,14 @@ impl<'ast> Collector<'_, 'ast> {
                         .unwrap_or(ConditionKey::OpaqueSymbol(symbol)),
                 );
             }
+            if let Some((init, prop)) = self.destructured_member(ident) {
+                if let Some(key) = self.resolve_member_root(init, vec![prop], depth + 1) {
+                    return Some(key);
+                }
+            }
             return Some(ConditionKey::Symbol(symbol));
         }
-        self.comparable_member(expr)
+        self.comparable_member(expr, depth)
     }
 
     fn resolve_ident(
@@ -157,32 +160,11 @@ impl<'ast> Collector<'_, 'ast> {
                     .unwrap_or((ConditionKey::OpaqueSymbol(symbol), taken)),
             );
         }
+        if let Some((init, prop)) = self.destructured_member(ident) {
+            if let Some(key) = self.resolve_member_root(init, vec![prop], depth + 1) {
+                return Some((key, taken));
+            }
+        }
         Some((ConditionKey::Symbol(symbol), taken))
-    }
-
-    fn comparable_member(&self, expr: &'ast Expression<'ast>) -> Option<ConditionKey> {
-        let mut props = Vec::new();
-        let mut current = expr;
-        while let Some(member) = current.as_member_expression() {
-            let prop = member.static_property_name()?.as_str()?;
-            props.push(prop.to_owned());
-            current = unwrap_ts_wrappers(member.object());
-        }
-        if props.is_empty() {
-            return None;
-        }
-        let root = match current {
-            Expression::Identifier(ident) => match self.bindings.symbol(ident) {
-                None if ident.name == "process" => MemberRoot::Process,
-                Some(sym) if self.is_immutable_symbol(sym) && !self.is_symbol_changed(sym) => {
-                    MemberRoot::Symbol(sym)
-                }
-                _ => return None,
-            },
-            Expression::ImportMeta(_) => MemberRoot::ImportMeta,
-            _ => return None,
-        };
-        props.reverse();
-        Some(ConditionKey::Member(root, props))
     }
 }

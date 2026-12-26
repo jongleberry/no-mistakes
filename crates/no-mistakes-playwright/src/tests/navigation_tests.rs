@@ -167,8 +167,8 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     // The key is not read, so the write can also replace `path` itself.
     (
         "setter-computed",
-        &["/orders", "/orders/three"],
-        &["pages/setter-pages.ts:17"],
+        &["/orders", "/orders/three", "three"],
+        &[],
     ),
     // Code that Playwright skips, runs after the test, or may not reach.
     ("skipped-test", &[], &[]),
@@ -183,7 +183,7 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
         &["/home"],
         &["helpers/navigation.ts:12"],
     ),
-    ("unread-relative", &[], &["specs/unread-relative.spec.ts:4"]),
+    ("unread-relative", &["./settings"], &[]),
     ("unread-host", &[], &["specs/unread-host.spec.ts:4"]),
     (
         "unread-package-constant",
@@ -327,7 +327,14 @@ fn each_spec_opens_the_urls_of_the_code_it_uses() {
             let unreadable = calls.chain(unparsed).collect::<Vec<_>>();
             (
                 name.trim_end_matches(".spec.ts").to_owned(),
-                (found.urls.into_iter().collect::<Vec<_>>(), unreadable),
+                (
+                    found
+                        .urls
+                        .into_iter()
+                        .chain(found.relative.into_iter().map(|(url, _, _)| url))
+                        .collect::<Vec<_>>(),
+                    unreadable,
+                ),
             )
         })
         .collect();

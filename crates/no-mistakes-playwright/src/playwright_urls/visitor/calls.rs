@@ -31,13 +31,17 @@ impl<'a> UrlVisitor<'a, '_> {
         let Some(argument) = call.arguments.first() else {
             return;
         };
+        // The literal visitor also walks nested helper arguments. Only a
+        // direct static argument can establish a relative destination.
+        let direct = matches!(argument, Argument::StringLiteral(_))
+            || matches!(argument, Argument::TemplateLiteral(t) if t.expressions.is_empty());
         for url in argument_literals(
             argument,
             self.source,
             self.static_zero_arg_paths,
             self.static_templates,
         ) {
-            if is_candidate_url(&url) {
+            if is_candidate_url(&url) || (direct && crate::url::relative_goto(&url)) {
                 self.insert(url, call.span.start);
             }
         }

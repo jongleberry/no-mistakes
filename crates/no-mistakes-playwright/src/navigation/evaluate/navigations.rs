@@ -10,6 +10,8 @@ use std::path::PathBuf;
 pub struct Navigations {
     /// Values passed to `goto` that are a path or an absolute URL.
     pub urls: BTreeSet<String>,
+    /// Relative destinations need the discovering project's base before matching.
+    pub relative: BTreeSet<(String, PathBuf, u32)>,
     /// The file and line of each `goto` with an argument that is not readable.
     pub unreadable: BTreeSet<(PathBuf, u32)>,
     /// Each of `urls` with an unknown part, with the file and line of its `goto`.
@@ -64,6 +66,12 @@ impl Evaluator<'_> {
                     if !text.starts_with('/') {
                         found.absolute.extend(calls);
                     }
+                } else if !text.contains(UNREADABLE_PART) && crate::url::relative_goto(text) {
+                    found.relative.extend(
+                        lines
+                            .clone()
+                            .map(|line| (text.to_owned(), path.clone(), line)),
+                    );
                 } else if !has_scheme(text) {
                     // A relative URL depends on a base the analysis may not know.
                     readable = false;

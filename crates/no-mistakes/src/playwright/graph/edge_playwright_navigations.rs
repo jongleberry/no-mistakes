@@ -14,7 +14,7 @@ use no_mistakes_playwright::navigation::{FileNavigation, NavigationModules};
 
 #[path = "edge_playwright_navigation_reachability.rs"]
 mod reachability;
-use no_mistakes_playwright::url::normalize_url;
+use no_mistakes_playwright::url::navigation_paths;
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -107,13 +107,26 @@ impl Navigations<'_> {
             .zip(evaluated.into_par_iter())
             .map(|(test_file, mut found)| {
                 crate::diagnostics::with_observer(observer.clone(), || {
-                    let urls = std::mem::take(&mut found.urls);
+                    let mut urls = std::mem::take(&mut found.urls);
                     let base_urls = test_file.base_urls();
+                    for (raw, file, line) in std::mem::take(&mut found.relative) {
+                        if test_file.contexts.iter().any(|context| {
+                            context.base_url.as_ref().is_none_or(|base| {
+                                navigation_paths(&raw, std::slice::from_ref(base)).is_empty()
+                            })
+                        }) {
+                            found.unreadable.insert((file, line));
+                        }
+                        urls.insert(raw);
+                    }
                     let opened: Vec<_> = urls
                         .iter()
-                        .filter_map(|url| {
-                            normalize_url(url, &base_urls)
-                                .or_else(|| test_file.unread_origin_path(url))
+                        .flat_map(|url| {
+                            let paths = navigation_paths(url, &base_urls);
+                            if paths.is_empty() {
+                                return test_file.unread_origin_path(url).into_iter().collect();
+                            }
+                            paths
                         })
                         .map(|url| (test_file.path.clone(), url))
                         .collect();
@@ -148,8 +161,9 @@ impl Navigations<'_> {
             for file in found.unparsed {
                 add(file, None, &every_page);
             }
+            let bases = test_file.base_urls();
             for (url, file, line) in found.partial {
-                let Some(url) = normalize_url(&url, &test_file.base_urls()) else {
+                let Some(url) = navigation_paths(&url, &bases).into_iter().next() else {
                     continue;
                 };
                 let pages = unlinked

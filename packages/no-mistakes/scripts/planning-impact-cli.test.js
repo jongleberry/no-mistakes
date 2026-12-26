@@ -440,3 +440,44 @@ test(
     }
   },
 );
+
+test(
+  "the npm launcher exits 124 at --timeout when a command blocks on a FIFO",
+  {
+    skip:
+      process.platform === "win32" ||
+      !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"),
+    timeout: 15_000,
+  },
+  async () => {
+    const { execFileSync, spawnSync } = require("node:child_process");
+    const dir = await mkdtemp(join(tmpdir(), "no-mistakes-fifo-timeout-"));
+    const fifo = join(dir, "blocked.yml");
+    const launcher = join(__dirname, "..", "bin", "no-mistakes.js");
+    const addonPath = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
+    try {
+      execFileSync("mkfifo", [fifo]);
+      const result = spawnSync(
+        process.execPath,
+        [
+          "-e",
+          `const fs = require("node:fs");
+const { launchNative } = require(${JSON.stringify(launcher)});
+const p = launchNative(
+  ["--timeout", "1", "check", "--root", ${JSON.stringify(dir)}, "--config", ${JSON.stringify(fifo)}],
+  undefined,
+  process,
+  process.kill,
+  () => ({ addonPath: ${JSON.stringify(addonPath)} }),
+);
+const writer = fs.openSync(${JSON.stringify(fifo)}, "w");
+Promise.resolve(p).then(() => { fs.closeSync(writer); });`,
+        ],
+        { timeout: 10_000, encoding: "utf8" },
+      );
+      assert.equal(result.status, 124, `stderr: ${result.stderr}`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);

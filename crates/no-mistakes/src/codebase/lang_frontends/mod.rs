@@ -37,6 +37,7 @@ mod php;
 pub(crate) mod pytest;
 mod python;
 mod ruby;
+mod rust_members;
 mod rustlang;
 pub(crate) mod scoped_binding_index;
 pub(crate) mod source_text;
@@ -87,7 +88,7 @@ pub(crate) use correspondence_facts::CorrespondenceFacts;
 pub(crate) use dart::{collect_dart_facts, extract_http_call_facts};
 pub(crate) use elixir::collect_elixir_facts;
 pub(crate) use facts::{
-    configured_roots, module_from_path, LangFactMap, LangFileFacts, SubjectSymbols,
+    configured_roots, module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols,
 };
 pub(crate) use go::build::collect_go_facts;
 pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};

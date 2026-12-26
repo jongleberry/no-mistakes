@@ -1,0 +1,10 @@
+tests:
+  swift:
+    packages: [garden, pond, shed]
+    toolchainVersion: "5.9"
+test_plan:
+  swift:
+    environments:
+      pre-push:
+        groups:
+          - type: dependencies

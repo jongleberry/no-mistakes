@@ -23,6 +23,19 @@ const transactionFactoriesSchema = {
     },
   },
 };
+const transactionEndHelpersSchema = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["module", "export"],
+    properties: {
+      module: { type: "string", minLength: 1 },
+      export: { type: "string", minLength: 1 },
+      transactionArgument: { type: "integer", minimum: 0 },
+    },
+  },
+};
 
 module.exports = rule(
   {
@@ -42,6 +55,7 @@ module.exports = rule(
           extraModules: stringArray,
           externalModules: stringArray,
           poolFactories: stringArray,
+          transactionEndHelpers: transactionEndHelpersSchema,
           transactionFactories: transactionFactoriesSchema,
           transactionHelpers: stringArray,
         },

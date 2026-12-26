@@ -28,13 +28,23 @@ fn process_ts_import_equals(
     exported: bool,
     out: &mut FileSymbols,
 ) {
-    let TSModuleReference::ExternalModuleReference(ext) = &decl.module_reference else {
-        return;
-    };
     let line = byte_offset_to_line(source, decl.span.start as usize);
-    let source_str = no_mistakes_ts_facts::ast::js_literal(&ext.expression).into_owned();
     let local = decl.id.name.as_str().to_string();
     let is_type_only = decl.import_kind.is_type();
+    let TSModuleReference::ExternalModuleReference(ext) = &decl.module_reference else {
+        if exported {
+            out.exports.push(Export {
+                name: local,
+                local: None,
+                kind: ExportKind::Const,
+                line,
+                is_type_only,
+                is_require: false,
+            });
+        }
+        return;
+    };
+    let source_str = no_mistakes_ts_facts::ast::js_literal(&ext.expression).into_owned();
     out.imports.push(NamedImport {
         source: source_str.clone(),
         imported: "*".to_string(),
@@ -144,10 +154,16 @@ fn collect_binding_names(
             for prop in &obj.properties {
                 collect_binding_names(&prop.value, kind.clone(), line, is_type_only, out);
             }
+            if let Some(rest) = &obj.rest {
+                collect_binding_names(&rest.argument, kind, line, is_type_only, out);
+            }
         }
         BindingPattern::ArrayPattern(arr) => {
             for elem in arr.elements.iter().filter_map(|e| e.as_binding_pattern()) {
                 collect_binding_names(elem, kind.clone(), line, is_type_only, out);
+            }
+            if let Some(rest) = &arr.rest {
+                collect_binding_names(&rest.argument, kind, line, is_type_only, out);
             }
         }
         BindingPattern::AssignmentPattern(ap) => {

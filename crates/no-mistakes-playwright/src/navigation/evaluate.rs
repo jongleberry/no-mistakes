@@ -21,6 +21,8 @@ mod navigations;
 mod registration;
 mod setters;
 mod state;
+#[cfg(test)]
+mod tests;
 mod values;
 pub use navigations::Navigations;
 use state::{Dependencies, Entry};

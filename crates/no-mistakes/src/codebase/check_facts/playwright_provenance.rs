@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod config_imports;
 mod exports;
+mod project_lists;
 mod projection;
 mod resolver;
 use exports::ExportLookup;
@@ -53,11 +54,31 @@ pub(super) fn project(
     }
     resolver::with(session, root, sources, plan, |resolver, visible| {
         config_imports::resolve(resolver, &configs, facts);
+        let mut support = FxHashMap::default();
+        project_lists::resolve(
+            project_lists::Context {
+                session,
+                root,
+                sources,
+                plan,
+                resolver,
+                visible,
+            },
+            &configs,
+            facts,
+            &mut support,
+        );
         if pending.is_empty() {
+            if plan.needs_sql_importers() {
+                for (path, helper) in support {
+                    facts.insert(path, helper);
+                }
+            }
             return;
         }
         let support_plan = CheckFactPlan {
             playwright_fixture_support: true,
+            test_reliability_project_lists: plan.test_reliability_project_lists,
             postgres_importer_evidence: plan.needs_sql_importers(),
             ..CheckFactPlan::default()
         };
@@ -75,7 +96,6 @@ pub(super) fn project(
                 }
             }
         }
-        let mut support = FxHashMap::default();
         let mut attempted = PathSet::default();
         while !wave.is_empty() && crate::invocation::check_timeout().is_ok() {
             wave.sort();
@@ -83,9 +103,10 @@ pub(super) fn project(
             let mut missing = wave
                 .iter()
                 .filter(|key| {
-                    facts
-                        .get(&key.file)
-                        .is_none_or(|file| !file.parsed && file.parse_error.is_none())
+                    !support.contains_key(&key.file)
+                        && facts
+                            .get(&key.file)
+                            .is_none_or(|file| !file.parsed && file.parse_error.is_none())
                         && attempted.insert(key.file.clone())
                 })
                 .map(|key| key.file.clone())

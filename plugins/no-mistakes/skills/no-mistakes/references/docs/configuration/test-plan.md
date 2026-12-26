@@ -444,9 +444,10 @@ changes seed the owning package. Local package dependencies propagate that
 impact to downstream configured packages; target names are resolved within
 their owning package rather than globally.
 
-In `Package.swift`, a changed name, path, URL or version in `.package(...)` or
-in a `dependencies` or `plugins` list written inside a target is static only
-when the whole value is string literals. A variable, `"Core\(edition)"`,
+In `Package.swift`, a changed name, path, URL, registry ID or version in
+`.package(...)` or in a target's `dependencies` or `plugins` list is static
+when the whole value is literal. Escapes in strings and literal arrays in
+`Version(...)` are allowed. A variable, `"Core\(edition)"`,
 `"Core" + edition` or `.branch(name)` there gives the
 `swift-manifest-unsupported-dynamic` warning. The plan then keeps the tests of
 the package and of the packages that depend on it. It selects the full suite

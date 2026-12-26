@@ -37,17 +37,36 @@ pub(super) fn watch_deadline(
             }
             crate::hooks::render_timeout_stderr(observer, message);
             crate::invocation::child::process_tree::terminate_registered_groups();
-            #[expect(
-                clippy::exit,
-                reason = "The CLI watchdog must stop a stalled command after child cleanup"
-            )]
-            std::process::exit(124);
+            terminate_now(124);
         }
         std::thread::sleep(
             expires_at
                 .saturating_duration_since(now)
                 .min(Duration::from_millis(200)),
         );
+    }
+}
+
+fn terminate_now(code: i32) -> ! {
+    // Bypass C/Node atexit destructors (such as libuv worker-pool teardown),
+    // which can block waiting for the stalled command thread that triggered this watchdog.
+    #[cfg(unix)]
+    // SAFETY: _exit terminates the current process immediately with the given status code.
+    unsafe {
+        libc::_exit(code);
+    }
+    #[cfg(windows)]
+    // SAFETY: TerminateProcess on GetCurrentProcess terminates this process immediately.
+    unsafe {
+        windows_sys::Win32::System::Threading::TerminateProcess(
+            windows_sys::Win32::System::Threading::GetCurrentProcess(),
+            code as u32,
+        );
+        #[expect(
+            clippy::exit,
+            reason = "Fallback only if TerminateProcess unexpectedly returns"
+        )]
+        std::process::exit(code);
     }
 }
 

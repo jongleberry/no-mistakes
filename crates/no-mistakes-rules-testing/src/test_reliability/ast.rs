@@ -1,6 +1,8 @@
 use super::{Location, Origin, Shape, SourceDemand};
-use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use no_mistakes_ts_facts::{
+    ast::{js_literal, property_key_name},
+    syntax_helpers::unwrap_ts_wrappers,
+};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::Semantic;
@@ -13,9 +15,8 @@ mod playwright_fixture_initializers;
 mod playwright_wrappers;
 pub use playwright_fixture_initializers::fixture_initializers;
 mod configs;
+pub use configs::{collect_exported_project_lists, has_local_project_list_exports};
 mod factories;
-
-use bindings::Bindings;
 
 pub fn collect<'a>(
     demand: SourceDemand,
@@ -23,14 +24,13 @@ pub fn collect<'a>(
     program: &'a Program<'a>,
     semantic: &Semantic<'a>,
 ) -> Vec<Location> {
-    let bindings = Bindings::new(
-        program,
-        semantic,
-        demand.vitest_globals,
-        demand.playwright_tests || demand.vitest_config || demand.playwright_config,
-    );
     let mut collector = Collector {
-        bindings,
+        bindings: bindings::Bindings::new(
+            program,
+            semantic,
+            demand.vitest_globals,
+            demand.playwright_tests || demand.vitest_config || demand.playwright_config,
+        ),
         demand,
         line_starts: std::iter::once(0)
             .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
@@ -74,7 +74,7 @@ fn drop_repeated_unverified(locations: &mut Vec<Location>) {
 }
 
 struct Collector<'scope, 'ast> {
-    bindings: Bindings<'scope, 'ast>,
+    bindings: bindings::Bindings<'scope, 'ast>,
     demand: SourceDemand,
     line_starts: Vec<usize>,
     locations: Vec<Location>,
@@ -85,7 +85,6 @@ impl Collector<'_, '_> {
     fn record(&mut self, shape: Shape, span: Span, project: Option<&str>) {
         self.locations.push(self.location(shape, span, project));
     }
-
     fn location(&self, shape: Shape, span: Span, project: Option<&str>) -> Location {
         Location {
             shape,
@@ -103,6 +102,7 @@ impl Collector<'_, '_> {
             unresolved_reason: None,
             settings_import: None,
             factory: None,
+            resolved_projects: None,
         }
     }
 

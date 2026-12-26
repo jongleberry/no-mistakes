@@ -367,12 +367,40 @@ fn rust_names_stay_in_their_package_and_go_names_follow_import_paths() {
     // The word is imported, but the path does not lead to this module.
     let defaults = target("a/src/defaults.rs", "a", "defaults");
     assert!(!allowed(rust, &facts, &file, &defaults));
-    // Into a connected package the module still leads there; the word alone does not.
+    // An unplaced name still leads into a connected package. The word alone does not.
     let dependency = target("b/src/defaults.rs", "b", "defaults");
     let reach = std::iter::once("b".to_string()).collect();
     facts.crate_reach.insert("a".into(), reach);
     assert!(allowed(rust, &facts, &file, &other));
     assert!(!allowed(rust, &facts, &file, &dependency));
+    // Once this package has that module, the same name does not leave it.
+    let mut placed = facts_from(vec![sibling]);
+    placed
+        .crate_reach
+        .insert("a".into(), std::iter::once("b".to_string()).collect());
+    assert!(!allowed(rust, &placed, &file, &other));
+    let parent = LangFileFacts {
+        declarations: vec!["Amount".into()],
+        ..target("b/src/amount/mod.rs", "b", "amount")
+    };
+    let child = target("b/src/amount/total.rs", "b", "amount.total");
+    let mut nested = facts_from(vec![parent.clone(), child.clone()]);
+    nested
+        .crate_reach
+        .insert("a".into(), std::iter::once("b".to_string()).collect());
+    let mut user = file.clone();
+    user.named_imports = vec![parent.path.clone()];
+    user.references = vec!["Amount".into()];
+    // A child module is reached by an `impl` for a type the file imports.
+    assert!(!allowed(rust, &nested, &user, &child));
+    let members = nested.rust_members.entry(child.path.clone()).or_default();
+    members.impl_members.push(("config".into(), "Amount".into()));
+    // Cargo lets `a` use it, but this file names only the type: no call, no path.
+    assert!(!allowed(rust, &nested, &user, &child));
+    let written = nested.rust_members.entry(user.path.clone()).or_default();
+    written.method_calls.insert("config".into());
+    assert!(allowed(rust, &nested, &user, &child));
+    assert!(allowed(rust, &nested, &user, &other));
     facts.unbound_files.insert(file.path.clone());
     assert!(allowed(rust, &facts, &file, &dependency));
 

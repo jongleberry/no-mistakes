@@ -208,3 +208,4 @@ module.exports.parsePostgresSql = jsonApis.parsePostgresSql;
 
 module.exports.collectDiagnostics = (operation, ...args) =>
   collectDiagnostics(module.exports, operation, ...args);
+module.exports.runCli = async (args) => native.runCli(args);

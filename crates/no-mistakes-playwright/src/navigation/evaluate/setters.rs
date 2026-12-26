@@ -50,7 +50,7 @@ impl Evaluator<'_> {
                 if member.kind != MemberKind::Setter || member.is_static != is_static {
                     continue;
                 }
-                let named = self.text_id(class.0, member.name) == name;
+                let named = self.text_matches(class.0, member.name, name);
                 if named || member.name == Text::ANY_MEMBER || name == ANY_MEMBER {
                     setters.push(self.own_function(class, member.function, receiver));
                 }
@@ -70,7 +70,7 @@ impl Evaluator<'_> {
             let Key::Setter(key) = key else {
                 continue;
             };
-            let named = self.text_id(object.0, key) == name;
+            let named = self.text_matches(object.0, key, name);
             if named || key == Text::ANY_MEMBER || name == ANY_MEMBER {
                 found |= named && name != ANY_MEMBER;
                 for setter in self.eval(object.0, value).iter() {

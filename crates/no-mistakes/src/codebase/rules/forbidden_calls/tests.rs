@@ -345,7 +345,10 @@ fn shared_expand_roots_supports_exclude_roots_and_rejects_invalid_roots() {
         },
     )
     .unwrap_err();
-    assert!(format!("{err:#}").contains("invalid roots"));
+    let message = format!("{err:#}");
+    assert!(message.contains("options.roots"), "{message}");
+    assert!(message.contains("expected a sequence"), "{message}");
+    assert!(!message.contains("struct "), "{message}");
 }
 
 mod file_bounded;

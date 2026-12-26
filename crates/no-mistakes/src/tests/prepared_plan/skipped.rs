@@ -3,6 +3,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::{
     build_output_imports_skipped_message, GraphFiles, OmittedBuildOutputProbe, TsFactLookup,
 };
+use crate::codebase::ts_source::facts::TsFactPlan;
 use crate::tests::Warning;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -36,10 +37,14 @@ pub(super) fn configure(request: &PreparedTestPlanRequest, files: &mut GraphFile
 
 pub(super) fn warning(
     request: &PreparedTestPlanRequest,
+    fact_plan: TsFactPlan,
     discovery: &GraphFiles,
     included: &GraphFiles,
     facts: &dyn TsFactLookup,
 ) -> Option<Warning> {
+    if !fact_plan.imports {
+        return None;
+    }
     let session = AnalysisSession::disabled();
     let count = discovery.count_omitted_build_output_imports(
         included.indexable().iter().map(PathBuf::as_path),

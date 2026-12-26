@@ -8,7 +8,7 @@ mod options;
 mod scan;
 mod visit;
 
-pub const RULE_ID: &str = "github-actions-secret-allowlist";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_SECRET_ALLOWLIST as RULE_ID;
 
 pub use findings::unresolved;
 pub use options::{compile_options, validate_options, CompiledOptions, Options, UnlistedWorkflows};

@@ -4,7 +4,7 @@
 use super::commands::identity_writes;
 use super::scan::text_matches;
 use super::{is_read_only_config_match, Regex};
-use no_mistakes_rules_actions::shell_commands::{parse_script, run_steps, Script};
+use no_mistakes_actions_engine::shell_commands::{parse_script, run_steps, Script};
 use std::ops::Range;
 
 #[derive(Default)]

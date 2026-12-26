@@ -9,7 +9,7 @@ mod expr_values;
 pub mod findings;
 mod flag_value;
 mod invoked_scripts;
-mod mask;
+use no_mistakes_actions_engine::mask;
 pub mod options;
 mod run_defaults;
 pub(crate) mod secret_expr;
@@ -19,7 +19,7 @@ mod shell_docker;
 mod shell_invoke;
 mod shell_walk;
 
-pub const RULE_ID: &str = "docker-build-secrets";
+pub use no_mistakes_actions_engine::ids::DOCKER_BUILD_SECRETS as RULE_ID;
 
 pub use action_step::{check_workflow_yaml, ActionScriptRef};
 pub use dockerfile::{check_dockerfile_document, check_dockerfile_source};

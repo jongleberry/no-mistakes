@@ -1,23 +1,15 @@
-use crate::rules::{
-    host::{ActionsRuleHost, FileSelection},
-    workflow_files::gha_kind,
-};
+use crate::rules::{host::FileSelection, workflow_files::gha_kind};
 use anyhow::Result;
 use no_mistakes_rule_kernel::{
     file_diagnostics::AnalysisDiagnostics, finding::sort_findings, paths::relative_slash_path,
     suppression::suppress_rule_findings_with_sources,
 };
 use rayon::prelude::*;
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use std::path::{Path, PathBuf};
 
 pub use crate::dockerfile_document::DockerfileDocument;
 
-pub trait ContainerHost: ActionsRuleHost {
-    fn dockerfile_document(&self, path: &Path, source: Arc<str>) -> Arc<DockerfileDocument>;
-}
+pub use no_mistakes_actions_engine::host::ContainerHost;
 
 mod dockerfile;
 mod dockerfile_budget;
@@ -31,7 +23,7 @@ mod workflow;
 
 pub use options::validate_rule;
 
-pub const RULE_ID: &str = "container-image-policy";
+pub use no_mistakes_actions_engine::ids::CONTAINER_IMAGE_POLICY as RULE_ID;
 
 pub fn evaluate(
     sources: &impl ContainerHost,

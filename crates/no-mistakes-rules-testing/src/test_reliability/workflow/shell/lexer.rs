@@ -1,4 +1,4 @@
-use no_mistakes_rules_actions::command_lex::heredoc::{ascii_document, skip_body, CarriageReturn};
+use no_mistakes_actions_engine::command_lex::heredoc::{ascii_document, skip_body, CarriageReturn};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Connector {

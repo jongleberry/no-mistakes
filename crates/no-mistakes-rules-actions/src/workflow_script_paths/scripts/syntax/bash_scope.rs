@@ -50,7 +50,12 @@ impl BashScope {
             if matches!(node.kind(), "command_substitution" | "process_substitution") {
                 continue;
             }
-            if (bash || scope.parsed.is_some()) && node.kind() == "subshell" && !node.has_error() {
+            let isolated = match node.kind() {
+                "subshell" => bash || scope.parsed.is_some(),
+                "function_definition" => scope.parsed.is_some(),
+                _ => false,
+            };
+            if isolated && !node.has_error() {
                 scope
                     .subshells
                     .push((char_offset(node.start_byte()), char_offset(node.end_byte())));

@@ -22,7 +22,7 @@ impl Walker<'_> {
             "pipeline" => self.walk_pipeline(node),
             "redirected_statement" => self.walk_redirected(node, in_pipeline, pipes_to_next),
             "negated_command" => self.walk_children(node, in_pipeline, pipes_to_next),
-            "function_definition" => self.walk_function(node),
+            "function_definition" => self.walk_function(node, in_pipeline, pipes_to_next),
             _ if self.walk_statement(node, in_pipeline, pipes_to_next) => {}
             _ => self.unsupported = true,
         }
@@ -69,9 +69,14 @@ impl Walker<'_> {
         true
     }
 
-    fn walk_function(&mut self, node: Node<'_>) {
+    fn walk_function(&mut self, node: Node<'_>, pipeline: bool, outgoing: bool) {
+        // A definition does not execute its body. Anchor an isolated scope
+        // while still inspecting the scripts named inside the function.
+        if self.scoped {
+            self.push_command(node, Vec::new(), false, false, false);
+        }
         if let Some(body) = node.child_by_field_name("body") {
-            self.walk(body, false, false);
+            self.walk(body, self.scoped && pipeline, self.scoped && outgoing);
         }
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {

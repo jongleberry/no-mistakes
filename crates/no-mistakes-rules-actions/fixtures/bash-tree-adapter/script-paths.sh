@@ -13,6 +13,10 @@ true | ((1))
 { cd scripts; } <<EOF | cat
 EOF
 ./scripts/after-heredoc.sh
+f() { cd scripts; } | cat
+./scripts/after-piped-definition.sh
+g() { cd scripts; }
+./scripts/after-definition.sh
 bash "scripts/check\"name.sh"
 for x in a; do { cd scripts; }; ./scripts/check.sh; done | cat
 if test -n "$CI"; then cd scripts; fi

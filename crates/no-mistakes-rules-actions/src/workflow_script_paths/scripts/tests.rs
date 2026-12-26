@@ -425,6 +425,8 @@ fn process_substitutions_and_subshells_keep_their_directory_scope() {
             "outside",
             "after-redirect",
             "after-input",
+            "after-piped-definition",
+            "after-definition",
             "after-heredoc",
             "after-arithmetic",
             "inside-braces",
@@ -435,9 +437,9 @@ fn process_substitutions_and_subshells_keep_their_directory_scope() {
                 "{shell}: {hits:?}"
             );
         }
-        assert_eq!(hits.len(), 12, "{shell}: {hits:?}");
+        assert_eq!(hits.len(), 14, "{shell}: {hits:?}");
         assert!(
-            hits[10..]
+            hits[12..]
                 .iter()
                 .all(|hit| matches!(hit.kind, ScriptHitKind::Unanalyzable { .. })),
             "{hits:?}"

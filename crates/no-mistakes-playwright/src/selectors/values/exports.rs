@@ -129,7 +129,7 @@ impl<'a> Resolver<'_, 'a> {
                 self.file.semantic();
                 if let Some(symbol) = id.symbol_id.get() {
                     let writes = self.file.writes(symbol);
-                    if !writes.assigned.is_empty() || writes.member {
+                    if !writes.assigned.is_empty() || writes.member || writes.escaped {
                         export = self.export_symbol(symbol);
                     }
                 }

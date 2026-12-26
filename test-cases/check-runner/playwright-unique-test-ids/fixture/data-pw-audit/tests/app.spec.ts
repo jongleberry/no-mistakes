@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { fixed, importedId, maybeId, mutable } from './ids';
+import { fixed, importedId, maybeId, mutable, renamed } from './ids';
 test('pw selectors', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('pw-direct').click();
@@ -35,4 +35,5 @@ test('member writes', async ({ page }) => {
   const alias = ids;
   alias.open = 'pw-direct';
   await page.getByTestId(ids.open).click();
+  await page.getByTestId(renamed.open).click();
 });

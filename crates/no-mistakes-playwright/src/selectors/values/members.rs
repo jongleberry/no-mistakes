@@ -58,7 +58,7 @@ impl<'a> Resolver<'_, 'a> {
             found.0.clear();
             one_of_members(&mut found.1, self.binding(symbol));
         }
-        if maybe || (module && !writes.assigned.is_empty()) {
+        if writes.escaped || maybe || (module && !writes.assigned.is_empty()) {
             found.uncertain();
         }
         distinct(&mut found.1);

@@ -10,11 +10,16 @@ code, so the dependency queries follow the import by default: a change to what
 it uses reaches the importer, and an export that it uses is not reported as
 dead. Imports into tracked build-output folders (`build`, `coverage`, `dist`,
 `target`) are not followed unless `filesystem.followBuildOutput: true` is set;
-while off, queries report the skipped import count instead of reading those
-files.
+while off, queries that report gaps count skipped imports without reading
+those files.
 
-Test plans and the test impact reported by importers follow the same TS/JS
-chains. A change behind a shared fixture can select its tests even across
+`tests plan`, `tests impact`, `impacted-checks` and the `testImpact` field of
+`importers --tests` follow these TS/JS chains. `tests plan` warns about omitted
+build-output imports. `tests impact` omits them silently. The CLI commands
+`effects` and `rsc-callers` do not follow imports into these folders, so their
+results can miss calls and callers there.
+
+A change behind a shared fixture can select its tests even across
 project boundaries. Explicitly excluded directories stay outside the chain.
 Ordinary source targets keep priority over tracked output files.
 

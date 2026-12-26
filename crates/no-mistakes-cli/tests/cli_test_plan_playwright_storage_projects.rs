@@ -3,6 +3,62 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_shared_reader_and_uncertain_middle() {
+    let root = fixture("grebe-projects");
+    for (config, changed) in [
+        ("shared.yml", "state.json"),
+        ("middle.yml", "start/seed.spec.ts"),
+        ("middle.yml", "title.ts"),
+    ] {
+        let mut commands = vec![
+            vec!["tests", "plan", "--changed-file", changed],
+            vec!["tests", "plan", "--entrypoint", changed],
+            vec!["tests", "impact", changed],
+        ];
+        if config == "shared.yml" {
+            commands.push(vec![
+                "tests",
+                "plan",
+                "playwright",
+                "--changed-file",
+                changed,
+            ]);
+        }
+        for mut args in commands {
+            args.extend([
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                config,
+                "--format",
+                "json",
+            ]);
+            let output = run(&args);
+            assert!(output.status.success(), "{output:?}");
+            let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            let selected = plan["selected_tests"].as_array().unwrap();
+            assert_eq!(selected.len(), 2, "{args:?} {plan}");
+            let leaf = &selected[0];
+            assert_eq!(leaf["test_file"], "delta/leaf.spec.ts");
+            assert_eq!(selected[1]["test_file"], "start/seed.spec.ts");
+            if config == "shared.yml" {
+                assert_eq!(leaf["confidence"], "low");
+            } else {
+                assert_eq!(leaf["confidence"], "high");
+                assert_eq!(
+                    leaf["reasons"][0]["via"]
+                        .as_array()
+                        .unwrap()
+                        .last()
+                        .unwrap(),
+                    "playwright-project-dependency"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn changed_playwright_storage_state_traces_direct_readers_across_configs() {
     let root = fixture("grebe-projects");
     for (config, confidence) in [("direct.yml", "high"), ("uncertain.yml", "low")] {

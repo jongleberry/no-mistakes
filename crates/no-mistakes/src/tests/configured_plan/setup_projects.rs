@@ -71,7 +71,16 @@ pub(super) fn candidates<'a>(
         if removed {
             pending.extend(super::project_candidates::deleted_owners(root, graph, file));
         }
-        pending.extend(storage.get(file).into_iter().flatten().copied());
+        if let Some(readers) = storage.get(file) {
+            pending.extend(readers.iter().copied());
+            super::possible_consumers::shared_dependencies(
+                graph,
+                file,
+                readers,
+                &fallback_labels,
+                &mut possible,
+            );
+        }
         pending.extend(fallback.get(file.as_path()).into_iter().flatten().copied());
         let origins = pending
             .iter()

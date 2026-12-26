@@ -64,7 +64,7 @@ impl DepGraph {
     fn append_playwright_setup_edges(&self, owners: &[Vec<PathBuf>], edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>) {
         let projects = self.vitest_setup_projects.iter().zip(owners).filter_map(|(project, tests)| {
             let setup = project.playwright_setup.as_ref()?;
-            setup.certain.then_some((project, setup, tests))
+            Some((project, setup, tests))
         });
         let mut prerequisites = BTreeMap::new();
         for (project, setup, tests) in projects.clone() {
@@ -74,7 +74,7 @@ impl DepGraph {
             }
         }
         for (project, setup, tests) in projects {
-            if tests.is_empty() {
+            if !setup.certain || tests.is_empty() {
                 continue;
             }
             let mut pending = setup.dependencies.iter().flatten().collect::<Vec<_>>();
@@ -86,9 +86,9 @@ impl DepGraph {
                 }
                 let key = (&project.config, name);
                 for (prerequisite, matches) in prerequisites.get(&key).into_iter().flatten() {
-                    if matches.is_empty() {
-                        // Playwright visits prerequisites even when this step
-                        // has no matching files to represent it in the graph.
+                    if !prerequisite.certain || matches.is_empty() {
+                        // A literal chain still runs even when this step has
+                        // no confirmed files to represent it in the graph.
                         pending.extend(prerequisite.dependencies.iter().flatten());
                     } else {
                         files.extend(matches.iter());

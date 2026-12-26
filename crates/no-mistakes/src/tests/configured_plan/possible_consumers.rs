@@ -12,19 +12,7 @@ pub(in crate::tests) fn storage_consumers<'a>(
     starts: &[NodeId],
 ) -> BTreeMap<&'a PathBuf, &'a PathBuf> {
     let readers: BTreeSet<_> = starts.iter().filter_map(NodeId::as_file).collect();
-    let mut origins = BTreeMap::new();
-    for (owner, state) in graph.storage_state_projects() {
-        if state.file != file {
-            continue;
-        }
-        if let Some(reader) = owner
-            .tests
-            .iter()
-            .find(|test| readers.contains(test.as_path()))
-        {
-            origins.insert((owner.config.as_deref(), state.project.as_deref()), reader);
-        }
-    }
+    let origins = reader_owners(graph, file, |path| readers.contains(path));
     let labels = graph
         .playwright_setup_projects()
         .filter(|(owner, setup)| owner.scope.is_none() && !setup.certain)
@@ -52,4 +40,55 @@ pub(in crate::tests) fn storage_consumers<'a>(
         }
     }
     consumers
+}
+
+type Key<'a> = (Option<&'a str>, Option<&'a str>);
+
+/// A storage reader can be a prerequisite under another config and name.
+fn reader_owners<'a>(
+    graph: &'a DepGraph,
+    file: &Path,
+    eligible: impl Fn(&Path) -> bool,
+) -> BTreeMap<Key<'a>, &'a PathBuf> {
+    let paths = graph
+        .storage_state_projects()
+        .filter(|(_, state)| state.file == file)
+        .flat_map(|(project, _)| &project.tests)
+        .filter(|test| eligible(test))
+        .collect::<BTreeSet<_>>();
+    let mut owners = BTreeMap::new();
+    for (project, setup) in graph.playwright_setup_projects() {
+        if let Some(reader) = project.tests.iter().find(|path| paths.contains(*path)) {
+            owners.insert((project.config.as_deref(), setup.name.as_deref()), reader);
+        }
+    }
+    owners
+}
+
+/// Proven paths already come from storage traversal. Supplement only the
+/// relationships that cannot appear there, keeping the original reasons intact.
+pub(super) fn shared_dependencies<'a>(
+    graph: &'a DepGraph,
+    file: &'a PathBuf,
+    readers: &[(Option<&str>, Option<&str>, bool)],
+    labels: &BTreeSet<Key<'a>>,
+    possible: &mut AffectedProjects<'a>,
+) {
+    for key in reader_owners(graph, file, |_| true).into_keys() {
+        if readers
+            .iter()
+            .any(|&(config, name, _)| (config, name) == key)
+        {
+            continue;
+        }
+        expand_dependents(
+            graph,
+            file,
+            &BTreeSet::from([key]),
+            labels,
+            vec![(key.0, key.1, false)],
+            &mut AffectedProjects::default(),
+            possible,
+        );
+    }
 }

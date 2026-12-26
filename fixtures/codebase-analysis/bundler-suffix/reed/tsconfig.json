@@ -1,0 +1,4 @@
+{
+  "extends": "../implicit/tsconfig.json",
+  "compilerOptions": { "module": "nodenext", "moduleResolution": "nodenext" }
+}

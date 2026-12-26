@@ -12,19 +12,6 @@ impl AnalysisSession {
         self.dataset(root).workspace()
     }
 
-    /// Return the invocation-owned result cache for one exact resolver scope.
-    pub(crate) fn resolver_cache(
-        &self,
-        tsconfig: &TsConfig,
-        visible: Option<&[std::path::PathBuf]>,
-    ) -> Arc<ResolverResultCache> {
-        let visible = visible.map(|paths| paths.iter().cloned().collect::<crate::fx::PathSet>());
-        self.resolver_cache_for_visible(
-            tsconfig,
-            visible.as_ref().map(|v| v as &dyn VisiblePathLookup),
-        )
-    }
-
     pub(crate) fn resolver_cache_for_scope(
         &self,
         scope: ResolverCacheScopeKey,
@@ -45,6 +32,15 @@ impl AnalysisSession {
         tsconfig: &TsConfig,
         visible: Option<&dyn VisiblePathLookup>,
     ) -> Arc<ResolverResultCache> {
+        self.resolver_cache_for_mode(tsconfig, visible, None)
+    }
+
+    pub(crate) fn resolver_cache_for_mode(
+        &self,
+        tsconfig: &TsConfig,
+        visible: Option<&dyn VisiblePathLookup>,
+        mode: Option<&str>,
+    ) -> Arc<ResolverResultCache> {
         self.increment("resolver.scope_cache_requests", 1);
         let prepared = visible
             .filter(|visible| visible.scope_identity().is_none())
@@ -55,7 +51,7 @@ impl AnalysisSession {
                 .as_deref()
                 .map(|v| v as &dyn VisiblePathLookup)
                 .or(visible),
-            None,
+            mode,
             &[],
         ))
     }

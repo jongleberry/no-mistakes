@@ -61,3 +61,50 @@ fn dotnet_and_swift_files_are_looked_up_one_by_one() {
         assert_eq!(calls, files.map(|file| Path::new("/repo").join(file)));
     }
 }
+
+#[test]
+fn untested_extra_triggers_full_suite_for_python_but_not_go() {
+    let root = Path::new("/repo");
+    let app_test = root.join("app/test_app.py");
+    let billing_test = root.join("billing/test_billing.py");
+    let all_tests = vec![app_test.clone(), billing_test];
+    let changed = root.join("app/db.py");
+    let extra = BTreeSet::from([root.join("shared/plugin.py")]);
+
+    let run = |framework: TestFramework| {
+        let mut config = NoMistakesConfig::default();
+        if framework == TestFramework::Go {
+            config.tests.go.modules = vec!["app".into(), "shared".into(), "billing".into()];
+        } else {
+            config.tests.python.packages = vec!["app".into(), "shared".into(), "billing".into()];
+        }
+        let scope = NativeFallbackScope {
+            framework,
+            root,
+            config: &config,
+            all_tests: &all_tests,
+            discovered: &DiscoveredTests::default(),
+            visible_paths: &[],
+            allow_full_suite_fallback: true,
+            unknown_users: None,
+            graph: None,
+        };
+        let mut tests = ModuleTests::new(scope, |file: &Path| {
+            if file.starts_with(root.join("app")) {
+                vec![app_test.clone()]
+            } else {
+                Vec::new()
+            }
+        });
+        let selected = tests.of(&changed, &extra).into_owned();
+        (selected, tests.full_suite)
+    };
+
+    let (py_selected, py_full) = run(TestFramework::Python);
+    assert!(py_full);
+    assert_eq!(py_selected, all_tests);
+
+    let (go_selected, go_full) = run(TestFramework::Go);
+    assert!(!go_full);
+    assert_eq!(go_selected, vec![app_test]);
+}

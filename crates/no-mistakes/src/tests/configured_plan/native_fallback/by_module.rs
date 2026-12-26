@@ -30,22 +30,27 @@ impl<'a, F: FnMut(&Path) -> Vec<PathBuf>> ModuleTests<'a, F> {
         }
     }
 
-    /// The tests of the module of `changed` and of the modules of `programs`.
+    /// The tests of the module of `changed` and of the modules of `extra`.
     ///
-    /// Only `changed` can ask for the full suite: a program whose module has no
-    /// tests says nothing about the tests of other modules.
-    pub(super) fn of(
-        &mut self,
-        changed: &Path,
-        programs: &BTreeSet<PathBuf>,
-    ) -> Cow<'_, [PathBuf]> {
+    /// For Go, `extra` holds program folders whose lack of tests says nothing
+    /// about other modules, so only `changed` can ask for the full suite. For
+    /// other languages (such as Python unknown-user files), an `extra` file in
+    /// a module without tests also triggers the full suite when allowed.
+    pub(super) fn of(&mut self, changed: &Path, extra: &BTreeSet<PathBuf>) -> Cow<'_, [PathBuf]> {
         let own = self.find(changed);
         if self.scope.allow_full_suite_fallback && self.found[&own].is_empty() {
             self.full_suite = true;
             return Cow::Borrowed(self.scope.all_tests);
         }
-        let mut modules: BTreeSet<_> = programs.iter().map(|folder| self.find(folder)).collect();
+        let mut modules: BTreeSet<_> = extra.iter().map(|folder| self.find(folder)).collect();
         modules.remove(&own);
+        if self.scope.allow_full_suite_fallback
+            && self.scope.framework != TestFramework::Go
+            && modules.iter().any(|module| self.found[module].is_empty())
+        {
+            self.full_suite = true;
+            return Cow::Borrowed(self.scope.all_tests);
+        }
         let own = self.found[&own].as_slice();
         let mut others = modules
             .iter()

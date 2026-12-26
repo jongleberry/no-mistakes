@@ -7,6 +7,7 @@ use oxc_ast::AstKind;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
 
+mod guard;
 mod length;
 mod lists;
 mod numbers;
@@ -17,6 +18,7 @@ pub(super) struct LocalArrays {
     /// declared name and of each call that pushes to it.
     separators: FxHashMap<Span, String>,
     joins: FxHashSet<Span>,
+    pub(super) nonempty_joins: FxHashSet<Span>,
     /// Reads of the `length` of a list.
     lengths: FxHashSet<Span>,
     numbers: FxHashSet<Span>,
@@ -45,6 +47,9 @@ impl LocalArrays {
                     else {
                         continue;
                     };
+                    found
+                        .nonempty_joins
+                        .extend(guard::proven(&semantic, node.id(), &list));
                     for span in list.pushes.into_iter().chain([name.span]) {
                         found.separators.insert(span, list.separator.clone());
                     }

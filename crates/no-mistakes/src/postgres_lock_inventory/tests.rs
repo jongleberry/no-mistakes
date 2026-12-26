@@ -14,6 +14,31 @@ fn options(root: &Path, config: &str) -> PostgresLockInventoryOptions {
 }
 
 #[test]
+fn requires_complete_stable_input_guards_for_joined_predicates() {
+    let report = run(&options(&fixture("predicates"), ".no-mistakes.yml")).unwrap();
+    insta::assert_snapshot!(
+        "guarded_predicates",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+    let gaps: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|gap| (gap.line, gap.reason.as_str()))
+        .collect();
+    let incomplete = "executor SQL alternatives are incomplete";
+    // No guard, partial guard, changed length, and rebound input.
+    assert_eq!(
+        gaps,
+        [
+            (16, incomplete),
+            (25, incomplete),
+            (35, incomplete),
+            (45, incomplete)
+        ]
+    );
+}
+
+#[test]
 fn rejects_invalid_baseline_contents_and_paths() {
     for (scenario, config, expected) in [
         ("invalid", "syntax.yml", "expected ident"),
@@ -383,6 +408,46 @@ fn executor_intersections_distinguish_passing_the_receiver_from_its_function() {
         .collect::<Vec<_>>();
     assert_eq!(sites, [("function-only.ts", 12)]);
     assert_eq!(gaps, [("full-intersection.ts", 13), ("full-plain.ts", 13)]);
+}
+
+#[test]
+fn bare_and_braced_literal_lists_have_three_proven_lock_alternatives() {
+    let report = run(&options(&fixture("predicate-controls"), ".no-mistakes.yml")).unwrap();
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.file.as_str(), s.category.as_str()))
+        .collect();
+    assert_eq!(
+        locks,
+        [
+            [("src/braced.ts", "for-share"); 3],
+            [("src/literal.ts", "for-share"); 3]
+        ]
+        .concat()
+    );
+    let gaps: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|gap| gap.file.as_str())
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            "src/conditional.ts",
+            "src/destructure.ts",
+            "src/expression.ts",
+            "src/getter.ts",
+            "src/mixed.ts",
+            "src/multiple.ts",
+            "src/nested.ts",
+            "src/optional.ts",
+            "src/positive.ts",
+            "src/second-guard.ts",
+            "src/second.ts",
+            "src/splice.ts",
+        ]
+    );
 }
 
 #[test]

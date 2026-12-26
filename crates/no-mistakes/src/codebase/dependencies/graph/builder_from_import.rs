@@ -39,6 +39,7 @@ impl DepGraph {
             swift_warnings: Vec::new(),
             launch_gaps: Vec::new(),
             name_gaps: Vec::new(),
+            version_gaps: Vec::new(),
             native_unknowns: fx_map(),
             csharp_files: Default::default(),
             native_syntax_gaps: fx_map(),

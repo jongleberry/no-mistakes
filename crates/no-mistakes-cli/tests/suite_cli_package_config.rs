@@ -77,3 +77,6 @@ mod cli_rule_target_warnings;
 // Unit tests for the shared `sourceLine` helper run in this suite only.
 #[path = "common/check_json_source_lines_tests.rs"]
 mod check_json_source_lines_tests;
+
+#[path = "cli_python_visibility.rs"]
+mod cli_python_visibility;

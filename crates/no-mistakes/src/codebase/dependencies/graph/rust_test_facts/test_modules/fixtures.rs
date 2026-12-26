@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 pub(super) fn emit_special_rust_edges(
     facts: &RustTestFacts,
     modules: &Modules<'_>,
-    inventory: (&Path, &[PathBuf]),
+    inventory: super::FixtureInventory<'_>,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) -> FxHashMap<PathBuf, PathSet> {
@@ -37,33 +37,32 @@ pub(super) fn emit_special_rust_edges(
             EdgeKind::RustUse,
         ));
     }
-    emit_fixture_edges(modules, inventory, edges, interner)
-}
 
-fn emit_fixture_edges(
-    modules: &Modules<'_>,
-    (root, all_files): (&Path, &[PathBuf]),
-    edges: &mut Vec<Edge>,
-    interner: &PathInterner,
-) -> FxHashMap<PathBuf, PathSet> {
-    let mut possible: FxHashMap<PathBuf, PathSet> = fx_map();
-    if !modules
+    let (root, files) = (inventory.root, inventory.files);
+    let ordinary = modules
         .inventory
-        .values()
-        .any(|(_, parsed)| !parsed.fixture_refs.is_empty())
-    {
+        .iter()
+        .map(|(&file, &(owner, parsed))| (file, owner, &parsed.fixture_refs));
+    // Fragment strings are always repo-relative, so they need no manifest base.
+    let literals = inventory
+        .fragments
+        .iter()
+        .map(|(file, refs)| (file.as_path(), root, refs));
+    let mut readers = ordinary
+        .chain(literals)
+        .filter(|(_, _, refs)| !refs.is_empty())
+        .peekable();
+    let mut possible: FxHashMap<PathBuf, PathSet> = fx_map();
+    if readers.peek().is_none() {
         return possible;
     }
-    let (suffix_index, dir_index) = build_fixture_indexes(root, all_files);
-    let all_file_set: FxHashMap<&Path, ()> = all_files.iter().map(|p| (p.as_path(), ())).collect();
+    let (suffix_index, dir_index) = build_fixture_indexes(root, files);
+    let all_file_set: FxHashMap<&Path, ()> = files.iter().map(|p| (p.as_path(), ())).collect();
     let mut endpoints = fx_map();
-    for (&file, (owner, parsed)) in &modules.inventory {
-        if parsed.fixture_refs.is_empty() {
-            continue;
-        }
+    for (file, owner, refs) in readers {
         let mut computed = crate::fx::FxHashSet::default();
         let mut confirmed = crate::fx::FxHashSet::default();
-        for spec in &parsed.fixture_refs {
+        for spec in refs {
             let (spec, targets) = match spec.strip_prefix("computed:") {
                 Some(prefix) => (prefix, &mut computed),
                 None => (spec.as_str(), &mut confirmed),
@@ -97,11 +96,11 @@ type DirectoryIndex<'a> = FxHashMap<PathBuf, Vec<&'a Path>>;
 
 fn build_fixture_indexes<'a>(
     root: &Path,
-    all_files: &'a [PathBuf],
+    files: &'a [PathBuf],
 ) -> (SuffixIndex<'a>, DirectoryIndex<'a>) {
     let mut suffix_index: SuffixIndex<'a> = fx_map();
     let mut dir_index: DirectoryIndex<'a> = fx_map();
-    for file in all_files {
+    for file in files {
         // Checkout ancestors are outside the analyzed inventory.
         let Ok(relative) = file.strip_prefix(root) else {
             continue;

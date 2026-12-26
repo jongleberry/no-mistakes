@@ -18,6 +18,7 @@ test("graph declarations expose Playwright, Go, .NET, Swift, queue and Markdown 
     declarations,
     /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unreadable-source"[^;]*"unread-rust-include"[^;]*"unreadable-launch-folder"[^;]*"unplaced-rust-name"[^;]*"dotnet-msbuild-fallback"[^;]*"deleted-entrypoint"[^;]*"swift-manifest-incomplete"[^;]*"swift-xcode-incomplete"[^;]*"empty-queue-glob"[^;]*"unreadable-markdown"[^;]*"build-output-imports-skipped"/,
   );
+  assert.match(declarations, /export type TsConfigDiagnosticKind =[^;]*"unknown-types-version"/);
   assert.match(
     declarations,
     /export interface TsConfigDiagnostic \{\s+kind: TsConfigDiagnosticKind;\s+config: string \| null;\s+file: string \| null;\s+line\?: number;/,

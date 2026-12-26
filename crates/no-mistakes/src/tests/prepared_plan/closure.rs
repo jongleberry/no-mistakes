@@ -7,9 +7,8 @@ use super::closure_repo::{
 use super::closure_server::collect_server_route_closures;
 use super::{JsonAssetSelection, PreparedTestPlanRequest};
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::dependencies::graph::GraphImportResolver;
 use crate::codebase::dependencies::graph::{
-    ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles,
+    ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles, GraphImportResolver,
 };
 use crate::codebase::ts_resolver::ImportResolutionCache;
 use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
@@ -189,6 +188,7 @@ fn build_scoped_graph(
         config_independent: config_independent_files(&final_graph_files, facts.as_ref(), fact_plan),
         skipped_warning: super::skipped::warning(
             request,
+            fact_plan,
             &discovery_lookup,
             &final_graph_files,
             facts.as_ref(),

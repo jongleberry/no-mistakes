@@ -4,6 +4,10 @@ A signature change can break callers even when imports stay the same. Each
 matching call identifies its location and, where known, the enclosing caller,
 argument count, spreads and coarse argument shapes.
 
+TypeScript assertions and `satisfies` preserve the identity of an exported
+arrow or function expression. For example, calls to `export const paint =
+((shade: string) => shade) as Paint` still appear under `paint`.
+
 A Rust package can compile a file whose path cannot be read. When that file could
 hold another caller, the report is partial and names the code, so a short list is
 not taken for a complete one.

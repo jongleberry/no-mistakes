@@ -5,8 +5,11 @@ use super::strip::strip_comments_keep_strings;
 #[path = "python_imports.rs"]
 mod imports;
 use imports::{extract_python_imports, python_module};
+use names::Names;
 #[path = "python_http.rs"]
 mod http;
+#[path = "python_names.rs"]
+mod names;
 #[path = "python_roots.rs"]
 mod roots;
 
@@ -30,12 +33,20 @@ pub(crate) fn collect_python_facts(
     let layout = PythonLayout::new(root, sources);
     let fixtures = dashmap::DashMap::new();
     let language = SourceLanguage::Python;
+    let bindings = dashmap::DashMap::new();
     let absolute = dashmap::DashSet::new();
     let mut facts = collect_files_parallel(files, language, sources, |path, source| {
-        if let Some(parsed) = super::pytest::extract(path, source, sources, &layout) {
+        let tree = super::pytest::parse(path, source, sources);
+        if let Some(parsed) =
+            super::pytest::extract(path, source, sources, &layout, tree.as_deref())
+        {
             fixtures.insert(path.to_owned(), parsed);
         }
-        let (file, names) = parse_python_file(root, path, &roots, packages, source);
+        let (file, names, scope) =
+            parse_python_file(root, path, &roots, packages, source, tree.as_deref());
+        if let Some(scope) = scope {
+            bindings.insert(path.to_owned(), scope);
+        }
         for name in names.into_iter().filter(|name| name.contains('.')) {
             absolute.insert(name);
         }
@@ -53,9 +64,11 @@ pub(crate) fn collect_python_facts(
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
     sources.record_unknown_fixture_users(unknown_users);
     let absolute = absolute.into_iter().collect();
-    roots::resolve(
-        root, all_files, &roots, packages, &absolute, &mut facts, sources,
-    );
+    let (modules, mut gaps) =
+        roots::resolve(root, all_files, &roots, packages, &absolute, &mut facts);
+    let bindings = bindings.into_iter().collect();
+    names::link(&mut facts, &bindings, &modules, &mut gaps);
+    sources.record_python_import_gaps(root, gaps);
     facts
 }
 
@@ -65,16 +78,21 @@ fn parse_python_file(
     roots: &[PathBuf],
     packages: &[String],
     source: &str,
-) -> (LangFileFacts, Vec<String>) {
+    tree: Option<&ruff_python_ast::ModModule>,
+) -> (LangFileFacts, Vec<String>, Option<Names>) {
     let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, packages);
     let package_root = package.as_ref().map(|name| {
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
     });
+    let dir = package_root.as_deref();
+    let mut scope = tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source));
     let module = python_module(package.as_deref(), package_root.as_deref(), path);
-    let (imports, absolute) =
-        extract_python_imports(&text, path, package.as_deref(), package_root.as_deref());
+    let (imports, absolute) = match &mut scope {
+        Some(scope) => scope.imports(),
+        None => extract_python_imports(&text, path, package.as_deref(), dir),
+    };
     let queue_enqueues = extract_celery_enqueues(&text, &imports);
     let queue_workers = extract_celery_workers(&text, module.as_deref());
     let declaration_lines = named_declarations(&symbols, python_decl_re());
@@ -96,7 +114,7 @@ fn parse_python_file(
         mods: Vec::new(),
         ..Default::default()
     };
-    (file, absolute)
+    (file, absolute, scope)
 }
 
 fn extract_celery_workers(source: &str, module: Option<&str>) -> Vec<String> {

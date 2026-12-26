@@ -1,18 +1,62 @@
-//! Quote removal for one word.
+//! Quote removal for one word, expanding `$(echo ...)` and `$(printf ...)`
+//! command substitutions when their output can be modeled cleanly.
+
+mod subst;
 
 use super::{Text, Word};
 use crate::shell_escapes::{ansi_c, double_quoted, unquoted};
 use std::ops::Range;
+pub(super) use subst::decode_command;
 use tree_sitter::Node;
 
+struct DecodeCtx<'a> {
+    source: &'a Text,
+    depth: usize,
+    ifs_modified: bool,
+    consumed: &'a mut Vec<Range<usize>>,
+    unread: &'a mut Vec<Text>,
+}
+
 pub(super) fn decode(source: &Text, node: Node<'_>) -> Word {
+    let mut consumed = Vec::new();
+    let mut unread = Vec::new();
+    decode_with_unread(source, node, usize::MAX, false, &mut consumed, &mut unread)
+}
+
+pub(super) fn decode_expanded(
+    source: &Text,
+    node: Node<'_>,
+    depth: usize,
+    ifs_modified: bool,
+    consumed: &mut Vec<Range<usize>>,
+) -> (Word, Vec<Text>) {
+    let mut unread = Vec::new();
+    let word = decode_with_unread(source, node, depth, ifs_modified, consumed, &mut unread);
+    (word, unread)
+}
+
+fn decode_with_unread(
+    source: &Text,
+    node: Node<'_>,
+    depth: usize,
+    ifs_modified: bool,
+    consumed: &mut Vec<Range<usize>>,
+    unread: &mut Vec<Text>,
+) -> Word {
     let mut word = Word {
         value: Text::default(),
         literal: true,
         splits: splits(source, node),
         offset: source.offset(node.start_byte()),
     };
-    decode_into(source, node, &mut word);
+    let mut ctx = DecodeCtx {
+        source,
+        depth,
+        ifs_modified,
+        consumed,
+        unread,
+    };
+    decode_into(&mut ctx, node, &mut word);
     word
 }
 
@@ -26,36 +70,53 @@ fn splits(source: &Text, node: Node<'_>) -> bool {
         || raw.contains("$@")
 }
 
-fn decode_into(source: &Text, node: Node<'_>, word: &mut Word) {
+fn decode_into(ctx: &mut DecodeCtx<'_>, node: Node<'_>, word: &mut Word) {
     let range = node.byte_range();
-    let raw = &source.text[range.clone()];
+    let raw = &ctx.source.text[range.clone()];
     match node.kind() {
-        "word" | "number" => word.value.push_unescaped(source, range, unquoted),
+        "word" | "number" => word.value.push_unescaped(ctx.source, range, unquoted),
         "raw_string" => {
             let quotes = raw.len() - raw.trim_start_matches('\'').len();
             let start = range.start + quotes;
-            let end = start + raw.trim_matches('\'').len();
-            word.value.push_from(source, start..end);
+            word.value
+                .push_from(ctx.source, start..start + raw.trim_matches('\'').len());
         }
-        "ansi_c_string" => word.value.push_unescaped(source, range, ansi_c),
-        "string" => expanded(source, node, inner_range(source, node), word),
+        "ansi_c_string" => word.value.push_unescaped(ctx.source, range, ansi_c),
+        "string" => expanded_with_unread(ctx, node, inner_range(ctx.source, node), word),
         "command_name" | "concatenation" | "translated_string" => {
             for child in node.named_children(&mut node.walk()) {
-                decode_into(source, child, word);
+                decode_into(ctx, child, word);
             }
         }
+        "command_substitution" if ctx.depth <= 8 => {
+            match subst::read_substitution(
+                ctx.source,
+                node,
+                ctx.depth,
+                ctx.ifs_modified,
+                ctx.consumed,
+                ctx.unread,
+            ) {
+                Some(text) => word.value.push_text(&text),
+                None => push_placeholder(word, ctx.source.offset(range.start)),
+            }
+            word.literal = false;
+        }
         "command_substitution" | "process_substitution" => {
-            let at = source.offset(range.start);
-            word.value.push('$', at);
-            word.value.push('_', at);
+            push_placeholder(word, ctx.source.offset(range.start));
             word.literal = false;
         }
         "simple_expansion" | "expansion" | "arithmetic_expansion" => {
-            word.value.push_from(source, range);
+            word.value.push_from(ctx.source, range);
             word.literal = false;
         }
-        _ => word.value.push_from(source, range),
+        _ => word.value.push_from(ctx.source, range),
     }
+}
+
+fn push_placeholder(word: &mut Word, at: usize) {
+    word.value.push('$', at);
+    word.value.push('_', at);
 }
 
 /// The bytes between the quotes of a double-quoted string.
@@ -67,19 +128,44 @@ fn inner_range(source: &Text, node: Node<'_>) -> Range<usize> {
 }
 
 /// Text in which the shell expands `$` and backticks: a double-quoted string or
-/// an unquoted here-document body. The text between expansions is taken from
-/// the source, since the grammar leaves some of it outside its child nodes.
-pub(super) fn expanded(source: &Text, node: Node<'_>, range: Range<usize>, word: &mut Word) {
+/// an unquoted here-document body.
+pub(super) fn expanded_with_depth(
+    source: &Text,
+    node: Node<'_>,
+    range: Range<usize>,
+    depth: usize,
+    ifs_modified: bool,
+    consumed: &mut Vec<Range<usize>>,
+    word: &mut Word,
+) -> Vec<Text> {
+    let mut unread = Vec::new();
+    let mut ctx = DecodeCtx {
+        source,
+        depth,
+        ifs_modified,
+        consumed,
+        unread: &mut unread,
+    };
+    expanded_with_unread(&mut ctx, node, range, word);
+    unread
+}
+
+fn expanded_with_unread(
+    ctx: &mut DecodeCtx<'_>,
+    node: Node<'_>,
+    range: Range<usize>,
+    word: &mut Word,
+) {
     let mut at = range.start;
     for child in node.named_children(&mut node.walk()) {
         if matches!(child.kind(), "string_content" | "heredoc_content") {
             continue;
         }
-        let gap = at..child.start_byte();
-        word.value.push_unescaped(source, gap, double_quoted);
-        decode_into(source, child, word);
+        word.value
+            .push_unescaped(ctx.source, at..child.start_byte(), double_quoted);
+        decode_into(ctx, child, word);
         at = child.end_byte();
     }
-    let rest = at..range.end;
-    word.value.push_unescaped(source, rest, double_quoted);
+    word.value
+        .push_unescaped(ctx.source, at..range.end, double_quoted);
 }

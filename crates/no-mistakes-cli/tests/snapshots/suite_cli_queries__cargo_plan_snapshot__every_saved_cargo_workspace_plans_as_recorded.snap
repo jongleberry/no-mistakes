@@ -1891,6 +1891,305 @@ library-alias src/lib.rs
 library-alias tests/read.rs
   --manifest-path Cargo.toml -p subject --test read
   reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2
+literal-include-also-module Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-also-module crates/cases/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/Cargo.toml` manifest changed
+literal-include-also-module crates/cases/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/src/lib.rs` did not trace to any specific Cargo test
+literal-include-also-module crates/cases/tests/as_module.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/shared.rs` could not be parsed statically at line 1
+literal-include-also-module crates/cases/tests/cases/shared.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/shared.rs` could not be parsed statically at line 1
+literal-include-also-module crates/cases/tests/suite.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/shared.rs` could not be parsed statically at line 1
+literal-include-also-module crates/other/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/shared.rs` could not be parsed statically at line 1; `crates/other/Cargo.toml` manifest changed
+literal-include-also-module crates/other/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/shared.rs` could not be parsed statically at line 1
+literal-include-also-module crates/other/tests/smoke.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test as_module
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/shared.rs` could not be parsed statically at line 1
+literal-include-ambiguous-use Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-ambiguous-use crates/cases/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/Cargo.toml` manifest changed
+literal-include-ambiguous-use crates/cases/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/src/lib.rs` did not trace to any specific Cargo test
+literal-include-ambiguous-use crates/cases/tests/cases/mixed.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/mixed.rs` could not be parsed statically at line 1
+literal-include-ambiguous-use crates/cases/tests/item_use.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/mixed.rs` could not be parsed statically at line 1
+literal-include-ambiguous-use crates/cases/tests/suite.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/mixed.rs` could not be parsed statically at line 1
+literal-include-ambiguous-use crates/other/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/mixed.rs` could not be parsed statically at line 1; `crates/other/Cargo.toml` manifest changed
+literal-include-ambiguous-use crates/other/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/mixed.rs` could not be parsed statically at line 1
+literal-include-ambiguous-use crates/other/tests/smoke.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test item_use
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/mixed.rs` could not be parsed statically at line 1
+literal-include-attr Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-attr crates/cases/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/Cargo.toml` manifest changed
+literal-include-attr crates/cases/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/src/lib.rs` did not trace to any specific Cargo test
+literal-include-attr crates/cases/tests/cases/attr_cases.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/attr_cases.rs` could not be parsed statically at line 1
+literal-include-attr crates/cases/tests/suite.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/attr_cases.rs` could not be parsed statically at line 1
+literal-include-attr crates/other/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/attr_cases.rs` could not be parsed statically at line 1; `crates/other/Cargo.toml` manifest changed
+literal-include-attr crates/other/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/attr_cases.rs` could not be parsed statically at line 1
+literal-include-attr crates/other/tests/smoke.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/attr_cases.rs` could not be parsed statically at line 1
+literal-include-fragments Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-fragments crates/cases/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/Cargo.toml` manifest changed
+literal-include-fragments crates/cases/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+literal-include-fragments crates/cases/tests/cases/predicate_cases.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+literal-include-fragments crates/cases/tests/cases/view_cases.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+literal-include-fragments crates/cases/tests/second_consumer.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+literal-include-fragments crates/cases/tests/suite.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+literal-include-fragments crates/other/Cargo.toml
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/other/Cargo.toml` manifest changed
+literal-include-fragments crates/other/src/lib.rs
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+literal-include-fragments crates/other/tests/smoke.rs
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+literal-include-macro Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-macro crates/cases/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/Cargo.toml` manifest changed
+literal-include-macro crates/cases/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/src/lib.rs` did not trace to any specific Cargo test
+literal-include-macro crates/cases/tests/cases/macro_cases.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/macro_cases.rs` could not be parsed statically at line 1
+literal-include-macro crates/cases/tests/suite.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/macro_cases.rs` could not be parsed statically at line 1
+literal-include-macro crates/other/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/macro_cases.rs` could not be parsed statically at line 1; `crates/other/Cargo.toml` manifest changed
+literal-include-macro crates/other/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/macro_cases.rs` could not be parsed statically at line 1
+literal-include-macro crates/other/tests/smoke.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/macro_cases.rs` could not be parsed statically at line 1
+literal-include-malformed Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-malformed crates/cases/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/Cargo.toml` manifest changed
+literal-include-malformed crates/cases/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/src/lib.rs` did not trace to any specific Cargo test
+literal-include-malformed crates/cases/tests/cases/broken.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/broken.rs` could not be parsed statically at line 1
+literal-include-malformed crates/cases/tests/suite.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/broken.rs` could not be parsed statically at line 1
+literal-include-malformed crates/other/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/broken.rs` could not be parsed statically at line 1; `crates/other/Cargo.toml` manifest changed
+literal-include-malformed crates/other/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/broken.rs` could not be parsed statically at line 1
+literal-include-malformed crates/other/tests/smoke.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/broken.rs` could not be parsed statically at line 1
+literal-include-nested-read Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-nested-read crates/cases/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/Cargo.toml` manifest changed
+literal-include-nested-read crates/cases/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/src/lib.rs` did not trace to any specific Cargo test
+literal-include-nested-read crates/cases/tests/cases/nested_read.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/nested_read.rs` could not be parsed statically at line 1
+literal-include-nested-read crates/cases/tests/suite.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/cases/nested_read.rs` could not be parsed statically at line 1
+literal-include-nested-read crates/other/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/nested_read.rs` could not be parsed statically at line 1; `crates/other/Cargo.toml` manifest changed
+literal-include-nested-read crates/other/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/nested_read.rs` could not be parsed statically at line 1
+literal-include-nested-read crates/other/tests/smoke.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/cases/nested_read.rs` could not be parsed statically at line 1
+literal-include-parent-read Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-parent-read crates/cases/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/Cargo.toml` manifest changed
+literal-include-parent-read crates/cases/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/src/lib.rs` did not trace to any specific Cargo test
+literal-include-parent-read crates/cases/tests/cases/predicate_cases.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/suite.rs` has an unresolved fixture read at line 5
+literal-include-parent-read crates/cases/tests/suite.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  reason: `crates/cases/tests/suite.rs` has an unresolved fixture read at line 5
+literal-include-parent-read crates/other/Cargo.toml
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/suite.rs` has an unresolved fixture read at line 5; `crates/other/Cargo.toml` manifest changed
+literal-include-parent-read crates/other/src/lib.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/suite.rs` has an unresolved fixture read at line 5
+literal-include-parent-read crates/other/tests/smoke.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  reason: `crates/cases/tests/suite.rs` has an unresolved fixture read at line 5
+literal-include-shared-owner Cargo.toml
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+literal-include-shared-owner crates/other/Cargo.toml
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/other/Cargo.toml` manifest changed; `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
+literal-include-shared-owner crates/other/src/lib.rs
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
+literal-include-shared-owner crates/other/tests/smoke.rs
+  --manifest-path crates/other/Cargo.toml -p other --test smoke
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
+literal-include-shared-owner crates/pkg_a/Cargo.toml
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/Cargo.toml` manifest changed; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
+literal-include-shared-owner crates/pkg_a/src/lib.rs
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
+literal-include-shared-owner crates/pkg_a/tests/a.rs
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
+literal-include-shared-owner crates/pkg_b/Cargo.toml
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/Cargo.toml` manifest changed
+literal-include-shared-owner crates/pkg_b/src/lib.rs
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
+literal-include-shared-owner crates/pkg_b/tests/b.rs
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
+literal-include-shared-owner crates/shared/cases.rs
+  --manifest-path crates/pkg_a/Cargo.toml -p pkg_a --test a
+  --manifest-path crates/pkg_b/Cargo.toml -p pkg_b --test b
+  reason: `crates/pkg_a/tests/a.rs` has an include Cargo cannot resolve; `crates/pkg_b/tests/b.rs` has an include Cargo cannot resolve
 macro-input Cargo.toml
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect

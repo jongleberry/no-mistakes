@@ -73,7 +73,7 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
     let site = forwarded[0];
     let facts = collect_check_facts(
         &root,
-        vec![site.file.clone()],
+        vec![site.file.clone(), root.join("forwarding-batch.ts")],
         CheckFactPlan {
             graph: TsFactPlan {
                 value_flow: true,
@@ -89,7 +89,7 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
         &facts,
         None,
     );
-    let params = incomplete_params(&PropagateCtx {
+    let ctx = PropagateCtx {
         repetition: &super::super::repetition::Repetition::build(
             &graph,
             &facts,
@@ -98,13 +98,40 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
             false,
         ),
         graph: &graph,
+        callers_by_target: &index.callers_by_target,
         facts: &facts,
         file_params: &index.file_params,
         file_calls: &index.file_call_indices,
         file_eager: &index.file_eager,
         excluded_sites: &BTreeSet::new(),
         excluded: &[],
-    });
+    };
+    let params = incomplete_params(&ctx);
+    // The wrapper passes its third argument into the second slot of persist.
+    let wrapper = graph
+        .resolved_call_sites()
+        .iter()
+        .find(|call| {
+            call.file == root.join("forwarding-batch.ts") && call.source_callee == "persist"
+        })
+        .unwrap();
+    let owner = (wrapper.file.clone(), wrapper.caller_id.unwrap());
+    assert_eq!(params[&owner].keys().copied().collect::<Vec<_>>(), [0, 2]);
+
+    let mut seeded = super::ParamIndices::new();
+    let pending = super::propagate_sites(&ctx, graph.failed_call_sites(), &mut seeded, true);
+    assert!(!pending.is_empty() && pending.len() < graph.resolved_call_sites().len());
+    assert!(!seeded.contains_key(&owner));
+    let mut reference = seeded.clone();
+    loop {
+        let before = reference.clone();
+        super::propagate_sites(&ctx, graph.resolved_call_sites(), &mut reference, false);
+        if reference == before {
+            break;
+        }
+    }
+    super::propagate_transitive(&ctx, &mut seeded);
+    assert!(seeded == reference && params == reference);
     assert_eq!(
         params[&(site.file.clone(), site.caller_id.unwrap())]
             .keys()

@@ -95,10 +95,16 @@ fn react_reports_keep_their_arrays_and_name_the_unread_file_on_request() {
 }
 
 #[test]
-fn react_check_validates_unmatched_targets_only_when_enabled() {
+fn react_check_validates_literals_but_only_analyzes_globs_when_enabled() {
     let root = category_fixture("nextjs-fetches", "disabled-react-check");
     let call = crate::react_check_json_impl;
-    let mut options = json!({ "targets": ["MissingBloom.tsx"] });
+    for enabled in [false, true] {
+        let literal = json!({ "targets": ["MissingBloom.tsx"], "assertNoFetch": enabled });
+        let error = separate(call, &root, &literal).unwrap_err().reason.clone();
+        assert!(error.contains("not a file: MissingBloom.tsx"), "{error}");
+        assert_eq!(batched(&root, "reactCheck", &literal).unwrap_err().reason, error);
+    }
+    let mut options = json!({ "targets": ["Missing*.tsx"] });
     let standalone = parse_json(separate(call, &root, &options).unwrap());
     assert_eq!(standalone, json!([]));
     assert_eq!(batched(&root, "reactCheck", &options).unwrap(), [standalone]);

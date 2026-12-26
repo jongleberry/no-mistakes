@@ -13,8 +13,8 @@ mod imported_exports;
 mod imported_resolve;
 mod known;
 mod mount;
-pub use mount::exclude_config_writes;
 use mount::Selection;
+pub use mount::{exclude_config_writes, MountWrites};
 mod primitive;
 mod returns;
 mod roots;
@@ -93,12 +93,13 @@ pub(super) fn filter_bindings<'a>(
         .build(program)
         .semantic;
     let scope = semantic.scoping();
+    let (profile, next_mount) = mount::split(selection);
     let mut writes = Writes {
         semantic: &semantic,
         invalid: BTreeMap::new(),
         name_only,
         strict_all: false,
-        next_mount: matches!(selection, Some(Selection::Mount)),
+        next_mount,
         pending: Vec::new(),
         aliases: BTreeMap::new(),
         maps: Default::default(),
@@ -112,7 +113,6 @@ pub(super) fn filter_bindings<'a>(
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
-    let profile = mount::filter(&mut writes, selection, program, bindings);
     writes.invalidate(profile);
     for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
         // Bare var and type declarations do not change the runtime value.
@@ -183,7 +183,7 @@ struct Writes<'s, 'a> {
     generator_reads: Vec<(oxc_span::Span, String, Target)>,
     name_only: bool,
     strict_all: bool,
-    next_mount: bool,
+    next_mount: Option<&'s mut MountWrites>,
     imports: Option<ImportContext<'s>>,
     depth: usize,
     import_cache: import_cache::ImportCache,

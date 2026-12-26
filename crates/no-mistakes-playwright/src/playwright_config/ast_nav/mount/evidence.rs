@@ -1,3 +1,4 @@
+use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{AssignmentTarget, CallExpression, Expression, Function, ReturnStatement};
 use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
@@ -15,7 +16,7 @@ pub(super) struct Evidence<'b, 'a> {
     changes: local_writes::Writes,
     replacements: Vec<(&'a str, &'a Expression<'a>)>,
     bindings: &'b BTreeMap<String, &'a Expression<'a>>,
-    written: &'b BTreeSet<String>,
+    written: &'b MountWrites,
     locals: BTreeMap<String, Option<u32>>,
     aliases: BTreeMap<String, BTreeSet<String>>,
     pub(super) location: Option<u32>,
@@ -25,7 +26,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
     pub(super) fn new(
         program: &'a oxc_ast::ast::Program<'a>,
         bindings: &'b BTreeMap<String, &'a Expression<'a>>,
-        written: &'b BTreeSet<String>,
+        written: &'b MountWrites,
     ) -> Self {
         Self {
             program,

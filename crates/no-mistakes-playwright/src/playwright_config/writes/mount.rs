@@ -2,7 +2,7 @@ use super::{filter_bindings, BTreeMap, Expression, Program, Writes};
 
 pub(crate) enum Selection<'a> {
     Profile(&'a str),
-    Mount,
+    Mount(&'a mut MountWrites),
 }
 
 /// Imports and invalidated bindings are opaque when they supply the config.
@@ -10,12 +10,13 @@ pub(crate) enum Selection<'a> {
 pub fn exclude_config_writes<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
-) -> std::collections::BTreeSet<String> {
+) -> MountWrites {
+    let mut result = MountWrites::default();
     let mut opaque: std::collections::BTreeSet<_> = filter_bindings(
         program,
         bindings,
         false,
-        Some(Selection::Mount),
+        Some(Selection::Mount(&mut result)),
         None,
         |_, written| written,
     )
@@ -33,59 +34,61 @@ pub fn exclude_config_writes<'a>(
             );
         }
     }
-    opaque
+    result.opaque = opaque;
+    result
 }
 
-pub(super) fn filter<'a>(
-    writes: &mut Writes<'_, '_>,
-    selection: Option<Selection<'a>>,
-    program: &Program<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-) -> Option<&'a str> {
+pub(super) fn split(selection: Option<Selection<'_>>) -> (Option<&str>, Option<&mut MountWrites>) {
     match selection {
-        Some(Selection::Profile(name)) => Some(name),
-        Some(Selection::Mount) => {
-            let mut selected = Vec::new();
-            let mut next = super::super::ast_nav::export_expression(program);
-            let mut seen = std::collections::BTreeSet::new();
-            while let Some(expr) = next.map(Expression::get_inner_expression) {
-                selected.extend(
-                    writes
-                        .roots(expr)
-                        .into_iter()
-                        .filter(|root| !root.path.is_empty()),
-                );
-                next = match expr {
-                    Expression::CallExpression(call) => {
-                        call.arguments.first().and_then(|a| a.as_expression())
-                    }
-                    Expression::Identifier(id) if seen.insert(id.name.as_str()) => {
-                        bindings.get(id.name.as_str()).copied()
-                    }
-                    _ => None,
-                };
-            }
-            writes.pending.retain_mut(|(target, _)| {
-                if selected.iter().any(|root| overlaps(root, target)) {
-                    // The selected object or its mount changed. Invalidate the
-                    // binding even for keys ignored by runner option filtering.
-                    target.path.clear();
-                    return true;
-                }
-                !matches!(target.path.first(), Some(Some(key)) if key != "basePath")
-            });
-            None
-        }
-        None => None,
+        Some(Selection::Profile(name)) => (Some(name), None),
+        Some(Selection::Mount(result)) => (None, Some(result)),
+        None => (None, None),
     }
 }
 
-fn overlaps(root: &super::Target, target: &super::Target) -> bool {
-    root.symbol == target.symbol
-        && root
-            .path
-            .iter()
-            .zip(&target.path)
-            .all(|(a, b)| a.is_none() || b.is_none() || a == b)
-        && !matches!(target.path.get(root.path.len()), Some(Some(key)) if key != "basePath")
+/// Delay path filtering until the config reader knows what a wrapper or
+/// factory actually returns. Member lookup collects keys from leaf to root.
+#[derive(Default)]
+pub struct MountWrites {
+    opaque: std::collections::BTreeSet<String>,
+    paths: BTreeMap<String, Vec<Vec<Option<String>>>>,
+}
+
+impl MountWrites {
+    pub(crate) fn contains(&self, name: &str) -> bool {
+        self.opaque.contains(name)
+    }
+
+    pub(crate) fn overlaps(&self, name: &str, keys: &[Option<&str>]) -> bool {
+        self.paths.get(name).is_some_and(|paths| {
+            paths.iter().any(|path| {
+                let selected = keys.iter().rev().copied().chain([Some("basePath")]);
+                path.iter().zip(selected).all(|(written, selected)| {
+                    written.is_none() || selected.is_none() || written.as_deref() == selected
+                })
+            })
+        })
+    }
+}
+
+impl Writes<'_, '_> {
+    // Share the bounded alias traversal with runner writes. Only a direct
+    // basePath write invalidates the root before selection.
+    pub(super) fn relevant(&mut self, target: &super::Target, cause: super::Mutation) -> bool {
+        let Some(result) = self.next_mount.as_deref_mut() else {
+            return true;
+        };
+        let scope = self.semantic.scoping();
+        if cause == super::Mutation::Write
+            && scope.symbol_scope_id(target.symbol) == scope.root_scope_id()
+            && !target.path.is_empty()
+        {
+            result
+                .paths
+                .entry(scope.symbol_name(target.symbol).to_owned())
+                .or_default()
+                .push(target.path.clone());
+        }
+        !matches!(target.path.first(), Some(Some(key)) if key != "basePath")
+    }
 }

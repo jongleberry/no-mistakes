@@ -1,6 +1,7 @@
 use super::{
     export_expression, BTreeMap, BTreeSet, Expression, ObjectExpression, Program, Statement,
 };
+use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody};
 
 use oxc_ast::ast::{Declaration, VariableDeclarationKind};
@@ -33,7 +34,7 @@ fn returned<'a>(
     program: &'a Program<'a>,
     body: &'a FunctionBody<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
-    written: &BTreeSet<String>,
+    written: &MountWrites,
     evidence: &mut Option<u32>,
 ) -> Option<&'a Expression<'a>> {
     match body.statements.as_slice() {
@@ -64,7 +65,7 @@ fn returned<'a>(
 pub fn mount_object<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
-    written: &BTreeSet<String>,
+    written: &MountWrites,
     evidence: &mut Option<u32>,
 ) -> Option<(&'a ObjectExpression<'a>, bool)> {
     if let Some(start) = commonjs::written(program) {

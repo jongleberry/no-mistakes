@@ -1,4 +1,5 @@
-use super::{export_expression, BTreeMap, BTreeSet, Expression, Program, Statement};
+use super::{export_expression, BTreeMap, Expression, Program, Statement};
+use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{Declaration, ExportDefaultDeclarationKind, Function};
 
 pub(super) fn find<'a>(program: &'a Program<'a>, name: Option<&str>) -> Option<&'a Function<'a>> {
@@ -28,7 +29,7 @@ pub(super) fn find<'a>(program: &'a Program<'a>, name: Option<&str>) -> Option<&
 pub(super) fn initial<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
-    written: &BTreeSet<String>,
+    written: &MountWrites,
     evidence: &mut Option<u32>,
     declared: impl Fn(Option<&str>, &mut Option<u32>) -> Option<(&'a Expression<'a>, bool)>,
 ) -> Option<(&'a Expression<'a>, bool)> {

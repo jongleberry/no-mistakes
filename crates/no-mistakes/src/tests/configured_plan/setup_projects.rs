@@ -111,48 +111,15 @@ pub(super) fn candidates<'a>(
                 }
             }
         }
-        let mut seen = BTreeSet::new();
-        while let Some((config, name, uncertain)) = pending.pop() {
-            if !seen.insert((config, name, uncertain)) {
-                continue;
-            }
-            for (owner, setup) in graph.playwright_setup_projects() {
-                if owner.config.as_deref() != config || setup.dependencies.is_empty() {
-                    continue;
-                }
-                // A computed name may satisfy any dependency in this config.
-                let literal =
-                    name.is_some() && setup.dependencies.iter().any(|d| d.as_deref() == name);
-                if name.is_some()
-                    && !literal
-                    && !setup.dependencies.contains(&None)
-                    && !fallback_labels.contains(&(config, name))
-                {
-                    continue;
-                }
-                let project = setup.name.as_deref();
-                // One file can belong to both endpoints. Only a sole
-                // named origin would necessarily close a cycle on return.
-                if project.is_some()
-                    && (project == name
-                        || (origins.len() == 1 && origins.contains(&(config, project))))
-                {
-                    continue;
-                }
-                let inferred = uncertain || !literal || !setup.certain;
-                let owners = if inferred {
-                    &mut possible
-                } else {
-                    &mut affected
-                };
-                owners
-                    .files
-                    .entry((config, project))
-                    .or_default()
-                    .insert(file);
-                pending.push((config, project, inferred));
-            }
-        }
+        expand_dependents(
+            graph,
+            file,
+            &origins,
+            &fallback_labels,
+            pending,
+            &mut affected,
+            &mut possible,
+        );
     }
     let mut candidates = affected.candidates(
         root,
@@ -169,4 +136,58 @@ pub(super) fn candidates<'a>(
         Confidence::Low,
     ));
     candidates
+}
+
+type Key<'a> = (Option<&'a str>, Option<&'a str>);
+type Seed<'a> = (Option<&'a str>, Option<&'a str>, bool);
+
+fn expand_dependents<'a>(
+    graph: &'a DepGraph,
+    file: &'a PathBuf,
+    origins: &BTreeSet<Key<'a>>,
+    fallback_labels: &BTreeSet<Key<'a>>,
+    mut pending: Vec<Seed<'a>>,
+    affected: &mut AffectedProjects<'a>,
+    possible: &mut AffectedProjects<'a>,
+) {
+    let mut seen = BTreeSet::new();
+    while let Some((config, name, uncertain)) = pending.pop() {
+        if !seen.insert((config, name, uncertain)) {
+            continue;
+        }
+        for (owner, setup) in graph.playwright_setup_projects() {
+            if owner.config.as_deref() != config || setup.dependencies.is_empty() {
+                continue;
+            }
+            // A computed name may satisfy any dependency in this config.
+            let literal = name.is_some() && setup.dependencies.iter().any(|d| d.as_deref() == name);
+            if name.is_some()
+                && !literal
+                && !setup.dependencies.contains(&None)
+                && !fallback_labels.contains(&(config, name))
+            {
+                continue;
+            }
+            let project = setup.name.as_deref();
+            // One file can belong to both endpoints. Only a sole
+            // named origin would necessarily close a cycle on return.
+            if project.is_some()
+                && (project == name || (origins.len() == 1 && origins.contains(&(config, project))))
+            {
+                continue;
+            }
+            let inferred = uncertain || !literal || !setup.certain;
+            let owners = if inferred {
+                &mut *possible
+            } else {
+                &mut *affected
+            };
+            owners
+                .files
+                .entry((config, project))
+                .or_default()
+                .insert(file);
+            pending.push((config, project, inferred));
+        }
+    }
 }

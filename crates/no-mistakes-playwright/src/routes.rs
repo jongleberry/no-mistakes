@@ -5,6 +5,13 @@ use std::path::{Path, PathBuf};
 
 const PAGE_STEMS: &[&str] = &["page"];
 
+/// Next.js excludes the whole subtree of a private App Router folder.
+pub fn private_app_folder(relative_dir: &Path) -> bool {
+    relative_dir
+        .iter()
+        .any(|part| part.as_encoded_bytes().starts_with(b"_"))
+}
+
 pub fn interception_warning(route: &str) -> String {
     format!(
         "Coverage of intercepted route `{route}` is unanalyzable from URLs alone. Test a client-side link from its layout and assert on the intercepted content."

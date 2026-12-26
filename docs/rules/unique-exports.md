@@ -10,6 +10,8 @@ and `getInitialProps`, and similar) are exempt only inside a
 detected Next.js project. The App Router also reads `generateStaticParams` in
 route handlers, `generateSitemaps` in sitemaps and `generateImageMetadata` in
 image convention files. These names still count in ordinary helper modules.
+That includes files under any `_`-prefixed folder inside `app/` or `src/app/`,
+such as `app/_tools/sitemap.ts`.
 The exemption also covers names at the app root or in `src/` that
 Next.js reads from `middleware` (`middleware`, `config`), `proxy` (`proxy`, `config`),
 `instrumentation` (`register`, `onRequestError`) and `instrumentation-client`

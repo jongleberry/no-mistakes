@@ -50,7 +50,7 @@ impl DepGraph {
                         || !vitest_project_is_dominated(project, &matched_refs)
                 })
             {
-                for state in project.storage_state.iter().flatten().filter(|s| s.certain) {
+                for state in project.storage_state.iter().flatten().filter(|s| s.certain && !s.projected_by_target) {
                     edges.push(CanonicalEdge::new(NodeId::file(&test), NodeId::file(&state.file), EdgeKind::Resource));
                 }
                 edges.extend(project.setups.iter().map(|(setup, field)| {

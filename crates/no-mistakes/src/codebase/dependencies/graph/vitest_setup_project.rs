@@ -25,7 +25,7 @@ impl VitestSetupProject {
                 && self.any_folder_tests.contains(test))
     }
 
-    fn matches_setup(&self, relative: &str) -> bool {
+    pub(crate) fn matches_setup(&self, relative: &str) -> bool {
         self.filter.is_match(relative)
             && (!self.needs_confirmation || self.filter.matches_after_fallback(relative))
     }
@@ -35,6 +35,8 @@ pub(crate) struct StorageState {
     pub(crate) project: Option<String>,
     pub(crate) file: PathBuf,
     pub(crate) certain: bool,
+    // A configured plan can suppress the graph edge without weakening the evidence.
+    pub(crate) projected_by_target: bool,
 }
 
 impl DepGraph {
@@ -42,7 +44,7 @@ impl DepGraph {
     // They must not hide an independent, longer path to a shared spec in BFS.
     pub(crate) fn project_storage_by_target(&mut self) {
         for state in self.vitest_setup_projects.iter_mut().filter_map(|p| p.storage_state.as_mut()).flatten() {
-            state.certain = false;
+            state.projected_by_target = true;
         }
     }
 

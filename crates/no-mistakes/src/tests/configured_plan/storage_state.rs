@@ -31,20 +31,27 @@ pub(super) fn candidates<'a>(
             }
             owners
                 .entry((&project.config, &state.project))
-                .or_insert_with(BTreeSet::new)
-                .insert(relative_path(root, &state.file));
+                .or_insert_with(Vec::new)
+                .push((relative_path(root, &state.file), project, state.certain));
         }
     }
     if owners.is_empty() {
         return Vec::new();
     }
     for (path, targets) in &discovered.targets_by_path {
+        let test_file = relative_path(root, path);
+        let mut confidence = Confidence::Low;
         let mut files = BTreeSet::<&String>::new();
         let targets = targets
             .iter()
             .filter(|target| {
-                if let Some(file) = owners.get(&(&target.config, &target.project)) {
-                    files.extend(file);
+                if let Some(reads) = owners.get(&(&target.config, &target.project)) {
+                    for (file, project, certain) in reads {
+                        files.insert(file);
+                        if *certain && project.matches_setup(&test_file) {
+                            confidence = Confidence::High;
+                        }
+                    }
                     true
                 } else {
                     false
@@ -55,7 +62,6 @@ pub(super) fn candidates<'a>(
         if targets.is_empty() {
             continue;
         }
-        let test_file = relative_path(root, path);
         let reasons = files
             .into_iter()
             .map(|file| ImpactReason {
@@ -69,7 +75,7 @@ pub(super) fn candidates<'a>(
             kind: None,
             native_scope: Default::default(),
             test_file,
-            confidence: Confidence::High,
+            confidence,
             reasons,
             targets,
         });

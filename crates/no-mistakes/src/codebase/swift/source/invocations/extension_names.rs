@@ -8,6 +8,7 @@ use tree_sitter::Node;
 pub(super) fn extension_names(
     root: Node<'_>,
     source: &str,
+    module: Option<&str>,
     out: &mut SwiftFileInvocations,
 ) -> FxHashMap<usize, String> {
     let mut extensions = Vec::new();
@@ -23,7 +24,7 @@ pub(super) fn extension_names(
         }
     }
     let mut names = fx_map();
-    if extensions.is_empty() || out.typealiases.is_empty() {
+    if extensions.is_empty() {
         return names;
     }
     let mut aliases = fx_map();
@@ -42,6 +43,13 @@ pub(super) fn extension_names(
         let raw = clean_ident(&source[name.byte_range()]);
         let mut current = raw.as_str();
         for _ in 0..=aliases.len() {
+            // The current module is already part of the declaration key.
+            // Keep other qualifiers intact to avoid matching unrelated types.
+            if let Some((head, ty)) = current.split_once('.') {
+                if Some(head) == module {
+                    current = ty;
+                }
+            }
             match aliases.get(current) {
                 Some(Some(target)) => current = target,
                 Some(None) => break,

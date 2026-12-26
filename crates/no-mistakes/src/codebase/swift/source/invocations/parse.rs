@@ -5,12 +5,16 @@ use crate::codebase::lang_frontends::native_syntax_gaps::collect_tree_syntax_gap
 use crate::fx::{fx_map, FxHashMap};
 use tree_sitter::{Node, Tree};
 
-pub(crate) fn extract_swift_invocations(tree: &Tree, source: &str) -> SwiftFileInvocations {
+pub(crate) fn extract_swift_invocations(
+    tree: &Tree,
+    source: &str,
+    module: Option<&str>,
+) -> SwiftFileInvocations {
     let mut out = SwiftFileInvocations::default();
     out.block_parents.push(None);
     let mut decl_scopes = fx_map();
     let extension_names =
-        super::extension_names::extension_names(tree.root_node(), source, &mut out);
+        super::extension_names::extension_names(tree.root_node(), source, module, &mut out);
     let mut ctx = WalkCtx {
         source,
         overloaded: super::declarations::overloads(tree.root_node(), source, &extension_names),

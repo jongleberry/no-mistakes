@@ -27,6 +27,7 @@ func run(mailer: Mailer, queue: Queue) {
     worker.send()
     record()
     worker.forward()
+    worker.relay()
     LocalWorker().forward()
 }
 
@@ -102,4 +103,8 @@ class LocalWorker {
 extension LocalWorker {
     func submit() { safe() }
     func forward() { self.submit() }
+}
+
+extension Inbox.Worker {
+    func relay() { self.perform() }
 }

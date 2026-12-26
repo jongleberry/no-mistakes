@@ -63,6 +63,7 @@ fn swift_dispatch() {
             "Sources/Inbox/Send.swift#Worker.send()",
             "Sources/Inbox/Send.swift#record(_:)#2",
             "Sources/Inbox/Send.swift#Worker.forward",
+            "Sources/Inbox/Send.swift#Worker.relay",
             "Sources/Inbox/Send.swift#LocalWorker",
             "Sources/Inbox/Send.swift#LocalWorker.forward",
         ]
@@ -147,6 +148,10 @@ fn swift_dispatch() {
     assert_eq!(
         targets(send, "LocalWorker.forward"),
         ["Sources/Inbox/Send.swift#LocalWorker.submit"]
+    );
+    assert_eq!(
+        targets(send, "Worker.relay"),
+        ["Sources/Inbox/Send.swift#Worker.perform"]
     );
     let default_graph = build_native_graph(&root, GraphBuildPlan::default());
     assert!(default_graph

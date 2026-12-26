@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import parser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";
 import { __dirname, getLinter, oxlintBin, plugin } from "./helpers.mjs";
+import { eslintFindings, snapshotDocument } from "./diagnostic-snapshot.mjs";
 
 const rule = "test-no-unfailable-assertion";
 const directory = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", rule);
@@ -29,7 +30,8 @@ function fixWithOxlint(file) {
   }
 }
 
-it("preserves nested assertion counts and still fixes a separate test on both hosts", () => {
+it("preserves nested assertion counts and still fixes a separate test on both hosts", async () => {
+  const cases = [];
   const scratch = mkdtempSync(join(tmpdir(), "finch-count-"));
   try {
     for (const name of ["count-block.test.ts", "count-block-clean.test.ts"]) {
@@ -44,10 +46,18 @@ it("preserves nested assertion counts and still fixes a separate test on both ho
         expect(result.fixed).toBe(!clean && pass === 1);
         expect(fixWithOxlint(file).sort((a, b) => a - b)).toEqual(lines);
         expect(readFileSync(file, "utf8")).toBe(result.output);
+        if (pass === 1) {
+          cases.push({
+            name,
+            findings: eslintFindings(result.messages, name),
+            output: result.output,
+          });
+        }
         text = result.output;
       }
       expect(text).toContain('  screen.getByText("Lark");');
     }
+    await expect(snapshotDocument(cases)).toMatchFileSnapshot("snapshots/unfailable-count.snap");
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

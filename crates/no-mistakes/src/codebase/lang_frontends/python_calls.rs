@@ -63,10 +63,7 @@ impl<'a> Reader<'a> {
             self.bind(param.name().as_str(), None);
         }
         self.visit_body(&function.body);
-        let nested = self.deferred.split_off(pending);
-        let outer = std::mem::replace(&mut self.deferred, nested);
-        self.finish_scope();
-        self.deferred = outer;
+        self.finish_nested(pending);
         self.active_calls.remove(&position);
         let decorated = shadowed || !function.decorator_list.is_empty();
         if decorated && self.file.exports != exports {
@@ -74,6 +71,13 @@ impl<'a> Reader<'a> {
         }
         self.finish_executed_scope(decorated);
         true
+    }
+
+    fn finish_nested(&mut self, pending: usize) {
+        let nested = self.deferred.split_off(pending);
+        let outer = std::mem::replace(&mut self.deferred, nested);
+        self.finish_scope();
+        self.deferred = outer;
     }
 
     fn finish_executed_scope(&mut self, decorated: bool) {

@@ -75,7 +75,7 @@ impl Reader<'_> {
                 }
             }
             // A called module function cannot close over its caller's locals.
-            if scope.executing && !scope.class {
+            if scope.executing && !scope.class && !scope.comprehension {
                 return self.global_binding(name);
             }
         }

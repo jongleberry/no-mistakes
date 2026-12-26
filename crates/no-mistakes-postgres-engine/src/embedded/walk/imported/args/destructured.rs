@@ -79,14 +79,21 @@ pub(in crate::embedded::walk) fn note_destructured(
     let writey = super::pattern_writes::pattern_writey(pattern, visitor)
         || super::pattern_writes::contains_mutation(init, visitor);
     for property in &pattern.properties {
-        let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
-            (&property.value, &property.key)
-        else {
-            continue;
+        let simple = match (&property.value, &property.key) {
+            (
+                oxc_ast::ast::BindingPattern::BindingIdentifier(local),
+                oxc_ast::ast::PropertyKey::StaticIdentifier(name),
+            ) => Some((local, name.name.as_str())),
+            _ => None,
         };
-        let key = match key {
-            oxc_ast::ast::PropertyKey::StaticIdentifier(name) => name.name.as_str(),
-            _ => continue,
+        // A position the classification cannot read — a default, a nested
+        // pattern, a computed key — rebinds its names exactly as the plain
+        // positions do, so what they held is unproven rather than intact.
+        let Some((local, key)) = simple else {
+            crate::embedded::walk::resolve::for_each_bound_name(&property.value, &mut |name| {
+                invalidate_rebound(visitor, name, hoisted);
+            });
+            continue;
         };
         let target = owning_scope(visitor, local.name.as_str(), hoisted);
         if writey {
@@ -167,5 +174,23 @@ pub(in crate::embedded::walk) fn note_destructured(
                 }
             }
         }
+    }
+}
+
+/// What a rebind through an unreadable pattern position leaves: unproven
+/// when the binding held anything — a first-time binding of one holds an
+/// opaque value, exactly as any opaque input does.
+fn invalidate_rebound(visitor: &mut ScopeVisitor<'_>, name: &str, hoisted: bool) {
+    if visitor
+        .literal_objects
+        .holder(&visitor.scopes, name)
+        .is_some()
+    {
+        let target = owning_scope(visitor, name, hoisted);
+        visitor.literal_objects.note_holder(
+            target,
+            name,
+            crate::embedded::walk::const_literals::Holder::Unreadable,
+        );
     }
 }

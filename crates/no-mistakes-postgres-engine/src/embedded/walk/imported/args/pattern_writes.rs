@@ -11,7 +11,7 @@ pub(super) fn pattern_writey(
     pattern.properties.iter().any(|property| {
         // A computed key evaluates in pattern order too, before the
         // properties after it read, exactly as a default does.
-        property.key.as_expression().is_some_and(&scan) || binding_writey(&property.value, visitor)
+        property.key.as_expression().is_some_and(scan) || binding_writey(&property.value, visitor)
     })
 }
 

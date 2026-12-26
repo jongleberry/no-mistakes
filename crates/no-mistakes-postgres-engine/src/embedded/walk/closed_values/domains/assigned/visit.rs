@@ -157,13 +157,23 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
-        self.note_call_escapes(call);
+        self.note_call_escapes(&call.callee, &call.arguments);
         walk::walk_call_expression(self, call);
+    }
+
+    fn visit_new_expression(&mut self, expression: &oxc_ast::ast::NewExpression<'a>) {
+        self.note_call_escapes(&expression.callee, &expression.arguments);
+        walk::walk_new_expression(self, expression);
     }
 
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
         self.bind_function_name(function);
         walk::walk_function(self, function, flags);
+    }
+
+    fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
+        self.bind_class_name(class);
+        walk::walk_class(self, class);
     }
 }
 
@@ -185,16 +195,6 @@ impl Assigned {
     }
 
     fn loop_target(&mut self, left: &ForStatementLeft<'_>) {
-        if let ForStatementLeft::VariableDeclaration(declaration) = left {
-            if declaration.kind == VariableDeclarationKind::Var {
-                for declarator in &declaration.declarations {
-                    self.write_pattern(&declarator.id);
-                }
-            }
-        }
-        if let Some(target) = left.as_assignment_target() {
-            for_each_assigned_name(target, &mut |name| self.write(name));
-            self.note_target_roots(target);
-        }
+        self.note_loop_target(left);
     }
 }

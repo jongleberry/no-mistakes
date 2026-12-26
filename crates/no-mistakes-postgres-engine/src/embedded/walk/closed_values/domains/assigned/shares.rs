@@ -16,15 +16,29 @@ pub(super) fn collect_shared(expression: &Expression<'_>, out: &mut Vec<String>)
         Expression::Identifier(ident) => out.push(ident.name.to_string()),
         Expression::ObjectExpression(object) => {
             for property in &object.properties {
-                if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property {
-                    collect_shared(&property.value, out);
+                match property {
+                    oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) => {
+                        collect_shared(&property.value, out);
+                    }
+                    // A spread copies what its operand holds into the result
+                    // by reference exactly as a stored property does.
+                    oxc_ast::ast::ObjectPropertyKind::SpreadProperty(spread) => {
+                        collect_shared(&spread.argument, out);
+                    }
+                    oxc_ast::ast::ObjectPropertyKind::MethodProperty(_) => {}
                 }
             }
         }
         Expression::ArrayExpression(array) => {
             for element in &array.elements {
-                if let Some(element) = element.as_expression() {
-                    collect_shared(element, out);
+                use oxc_ast::ast::ArrayExpressionElement as Element;
+                match element {
+                    Element::SpreadElement(spread) => collect_shared(&spread.argument, out),
+                    _ => {
+                        if let Some(element) = element.as_expression() {
+                            collect_shared(element, out);
+                        }
+                    }
                 }
             }
         }

@@ -16,7 +16,7 @@ use super::shaped::shaped_value;
 mod containers;
 pub(in crate::embedded::walk) use super::assigned::merge_assigned;
 pub(in crate::embedded::walk) use super::capture_guard::captured_read;
-pub(in crate::embedded::walk) use super::holder_copy::note_visited_holder;
+pub(in crate::embedded::walk) use super::holder_copy::{finish_var_holder, note_visited_holder};
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;
 use crate::embedded::walk::ScopeVisitor;

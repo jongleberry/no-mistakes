@@ -81,25 +81,17 @@ pub(in crate::embedded::walk) fn note_visited_holder(
     declarator: &VariableDeclarator<'_>,
 ) {
     if visitor.declaring_var {
-        // A var initializer executes as an assignment where it stands, a
-        // repeated declaration's included, so it merges into whatever the
-        // binding already holds exactly as one. Var rebinds like let.
-        if let BindingPattern::BindingIdentifier(ident) = &declarator.id {
+        // Var rebinds like let — but what the binding holds is published
+        // only once the initializer has walked, in finish_var_holder: the
+        // initializer runs before the replacement, so a query inside it
+        // reads what the binding held before, exactly as merge_assigned
+        // runs after the right side of an assignment.
+        crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
             visitor
                 .literal_objects
                 .mutable_holders
-                .insert(ident.name.to_string());
-            if let Some(init) = &declarator.init {
-                super::holders::merge_assigned(
-                    visitor,
-                    ident.name.as_str(),
-                    init,
-                    oxc_ast::ast::AssignmentOperator::Assign,
-                );
-            }
-            return;
-        }
-        super::var_pattern::note_var_pattern(visitor, declarator);
+                .insert(name.to_string());
+        });
         return;
     }
     // Rebindable regardless of what the initializer is, or whether there is
@@ -125,6 +117,32 @@ pub(in crate::embedded::walk) fn note_visited_holder(
     note_var_holder(visitor, init, scope_index, ident.name.as_str());
 }
 
+/// The var half of the declaration visit, after the initializer has
+/// walked: a var initializer executes as an assignment where it stands, a
+/// repeated declaration's included, so it merges into whatever the binding
+/// already holds exactly as one — and no earlier, or a query inside the
+/// initializer would read the replacement instead of the value it replaces.
+pub(in crate::embedded::walk) fn finish_var_holder(
+    visitor: &mut ScopeVisitor<'_>,
+    declarator: &VariableDeclarator<'_>,
+) {
+    if !visitor.declaring_var {
+        return;
+    }
+    if let BindingPattern::BindingIdentifier(ident) = &declarator.id {
+        if let Some(init) = &declarator.init {
+            super::holders::merge_assigned(
+                visitor,
+                ident.name.as_str(),
+                init,
+                oxc_ast::ast::AssignmentOperator::Assign,
+            );
+        }
+        return;
+    }
+    super::var_pattern::note_var_pattern(visitor, declarator);
+}
+
 /// Every bare identifier whose object the initializer shares by reference:
 /// a container stores the one object behind each identifier in it, and a
 /// conditional or logical initializer that selects a holder is that object
@@ -138,15 +156,29 @@ pub(super) fn for_each_shared_source<'e>(
         Expression::Identifier(source) => on_source(source),
         Expression::ObjectExpression(object) => {
             for property in &object.properties {
-                if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property {
-                    for_each_shared_source(&property.value, on_source);
+                match property {
+                    oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) => {
+                        for_each_shared_source(&property.value, on_source);
+                    }
+                    oxc_ast::ast::ObjectPropertyKind::SpreadProperty(spread) => {
+                        for_each_shared_source(&spread.argument, on_source);
+                    }
+                    oxc_ast::ast::ObjectPropertyKind::MethodProperty(_) => {}
                 }
             }
         }
         Expression::ArrayExpression(array) => {
             for element in &array.elements {
-                if let Some(element) = element.as_expression() {
-                    for_each_shared_source(element, on_source);
+                use oxc_ast::ast::ArrayExpressionElement as Element;
+                match element {
+                    Element::SpreadElement(spread) => {
+                        for_each_shared_source(&spread.argument, on_source);
+                    }
+                    _ => {
+                        if let Some(element) = element.as_expression() {
+                            for_each_shared_source(element, on_source);
+                        }
+                    }
                 }
             }
         }

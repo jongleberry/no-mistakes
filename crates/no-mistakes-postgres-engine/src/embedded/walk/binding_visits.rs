@@ -106,6 +106,7 @@ impl<'a> ScopeVisitor<'a> {
         self.record_forwarded_body(declaration, forwarded);
         let obj_guard = self.begin_const_object_exemption(declaration);
         let copied = self.walk_copied_options(declaration);
+        super::imported::args::holders::finish_var_holder(self, declaration);
         self.end_const_object_exemption(obj_guard);
         self.restore_plain_binding(saved_plain);
         self.literal_objects.read_spans.truncate(literal_reads);

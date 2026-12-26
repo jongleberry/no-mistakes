@@ -18,6 +18,13 @@ impl CallbackParamFinder<'_, '_> {
         if self.expr_is_constructed(expr) {
             self.constructed.extend(symbols.iter().copied());
         }
+        if self.plain_value(expr) {
+            let scope = self.semantic.scoping();
+            self.value_params
+                .extend(symbols.iter().copied().filter(|&id| {
+                    !scope.symbol_is_mutated(id) && scope.symbol_redeclarations(id).is_empty()
+                }));
+        }
         self.tracked.extend(symbols);
     }
 
@@ -39,9 +46,6 @@ impl CallbackParamFinder<'_, '_> {
                 _ => continue,
             };
             let symbols = super::super::patterns::collect_param_symbols(params, self.semantic);
-            if self.plain_value(&member.object) {
-                self.value_params.extend(symbols.iter().copied());
-            }
             self.track_symbols(&member.object, symbols);
             pending |= is_async;
         }

@@ -173,3 +173,19 @@ impl<'ast> References<'_, '_, 'ast> {
         self.syntax.symbol(receiver)
     }
 }
+
+impl References<'_, '_, '_> {
+    pub(super) fn record_binding(&mut self, symbol: SymbolId, read: bool) {
+        let eager = !self.execution.deferred();
+        if read {
+            self.facts.references.bindings.push(symbol);
+            if eager && self.operation_depth != 0 {
+                self.facts.operations.bindings.push(symbol);
+            }
+        }
+        if eager && self.await_depth != 0 {
+            self.facts.references.active_bindings.push(symbol);
+            self.facts.operations.active_bindings.push(symbol);
+        }
+    }
+}

@@ -10,7 +10,9 @@ use std::sync::Arc;
 mod calls;
 mod execution;
 mod members;
+mod stored;
 pub(super) use calls::is_collection_method;
+pub(super) use stored::only_stored;
 mod reads;
 use reads::is_operation;
 pub(in crate::test_flow) use reads::is_state_read;
@@ -107,23 +109,26 @@ struct References<'a, 'b, 'ast> {
     execution: execution::Execution,
 }
 
-impl References<'_, '_, '_> {
-    fn record_binding(&mut self, symbol: SymbolId, read: bool) {
-        let eager = !self.execution.deferred();
-        if read {
-            self.facts.references.bindings.push(symbol);
-            if eager && self.operation_depth != 0 {
-                self.facts.operations.bindings.push(symbol);
-            }
-        }
-        if eager && self.await_depth != 0 {
-            self.facts.references.active_bindings.push(symbol);
-            self.facts.operations.active_bindings.push(symbol);
+impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
+    fn visit_function(
+        &mut self,
+        function: &oxc_ast::ast::Function<'ast>,
+        flags: oxc_semantic::ScopeFlags,
+    ) {
+        if !crate::test_flow::containers::only_stored(function.node_id(), self.syntax.semantic) {
+            oxc_ast_visit::walk::walk_function(self, function, flags);
         }
     }
-}
 
-impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
+    fn visit_arrow_function_expression(
+        &mut self,
+        arrow: &oxc_ast::ast::ArrowFunctionExpression<'ast>,
+    ) {
+        if !crate::test_flow::containers::only_stored(arrow.node_id(), self.syntax.semantic) {
+            oxc_ast_visit::walk::walk_arrow_function_expression(self, arrow);
+        }
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         self.collect_call(call);
     }

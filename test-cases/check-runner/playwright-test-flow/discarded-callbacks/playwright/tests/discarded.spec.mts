@@ -308,3 +308,196 @@ test('formatting and logging', async ({ page }) => {
 });
 
 declare function stamp(label: string): string;
+
+test('bound map', async ({ page }) => {
+  const sail = (p: Page) => dock(p);
+  const ignored = boats.map(sail);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('bound filter', async ({ page }) => {
+  const sail = (p: Page) => dock(p);
+  const ignored = boats.filter(sail);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('bound flatMap', async ({ page }) => {
+  const sail = (p: Page) => dock(p);
+  const ignored = boats.flatMap(sail);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('bound helper', async ({ page }) => {
+  const sail = (p: Page) => dock(p);
+  const ignored = launch(sail);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('bound new', async ({ page }) => {
+  const sail = (p: Page) => dock(p);
+  const ignored = new Ferry(sail);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('bound promise', async ({ page }) => {
+  const sail = (p: Page) => dock(p);
+  const ignored = Promise.all(boats.map(sail));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('bound nested', async ({ page }) => {
+  const sail = (p: Page) => dock(p);
+  const ignored = [boats.map(sail)];
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+declare const labels: string[];
+declare const entries: { name: string }[];
+
+test('plain alias', async ({ page }) => {
+  const values = labels.map((label: string) => { const text = label; return text.trim(); });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('plain chain', async ({ page }) => {
+  const values = labels.map((label: string) => { const text = label; const copy = text; return copy.trim(); });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('plain serialize', async ({ page }) => {
+  const values = labels.map((label: string) => { const text = label; return JSON.stringify(text); });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('destructured data', async ({ page }) => {
+  const values = entries.map(entry => { const { name } = entry; return name.trim(); });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('object alias', async ({ page }) => {
+  const ignored = boats.map(p => { const q = p; return q.reload(); });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested stored arrow', async ({ page }) => {
+  boats.map((p: Page) => { const later = () => p.getByRole('button').click(); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested stored expression', async ({ page }) => {
+  boats.map((p: Page) => { const later = function () { return p.reload(); }; return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested stored declaration', async ({ page }) => {
+  boats.map((p: Page) => { function later() { return p.reload(); } return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested logged local', async ({ page }) => {
+  boats.map((p: Page) => { const later = () => p.reload(); console.log(later); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested stored in object', async ({ page }) => {
+  boats.map((p: Page) => { const obj = { later: () => p.reload() }; return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested stored in array', async ({ page }) => {
+  boats.map((p: Page) => { const arr = [() => p.reload()]; return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested alias', async ({ page }) => {
+  boats.map((p: Page) => { const later = () => p.reload(); const copy = later; return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested called local', async ({ page }) => {
+  boats.map((p: Page) => { const later = () => p.reload(); later(); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested called alias', async ({ page }) => {
+  boats.map((p: Page) => { const later = () => p.reload(); const copy = later; copy(); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested called declaration', async ({ page }) => {
+  boats.map((p: Page) => { function later() { return p.reload(); } later(); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested invoked by helper', async ({ page }) => {
+  boats.map((p: Page) => { const later = () => p.reload(); launch(later); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested immediate', async ({ page }) => {
+  boats.map((p: Page) => { (() => p.reload())(); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('nested map invocation', async ({ page }) => {
+  boats.map((p: Page) => { [1].map(() => p.reload()); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('unused inner capture', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  boats.map(p => { const later = () => act(p); return 1; });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

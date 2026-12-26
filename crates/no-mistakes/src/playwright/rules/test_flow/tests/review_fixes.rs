@@ -136,12 +136,7 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
             "{config_name}: awaited-new-page-object must stay clean, got: {incomplete:?}"
         );
         let helpers = parse_incomplete_lines(&incomplete, "helpers.spec.mts");
-        let expected_helpers = if config_name == ".no-mistakes.yml" {
-            vec![33, 40, 47, 70, 79, 90, 111]
-        } else {
-            // Frame and NavPass report distinct reasons for ambiguous branching helper returns.
-            vec![33, 40, 47, 70, 79, 90, 111, 111]
-        };
+        let expected_helpers = vec![33, 40, 47, 70, 79, 90, 111];
         assert_eq!(
             helpers,
             expected_helpers,
@@ -167,18 +162,11 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
             "{config_name}: expected constructed objects forwarded through containers, members, for-of, conditionals, captured/awaited/extracted PendingAssertion, and mapped/sliced tracked handles incomplete; clean twins clean, got: {incomplete:?}"
         );
         assert!(
-            incomplete.iter().all(|(file, msg)| {
+            incomplete.iter().all(|(_, msg)| {
                 if msg.starts_with("test on line 256:") {
                     msg.contains(
                         "could not analyze Playwright operations inside a branch condition",
                     )
-                } else if file
-                    .as_deref()
-                    .is_some_and(|f| f.ends_with("helpers.spec.mts"))
-                    && msg.starts_with("test on line 111:")
-                {
-                    msg.contains("which value the helper returns")
-                        || msg.contains("consistent return value from the helper")
                 } else {
                     msg.contains(
                         "could not analyze Playwright operations inside an inline callback",
@@ -198,7 +186,8 @@ fn discarded_callbacks_under_default_and_nav_configs() {
         .unwrap();
     let expected = vec![
         13, 21, 29, 37, 45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 125, 133, 141, 149, 157, 164,
-        171, 179, 187, 195, 203, 211, 219, 227, 235, 244, 260, 267, 275, 283,
+        171, 179, 187, 195, 203, 211, 219, 227, 235, 244, 260, 267, 275, 283, 312, 320, 328, 336,
+        344, 352, 360, 399, 455, 462, 469, 476, 483, 490,
     ];
     let results = [".no-mistakes.yml", ".no-mistakes-nav.yml"].map(|config_name| {
         let config =

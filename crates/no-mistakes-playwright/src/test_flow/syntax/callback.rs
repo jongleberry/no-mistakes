@@ -1,6 +1,7 @@
 mod builtins;
 pub(in crate::test_flow) use builtins::{console_method, is_sync_builtin_call};
 mod collections;
+mod events;
 mod formatter;
 mod methods;
 mod provenance;
@@ -45,26 +46,6 @@ struct CallbackParamFinder<'a, 'ast> {
 }
 
 impl CallbackParamFinder<'_, '_> {
-    fn record_event_method(&mut self, call: &CallExpression<'_>) {
-        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-            return;
-        };
-        let event = match member.property.name.as_str() {
-            "status" | "ok" => CallbackKind::Response,
-            "method" => CallbackKind::Request,
-            "accept" | "dismiss" => CallbackKind::Dialog,
-            name if ROUTE_METHODS.contains(&name) => CallbackKind::Route,
-            _ => return,
-        };
-        if self.expr_tracks_handle(&member.object) {
-            self.kind = if self.kind <= CallbackKind::Awaited || self.kind == event {
-                event
-            } else {
-                CallbackKind::ImmediateOp
-            };
-        }
-    }
-
     fn callee_may_navigate(&self, call: &CallExpression<'_>, may_be_async: bool) -> bool {
         let callee = call.callee.get_inner_expression();
         let Expression::StaticMemberExpression(member) = callee else {
@@ -93,6 +74,25 @@ impl CallbackParamFinder<'_, '_> {
 }
 
 impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
+    fn visit_function(
+        &mut self,
+        function: &oxc_ast::ast::Function<'ast>,
+        flags: oxc_semantic::ScopeFlags,
+    ) {
+        if !crate::test_flow::containers::only_stored(function.node_id(), self.semantic) {
+            oxc_ast_visit::walk::walk_function(self, function, flags);
+        }
+    }
+
+    fn visit_arrow_function_expression(
+        &mut self,
+        arrow: &oxc_ast::ast::ArrowFunctionExpression<'ast>,
+    ) {
+        if !crate::test_flow::containers::only_stored(arrow.node_id(), self.semantic) {
+            oxc_ast_visit::walk::walk_arrow_function_expression(self, arrow);
+        }
+    }
+
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'ast>) {
         if let Some(init) = &decl.init {
             if self.expr_tracks_handle(init) {

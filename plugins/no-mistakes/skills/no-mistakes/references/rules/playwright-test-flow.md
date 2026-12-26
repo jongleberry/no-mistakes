@@ -148,6 +148,13 @@ A template tag receives its substitutions as arguments and can invoke them
 too. Plain string interpolation, storing `{ act }` and logging the function
 stay clean.
 
+A local alias of a known plain value remains safe. For example,
+`const text = label` still permits `text.trim()` when `label` is a string.
+Creating a nested function and leaving it unused does not run its body.
+`const ignored = pages.map(visit)` runs `visit` immediately.
+A possible page action there makes the flow `incomplete` even if the test
+never reads `ignored`.
+
 A getter runs on access, including through a local alias, destructuring
 or a spread. For example, `console.log({ ...source })` reads enumerable
 getters, while `console.log(source)` leaves them alone.

@@ -112,6 +112,10 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
     target: &BindingTarget,
     value: T,
 ) -> Result<(), &'static str> {
+    // Assigning an already-started call cannot defer its effects.
+    if super::super::contains_pending_callback(&value) {
+        return Err(super::super::handles::INLINE_CALLBACK);
+    }
     match target {
         BindingTarget::Name(id) => {
             bindings.insert(*id, value);

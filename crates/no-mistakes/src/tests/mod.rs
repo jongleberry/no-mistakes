@@ -19,6 +19,7 @@ mod impact_graph;
 #[path = "../impacted_checks/mod.rs"]
 pub mod impacted_checks;
 mod json_assets;
+mod storage_dependents;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
 pub mod plan;

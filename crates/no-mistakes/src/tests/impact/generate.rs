@@ -187,7 +187,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
             }
         }
     }
-
+    crate::tests::storage_dependents::extend(root, graph, test_filter, &mut selected_map);
     Ok(finish::finish(
         root,
         &impact_graph,

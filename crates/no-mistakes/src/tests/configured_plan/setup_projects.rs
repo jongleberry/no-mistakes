@@ -67,6 +67,9 @@ pub(super) fn candidates<'a>(
                     .filter_map(|(owner, setup)| {
                         let name = setup.name.as_deref();
                         let regex_match = setup.patterns.as_ref().is_some_and(|patterns| {
+                            if owner.scope.is_none() {
+                                return patterns.may_match(file);
+                            }
                             owner.scope.as_deref().is_none_or(|scope| {
                                 scope == "." || Path::new(&relative).starts_with(scope)
                             }) && patterns.test_match.regex_matches(file)

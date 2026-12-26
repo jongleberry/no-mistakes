@@ -25,7 +25,7 @@ impl PreparedTestProjects {
                     .then(|| crate::codebase::dependencies::graph::PlaywrightSetup {
                         name: project.runner_project_arg.clone(),
                         dependencies: project.playwright_dependencies.clone(),
-                        patterns: project.playwright_patterns.as_ref().map(|p| p.patterns.clone()),
+                        patterns: project.playwright_patterns.as_ref().or(project.directory_fallback.as_ref()).map(|p| p.patterns.clone()),
                         certain: project.matcher_warnings.is_empty() && project.directory_fallback.is_none(),
                     });
                 // A nested config without storage can still own a broad config's matches.

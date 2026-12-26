@@ -3,6 +3,63 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_deletion_retains_unresolved_directory_matchers() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("osprey-projects"));
+    let root = copy.path();
+    std::fs::remove_file(root.join("start/seed.spec.ts")).unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--diff",
+        root.join("delete-seed.diff").to_str().unwrap(),
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        "fallback.yml",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan}");
+    assert_eq!(selected[0]["test_file"], "coast/bay.spec.ts");
+}
+
+#[test]
+fn changed_playwright_setup_uncertain_storage_reaches_leaf_with_low_confidence() {
+    let root = fixture("osprey-projects");
+    for mut args in [
+        vec!["tests", "plan", "--changed-file", "state.json"],
+        vec!["tests", "impact", "state.json"],
+    ] {
+        args.extend([
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "empty.yml",
+            "--format",
+            "json",
+        ]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 2, "{plan}");
+        let bay = selected
+            .iter()
+            .find(|test| test["test_file"] == "coast/bay.spec.ts")
+            .unwrap();
+        assert_eq!(bay["confidence"], "low");
+        assert_eq!(
+            bay["reasons"][0]["via"],
+            json!(["playwright-storage-state", "playwright-project-dependency"])
+        );
+    }
+}
+
+#[test]
 fn changed_playwright_setup_reaches_a_leaf_through_an_empty_project() {
     let root = fixture("osprey-projects");
     for mut args in [

@@ -129,7 +129,7 @@ fn generate_plan_with_prepared_inner(
     crate::perf_trace::trace("tests_plan.select", || -> Result<()> {
         warnings::extend_analysis_warnings(prepared, &mut warnings, &mut warnings_seen);
 
-        // 5. Trace deleted files (phantom node lookup in reverse map)
+        // Trace deleted files and affected setup consumers.
         trace_deleted_files(
             deleted_files,
             graph,
@@ -139,7 +139,7 @@ fn generate_plan_with_prepared_inner(
             &mut warnings,
             &mut warnings_seen,
         );
-
+        super::storage_dependents::extend(root, graph, &test_filter, &mut selected_map);
         for test in deleted_import_tests(prepared, None, false)? {
             merge_selected_by_test_file(root, &mut selected_map, &test);
         }

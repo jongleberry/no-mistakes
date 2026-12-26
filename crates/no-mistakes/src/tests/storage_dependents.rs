@@ -1,0 +1,68 @@
+use super::{plan, Confidence, ImpactReason, SelectedTest};
+use crate::codebase::dependencies::graph::{DepGraph, NodeId};
+use crate::codebase::test_filter::TestFileFilter;
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+
+/// The storage read is possible, so the graph itself must start at the reader.
+pub(super) fn extend(
+    root: &Path,
+    graph: &DepGraph,
+    filter: &TestFileFilter,
+    selected: &mut HashMap<PathBuf, SelectedTest>,
+) {
+    if graph.playwright_setup_projects().next().is_none() {
+        return;
+    }
+    let mut seeds = BTreeMap::new();
+    for (test, selection) in selected.iter() {
+        for reason in &selection.reasons {
+            if reason.via == ["playwright-storage-state"] {
+                seeds
+                    .entry(reason.changed_file.clone())
+                    .or_insert_with(Vec::new)
+                    .push(NodeId::file(test));
+            }
+        }
+    }
+    for (file, mut starts) in seeds {
+        starts.sort();
+        starts.dedup();
+        let (tests, parents) = plan::bfs_path_find_from(graph, &starts, filter, root);
+        for (test, edges) in tests {
+            let Some(path) = test.as_file() else { continue };
+            let mut chain = vec![plan::slash_node_name(&test, root)];
+            let mut current = &test;
+            while let Some((parent, _)) = parents.get(current) {
+                chain.push(plan::slash_node_name(parent, root));
+                current = parent;
+            }
+            chain.push(file.clone());
+            chain.reverse();
+            let mut via = vec!["playwright-storage-state".to_string()];
+            via.extend(
+                edges
+                    .iter()
+                    .map(|kind| plan::impact_reason_label(*kind).to_string()),
+            );
+            let reason = ImpactReason {
+                changed_file: file.clone(),
+                path: chain,
+                via_details: vec![None; via.len()],
+                via,
+            };
+            plan::merge_selected_by_test_file(
+                root,
+                selected,
+                &SelectedTest {
+                    kind: None,
+                    native_scope: Default::default(),
+                    test_file: plan::relative_path(root, path),
+                    confidence: Confidence::Low,
+                    reasons: vec![reason],
+                    targets: vec![],
+                },
+            );
+        }
+    }
+}

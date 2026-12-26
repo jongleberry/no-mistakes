@@ -66,7 +66,17 @@ pub(super) fn candidates<'a>(
                     .playwright_setup_projects()
                     .filter_map(|(owner, setup)| {
                         let name = setup.name.as_deref();
-                        owner.filter.is_match(&relative).then_some((
+                        let regex_match = setup.patterns.as_ref().is_some_and(|patterns| {
+                            owner.scope.as_deref().is_none_or(|scope| {
+                                scope == "." || Path::new(&relative).starts_with(scope)
+                            }) && patterns.test_match.regex_matches(file)
+                        });
+                        let ignored = owner.filter.excludes(&relative)
+                            || setup
+                                .patterns
+                                .as_ref()
+                                .is_some_and(|p| p.test_ignore.regex_matches(file));
+                        (!ignored && (owner.filter.includes(&relative) || regex_match)).then_some((
                             owner.config.as_deref(),
                             name,
                             !setup.certain,
@@ -74,11 +84,11 @@ pub(super) fn candidates<'a>(
                     }),
             );
         }
+        pending.extend(storage.get(file).into_iter().flatten().copied());
         let origins = pending
             .iter()
             .map(|&(config, name, _)| (config, name))
             .collect::<BTreeSet<_>>();
-        pending.extend(storage.get(file).into_iter().flatten().copied());
         // A changed helper may reach a prerequisite via imports. Uncertain
         // matchers and opaque dependencies cannot supply proven graph edges.
         if opaque {

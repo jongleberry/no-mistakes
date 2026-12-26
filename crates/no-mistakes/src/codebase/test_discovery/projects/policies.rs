@@ -133,6 +133,7 @@ fn configured_project(
         matcher_warnings: Vec::new(),
         playwright_storage_state: runtime.storage_state,
         vitest_setup: runtime.setups,
+        playwright_patterns: None,
         playwright_dependencies: runtime.dependencies,
         module_name_mapper: runtime.mapper,
         vitest_concurrent: runtime.concurrent,

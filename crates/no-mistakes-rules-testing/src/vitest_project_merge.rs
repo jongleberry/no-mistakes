@@ -76,6 +76,10 @@ pub struct ConfigProject<W, S, D, P> {
     /// not fully read. One that is also in `include` is a guess that rules accept:
     /// the folder of a plain config whose `root` was not read.
     pub unproven_include: Vec<String>,
+    /// Retain Playwright regular expressions for deleted test paths absent from discovery.
+    pub playwright_patterns: Option<Box<P>>,
+    /// Opaque entries can refer to any project name in this configuration.
+    pub playwright_dependencies: Vec<Option<String>>,
     pub any_folder: AnyFolder,
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its
@@ -88,9 +92,6 @@ pub struct ConfigProject<W, S, D, P> {
     /// Candidate files relative to the runner working directory and whether
     /// the effective setting is proven. Only a proven read yields an edge.
     pub playwright_storage_state: Option<(Vec<String>, bool)>,
-    /// Names of projects that Playwright runs first in this config.
-    /// An unknown entry may refer to any named project in this config.
-    pub playwright_dependencies: Vec<Option<String>>,
     pub vitest_concurrent: bool,
     pub declared_deadlines: D,
     /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.
@@ -116,6 +117,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),
             playwright_storage_state: None,
+            playwright_patterns: None,
             playwright_dependencies: Vec::new(),
             vitest_concurrent: false,
             declared_deadlines: D::default(),

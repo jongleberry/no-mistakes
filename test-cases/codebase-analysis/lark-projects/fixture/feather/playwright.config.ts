@@ -7,7 +7,6 @@ export default {
     {
       name: "robin",
       testMatch: "**/robin.spec.ts",
-      dependencies: ["seed"],
       use: { storageState: "feather/state.json" },
     },
     { name: "wren", testMatch: "**/wren.spec.ts", use: { ...JSON.parse("{}") } },

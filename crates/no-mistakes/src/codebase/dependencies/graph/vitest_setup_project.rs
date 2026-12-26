@@ -1,11 +1,13 @@
 pub(crate) struct PlaywrightSetup {
     pub(crate) name: Option<String>,
     pub(crate) dependencies: Vec<Option<String>>,
+    pub(crate) patterns: Option<crate::codebase::playwright_facts::test_patterns::PatternOptions>,
     pub(crate) certain: bool,
 }
 
 /// Compact Vitest project ownership retained until test-edge traversal.
 pub(crate) struct VitestSetupProject {
+    pub(crate) playwright_setup: Option<PlaywrightSetup>,
     pub(crate) runner: crate::codebase::test_discovery::TestRunner,
     pub(crate) config: Option<String>,
     pub(crate) scope: Option<String>,
@@ -18,7 +20,6 @@ pub(crate) struct VitestSetupProject {
     /// its `root` was not read.
     pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
-    pub(crate) playwright_setup: Option<PlaywrightSetup>,
     pub(crate) storage_state: Option<Vec<StorageState>>,
     pub(crate) needs_confirmation: bool,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,

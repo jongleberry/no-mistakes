@@ -30,10 +30,8 @@ pub(super) fn merge_property(
     property_start: u32,
     ctx: &Ctx<'_, '_>,
 ) -> Result<()> {
-    if name == Some("timeout") {
-        options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
-    }
     match name {
+        Some("timeout") => options.deadlines.case = Some(deadlines::declaration(value, ctx.path)),
         Some("use") => {
             browser::merge_use(options, value, ctx);
             return Ok(());
@@ -46,7 +44,10 @@ pub(super) fn merge_property(
     }
     let value = shared::expression_value(value, &ctx.bindings);
     match name {
-        Some("name") => options.name = shared::optional_string(value, ctx.source),
+        Some("name") => {
+            options.name_defined = true;
+            options.name = shared::optional_string(value, ctx.source);
+        }
         Some("dependencies") => {
             options.dependencies = Some(match value {
                 Expression::ArrayExpression(array) => array
@@ -88,8 +89,9 @@ pub(super) fn merge_property(
     }
     Ok(())
 }
-
 pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
+    options.name_defined = true;
+    options.name = None;
     options.dependencies = Some(vec![None]);
     obscure_browser_settings(options, ctx, span, |_| false, None);
     obscure_test_files(options, ctx, span);
@@ -103,6 +105,10 @@ pub(super) fn obscure_by_spread<'a>(
     spread: &'a SpreadElement<'a>,
 ) {
     let omits = |key: &str| project_spread_omits(&spread.argument, key, ctx);
+    if !omits("name") {
+        options.name_defined = true;
+        options.name = None;
+    }
     if !omits("dependencies") {
         options.dependencies = Some(vec![None]);
     }

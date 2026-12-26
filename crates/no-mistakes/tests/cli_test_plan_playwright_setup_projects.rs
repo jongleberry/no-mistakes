@@ -234,6 +234,8 @@ fn changed_playwright_setup_project_selects_its_dependents_only() {
         "tests",
         "plan",
         "playwright",
+        "--config",
+        "dependents.yml",
         "--changed-file",
         "feather/e2e/seed.spec.ts",
         "--root",
@@ -256,5 +258,38 @@ fn changed_playwright_setup_project_selects_its_dependents_only() {
     assert_eq!(
         robin["reasons"][0]["via"],
         json!(["playwright-project-dependency"])
+    );
+}
+
+#[test]
+fn changed_playwright_storage_state_deletion_reaches_downstream_projects() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("lark-projects"));
+    let root = copy.path();
+    std::fs::remove_file(root.join("feather/common.json")).unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--config",
+        "dependents.yml",
+        "--diff",
+        root.join("delete-common.diff").to_str().unwrap(),
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|test| {
+                test["test_file"] == "feather/e2e/robin.spec.ts"
+                    && test["targets"][0]["project"] == "robin"
+            }),
+        "{plan}"
     );
 }

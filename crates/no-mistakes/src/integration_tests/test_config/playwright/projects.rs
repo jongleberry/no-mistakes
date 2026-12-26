@@ -47,6 +47,22 @@ impl ParsedPlaywrightConfig {
                         matcher_warnings,
                     )
                 };
+                let retain = !project.test_match.regexes.is_empty()
+                    || !project.test_ignore.regexes.is_empty();
+                let matcher = (project.directory_unknown || retain).then(|| {
+                    Box::new(DirectoryFallback {
+                        names_complete: self.names_complete,
+                        patterns: PatternOptions {
+                            test_match: project.test_match,
+                            test_ignore: project.test_ignore,
+                        },
+                    })
+                });
+                let (directory_fallback, playwright_patterns) = if project.directory_unknown {
+                    (matcher, None)
+                } else {
+                    (None, matcher)
+                };
                 ConfigProject {
                     config: Some(config.to_string()),
                     policy_name: project.policy_name,
@@ -57,15 +73,8 @@ impl ParsedPlaywrightConfig {
                     include,
                     exclude,
                     jest: None,
-                    directory_fallback: project.directory_unknown.then(|| {
-                        Box::new(DirectoryFallback {
-                            names_complete: self.names_complete,
-                            patterns: PatternOptions {
-                                test_match: project.test_match,
-                                test_ignore: project.test_ignore,
-                            },
-                        })
-                    }),
+                    directory_fallback,
+                    playwright_patterns,
                     declared_deadlines: project.deadlines,
                     matcher_warnings,
                     ..Default::default()
@@ -85,24 +94,7 @@ pub(in super::super) fn default_test_match() -> Patterns {
     }
 }
 
-const DEFAULT_TEST_MATCH: &[&str] = &[
-    "**/*.spec.ts",
-    "**/*.spec.tsx",
-    "**/*.spec.js",
-    "**/*.spec.jsx",
-    "**/*.spec.mts",
-    "**/*.spec.cts",
-    "**/*.spec.mjs",
-    "**/*.spec.cjs",
-    "**/*.test.ts",
-    "**/*.test.tsx",
-    "**/*.test.js",
-    "**/*.test.jsx",
-    "**/*.test.mts",
-    "**/*.test.cts",
-    "**/*.test.mjs",
-    "**/*.test.cjs",
-];
+use super::patterns::DEFAULT_TEST_MATCH;
 
 pub(super) fn project_line(root_object: &oxc_ast::ast::ObjectExpression<'_>, source: &str) -> u32 {
     use oxc_span::GetSpan;

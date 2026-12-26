@@ -4,6 +4,9 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays::object
     base: &mut Options,
     next: Options,
 ) {
+    if next.dependencies.is_some() {
+        base.dependencies = next.dependencies;
+    }
     base.deadlines.overlay(next.deadlines);
     if next.base_url.is_some() {
         base.base_url = next.base_url;
@@ -15,10 +18,8 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays::object
         base.browser_use = next.browser_use;
         base.storage_state.merge(next.storage_state);
     }
-    if next.dependencies.is_some() {
-        base.dependencies = next.dependencies;
-    }
-    if next.name.is_some() {
+    if next.name_defined || next.name.is_some() {
+        base.name_defined = true;
         base.name = next.name;
     }
     if next.test_dir.is_some()

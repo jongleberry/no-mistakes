@@ -120,7 +120,7 @@ struct Evaluator<'m> {
     use_types: bool,
     assume_unknown: bool,
     /// The first argument of each reached browser navigation.
-    navigations: FxHashMap<Site, Values>,
+    navigations: FxHashMap<Site, (Values, bool)>,
     has_base_override: bool,
     /// Files the spec uses that do not parse.
     unparsed: BTreeSet<PathBuf>,

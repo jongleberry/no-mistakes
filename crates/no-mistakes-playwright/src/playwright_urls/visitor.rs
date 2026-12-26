@@ -25,7 +25,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     pub describe_stack: Vec<String>,
     has_base_override: bool,
     project_page: Option<project_base::ProjectPage>,
-    test_bindings: Vec<String>,
+    test_bindings: Vec<oxc_syntax::symbol::SymbolId>,
 }
 
 impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
@@ -37,31 +37,23 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
                 .as_ref()
                 .map(Expression::get_inner_expression)
             {
-                Some(Expression::Identifier(alias)) => self
-                    .test_bindings
-                    .iter()
-                    .any(|name| name == alias.name.as_str()),
+                Some(alias @ Expression::Identifier(_)) => {
+                    project_base::stable_symbol(alias, self.scope)
+                        .is_some_and(|id| self.test_bindings.contains(&id))
+                }
                 Some(Expression::CallExpression(call))
                     if super::callee::callee_is_member_named(&call.callee, "extend") =>
                 {
-                    project_test(call, &self.test_bindings)
-                        && !may_override_base(call, &self.test_bindings)
+                    project_test(call, &self.test_bindings, self.scope)
+                        && !may_override_base(call, &self.test_bindings, self.scope)
                 }
                 _ => false,
             };
-            self.test_bindings
-                .retain(|name| name != binding.name.as_str());
             if binds_test {
-                self.test_bindings.push(binding.name.to_string());
+                self.test_bindings.extend(binding.symbol_id.get());
             }
         }
         walk::walk_variable_declarator(self, declaration);
-    }
-
-    fn visit_block_statement(&mut self, block: &oxc_ast::ast::BlockStatement<'a>) {
-        let outer = self.test_bindings.clone();
-        walk::walk_block_statement(self, block);
-        self.test_bindings = outer;
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
@@ -69,7 +61,8 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         // Establish the receiver before the status visitor looks for "test".
         let outer = self.project_page.clone();
         if let Some(index) = playwright_tests::callback_argument_index(call) {
-            self.project_page = project_base::bound_page(call, &self.test_bindings, index);
+            self.project_page =
+                project_base::bound_page(call, &self.test_bindings, self.scope, index);
         }
         self.collect_call_urls(call);
         if !self.visit_test_callback_call(call)

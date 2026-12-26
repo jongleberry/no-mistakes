@@ -102,13 +102,18 @@ impl Evaluator<'_> {
                 _ => open = true,
             }
         }
-        if matches!(callee_expression, Expr::Member(_, name) if self.facts(file).text(name) == "goto")
-        {
+        let goto_receiver = match callee_expression {
+            Expr::Member(receiver, name) if self.facts(file).text(name) == "goto" => Some(receiver),
+            _ => None,
+        };
+        if let Some(receiver) = goto_receiver {
             // `goto()` and `goto(undefined)` are not navigations. A URL that only
             // turns out to be `undefined` can be one that other code sets.
             let given =
                 url.is_some_and(|url| !matches!(self.expression(file, *url), Expr::Undefined));
-            self.record_navigation(site, open && given, &arguments);
+            // A union with a manually created page can change the effective base.
+            let project_page = matches!(self.eval(file, receiver), Values::One(Value::Page));
+            self.record_navigation(site, open && given, project_page, &arguments);
         }
         if open {
             values.extend(&self.call_unknown(site, callee_expression, &arguments));
@@ -127,12 +132,6 @@ impl Evaluator<'_> {
                 return self.require(file, &arguments.get(0));
             }
             Expr::Member(object, name) => {
-                // A manually created page or context does not inherit the
-                // test runner's use.baseURL. Even omitted options can differ.
-                self.has_base_override |= matches!(
-                    facts.text(name),
-                    "newPage" | "newContext" | "launchPersistentContext"
-                );
                 if let Expr::Global(global) = self.expression(file, object) {
                     match (facts.text(global), facts.text(name)) {
                         ("Promise", "all" | "resolve") | ("Object", "freeze") => {

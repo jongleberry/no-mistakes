@@ -102,6 +102,12 @@ pub(in crate::codebase::check_facts) fn requires_facts(
     should_store_source(plan, path) || requires_parse(root, plan, path, playwright)
 }
 
+fn playwright_requires_parse(plan: &PlaywrightFactPlan, path: &Path) -> bool {
+    crate::playwright::analysis::mount::is_config(path)
+        || plan.file(path).is_some()
+        || plan.contains_source(path)
+}
+
 pub(super) fn requires_parse(
     root: &Path,
     plan: &CheckFactPlan,
@@ -109,7 +115,6 @@ pub(super) fn requires_parse(
     playwright: Option<&PlaywrightFactPlan>,
 ) -> bool {
     scoped_rule_requires_parse(plan, path)
-        || (playwright.is_some() && crate::playwright::analysis::mount::is_config(path))
         || plan.requires_call_sites(path)
         || plan.production_import_paths.contains(path)
         || plan
@@ -151,10 +156,7 @@ pub(super) fn requires_parse(
             .forbidden_call_arguments
             .as_ref()
             .is_some_and(|scope| scope.applies(path))
-        || match playwright {
-            Some(plan) => plan.file(path).is_some() || plan.contains_source(path),
-            None => false,
-        }
+        || playwright.is_some_and(|plan| playwright_requires_parse(plan, path))
         || plan.source
         || (!plan.raw_source && playwright.is_none())
 }

@@ -25,9 +25,16 @@ pub struct Navigations {
 impl Evaluator<'_> {
     /// Remember `receiver.goto(url)` when no project code answers the call, so the
     /// receiver is a browser page or can be one.
-    pub(super) fn record_navigation(&mut self, call: Site, open: bool, arguments: &Arguments) {
+    pub(super) fn record_navigation(
+        &mut self,
+        call: Site,
+        open: bool,
+        project_page: bool,
+        arguments: &Arguments,
+    ) {
         if open {
-            self.navigations.insert(call, arguments.get(0));
+            self.navigations
+                .insert(call, (arguments.get(0), project_page));
         } else {
             self.navigations.remove(&call);
         }
@@ -38,7 +45,7 @@ impl Evaluator<'_> {
             unparsed: std::mem::take(&mut self.unparsed),
             ..Navigations::default()
         };
-        for (&(file, call), urls) in &self.navigations {
+        for (&(file, call), (urls, project_page)) in &self.navigations {
             let origin = self.files[file as usize].origin;
             let path = &self.files[origin as usize].path;
             let lines = entries(&self.facts(file).lines, call);
@@ -66,7 +73,8 @@ impl Evaluator<'_> {
                     if !text.starts_with('/') {
                         found.absolute.extend(calls);
                     }
-                } else if !self.has_base_override
+                } else if *project_page
+                    && !self.has_base_override
                     && !text.contains(UNREADABLE_PART)
                     && crate::url::relative_goto(text)
                 {

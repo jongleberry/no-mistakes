@@ -1,5 +1,6 @@
 use crate::playwright_urls::callee;
-use oxc_ast::ast::{CallExpression, Program};
+use oxc_ast::ast::{CallExpression, Expression, Program};
+use oxc_semantic::Scoping;
 use oxc_syntax::symbol::SymbolId;
 
 #[derive(Clone)]
@@ -10,7 +11,6 @@ pub(super) enum ProjectPage {
 
 impl ProjectPage {
     pub(super) fn opens(&self, call: &CallExpression<'_>, scope: &oxc_semantic::Scoping) -> bool {
-        use oxc_ast::ast::Expression;
         let Expression::StaticMemberExpression(method) = call.callee.get_inner_expression() else {
             return false;
         };
@@ -23,26 +23,19 @@ impl ProjectPage {
             }
             _ => return false,
         };
-        let Expression::Identifier(id) = receiver else {
-            return false;
-        };
-        !scope.symbol_is_mutated(expected)
-            && id
-                .reference_id
-                .get()
-                .and_then(|reference| scope.get_reference(reference).symbol_id())
-                == Some(expected)
+        stable_symbol(receiver, scope) == Some(expected)
     }
 }
 
 pub(super) fn bound_page(
     call: &CallExpression<'_>,
-    bindings: &[String],
+    bindings: &[SymbolId],
+    scope: &Scoping,
     index: usize,
 ) -> Option<ProjectPage> {
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
     use oxc_ast::ast::{Argument, BindingPattern};
-    if !project_test(call, bindings) {
+    if !project_test(call, bindings, scope) {
         return None;
     }
     let params = match call.arguments.get(index)? {
@@ -67,7 +60,7 @@ pub(super) fn bound_page(
 
 // File-local coverage cannot see fixtures supplied by another module. Only
 // trust the project base for a test binding supplied by Playwright itself.
-pub(super) fn test_bindings(program: &Program<'_>) -> Vec<String> {
+pub(super) fn test_bindings(program: &Program<'_>) -> Vec<SymbolId> {
     use oxc_ast::ast::{ImportDeclarationSpecifier, Statement};
 
     let mut bindings = Vec::new();
@@ -83,10 +76,10 @@ pub(super) fn test_bindings(program: &Program<'_>) -> Vec<String> {
                 ImportDeclarationSpecifier::ImportSpecifier(spec)
                     if crate::ast::module_export_name(&spec.imported) == "test" =>
                 {
-                    bindings.push(spec.local.name.to_string());
+                    bindings.extend(spec.local.symbol_id.get());
                 }
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
-                    bindings.push(spec.local.name.to_string());
+                    bindings.extend(spec.local.symbol_id.get());
                 }
                 _ => {}
             }
@@ -95,28 +88,41 @@ pub(super) fn test_bindings(program: &Program<'_>) -> Vec<String> {
     bindings
 }
 
-pub(super) fn project_test(call: &CallExpression<'_>, bindings: &[String]) -> bool {
-    crate::ast::expression_path(&call.callee)
-        .is_some_and(|path| path.first().is_some_and(|name| bindings.contains(name)))
+pub(super) fn stable_symbol(value: &Expression<'_>, scope: &Scoping) -> Option<SymbolId> {
+    let Expression::Identifier(id) = value.get_inner_expression() else {
+        return None;
+    };
+    let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
+    (!scope.symbol_is_mutated(symbol)).then_some(symbol)
 }
 
-pub(super) fn may_override_base(call: &CallExpression<'_>, bindings: &[String]) -> bool {
+pub(super) fn project_test(
+    call: &CallExpression<'_>,
+    bindings: &[SymbolId],
+    scope: &Scoping,
+) -> bool {
+    let mut receiver = call.callee.get_inner_expression();
+    while let Expression::StaticMemberExpression(member) = receiver {
+        receiver = member.object.get_inner_expression();
+    }
+    stable_symbol(receiver, scope).is_some_and(|id| bindings.contains(&id))
+}
+
+pub(super) fn may_override_base(
+    call: &CallExpression<'_>,
+    bindings: &[SymbolId],
+    scope: &Scoping,
+) -> bool {
     use callee::callee_is_member_named;
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
     use oxc_ast::ast::{Argument, ObjectPropertyKind};
 
-    if ["newPage", "newContext", "launchPersistentContext"]
-        .iter()
-        .any(|name| callee_is_member_named(&call.callee, name))
-    {
-        return true;
-    }
     if !callee_is_member_named(&call.callee, "use")
         && !callee_is_member_named(&call.callee, "extend")
     {
         return false;
     }
-    if !project_test(call, bindings) {
+    if !project_test(call, bindings, scope) {
         return false;
     }
     let Some(Argument::ObjectExpression(options)) = call.arguments.first() else {

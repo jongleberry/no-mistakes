@@ -29,7 +29,11 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         ("app/manual/guide/page.tsx", vec!["specs/root.spec.ts"]),
         (
             "app/photo/tools/page.tsx",
-            vec!["specs/clean-extend.spec.ts", "specs/unrelated.spec.ts"],
+            vec![
+                "specs/clean-extend.spec.ts",
+                "specs/independent-page.spec.ts",
+                "specs/unrelated.spec.ts",
+            ],
         ),
         ("app/café/page.tsx", vec!["specs/unicode.spec.ts"]),
     ] {
@@ -76,7 +80,9 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/dual.spec.ts",
             "specs/imported-page.spec.ts",
             "specs/shadowed-page.spec.ts",
+            "specs/shadowed-test.spec.ts",
             "specs/written-page.spec.ts",
+            "specs/mixed-page.spec.ts",
             "specs/custom-page.spec.ts",
             "specs/custom-context.spec.ts",
             "specs/custom-options.spec.ts",

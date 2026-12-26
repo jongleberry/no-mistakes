@@ -21,6 +21,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             vec!["specs/absolute.spec.ts", "specs/relative.spec.ts"],
         ),
         ("app/cart/page.tsx", vec!["specs/relative.spec.ts"]),
+        ("app/café/page.tsx", vec!["specs/unicode.spec.ts"]),
     ] {
         let plan = report(&[
             "tests",
@@ -40,5 +41,12 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         actual.sort();
         assert_eq!(actual, expected, "{plan}");
         assert_eq!(plan["fallback_triggered"], false);
+        assert!(
+            plan["warnings"].as_array().unwrap().iter().any(|warning| {
+                warning["type"] == "playwright-navigation-unresolved"
+                    && warning["file"] == "specs/override.spec.ts"
+            }),
+            "{plan}"
+        );
     }
 }

@@ -1,5 +1,5 @@
 use super::expressions::UNREADABLE_PART;
-use super::{Arguments, Evaluator, Site, Value};
+use super::{Arguments, Cell, Evaluator, Site, Value};
 use crate::navigation::ir::entries;
 use crate::playwright_urls::callee::is_candidate_url;
 use std::collections::BTreeSet;
@@ -38,6 +38,12 @@ impl Evaluator<'_> {
             unparsed: std::mem::take(&mut self.unparsed),
             ..Navigations::default()
         };
+        // Option cells combine all describe scopes. A project base alone
+        // cannot establish which scope supplied this goto's effective base.
+        let overridden = self
+            .text_ids
+            .get("baseURL")
+            .is_some_and(|id| self.cells.contains_key(&Cell::Option(*id)));
         for (&(file, call), urls) in &self.navigations {
             let origin = self.files[file as usize].origin;
             let path = &self.files[origin as usize].path;
@@ -66,7 +72,10 @@ impl Evaluator<'_> {
                     if !text.starts_with('/') {
                         found.absolute.extend(calls);
                     }
-                } else if !text.contains(UNREADABLE_PART) && crate::url::relative_goto(text) {
+                } else if !overridden
+                    && !text.contains(UNREADABLE_PART)
+                    && crate::url::relative_goto(text)
+                {
                     found.relative.extend(
                         lines
                             .clone()

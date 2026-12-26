@@ -35,12 +35,29 @@ pub fn navigation_paths(raw: &str, bases: &[String]) -> Vec<String> {
         }
         let Ok(target) = base.join(raw) else { continue };
         if target.origin() == base.origin() {
-            paths.push(target.path().to_owned());
+            // Route segments use the literal directory spelling. Decode each
+            // segment separately so an escaped slash cannot add a route level.
+            paths.push(
+                target
+                    .path()
+                    .split('/')
+                    .map(route_segment)
+                    .collect::<Vec<_>>()
+                    .join("/"),
+            );
         }
     }
     paths.sort();
     paths.dedup();
     paths
+}
+
+fn route_segment(segment: &str) -> std::borrow::Cow<'_, str> {
+    let decoded = percent_encoding::percent_decode_str(segment).decode_utf8_lossy();
+    if decoded.contains(['/', '?', '#']) {
+        return std::borrow::Cow::Borrowed(segment);
+    }
+    decoded
 }
 
 fn project_base(base: &str, raw: &str) -> Result<url::Url, url::ParseError> {

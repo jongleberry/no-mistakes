@@ -7,6 +7,20 @@ use std::collections::HashMap;
 
 mod calls;
 mod context;
+fn may_override_base(argument: Option<&oxc_ast::ast::Argument<'_>>) -> bool {
+    use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+    use oxc_ast::ast::{Argument, ObjectPropertyKind};
+
+    let Some(Argument::ObjectExpression(options)) = argument else {
+        return true;
+    };
+    options.properties.iter().any(|entry| match entry {
+        ObjectPropertyKind::ObjectProperty(property) => {
+            static_property_key_name(&property.key).is_none_or(|name| name == "baseURL")
+        }
+        _ => true,
+    })
+}
 
 pub(super) struct UrlVisitor<'a, 'h> {
     pub source: &'a str,
@@ -19,6 +33,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     pub current_test_name: Option<String>,
     pub current_scope: playwright_tests::TestOccurrenceScope,
     pub describe_stack: Vec<String>,
+    has_base_override: bool,
 }
 
 impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
@@ -89,8 +104,14 @@ pub fn extract_with_static_templates(
         current_test_name: None,
         current_scope: playwright_tests::TestOccurrenceScope::File,
         describe_stack: Vec::new(),
+        has_base_override: false,
     };
     visitor.visit_program(program);
+    if visitor.has_base_override {
+        visitor
+            .urls
+            .retain(|raw| !crate::url::relative_goto(&raw.value));
+    }
     playwright_tests::dedup_occurrences_by_identity(&mut visitor.urls);
     visitor.urls
 }

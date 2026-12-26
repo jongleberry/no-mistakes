@@ -1,0 +1,75 @@
+use super::super::call_val;
+use super::{caller_files, impact_val};
+use std::path::{Path, PathBuf};
+
+fn fixture(name: &str) -> PathBuf {
+    no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        &format!("../../fixtures/symbols/{name}"),
+    )
+}
+
+#[test]
+fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
+    let root = fixture("rust-invented-callers");
+
+    let error_impact = impact_val(&root, "src/faults.rs", "Error");
+    assert_eq!(
+        caller_files(&error_impact["productionCallers"]),
+        vec!["src/consumer.rs", "src/lib.rs"]
+    );
+    let error_calls = call_val(&root, "src/faults.rs", "Error");
+    assert_eq!(
+        caller_files(&error_calls["callSites"]),
+        vec!["src/consumer.rs", "src/lib.rs"]
+    );
+
+    let b_impact = impact_val(&root, "src/codec.rs", "B");
+    assert_eq!(
+        caller_files(&b_impact["productionCallers"]),
+        vec!["src/consumer.rs"]
+    );
+    let b_calls = call_val(&root, "src/codec.rs", "B");
+    assert_eq!(caller_files(&b_calls["callSites"]), vec!["src/consumer.rs"]);
+
+    let quote_impact = impact_val(&root, "src/codec.rs", "quote");
+    assert_eq!(
+        caller_files(&quote_impact["productionCallers"]),
+        vec!["src/consumer.rs"]
+    );
+
+    let new_impact = impact_val(&root, "src/badge.rs", "new");
+    assert_eq!(
+        caller_files(&new_impact["productionCallers"]),
+        vec!["src/consumer.rs"]
+    );
+    let new_calls = call_val(&root, "src/badge.rs", "new");
+    assert_eq!(
+        caller_files(&new_calls["callSites"]),
+        vec!["src/consumer.rs"]
+    );
+
+    let label_impact = impact_val(&root, "src/badge.rs", "label");
+    assert_eq!(
+        caller_files(&label_impact["productionCallers"]),
+        vec!["src/consumer.rs"]
+    );
+}
+
+#[test]
+fn rust_call_sites_follows_renamed_reexport_chains() {
+    let root = fixture("rust-reexport-call-sites");
+
+    let calls = call_val(&root, "src/codec.rs", "decode");
+    let call_files = caller_files(&calls["callSites"]);
+    assert_eq!(
+        call_files,
+        vec!["src/caller.rs", "src/lib.rs", "src/relay.rs"]
+    );
+    assert!(!call_files.contains(&"src/unrelated_caller.rs"));
+
+    let impact = impact_val(&root, "src/codec.rs", "decode");
+    let mut impact_files = caller_files(&impact["productionCallers"]);
+    impact_files.sort();
+    assert_eq!(impact_files, call_files);
+}

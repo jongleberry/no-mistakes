@@ -138,3 +138,54 @@ fn dependency_json_and_yaml_serializers_preserve_the_same_graph_records() {
     assert_eq!(files[1]["path"], "a.mts");
     assert_eq!(files[1]["depth"], 2);
 }
+
+#[test]
+fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
+    let root = fixture_root("rust-symbol-dependents-reexports");
+    let run_query = |target: &str| {
+        let args = TraverseArgs {
+            root: Some(root.clone()),
+            files: vec![target.into()],
+            ..Default::default()
+        };
+        let mut shared = SharedTraversalContext::prepare(
+            root.clone(),
+            None,
+            None,
+            graph::GraphBuildPlan::all().with_symbols(true),
+        )
+        .unwrap();
+        let result =
+            collect_and_filter_entries_shared(&args, Direction::Dependents, &root, &mut shared)
+                .unwrap();
+        let mut paths: Vec<String> = result
+            .file_paths()
+            .map(|p| {
+                p.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
+            .collect();
+        paths.sort();
+        paths
+    };
+
+    assert_eq!(
+        run_query("src/lib.rs#spark"),
+        vec!["src/downstream.rs", "src/use_alpha.rs"]
+    );
+    assert_eq!(run_query("src/lib.rs#gleam"), vec!["src/use_gleam.rs"]);
+    assert_eq!(
+        run_query("src/alpha.rs#spark"),
+        vec![
+            "src/calls_mixed.rs",
+            "src/downstream.rs",
+            "src/lib.rs",
+            "src/mixed.rs",
+            "src/use_alpha.rs",
+            "src/use_gleam.rs",
+        ]
+    );
+    assert_eq!(run_query("src/record.rs#open"), vec!["src/use_record.rs"]);
+}

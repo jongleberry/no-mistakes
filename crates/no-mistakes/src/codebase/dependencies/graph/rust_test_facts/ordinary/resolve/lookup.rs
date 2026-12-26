@@ -62,7 +62,11 @@ impl<'a> Trace<'_, 'a> {
             match *entry {
                 Entry::Module(visible) if visible_here(visible) && kind.fits(false) => {
                     let children = module.children.get(key).into_iter().flatten();
+                    let before = found.len();
                     found.extend(children.map(|&child| Found::Module(child)));
+                    if found.len() > before {
+                        self.hops.push((module.file, key.to_owned()));
+                    }
                 }
                 Entry::Item(file, visible) if visible_here(visible) && kind.fits(false) => {
                     self.files.push(file);
@@ -78,6 +82,9 @@ impl<'a> Trace<'_, 'a> {
                     let Some(hits) = self.import(node, file, path, kind) else {
                         continue;
                     };
+                    if !hits.is_empty() {
+                        self.hops.push((file, key.to_owned()));
+                    }
                     found.extend(hits);
                 }
                 _ => continue,
@@ -96,6 +103,7 @@ impl<'a> Trace<'_, 'a> {
                 for &target in &glob.targets {
                     if let Some(hits) = self.lookup(target, name, kind, Some(node), above) {
                         self.files.push(glob.file);
+                        self.hops.push((glob.file, name.to_owned()));
                         found.extend(hits);
                         known = true;
                     }

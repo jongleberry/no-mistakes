@@ -1,4 +1,11 @@
 impl PreparedGraphConfig {
+    pub(crate) fn lang_frontend_config(
+        &self,
+    ) -> Option<crate::codebase::lang_frontends::LangFrontendConfig> {
+        let config = lang_config_from_options(self.options.as_ref()?);
+        (!config_is_empty(&config)).then_some(config)
+    }
+
     /// Join producers and workers whatever `projects.<name>.queues` selects.
     /// For test planning only, where a missed test costs more than an extra one.
     #[doc(hidden)]
@@ -47,9 +54,9 @@ impl PreparedGraphConfig {
     }
 
     pub(crate) fn has_kafka_queues(&self) -> bool {
-        self.options
-            .as_ref()
-            .is_some_and(|options| !options.queue_enqueues.is_empty() || !options.queue_workers.is_empty())
+        self.options.as_ref().is_some_and(|options| {
+            !options.queue_enqueues.is_empty() || !options.queue_workers.is_empty()
+        })
     }
 }
 

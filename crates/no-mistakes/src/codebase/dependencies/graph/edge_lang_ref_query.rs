@@ -1,3 +1,4 @@
+include!("rust_ref_query.rs");
 
 pub(crate) enum ReferenceFacts<'a> {
     Lang(&'a LangFactMap, EdgeKind, EdgeKind),
@@ -82,38 +83,6 @@ impl ReferenceFacts<'_> {
     }
 }
 
-fn lang_name_files(
-    facts: &LangFactMap,
-    kind: EdgeKind,
-    declaration: &Path,
-    name: &str,
-    linked: &BTreeSet<PathBuf>,
-) -> BTreeSet<PathBuf> {
-    let mut sources = BTreeSet::new();
-    let Some(target) = facts.files.get(declaration) else {
-        return sources;
-    };
-    if !facts
-        .declarations
-        .get(name)
-        .is_some_and(|paths| paths.contains(declaration))
-    {
-        return sources;
-    }
-    for file in linked.iter().filter_map(|path| facts.files.get(path)) {
-        if file.path == declaration
-            || (kind != EdgeKind::PythonReference && !file.references.iter().any(|item| item == name)) {
-            continue;
-        }
-        if reference_target_allowed(kind, facts, file, target, name, (&[], &[]))
-            || rust_name_is_open(kind, facts, file, target, name)
-        {
-            sources.insert(file.path.clone());
-        }
-    }
-    sources
-}
-
 fn swift_name_files(
     facts: &crate::codebase::swift::SwiftFactMap,
     declaration: &Path,
@@ -184,9 +153,10 @@ fn dotnet_name_files(
     };
     for file in facts.files.values() {
         if file.path == declaration
-            || !owners
-                .iter()
-                .any(|owner| file.member_refs.contains(&(owner.clone(), name.to_string())))
+            || !owners.iter().any(|owner| {
+                file.member_refs
+                    .contains(&(owner.clone(), name.to_string()))
+            })
         {
             continue;
         }

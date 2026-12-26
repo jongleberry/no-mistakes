@@ -1,0 +1,130 @@
+use syn::{Attribute, Path};
+
+/// Standard macros whose arguments are parsed as expressions/patterns by
+/// `rust_test_facts::syntax::macros`.
+pub(super) fn is_parsed_std_macro(path: &Path) -> bool {
+    let mut segments = path.segments.iter();
+    let Some(first) = segments.next() else {
+        return false;
+    };
+    let name = match segments.next() {
+        None if path.leading_colon.is_none() => first.ident.to_string(),
+        Some(last)
+            if (first.ident == "std" || first.ident == "core") && segments.next().is_none() =>
+        {
+            last.ident.to_string()
+        }
+        _ => return false,
+    };
+    matches!(
+        name.as_str(),
+        "assert"
+            | "assert_eq"
+            | "assert_ne"
+            | "debug_assert"
+            | "debug_assert_eq"
+            | "debug_assert_ne"
+            | "vec"
+            | "matches"
+            | "format"
+            | "format_args"
+            | "write"
+            | "writeln"
+            | "print"
+            | "println"
+            | "eprint"
+            | "eprintln"
+            | "panic"
+            | "todo"
+            | "unimplemented"
+            | "unreachable"
+            | "include"
+            | "include_bytes"
+            | "include_str"
+    )
+}
+
+/// Built-in compiler attributes that do not expand or introduce code references.
+pub(super) fn is_non_expanding_attr(attr: &Attribute) -> bool {
+    let Some(ident) = attr.path().get_ident() else {
+        return false;
+    };
+    matches!(
+        ident.to_string().as_str(),
+        "allow"
+            | "warn"
+            | "deny"
+            | "forbid"
+            | "expect"
+            | "cfg"
+            | "doc"
+            | "inline"
+            | "cold"
+            | "must_use"
+            | "deprecated"
+            | "repr"
+            | "non_exhaustive"
+            | "no_mangle"
+            | "export_name"
+            | "link_name"
+            | "link_section"
+            | "track_caller"
+            | "automatically_derived"
+            | "diagnostic"
+            | "path"
+            | "macro_use"
+            | "macro_export"
+            | "test"
+            | "ignore"
+            | "should_panic"
+            | "bench"
+    )
+}
+
+pub(super) fn record_opaque_macro(
+    visitor: &mut super::RefVisitor<'_, '_>,
+    node: &syn::Macro,
+    template: Option<usize>,
+) {
+    let prev = visitor.in_opaque;
+    visitor.in_opaque = !is_parsed_std_macro(&node.path);
+    visitor.record_token_idents(node.tokens.clone(), template);
+    visitor.in_opaque = prev;
+}
+
+pub(super) fn record_opaque_attr(
+    visitor: &mut super::RefVisitor<'_, '_>,
+    node: &Attribute,
+    tokens: proc_macro2::TokenStream,
+) {
+    let prev = visitor.in_opaque;
+    visitor.in_opaque = !is_non_expanding_attr(node);
+    visitor.record_token_idents(tokens, None);
+    visitor.in_opaque = prev;
+}
+
+pub(super) fn is_rust_ref_opaque(visitor: &super::RefVisitor<'_, '_>) -> Vec<String> {
+    let mut opaque_refs: Vec<_> = visitor.opaque_refs.iter().cloned().collect();
+    opaque_refs.sort_unstable();
+    opaque_refs
+}
+
+pub(super) fn record_new(references: &mut crate::fx::FxHashSet<String>, name: &str) {
+    if !references.contains(name) && !super::super::is_rust_keyword_or_primitive(name) {
+        references.insert(name.to_owned());
+    }
+}
+
+pub(super) fn push_segment(visitor: &mut super::RefVisitor<'_, '_>, ident: &proc_macro2::Ident) {
+    use std::fmt::Write;
+    if !visitor.path.is_empty() {
+        visitor.path.push('.');
+    }
+    let start = visitor.path.len();
+    let _ = write!(visitor.path, "{ident}");
+    let name = &visitor.path[start..];
+    record_new(&mut visitor.references, name);
+    if visitor.in_opaque {
+        record_new(&mut visitor.opaque_refs, name);
+    }
+}

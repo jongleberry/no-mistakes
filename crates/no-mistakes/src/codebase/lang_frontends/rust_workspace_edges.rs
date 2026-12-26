@@ -164,20 +164,15 @@ pub(super) fn apply_workspace_facts(
     }
     let re_exports = super::super::declaration_lines::re_exports_by_file(facts);
     let named = crate::perf_trace::trace("rust.resolve_names", || {
-        resolve_names(workspace, external_by_file, borrowed, &re_exports)
+        resolve_names(
+            workspace,
+            external_by_file,
+            borrowed,
+            &re_exports,
+            &facts.rust_members,
+        )
     });
-    for (file_path, targets) in named.links {
-        if let Some(members) = facts.rust_members.get_mut(&file_path) {
-            members.named_items = targets.items;
-        }
-        if let Some(file) = facts.files.get_mut(&file_path) {
-            let mut files = targets.files;
-            files.retain(|target| file.resolved_imports.binary_search(target).is_err());
-            file.named_imports = files;
-        }
-    }
-    super::super::declaration_lines::apply_re_export_targets(facts, named.re_export_targets);
-    named.lost
+    named.apply_links(facts)
 }
 
 /// Collects unreadable source files and failed manifests, recording manifest read errors.

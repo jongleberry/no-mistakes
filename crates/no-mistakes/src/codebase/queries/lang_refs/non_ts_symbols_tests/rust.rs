@@ -4,6 +4,7 @@ use super::{
 };
 use crate::codebase::symbols::ExportKindArg;
 
+mod accuracy;
 mod includes;
 mod path_modules;
 mod reexports;
@@ -96,11 +97,13 @@ fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
         files,
         vec![
             "rustpkg/src/alias_api.rs",
+            "rustpkg/src/alias_caller.rs",
             "rustpkg/src/lib.rs",
             "rustpkg/src/service.rs"
         ]
     );
     assert!(!files.contains(&"rustpkg/src/isolated.rs"));
+    assert!(!files.contains(&"rustpkg/src/unrelated_alias_caller.rs"));
     let greeter_calls = call_val(&root, "rustpkg/src/greeter.rs", "Greeter");
     assert!(!caller_files(&greeter_calls["callSites"]).contains(&"rustpkg/src/isolated.rs"));
     assert!(

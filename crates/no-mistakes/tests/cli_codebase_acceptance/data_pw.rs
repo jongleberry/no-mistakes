@@ -125,3 +125,94 @@ fn data_pw_value_not_found_is_empty_success() {
     assert!(value["source"].as_array().unwrap().is_empty());
     assert!(value["test"].as_array().unwrap().is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn data_pw_warns_and_lists_unreadable_source() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let base = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/data-pw/unreadable-source");
+    let copy = crate::saved_fixture::materialize_path(&base.join("fixture"));
+    let locked = copy.path().join("app/locked.tsx");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&locked).is_ok() {
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644)).unwrap();
+        return;
+    }
+    let result = std::panic::catch_unwind(|| {
+        let output = run_in(copy.path(), &["data-pw", "checkout", "--format", "json"]);
+        assert_success(&output);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("warning: app/locked.tsx:"), "{stderr}");
+        let value: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(value["source"][0]["file"], "app/ok.tsx");
+        assert_eq!(value["incompleteFiles"][0]["file"], "app/locked.tsx");
+    });
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644)).unwrap();
+    if let Err(payload) = result {
+        std::panic::resume_unwind(payload);
+    }
+
+    let clean = run_in(
+        &base.join("clean"),
+        &["data-pw", "checkout", "--format", "json"],
+    );
+    assert_success(&clean);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&clean)).unwrap();
+    assert!(value.get("incompleteFiles").is_none());
+    assert_eq!(value["source"].as_array().unwrap().len(), 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn check_reports_unreadable_vite_config_with_two_configs() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let base = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/unreadable-vite-two-configs");
+    let copy = crate::saved_fixture::materialize_path(&base.join("fixture"));
+    let locked = copy.path().join("apps/beta/vite.config.ts");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&locked).is_ok() {
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644)).unwrap();
+        return;
+    }
+    let result = std::panic::catch_unwind(|| {
+        let output = run_in(copy.path(), &["check", "--format", "json"]);
+        assert_eq!(
+            output.status.code(),
+            Some(1),
+            "stdout: {}\nstderr: {}",
+            stdout(&output),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("incomplete project-root-inference apps/beta/vite.config.ts:"),
+            "{stderr}"
+        );
+        let value: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let incomplete = value["incomplete"].as_array().unwrap();
+        assert!(
+            incomplete.iter().any(|entry| {
+                entry["consumer"] == "project-root-inference"
+                    && entry["file"] == "apps/beta/vite.config.ts"
+            }),
+            "{value}"
+        );
+    });
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644)).unwrap();
+    if let Err(payload) = result {
+        std::panic::resume_unwind(payload);
+    }
+
+    let clean = run_in(&base.join("clean"), &["check", "--format", "json"]);
+    assert_success(&clean);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&clean)).unwrap();
+    let has_incomplete = value
+        .get("incomplete")
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|items| !items.is_empty());
+    assert!(!has_incomplete, "{value}");
+}

@@ -111,4 +111,31 @@ impl std::fmt::Display for Environment {
 
 pub(crate) struct FileAnalysis {
     pub(crate) components: Arc<Vec<ComponentFacts>>,
+    pub(crate) forwards: Vec<(String, RenderedChild)>,
+}
+
+impl FileAnalysis {
+    pub(crate) fn forwards(program: &oxc_ast::ast::Program<'_>) -> Vec<(String, RenderedChild)> {
+        let mut forwards = Vec::new();
+        for stmt in &program.body {
+            let oxc_ast::ast::Statement::ExportFromDeclaration(export) = stmt else {
+                continue;
+            };
+            if export.export_kind.is_type() {
+                continue;
+            }
+            for spec in &export.specifiers {
+                if !spec.export_kind.is_type() {
+                    forwards.push((
+                        crate::ast::module_export_name(&spec.exported).into_owned(),
+                        RenderedChild {
+                            name: crate::ast::module_export_name(&spec.local).into_owned(),
+                            specifier: Some(crate::ast::js_literal(&export.source).into_owned()),
+                        },
+                    ));
+                }
+            }
+        }
+        forwards
+    }
 }

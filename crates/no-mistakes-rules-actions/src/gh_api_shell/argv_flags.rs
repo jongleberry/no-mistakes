@@ -141,6 +141,7 @@ pub(super) fn check_field_method(
                 env.rel,
                 line,
                 "cannot prove whether an explicit `--method` is passed with `gh api` field flags",
+                env.messages.rule_message,
             );
             diagnostics.unanalyzable(env.policy, f);
         }
@@ -149,6 +150,7 @@ pub(super) fn check_field_method(
                 env.rel,
                 line,
                 "cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`",
+                env.messages.rule_message,
             );
             diagnostics.unanalyzable(env.policy, f);
         }

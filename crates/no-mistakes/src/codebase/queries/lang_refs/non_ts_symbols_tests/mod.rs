@@ -119,3 +119,23 @@ fn caller_files(list: &Value) -> Vec<&str> {
         .map(|row| row["file"].as_str().expect("file"))
         .collect()
 }
+
+#[test]
+fn rust_parent_glob_uses_the_recorded_import_line() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/rust-import",
+    );
+    let mut args = symbol_args(&root, "src/outer/child.rs");
+    args.files.push(PathBuf::from("src/outer/control.rs"));
+    args.include = Include::Imports;
+    let report: Value = serde_json::from_str(&symbols_json(&args).unwrap().unwrap()).unwrap();
+    let files = report["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2);
+    for (file, line) in files.iter().zip([2, 1]) {
+        let imports = file["imports"].as_array().expect("recorded Rust import");
+        assert_eq!(imports.len(), 1);
+        assert_eq!(imports[0]["source"], "outer");
+        assert_eq!(imports[0]["line"], line);
+    }
+}

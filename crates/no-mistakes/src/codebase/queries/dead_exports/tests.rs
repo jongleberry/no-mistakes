@@ -3,6 +3,10 @@ use crate::cli::Format;
 use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
+fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
+    compute_with_config(args, None)
+}
+
 fn fixture_root() -> PathBuf {
     named_fixture("queries")
 }
@@ -138,19 +142,16 @@ fn explicit_names_all_referenced() {
 }
 
 #[test]
-fn explicit_name_that_is_not_an_export_is_dead() {
-    // `removed` is not (or no longer) an export of util.ts — the lookup falls
-    // back to the raw name and finds no importers.
-    let report = compute(&args("util.ts", &["removed"])).unwrap();
-    assert!(report.any_dead);
-    assert!(!report.results[0].referenced);
+fn explicit_unknown_name_is_not_a_dead_export() {
+    let err = compute(&args("util.ts", &["used", "removed"]))
+        .err()
+        .unwrap();
+    assert_eq!(err.to_string(), "util.ts exports no `removed`");
 }
 
 #[test]
 fn deleted_name_ignores_wildcard_importers() {
-    // `mod.ts` is consumed via `import * as m` and `export *` barrels, but a
-    // deleted name still has no concrete import edge, so it is dead.
-    let report = compute(&DeadExportsArgs {
+    let error = compute(&DeadExportsArgs {
         file: PathBuf::from("mod.ts"),
         names: vec!["removed".to_string()],
         root: Some(named_fixture("queries-reexport")),
@@ -158,9 +159,9 @@ fn deleted_name_ignores_wildcard_importers() {
         format: None,
         json: false,
     })
+    .err()
     .unwrap();
-    assert!(report.any_dead);
-    assert!(!report.results[0].referenced);
+    assert_eq!(error.to_string(), "mod.ts exports no `removed`");
 }
 
 #[test]
@@ -199,7 +200,7 @@ fn dead_export_text_writers_surface_io_errors() {
 
 #[test]
 fn partial_dead_export_verdict_is_qualified_in_human_output() {
-    let mut query = args("target.ts", &["removed"]);
+    let mut query = args("target.ts", &["unused"]);
     query.root = Some(
         fixture_root()
             .parent()
@@ -218,7 +219,7 @@ fn partial_dead_export_verdict_is_qualified_in_human_output() {
     assert!(!text.contains(": DEAD"));
     let mut paths = Vec::new();
     render(&report, Format::Paths, &mut paths).unwrap();
-    assert_eq!(String::from_utf8(paths).unwrap(), "removed\n");
+    assert_eq!(String::from_utf8(paths).unwrap(), "unused\n");
     crate::codebase::queries::render::tests::assert_report_writers_surface_io_errors(&[&report]);
 }
 

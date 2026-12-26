@@ -249,3 +249,19 @@ test("Windows verifies CLI presence without Unix execute-bit semantics", () => {
   });
   assert.match(resolved.cliPath, /\.exe$/);
 });
+
+test("resolves a single-binary optional package shipping only no-mistakes.node", () => {
+  const resolved = resolveNativePackage({
+    platform: "darwin",
+    arch: "arm64",
+    resolve: (request) => {
+      if (request === "no-mistakes-darwin-arm64") return "/virtual/no-mistakes-darwin-arm64";
+      throw new Error("absent");
+    },
+  });
+  assert.deepEqual(resolved, {
+    name: "no-mistakes-darwin-arm64",
+    cliPath: undefined,
+    addonPath: "/virtual/no-mistakes-darwin-arm64",
+  });
+});

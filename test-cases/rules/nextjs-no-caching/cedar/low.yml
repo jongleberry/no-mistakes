@@ -1,0 +1,10 @@
+projects:
+  cedar:
+    type: nextjs
+    root: cedar
+rules:
+  - rule: nextjs-no-caching
+    projects: [cedar]
+    options:
+      effort: low
+      unanalyzable: report

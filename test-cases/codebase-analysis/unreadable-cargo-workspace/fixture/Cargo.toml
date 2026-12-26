@@ -1,0 +1,3 @@
+# café
+[workspace]
+members = ["crates/app"]

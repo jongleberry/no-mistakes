@@ -1,4 +1,4 @@
-use crate::{Cli, Command};
+use crate::cli_entry::{Cli, Command};
 use clap::Parser;
 
 #[test]

@@ -129,13 +129,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     ],
     "inventory": {
       "scope": "projects",
-      "total_files": 31,
+      "total_files": 32,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 25,
         "runner_tests": 6,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0
@@ -231,13 +231,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     ],
     "inventory": {
       "scope": "projects",
-      "total_files": 31,
+      "total_files": 32,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 25,
         "runner_tests": 6,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0
@@ -341,13 +341,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     ],
     "inventory": {
       "scope": "projects",
-      "total_files": 31,
+      "total_files": 32,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 25,
         "runner_tests": 6,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0
@@ -453,13 +453,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     ],
     "inventory": {
       "scope": "projects",
-      "total_files": 31,
+      "total_files": 32,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 25,
         "runner_tests": 6,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0
@@ -565,13 +565,13 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
     ],
     "inventory": {
       "scope": "projects",
-      "total_files": 31,
+      "total_files": 32,
       "skipped_files": 0,
       "sources": {
         "repository": 0,
         "projects": 25,
         "runner_tests": 6,
-        "runner_setups": 0,
+        "runner_setups": 1,
         "framework_scope": 0,
         "imports": 0,
         "explicit_inputs": 0

@@ -87,7 +87,6 @@ impl<'a> BodyWalker<'a, '_> {
         &mut self,
         id: &BindingIdentifier<'a>,
         object: &ObjectExpression<'a>,
-        init: &Expression<'a>,
     ) -> bool {
         if object.properties.iter().any(|p| {
             matches!(p, ObjectPropertyKind::ObjectProperty(p) if self.is_arguments_read(&p.value))
@@ -96,17 +95,16 @@ impl<'a> BodyWalker<'a, '_> {
         }
         let declared = id.span.start;
         let settled = self.ctx.object_changes.settled(declared);
-        let binding = if let Some(fields) = self.object_fields(object, settled) {
-            let built = Built::new(declared, object, fields);
-            if built.executors().next().is_none() {
-                self.visit_other_fields(init);
-            }
-            ScopeBinding::Options(built)
-        } else if let Some(copy) = self.copy_parameter(object, settled) {
-            ScopeBinding::Tracked(copy)
-        } else {
-            return false;
-        };
+        let binding =
+            if let Some((fields, spreads, unknown_spread)) = self.object_fields(object, settled) {
+                let built = Built::new(declared, object, fields, spreads, unknown_spread);
+                super::body_options_spread::visit_built_other_parts(self, object);
+                ScopeBinding::Options(built)
+            } else if let Some(copy) = self.copy_parameter(object, settled) {
+                ScopeBinding::Tracked(copy)
+            } else {
+                return false;
+            };
         self.bind_in_scope(id.name.to_string(), binding);
         true
     }
@@ -158,6 +156,9 @@ impl<'a> BodyWalker<'a, '_> {
     /// `input.queryOptions.notify`, a read beside the executor when the property
     /// holds an options object. When it holds the executor itself, it is unread.
     pub(super) fn record_member_read(&mut self, expr: &Expression<'a>) -> bool {
+        if super::body_options_build::record_built_member_read(self, expr) {
+            return true;
+        }
         let Some(member) = expr.get_member_expr() else {
             return false;
         };

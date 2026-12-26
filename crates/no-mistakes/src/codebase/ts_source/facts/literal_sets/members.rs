@@ -24,12 +24,11 @@ pub(super) fn from_initializer(
     match (target, init.map(|value| helpers.unwrap(value))) {
         (Target::Array(_), Some(Expression::ArrayExpression(array))) => {
             for element in &array.elements {
-                record(
-                    source,
-                    element.span(),
-                    array_member(element, |value| value_text(value, helpers, bindings)),
-                    set,
-                );
+                let member = array_member(element, |value| match helpers.unwrap(value) {
+                    Expression::ArrayExpression(_) => Member::NotText,
+                    value => value_text(value, helpers, bindings),
+                });
+                record(source, element.span(), member, set);
             }
         }
         (Target::ArrayProperty { property, .. }, Some(Expression::ArrayExpression(array))) => {
@@ -44,7 +43,22 @@ pub(super) fn from_initializer(
             Target::Object(_) | Target::ObjectKeys(_) | Target::ObjectProperty { .. },
             Some(Expression::ObjectExpression(object)),
         ) => {
-            for entry in &object.properties {
+            // A later entry replaces the entire record, including a selected property.
+            let mut seen = std::collections::BTreeSet::new();
+            for entry in object.properties.iter().rev() {
+                if let (
+                    Target::Object(_) | Target::ObjectProperty { .. },
+                    ObjectPropertyKind::ObjectProperty(field),
+                ) = (target, entry)
+                {
+                    let Member::Text(key) = key_text(&field.key) else {
+                        record(source, entry.span(), Member::Unknown, set);
+                        continue;
+                    };
+                    if !seen.insert(key) {
+                        continue;
+                    }
+                }
                 record(
                     source,
                     entry.span(),
@@ -138,14 +152,10 @@ fn value_text(value: &Expression<'_>, helpers: &Helpers, bindings: &ModuleBindin
         | Expression::BigIntLiteral(_)
         | Expression::RegExpLiteral(_)
         | Expression::ObjectExpression(_)
-        | Expression::ArrayExpression(_)
         | Expression::ArrowFunctionExpression(_)
         | Expression::FunctionExpression(_)
         | Expression::ClassExpression(_) => Member::NotText,
-        Expression::Identifier(name) if name.name == "undefined" => Member::NotText,
-        Expression::Identifier(name) => bindings
-            .resolve_string(name.name.as_str(), helpers)
-            .map_or(Member::Unknown, Member::Text),
+        Expression::Identifier(name) => bindings.resolve_string(name.name.as_str(), helpers),
         Expression::UnaryExpression(unary) if !unary.operator.is_typeof() => Member::NotText,
         _ => Member::Unknown,
     }

@@ -66,6 +66,11 @@ fn reference_target_allowed(
     reference: &str,
     (unread, target_unread): (&[rust_test_facts::UnreadInclude], &[rust_test_facts::UnreadInclude]),
 ) -> bool {
+    if kind == EdgeKind::DartReference {
+        return facts.dart_references.get(&file.path)
+            .and_then(|names| names.get(reference))
+            .is_some_and(|paths| paths.contains(&target.path));
+    }
     let imports = ReferenceImports::for_kind(kind, file, facts);
     let source_packages = compiling_packages(kind, facts, file, unread);
     let target_packages = compiling_packages(kind, facts, target, target_unread);
@@ -137,4 +142,16 @@ pub(crate) fn declared_lost_names(
     let hiding = lost.names.iter();
     let hiding = hiding.filter(|name| user.references.contains(name) && hides(name));
     hiding.cloned().collect()
+}
+
+// Dart resolves both written URIs and visible names to files in the frontend.
+// The import strings retained for symbol reports are not unique across packages.
+fn emit_dart_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {
+    for file in facts.files.values() {
+        push_file_edges(edges, &file.path, &file.resolved_imports, EdgeKind::DartImport, interner);
+    }
+    for (path, names) in &facts.dart_references {
+        let targets: BTreeSet<_> = names.values().flatten().collect();
+        push_file_edges(edges, path, targets, EdgeKind::DartReference, interner);
+    }
 }

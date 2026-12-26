@@ -92,7 +92,7 @@ fn may_override_base(call: &CallExpression<'_>, bindings: &[String]) -> bool {
 
 pub(super) struct UrlVisitor<'a, 'h> {
     pub source: &'a str,
-    pub static_templates: &'h no_mistakes_ts_facts::fx::FxHashMap<u32, String>,
+    pub static_templates: &'h no_mistakes_ts_facts::fx::FxHashMap<oxc_span::Span, String>,
     pub navigation_helpers: &'h [String],
     pub static_zero_arg_paths: &'h HashMap<String, Vec<String>>,
     pub status: playwright_tests::TestStatus,
@@ -159,7 +159,7 @@ pub fn extract_with_static_templates(
     program: &Program<'_>,
     source: &str,
     navigation_helpers: &[String],
-    static_templates: &no_mistakes_ts_facts::fx::FxHashMap<u32, String>,
+    static_templates: &no_mistakes_ts_facts::fx::FxHashMap<oxc_span::Span, String>,
 ) -> Vec<playwright_tests::TestOccurrence<String>> {
     let static_zero_arg_paths = super::statics::collect_static_zero_arg_paths(source);
     let test_bindings = test_bindings(program);

@@ -10,9 +10,7 @@ use super::opened_callbacks::OpenedWalk;
 use super::opened_calls::option_call;
 use super::{ExecutorOrigin, InventoryEffect};
 use crate::fx::FxHashSet;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, StaticMemberExpression};
-use oxc_span::Span;
 
 /// Transaction controls, which run no statement of the caller's.
 const CONTROLS: [&str; 3] = ["commit", "rollback", "release"];
@@ -105,7 +103,7 @@ fn runs_sql(property: &str) -> bool {
     matches!(property, "query" | "client")
 }
 
-impl<'a> BodyWalker<'a, '_> {
+impl BodyWalker<'_, '_> {
     /// Track `pattern` when it declares a transaction opened in this file.
     pub(super) fn bind_opened(&mut self, pattern: &BindingPattern<'_>) -> bool {
         let BindingPattern::BindingIdentifier(id) = pattern else {
@@ -145,26 +143,5 @@ impl<'a> BodyWalker<'a, '_> {
             .iter()
             .find(|(key, _)| key == member.property.name.as_str())
             .and_then(|(_, held)| held.executor().cloned())
-    }
-    /// SQL that `callee` runs itself. No rule reads SQL run through a field of a
-    /// local object, `options.query(sql)`, so that is a gap.
-    pub(super) fn record_direct(
-        &mut self,
-        callee: &Expression<'a>,
-        held: TrackedBinding,
-        span: Span,
-    ) {
-        let mut root = unwrap_ts_wrappers(callee);
-        while let Expression::StaticMemberExpression(member) = root {
-            root = unwrap_ts_wrappers(&member.object);
-        }
-        if self.known_fields(root).is_some() {
-            self.mark_unresolved(held, span);
-        } else {
-            self.helper.effects.push(InventoryEffect::DirectSql {
-                origin: held.origin,
-                call_span: (span.start, span.end),
-            });
-        }
     }
 }

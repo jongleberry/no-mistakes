@@ -1,0 +1,1 @@
+GRANT SELECT ON LARGE OBJECT abc TO alice;

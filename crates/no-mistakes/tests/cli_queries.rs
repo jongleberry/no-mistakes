@@ -112,7 +112,7 @@ fn dead_exports_exits_non_zero_when_dead() {
 }
 
 #[test]
-fn dead_exports_marks_a_removed_positional_name_dead() {
+fn dead_exports_rejects_an_unknown_positional_name() {
     let root = fixture("queries");
     let output = run(&[
         "dead-exports",
@@ -123,17 +123,9 @@ fn dead_exports_marks_a_removed_positional_name_dead() {
         "--json",
     ]);
 
-    assert_eq!(output.status.code(), Some(1));
-    let value = json(&output);
-    assert_eq!(value["anyDead"], true);
-    assert_eq!(
-        value["results"],
-        serde_json::json!([{
-            "name": "removed",
-            "referenced": false,
-            "importerCount": 0,
-        }])
-    );
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("util.ts exports no `removed`"));
 }
 
 #[test]
@@ -269,4 +261,97 @@ fn human_output_is_readable() {
         "human",
     ]);
     assert!(stdout(&output).contains("dead: DEAD"));
+}
+
+#[test]
+fn dead_exports_distinguishes_a_rust_typo_from_an_unused_declaration() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rust-generated-exports/fixture");
+    let query = |name| {
+        run(&[
+            "dead-exports",
+            "palette/src/literal.rs",
+            name,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+    };
+    let valid = query("shade");
+    assert_eq!(valid.status.code(), Some(1), "{valid:?}");
+    assert_eq!(json(&valid)["anyDead"], true);
+    let typo = query("shad");
+    assert_eq!(typo.status.code(), Some(2), "{typo:?}");
+    assert!(String::from_utf8_lossy(&typo.stderr).contains("exports no `shad`"));
+}
+
+#[test]
+fn dead_exports_keeps_python_assignments_uncertain() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/python-fixture-scope/fixture");
+    let query = |name| {
+        run(&[
+            "dead-exports",
+            "ink/other/test_dynamic.py",
+            name,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+    };
+    let constant = query("FIXTURE_NAME");
+    assert_eq!(constant.status.code(), Some(0), "{constant:?}");
+    assert_eq!(json(&constant)["results"][0]["uncertain"], true);
+    assert_eq!(json(&constant)["anyDead"], false);
+    let function = query("make_connection");
+    assert_eq!(function.status.code(), Some(1), "{function:?}");
+    assert_eq!(json(&function)["anyDead"], true);
+}
+
+#[test]
+fn dead_exports_preserves_unindexed_rust_bindings() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-name-resolution");
+    let output = run(&[
+        "dead-exports",
+        "crates/shop/src/native/bindings.rs",
+        "Reading",
+        "drawer_count",
+        "open_port",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let report = json(&output);
+    assert_eq!(report["anyDead"], false);
+    assert_eq!(report["results"].as_array().unwrap().len(), 3);
+    for row in report["results"].as_array().unwrap() {
+        assert!(row["uncertain"] == true || row["referenced"] == true);
+    }
+}
+
+#[test]
+fn dead_exports_preserves_macro_generated_methods() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rust-generated-exports/fixture");
+    let query = |file| {
+        run(&[
+            "dead-exports",
+            file,
+            "shade",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+    };
+    let generated = query("palette/src/generated.rs");
+    assert_eq!(generated.status.code(), Some(0), "{generated:?}");
+    assert_eq!(json(&generated)["results"][0]["uncertain"], true);
+    let nested = query("palette/src/nested.rs");
+    assert_eq!(nested.status.code(), Some(0), "{nested:?}");
+    assert_eq!(json(&nested)["results"][0]["uncertain"], true);
+    let literal = query("palette/src/literal.rs");
+    assert_eq!(literal.status.code(), Some(1), "{literal:?}");
+    assert_eq!(json(&literal)["anyDead"], true);
 }

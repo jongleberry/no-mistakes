@@ -4,9 +4,7 @@ use super::const_values::{record_const, ConstMap};
 use super::patterns::{banned_segment_config, fetch_cache_findings, single_binding_name};
 use super::NextjsCachingFinding;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use oxc_ast::ast::{
-    Argument, AssignmentExpression, CallExpression, Declaration, Expression, FunctionBody,
-};
+use oxc_ast::ast::{AssignmentExpression, CallExpression, Declaration, Expression, FunctionBody};
 use std::collections::{HashMap, HashSet};
 
 pub struct NextjsCachingVisitor<'a> {
@@ -59,7 +57,11 @@ impl<'a> NextjsCachingVisitor<'a> {
         if callee.name.as_str() != "fetch" || self.local_fetch {
             return;
         }
-        let Some(Argument::ObjectExpression(options)) = call.arguments.get(1) else {
+        let Some(options) = call
+            .arguments
+            .get(1)
+            .and_then(super::patterns::fetch_options)
+        else {
             return;
         };
         for finding in fetch_cache_findings(options, &self.const_scopes) {

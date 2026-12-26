@@ -109,6 +109,8 @@ impl PreparedTestPlanRequest {
             if !is_indexable(path) || !graph_files.contains_visible(path) {
                 continue;
             }
+            // `None` keeps previous initialization edges and selects more tests.
+            // ast-grep-ignore: no-discarded-source-read
             let previous = self.sources.read_path(path).ok().and_then(|source| {
                 apply_unified_hunks(&source.replace("\r\n", "\n"), patch, true).ok()
             });
@@ -184,6 +186,7 @@ impl PreparedTestPlanRequest {
         framework: crate::tests::TestFramework,
     ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {
         match framework {
+            crate::tests::TestFramework::Playwright => self.playwright_projects(),
             crate::tests::TestFramework::Vitest => self
                 .prepared_test_projects
                 .prepared_projects(TestRunner::Vitest),

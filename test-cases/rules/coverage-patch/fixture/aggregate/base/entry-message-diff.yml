@@ -1,0 +1,10 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['*.ts']
+    message: Cover changed lines.
+    options:
+      base: HEAD
+      lcovFiles: [partial.lcov]
+      min: 80
+      aggregate: diff

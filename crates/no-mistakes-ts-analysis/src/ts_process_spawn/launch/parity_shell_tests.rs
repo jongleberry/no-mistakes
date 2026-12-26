@@ -1,6 +1,6 @@
-//! Table of command-string and quiet-array launch forms: flat `cd`/`pushd`
-//! reports only launchable scripts, nested lines keep their existing behavior,
-//! dropped wrapper values keep the runtime, and array arguments are literal.
+//! Table of command-string and quiet-array launch forms: `cd`/`pushd` is scoped
+//! to its enclosing `(...)` group and reports only launchable scripts, dropped
+//! wrapper values keep the runtime, and array arguments are literal.
 
 use super::parity_tests::{assert_row, is_file, words, ArrayCase, Expected};
 use super::{argv_launch, shell_launch, Launch, ShellWords, Unreadable};
@@ -11,7 +11,7 @@ fn loaded(launch: &Launch) -> BTreeSet<&str> {
 }
 
 #[test]
-fn shell_launches_handle_flat_cd_and_keep_nested_and_wrapped_scripts() {
+fn shell_launches_scope_cd_to_groups_and_keep_wrapped_scripts() {
     use Expected::{Script, Silent, Unreadable as Unread};
     let cases: &[(&str, Expected)] = &[
         (
@@ -59,6 +59,21 @@ fn shell_launches_handle_flat_cd_and_keep_nested_and_wrapped_scripts() {
         ("cd infra && sudo /usr/bin/docker compose up -d", Silent),
         ("cd web && ./start", Unread("./start")),
         ("cd app && exec ./start", Unread("./start")),
+        ("cd app && (exec ./start)", Unread("./start")),
+        ("cd app && ( ./start )", Unread("./start")),
+        ("cd app && (./start)", Unread("./start")),
+        (
+            "FOO=\"a b\" cd app && node server.mjs",
+            Unread("server.mjs"),
+        ),
+        (
+            "(FOO=\"a b\" cd app && node server.mjs)",
+            Unread("server.mjs"),
+        ),
+        (
+            "(FOO=\"a b\" cd app) && node server.mjs",
+            Script("server.mjs"),
+        ),
         ("cd app && nohup ./start", Unread("./start")),
         ("cd app && sudo ./start", Unread("./start")),
         ("cd app && { ./start; }", Unread("./start")),

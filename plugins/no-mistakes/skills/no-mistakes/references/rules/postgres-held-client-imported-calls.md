@@ -148,7 +148,7 @@ A call written in the returned value counts like a saved one. In a transaction
 callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
 the helper waits for that promise before it releases the client. So are
 `return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
-`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+`?:`, the right operand of `&&`, both operands of `||` and `??`, the last comma operand, and the
 elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
 `await fetch(url).then(parse)` reports `fetch` too.
 
@@ -555,8 +555,13 @@ Include the Rust source in the rule scope. For a parameter typed as
 `&sqlx::PgPool`, reuse the acquired connection or drop the owner before
 awaiting another acquisition, including wildcard bindings such as
 `let _ = pool.acquire().await?`. List external crate names under
-`externalModules`. The Rust projection inspects top-level statements
-and same-file functions whose first statement awaits acquisition.
+`externalModules`. The Rust projection inspects the top-level statement
+sequence of free functions, impl methods, and nested-module functions, plus
+same-file functions whose first statement awaits acquisition. A nested module
+that imports with `use super::*` can use the parent module's visible pool type
+imports, type aliases, and semaphore types. Associated functions in the same
+impl are followed when called as `Self::helper` or `Type::helper`, including
+in implementations with lifetime or type arguments.
 If an imported type such as `shared::Database` produces an `unanalyzable`
 acquisition, use an explicit SQLx pool type to establish pool identity.
 Reuse one pool binding for shared factories. Pass a mutable connection reference to setup helpers so ownership stays visible.
@@ -568,7 +573,10 @@ this projection.
 For an unresolved field, method result or constructor, annotate the local
 binding or same-file factory return. Use the full external type for a non-pool,
 for example `let permits: &tokio::sync::Semaphore = &gates.permits;`.
-Explicit Tokio semaphore imports and `std::sync::Arc<Semaphore>` also work.
+Explicit Tokio semaphore imports, `std::sync::Arc<Semaphore>`, and same-file
+fields or methods with a visible semaphore type also work when the owner type
+is named directly. For an `Arc<Owner>` receiver or a tuple field such as
+`self.0`, use an annotated local binding before `acquire()`.
 A pool annotation survives reassignment until shadowed. Use `self::open()`
 to call a same-file factory when a local shadows its name.
 After `client = configure(client).await?`, drop the returned owner before

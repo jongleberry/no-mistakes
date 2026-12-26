@@ -142,11 +142,13 @@ fn collect_projected_swift_facts_inner(
     let package_loader::CollectedPackages {
         packages: mut package_facts,
         unread_manifests,
+        missing_package_roots,
         xcode_diagnostics,
     } = collect_all_packages(root, all_files, packages, toolchain_version, xcode, sources);
     if package_facts.is_empty() {
         return SwiftFactMap {
             unread_files: unread_manifests,
+            missing_package_roots,
             invocations_collected: include_invocations,
             xcode_diagnostics,
             ..Default::default()
@@ -175,6 +177,7 @@ fn collect_projected_swift_facts_inner(
     let mut facts = SwiftFactMap {
         packages: package_facts,
         unread_files: unread_manifests,
+        missing_package_roots,
         invocations_collected: include_invocations,
         xcode_diagnostics,
         ..Default::default()

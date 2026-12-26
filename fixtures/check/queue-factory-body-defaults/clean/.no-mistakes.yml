@@ -1,0 +1,6 @@
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    queue:
+      - { callee: createQueue, name: 0 }
+      - { callee: createMergedQueue, name: 0 }

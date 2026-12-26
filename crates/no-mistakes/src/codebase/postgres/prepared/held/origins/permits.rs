@@ -1,12 +1,13 @@
 //! Recognize Tokio permits only with type evidence from this file.
 use super::{BTreeMap, BTreeSet, Expr, Item, Type, UseTree};
 use crate::codebase::postgres::prepared::held::{imports::deref, unparen};
-use syn::{GenericArgument, Member, PathArguments};
+use syn::{GenericArgument, ImplItem, Member, PathArguments, ReturnType};
 
 #[derive(Default, Clone)]
 pub(super) struct Permits {
     imports: BTreeMap<String, String>,
     fields: BTreeMap<String, BTreeSet<String>>,
+    methods: BTreeMap<String, BTreeSet<String>>,
     receivers: BTreeMap<String, String>,
 }
 
@@ -14,20 +15,18 @@ const SEMAPHORE: &str = "tokio::sync::Semaphore";
 const ARC: &str = "std::sync::Arc";
 
 impl Permits {
-    pub(super) fn new(file: &syn::File) -> Self {
-        let mut index = Self::default();
-        for item in &file.items {
+    pub(super) fn add(&mut self, items: &[Item]) {
+        for item in items {
             if let Item::Use(u) = item {
-                index.import(&u.tree, "");
+                self.import(&u.tree, "");
             }
         }
-        for item in &file.items {
+        for item in items {
             let Item::Struct(s) = item else { continue };
             for field in &s.fields {
                 if let Some(name) = &field.ident {
-                    if index.is_semaphore(&field.ty) {
-                        index
-                            .fields
+                    if self.is_semaphore(&field.ty) {
+                        self.fields
                             .entry(s.ident.to_string())
                             .or_default()
                             .insert(name.to_string());
@@ -35,7 +34,39 @@ impl Permits {
                 }
             }
         }
-        index
+        for item in items {
+            let Item::Impl(implementation) = item else {
+                continue;
+            };
+            let Type::Path(owner) = deref(&implementation.self_ty) else {
+                continue;
+            };
+            if owner.qself.is_some() {
+                continue;
+            }
+            let Some(owner) = owner
+                .path
+                .segments
+                .last()
+                .map(|segment| segment.ident.to_string())
+            else {
+                continue;
+            };
+            for child in &implementation.items {
+                let ImplItem::Fn(method) = child else {
+                    continue;
+                };
+                let ReturnType::Type(_, output) = &method.sig.output else {
+                    continue;
+                };
+                if self.is_semaphore(output) {
+                    self.methods
+                        .entry(owner.clone())
+                        .or_default()
+                        .insert(method.sig.ident.to_string());
+                }
+            }
+        }
     }
 
     fn import(&mut self, tree: &UseTree, prefix: &str) {
@@ -88,11 +119,26 @@ impl Permits {
         self.receivers.remove(name);
     }
 
+    pub(super) fn remove(&mut self, name: &str) {
+        self.imports.remove(name);
+        self.fields.remove(name);
+        self.methods.remove(name);
+        self.receivers.remove(name);
+    }
+
     pub(super) fn declare(&mut self, name: &str, ty: &Type) {
         let Type::Path(p) = deref(ty) else { return };
-        if let Some(id) = p.path.get_ident() {
-            self.receivers.insert(name.into(), id.to_string());
+        if p.qself.is_some() || p.path.segments.len() != 1 {
+            return;
         }
+        if let Some(segment) = p.path.segments.last() {
+            self.receivers
+                .insert(name.into(), segment.ident.to_string());
+        }
+    }
+
+    pub(super) fn declare_owner(&mut self, name: &str, owner: &syn::Ident) {
+        self.receivers.insert(name.into(), owner.to_string());
     }
 
     pub(super) fn initializer(&self, expr: &Expr) -> bool {
@@ -109,6 +155,15 @@ impl Permits {
             }
             Expr::MethodCall(m) if m.method == "clone" && m.args.is_empty() => {
                 self.initializer(&m.receiver)
+            }
+            Expr::MethodCall(m) if m.args.is_empty() => {
+                let Some(base) = super::super::owned(&m.receiver) else {
+                    return false;
+                };
+                self.receivers
+                    .get(&base)
+                    .and_then(|ty| self.methods.get(ty))
+                    .is_some_and(|methods| methods.contains(&m.method.to_string()))
             }
             Expr::Field(field) => {
                 let Member::Named(member) = &field.member else {

@@ -1,4 +1,4 @@
-use super::{check_rule_application, Options, RULE_ID};
+use super::{diagnostics_with_prepared_facts_and_graph, Options, RULE_ID};
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
 use crate::codebase::dependencies::EdgeKind;
 use crate::codebase::dotnet::DotnetSolutionDiagnostic;
@@ -151,38 +151,16 @@ pub fn check_with_prepared_facts_and_graph(
     inferred_roots: Option<&crate::codebase::config::InferredRoots>,
     graph: &DepGraph,
 ) -> Result<Vec<RuleFinding>> {
-    let applications = config.rule_applications(RULE_ID);
-    if applications.is_empty() {
-        return Ok(Vec::new());
-    }
-    let opts_list: Vec<Options> = applications
-        .iter()
-        .map(|rule| rule.try_rule_options())
-        .collect::<Result<_>>()?;
-    let plan = GraphBuildPlan::from_allowed(union_allowed_set(&opts_list).as_ref());
-    validate_shared_graph_plan(root, prepared.path, shared, prepared_graph, plan)?;
-    let file_universe = shared
-        .graph_file_universe()
-        .iter()
-        .map(|path| crate::codebase::ts_resolver::normalize_path(path))
-        .collect::<crate::fx::PathSet>();
-    let mut findings = Vec::new();
-    let mut dotnet_diagnostics = Vec::new();
-    for (rule, opts) in applications.iter().zip(opts_list.iter()) {
-        let (app_findings, app_diags) = check_rule_application(
-            root,
-            config,
-            rule,
-            opts,
-            graph,
-            ApplicationScope { facts: Some(shared), ..application_scope(inferred_roots, Some(&file_universe), prepared.sources) },
-        )?;
-        findings.extend(app_findings);
-        dotnet_diagnostics.extend(app_diags);
-    }
-    report_dotnet_diagnostics(root, dotnet_diagnostics, prepared.session)?;
-    no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
-    Ok(findings)
+    let diagnostics = diagnostics_with_prepared_facts_and_graph(
+        root,
+        config,
+        prepared,
+        shared,
+        prepared_graph,
+        inferred_roots,
+        graph,
+    )?;
+    Ok(diagnostics.findings)
 }
 
 /// Whether a read with an unknown target could use an allowed entry. A read in

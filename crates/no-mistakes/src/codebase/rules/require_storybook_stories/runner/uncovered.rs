@@ -8,7 +8,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The reasons why a component needs no story of its own.
 pub(super) struct Exemptions<'a> {
@@ -32,12 +32,13 @@ impl Exemptions<'_> {
 
 /// What this run could and could not read.
 pub(super) struct Evidence<'a> {
+    pub(super) root: &'a Path,
     pub(super) session: Option<&'a AnalysisSession>,
     pub(super) shared: &'a CheckFactMap,
     pub(super) defer_suppression: bool,
     pub(super) low: bool,
     pub(super) has_direct: bool,
-    pub(super) incomplete: bool,
+    pub(super) incomplete_file: Option<(&'a Path, bool)>,
     pub(super) visible_error: bool,
     pub(super) wrapped: &'a WrappedComponents,
 }
@@ -59,18 +60,22 @@ impl Evidence<'_> {
     fn judge(&self, component: Component, skipped: &SkippedStories, report: &mut Report) {
         if let Some(session) = self
             .session
-            .filter(|_| self.incomplete || !skipped.is_empty())
+            .filter(|_| self.incomplete_file.is_some() || !skipped.is_empty())
         {
             session.record_check_file_analysis_gap(RULE_ID, &component.file);
         }
         if self.suppressed(&component) {
             return;
         }
-        if self.incomplete {
-            report.unanalyzable.extend(
-                (!self.visible_error)
-                    .then(|| super::super::diagnostics::incomplete_component(component)),
-            );
+        if let Some((failed_file, is_story)) = self.incomplete_file {
+            report.unanalyzable.extend((!self.visible_error).then(|| {
+                super::super::diagnostics::incomplete_component(
+                    self.root,
+                    component,
+                    failed_file,
+                    is_story,
+                )
+            }));
         } else if !skipped.is_empty() {
             report.unanalyzable.push(skipped.unanalyzable(component));
         } else if self.low && (self.has_direct || !component.explicit) {

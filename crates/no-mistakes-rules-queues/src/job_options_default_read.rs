@@ -4,7 +4,7 @@ use crate::extract_model::JobOptionEvidence;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]
@@ -13,7 +13,22 @@ enum Projection {
     OptionKeys,
 }
 
-pub(super) fn queue_defaults(
+pub(crate) fn queue_defaults_with_flag(
+    expr: &Expression<'_>,
+    bindings: &ObjectBindings<'_>,
+) -> (bool, JobOptionEvidence) {
+    let mut reader = OptionsReader {
+        bindings,
+        memo: FxHashMap::default(),
+        traversal: DeclarationTraversal::default(),
+    };
+    match reader.project(expr, expr.span().start, Projection::DefaultMember) {
+        Some(evidence) => (true, evidence),
+        None => (false, JobOptionEvidence::default()),
+    }
+}
+
+pub(crate) fn option_keys_evidence(
     expr: &Expression<'_>,
     bindings: &ObjectBindings<'_>,
 ) -> JobOptionEvidence {
@@ -23,8 +38,32 @@ pub(super) fn queue_defaults(
         traversal: DeclarationTraversal::default(),
     };
     reader
-        .project(expr, expr.span().start, Projection::DefaultMember)
+        .project(expr, expr.span().start, Projection::OptionKeys)
         .unwrap_or_default()
+}
+
+/// The defaults that the call of a configured queue factory passes. The argument
+/// at the name position is no known name here, so it can be one object that holds
+/// the name and the options.
+pub(super) fn factory_defaults(
+    call: &CallExpression<'_>,
+    name_index: usize,
+    bindings: &ObjectBindings<'_>,
+) -> JobOptionEvidence {
+    let read = |arg: &Argument<'_>| match arg.as_expression() {
+        Some(expr) if matches!(expr.get_inner_expression(), Expression::StringLiteral(_)) => None,
+        Some(expr) => Some(queue_defaults_with_flag(expr, bindings).1),
+        None => Some(JobOptionEvidence::open()),
+    };
+    let named = call.arguments.get(name_index).and_then(read);
+    let others = call.arguments.iter().enumerate();
+    let beside = others
+        .rev()
+        .filter(|(index, _)| *index != name_index)
+        .find_map(|(_, arg)| read(arg));
+    let mut out = named.unwrap_or_default();
+    out.absorb(&beside.unwrap_or_default());
+    out
 }
 
 struct OptionsReader<'a, 'b> {

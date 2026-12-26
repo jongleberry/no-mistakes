@@ -93,6 +93,9 @@ impl<'a> SourceFailures<'a> {
     pub(super) fn failed(&self) -> bool {
         !self.failures.borrow().is_empty()
     }
+    pub(super) fn first_failed_file(&self) -> Option<PathBuf> {
+        self.failures.borrow().keys().next().cloned()
+    }
     pub(super) fn failed_file(&self, path: &Path) -> bool {
         self.failures.borrow().contains_key(path)
     }

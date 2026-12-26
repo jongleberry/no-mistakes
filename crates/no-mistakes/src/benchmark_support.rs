@@ -141,6 +141,16 @@ pub fn high_fanout_finalization_signature(
         .collect()
 }
 
+/// Check the saved core-analysis fixture's source and manifest reuse in both preflights.
+pub fn assert_core_analysis_reads(snapshot: &crate::diagnostics::DiagnosticsSnapshot) {
+    // Fourteen TS sources, one Rust rule source and four config/manifest parses.
+    assert_eq!(snapshot.work["source.reads"], 19);
+    assert_eq!(snapshot.work["manifest.parses"], 4);
+    // Graph preparation borrows the workspace already prepared by the check.
+    assert_eq!(snapshot.work["manifest.requests"], 8);
+    assert_eq!(snapshot.work["manifest.cache_hits"], 4);
+}
+
 /// Run every configured `check` domain and serialize the stable public report.
 pub fn check_json(root: &Path) -> Result<String> {
     crate::ast::with_request_parse_cache(|| {

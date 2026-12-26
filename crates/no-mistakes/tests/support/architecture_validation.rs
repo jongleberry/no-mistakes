@@ -51,7 +51,13 @@ fn source_and_configuration_changes_select_architecture_validation_snapshot() {
             .unwrap();
         assert!(output.status.success(), "{changed}: {output:?}");
         let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(report["warnings"], serde_json::json!([]));
+        // Git does not know the files that this fixture leaves out.
+        let warnings = report["warnings"].as_array().unwrap();
+        assert_eq!(
+            warnings.is_empty(),
+            root.join(changed).exists(),
+            "{changed}"
+        );
         assert_eq!(report["fallback_triggered"], false);
         reports.insert(changed, report);
     }

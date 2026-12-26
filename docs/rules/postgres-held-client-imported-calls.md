@@ -116,7 +116,7 @@ A call written in the returned value counts like a saved one. In a transaction
 callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
 the helper waits for that promise before it releases the client. So are
 `return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
-`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+`?:`, the right operand of `&&`, both operands of `||` and `??`, the last comma operand, and the
 elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
 `await fetch(url).then(parse)` reports `fetch` too.
 
@@ -372,12 +372,16 @@ on the owner ends the hold, while a conditional drop can leave it live.
 A clone shares the original pool. For example, `(pool).clone().acquire().await?`
 can wait for a second connection while the first is still held.
 A different pool parameter alone gives no evidence of a shared pool.
+Impl methods and functions inside nested modules are checked with the imports and type aliases of their module.
+A nested module that imports with `use super::*` can use the parent module's visible pool type imports, type aliases, and semaphore types.
+Same-impl associated functions called as `Self::helper` or `Type::helper` are followed like same-file free functions, including in implementations with lifetime or type arguments.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
 File-level type aliases and same-file factories with explicit SQLx pool return types also establish pool identity. A type annotation on the checked-out connection preserves the hold.
 A declared pool type survives reassignment. The replacement gets its own identity unless it aliases another pool. A new `let` binding shadows the declaration. A local named `open` can hide a bare call, but `self::open()` still uses the file-level return type.
 
 An awaited acquisition on an unresolved import, field, method result or constructor can hide a SQLx checkout. The rule reports that uncertainty as `unanalyzable` because another crate can re-export a pool under any name.
-A Tokio `Semaphore` or `Arc<Semaphore>` acquires a permit. The rule recognizes explicit imports, `Semaphore::new`, `Arc::new(Semaphore::new(1))` and clones of fields whose semaphore type is visible in the same file.
+A Tokio `Semaphore` or `Arc<Semaphore>` acquires a permit. The rule recognizes explicit imports, `Semaphore::new`, `Arc::new(Semaphore::new(1))`, fields and same-file methods whose semaphore type is visible in the same file, and clones of those values.
+Field and method evidence is read only when the owner type is named directly. For an `Arc<Owner>` receiver or a tuple field such as `self.0`, first bind the semaphore with an explicit type annotation.
 Two factory results can refer to the same pool. A second checkout with uncertain pool identity is `unanalyzable`, as is assigning a helper result back to a connection owner passed by value.
 For example, `client = service.configure(client).await?` may return the same connection. External I/O still risks holding it until an explicit release, even if the assignment warning is advisory or ignored.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass a

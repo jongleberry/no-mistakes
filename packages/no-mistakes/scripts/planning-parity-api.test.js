@@ -141,7 +141,11 @@ test(
       await assert.rejects(render({ plan }), { message: `Failed to parse plan JSON.: ${cause}` });
     }
     for (const render of [testsComment, testsGraph, testsGraphMermaid]) {
-      // Valid JSON reaches the native renderer as a decoded object.
+      await assert.rejects(
+        render({ plan: join(fixture, "empty-plan.json") }),
+        /missing field `selected_tests` at line 1 column 2$/,
+      );
+      // CamelCase artifacts need key conversion before native validation.
       await assert.rejects(
         render({ plan: join(fixture, "../planning-temp-cleanup/plan.json") }),
         /Failed to parse plan JSON.*missing field/,

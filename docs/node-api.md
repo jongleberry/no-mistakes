@@ -7,8 +7,9 @@ receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
 
 `testsComment()`, `testsGraph()` and `testsGraphMermaid()` identify a saved
-plan parse failure with the same context and parser details as the corresponding
-CLI command. A file read failure names the plan path.
+plan parse failure with the CLI context and parser cause. Native plan files
+retain line and column details. Converted camelCase plans may lack source
+locations. A file read failure names the plan path.
 
 Each function rejects an option that it does not read, by name. An option that
 is accepted and then ignored gives an answer to a different question, and the

@@ -6,6 +6,10 @@ The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
 
+`testsComment()`, `testsGraph()` and `testsGraphMermaid()` identify a saved
+plan parse failure with the same context and parser details as the corresponding
+CLI command. A file read failure names the plan path.
+
 Each function rejects an option that it does not read, by name. An option that
 is accepted and then ignored gives an answer to a different question, and the
 caller has no way to notice. The option types list the same fields, so

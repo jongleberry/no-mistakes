@@ -166,6 +166,39 @@ fn cli_parity_document_wrappers_accept_inline_plan_values() {
 }
 
 #[test]
+fn cli_parity_document_errors_match_the_cli_for_invalid_and_missing_plans() {
+    use no_mistakes::tests::{comment, graph, CommentArgs, GraphArgs, GraphFormat};
+    use serde_json::json;
+
+    let fixture =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/node-api/planning-parity");
+    for name in ["fern.ts", "missing-plan.json"] {
+        let plan = fixture.join(name);
+        let options = json!({"plan": plan});
+        let comment_error = comment::run(CommentArgs {
+            plan: plan.clone(),
+            out: None,
+        })
+        .unwrap_err();
+        let graph_error = graph::run(GraphArgs {
+            plan,
+            format: GraphFormat::Json,
+            out: None,
+        })
+        .unwrap_err();
+        let error = crate::tests_comment_markdown_impl(options.clone()).unwrap_err();
+        assert_eq!(error.reason, format!("{comment_error:#}"));
+        for render in [
+            crate::tests_graph_json_impl,
+            crate::tests_graph_mermaid_impl,
+        ] {
+            let error = render(options.clone()).unwrap_err();
+            assert_eq!(error.reason, format!("{graph_error:#}"));
+        }
+    }
+}
+
+#[test]
 fn cli_parity_document_wrappers_cover_string_plan_and_required_input() {
     let raw_plan = serde_json::json!({
         "selected_tests": [],

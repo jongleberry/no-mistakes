@@ -90,6 +90,12 @@ pub(super) fn write_root_name(expression: &Expression<'_>) -> Option<String> {
             Expression::Identifier(id) => return Some(id.name.to_string()),
             Expression::StaticMemberExpression(member) => current = &member.object,
             Expression::ComputedMemberExpression(member) => current = &member.object,
+            // A sequence evaluates to its final operand, so that operand
+            // alone is what the expression passes.
+            Expression::SequenceExpression(sequence) => match sequence.expressions.last() {
+                Some(last) => current = last,
+                None => return None,
+            },
             _ => return None,
         }
     }

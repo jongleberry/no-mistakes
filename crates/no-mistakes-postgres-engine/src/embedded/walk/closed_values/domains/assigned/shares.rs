@@ -59,6 +59,13 @@ pub(super) fn collect_shared(expression: &Expression<'_>, out: &mut Vec<String>)
             collect_shared(&logical.left, out);
             collect_shared(&logical.right, out);
         }
+        // A sequence evaluates to its final operand: that is the object the
+        // result shares, exactly as a conditional's selection is.
+        Expression::SequenceExpression(sequence) => {
+            if let Some(last) = sequence.expressions.last() {
+                collect_shared(last, out);
+            }
+        }
         _ => {}
     }
 }
@@ -138,6 +145,16 @@ impl Assigned {
             for source in shared {
                 self.note_share(local.name.as_str(), &source);
             }
+            return;
+        }
+        // A destructuring assignment rebinds its names exactly as the
+        // declaration form does: every one shares what an identifier
+        // source's properties hold.
+        if let Expression::Identifier(source) = unwrap_ts_wrappers(&assign.right) {
+            crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_name(
+                &assign.left,
+                &mut |name| self.note_share(name, source.name.as_str()),
+            );
         }
     }
 }

@@ -22,6 +22,38 @@ fn earlier_patterns_mask_only_possible_matches() {
 fn next_config_unproven_destinations_do_not_supply_edges() {
     for (name, source) in [
         (
+            "variable",
+            include_str!("../../../../test-cases/playwright/larch-controls/variable.ts"),
+        ),
+        (
+            "unknown-group",
+            include_str!("../../../../test-cases/playwright/larch-controls/unknown-group.ts"),
+        ),
+        (
+            "dynamic-group",
+            include_str!("../../../../test-cases/playwright/larch-controls/dynamic-group.ts"),
+        ),
+        (
+            "duplicate",
+            include_str!("../../../../test-cases/playwright/larch-controls/duplicate.ts"),
+        ),
+        (
+            "other-export",
+            include_str!("../../../../test-cases/playwright/larch-controls/other-export.ts"),
+        ),
+        (
+            "computed",
+            include_str!("../../../../test-cases/playwright/larch-controls/computed.ts"),
+        ),
+        (
+            "dynamic-method",
+            include_str!("../../../../test-cases/playwright/larch-controls/dynamic-method.ts"),
+        ),
+        (
+            "imported",
+            include_str!("../../../../test-cases/playwright/larch-controls/imported.ts"),
+        ),
+        (
             "wrapped",
             include_str!("../../../../test-cases/playwright/larch-controls/wrapped.ts"),
         ),
@@ -132,4 +164,38 @@ fn mounted_captures_preserve_values_and_cardinality() {
     ] {
         assert_eq!(mappings.resolve(path).unwrap().1, None, "{path}");
     }
+}
+
+#[test]
+fn missing_duplicate_and_chained_captures_cannot_prove_a_page() {
+    let source = include_str!("../../../../test-cases/playwright/larch-controls/capture-limits.ts");
+    let mappings = no_mistakes_ts_facts::ast::with_program(
+        std::path::Path::new("next.config.ts"),
+        source,
+        |program, _| super::mappings::collect(program),
+    )
+    .unwrap();
+    for path in [
+        "/grove/pair/a/b",
+        "/grove/tree/a/b",
+        "/grove/berry",
+        "/grove/orchard/vendor",
+    ] {
+        assert_eq!(mappings.resolve(path).unwrap().1, None, "{path}");
+    }
+    for path in ["/welcome", "/grove/sprout/pear"] {
+        assert_eq!(
+            mappings.resolve(path).unwrap().1.as_deref(),
+            Some("/"),
+            "{path}"
+        );
+    }
+    assert_eq!(
+        mappings
+            .resolve("/grove/orchard/lime")
+            .unwrap()
+            .1
+            .as_deref(),
+        Some("/fruit/lime")
+    );
 }

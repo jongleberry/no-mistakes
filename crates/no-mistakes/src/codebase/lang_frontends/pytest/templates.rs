@@ -3,14 +3,23 @@
 use super::Fixtures;
 use crate::codebase::ts_resolver::normalize_path;
 use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
-use ruff_python_ast::{Expr, ModModule, Operator, Stmt};
+use ruff_python_ast::{Expr, ModModule, Stmt};
+mod paths;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+type Paths = BTreeMap<String, BTreeSet<PathBuf>>;
+#[derive(Clone, Default)]
+struct Bindings {
+    imports: BTreeMap<String, String>,
+    paths: Paths,
+}
+
 #[derive(Default)]
 struct Loader {
-    imports: BTreeMap<String, String>,
-    paths: BTreeMap<String, PathBuf>,
+    scope: Bindings,
+    enclosing: Option<Bindings>,
+    attributes: Paths,
     file: PathBuf,
     roots: BTreeSet<PathBuf>,
 }
@@ -43,7 +52,8 @@ impl<'a> Visitor<'a> for Loader {
                 if let Some(module) = &import.module {
                     for alias in &import.names {
                         let local = alias.asname.as_ref().unwrap_or(&alias.name);
-                        self.imports
+                        self.scope
+                            .imports
                             .insert(local.to_string(), format!("{module}.{}", alias.name));
                     }
                 }
@@ -57,25 +67,61 @@ impl<'a> Visitor<'a> for Loader {
                         let top = module.split('.').next().unwrap_or(module);
                         (top, top)
                     };
-                    self.imports.insert(local.to_owned(), target.to_owned());
+                    self.scope
+                        .imports
+                        .insert(local.to_owned(), target.to_owned());
                 }
             }
             Stmt::Assign(assign) => {
+                let paths = self.paths_for(&assign.value);
                 for target in &assign.targets {
-                    if let Expr::Name(name) = target {
-                        let value = self.path(&assign.value);
-                        self.imports.remove(name.id.as_str());
-                        self.paths.remove(name.id.as_str());
-                        if let Some(value) = value {
-                            self.paths.insert(name.id.to_string(), value);
-                        }
-                    }
+                    self.bind(target, paths.clone());
                 }
             }
+            Stmt::AnnAssign(assign) => {
+                if let Some(value) = &assign.value {
+                    self.bind(&assign.target, self.paths_for(value));
+                }
+            }
+            Stmt::If(branch) => {
+                self.visit_expr(&branch.test);
+                let initial = self.scope.clone();
+                self.visit_body(&branch.body);
+                let mut merged = self.scope.clone();
+                let mut has_else = false;
+                for clause in &branch.elif_else_clauses {
+                    self.scope = initial.clone();
+                    if let Some(test) = &clause.test {
+                        self.visit_expr(test);
+                    } else {
+                        has_else = true;
+                    }
+                    self.visit_body(&clause.body);
+                    merged.merge(self.scope.clone());
+                }
+                if !has_else {
+                    merged.merge(initial);
+                }
+                self.scope = merged;
+                return;
+            }
             Stmt::ClassDef(_) | Stmt::FunctionDef(_) => {
-                let saved = (self.imports.clone(), self.paths.clone());
+                let saved = self.scope.clone();
+                let outer = self.enclosing.take();
+                let attributes = self.attributes.clone();
+                if let Some(parent) = &outer {
+                    // Method locals inherit globals, not the class namespace.
+                    self.attributes = saved.paths.clone();
+                    self.scope = parent.clone();
+                }
+                if matches!(stmt, Stmt::ClassDef(_)) {
+                    self.enclosing = Some(self.scope.clone());
+                    self.attributes.clear();
+                }
                 walk_stmt(self, stmt);
-                (self.imports, self.paths) = saved;
+                self.scope = saved;
+                self.enclosing = outer;
+                self.attributes = attributes;
                 return;
             }
             _ => {}
@@ -89,12 +135,10 @@ impl<'a> Visitor<'a> for Loader {
                 self.name(&call.func).as_deref(),
                 Some("jinja2.FileSystemLoader" | "jinja2.loaders.FileSystemLoader")
             ) {
-                if let Some(root) = call
-                    .arguments
-                    .find_argument("searchpath", 0)
-                    .and_then(|arg| self.path(arg.value()))
-                {
-                    self.roots.insert(normalize_path(&root));
+                if let Some(arg) = call.arguments.find_argument("searchpath", 0) {
+                    for root in self.paths_for(arg.value()) {
+                        self.roots.insert(normalize_path(&root));
+                    }
                 }
             }
         }
@@ -102,52 +146,20 @@ impl<'a> Visitor<'a> for Loader {
     }
 }
 
-impl Loader {
-    fn name(&self, expr: &Expr) -> Option<String> {
-        match expr {
-            Expr::Name(name) => self.imports.get(name.id.as_str()).cloned(),
-            Expr::Attribute(attr) => Some(format!("{}.{}", self.name(&attr.value)?, attr.attr)),
-            _ => None,
+impl Bindings {
+    fn merge(&mut self, other: Self) {
+        self.imports.extend(other.imports);
+        for (key, values) in other.paths {
+            self.paths.entry(key).or_default().extend(values);
         }
     }
+}
 
-    fn path(&self, expr: &Expr) -> Option<PathBuf> {
-        match expr {
-            Expr::Call(call) => {
-                if let Expr::Attribute(attr) = call.func.as_ref() {
-                    if attr.attr.as_str() == "resolve" {
-                        return self.path(&attr.value).map(|path| normalize_path(&path));
-                    }
-                }
-                let [arg] = call.arguments.args.as_ref() else {
-                    return None;
-                };
-                match self.name(&call.func).as_deref() {
-                    Some("pathlib.Path") if matches!(arg, Expr::Name(n) if n.id.as_str()=="__file__") => {
-                        Some(self.file.to_owned())
-                    }
-                    _ if matches!(call.func.as_ref(), Expr::Name(n) if n.id.as_str()=="str") => {
-                        self.path(arg)
-                    }
-                    _ => None,
-                }
-            }
-            Expr::BinOp(join) if join.op == Operator::Div => {
-                let Expr::StringLiteral(name) = join.right.as_ref() else {
-                    return None;
-                };
-                let part = Path::new(name.value.to_str());
-                part.is_relative()
-                    .then_some(self.path(&join.left)?.join(part))
-            }
-            Expr::Attribute(attr) if attr.attr.as_str() == "parent" => {
-                self.path(&attr.value)?.parent().map(Path::to_owned)
-            }
-            Expr::Attribute(attr) if matches!(attr.value.as_ref(),Expr::Name(n) if n.id.as_str()=="self") => {
-                self.paths.get(attr.attr.as_str()).cloned()
-            }
-            Expr::Name(name) => self.paths.get(name.id.as_str()).cloned(),
-            _ => None,
+impl Loader {
+    fn bind(&mut self, target: &Expr, paths: BTreeSet<PathBuf>) {
+        if let Expr::Name(name) = target {
+            self.scope.imports.remove(name.id.as_str());
+            self.scope.paths.insert(name.id.to_string(), paths);
         }
     }
 }

@@ -1,0 +1,73 @@
+use super::{normalize_path, Loader};
+use ruff_python_ast::{Expr, Operator};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+impl Loader {
+    pub(super) fn name(&self, expr: &Expr) -> Option<String> {
+        match expr {
+            Expr::Name(name) => self.scope.imports.get(name.id.as_str()).cloned(),
+            Expr::Attribute(attr) => Some(format!("{}.{}", self.name(&attr.value)?, attr.attr)),
+            _ => None,
+        }
+    }
+
+    pub(super) fn paths_for(&self, expr: &Expr) -> BTreeSet<PathBuf> {
+        match expr {
+            Expr::Call(call) => {
+                if let Expr::Attribute(attr) = call.func.as_ref() {
+                    if attr.attr.as_str() == "resolve" {
+                        return self
+                            .paths_for(&attr.value)
+                            .iter()
+                            .map(|p| normalize_path(p))
+                            .collect();
+                    }
+                }
+                let [arg] = call.arguments.args.as_ref() else {
+                    return BTreeSet::new();
+                };
+                match self.name(&call.func).as_deref() {
+                    Some("pathlib.Path") if matches!(arg, Expr::Name(n) if n.id.as_str()=="__file__") => {
+                        BTreeSet::from([self.file.clone()])
+                    }
+                    _ if matches!(call.func.as_ref(), Expr::Name(n) if n.id.as_str()=="str") => {
+                        self.paths_for(arg)
+                    }
+                    _ => BTreeSet::new(),
+                }
+            }
+            Expr::BinOp(join) if join.op == Operator::Div => {
+                let Expr::StringLiteral(name) = join.right.as_ref() else {
+                    return BTreeSet::new();
+                };
+                let part = Path::new(name.value.to_str());
+                if part.is_absolute() {
+                    return BTreeSet::new();
+                }
+                self.paths_for(&join.left)
+                    .iter()
+                    .map(|p| p.join(part))
+                    .collect()
+            }
+            Expr::Attribute(attr) if attr.attr.as_str() == "parent" => self
+                .paths_for(&attr.value)
+                .iter()
+                .filter_map(|p| p.parent().map(Path::to_owned))
+                .collect(),
+            Expr::Attribute(attr) if matches!(attr.value.as_ref(),Expr::Name(n) if n.id.as_str()=="self") => {
+                self.attributes
+                    .get(attr.attr.as_str())
+                    .cloned()
+                    .unwrap_or_default()
+            }
+            Expr::Name(name) => self
+                .scope
+                .paths
+                .get(name.id.as_str())
+                .cloned()
+                .unwrap_or_default(),
+            _ => BTreeSet::new(),
+        }
+    }
+}

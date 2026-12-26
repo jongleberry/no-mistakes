@@ -453,3 +453,23 @@ fn jinja_loaders_are_scoped_in_imported_fixtures() {
     let root = fixture("python-template-loader");
     assert_traced(&root, DEFAULT, "support/pages/card.html", &["tests/test_shared.py"]);
 }
+
+#[test]
+fn jinja_loaders_are_scoped_across_conditional_assignments() {
+    let root = fixture("python-template-loader");
+    for file in ["tests/first/card.html", "tests/second/card.html"] {
+        assert_traced(&root, DEFAULT, file, &["tests/test_branch.py"]);
+    }
+}
+
+#[test]
+fn jinja_loaders_are_scoped_to_class_attributes_despite_local_shadowing() {
+    let root = fixture("python-template-loader");
+    assert_traced(&root, DEFAULT, "tests/attr/card.html", &["tests/test_attr.py"]);
+}
+
+#[test]
+fn jinja_loaders_are_scoped_for_annotated_assignments() {
+    let root = fixture("python-template-loader");
+    assert_traced(&root, DEFAULT, "tests/typed/card.html", &["tests/test_typed.py"]);
+}

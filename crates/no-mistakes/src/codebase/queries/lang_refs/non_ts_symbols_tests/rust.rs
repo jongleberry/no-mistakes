@@ -5,6 +5,16 @@ use super::{
 use crate::codebase::symbols::ExportKindArg;
 
 #[test]
+fn rust_signature_follows_inline_path_module_re_export() {
+    let fixture = no_mistakes_invocation::RepoPath::resolve_os_path(&root(), "orchid");
+    let report = impact_val(&fixture, "src/grove/inner/leaf.rs", "sprout");
+    assert_eq!(
+        caller_files(&report["productionCallers"]),
+        ["src/grove.rs", "src/garden.rs"]
+    );
+}
+
+#[test]
 fn rust_signature_follows_path_module_re_export() {
     let fixture = no_mistakes_invocation::RepoPath::resolve_os_path(&root(), "orchid");
     let report = impact_val(&fixture, "src/bloom.rs", "bud");

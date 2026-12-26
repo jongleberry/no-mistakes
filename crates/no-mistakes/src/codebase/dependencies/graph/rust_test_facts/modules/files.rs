@@ -63,7 +63,11 @@ pub(in super::super) fn declared_file<'a>(
     }
 }
 
-fn module_directory(file: &Path, declaration: &Module, directory_owned: bool) -> Option<PathBuf> {
+pub(in super::super) fn module_directory(
+    file: &Path,
+    declaration: &Module,
+    directory_owned: bool,
+) -> Option<PathBuf> {
     let parent = file.parent()?;
     let base = if directory_owned
         || declaration.source_relative

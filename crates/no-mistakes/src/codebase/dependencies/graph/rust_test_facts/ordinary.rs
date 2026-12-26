@@ -1,3 +1,4 @@
+use super::modules::{explicit_mod_path, module_directory};
 use super::syntax;
 use crate::codebase::ts_resolver::normalize_path;
 use std::collections::BTreeSet;
@@ -75,15 +76,17 @@ pub(crate) fn ordinary_links(
     let mut mods = BTreeSet::new();
     let mut overrides = Vec::new();
     for child in &parsed.modules {
+        let mut parts = child.scope.clone();
+        parts.push(child.name.clone());
         if let Some(path) = &child.path {
-            let target = normalize_path(&parent.join(&child.directory).join(path));
-            mods.extend(module_name(&target));
-            let mut names = child.scope.clone();
-            names.push(child.name.clone());
-            overrides.push((names.join("."), target));
+            let base = module_directory(source, child, module.is_none());
+            let inline = !child.scope.is_empty();
+            if let Some(target) = base.and_then(|dir| explicit_mod_path(source, inline, &dir, path))
+            {
+                mods.extend(module_name(&target));
+                overrides.push((parts.join("."), target));
+            }
         } else {
-            let mut parts = child.scope.clone();
-            parts.push(child.name.clone());
             mods.insert(parts.join("."));
         }
     }

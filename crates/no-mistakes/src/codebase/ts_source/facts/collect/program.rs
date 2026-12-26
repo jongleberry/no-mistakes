@@ -20,6 +20,10 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let inert_module_body = plan.module_initialization
         && parse_error.is_none()
         && module_initialization::is_inert(program);
+    let playwright_navigation = parse_error
+        .is_none()
+        .then(|| domain::collect_playwright_navigation(plan, program, source))
+        .flatten();
     let needs_semantic = semantic.is_none();
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
@@ -75,8 +79,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     });
     let is_pure_reexport_module = plan.symbols && is_pure_reexport_program(program);
     let domain = if plan.has_domain_facts() || plan.call_sites {
-        let scoping = semantic.map(|built| built.semantic.scoping());
-        let queue_waits = (record_waits, scoping);
+        let queue_waits = (record_waits, semantic.map(|built| &built.semantic));
         domain::collect_domain_facts(program, path, source, plan, context, queue_waits)
     } else {
         domain::DomainFacts::default()
@@ -100,7 +103,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         parse_error.as_deref(),
     );
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
-    TsFileFacts {
+    let mut facts = TsFileFacts {
         sql_relations,
         literal_sets: super::super::literal_sets::for_file(context, path, program),
         string_literals: plan
@@ -134,7 +137,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         callable_aliases: import_facts.callable_aliases,
         star_reexport_specifiers: import_facts.star_reexport_specifiers,
         per_item_calls: import_facts.per_item_calls,
-        function_calls: import_facts.function_calls,
+        table_calls: import_facts.table_calls,
+        function_calls: import_facts.function_calls.into(),
         unreachable_call_ranges: import_facts.unreachable_call_ranges,
         import_inactive_call_ranges: import_facts.import_inactive_call_ranges,
         unknown_calls: import_facts.unknown_calls,
@@ -142,7 +146,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         call_owners: domain.call_owners,
         resource_calls: resources.calls,
         resource_diagnostics: resources.diagnostics,
-        symbol_references: import_facts.symbol_references,
+        symbol_references: import_facts.symbol_references.into(),
         erased_references: import_facts.erased_references,
         exported_functions: import_facts.exported_functions,
         exported_resource_roots: import_facts.exported_resource_roots,
@@ -168,6 +172,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
         is_pure_reexport_module,
         inert_module_body,
+        has_goto_member: import_facts.has_goto_member,
         symbols,
         cross_module,
         route_refs: domain.route_refs,
@@ -188,6 +193,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         rsc_environment: domain.rsc_environment,
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
-        playwright_navigation: domain::collect_playwright_navigation(plan, program, source),
-    }
+        playwright_navigation,
+        call_demand: Default::default(),
+    };
+    facts.apply_call_demand(plan, context.injected_require);
+    facts
 }

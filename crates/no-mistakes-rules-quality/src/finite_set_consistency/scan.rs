@@ -1,4 +1,4 @@
-use super::extract::{self, extract_set_with_sources, ExtractedSet, ExtractionIssue};
+use super::extract::{self, extract_set_with_sql_cache, ExtractedSet, ExtractionIssue};
 use super::extraction_completeness;
 use super::FiniteSetInputs;
 use super::{comparison, Options, RULE_ID};
@@ -33,6 +33,7 @@ pub fn scan(
     let mut output = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
     let mut unsupported_sets = BTreeSet::new();
     let mut sets = BTreeMap::new();
+    let mut sql_cache = BTreeMap::new();
     for spec in &opts.sets {
         if spec.name.is_empty() {
             continue;
@@ -47,11 +48,17 @@ pub fn scan(
         } else {
             files
         };
-        let mut extracted =
-            extract_set_with_sources(root, spec, extract_files, target_roots, inputs)?;
+        let mut extracted = extract_set_with_sql_cache(
+            root,
+            spec,
+            extract_files,
+            target_roots,
+            inputs,
+            Some(&mut sql_cache),
+        )?;
         // A partial declaration proves neither membership nor minimum size,
         // even when the diagnostic is advisory, ignored or suppressed.
-        if !extracted.issues.is_empty() && spec.literal_key().is_some() {
+        if !extracted.issues.is_empty() && spec.reads_declaration() {
             for issue in extracted.issues {
                 output.unanalyzable(policy.unanalyzable, finding(&issue));
             }

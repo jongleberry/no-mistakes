@@ -41,6 +41,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
             allowlist_argument: 1,
         }],
         sql_literal_helpers: vec!["@example/db#lit".to_string()],
+        library_functions: vec![Default::default()],
         track_transaction_helpers: true,
         preserve_sql_receiver_identity: true,
         track_share_lock_writes: true,
@@ -53,6 +54,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         track_explain_factory_disposal: true,
         exact_constant_origins: true,
         track_composed_builders: false,
+        read_namespace_executors: false,
     };
     assert_ne!(profile_id(&full, false), max_id);
     let mut callable = full.clone();

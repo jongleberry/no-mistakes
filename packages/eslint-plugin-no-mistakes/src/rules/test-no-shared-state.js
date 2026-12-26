@@ -6,7 +6,6 @@ const meta = require("./test-no-shared-state-meta");
 const {
   importVisitors,
   recordTopLevelRequires,
-  replayPendingCallbacks,
   reportOpaqueRegistration,
 } = require("./test-no-shared-state-imports");
 
@@ -14,7 +13,6 @@ const {
   createRegistryReports,
   createViMockTracker,
   isInsideUncalledNestedFunction,
-  walkSharedMutations,
 } = require("./test-no-shared-state-analysis");
 
 const {
@@ -36,6 +34,7 @@ const {
   recordImportedTests,
   recordTopLevelBindings,
 } = require("./test-no-shared-state-aliases");
+const { replayPendingCallbacks } = require("./test-no-shared-state-replay");
 const { createResets } = require("./test-no-shared-state-resets");
 const { createRoles } = require("./test-no-shared-state-roles");
 const { createRuleHelpers } = require("./test-no-shared-state-rule-helpers");
@@ -62,16 +61,24 @@ module.exports = rule(meta, (context) => {
     resolveFunctionCallback,
   } = createRuleHelpers(context, testCalleeNames, namespaces, testAliases);
   const isSuite = (call) => isDescribeCall(call) || testAliases.isDescribeAliasCall(call.callee);
+  const isSerialSuite = (call) =>
+    testAliases.hasProperty(call.callee, "serial") || testAliases.isSerialAlias(call.callee);
+  const setupKindOf = (call) => setupCallbackKind(call, testCalleeNames, namespaces);
+  const roles = createRoles({
+    context,
+    isSuite,
+    named,
+    namespaces,
+    testAliases,
+    testCalleeNames,
+  });
   const registryReports = createRegistryReports(
     context,
     mutableTopLevel,
     cleanupTracker,
     (name) => viMockTracker.isCaptured(name),
     suppressed,
-    createResets(
-      context,
-      createRoles({ context, isSuite, named, namespaces, testAliases, testCalleeNames }),
-    ),
+    createResets(context, roles),
   );
   const mutationHandlers = createMutationHandlers({
     cleanupTracker,
@@ -110,12 +117,16 @@ module.exports = rule(meta, (context) => {
     "Program:exit"() {
       replayPendingCallbacks({
         cleanupTracker,
+        context,
         depth,
+        isInlineCallback,
+        isSerialSuite,
         mutationHandlers,
         pendingNamedCallbacks,
         pendingNamedSetupCallbacks,
         registryReports,
-        walkSharedMutations,
+        roles,
+        setupKind: setupKindOf,
       });
     },
     ...importVisitors(testCalleeNames, namespaces, testAliases, recordImportedTests),
@@ -130,10 +141,7 @@ module.exports = rule(meta, (context) => {
       node = registered;
       const isShadowed = testAliases.isShadowed(node.callee);
       const isDescribe = !isShadowed && isSuite(node);
-      const isSerialSuite =
-        isDescribe &&
-        (testAliases.hasProperty(node.callee, "serial") || testAliases.isSerialAlias(node.callee));
-      if (isDescribe) cleanupTracker.enterSuite(isSerialSuite);
+      if (isDescribe) cleanupTracker.enterSuite(isSerialSuite(node));
       if (!isShadowed && configureSerialMode(node)) cleanupTracker.markCurrentSuiteSerial();
       const entered = !isShadowed && isTestCall(node, testCalleeNames, namespaces);
       if (!entered && !setupCallbackKind(node, testCalleeNames, namespaces))
@@ -146,6 +154,8 @@ module.exports = rule(meta, (context) => {
         );
         if (callback && !setupCallbackKind(node, testCalleeNames, namespaces))
           pendingNamedCallbacks.push({
+            call: node,
+            source,
             declaration: rememberNamed(node, callback),
             suiteKey: cleanupTracker.currentSuiteKey(),
             concurrent: cleanupTracker.isConcurrent(),
@@ -155,6 +165,7 @@ module.exports = rule(meta, (context) => {
       const setupCallback = setupKind && firstNamedCallbackArgument(node.arguments);
       if (setupCallback) {
         pendingNamedSetupCallbacks.push({
+          source,
           declaration: rememberNamed(node, setupCallback),
           suiteKey: cleanupTracker.currentSuiteKey(),
           kind: setupKind,

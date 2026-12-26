@@ -197,7 +197,7 @@ fn runner_prepare_limits_call_fact_work_to_configured_sources() {
         let demand = super::prepare(&root, &config, &mut plan, broad, false).unwrap();
         assert_eq!(plan.graph.call_sites, broad);
         assert!(plan.call_site_paths.contains(&selected));
-        assert_eq!(plan.call_site_paths.len(), 1);
+        assert_eq!(plan.call_site_paths.len(), 2);
         let primary = demand.primary_files(discovered.clone());
         assert_eq!(primary.len(), discovered.len());
         let supplemental = demand.supplemental_call_site_files(&primary, &[]);
@@ -223,9 +223,9 @@ fn runner_prepare_limits_call_fact_work_to_configured_sources() {
     let broad_work = collect(true);
     assert_eq!(scoped_work.get("parse.files"), Some(&5), "{scoped_work:#?}");
     assert_eq!(broad_work.get("parse.files"), Some(&5), "{broad_work:#?}");
-    // The runner's unrelated helper/config/registry/TSX sources must not pay
-    // for call-site walks when only schedules.ts requests call literals.
-    assert_eq!(scoped_work.get("ast.walks"), Some(&1), "{scoped_work:#?}");
+    // The runner's unrelated helper/config/TSX sources must not pay for
+    // call-site walks. Every configured TypeScript source is walked once.
+    assert_eq!(scoped_work.get("ast.walks"), Some(&2), "{scoped_work:#?}");
     assert_eq!(broad_work.get("ast.walks"), Some(&5), "{broad_work:#?}");
 
     let results =

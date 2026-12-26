@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
-use syn::{FnArg, Item, ItemFn, Pat, Type, UseTree};
+use syn::{FnArg, Item, Pat, Type, UseTree};
 
-pub(super) fn pools(f: &ItemFn, imports: &BTreeSet<String>) -> BTreeMap<String, usize> {
+pub(super) fn pools(sig: &syn::Signature, imports: &BTreeSet<String>) -> BTreeMap<String, usize> {
     let mut result = BTreeMap::new();
-    for (i, arg) in f.sig.inputs.iter().enumerate() {
+    for (i, arg) in sig.inputs.iter().enumerate() {
         let FnArg::Typed(arg) = arg else { continue };
         let Pat::Ident(id) = &*arg.pat else { continue };
         if is_pool(deref(&arg.ty), imports) {
@@ -30,9 +30,9 @@ pub(super) fn is_pool(ty: &Type, imports: &BTreeSet<String>) -> bool {
             .is_some_and(|id| imports.contains(&id.to_string()))
 }
 
-pub(super) fn pool_names(file: &syn::File) -> BTreeSet<String> {
+pub(super) fn pool_names(items: &[Item]) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
-    for item in &file.items {
+    for item in items {
         if let Item::Use(import) = item {
             collect(&import.tree, "", &mut names);
         }

@@ -1,14 +1,41 @@
 //! Uses of a tracked executor that leave a helper with no SQL to read.
 //!
-//! Only `postgres-lock-reason` reads these, to keep the advisory at the caller.
+//! Only `postgres-lock-reason` reads an `UnreadUse`, to keep the advisory at the
+//! caller.
 
-use super::body::{BodyWalker, ScopeBinding};
-use super::model::{ExecutorOrigin, InventoryEffect};
+use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
+use super::body_spread::Later;
+use super::model::{ExecutorOrigin, ExecutorSlot, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind};
 use oxc_span::{GetSpan, Span};
 
 impl<'a> BodyWalker<'a, '_> {
+    pub(super) fn mark_unresolved(&mut self, held: TrackedBinding, span: Span) {
+        self.helper.effects.push(InventoryEffect::Unresolved {
+            origin: held.origin,
+            call_span: held.gap.unwrap_or((span.start, span.end)),
+        });
+    }
+
+    /// A later entry of the same object replaces the executor in `slot`, or may do
+    /// so, which is a gap. The call recorder does not read later entries, so it
+    /// takes this from here.
+    pub(super) fn leave_slot(
+        &mut self,
+        call: &CallExpression<'a>,
+        slot: ExecutorSlot,
+        held: TrackedBinding,
+        later: Later,
+    ) {
+        let span = (call.span.start, call.span.end);
+        let replaced = later == Later::Replaces;
+        self.out.left_slots.insert((span, slot), replaced);
+        if !replaced {
+            self.mark_unresolved(held, call.span);
+        }
+    }
+
     /// A method call without arguments, such as `tx.client()`: what it gives
     /// back can run any SQL.
     pub(super) fn record_method_use(&mut self, call: &CallExpression<'a>, origin: ExecutorOrigin) {
@@ -78,8 +105,8 @@ impl<'a> BodyWalker<'a, '_> {
             value => {
                 let origins = match value {
                     Expression::Identifier(id) => match self.lookup_binding(id.name.as_str()) {
-                        Some(ScopeBinding::Options(fields)) => fields
-                            .iter()
+                        Some(ScopeBinding::Options(built)) => built
+                            .executors()
                             .map(|(_, binding)| binding.origin.clone())
                             .collect(),
                         _ => self.tracked_origins(value),

@@ -1,0 +1,11 @@
+# The tests are selected by runner project, so no Jest matcher is read.
+version: 2
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["src/**/*.check.ts"]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    tests:
+      vitest: [unit]

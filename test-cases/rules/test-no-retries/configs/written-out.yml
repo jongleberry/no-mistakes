@@ -1,0 +1,53 @@
+tests:
+  playwright:
+    configs:
+      - playwright/chosen-lists-clean.config.ts
+      - playwright/chosen-lists.config.ts
+      - playwright/component-clean.config.ts
+      - playwright/component.config.ts
+      - playwright/devices-clean.config.ts
+      - playwright/factory-listed-clean.config.ts
+      - playwright/local-factory-clean.config.ts
+      - playwright/local-factory.config.ts
+      - playwright/playwright-test-clean.config.ts
+      - playwright/playwright-test.config.ts
+      - playwright/project-lists-clean.config.ts
+      - playwright/project-lists.config.ts
+      - playwright/require-clean.config.js
+      - playwright/require-member-clean.config.cjs
+      - playwright/require-member.config.cjs
+      - playwright/require.config.js
+  vitest:
+    configs:
+      - vitest/alias-clean.config.ts
+      - vitest/alias.config.ts
+      - vitest/assigned-export-clean.config.cts
+      - vitest/assigned-export.config.cts
+      - vitest/astro-clean.config.ts
+      - vitest/astro-options-clean.config.ts
+      - vitest/astro.config.ts
+      - vitest/constant-clean.config.ts
+      - vitest/constant.config.ts
+      - vitest/declared-callback-clean.config.ts
+      - vitest/declared-callback.config.ts
+      - vitest/defaults-clean.config.ts
+      - vitest/named-default-clean.config.ts
+      - vitest/named-default.config.ts
+      - vitest/namespace.config.ts
+      - vitest/nuxt-clean.config.ts
+      - vitest/nuxt.config.ts
+      - vitest/reexported-clean.config.ts
+      - vitest/reexported.config.ts
+      - vitest/require-clean.config.cjs
+      - vitest/require.config.cjs
+      - vitest/required-base-clean.config.cjs
+      - vitest/vite-callback-clean.config.ts
+      - vitest/workers-clean.config.ts
+      - vitest/workers.config.ts
+      - vitest/workspace-clean.config.ts
+      - vitest/workspace.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      files: [config/options.ts]

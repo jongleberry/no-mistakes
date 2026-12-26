@@ -1,7 +1,10 @@
 use super::{
-    fx_map, type_reference_name, Expression, ImportCollector, ValueType, VariableDeclaration,
-    VariableDeclarationKind,
+    fx_map, type_reference_name, BindingPattern, Expression, ImportCollector, ValueType,
+    VariableDeclaration, VariableDeclarationKind,
 };
+
+#[path = "collect_helpers_shapes.rs"]
+mod shapes;
 
 pub(super) fn direct_arrow(expression: &Expression<'_>) -> bool {
     match expression {
@@ -26,6 +29,13 @@ impl ImportCollector {
         );
         for declarator in &declaration.declarations {
             self.record_value_binding(declarator, immutable);
+            self.note_identifier_local(declaration.kind, declarator);
+            // `const { sort } = options` reads a member, as `options.sort` does.
+            if let (BindingPattern::ObjectPattern(_), Some(init)) =
+                (&declarator.id, &declarator.init)
+            {
+                self.mark_member_object_registry(init);
+            }
         }
     }
     pub(super) fn parameter_type_reference(
@@ -57,22 +67,12 @@ impl ImportCollector {
                 {
                     return ValueType::Unknown;
                 }
-                if name == "NonNullable"
-                    && !self.hoisted_non_nullable_type_import
-                    && !self.type_binding_shadows(root)
-                    && !self.imported_bindings.contains(root)
-                    && !self.predeclared_imported_bindings.contains(root)
-                {
-                    return reference
-                        .type_arguments
-                        .as_ref()
-                        .filter(|arguments| arguments.params.len() == 1)
-                        .map_or(ValueType::Unknown, |arguments| {
-                            self.annotation_shape(&arguments.params[0])
-                        });
+                if let Some(shape) = self.utility_shape(&name, reference) {
+                    return shape;
                 }
                 ValueType::Reference(name)
             }
+            TSType::TSTypeOperatorType(operator) => self.keyof_shape(operator),
             TSType::TSIndexedAccessType(indexed) => {
                 if let Some(name) = element_of_typeof(indexed) {
                     return if self
@@ -83,6 +83,9 @@ impl ImportCollector {
                     } else {
                         ValueType::Unknown
                     };
+                }
+                if let Some(name) = self.object_values_name(indexed) {
+                    return ValueType::ObjectValues(name);
                 }
                 if let TSType::TSLiteralType(literal) = &indexed.index_type {
                     if let oxc_ast::ast::TSLiteral::StringLiteral(key) = &literal.literal {
@@ -127,8 +130,32 @@ impl ImportCollector {
                 )
             }
             TSType::TSNumberKeyword(_) | TSType::TSBigIntKeyword(_) => ValueType::Number,
+            TSType::TSUnionType(union) => self.nullable_shape(union),
             _ => ValueType::Unknown,
         }
+    }
+
+    /// `T | null`, `T | undefined` or both. Any other union has no known shape.
+    fn nullable_shape(&self, union: &oxc_ast::ast::TSUnionType<'_>) -> ValueType {
+        use oxc_ast::ast::TSType;
+        let mut arms = union.types.iter().filter(|arm| {
+            !matches!(
+                arm,
+                TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_)
+            )
+        });
+        let shape = match arms.clone().count() {
+            count if count == 0 || count == union.types.len() => ValueType::Unknown,
+            1 => arms
+                .next()
+                .map_or(ValueType::Unknown, |arm| self.annotation_shape(arm)),
+            _ if arms.all(finite_string_type) => ValueType::FiniteStringLiterals,
+            _ => ValueType::Unknown,
+        };
+        if shape == ValueType::Unknown {
+            return shape;
+        }
+        ValueType::Nullable(Box::new(shape))
     }
 }
 

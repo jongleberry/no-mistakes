@@ -176,7 +176,19 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it judges dependency edges in the canonical graph, where unresolved specifiers are already explicit graph facts, so `options.unanalyzable` has no effect on it.
+An undecided Rust name follows `options.unanalyzable` (`report` by default,
+`advise` or `ignore`). The graph has no edge for a name that may or may not be
+one another crate declares, such as `limit` in `make().limit()`. When a root
+would reach a forbidden file only if that link is real, the rule says
+`cannot verify whether <root> reaches forbidden '<file>'` and names the file and
+the name. The rule's `message` does not replace that text. This applies when
+`relationships` is empty or holds `rust` or `all`.
+To settle it, import the type that declares the method, or write the full path.
+While such a link leads to a forbidden file, unused `allowedFiles` entries are
+not reported for that application.
+
+Nothing else follows this option: unresolved JavaScript specifiers are already
+explicit graph facts.
 
 One gap is not reported: a process launch whose folder cannot be read, such as
 `env -C $DIR node x.mjs`, has no `process` edge, and the check passes over it.
@@ -221,7 +233,7 @@ the origin leads to the target, the message names its line. For example, place
 in that origin file. A directive in the forbidden target does not suppress a
 finding attached to a production origin.
 
-Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures and no unresolved resource read: a dynamic path, pattern or `cwd`, or a glob that cannot be parsed. Such a read inside a module-level callback, such as a test body, counts only for a rule that reaches that file. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
+Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures and no unresolved resource read: a dynamic path, pattern or `cwd`, or a glob that cannot be parsed. Such a read inside a module-level callback, such as a test body, counts only for a rule that reaches that file. A rule that follows `md` links and reaches a Markdown page that cannot be read reports no unused entry either: fix the page (restore it, make it readable, or save it as UTF-8) to audit the entries again. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
 `ignore` omits them. See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).

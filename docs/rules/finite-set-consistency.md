@@ -45,11 +45,34 @@ and a private `primer` needs both remaining pigments. A registry with
 reveals both an omission and a stale value. The findings point to the
 declarations that lack the respective members.
 
-The literal extractors inspect the named module declarations. Computed
-properties, spreads and nonliteral members leave the inventory uncertain,
-so the check reports their locations as unanalyzable and skips comparisons
-that depend on either incomplete set. For example, if the registry is built
-by a function call, the check cannot tell which pigments are missing.
+The TypeScript extractors read the named declaration from the syntax tree.
+Same-file module-level `const` string literals and non-generic type aliases are
+followed when they resolve to static values. Imported names, mutable or
+ambient bindings, generic or cyclic aliases, computed properties, spreads and
+other nonliteral members leave the inventory uncertain, so the check reports
+their locations as unanalyzable and skips comparisons that depend on either
+incomplete set. For example, if the
+registry is built by an imported function, the check cannot tell which pigments
+are missing: `pick({ a: 'ochre' })` can return fewer keys than it is given. It
+reads the literal in the call only when a function in the same file shows that
+the argument comes back unchanged. In the array below it cannot tell that `archived` is a member, so it
+says so instead of reporting `archived` as missing or passing:
+
+```ts
+import { ARCHIVED } from './shared';
+export const STATUS = ['open', 'closed', ARCHIVED] as const;
+```
+
+An array nested under a registry key, such as `{ a: ['oak', 'ash'] }`, is
+unanalyzable for both property extractors. Neither can safely treat the list
+as an absent string. A computed registry key can replace a previous entry,
+so an unknown key also prevents comparison of the entries' properties.
+
+An SQL enum is found by name, quoted or not. If multiple schema-qualified
+enums share that name without an unqualified declaration, the check asks for
+the schema instead of picking one. An enum with a placeholder among its
+labels or conflicting declarations of the same name is unanalyzable. Comparing
+only the known labels could report a missing value that the enum already has.
 
 ## Related rules
 
@@ -106,8 +129,9 @@ first set to `backend`'s own subpackages with their shared prefix removed,
 and `excludePrefix: "../"` narrows the second to the members it declares
 directly, so an `equal-set` comparison checks only the overlap the two files
 are actually meant to agree on. `backend/package.json` is plain JSON rather
-than YAML, but `yaml-string-selector` reads it unmodified because JSON is
-valid YAML 1.2; no separate JSON selector kind is needed.
+than YAML; `yaml-string-selector` and `yaml-sequence` parse `.json` files
+directly as JSON (supporting keys longer than YAML's 1,024-character simple-key
+limit), so no separate JSON selector kind is needed.
 
 `ts-call-first-string-argument` extracts the first argument from every matching
 call in the configured file. The argument must be a quoted string or an

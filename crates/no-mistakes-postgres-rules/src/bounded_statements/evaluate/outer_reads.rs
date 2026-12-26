@@ -30,6 +30,12 @@ pub(super) fn reads_outer(read: &SqlBareRead, catalog: &SchemaCatalog) -> bool {
     owner(read, catalog) == Owner::Outer
 }
 
+pub(super) fn all_local(reads: &[SqlBareRead], catalog: &SchemaCatalog) -> bool {
+    reads
+        .iter()
+        .all(|read| owner(read, catalog) == Owner::Local)
+}
+
 fn owner(read: &SqlBareRead, catalog: &SchemaCatalog) -> Owner {
     if SYSTEM_COLUMNS.contains(&read.column.as_str()) {
         return Owner::Local;
@@ -81,7 +87,9 @@ fn owns_view_column(
     catalog: &SchemaCatalog,
 ) -> Option<bool> {
     if aliases.is_empty() {
-        return None;
+        return catalog
+            .view_column_names(name)
+            .map(|columns| columns.contains(requested));
     }
     let columns = catalog.view_column_layout(name)?;
     (aliases.len() <= columns.len()).then(|| {

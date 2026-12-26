@@ -74,11 +74,11 @@ pub(crate) fn ts_facts(
             string_literals,
             static_calls,
             erased_imports,
-            ..Default::default()
+            ..TsFileFacts::default()
         };
     }
     let import_facts = extract_import_facts_from_program_with_source(program, parsed_source);
-    TsFileFacts {
+    let mut facts = TsFileFacts {
         parse_error: Some(parse_error),
         source,
         string_literals,
@@ -93,9 +93,7 @@ pub(crate) fn ts_facts(
         exported_bindings: import_facts.exported_bindings,
         callable_aliases: import_facts.callable_aliases,
         star_reexport_specifiers: import_facts.star_reexport_specifiers,
-        function_calls: import_facts.function_calls,
         unknown_calls: import_facts.unknown_calls,
-        symbol_references: import_facts.symbol_references,
         exported_resource_roots: import_facts.exported_resource_roots,
         exported_resource_scopes: import_facts.exported_resource_scopes,
         known_function_scopes: import_facts.known_function_scopes,
@@ -108,8 +106,15 @@ pub(crate) fn ts_facts(
         namespaces: import_facts.namespaces,
         exported_functions: import_facts.exported_functions,
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
-        ..Default::default()
-    }
+        function_calls: import_facts.function_calls.into(),
+        symbol_references: import_facts.symbol_references.into(),
+        ..TsFileFacts::default()
+    };
+    facts.apply_call_demand(
+        plan.collected_ts_plan(),
+        plan.graph_context.injected_require,
+    );
+    facts
 }
 
 pub(crate) fn panic_facts(

@@ -40,7 +40,7 @@ fn rejects_a_non_boolean_ban() {
 }
 
 #[test]
-fn custom_messages_replace_the_inherit_diagnostic() {
+fn custom_messages_come_before_the_inherit_diagnostic() {
     let root = super::fixture("secrets-inherit");
     let mut config = super::config("forbidSecretsInherit: true");
     config.rules[0].message = Some("Map each order secret explicitly.".to_owned());
@@ -52,5 +52,7 @@ fn custom_messages_replace_the_inherit_diagnostic() {
     assert_eq!(found.len(), 3);
     assert!(found
         .iter()
-        .all(|finding| finding.message == "Map each order secret explicitly."));
+        .all(|finding| finding.message.starts_with(
+            "Map each order secret explicitly. forbidden secrets: inherit;"
+        )));
 }

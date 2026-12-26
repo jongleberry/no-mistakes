@@ -1,6 +1,8 @@
 //! The two ways a class declares a worker. The index pass and the queue pass
-//! both ask here, so that they count the same workers in the same order.
+//! both ask here, so that they recognize the same class workers; only the queue
+//! pass records them.
 use crate::extract_helpers::{export_name, is_queue_package};
+use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
@@ -105,6 +107,7 @@ pub(crate) struct ClassImports {
     processors: FxHashSet<String>,
     processor_namespaces: FxHashSet<String>,
     queue_namespaces: FxHashSet<String>,
+    namespaces: FxHashSet<String>,
 }
 
 impl ClassImports {
@@ -120,6 +123,7 @@ impl ClassImports {
                 }
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
                     let local = spec.local.name.to_string();
+                    self.namespaces.insert(local.clone());
                     if source == PROCESSOR_PACKAGE {
                         self.processor_namespaces.insert(local);
                     } else if is_queue_package(&source) {
@@ -147,6 +151,29 @@ impl ClassImports {
         matches!(member.property.name.as_str(), "Worker" | "TestWorker")
             && matches!(member.object.get_inner_expression(), Expression::Identifier(ns)
                 if self.queue_namespaces.contains(ns.name.as_str()))
+    }
+
+    /// Processor argument index for `ns.createWorker(...)` on a namespace import.
+    pub fn namespace_worker_factory(
+        &self,
+        callee: &Expression<'_>,
+        roles: &QueueFactoryRoles,
+    ) -> Option<usize> {
+        let Expression::StaticMemberExpression(member) = callee.get_inner_expression() else {
+            return None;
+        };
+        let Expression::Identifier(object) = member.object.get_inner_expression() else {
+            return None;
+        };
+        if !self.namespaces.contains(object.name.as_str()) {
+            return None;
+        }
+        let callee = member.property.name.as_str();
+        roles
+            .worker
+            .iter()
+            .find(|spec| spec.callee == callee)
+            .map(|spec| spec.processor)
     }
 }
 

@@ -97,21 +97,15 @@ fn binding_name(binding: &ProducerBinding) -> Option<&str> {
     }
 }
 
-/// `(specifier, exported name)` pairs that can hold the local name.
-pub(super) fn import_sources(file: &FileFacts, name: &str) -> Vec<(String, String)> {
-    if let Some(import) = named_import(file, name) {
-        return vec![import];
-    }
-    let Some((object, member)) = name.split_once('.') else {
-        return Vec::new();
-    };
-    if let Some(import) = named_import(file, object) {
-        return vec![import];
-    }
-    file.namespace_import_sources
-        .iter()
-        .map(|specifier| (specifier.clone(), member.to_string()))
-        .collect()
+/// The specifier and the exported name that the local name stands for.
+pub(super) fn import_source(file: &FileFacts, name: &str) -> Option<(String, String)> {
+    named_import(file, name).or_else(|| {
+        let (object, member) = name.split_once('.')?;
+        named_import(file, object).or_else(|| {
+            let specifier = file.namespace_imports.get(object)?;
+            Some((specifier.clone(), member.to_string()))
+        })
+    })
 }
 
 fn named_import(file: &FileFacts, name: &str) -> Option<(String, String)> {
@@ -136,50 +130,4 @@ pub(super) fn exports_a_default_queue(file: &FileFacts) -> bool {
     [BOUND_DEFAULT, "default", local_name(file, "default")]
         .iter()
         .any(|&name| file.queue_exports.contains_key(name))
-}
-
-pub(super) fn declares(file: &FileFacts, name: &str) -> bool {
-    let local = local_name(file, name);
-    file.queue_exports.contains_key(name)
-        || file.queue_exports.contains_key(local)
-        || file.exported_strings.contains_key(local)
-        || file.stable_exported_strings.contains_key(local)
-        || file.exported_values.contains(local) && forwarded_locals(file, local).is_empty()
-}
-
-/// Where a barrel takes an export from.
-pub(super) fn forwarded(file: &FileFacts, name: &str) -> Vec<(String, String)> {
-    let default = matches!(name, BOUND_DEFAULT | "default");
-    let name = local_name(file, name);
-    if default && name != "default" {
-        // `export default <name>` of an import, or of a constant that holds one.
-        let imported = import_sources(file, name);
-        return if imported.is_empty() {
-            forwarded_locals(file, name)
-        } else {
-            imported
-        };
-    }
-    if let Some(source) = file.export_from.get(name) {
-        return vec![source.clone()];
-    }
-    let locals = forwarded_locals(file, name);
-    if !locals.is_empty() {
-        return locals;
-    }
-    file.star_exports
-        .iter()
-        .map(|specifier| (specifier.clone(), name.to_string()))
-        .collect()
-}
-
-/// `import { a } from "./a"; export { a }` and `export const b = a`.
-fn forwarded_locals(file: &FileFacts, name: &str) -> Vec<(String, String)> {
-    file.reexports
-        .iter()
-        .filter(|(exported, _)| exported == name)
-        .map(|(_, local)| local)
-        .chain(file.exported_initializers.get(name))
-        .flat_map(|local| import_sources(file, local))
-        .collect()
 }

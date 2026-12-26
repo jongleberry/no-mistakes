@@ -140,6 +140,7 @@ fn check_fact_plan(
     }) {
         graph.0.imports = true;
         graph.0.function_calls = true;
+        graph.0.symbol_references = true;
         graph.0.value_flow = true;
         graph.0.call_sites = true;
         graph.0.symbols = true;
@@ -169,6 +170,7 @@ fn check_fact_plan(
             )?;
             graph.0.effect_calls = true;
             graph.0.function_calls = true;
+            graph.0.symbol_references = true;
             for function in no_mistakes::effects_query::selection_fact_functions(&selection) {
                 graph.1.effect_functions.insert(function, None);
             }

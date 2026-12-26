@@ -23,6 +23,7 @@ pub(super) struct RuleCheck<'a> {
     pub(super) rule: &'a crate::config::v2::schema::RuleDef,
     pub(super) shared: &'a crate::codebase::check_facts::CheckFactMap,
     pub(super) resolvers: Resolvers<'a>,
+    pub(super) wrapper_index: &'a std::cell::OnceCell<super::wrapped::WrapperIndex>,
     pub(super) inferred_roots: Option<&'a crate::codebase::config::InferredRoots>,
     pub(super) defer_suppression: bool,
     pub(super) sources: &'a crate::codebase::ts_source::SourceStore,

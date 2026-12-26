@@ -22,7 +22,8 @@ fn cursor_receiver<'s>(expr: &'s Expression<'_>) -> Option<&'s str> {
 }
 
 impl FlowIndex {
-    // A fresh local receives the key when present and stays undefined otherwise.
+    // A fresh local receives the key, or a value built from it, when the key is
+    // present and stays undefined otherwise.
     // Limit the proof to an immediately returned projection with no intervening effects.
     pub(super) fn guarded_return_alias(&mut self, statements: &[Statement<'_>]) -> Option<u32> {
         let [Statement::VariableDeclaration(decl), Statement::IfStatement(branch), Statement::ReturnStatement(ret)] =
@@ -42,7 +43,14 @@ impl FlowIndex {
         {
             return None;
         }
-        let Statement::ExpressionStatement(assignment) = &branch.consequent else {
+        let consequent = match &branch.consequent {
+            Statement::BlockStatement(block) => match block.body.as_slice() {
+                [only] => only,
+                _ => return None,
+            },
+            other => other,
+        };
+        let Statement::ExpressionStatement(assignment) = consequent else {
             return None;
         };
         let Expression::AssignmentExpression(assignment) = unwrap_ast(&assignment.expression)
@@ -52,7 +60,6 @@ impl FlowIndex {
         let response = cursor_receiver(&branch.test)?;
         if !assignment.operator.is_assign()
             || assignment.left.get_identifier_name()? != alias.name.as_str()
-            || cursor_receiver(&assignment.right)? != response
         {
             return None;
         }
@@ -83,9 +90,19 @@ impl FlowIndex {
         let Binding::Call(call) = self.binding(response)? else {
             return None;
         };
+        // The assigned value may encode the key, but must carry this one.
+        let keys = self.carried(&assignment.right);
+        if keys.is_empty()
+            || keys
+                .iter()
+                .any(|key| key.call != call || key.possibly_stripped)
+        {
+            return None;
+        }
         let cursor = self.ts_response_field(call, "LastEvaluatedKey")?;
         self.bind_value(alias.name.to_string(), Some(cursor));
-        self.returnable_cursor_aliases.insert(alias.span.start);
+        self.returnable_cursor_aliases
+            .insert(alias.span.start, None);
         Some(alias.span.start)
     }
 }

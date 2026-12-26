@@ -51,11 +51,7 @@ fn runner_policy_baseline_sites_and_entries_escape_markdown_and_workflow_command
     let line = format_new_baseline_line(&site);
     assert!(line.contains("``.github/workflows/`bad`.yml``:4"));
     assert!(line.contains(r"\[link\]\(https\://example\.com\)"));
-    assert!(
-        line.contains(r"\u{3a}:\u{3a}")
-            || line.contains(r"\u{3a}\:error")
-            || line.contains(r"\u{3a}")
-    );
+    assert!(line.contains(r"\:\:error\\nnext"), "{line}");
     assert!(!line.contains('\n'));
 
     let entry = BaselineEntry {

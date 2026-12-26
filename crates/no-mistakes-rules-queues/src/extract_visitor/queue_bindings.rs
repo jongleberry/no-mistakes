@@ -91,7 +91,9 @@ impl QueueVisitor<'_> {
             .then(|| LocalQueue::ImportedQueue(name.to_string()))
     }
 
-    pub fn note_queue_declaration(&mut self, name: &str, declaration: u32, queue: LocalQueue) {
+    /// Records a module-level queue by its binding name, also when the queue's
+    /// own name is unknown. Returns whether the binding is module-level.
+    pub(crate) fn note_module_queue(&mut self, name: &str, declaration: u32) -> bool {
         let module_binding = self.object_bindings.named(name).iter().any(|binding| {
             binding.name == name && binding.resolve_at == declaration && binding.scope_depth == 0
         });
@@ -99,14 +101,24 @@ impl QueueVisitor<'_> {
             self.facts
                 .queue_binding_declarations
                 .insert(name.to_string(), declaration);
+        }
+        module_binding
+    }
+
+    pub fn note_queue_declaration(&mut self, name: &str, declaration: u32, queue: LocalQueue) {
+        if self.note_module_queue(name, declaration) {
             match &queue {
                 LocalQueue::Known(queue_name) => {
                     self.facts
                         .queue_bindings
                         .insert(name.to_string(), queue_name.clone());
-                    self.facts
-                        .queue_exports
-                        .insert(name.to_string(), queue_name.clone());
+                    // `export { name }` copies this binding later. A private queue
+                    // is not the export that reuses its name.
+                    if self.facts.exported_values.contains(name) {
+                        self.facts
+                            .queue_exports
+                            .insert(name.to_string(), queue_name.clone());
+                    }
                 }
                 LocalQueue::ImportedName(imported) => {
                     self.facts
@@ -114,7 +126,12 @@ impl QueueVisitor<'_> {
                         .insert(name.to_string(), imported.clone());
                 }
                 LocalQueue::ImportedQueue(local) => {
-                    self.facts.reexports.push((name.to_string(), local.clone()));
+                    self.facts
+                        .imported_queue_aliases
+                        .insert(name.to_string(), local.clone());
+                    if self.facts.exported_values.contains(name) {
+                        self.facts.reexports.push((name.to_string(), local.clone()));
+                    }
                 }
             }
         }

@@ -116,7 +116,9 @@ fn finding_uses_the_configured_message() {
     let mut rule = rule("postgres-column-naming");
     rule.message = Some("custom replay instructions".into());
     let finding = finding(&rule, &gap(Category::Columns)).unwrap();
-    assert_eq!(finding.message, "custom replay instructions");
+    assert!(finding
+        .message
+        .starts_with("custom replay instructions: PostgreSQL schema replay could not verify"));
 }
 
 #[test]

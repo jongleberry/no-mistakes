@@ -13,7 +13,7 @@ impl ParsedProgramCache {
             analyze(
                 &parsed.program,
                 owner.source.as_ref(),
-                parsed.diagnostic_error.clone(),
+                parsed.syntax_error.clone(),
             )
         }))
     }

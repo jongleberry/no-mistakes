@@ -119,7 +119,7 @@ fn file_diagnostics_routes_unanalyzable_policy_and_preserves_allow_audit() {
     );
     assert!(advised.has_failures());
     assert_eq!(advised.advisories.len(), 1);
-    assert_eq!(advised.advisories[0].message, "custom message");
+    assert_eq!(advised.advisories[0].message, "custom message: raw");
     assert_eq!(advised.findings.len(), 2);
     assert!(advised
         .findings
@@ -149,6 +149,18 @@ fn file_diagnostics_routes_unanalyzable_policy_and_preserves_allow_audit() {
         serde_json::to_string(&Unanalyzable::Advise).unwrap(),
         "\"advise\""
     );
+}
+
+#[test]
+fn the_stricter_unanalyzable_policy_wins_in_either_order() {
+    use Unanalyzable::{Advise, Error, Ignore, Report};
+    let ordered = [Ignore, Advise, Error, Report];
+    for (low, weaker) in ordered.into_iter().enumerate() {
+        for stronger in ordered.into_iter().skip(low) {
+            assert_eq!(weaker.stricter(stronger), stronger);
+            assert_eq!(stronger.stricter(weaker), stronger);
+        }
+    }
 }
 
 #[test]

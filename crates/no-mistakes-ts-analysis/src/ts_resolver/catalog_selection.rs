@@ -107,6 +107,7 @@ impl TsConfigCatalog {
             kind: TsConfigDiagnosticKind::AmbiguousOwnership,
             config: None,
             file: Some(file.to_path_buf()),
+            line: None,
             detail: "multiple TypeScript configs claim this source at the same directory depth".to_string(),
             candidates,
         }

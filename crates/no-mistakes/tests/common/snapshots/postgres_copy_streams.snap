@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 23,
-          "message": "src/query.mts:23: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:23: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copyFrom(dynamic));",
           "target": "leading-annotation"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 25,
-          "message": "src/query.mts:25: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:25: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies.from(dynamic));",
           "target": "leading-annotation"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 26,
-          "message": "src/query.mts:26: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:26: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies.to(dynamic));",
           "target": "leading-annotation"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 27,
-          "message": "src/query.mts:27: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position; known SQL prefix \"\"",
+          "message": "src/query.mts:27: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position; known SQL prefix \"\"",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copyTo(`${dynamic} COPY users TO STDOUT`));",
           "target": "leading-annotation"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 28,
-          "message": "src/query.mts:28: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:28: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(otherFrom('/* unrelated */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 29,
-          "message": "src/query.mts:29: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:29: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(otherTo('/* unrelated */ COPY users TO STDOUT'));",
           "target": "leading-annotation"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 30,
-          "message": "src/query.mts:30: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:30: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(typeOnly('/* type only */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 31,
-          "message": "src/query.mts:31: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:31: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies?.from('/* optional */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 32,
-          "message": "src/query.mts:32: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:32: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copyTo?.('/* optional */ COPY users TO STDOUT'));",
           "target": "leading-annotation"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 33,
-          "message": "src/query.mts:33: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:33: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies[dynamic]('/* dynamic key */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 37,
-          "message": "src/query.mts:37: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:37: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(from('/* local from */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 38,
-          "message": "src/query.mts:38: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:38: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(to('/* local to */ COPY users TO STDOUT'));",
           "target": "leading-annotation"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 42,
-          "message": "src/query.mts:42: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:42: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies.from('/* local namespace */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 43,
-          "message": "src/query.mts:43: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "message": "src/query.mts:43: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies.to('/* local namespace */ COPY users TO STDOUT'));",
           "target": "leading-annotation"
@@ -465,7 +465,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 23,
-          "message": "src/query.mts:23: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: nonliteral-sql-helper-argument",
+          "message": "src/query.mts:23: a SQL helper received a non-literal argument, so the leading /* name */ annotation cannot be verified; pass a literal SQL string or template starting with /* name */",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copyFrom(dynamic));",
           "target": "leading-annotation"
@@ -473,7 +473,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 25,
-          "message": "src/query.mts:25: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: nonliteral-sql-helper-argument",
+          "message": "src/query.mts:25: a SQL helper received a non-literal argument, so the leading /* name */ annotation cannot be verified; pass a literal SQL string or template starting with /* name */",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies.from(dynamic));",
           "target": "leading-annotation"
@@ -481,7 +481,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 26,
-          "message": "src/query.mts:26: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: nonliteral-sql-helper-argument",
+          "message": "src/query.mts:26: a SQL helper received a non-literal argument, so the leading /* name */ annotation cannot be verified; pass a literal SQL string or template starting with /* name */",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies.to(dynamic));",
           "target": "leading-annotation"
@@ -489,7 +489,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 27,
-          "message": "src/query.mts:27: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: nonliteral-sql-helper-argument; known SQL prefix \"\"",
+          "message": "src/query.mts:27: a SQL helper received a non-literal argument, so the leading /* name */ annotation cannot be verified; pass a literal SQL string or template starting with /* name */; known SQL prefix \"\"",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copyTo(`${dynamic} COPY users TO STDOUT`));",
           "target": "leading-annotation"
@@ -497,7 +497,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 28,
-          "message": "src/query.mts:28: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "src/query.mts:28: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(otherFrom('/* unrelated */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -505,7 +505,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 29,
-          "message": "src/query.mts:29: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "src/query.mts:29: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(otherTo('/* unrelated */ COPY users TO STDOUT'));",
           "target": "leading-annotation"
@@ -513,7 +513,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 30,
-          "message": "src/query.mts:30: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "src/query.mts:30: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(typeOnly('/* type only */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -521,7 +521,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 31,
-          "message": "src/query.mts:31: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: nonliteral-sql-helper-argument",
+          "message": "src/query.mts:31: a SQL helper received a non-literal argument, so the leading /* name */ annotation cannot be verified; pass a literal SQL string or template starting with /* name */",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies?.from('/* optional */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -529,7 +529,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 32,
-          "message": "src/query.mts:32: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: nonliteral-sql-helper-argument",
+          "message": "src/query.mts:32: a SQL helper received a non-literal argument, so the leading /* name */ annotation cannot be verified; pass a literal SQL string or template starting with /* name */",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copyTo?.('/* optional */ COPY users TO STDOUT'));",
           "target": "leading-annotation"
@@ -537,7 +537,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 33,
-          "message": "src/query.mts:33: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "src/query.mts:33: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies[dynamic]('/* dynamic key */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -545,7 +545,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 37,
-          "message": "src/query.mts:37: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "src/query.mts:37: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(from('/* local from */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -553,7 +553,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 38,
-          "message": "src/query.mts:38: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "src/query.mts:38: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(to('/* local to */ COPY users TO STDOUT'));",
           "target": "leading-annotation"
@@ -561,7 +561,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 42,
-          "message": "src/query.mts:42: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "src/query.mts:42: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies.from('/* local namespace */ COPY users FROM STDIN'));",
           "target": "leading-annotation"
@@ -569,7 +569,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 43,
-          "message": "src/query.mts:43: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: unresolved-leading-sql",
+          "message": "src/query.mts:43: the leading SQL text is not statically visible, so a /* name */ annotation cannot be verified; start the query with a literal /* name */ comment",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "client.query(copies.to('/* local namespace */ COPY users TO STDOUT'));",
           "target": "leading-annotation"

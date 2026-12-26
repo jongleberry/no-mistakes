@@ -23,6 +23,7 @@ pub(super) fn proven(
         bindings,
         call,
         flow,
+        allow_closed_types: false,
     }
     .reference(reference, context, &mut FxHashSet::default())
 }
@@ -43,10 +44,14 @@ pub(in super::super) fn hole_proven(
         bindings,
         call,
         flow,
+        allow_closed_types: false,
     }
     .expression(value.0, value.1, &mut FxHashSet::default())
 }
 
+mod values;
+
+#[derive(Clone, Copy)]
 struct Proof<'a, 'b> {
     graph: &'a DepGraph,
     opts: &'a CompiledOptions,
@@ -54,6 +59,7 @@ struct Proof<'a, 'b> {
     bindings: &'a Bindings<'b>,
     call: &'a SqlCall<'a>,
     flow: &'a ValueFlowFacts,
+    allow_closed_types: bool,
 }
 
 impl Proof<'_, '_> {
@@ -64,36 +70,28 @@ impl Proof<'_, '_> {
         seen: &mut FxHashSet<(usize, String, u32)>,
     ) -> bool {
         let (name, scope, offset, members) = reference;
-        if self.flow.finite_identifier_guards.iter().any(|guard| {
-            guard.name == name
-                && (if matches!(guard.kind, GuardKind::Lookup) {
-                    self.bindings
-                        .value(&self.call.file, scope, name, offset)
-                        .is_some_and(|binding| bounded(self.flow, binding, members, true))
-                } else {
-                    guard.members.as_slice() == members
-                })
-                && guard.context == context
-                && offset >= guard.from
-                && offset < guard.until
-                && guard_subject_holds(
-                    self.flow,
-                    self.bindings.value(&self.call.file, scope, name, offset),
-                    name,
-                    scope,
-                    guard,
-                )
-                && !written_since(self.flow, guard, offset)
-                && guard_applies(
-                    self.graph,
-                    self.opts,
-                    self.facts,
-                    self.bindings,
-                    &self.call.file,
-                    guard,
-                )
-        }) {
+        if self.has_guard(reference, context) {
             return true;
+        }
+        if self
+            .bindings
+            .widened_finite_string(&self.call.file, scope, name, offset)
+        {
+            return false;
+        }
+        if self.allow_closed_types
+            && (self
+                .bindings
+                .closed_member(&self.call.file, scope, name, members)
+                || (members.is_empty()
+                    && self.bindings.closed_parameter(&self.call.file, scope, name)))
+        {
+            return true;
+        }
+        if members.is_empty() {
+            if let Some(proven) = self.written_local(name, scope, offset, seen) {
+                return proven;
+            }
         }
         let Some(binding) = self.bindings.value(&self.call.file, scope, name, offset) else {
             return false;
@@ -110,7 +108,8 @@ impl Proof<'_, '_> {
             return true;
         }
         let key = (binding.scope, binding.name.clone(), binding.declared_at);
-        if !members.is_empty() || !binding.immutable || !seen.insert(key.clone()) {
+        let keeps = self.bindings.keeps_value(&self.call.file, binding);
+        if !keeps || !seen.insert(key.clone()) {
             return false;
         }
         let origin = self
@@ -118,7 +117,7 @@ impl Proof<'_, '_> {
             .identifier_text_origins
             .as_ref()
             .and_then(|origins| origins.binding(binding.scope, &binding.name, binding.declared_at));
-        let proven = self.expression(&binding.value, origin, seen);
+        let proven = self.member_expression(&binding.value, members, origin, seen);
         seen.remove(&key);
         proven
     }
@@ -129,6 +128,9 @@ impl Proof<'_, '_> {
         origin: Option<&TextOrigin>,
         seen: &mut FxHashSet<(usize, String, u32)>,
     ) -> bool {
+        if origin.is_some_and(|origin| origin.literal) {
+            return true;
+        }
         match value {
             ValueExpression::Named {
                 name,
@@ -137,45 +139,21 @@ impl Proof<'_, '_> {
                 context,
             } => self.reference((name, scope.unwrap_or(0), *offset, &[]), *context, seen),
             ValueExpression::Derived(parts) => {
-                !parts.is_empty()
-                    && parts.iter().enumerate().all(|(index, part)| {
-                        self.expression(
-                            part,
-                            origin
-                                .and_then(|origin| origin.parts.get(index))
-                                .and_then(Option::as_ref),
-                            seen,
-                        )
-                    })
+                !parts.is_empty() && self.every(parts.iter(), origin, seen)
             }
-            ValueExpression::Member(_, _) => {
-                let mut inner = value;
-                let mut members = Vec::new();
-                while let ValueExpression::Member(base, key) = inner {
-                    members.push(key.clone());
-                    inner = base;
-                }
-                members.reverse();
-                if let ValueExpression::Named {
-                    name,
-                    scope,
-                    offset,
-                    context,
-                } = inner
-                {
-                    self.reference(
-                        (name, scope.unwrap_or(0), *offset, &members),
-                        *context,
-                        seen,
-                    )
-                } else {
-                    false
-                }
+            // `a ?? b`, `a || b`, a ternary and a default hold either side.
+            ValueExpression::Nullish(left, right)
+            | ValueExpression::Either(left, right)
+            | ValueExpression::Default(left, right) => {
+                self.every([left.as_ref(), right.as_ref()].into_iter(), origin, seen)
             }
-            ValueExpression::Unknown => origin.is_some_and(|origin| origin.literal),
+            ValueExpression::Member(base, key) => {
+                self.member_expression(base, std::slice::from_ref(key), None, seen)
+            }
             ValueExpression::Call(_, _) | ValueExpression::Awaited(_) => {
                 self.bindings.identifier_value(&self.call.file, value, &[])
             }
+            ValueExpression::Undefined | ValueExpression::Null | ValueExpression::Scalar(_) => true,
             _ => false,
         }
     }

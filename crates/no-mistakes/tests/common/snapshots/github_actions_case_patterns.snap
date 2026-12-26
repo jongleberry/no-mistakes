@@ -209,16 +209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "run-command-policy": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": ".github/workflows/bad.yml",
-          "line": 44,
-          "message": ".github/workflows/bad.yml:44: job `build` step 12 invokes dynamic command `esac``, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "echo `case \"$1\" in a) tar -xf a.tar ;; esac`",
-          "target": "unanalyzable"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],

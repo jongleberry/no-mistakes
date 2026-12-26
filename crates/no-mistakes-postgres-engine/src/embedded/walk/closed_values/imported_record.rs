@@ -109,6 +109,7 @@ pub(super) fn arm_sql(
                 value_used: true,
                 line,
                 constant: None,
+                given: Vec::new(),
             };
             let index = visitor.imported_sites.borrow_mut().intern(start, site);
             Some(sentinel::encode(index))

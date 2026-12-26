@@ -31,7 +31,7 @@ pub fn scoped_callable_fixture(entries: usize, sparse: bool) -> ScopedCallableFi
             alias.local = "invoke".to_string();
             alias.target = "fn".to_string();
         }
-        for (index, call) in facts.function_calls.iter_mut().enumerate() {
+        for (index, call) in facts.function_calls.as_mut_vec().iter_mut().enumerate() {
             call.callee_binding_scope = Some(index + 1);
             if index < entries {
                 call.callee = "invoke".to_string();

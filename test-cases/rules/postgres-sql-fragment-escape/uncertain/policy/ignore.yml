@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-sql-fragment-escape
+    scope: repository
+    options:
+      unanalyzable: ignore
+      trustedSqlTags:
+        - { module: "@example/sql", name: sql }

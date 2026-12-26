@@ -18,6 +18,15 @@ impl NoMistakesConfig {
         }))
     }
 
+    /// Producer and worker globs opt into every queue finding. Without them, also
+    /// with empty lists, only the top-level policies that were switched on are
+    /// reported.
+    pub(crate) fn queue_topology_configured(&self) -> bool {
+        self.projects.values().any(|project| {
+            !project.queues.enqueue_globs().is_empty() || !project.queues.worker_globs().is_empty()
+        })
+    }
+
     pub fn rule_applications<'a>(&'a self, rule_id: &str) -> Vec<&'a RuleDef> {
         self.rule_application_entries(rule_id)
             .into_iter()

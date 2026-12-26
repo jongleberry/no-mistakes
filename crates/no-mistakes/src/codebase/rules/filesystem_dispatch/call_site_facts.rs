@@ -80,14 +80,12 @@ pub(super) fn prepare_call_site_facts(
     plan.complexity_paths = super::complexity::required_files(root, config, files, session)?;
     test_no_duplicate_bodies::TestBodySelection::prepare(root, config, files, sources)?
         .configure_plan(&mut plan);
-    plan.nested_control_paths =
-        super::nested_controls::required_files(root, config, files, sources)?;
+    plan.nested_control_paths = super::nested_controls::required_files(config, files)?;
     plan.test_reliability_paths =
         super::test_reliability::required_files(root, config, files, sources)?;
-    plan.playwright_fixture_support = plan
-        .test_reliability_paths
-        .values()
-        .any(|demand| demand.includes_playwright_tests());
+    let reliability = plan.test_reliability_paths.values();
+    plan.playwright_fixture_support = reliability.clone().any(|d| d.includes_playwright_tests());
+    plan.test_reliability_project_lists = reliability.clone().any(|d| d.retry_config);
     let lock_inventory_helpers = crate::codebase::postgres::helper_call_site_files(
         root,
         config,

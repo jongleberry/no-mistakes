@@ -51,7 +51,7 @@ pub(super) fn bases<'a>(
         .dependencies_of_node(&class.node())
         .into_iter()
         .flatten()
-        .filter(|(_, kind)| *kind == EdgeKind::Extends)
+        .filter(|(_, kind)| **kind == EdgeKind::Extends)
         .filter_map(|(target, _)| match target {
             NodeId::Symbol {
                 file,

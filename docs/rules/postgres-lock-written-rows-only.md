@@ -131,11 +131,18 @@ Executor shapes must match: `q(sql)` accepts a query function such as
 a configured factory, returned or passed to a callback, accepts both shapes, and
 so does a `const` alias of either. The rule does not know which shape the
 factory returns, just as it accepts both `tx(sql)` and `tx.query(sql)` written
-directly. A mismatch, such as `q.query(sql)` given `tx.query`, makes the entire
+directly. Direct SQL calls (including tagged templates) inside a destructured
+`{ query }` callback of an opened transaction (such as
+`beginTransaction({ query: tx }, async ({ query }) => ...)`) also count for this
+rule: table locks and constant advisory locks are reported directly, while row
+locks report `unanalyzable` because destructured callback parameters do not
+establish transaction membership proof. A mismatch, such as `q.query(sql)` given `tx.query`, makes the entire
 helper call unanalyzable.
-A helper call that passes a returned transaction held in a `let` is not followed,
-so the call is not checked. The helper's lock is reported as unanalyzable only when no other call
-gives the helper a transaction. Declare the transaction with `const`.
+A returned transaction held in a `let` is not followed into a helper that calls its
+parameter directly (`q(sql)`), so that call is not checked. The helper's lock is reported
+as unanalyzable only when no other call gives the helper a transaction. A `q.query(sql)`
+helper is followed, but the transaction is unknown, so its lock is reported as
+unanalyzable. Declare the transaction with `const`.
 Use captured query functions directly in executor options; `.query` extraction
 requires a transaction object alias.
 

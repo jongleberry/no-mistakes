@@ -345,6 +345,77 @@ test("reports a selected-platform resolver failure before attempting to spawn", 
   assert.equal(stringIo.error, "unavailable\n");
 });
 
+test("runs the CLI in-process via addon.runCli when available", async () => {
+  const received = [];
+  const io = { exitCode: undefined, stderr: { write: (value) => (io.error = value) } };
+  await launchNative(
+    ["--version"],
+    undefined,
+    io,
+    process.kill,
+    () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
+    () => ({
+      runCli: async (args, ownProcess) => {
+        received.push({ args, ownProcess });
+        return 0;
+      },
+    }),
+  );
+  assert.deepEqual(received, [{ args: ["no-mistakes", "--version"], ownProcess: true }]);
+  assert.equal(io.exitCode, 0);
+
+  const rejectIo = { exitCode: undefined, stderr: { write: (value) => (rejectIo.error = value) } };
+  await launchNative(
+    ["--version"],
+    undefined,
+    rejectIo,
+    process.kill,
+    () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
+    () => ({
+      runCli: async () => {
+        throw new Error("runCli exploded");
+      },
+    }),
+  );
+  assert.equal(rejectIo.exitCode, 1);
+  assert.match(rejectIo.error, /runCli exploded/);
+
+  const loadFailIo = {
+    exitCode: undefined,
+    stderr: { write: (value) => (loadFailIo.error = value) },
+  };
+  assert.equal(
+    launchNative(
+      ["--version"],
+      undefined,
+      loadFailIo,
+      process.kill,
+      () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
+      () => {
+        throw new Error("addon failed to load");
+      },
+    ),
+    undefined,
+  );
+  assert.equal(loadFailIo.exitCode, 1);
+  assert.match(loadFailIo.error, /addon failed to load/);
+
+  const noCliIo = { exitCode: undefined, stderr: { write: (value) => (noCliIo.error = value) } };
+  assert.equal(
+    launchNative(
+      ["--version"],
+      undefined,
+      noCliIo,
+      process.kill,
+      () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
+      () => ({}),
+    ),
+    undefined,
+  );
+  assert.equal(noCliIo.exitCode, 1);
+  assert.match(noCliIo.error, /did not provide a CLI entrypoint/);
+});
+
 test(
   "the real addon writes dependency, dependent, symbol, and plan artifacts",
   { skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"), timeout: 20_000 },
@@ -366,6 +437,47 @@ test(
       }
     } finally {
       await rm(output, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "the npm launcher exits 124 at --timeout when a command blocks on a FIFO",
+  {
+    skip:
+      process.platform === "win32" ||
+      !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"),
+    timeout: 15_000,
+  },
+  async () => {
+    const { execFileSync, spawnSync } = require("node:child_process");
+    const dir = await mkdtemp(join(tmpdir(), "no-mistakes-fifo-timeout-"));
+    const fifo = join(dir, "blocked.yml");
+    const launcher = join(__dirname, "..", "bin", "no-mistakes.js");
+    const addonPath = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
+    try {
+      execFileSync("mkfifo", [fifo]);
+      const result = spawnSync(
+        process.execPath,
+        [
+          "-e",
+          `const fs = require("node:fs");
+const { launchNative } = require(${JSON.stringify(launcher)});
+const p = launchNative(
+  ["--timeout", "1", "check", "--root", ${JSON.stringify(dir)}, "--config", ${JSON.stringify(fifo)}],
+  undefined,
+  process,
+  process.kill,
+  () => ({ addonPath: ${JSON.stringify(addonPath)} }),
+);
+const writer = fs.openSync(${JSON.stringify(fifo)}, "w");
+Promise.resolve(p).then(() => { fs.closeSync(writer); });`,
+        ],
+        { timeout: 10_000, encoding: "utf8" },
+      );
+      assert.equal(result.status, 124, `stderr: ${result.stderr}`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
     }
   },
 );

@@ -165,3 +165,30 @@ impl super::OrdinaryWorkspace {
         listed.unwrap_or_else(|| package_display_name(root, dir, &[], &[]))
     }
 }
+
+/// Each name under which the manifest depends on one other local package. A name
+/// that could be several local packages is left out.
+pub(super) fn local_dep_names(
+    resolution: &super::WorkspaceResolution,
+    dir: &std::path::Path,
+    manifest: &toml::Value,
+) -> crate::fx::FxHashSet<String> {
+    let sections = ["dependencies", "dev-dependencies", "build-dependencies"];
+    let (aliases, _) = resolution.resolve_section_aliases(dir, manifest, &sections, |_| true);
+    aliases.into_keys().collect()
+}
+
+pub(crate) struct OrdinaryPackage {
+    pub(crate) name: String,
+    pub(crate) library_name: String,
+    pub(crate) library: Option<PathBuf>,
+    pub(crate) build_script: Option<PathBuf>,
+    pub(crate) dep_aliases: FxHashMap<String, PathBuf>,
+    pub(crate) build_dep_aliases: FxHashMap<String, PathBuf>,
+    pub(crate) dep_packages: Vec<PathBuf>,
+    /// The names of its dependencies that are local packages, listed or not.
+    /// A registry crate cannot lead to a file here.
+    pub(crate) local_deps: crate::fx::FxHashSet<String>,
+    /// The dependency closure, or `None` when it cannot be proven.
+    pub(crate) reachable: Option<PathSet>,
+}

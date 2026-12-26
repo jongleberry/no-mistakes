@@ -5,25 +5,20 @@ mod tuples;
 impl Bindings<'_> {
     pub fn finite_string_parameter(&self, file: &Path, scope: usize, name: &str) -> bool {
         self.numeric_parameter_bounds_only
-            && !self.non_required_parameter(file, scope, name)
             && self
                 .scoped_parameters(file, scope, name)
                 .iter()
-                .any(|parameter| match &parameter.type_reference {
-                    Some(shape @ ValueType::FiniteStringLiterals)
-                    | Some(shape @ ValueType::Reference(_))
-                    | Some(shape @ ValueType::Element(_)) => self.finite_string_type(file, shape),
-                    _ => false,
+                .any(|parameter| {
+                    parameter
+                        .type_reference
+                        .as_ref()
+                        .is_some_and(|shape| self.finite_string_type(file, shape))
+                        && self.closed_parameter_default(
+                            file,
+                            parameter,
+                            &mut super::defaults::Seen::default(),
+                        )
                 })
-    }
-
-    pub(super) fn non_required_parameter(&self, file: &Path, scope: usize, name: &str) -> bool {
-        self.facts.get_ts_facts(file).is_some_and(|ts| {
-            ts.value_flow
-                .non_required_parameters
-                .get(&scope)
-                .is_some_and(|names| names.contains(name))
-        })
     }
 
     pub(in super::super) fn parameter_at(
@@ -39,14 +34,15 @@ impl Bindings<'_> {
                 scope,
                 name,
                 at,
-                &mut super::super::flow::Seen {
-                    bindings: no_mistakes_ts_facts::fx::fx_set(),
-                    calls: no_mistakes_ts_facts::fx::fx_set(),
-                },
+                &mut super::super::flow::Seen::default(),
             )
     }
 
-    pub(super) fn finite_string_type(&self, file: &Path, shape: &ValueType) -> bool {
+    pub(in crate::sql_cross_file::provenance::bindings) fn finite_string_type(
+        &self,
+        file: &Path,
+        shape: &ValueType,
+    ) -> bool {
         self.finite_string_type_inner(file, shape, &mut Default::default())
     }
 
@@ -58,22 +54,25 @@ impl Bindings<'_> {
     ) -> bool {
         match shape {
             ValueType::FiniteStringLiterals => true,
-            ValueType::Element(name) => {
-                self.finite_tuple(file, name)
-                    || self
-                        .graph
-                        .and_then(|graph| graph.imported_type(file, name))
-                        .is_some_and(|(producer, local)| self.finite_tuple(&producer, &local))
+            ValueType::Nullable(inner) | ValueType::Wrapper(inner) => {
+                self.finite_string_type_inner(file, inner, visited)
+            }
+            ValueType::Element(name) => self.check_named(file, name, Self::finite_tuple),
+            ValueType::Keyof(name) => self.check_named(file, name, Self::finite_key_object),
+            ValueType::ObjectValues(name) => {
+                self.check_named(file, name, Self::finite_string_object)
             }
             ValueType::Reference(name) => {
                 let key = (file.to_path_buf(), name.clone());
                 if !visited.insert(key.clone()) {
                     return false;
                 }
-                let local = self
-                    .facts
-                    .get_ts_facts(file)
-                    .and_then(|ts| ts.value_flow.type_shapes.get(name));
+                let local = self.facts.get_ts_facts(file).and_then(|ts| {
+                    let flow = ts.value_flow;
+                    flow.type_shapes
+                        .get(name)
+                        .or_else(|| flow.identifiers.interfaces.get(name))
+                });
                 let resolved = if let Some(shape) = local {
                     self.finite_string_type_inner(file, shape, visited)
                 } else {
@@ -92,6 +91,19 @@ impl Bindings<'_> {
             }
             _ => false,
         }
+    }
+
+    fn check_named(
+        &self,
+        file: &Path,
+        name: &str,
+        predicate: fn(&Self, &Path, &str) -> bool,
+    ) -> bool {
+        predicate(self, file, name)
+            || self
+                .graph
+                .and_then(|g| g.imported_type(file, name))
+                .is_some_and(|(producer, local)| predicate(self, &producer, &local))
     }
 
     pub(in super::super) fn widened_finite_string_flow(

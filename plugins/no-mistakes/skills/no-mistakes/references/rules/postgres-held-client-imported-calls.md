@@ -148,7 +148,7 @@ A call written in the returned value counts like a saved one. In a transaction
 callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
 the helper waits for that promise before it releases the client. So are
 `return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
-`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+`?:`, the right operand of `&&`, both operands of `||` and `??`, the last comma operand, and the
 elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
 `await fetch(url).then(parse)` reports `fetch` too.
 
@@ -454,6 +454,12 @@ rules:
   callbackArgument, poolArgument? }` entries. `module` may be a package
   specifier (for example `"@example/tx"`) or a repository-relative file path
   (for example `"src/tx.ts"`), resolved through the import graph and re-exports.
+  A package entry, also under `transactionFactories`, covers every import that
+  resolves to the helper's source (a relative path, a tsconfig alias, a
+  re-export) and calls in the helper's own file too, when some file imports it by
+  the package name: that import is how the source is found. A helper whose source
+  is in this repository must be a function or an arrow function: one that is
+  built by a call (`export const withTx = makeTx(config)`) is not held.
   `callbackArgument` is a zero-based argument position; `poolArgument` is
   optional when the helper owns its own pool internally (and must differ from
   `callbackArgument` when set). `pool.connect()` / `client.release()` checkouts
@@ -549,8 +555,13 @@ Include the Rust source in the rule scope. For a parameter typed as
 `&sqlx::PgPool`, reuse the acquired connection or drop the owner before
 awaiting another acquisition, including wildcard bindings such as
 `let _ = pool.acquire().await?`. List external crate names under
-`externalModules`. The Rust projection inspects top-level statements
-and same-file functions whose first statement awaits acquisition.
+`externalModules`. The Rust projection inspects the top-level statement
+sequence of free functions, impl methods, and nested-module functions, plus
+same-file functions whose first statement awaits acquisition. A nested module
+that imports with `use super::*` can use the parent module's visible pool type
+imports, type aliases, and semaphore types. Associated functions in the same
+impl are followed when called as `Self::helper` or `Type::helper`, including
+in implementations with lifetime or type arguments.
 If an imported type such as `shared::Database` produces an `unanalyzable`
 acquisition, use an explicit SQLx pool type to establish pool identity.
 Reuse one pool binding for shared factories. Pass a mutable connection reference to setup helpers so ownership stays visible.
@@ -562,7 +573,10 @@ this projection.
 For an unresolved field, method result or constructor, annotate the local
 binding or same-file factory return. Use the full external type for a non-pool,
 for example `let permits: &tokio::sync::Semaphore = &gates.permits;`.
-Explicit Tokio semaphore imports and `std::sync::Arc<Semaphore>` also work.
+Explicit Tokio semaphore imports, `std::sync::Arc<Semaphore>`, and same-file
+fields or methods with a visible semaphore type also work when the owner type
+is named directly. For an `Arc<Owner>` receiver or a tuple field such as
+`self.0`, use an annotated local binding before `acquire()`.
 A pool annotation survives reassignment until shadowed. Use `self::open()`
 to call a same-file factory when a local shadows its name.
 After `client = configure(client).await?`, drop the returned owner before
@@ -628,6 +642,13 @@ So are the fields of a variable that shows its struct type, such as
 `db.Pool.Acquire(ctx)` from another package, `pool := getPool()` and
 `s := NewStore()` are not. Pass the pool as a parameter instead:
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
+After `s := pick()`, where the new Go variable hides an outer `s`, `s.pool` may be
+the pool of the outer one. For "Could not prove pool identity" on `s.pool`, or on
+a call to a function that uses it, run the query on the held connection, or
+release that one first. A range variable and a declaration without a value count
+as having the outer pool.
+The same holds for `c.pool` in `go func(c *Store) { ... }(build())`, also with
+`defer` or without either.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or
@@ -650,3 +671,34 @@ that it runs after the deferred release. "Could not prove which pool" marks a
 checkout the rule cannot follow; give the receiver a declared pool type in the
 same file, or in Go in any file of the package. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
 connection, or release it first. A factory from another package is not followed.
+
+To report Go requests, list `net/http` under `externalModules`. This covers
+`http.Get`, `Head`, `Post` and `PostForm`, and the `Serve` and `ListenAndServe`
+functions, with or without an assigned result. For
+`resp, err := http.Get(url)`, call `conn.Release()` before the request, or make
+the request before `pool.Acquire(ctx)`. `http.NewRequest` can stay where it is
+when its result is assigned. A request through a client, such as
+`http.DefaultClient.Do(req)`, inside a method that the holder calls, or by a helper in another file, is not
+reported, so check those by hand.
+
+"Could not prove whether the pgxpool connection is still held at `http.Get`"
+(with or without "because an earlier call received it") means that either an
+earlier call received the connection and the rule cannot tell whether that call
+released it, an uncalled closure captured and may release it, the connection was
+stored in a field or composite literal (`s.conn, err = s.pool.Acquire(ctx)`,
+`u.tx = tx`, or `u := &unit{tx: tx}`), or the request is inside a non-plain or
+non-adjacent error check (including `switch` error cases where `nil` has not yet
+been excluded). Release it where the reader can see it, with `conn.Release()` or
+`tx.Commit(ctx)` in the same function, or in a function of the same package that
+does so once, with no condition, or with `defer`. A parameter or variable with
+the name of such a function is not read. Inside the function, make the request
+after the release: in a helper of the same file, a request before it is
+reported.
+
+"Could not prove whether the pgxpool connection is held until the goroutine with
+`http.Get` ends" marks an assigned request in a goroutine that starts while its
+function holds a connection. Start the goroutine before the checkout or after the
+release. It follows the `unanalyzable` policy. The callee expression, computed
+receiver (such as `start()` in `go start().Run()`), and arguments of a `go`
+statement run before the goroutine starts, so a request in them is judged
+directly rather than as goroutine work.

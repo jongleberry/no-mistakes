@@ -17,7 +17,7 @@ pub(crate) use discovery::{
 };
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
 pub(crate) use globs::{build_globset, prefix_globs};
-pub(super) use json::load_vitest_json_projects;
+pub(super) use json::{load_jest_json_projects, load_vitest_json_projects};
 pub(in crate::integration_tests) use parse::load_config_projects_from_program;
 pub(crate) use policy_setups::dependencies as policy_setup_dependencies;
 

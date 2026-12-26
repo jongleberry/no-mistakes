@@ -71,6 +71,29 @@ public class CheckoutBeforeOuterTry
         }
     }
 
+    public async Task UndecidedInBranch(NpgsqlDataSource pool, int[] items, bool flag)
+    {
+        var conn = await pool.OpenConnectionAsync();
+        try
+        {
+            if (flag)
+            {
+                foreach (var item in items)
+                {
+                }
+                await conn.DisposeAsync();
+            }
+            else
+            {
+                await conn.DisposeAsync();
+            }
+        }
+        catch (NpgsqlException)
+        {
+            await Courier.SendAsync(); // reported: external-call
+        }
+    }
+
     public async Task StatementBeforeInnerTry(NpgsqlDataSource pool)
     {
         var conn = await pool.OpenConnectionAsync();

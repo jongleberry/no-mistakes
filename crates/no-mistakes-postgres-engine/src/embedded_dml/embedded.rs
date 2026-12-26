@@ -63,7 +63,7 @@ pub(super) fn embedded_call_facts_with_policy(
                 demand
             };
             let opaque_prefix = call.kind == EmbeddedSqlKind::Dynamic && !variant;
-            let opaque_sql_prefix = opaque_prefix && exact_locations;
+            let opaque_sql_prefix = (opaque_prefix && exact_locations) || call.poisoned_member;
             let binds = collect_bounds.then(|| bind_values::collect(&call, file.path));
             let mut facts = if let Some(binds) = binds.filter(|binds| !binds.is_empty()) {
                 crate::statements::extract_with_bound_values(
@@ -74,6 +74,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     crate::statements::StatementPolicySources {
                         bind_values: binds,
                         opaque_sql_prefix,
+                        opaque_sql_boundary: call.poisoned_member_position,
                         share_lock_writes: call.track_share_lock_writes,
                         redundant_prelocks: call.track_redundant_prelocks,
                         ..policy.clone()
@@ -93,6 +94,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     projection,
                     crate::statements::StatementPolicySources {
                         opaque_sql_prefix,
+                        opaque_sql_boundary: call.poisoned_member_position,
                         ..policy.clone()
                     },
                 )
@@ -104,6 +106,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     projection,
                     crate::statements::StatementPolicySources {
                         opaque_sql_prefix,
+                        opaque_sql_boundary: call.poisoned_member_position,
                         share_lock_writes: call.track_share_lock_writes,
                         redundant_prelocks: call.track_redundant_prelocks,
                         ..policy.clone()

@@ -38,6 +38,10 @@ fn queue_class_fields_queues_check_diagnostics_snapshot() {
 
 /// `queues check --include-diagnostics`, which also shows what was not judged.
 fn queues_check(name: &str) -> String {
+    queues(name, &["check", "--include-diagnostics"])
+}
+
+fn queues(name: &str, command: &[&str]) -> String {
     let root = fixture(name);
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([
@@ -50,9 +54,8 @@ fn queues_check(name: &str) -> String {
             root.to_str().unwrap(),
             "--format",
             "json",
-            "check",
-            "--include-diagnostics",
         ])
+        .args(command)
         .output()
         .unwrap();
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
@@ -97,4 +100,63 @@ fn queue_class_workers_reported_snapshot() {
 #[test]
 fn queue_class_field_imports_snapshot() {
     insta::assert_snapshot!(queues_check("class-field-imports"));
+}
+
+#[test]
+fn namespace_worker_factory_clean_twin_has_no_findings() {
+    let mut prepare = |_: &mut serde_json::Value| {};
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "queue_namespace_worker_factory_clean",
+        &[("clean", fixture("namespace-worker-factory"), PathBuf::new())],
+        &[],
+        true,
+        &[],
+        &mut prepare,
+    );
+}
+
+#[test]
+fn namespace_worker_factory_unmatched_snapshot() {
+    insta::assert_snapshot!(queues_check("namespace-worker-factory-unmatched"));
+}
+
+/// `queues.parcels.add()` on a namespace import, as `parcels.add()` on a named one.
+#[test]
+fn queue_namespace_enqueue_check_json_snapshot() {
+    crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_namespace_enqueue",
+        &[("forms", fixture("namespace-enqueue"), PathBuf::new())],
+        &[],
+        &[],
+    );
+}
+
+#[test]
+fn queue_namespace_enqueue_edges_snapshot() {
+    insta::assert_snapshot!(queues("namespace-enqueue", &["edges"]));
+}
+
+/// A member of a named import is a producer that stays unresolved.
+#[test]
+fn queue_namespace_enqueue_diagnostics_snapshot() {
+    insta::assert_snapshot!(queues_check("namespace-enqueue"));
+}
+
+/// A member that is no queue, and a parameter that hides the import, stay quiet.
+#[test]
+fn queue_namespace_enqueue_clean_twin_has_no_findings() {
+    let mut prepare = |_: &mut serde_json::Value| {};
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "queue_namespace_enqueue_clean",
+        &[("clean", fixture("namespace-enqueue-clean"), PathBuf::new())],
+        &[],
+        true,
+        &[],
+        &mut prepare,
+    );
+}
+
+#[test]
+fn queue_namespace_enqueue_clean_edges_snapshot() {
+    insta::assert_snapshot!(queues("namespace-enqueue-clean", &["edges"]));
 }

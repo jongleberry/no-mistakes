@@ -98,7 +98,8 @@ pub(super) fn finalize_resolver_and_config(
             config,
             visible_paths,
             test_filter.clone(),
-        )?;
+        )?
+        .with_all_queue_edges();
     prepared_test_projects.reresolve_vitest_setups(
         root,
         &tsconfig_catalog,

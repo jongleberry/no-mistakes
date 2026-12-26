@@ -5,9 +5,15 @@ use serde_json::{json, Value};
 
 use super::types::{AnalyzeProjectOptions, AnalyzeReportRequest};
 use crate::options::{
-    project_roots, EffectsOptions, FlowOptions, ImportUsagesOptions, PlaywrightOptions,
-    ProjectOptions, RscCallersOptions, SymbolOptions, TraverseOptions,
+    EffectsOptions, FlowOptions, ImportUsagesOptions, PlaywrightOptions, ProjectOptions,
+    RscCallersOptions, SymbolOptions, TraverseOptions,
 };
+
+pub(super) fn reject_unread_fields(reports: &[AnalyzeReportRequest]) -> AnyhowResult<()> {
+    reports.iter().try_for_each(|report| {
+        crate::option_fields::reject_unread_in_report(&report.report_type, &report.options)
+    })
+}
 
 pub(super) fn symbols_options(
     request: &AnalyzeReportRequest,
@@ -32,8 +38,7 @@ pub(super) fn project_options(
     options: &AnalyzeProjectOptions,
 ) -> AnyhowResult<String> {
     let value = merged_options(request, options, true, true, true)?;
-    let project_options: ProjectOptions = serde_json::from_value(value.clone())?;
-    let _ = project_roots(&project_options);
+    let _: ProjectOptions = serde_json::from_value(value.clone())?;
     Ok(no_mistakes::cli::json_string(&value))
 }
 

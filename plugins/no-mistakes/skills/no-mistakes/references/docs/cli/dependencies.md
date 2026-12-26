@@ -8,14 +8,47 @@ warns on stderr and keeps the edges from static parsing. JSON and YAML include
 reported build error, or install the required SDK if it is missing. The warning
 leaves the exit code unchanged. Import-only traversals omit it.
 
+A glob in `projects.<name>.queues.enqueues` or `workers` that matches no file is
+usually a typo. Queue edges can then be missing or too many, so the CLI
+warns on stderr, and JSON and YAML include `empty-queue-glob` in `diagnostics`.
+Correct the glob. The exit code is unchanged.
+Import-only traversals omit it.
+
+A Markdown page that is locked, gone or invalid UTF-16 is in `diagnostics` with
+kind `unreadable-markdown`, its `file` and the reason in `detail`, and on stderr.
+Only a page that the query reached is named. Its links are missing from the
+result. Fix the page (restore it, make it readable, or save it as UTF-8) and run
+the query again. The exit code is unchanged, and a query whose `--relationship`
+leaves out `md` does not report it.
+
 When Playwright project discovery is incomplete, JSON reports include an
 `unresolved-playwright-projects` diagnostic for the affected config. Known
 edges remain visible. Route and selector relationships may be missing.
 Import-only queries are unaffected.
 
+A language source that cannot be read appears in `diagnostics` as
+`unreadable-source`, and on stderr. Its edges are missing from the report. Fix
+its encoding or permissions; see
+[source encodings](../../limits-and-fallbacks.md#source-encodings).
+
+If a configured Swift package has no usable manifest, `swift-manifest-incomplete`
+names its folder without a line number.
+
+When a scanned Swift package manifest cannot be read completely, JSON and YAML
+reports include a `swift-manifest-incomplete` diagnostic naming the manifest
+and, where known, the line of the unreadable declaration. Known edges remain
+visible; the exit code is unchanged. Every format also prints the gaps on
+stderr. See [`dependents`](dependents.md).
+
 ```sh
 no-mistakes dependencies src/api.mts --root . --format json
 ```
+
+A file that does not exist is an error with exit code 2, except that a file
+deleted in an earlier Git commit (or a missing file in a shallow or unreadable
+Git repository) emits a `deleted-entrypoint` diagnostic and stderr warning while
+answering for the remaining files. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
 
 With `--relationship assertion-owner --symbols`, a helper such as
 `function run(cb, result = cb()) {}` projects `run(verify)` to `verify`.

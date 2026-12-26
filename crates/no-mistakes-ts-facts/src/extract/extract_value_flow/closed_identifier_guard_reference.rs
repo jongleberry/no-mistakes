@@ -1,9 +1,12 @@
-use crate::extract::ValueExpression;
-use oxc_ast::ast::{Expression, Statement};
-use oxc_syntax::operator::UnaryOperator;
+use crate::extract::{SetMethod, ValueExpression};
+use oxc_ast::ast::Expression;
+use oxc_syntax::operator::{LogicalOperator, UnaryOperator};
 
+#[path = "closed_identifier_guard_paths.rs"]
+mod paths;
 #[path = "closed_identifier_some_guard.rs"]
 mod some;
+pub(super) use paths::{coalesce_target, expression};
 pub(super) use some::some_subject;
 
 pub(super) fn value(value: &ValueExpression) -> Option<(String, usize, Vec<String>)> {
@@ -22,91 +25,90 @@ pub(super) fn value(value: &ValueExpression) -> Option<(String, usize, Vec<Strin
     }
 }
 
-pub(super) fn expression(expr: &Expression<'_>) -> Option<()> {
-    match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
-        Expression::Identifier(_) => Some(()),
-        Expression::StaticMemberExpression(member) if !member.optional => {
-            expression(&member.object)
+/// Visits the membership tests that bound a value when `expr` is `outcome`: an
+/// operand of `&&` when true, a negated operand of `||` when false, and a negated
+/// operand of a false `&&` whose other operand tests that the same path is present.
+pub(super) fn implied_memberships<'a>(
+    expr: &'a Expression<'a>,
+    outcome: bool,
+    visit: &mut impl FnMut(&'a oxc_ast::ast::CallExpression<'a>),
+) {
+    let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
+    if let Expression::LogicalExpression(logical) = expr {
+        let every_operand = if outcome {
+            LogicalOperator::And
+        } else {
+            LogicalOperator::Or
+        };
+        if logical.operator == every_operand {
+            implied_memberships(&logical.left, outcome, visit);
+            implied_memberships(&logical.right, outcome, visit);
+        } else if !outcome && logical.operator == LogicalOperator::And {
+            for (guard, check) in [
+                (&logical.left, &logical.right),
+                (&logical.right, &logical.left),
+            ] {
+                if let Some(call) = negated(check).and_then(membership) {
+                    let arg = call.arguments[0].as_expression();
+                    let target = arg
+                        .and_then(paths::coalesce_target)
+                        .or(arg)
+                        .and_then(paths::path_of);
+                    if target.is_some() && target == paths::presence_path(guard) {
+                        visit(call);
+                    }
+                }
+            }
         }
-        Expression::ComputedMemberExpression(member) if !member.optional => {
-            super::super::literal_string(&member.expression)?;
-            expression(&member.object)
+        return;
+    }
+    let call = if outcome {
+        membership(expr)
+    } else {
+        negated(expr).and_then(membership)
+    };
+    if let Some(call) = call {
+        visit(call);
+    }
+}
+
+fn negated<'a>(expr: &'a Expression<'a>) -> Option<&'a Expression<'a>> {
+    match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
+        Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
+            Some(&unary.argument)
         }
         _ => None,
     }
 }
 
-pub(super) fn closed_set_guards<'a>(
-    statement: &'a Statement<'a>,
-    mut visit: impl FnMut(&'a oxc_ast::ast::CallExpression<'a>),
-) {
-    let Statement::IfStatement(branch) = statement else {
-        return;
-    };
-    if branch.alternate.is_some()
-        || super::super::super::completion::statement_completes(&branch.consequent)
-    {
-        return;
-    }
-    negative_memberships(&branch.test, &mut visit);
-}
-
-fn negative_memberships<'a>(
-    expr: &'a Expression<'a>,
-    visit: &mut impl FnMut(&'a oxc_ast::ast::CallExpression<'a>),
-) {
-    let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
-    if let Expression::LogicalExpression(logical) = expr {
-        if logical.operator == oxc_syntax::operator::LogicalOperator::Or {
-            negative_memberships(&logical.left, visit);
-            negative_memberships(&logical.right, visit);
-        }
-        return;
-    }
-    if let Some(call) = negative_membership(expr) {
-        visit(call);
-    }
-}
-
-fn negative_membership<'a>(
-    expr: &'a Expression<'a>,
-) -> Option<&'a oxc_ast::ast::CallExpression<'a>> {
-    let Expression::UnaryExpression(unary) = expr else {
-        return None;
-    };
-    if unary.operator != UnaryOperator::LogicalNot {
-        return None;
-    }
-    let call = super::super::plain_call(&unary.argument)?;
+fn membership<'a>(expr: &'a Expression<'a>) -> Option<&'a oxc_ast::ast::CallExpression<'a>> {
+    let call = super::super::plain_call(expr)?;
     if call.arguments.len() != 1 {
         return None;
     }
     if some_subject(call).is_some() {
         return Some(call);
     }
-    let mut argument = call.arguments[0].as_expression()?;
-    while let Expression::ParenthesizedExpression(parenthesized) = argument {
-        argument = &parenthesized.expression;
-    }
-    if matches!(
-        argument,
-        Expression::TSAsExpression(_)
-            | Expression::TSTypeAssertion(_)
-            | Expression::TSSatisfiesExpression(_)
-    ) {
+    let arg = call.arguments[0].as_expression()?;
+    if paths::expression(arg).is_none() && paths::coalesce_target(arg).is_none() {
         return None;
     }
-    expression(argument)?;
+    collection(call).map(|_| call)
+}
+
+/// The named collection a membership call reads, and how it reads it.
+pub(super) fn collection(call: &oxc_ast::ast::CallExpression<'_>) -> Option<(String, SetMethod)> {
     let Expression::StaticMemberExpression(member) =
         crate::syntax_helpers::unwrap_ts_wrappers(&call.callee)
     else {
         return None;
     };
-    match member.property.name.as_str() {
-        "has" | "includes" => {}
+    let method = match member.property.name.as_str() {
+        "has" => SetMethod::Has,
+        "includes" | "some" => SetMethod::Includes,
         _ => return None,
-    }
-    Some(call)
+    };
+    Some((identifier_name(&member.object)?, method))
 }
 
 pub(super) fn identifier_name(expr: &Expression<'_>) -> Option<String> {

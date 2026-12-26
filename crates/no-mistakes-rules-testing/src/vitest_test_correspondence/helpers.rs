@@ -1,5 +1,7 @@
 use super::messages::missing_test_message;
+use super::scopes::in_scopes;
 use super::{DuplicateStemGroup, Options, RULE_ID};
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use rayon::prelude::*;
@@ -68,6 +70,7 @@ pub(super) fn check_source_to_test(
     files: &[PathBuf],
     root: &Path,
     opts: &Options,
+    scopes: Option<&[RepoPath]>,
     exts: &[&str],
     rel_set: &HashSet<String>,
     tdir: &str,
@@ -84,12 +87,7 @@ pub(super) fn check_source_to_test(
         .filter_map(|path| {
             let rel = relative_slash_path(root, path);
 
-            if !opts.scopes.is_empty()
-                && !opts
-                    .scopes
-                    .iter()
-                    .any(|s| rel == *s || rel.starts_with(&format!("{s}/")))
-            {
+            if !in_scopes(&rel, scopes) {
                 return None;
             }
 

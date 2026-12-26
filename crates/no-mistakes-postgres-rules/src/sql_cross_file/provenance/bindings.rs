@@ -4,6 +4,8 @@ use no_mistakes_ts_facts::extract::{IdentifierAssignment, ValueBinding, ValueFlo
 mod assignments;
 mod closed_types;
 mod flow;
+mod identifier_locals;
+mod name_index;
 mod parameters;
 mod rows;
 pub use closed_types::literal_array;
@@ -23,10 +25,14 @@ pub struct Bindings<'a> {
     values: FxHashMap<(&'a Path, usize, &'a str), Vec<&'a ValueBinding>>,
     assignments: std::sync::OnceLock<AssignmentIndex<'a>>,
     finite_tuples: std::sync::OnceLock<FxHashMap<&'a Path, FxHashSet<&'a str>>>,
+    finite_const_objects: std::sync::OnceLock<FxHashMap<&'a Path, FxHashSet<&'a str>>>,
     parameters: std::sync::OnceLock<parameters::ParameterIndex<'a>>,
+    names: std::sync::OnceLock<name_index::NameIndex<'a>>,
     calls: FxHashMap<&'a Path, FxHashSet<(u32, u32)>>,
     overwrites: FxHashMap<RowMemberKey<'a>, FxHashSet<(u32, u32)>>,
     iterations: FxHashMap<(&'a Path, usize, &'a str), Vec<&'a ValueBinding>>,
+    /// Declarations of the identifier locals added to `values`.
+    identifier_locals: FxHashSet<(&'a Path, usize, &'a str, u32)>,
 }
 impl<'a> Bindings<'a> {
     pub fn with_trusted_tags(
@@ -49,8 +55,11 @@ impl<'a> Bindings<'a> {
             values: fx_map(),
             assignments: Default::default(),
             finite_tuples: Default::default(),
+            finite_const_objects: Default::default(),
             parameters: Default::default(),
+            names: Default::default(),
             iterations: fx_map(),
+            identifier_locals: Default::default(),
             overwrites: fx_map(),
         };
         for file in facts.graph_file_universe() {

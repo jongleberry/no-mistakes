@@ -58,6 +58,7 @@ fn nextjs_redirect_destinations_json_matches_snapshot() {
             redirect("missing", "fail-missing", max),
             redirect("missing_low", "fail-missing", ".no-mistakes-low.yml"),
             redirect("rewrite_fail", "rewrite-fail", max),
+            redirect("repeated_destination", "repeated-destination", max),
             redirect("extractor", "fail-extractor", max),
             redirect("reexport", "fail-reexport", max),
             redirect("skip_private", "skip-private", max),

@@ -9,6 +9,7 @@ use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 
 mod imports;
+pub(super) mod sources;
 mod static_objects;
 use imports::resolve_imported_pattern;
 use static_objects::{is_default_include, static_local_member};
@@ -18,6 +19,8 @@ use static_objects::{is_default_include, static_local_member};
 pub(super) struct Patterns {
     pub(super) values: Vec<String>,
     pub(super) unread_spread: bool,
+    /// A name that gives the list changes after its first value, in this or another module.
+    pub(super) changed: bool,
 }
 
 /// Resolve Vitest `include` / `exclude` patterns, expanding static local and imported
@@ -43,7 +46,7 @@ fn resolve_pattern_expr(
         if let Some(value) = shared::optional_string(unwrapped, ctx.source) {
             return Ok(Some(Patterns {
                 values: vec![value],
-                unread_spread: false,
+                ..Patterns::default()
             }));
         }
     }
@@ -58,6 +61,7 @@ fn resolve_pattern_expr(
                             Some(expanded) => {
                                 patterns.values.extend(expanded.values);
                                 patterns.unread_spread |= expanded.unread_spread;
+                                patterns.changed |= expanded.changed;
                             }
                             None => patterns.unread_spread = true,
                         }
@@ -149,7 +153,7 @@ fn resolve_member_pattern(
     if is_default_include(&root, &chain, ctx) {
         return Ok(Some(Patterns {
             values: default_include(),
-            unread_spread: false,
+            ..Patterns::default()
         }));
     }
     if let Some(bound) = ctx.bindings.get(&root).copied() {

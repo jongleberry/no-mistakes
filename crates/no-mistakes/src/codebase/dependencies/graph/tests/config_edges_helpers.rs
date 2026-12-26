@@ -62,6 +62,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
 
     let missing_register_options = GraphConfigOptions {
         assertion_owners: Vec::new(),
+        queue_file_scope: Default::default(),
         route: crate::codebase::config::RouteOptions::default(),
         queue: crate::codebase::config::QueueOptions::default(),
         http_route: crate::codebase::config::HttpRouteOptions {
@@ -103,6 +104,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
     };
     let invalid_glob_options = GraphConfigOptions {
         assertion_owners: Vec::new(),
+        queue_file_scope: Default::default(),
         route: crate::codebase::config::RouteOptions::default(),
         queue: crate::codebase::config::QueueOptions::default(),
         http_route: crate::codebase::config::HttpRouteOptions {
@@ -171,6 +173,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
 
     let queue_options = GraphConfigOptions {
         assertion_owners: Vec::new(),
+        queue_file_scope: Default::default(),
         route: crate::codebase::config::RouteOptions::default(),
         queue: crate::codebase::config::QueueOptions {
             queue_pattern: "src/**/*.ts".to_string(),
@@ -210,7 +213,6 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         ci: crate::config::v2::schema::CiConfig::default(),
     };
     let mut forward = EdgeMap::default();
-    let mut reverse = EdgeMap::default();
     test_support::add_queue_edges(
         &explicit,
         &resolver,
@@ -218,7 +220,6 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         None,
         Some(&queue_options),
         &mut forward,
-        &mut reverse,
     );
     assert!(forward.is_empty());
 
@@ -246,4 +247,52 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());
+}
+
+#[test]
+fn any_ts_route_file_matches_project_backend_and_next_routes() {
+    let make = |options: Option<GraphConfigOptions>| PreparedGraphConfig {
+        options,
+        plan_http: false,
+        plan_routes: false,
+        playwright_failed: false,
+        unresolved_projects: Default::default(),
+        playwright_preparation_failures: Vec::new(),
+        playwright_settings: Vec::new(),
+        no_page_specs: false,
+        navigation_closure: false,
+        workspace: Default::default(),
+        workflow_documents: None,
+        workflow_inputs: None,
+    };
+    let root = Path::new("/repo");
+    let plain = root.join("web/helper.ts");
+    let next_route = root.join("web/app/api/orders/route.ts");
+    let project_route = root.join("server/orders.ts");
+    let backend_route = root.join("backend/handlers/orders.mts");
+
+    assert!(!make(None).any_ts_route_file(root, [next_route.as_path()]));
+    assert!(!make(Some(GraphConfigOptions::default()))
+        .any_ts_route_file(root, [plain.as_path(), next_route.as_path()]));
+
+    let mut next_opts = GraphConfigOptions::default();
+    next_opts.route.frontend_root = "web/app".to_string();
+    let next_cfg = make(Some(next_opts));
+    assert!(!next_cfg.any_ts_route_file(root, [plain.as_path()]));
+    assert!(next_cfg.any_ts_route_file(root, [plain.as_path(), next_route.as_path()]));
+
+    let project_opts = GraphConfigOptions {
+        project_route_globset: compile_graph_glob("server/**/*.ts"),
+        ..Default::default()
+    };
+    let project_cfg = make(Some(project_opts));
+    assert!(!project_cfg.any_ts_route_file(root, [plain.as_path()]));
+    assert!(project_cfg.any_ts_route_file(root, [plain.as_path(), project_route.as_path()]));
+
+    let mut backend_opts = GraphConfigOptions::default();
+    backend_opts.http_route.backend_pattern = "backend/**/*.mts".to_string();
+    backend_opts.http_route.register_object = "app".to_string();
+    let backend_cfg = make(Some(backend_opts));
+    assert!(!backend_cfg.any_ts_route_file(root, [plain.as_path()]));
+    assert!(backend_cfg.any_ts_route_file(root, [plain.as_path(), backend_route.as_path()]));
 }

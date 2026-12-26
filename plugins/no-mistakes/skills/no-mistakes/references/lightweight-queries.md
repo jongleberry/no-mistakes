@@ -57,6 +57,11 @@ recorded collection gaps and does not promise exhaustive runtime references.
 `exports-of --no-importers` omits both fields; `--format paths` omits diagnostics.
 Repair incomplete files and rerun before deleting code based on `anyDead`.
 
+For a TypeScript or JavaScript file that does not parse, `message` starts with the
+line and column, such as `2:14: syntax error: Unexpected token`, and `file` names
+the file. Other places the parser names, and its advice, follow in parentheses. A
+script should decide on `reason`, because the text can change.
+
 ## `importers <file>`
 
 Direct importers of one file plus a `dependentsCount`. One reverse import scan,
@@ -153,8 +158,9 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 ## `resolve-check <file> [file...]`
 
 Whether every import in the file resolves. Fully local, sub-second. Each import
-is `resolved`, `external` (third-party/builtin/unknown package), or `unresolved`
-(a broken relative, aliased, or recognized workspace import). A
+is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a
+git-ignored target with rule provenance under `ignoredBy`, which does not fail),
+or `unresolved` (a broken relative, aliased, or recognized workspace import). A
 `new URL("./file", import.meta.url)` row can also be `unknown`, which does not fail. Workspace
 `exports`/`main` targets agree with dependency `workspace` edges; missing or blocked
 subpaths fail closed. An alias without a file, such as a catch-all `"*"`, does not make
@@ -195,14 +201,16 @@ module specifiers or type positions. Filter with `--pattern` (whole value) or
 no-mistakes string-literals src/menu.tsx --pattern 'nav\..+' --format json
 ```
 
-## `sql-relations <file> [file...] --sql-tag MODULE#NAME`
+## `sql-relations <file> [file...] (--sql-tag MODULE#NAME | --import-specifier MODULE)`
 
-The relations named by the trusted SQL templates of the files, including
-fragments no executor runs. Check `unresolved` before treating a relation as
-absent. See [sql-relations](docs/cli/sql-relations.md).
+The relations named by the trusted SQL templates and, when configured, named
+executor calls of the files, including fragments no executor runs. Check
+`unresolved` before treating a relation as absent. See
+[sql-relations](docs/cli/sql-relations.md).
 
 ```bash
 no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --format json
+no-mistakes sql-relations src/queries.ts --import-specifier '@example/db' --format json
 ```
 
 ## `static-call-properties <file> [file...]`

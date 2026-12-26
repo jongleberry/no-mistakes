@@ -138,16 +138,12 @@ fn scan_file(ctx: &ScanCtx<'_>, path: &Path) -> AnalysisDiagnostics {
     if ctx.bash {
         let result = bash::analyze(&src);
         for (target, line) in result.findings {
-            let msg = ctx
-                .rule
-                .message
-                .clone()
-                .unwrap_or_else(|| format_message(true, target));
+            let msg = ctx.rule.with_message(format_message(true, target).to_string());
             diag.findings
                 .push(format_finding(ctx.id, &file, line, target, msg));
         }
         for (line, detail) in result.unanalyzable {
-            let msg = format!("Cannot prove bash array safety: {detail}");
+            let msg = ctx.rule.with_message(format!("Cannot prove bash array safety: {detail}"));
             diag.unanalyzable(
                 ctx.unanalyzable,
                 format_finding(ctx.id, &file, line, "unanalyzable", msg),
@@ -155,11 +151,7 @@ fn scan_file(ctx: &ScanCtx<'_>, path: &Path) -> AnalysisDiagnostics {
         }
     } else {
         for (target, line) in zsh::scan(&src) {
-            let msg = ctx
-                .rule
-                .message
-                .clone()
-                .unwrap_or_else(|| format_message(false, target));
+            let msg = ctx.rule.with_message(format_message(false, target).to_string());
             diag.findings
                 .push(format_finding(ctx.id, &file, line, target, msg));
         }

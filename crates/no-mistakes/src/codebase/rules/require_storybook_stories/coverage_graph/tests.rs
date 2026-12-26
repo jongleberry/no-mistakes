@@ -143,6 +143,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
         &shared,
         selection::SelectionOptions {
             options: &opts,
+            wrapped: &Default::default(),
             defer_suppression: false,
             demand: None,
         },

@@ -1,5 +1,5 @@
 use super::{
-    classify, classify_resolution_operations, module_url_rows, unresolved_glob_alias_rows,
+    classify, classify_resolution_operations, ignored, module_url_rows, unresolved_glob_alias_rows,
     ImportRow, Importer, ResolveCheckArgs, ResolveCheckReport, Status,
 };
 use crate::codebase::dependencies::extract::is_indexable;
@@ -26,7 +26,7 @@ fn compute_target(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Result<ResolveCheckReport> {
+) -> Result<(String, Vec<ImportRow>)> {
     let importer = Importer {
         file: &target.abs_file,
         root: &target.root,
@@ -56,18 +56,8 @@ fn compute_target(
         target.visible_files(),
         |call| module_url_candidates(call, &target.abs_file, resolver, workspace),
     ));
-    let imports: Vec<ImportRow> = rows;
-    let unresolved: Vec<String> = imports
-        .iter()
-        .filter(|row| row.status == Status::Unresolved)
-        .map(|row| row.specifier.clone())
-        .collect();
-    Ok(ResolveCheckReport {
-        file: super::super::shared::rel_str(&target.abs_file, &target.root),
-        all_resolve: unresolved.is_empty(),
-        imports,
-        unresolved,
-    })
+    let file = super::super::shared::rel_str(&target.abs_file, &target.root);
+    Ok((file, rows))
 }
 
 fn target_imports<'a>(
@@ -81,14 +71,12 @@ fn target_imports<'a>(
         anyhow::bail!("{error}");
     }
     if facts.fatal_parse_error {
-        anyhow::bail!(
-            "failed to parse {}: {}",
-            target.abs_file.display(),
-            facts
-                .parse_error
-                .as_deref()
-                .unwrap_or("parser panicked without a diagnostic")
-        );
+        let error = facts
+            .parse_error
+            .as_deref()
+            .unwrap_or("parser panicked without a diagnostic");
+        let file = super::super::shared::rel_str(&target.abs_file, &target.root);
+        anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
     }
     Ok(facts)
 }
@@ -143,7 +131,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
         assignments.push(index);
     }
     let resolvers = resolvers.into_iter().collect::<Result<Vec<_>>>()?;
-    let mut reports = targets
+    let rows = targets
         .par_iter()
         .zip(assignments)
         .map(|(target, index)| {
@@ -155,6 +143,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
             )
         })
         .collect::<Result<Vec<_>>>()?;
+    let mut reports = ignored::file_reports(&first.root, rows)?;
     reports.sort_by(|left, right| left.file.cmp(&right.file));
     Ok(reports)
 }

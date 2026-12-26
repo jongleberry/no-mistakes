@@ -1,4 +1,4 @@
-use super::publish::publish_hits;
+use super::publish::publish_scan;
 use super::workspace::{workspace_hits, WorkspaceHitKind};
 use super::RULE_ID;
 use crate::run_scripts::run_scripts;
@@ -38,7 +38,9 @@ pub fn check_parsed_with_workspace(
         let lines = located
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
-        findings.extend(judge(rel, &body, lines));
+        let (mut definite, mut unknown) = judge(rel, &body, lines);
+        findings.append(&mut definite);
+        undecidable.append(&mut unknown);
         if workspace_user {
             let (mut definite, mut unknown) = judge_workspace(rel, &body, lines);
             findings.append(&mut definite);
@@ -66,13 +68,18 @@ fn bodies(action: bool, value: &Value) -> Vec<Body> {
         .collect()
 }
 
-fn judge(rel: &str, body: &Body, located: Option<&StepRun>) -> Vec<RuleFinding> {
+fn judge(
+    rel: &str,
+    body: &Body,
+    located: Option<&StepRun>,
+) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
     let place = if body.composite {
         format!("composite step {}", body.step)
     } else {
         format!("job `{}` step {}", body.target, body.step)
     };
-    publish_hits(&body.script)
+    let (hits, unread) = publish_scan(&body.script);
+    let findings = hits
         .into_iter()
         .map(|hit| {
             let line = source_line(located, &body.script, hit.line, &hit.spec);
@@ -87,7 +94,24 @@ fn judge(rel: &str, body: &Body, located: Option<&StepRun>) -> Vec<RuleFinding> 
                 target: Some(body.target.clone()),
             }
         })
-        .collect()
+        .collect();
+    let undecidable = unread
+        .into_iter()
+        .map(|hit| {
+            let line = source_line(located, &body.script, hit.line, &hit.token);
+            RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: RULE_ID.to_string(),
+                file: rel.to_string(),
+                line,
+                message: format!("{rel}:{line}: {place} {}", hit.detail),
+                import: None,
+                target: Some(body.target.clone()),
+            }
+        })
+        .collect();
+    (findings, undecidable)
 }
 
 fn judge_workspace(

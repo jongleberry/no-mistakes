@@ -28,6 +28,7 @@ fn import_from_the_configured_module_is_trusted() {
     let calls = calls("configured-sql-tag-trusted.ts");
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
+    assert!(!calls[0].poisoned_member, "{calls:?}");
     assert_eq!(
         calls[0].sql_text.as_deref(),
         Some("\n    SELECT id\n    FROM documents\n    WHERE account_id = sql_placeholder_1\n  ")
@@ -66,6 +67,7 @@ fn cased_sql_export_from_sql_template_strings_stays_trusted() {
     let calls = calls("configured-sql-tag-cased-export.ts");
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
+    assert!(!calls[0].poisoned_member, "{calls:?}");
     assert!(calls[0].sql_text.as_deref().unwrap().contains("$1"));
 }
 

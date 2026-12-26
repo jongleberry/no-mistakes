@@ -55,11 +55,20 @@ pub(super) fn note_queue_binding<'a>(
     } else if let Some(imported) = queue_import {
         visitor.note_queue_declaration(name, declaration, LocalQueue::ImportedName(imported));
     } else {
+        visitor.note_module_queue(name, declaration);
+        super::job_options::note_unnamed_factory(
+            visitor,
+            declaration,
+            id.name.as_str(),
+            index,
+            call,
+        );
         return false;
     }
     super::job_options::note_factory_defaults(
         visitor,
         declaration,
+        id.name.as_str(),
         queue_name.as_deref(),
         index,
         call,
@@ -106,6 +115,7 @@ pub(super) use calls::{note_factory_call, note_wait, scheduler_factories};
 pub(super) use dedup::{dedup_id_token, note_self_dedup, visit_variable_declaration};
 pub(super) use exports::{
     note_export, note_export_all, note_export_default, note_export_from, note_exported_declaration,
+    publish_reexported_queues,
 };
 pub(super) use index::queue_index;
 pub(super) use job_scope::{visit_arrow, visit_function, visit_switch};

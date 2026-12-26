@@ -1,19 +1,25 @@
 //! Which files a command runs, from its words in order.
 
 use super::resolve::looks_like_file_path;
-use super::runtime::{basename, runtime, Runtime};
+use super::runtime::Runtime;
 
+mod cd_scope;
 mod flag;
 mod folder;
 mod head;
 mod loose;
+#[cfg(test)]
+mod parity_shell_tests;
+#[cfg(test)]
+mod parity_tests;
+mod runners;
 #[cfg(test)]
 mod tests;
 mod words;
 use flag::{is_force, read_flag, Flag};
 pub(super) use folder::is_folder_flag;
 use folder::Folder;
-use head::{after_runner, head, Head};
+use head::{head, wrapped_launch, Head};
 use loose::loose_launch;
 pub(super) use loose::shell_launch;
 pub(super) use words::ShellWords;
@@ -62,7 +68,10 @@ pub(super) fn argv_launch(
     let (head, folder, at) = head(elements, is_file);
     let is_file = |token: &str| is_file(&folder.path(token));
     // Where an unknown program may stand in front of the runtime.
-    let wrapped = || wrapped_launch(elements, at.max(1), unreadable, &is_file);
+    let wrapped = || {
+        wrapped_launch(elements, at.max(1), unreadable, false, &is_file)
+            .filter(|launch| launch.script.is_some() || !launch.unreadable.is_empty())
+    };
     let launch = match head {
         Head::Runtime(runtime, name, start) => {
             runtime_launch(&elements[start..], runtime, name, unreadable, &is_file)
@@ -70,12 +79,18 @@ pub(super) fn argv_launch(
         Head::Script(script) => wrapped()
             .filter(|_| !is_file(script))
             .unwrap_or_else(|| Launch::script(Some(script.to_string()))),
-        Head::Unreadable(start) if unreadable == Unreadable::KeepLink => loose_launch(
-            &elements[start..],
-            Some(Runtime::Node),
-            Folder::Same,
-            &is_file,
-        ),
+        Head::Unreadable(start) if unreadable == Unreadable::KeepLink => {
+            wrapped_launch(elements, start, unreadable, at == 0, &is_file)
+                .filter(|launch| launch.script.is_some() || !launch.unreadable.is_empty())
+                .unwrap_or_else(|| {
+                    loose_launch(
+                        &elements[start..],
+                        Some(Runtime::Node),
+                        Folder::Same,
+                        &is_file,
+                    )
+                })
+        }
         Head::Nothing => wrapped().unwrap_or_default(),
         Head::Unreadable(_) => Launch::default(),
     };
@@ -91,33 +106,8 @@ impl Launch {
     }
 }
 
-/// `cross-env A=1 node x.ts` and `timeout 10 node x.ts`: in a `Bun.spawn`
-/// array an unknown program in front of a known runtime runs what follows it.
-fn wrapped_launch(
-    elements: &[Element],
-    from: usize,
-    unreadable: Unreadable,
-    is_file: &dyn Fn(&str) -> bool,
-) -> Option<Launch> {
-    if unreadable != Unreadable::KeepLink {
-        return None;
-    }
-    let mut later = elements.iter().enumerate().skip(from);
-    later.find_map(|(index, element)| {
-        let Element::Word(word) = element else {
-            return None;
-        };
-        // A runner that changes the folder is read as a whole.
-        let moves = after_runner(basename(word), elements, index + 1).1;
-        if !matches!(moves, Folder::Same) && runtime(word).is_none() {
-            return Some(argv_launch(&elements[index..], unreadable, is_file));
-        }
-        let rest = &elements[index + 1..];
-        runtime(word).map(|found| runtime_launch(rest, found, basename(word), unreadable, is_file))
-    })
-}
-
-fn runtime_launch(
+/// Reads the script from the words that follow a known runtime's name.
+pub(super) fn runtime_launch(
     elements: &[Element],
     runtime: Runtime,
     name: &str,

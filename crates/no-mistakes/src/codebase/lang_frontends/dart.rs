@@ -1,5 +1,6 @@
 use super::declaration_lines::named_declarations;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
+use super::source_text::{collect_files_parallel, read_manifest, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "dart_http.rs"]
 mod http;
@@ -17,16 +18,25 @@ pub(crate) fn collect_dart_facts(
     sources: &SourceStore,
 ) -> LangFactMap {
     let roots = configured_roots(root, packages);
-    let names: HashMap<PathBuf, String> = roots
-        .iter()
-        .filter_map(|package_root| {
-            read_pubspec_name(package_root, sources).map(|name| (package_root.clone(), name))
-        })
-        .collect();
+    let mut names = HashMap::new();
+    let mut unread_manifests = Vec::new();
+    for package_root in &roots {
+        let pubspec = package_root.join("pubspec.yaml");
+        match read_manifest(pubspec, SourceLanguage::Dart, sources) {
+            Ok(source) => names.extend(
+                source
+                    .and_then(|source| pubspec_name(&source))
+                    .map(|name| (package_root.clone(), name)),
+            ),
+            Err(path) => unread_manifests.push(path),
+        }
+    }
     let files = files_under(all_files, &roots, "dart");
-    super::facts::collect_files_parallel(files, |path| {
-        parse_dart_file(path, &roots, packages, &names, sources)
-    })
+    let mut facts = collect_files_parallel(files, SourceLanguage::Dart, sources, |path, source| {
+        parse_dart_file(path, &roots, packages, &names, source)
+    });
+    facts.unread_files.extend(unread_manifests);
+    facts
 }
 
 fn parse_dart_file(
@@ -34,10 +44,9 @@ fn parse_dart_file(
     roots: &[PathBuf],
     packages: &[String],
     names: &HashMap<PathBuf, String>,
-    sources: &SourceStore,
-) -> Option<LangFileFacts> {
-    let source = sources.read_path(path).ok()?;
-    let text = strip_comments_keep_strings(&source);
+    source: &str,
+) -> LangFileFacts {
+    let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, packages);
     let package_root = roots
@@ -55,9 +64,9 @@ fn parse_dart_file(
         .and_then(|root| dart_module(path, root, package_name.as_deref()));
     let declaration_lines = named_declarations(&symbols, dart_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    let http_call_facts = http::extract_http_call_facts(&source);
+    let http_call_facts = http::extract_http_call_facts(source);
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
-    Some(LangFileFacts {
+    LangFileFacts {
         path: path.to_path_buf(),
         package,
         module,
@@ -78,7 +87,7 @@ fn parse_dart_file(
         queue_workers: Vec::new(),
         mods: Vec::new(),
         ..Default::default()
-    })
+    }
 }
 
 fn dart_module(path: &Path, package_root: &Path, package_name: Option<&str>) -> Option<String> {
@@ -127,11 +136,9 @@ fn resolve_dart_uri(
     package_root.and_then(|root| dart_module(&resolved, root, package_name))
 }
 
-fn read_pubspec_name(package_root: &Path, sources: &SourceStore) -> Option<String> {
-    let path = package_root.join("pubspec.yaml");
-    let source = sources.read_path(&path).ok()?;
+fn pubspec_name(source: &str) -> Option<String> {
     pubspec_name_re()
-        .captures(&source)
+        .captures(source)
         .and_then(|cap| cap.get(1).map(|m| m.as_str().to_string()))
 }
 

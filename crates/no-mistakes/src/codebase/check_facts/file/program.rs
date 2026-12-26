@@ -130,10 +130,10 @@ pub(crate) fn collect_with_postgres(
     let postgres_file = finish_sql(&ts);
     let symbols = ts.symbols.clone();
     CheckFileFacts {
-        nested_controls: plan
-            .nested_control_paths
-            .contains(path)
-            .then(|| (react_analysis::hooks().extract_nested_controls)(source, program)),
+        nested_controls: plan.nested_control_paths.contains(path).then(|| {
+            let semantic = prepared.semantic.as_ref().map(|built| &built.semantic);
+            (react_analysis::hooks().extract_nested_controls)(source, program, semantic)
+        }),
         fact_extraction_panicked: false,
         test_reliability: prepared.test_reliability,
         duplicate_body_directives: super::duplicate_body_directives(
@@ -152,6 +152,7 @@ pub(crate) fn collect_with_postgres(
                 .flatten()
         }),
         fixture_initializers: prepared.fixture_initializers,
+        exported_project_lists: prepared.exported_project_lists,
         lint_suppressions: plan.collect_lint_suppressions(path, program, source),
         vitest_default_excludes: prepared.vitest_default_excludes,
         csp_allowed_origins: crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins(

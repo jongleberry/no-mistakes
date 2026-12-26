@@ -1,11 +1,15 @@
 mod values;
-use super::handles::{page_event, untracked, PageEvent, UNTRACKED};
-use super::helpers::HelperValue;
-use super::trial::trial_action;
+use super::handles::{page_event, untracked, PageEvent, INLINE_CALLBACK, UNTRACKED};
+use super::helpers::{HelperValue, OPAQUE_SPREAD};
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
-use values::{assertion_subject, user_action, web_first};
-pub(super) use values::{carries_fixture, container_fixture, unknown};
+use values::{
+    any_opaque, expect_value, is_tracked, page_listener_callback, record_user_action, user_action,
+    web_first,
+};
+pub(super) use values::{
+    carries_fixture, check_thrown, has_opaque, is_opaque, tracked_container_fixture, unknown,
+};
 pub(super) use values::{is_keyboard_action, is_mouse_action};
 
 impl<'a> Frame<'a> {
@@ -20,25 +24,48 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         let Value::Member(owner, method) = callee else {
             let target = self.value(callee, line, modules, effects)?;
-            let evaluated = self.arguments(args, line, modules, effects)?;
+            let expanded = self.expand_args(args, awaited, line, modules, effects)?;
             return match target {
-                Runtime::Expect => Ok(Runtime::Assertion(
-                    evaluated.first().and_then(assertion_subject),
-                )),
-                _ if evaluated.iter().any(carries_fixture) => {
-                    let args = super::helpers::Arguments {
-                        values: args,
-                        evaluated,
-                        awaited,
-                    };
-                    self.call_function(callee, args, line, modules, effects)
+                Runtime::Expect => {
+                    if expanded.opaque_spread {
+                        return Err(OPAQUE_SPREAD);
+                    }
+                    Ok(expect_value(expanded.evaluated.first()))
                 }
-                _ => unknown(&evaluated),
+                Runtime::OpaqueFixture => {
+                    unknown(&expanded.evaluated)?;
+                    if awaited {
+                        effects.note_opaque_call(line, self.helper.as_ref());
+                    }
+                    Ok(Runtime::OpaqueFixture)
+                }
+                _ if expanded.evaluated.iter().any(carries_fixture) => {
+                    self.call_function(callee, expanded, line, modules, effects)
+                }
+                _ => {
+                    unknown(&expanded.evaluated)?;
+                    if awaited && any_opaque(&expanded.evaluated) {
+                        effects.note_opaque_call(line, self.helper.as_ref());
+                        Ok(Runtime::OpaqueFixture)
+                    } else {
+                        Ok(Runtime::Other)
+                    }
+                }
             };
         };
         let receiver = self.value(owner, line, modules, effects)?;
-        let args = self.arguments(args, line, modules, effects)?;
-        self.call_member(receiver, method, (&args, awaited), line, modules, effects)
+        let expanded = self.expand_args(args, awaited, line, modules, effects)?;
+        if expanded.opaque_spread && is_tracked(&receiver) {
+            return Err(OPAQUE_SPREAD);
+        }
+        self.call_member(
+            receiver,
+            method,
+            (&expanded.evaluated, awaited),
+            line,
+            modules,
+            effects,
+        )
     }
 
     fn call_member(
@@ -54,55 +81,38 @@ impl<'a> Frame<'a> {
         if self.helper.is_some() && untracked(receiver.handle(), method) {
             return Err(UNTRACKED);
         }
+        if page_listener_callback(&receiver, method, args) {
+            return Err(INLINE_CALLBACK);
+        }
         if awaited && user_action(&receiver, method) {
-            match trial_action(&receiver, method, args) {
-                Some(false) => effects.acts = true,
-                Some(true) => {}
-                None => {
-                    let uncertain = line.map(|line| {
-                        let reason = "could not resolve the Playwright trial option";
-                        (line, reason, self.helper.clone())
-                    });
-                    effects.uncertain_action = effects.uncertain_action.take().or(uncertain);
-                }
-            }
+            record_user_action(effects, &receiver, method, args, line, &self.helper);
             return Ok(Runtime::Other);
         }
         if let Some(locator) = super::locator::chain(&receiver, method, args) {
             return Ok(locator);
         }
         match receiver {
-            Runtime::Locator(location) if matches!(method, "and" | "or") => {
-                return if matches!(args, [Runtime::Locator(other)] if location.same_frame(other)) {
-                    Ok(Runtime::Locator(location.select("composition", args)))
+            Runtime::Locator(loc) if matches!(method, "and" | "or") => {
+                return if matches!(args, [Runtime::Locator(o)] if loc.same_frame(o)) {
+                    Ok(Runtime::Locator(loc.select("composition", args)))
                 } else {
                     Err("could not establish a shared page and frame for composed locators")
                 };
             }
-            Runtime::Locator(location) if method == "page" => {
-                return Ok(Runtime::Page(location.page));
-            }
+            Runtime::Locator(loc) if method == "page" => return Ok(Runtime::Page(loc.page)),
             Runtime::Page(_) if method == "context" => return Ok(Runtime::Context),
             Runtime::Page(_) if method == "mainFrame" => {
                 return Err("could not analyze navigation or actions through a main frame");
             }
-            Runtime::Expect if method == "soft" => {
-                return Ok(Runtime::Assertion(args.first().and_then(assertion_subject)));
-            }
+            Runtime::Expect if method == "soft" => return Ok(expect_value(args.first())),
             Runtime::Page(page) if matches!(method, "goto" | "reload") => {
                 if !awaited {
                     return Err("could not establish when the navigation promise completes");
                 }
                 let line = line.ok_or("the navigation location is unavailable")?;
-                effects.navigations += 1;
-                let navigation = (line, self.helper.clone());
-                if let Some(previous) = effects.pending.insert(page, navigation) {
-                    effects.unchecked.push(previous);
-                }
+                effects.note_navigation(page, line, self.helper.as_ref());
             }
-            Runtime::Page(page) if method == "waitForURL" && awaited => {
-                effects.pending.remove(&page);
-            }
+            Runtime::Page(page) if method == "waitForURL" && awaited => effects.confirm_page(page),
             Runtime::Page(page) if method == "waitForEvent" => {
                 let Some(Runtime::Text(event)) = args.first() else {
                     return Ok(Runtime::UnknownEvent);
@@ -127,7 +137,22 @@ impl<'a> Frame<'a> {
                 return Ok(effects.new_page());
             }
             Runtime::Assertion(Some((page, locator))) if awaited && web_first(method, locator) => {
-                effects.pending.remove(&page);
+                effects.confirm_page(page);
+            }
+            Runtime::OpaqueAssertion
+                if awaited && (web_first(method, true) || web_first(method, false)) =>
+            {
+                effects.note_opaque_confirmation(line);
+            }
+            Runtime::OpaqueFixture => {
+                unknown(args)?;
+                if awaited {
+                    effects.note_opaque_call(line, self.helper.as_ref());
+                }
+                return Ok(Runtime::OpaqueFixture);
+            }
+            Runtime::Registrar if method == "step" => {
+                return Err("could not analyze Playwright operations inside test.step");
             }
             Runtime::Object(object) => {
                 let body = object
@@ -147,17 +172,23 @@ impl<'a> Frame<'a> {
                     .run(body, modules, effects)
                     .map_err(|(_, reason)| reason);
             }
-            Runtime::ContainerWithFixture { .. } => {
-                return Err("could not resolve a call on a container holding a Playwright fixture");
-            }
-            Runtime::Record(record) if record.any(carries_fixture) => {
+            receiver
+                if matches!(receiver, Runtime::ContainerWithFixture { .. })
+                    || matches!(&receiver, Runtime::Sequence(items) if items.iter().any(carries_fixture))
+                    || matches!(&receiver, Runtime::Record(record) if record.any(carries_fixture)) =>
+            {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
             }
             receiver => {
                 if let Runtime::Record(record) = receiver {
                     record.escape();
                 }
-                return unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())));
+                unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())))?;
+                if awaited && any_opaque(args) {
+                    effects.note_opaque_call(line, self.helper.as_ref());
+                    return Ok(Runtime::OpaqueFixture);
+                }
+                return Ok(Runtime::Other);
             }
         }
         Ok(Runtime::Other)

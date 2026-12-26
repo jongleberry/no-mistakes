@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/FactoryEvidence.swift",
           "line": 11,
-          "message": "Sources/FactoryEvidence.swift:11: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/FactoryEvidence.swift:11: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "try await configured.query(\"SELECT 1\")",
           "target": "offset"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/FactoryEvidence.swift",
           "line": 13,
-          "message": "Sources/FactoryEvidence.swift:13: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/FactoryEvidence.swift:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "try await typed.simpleQuery(\"SELECT 2\")",
           "target": "offset"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/FactoryEvidence.swift",
           "line": 15,
-          "message": "Sources/FactoryEvidence.swift:15: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/FactoryEvidence.swift:15: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "try await direct.query(\"SELECT \\(seed)\")",
           "target": "offset"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/FactoryEvidence.swift",
           "line": 17,
-          "message": "Sources/FactoryEvidence.swift:17: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/FactoryEvidence.swift:17: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "try await fromProven.query(\"SELECT 3\")",
           "target": "offset"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/FactoryEvidence.swift",
           "line": 22,
-          "message": "Sources/FactoryEvidence.swift:22: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/FactoryEvidence.swift:22: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "try await conn.query(\"SELECT 4\")",
           "target": "offset"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/FactoryEvidence.swift",
           "line": 26,
-          "message": "Sources/FactoryEvidence.swift:26: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/FactoryEvidence.swift:26: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "try await replacementTyped.query(\"SELECT 5\")",
           "target": "offset"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/FactoryEvidence.swift",
           "line": 28,
-          "message": "Sources/FactoryEvidence.swift:28: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/FactoryEvidence.swift:28: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "try await untouchedTyped.simpleQuery(\"SELECT 6\")",
           "target": "offset"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/Imported.swift",
           "line": 4,
-          "message": "Sources/Imported.swift:4: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/Imported.swift:4: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "try await shared.query(\"SELECT 1\")",
           "target": "offset"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/Queries.swift",
           "line": 19,
-          "message": "Sources/Queries.swift:19: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/Queries.swift:19: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "_ = try await conn.query(\"SELECT id FROM accounts LIMIT 10 OFFSET \\(page)\", logger: logger)",
           "target": "offset"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/Queries.swift",
           "line": 39,
-          "message": "Sources/Queries.swift:39: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/Queries.swift:39: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "_ = try await conn.query(\"SELECT id FROM accounts LIMIT 10 OFFSET 40\", logger: logger)",
           "target": "offset"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/Queries.swift",
           "line": 44,
-          "message": "Sources/Queries.swift:44: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/Queries.swift:44: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "_ = try await conn.query(\"SELECT id FROM accounts LIMIT 10 OFFSET 50\", logger: logger)",
           "target": "offset"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/Queries.swift",
           "line": 48,
-          "message": "Sources/Queries.swift:48: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/Queries.swift:48: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "_ = try await alias.query(\"SELECT id FROM accounts LIMIT 10 OFFSET 60\", logger: logger)",
           "target": "offset"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/Queries.swift",
           "line": 53,
-          "message": "Sources/Queries.swift:53: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/Queries.swift:53: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "_ = try await mutableConn.query(\"SELECT id FROM accounts LIMIT 10 OFFSET 70\", logger: logger)",
           "target": "offset"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Sources/Shadowed.swift",
           "line": 13,
-          "message": "Sources/Shadowed.swift:13: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "Sources/Shadowed.swift:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "_ = try await conn.query(\"SELECT id FROM accounts LIMIT 10 OFFSET 10\", logger: logger)",
           "target": "offset"

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 pub(crate) mod class_fields;
 pub use class_fields::{ClassFieldFacts, HeldNote, BOUND_DEFAULT};
+mod factory_defaults;
 mod job_options;
 mod job_state;
 mod ordering_key;
@@ -10,8 +11,13 @@ mod queue_library;
 pub use job_state::{JobStatePattern, JobStateSite};
 mod rate_limit;
 pub mod usage;
+mod worker;
 mod worker_rate_limit;
 pub mod wrapper;
+pub use factory_defaults::{
+    FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FactoryDefaultsFacts, Passthrough,
+    PassthroughKind,
+};
 pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
@@ -19,6 +25,7 @@ pub use job_options::{
 pub use ordering_key::OrderingKey;
 pub use queue_library::QueueLibrary;
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
+pub use worker::{SweepCall, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
 
 #[derive(Debug, Clone)]
@@ -47,7 +54,7 @@ pub struct ProducerSite {
     pub priority: EnqueuePriority,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ProducerBinding {
     Unknown,
     Named(String),
@@ -71,40 +78,6 @@ pub enum EnqueuePriority {
 }
 
 #[derive(Debug, Clone)]
-pub struct SweepCall {
-    pub case: String,
-    pub line: usize,
-    /// Import specifier shown in findings. Resolution rewrites local imports to their module path.
-    pub module: String,
-    pub export: String,
-    /// Resolved module identity used for grouping. Extraction leaves this empty.
-    pub identity: String,
-    /// Whether the import specifier and export matched the configuration before resolution.
-    pub configured: bool,
-    /// Whether the imported export name appeared in any `queues.singleFlight` entry.
-    pub matches_configured_name: bool,
-    /// Whether resolving a local module's defining export failed.
-    pub origin_unresolved: bool,
-    /// Export names encountered before resolution failed.
-    pub unresolved_exports: Vec<String>,
-}
-
-#[derive(Debug, Clone)]
-pub struct WorkerSite {
-    pub file: PathBuf,
-    pub line: usize,
-    pub queue_name: Option<String>,
-    /// Local identifier of a queue-name argument that is imported, not a literal.
-    pub queue_name_import: Option<String>,
-    pub jobs: Vec<String>,
-    pub processor_specifier: Option<String>,
-    pub processor_file: Option<PathBuf>,
-    pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.
-    pub wildcard: bool,
-    pub class_worker: bool, // `extends Worker` or `@Processor`.
-}
-
-#[derive(Debug, Clone)]
 pub enum JobIdQueue {
     Named(ProducerBinding),
     Namespace { source: String, exported: String },
@@ -121,12 +94,11 @@ pub struct LocalCheck {
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
     pub imports: Vec<ImportBinding>,
-    pub namespace_import_sources: Vec<String>,
+    pub namespace_imports: HashMap<String, String>,
     pub enqueue_wrappers: Vec<wrapper::WrapperSite>,
     pub stable_exported_strings: HashMap<String, String>,
     pub explicit_enqueue_exports: HashSet<String>,
     pub blocked_enqueue_exports: HashSet<String>,
-    pub enqueue_export_aliases: HashMap<String, String>,
     pub exported_enqueue_properties: HashMap<String, HashMap<String, String>>,
     pub queue_bindings: HashMap<String, String>,
     /// Module queue binding name to the declaration id used for provenance.
@@ -143,7 +115,7 @@ pub struct FileFacts {
     pub producers: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
     pub diagnostics: Vec<(usize, String)>,
-    pub check_abstentions: Vec<(usize, &'static str)>,
+    pub policy_notes: Vec<(usize, &'static str, crate::types::DiagnosticKind)>,
     pub debounce_ttl_abstentions: Vec<usize>,
     /// `export const NAME = "value"` strings other files can import.
     pub exported_strings: HashMap<String, String>,
@@ -158,8 +130,9 @@ pub struct FileFacts {
     pub rate_limit_exports: HashMap<String, RateLimitExport>,
     /// Local queue binding whose name argument is an imported identifier.
     pub pending_queue_bindings: HashMap<String, String>,
-    /// `(exported name, local binding)` aliases of a queue object.
+    /// `(exported name, local binding)` aliases. Private imported-queue aliases are in `imported_queue_aliases`.
     pub reexports: Vec<(String, String)>,
+    pub imported_queue_aliases: HashMap<String, String>,
     /// `export * from` specifiers. Lookup copies queue exports through these.
     pub star_exports: Vec<String>,
     /// Static `job.name` / `case` names in this file, used when it is an imported processor.
@@ -176,6 +149,9 @@ pub struct FileFacts {
     pub opaque_priority_queues: Vec<(PathBuf, String)>,
     pub job_option_sites: Vec<JobOptionSite>,
     pub queue_defaults: Vec<QueueDefaultOptions>,
+    /// Configured factory calls whose queue name did not resolve, with their defaults.
+    pub unnamed_factory_queues: HashMap<u32, JobOptionEvidence>,
+    pub factory_defaults: FactoryDefaultsFacts,
     pub class_fields: ClassFieldFacts,
     pub job_option_findings: Vec<JobOptionFinding>,
     pub required_job_options: Option<RequiredJobOptions>,

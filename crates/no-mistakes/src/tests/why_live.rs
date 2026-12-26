@@ -42,13 +42,56 @@ fn run_live_analysis(
         let plan = generate_plan_with_prepared(prepared.args(), &prepared, None)?;
         Ok((plan, prepared))
     })?;
-    if args.framework.is_some() && (!plan.warnings.is_empty() || !plan.incomplete.is_empty()) {
+    // An unknown changed file says nothing against the paths of the other files.
+    // An unread page only adds tests, and the path that it adds starts at the page.
+    let warnings: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|warning| {
+            !warning.is_unknown_changed_file()
+                && warning.r#type != "unreadable-source"
+                && warning.r#type != super::unread_markdown::WARNING_TYPE
+        })
+        .collect();
+    if args.framework.is_some() && (!warnings.is_empty() || !plan.incomplete.is_empty()) {
         anyhow::bail!(
             "Cargo explanation has planner diagnostics: {}",
-            serde_json::to_string(&(&plan.warnings, &plan.incomplete))?
+            serde_json::to_string(&(&warnings, &plan.incomplete))?
         );
     }
     Ok((plan, prepared))
+}
+
+/// An unread file cannot take back a path that was found, but it could hold
+/// the missing one. A saved plan names the files in its own `warnings`.
+fn with_unread_sources(
+    args: &WhyArgs,
+    plan: &TestPlan,
+    mut steps: WhyStepsByChangedFile,
+) -> Result<WhyStepsByChangedFile> {
+    let unread = plan
+        .warnings
+        .iter()
+        .filter(|warning| args.framework.is_some() && warning.r#type == "unreadable-source")
+        .map(|warning| format!("{}: {}", warning.file, warning.message))
+        .collect::<Vec<_>>()
+        .join("; ");
+    if unread.is_empty() {
+        return Ok(steps);
+    }
+    anyhow::ensure!(!steps.is_empty(), "cannot explain the test: {unread}");
+    add_failure(&mut steps, &unread);
+    Ok(steps)
+}
+
+/// Name a failure on the first step of every path, after any Cargo reason.
+fn add_failure(steps: &mut WhyStepsByChangedFile, failure: &str) {
+    for first in steps.values_mut().filter_map(|path| path.first_mut()) {
+        first.fallback_reason = Some(match first.fallback_reason.take() {
+            Some(reason) => format!("{reason}; {failure}"),
+            None => failure.to_owned(),
+        });
+    }
 }
 
 /// A .NET project that failed to load cannot take back a path that was found,
@@ -87,13 +130,10 @@ fn with_dotnet_failures(
         !steps.is_empty(),
         "cannot explain the test because configured .NET project(s) failed to load: {failures}"
     );
-    for first in steps.values_mut().filter_map(|path| path.first_mut()) {
-        let failure = format!(".NET project(s) failed to load: {failures}");
-        first.fallback_reason = Some(match first.fallback_reason.take() {
-            Some(reason) => format!("{reason}; {failure}"),
-            None => failure,
-        });
-    }
+    add_failure(
+        &mut steps,
+        &format!(".NET project(s) failed to load: {failures}"),
+    );
     Ok(steps)
 }
 

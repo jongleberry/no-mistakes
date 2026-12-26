@@ -111,29 +111,29 @@ export function collectDiagnostics(
 
 export function collectDiagnostics(
   operation: "reactAnalyze",
-  options: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics: true }>,
+  options: Api.WithInvocationOptions<Api.ReactAnalyzeOptions & { includeDiagnostics: true }>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ReactAnalyzeReport>>>;
 export function collectDiagnostics(
   operation: "reactAnalyze",
-  options?: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics?: false }>,
+  options?: Api.WithInvocationOptions<Api.ReactAnalyzeOptions & { includeDiagnostics?: false }>,
 ): Promise<DiagnosticsResult<Api.ReactComponentFacts[]>>;
 export function collectDiagnostics(
   operation: "reactAnalyze",
-  options?: Api.WithInvocationOptions<Api.ReactReportOptions>,
+  options?: Api.WithInvocationOptions<Api.ReactAnalyzeOptions>,
 ): Promise<
   DiagnosticsResult<Api.ReactComponentFacts[] | Api.WithInvocationResult<Api.ReactAnalyzeReport>>
 >;
 export function collectDiagnostics(
   operation: "reactCheck",
-  options: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics: true }>,
+  options: Api.WithInvocationOptions<Api.ReactCheckOptions & { includeDiagnostics: true }>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ReactCheckReport>>>;
 export function collectDiagnostics(
   operation: "reactCheck",
-  options?: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics?: false }>,
+  options?: Api.WithInvocationOptions<Api.ReactCheckOptions & { includeDiagnostics?: false }>,
 ): Promise<DiagnosticsResult<Api.ReactViolation[]>>;
 export function collectDiagnostics(
   operation: "reactCheck",
-  options?: Api.WithInvocationOptions<Api.ReactReportOptions>,
+  options?: Api.WithInvocationOptions<Api.ReactCheckOptions>,
 ): Promise<
   DiagnosticsResult<Api.ReactViolation[] | Api.WithInvocationResult<Api.ReactCheckReport>>
 >;

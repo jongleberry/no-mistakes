@@ -18,9 +18,10 @@ fn workflow_step(root: &Path, job: &str, step: usize) -> NodeId {
 fn graph_has_edge(graph: &DepGraph, from: NodeId, to: NodeId, kind: EdgeKind) -> bool {
     graph
         .edges
-        .edges()
-        .iter()
-        .any(|edge| edge.from == from && edge.to == to && edge.kind == kind)
+        .iter_edges()
+        .any(|(edge_from, edge_to, edge_kind)| {
+            edge_from == &from && edge_to == &to && *edge_kind == kind
+        })
 }
 
 #[test]

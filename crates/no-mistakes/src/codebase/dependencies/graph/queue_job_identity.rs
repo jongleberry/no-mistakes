@@ -22,7 +22,7 @@ impl DepGraph {
     /// a job name means its node on each queue, `queue:job` means one of them.
     pub(crate) fn named_queue_jobs(&self, file: &Path, label: &str) -> Vec<NodeId> {
         let file = intern_node_path(file);
-        let nodes = self.traversal_edges().reverse().keys();
+        let nodes = self.traversal_edges().reverse_keys();
         let mut found: Vec<NodeId> = nodes
             .filter(|node| match node {
                 NodeId::QueueJob {

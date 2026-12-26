@@ -86,6 +86,7 @@ fn parameters_are_spliced_wherever_they_are_interpolated() {
         value_used: false,
         line: 1,
         constant: None,
+        given: Vec::new(),
     };
     let template = summary(&facts, "arrow").expect("arrow");
     assert!(template.fill(&scalar, origin, origin).is_none());
@@ -142,6 +143,7 @@ fn spliced_literals_are_credited_to_the_caller_not_the_placeholder() {
         value_used: false,
         line: 12,
         constant: None,
+        given: Vec::new(),
     };
     let filled = summary(&facts, "arrow")
         .expect("arrow")
@@ -168,4 +170,86 @@ fn spliced_literals_are_credited_to_the_caller_not_the_placeholder() {
         line_of("IS NULL"),
         (template_line, Some(helper.to_path_buf()))
     );
+}
+
+#[test]
+fn nested_template_helpers_expand_and_reject_unreadable_forms() {
+    let facts = extract("nested_templates.ts");
+    let origin = Path::new("/nested_templates.ts");
+    let fill = |name: &str, args: &[&str]| {
+        summary(&facts, name)
+            .expect(name)
+            .fill(&literals(args), origin, origin)
+            .map(|filled| filled.sql)
+    };
+    assert_eq!(
+        fill("auditDigestExpr", &["art", "aud"]).as_deref(),
+        Some("encode(art.body_hash, 'hex') ||\n    CASE WHEN aud.state = 'hold' THEN ':held' ELSE '' END")
+    );
+    assert_eq!(
+        fill("wrappedAuditDigest", &["art", "aud"]).as_deref(),
+        Some("COALESCE(encode(art.body_hash, 'hex') ||\n    CASE WHEN aud.state = 'hold' THEN ':held' ELSE '' END, '')")
+    );
+    assert_eq!(
+        fill("outerFilter", &["art", "aud"]).as_deref(),
+        Some("art.code = aud.ref AND art.active")
+    );
+    assert_eq!(
+        fill("nestedArgCall", &["art"]).as_deref(),
+        Some("(encode(art.body_hash, 'hex')) IS NOT NULL")
+    );
+    // Exact physical lines: inner helper text keeps inner line, outer keeps outer.
+    let wrapped = summary(&facts, "wrappedAuditDigest")
+        .expect("wrappedAuditDigest")
+        .fill(&literals(&["art", "aud"]), origin, origin)
+        .expect("filled");
+    let source = std::fs::read_to_string(fixture("nested_templates.ts")).expect("fixture");
+    let line_of_src = |needle: &str| {
+        source
+            .lines()
+            .position(|line| line.contains(needle))
+            .expect(needle) as u32
+            + 1
+    };
+    let line_of_sql = |needle: &str| {
+        let offset = wrapped.sql.find(needle).expect(needle);
+        origin_at(
+            &wrapped.positions,
+            wrapped.line,
+            coordinate(&wrapped.sql, offset),
+        )
+        .0
+    };
+    assert_eq!(line_of_sql("COALESCE("), line_of_src("return `COALESCE("));
+    assert_eq!(line_of_sql("encode("), line_of_src("return `encode("));
+    assert_eq!(line_of_sql("CASE WHEN"), line_of_src("CASE WHEN"));
+    // Unreadable or bounded-out forms stay None (not summarized as Template).
+    for name in [
+        "unknownInner",
+        "dynamicArg",
+        "shadowedParam",
+        "wrongArity",
+        "optionalCall",
+        "newlineLiteral",
+        "memberCall",
+        "cycleA",
+        "cycleB",
+        "selfCycle",
+        "dup128",
+        "dollarDirect",
+        "dollarInner",
+        "dollarBeforeLock",
+        "leaf8",
+        "leaf9",
+        "root8",
+        "root9",
+    ] {
+        assert!(
+            !matches!(summary(&facts, name), Some(HelperSummary::Template(_))),
+            "{name} must not summarize as a template"
+        );
+    }
+    for name in ["leaf7", "root7"] {
+        assert_eq!(fill(name, &["art"]).as_deref(), Some("art"), "{name}");
+    }
 }

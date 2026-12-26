@@ -1,7 +1,7 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 
 use std::path::{Path, PathBuf};
 
@@ -11,18 +11,7 @@ use super::allow_audit::ExceptionAudit;
 pub(crate) use no_mistakes_rules_quality::package_json_required_fields::Options;
 pub use no_mistakes_rules_quality::package_json_required_fields::RULE_ID;
 
-super::borrowed_source_rule_entrypoints!();
-
-pub(crate) fn check_with_files_sources_and_deferred_suppression(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    defer_suppression: bool,
-) -> Result<Vec<RuleFinding>> {
-    diagnostics_with_files_and_sources(root, config, all_files, sources, defer_suppression)
-        .map(|diagnostics| diagnostics.findings)
-}
+super::diagnostic_source_rule_entrypoints!();
 
 #[doc(hidden)]
 pub fn diagnostics_with_files_and_sources(
@@ -60,7 +49,7 @@ pub fn diagnostics_with_files_and_sources(
                 continue;
             }
             if let Some(message) = &rule.message {
-                finding.message = format!("{message} {}", finding.message);
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
             }
             if finding.target.as_deref() == Some("unanalyzable") {
                 diagnostics.unanalyzable(policy, finding);

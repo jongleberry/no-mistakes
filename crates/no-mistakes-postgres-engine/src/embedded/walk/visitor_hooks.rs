@@ -1,4 +1,5 @@
 use super::{imported, resolve, ScopeVisitor};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast;
 use oxc_ast_visit::walk;
 
@@ -21,11 +22,9 @@ impl<'a> ScopeVisitor<'a> {
                 // A mutable alias or mixed const result can expose `.query`.
                 let tracked_alias =
                     matches!(declarator.id, ast::BindingPattern::BindingIdentifier(_))
-                        && matches!(
-                            no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init),
-                            ast::Expression::Identifier(_)
-                        )
-                        && !self.receiver_origins(init).is_empty();
+                        && matches!(unwrap_ts_wrappers(init), ast::Expression::Identifier(_))
+                        && !self.receiver_origins(init).is_empty()
+                        && self.aggregate_all_origins(init).is_empty();
                 let copied_query = !crate::executor_detachment::executor_bindings(
                     &declarator.id,
                     &self.executor_options.executor_names,
@@ -58,9 +57,8 @@ impl<'a> ScopeVisitor<'a> {
 
     pub(super) fn walk_closed_call(&mut self, call: &ast::CallExpression<'a>) {
         for argument in &call.arguments {
-            if let Some(ast::Expression::Identifier(id)) = argument
-                .as_expression()
-                .map(no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers)
+            if let Some(ast::Expression::Identifier(id)) =
+                argument.as_expression().map(unwrap_ts_wrappers)
             {
                 self.invalidate_record_object(id.name.as_str());
             }
@@ -84,20 +82,16 @@ impl<'a> ScopeVisitor<'a> {
         });
         resolve::leave_classic_for(statement, self);
     }
-
     pub(super) fn walk_closed_await(&mut self, awaited: &ast::AwaitExpression<'a>) {
         if self.executor_options.track_transaction_helpers
             || self.executor_options.track_lookup_key_bindings
         {
-            if let ast::Expression::CallExpression(call) =
-                no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&awaited.argument)
-            {
+            if let ast::Expression::CallExpression(call) = unwrap_ts_wrappers(&awaited.argument) {
                 self.awaited_lock_helper_calls.insert(call.span.start);
             }
         }
         walk::walk_await_expression(self, awaited);
     }
-
     pub(super) fn walk_closed_new(&mut self, expression: &ast::NewExpression<'a>) {
         let reads = self.literal_objects.read_spans.len();
         let members = self.literal_objects.member_uses.len();
@@ -107,11 +101,9 @@ impl<'a> ScopeVisitor<'a> {
         self.literal_objects.member_uses.truncate(members);
         self.revoke_namespace_arguments(&expression.callee, &expression.arguments, &[]);
     }
-
     pub(super) fn walk_runtime_export(&mut self, declaration: &ast::ExportNamedDeclaration<'a>) {
         super::closed_values::imported_record::walk_runtime_export(self, declaration);
     }
-
     pub(super) fn walk_executor_identifier(&mut self, id: &ast::IdentifierReference<'a>) {
         self.note_forwarded_function_reference(id);
         self.note_preproof_reference(id);
@@ -133,9 +125,13 @@ impl<'a> ScopeVisitor<'a> {
         self.use_closed_computed_member(member);
         let reads = self.literal_objects.read_spans.len();
         self.exempt_literal_read(&member.object);
-        self.with_builder_receiver(&member.object, matches!(no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.expression), ast::Expression::StringLiteral(name) if name.value == "text"), |visitor| {
-            walk::walk_computed_member_expression(visitor, member);
-        });
+        self.with_builder_receiver(
+            &member.object,
+            matches!(unwrap_ts_wrappers(&member.expression), ast::Expression::StringLiteral(name) if matches!(name.value.as_str(), Some("text" | "sql" | "values"))),
+            |visitor| {
+                walk::walk_computed_member_expression(visitor, member);
+            },
+        );
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
     }
@@ -157,9 +153,13 @@ impl<'a> ScopeVisitor<'a> {
         self.use_closed_static_member(member);
         let reads = self.literal_objects.read_spans.len();
         self.exempt_literal_read(&member.object);
-        self.with_builder_receiver(&member.object, member.property.name == "text", |visitor| {
-            walk::walk_static_member_expression(visitor, member);
-        });
+        self.with_builder_receiver(
+            &member.object,
+            matches!(member.property.name.as_str(), "text" | "sql" | "values"),
+            |visitor| {
+                walk::walk_static_member_expression(visitor, member);
+            },
+        );
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
     }
@@ -172,7 +172,7 @@ impl<'a> ScopeVisitor<'a> {
         walk::walk_update_expression(self, expression);
     }
     pub(super) fn walk_for_of_scope(&mut self, statement: &oxc_ast::ast::ForOfStatement<'a>) {
-        let right = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&statement.right);
+        let right = unwrap_ts_wrappers(&statement.right);
         let runtime_length = self.executor_options.track_runtime_loop_appends
             && matches!(right, ast::Expression::Identifier(identifier)
             if self.lookup(identifier.name.as_str()).is_some_and(|binding| !binding.initialized));

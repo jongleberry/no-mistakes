@@ -60,6 +60,7 @@ export interface ResolvedPermissions {
 }
 
 export interface CiWarning {
+  /** Workflow file, or a changed file that is neither on disk nor known to Git. */
   path: string;
   message: string;
 }

@@ -1,7 +1,5 @@
-use super::extract::{
-    extract_markdown_table_code_cells, extract_ts_array_literal, extract_ts_const_array_property,
-};
-use super::test_support::extract_yaml_sequence;
+use super::extract::extract_markdown_table_code_cells;
+use super::test_support::{check_prepared, extract_yaml_sequence};
 use super::*;
 use crate::config::v2::{
     schema::{Project, RuleDef, RuleScope},
@@ -36,20 +34,7 @@ fn call_literal_fixture_root(case: &str) -> PathBuf {
 fn check_call_literal_fixture(case: &str, target: &str) -> anyhow::Result<Vec<RuleFinding>> {
     let root = call_literal_fixture_root(case);
     let files = vec![root.join("schedules.mts"), root.join("registry.mts")];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
-    let config = call_literal_config(target);
-    let facts = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        try_required_call_site_fact_files(&root, &config)?,
-        crate::codebase::check_facts::CheckFactPlan {
-            graph: crate::codebase::ts_source::facts::TsFactPlan {
-                call_sites: true,
-                ..Default::default()
-            },
-            ..Default::default()
-        },
-    );
-    check_with_files_sources_and_facts(&root, &config, &files, &sources, Some(&facts))
+    check_prepared(&root, &call_literal_config(target), &files)
 }
 
 fn call_literal_config(target: &str) -> NoMistakesConfig {
@@ -84,9 +69,8 @@ fn config(yaml: &str) -> NoMistakesConfig {
 }
 
 #[test]
-fn extracts_yaml_ts_array_and_markdown_sets() {
+fn extracts_yaml_and_markdown_sets() {
     let root = fixture_root("fixture");
-    let types = std::fs::read_to_string(root.join("src/types.ts")).unwrap();
     let workspace = std::fs::read_to_string(root.join("pnpm-workspace.yaml")).unwrap();
     let docs = std::fs::read_to_string(root.join("docs/dependency-updates.md")).unwrap();
 
@@ -97,18 +81,6 @@ fn extracts_yaml_ts_array_and_markdown_sets() {
             "@acme/cli".to_string(),
             "@acme/web".to_string()
         ])
-    );
-    assert_eq!(
-        extract_ts_const_array_property(&types, "FIRST_PARTY_EXEMPTIONS", "name"),
-        BTreeSet::from([
-            "@acme/api".to_string(),
-            "@acme/docs".to_string(),
-            "@acme/web".to_string()
-        ])
-    );
-    assert_eq!(
-        extract_ts_array_literal(&types, "FIRST_PARTY_NAMES"),
-        BTreeSet::from(["@acme/api".to_string(), "@acme/web".to_string()])
     );
     assert_eq!(
         extract_markdown_table_code_cells(&docs),
@@ -133,15 +105,12 @@ fn prepared_call_facts_parse_each_source_once() {
 
     assert!(findings.is_empty(), "unexpected findings: {findings:?}");
     assert_eq!(counts.get(&root.join("schedules.mts")), Some(&1));
-    assert!(
-        !counts.contains_key(&root.join("registry.mts")),
-        "{counts:?}"
-    );
+    assert_eq!(counts.get(&root.join("registry.mts")), Some(&1));
     assert!(counts.values().all(|count| *count == 1), "{counts:?}");
 }
 
 #[test]
-fn standalone_dispatcher_prepares_only_call_source_once() {
+fn standalone_dispatcher_parses_each_configured_source_once() {
     let root = call_literal_fixture_root("standalone-once");
     let files = vec![root.join("schedules.mts"), root.join("registry.mts")];
     crate::ast::begin_parse_count(&root);
@@ -155,7 +124,8 @@ fn standalone_dispatcher_prepares_only_call_source_once() {
 
     assert!(findings.is_empty(), "unexpected findings: {findings:?}");
     assert_eq!(counts.get(&root.join("schedules.mts")), Some(&1));
-    assert_eq!(counts.len(), 1, "{counts:?}");
+    assert_eq!(counts.get(&root.join("registry.mts")), Some(&1));
+    assert_eq!(counts.len(), 2, "{counts:?}");
 }
 
 #[test]
@@ -184,6 +154,8 @@ fn call_fact_demand_resolves_each_configured_project_once() {
         vec![
             root.join("packages/app-a/schedules.mts"),
             root.join("packages/app-b/schedules.mts"),
+            // No project holds the registry, so the root path stays demanded.
+            root.join("registry.mts"),
         ]
     );
 }
@@ -324,8 +296,11 @@ fn call_first_string_arguments_require_prepared_facts() {
     )
     .unwrap();
 
-    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings.len(), 2, "{findings:?}");
     assert!(findings[0]
+        .message
+        .contains("missing prepared TypeScript facts"));
+    assert!(findings[1]
         .message
         .contains("has no prepared TypeScript facts"));
 }
@@ -350,7 +325,7 @@ fn compares_yaml_ts_glob_and_markdown_sets() {
         root.join(".github/dependabot.yml"),
         root.join("docs/dependency-updates.md"),
     ];
-    let findings = check_with_files(
+    let findings = check_prepared(
         &root,
         &config(
             r#"
@@ -404,15 +379,16 @@ comparisons:
 fn glob_coverage_reports_invalid_globs() {
     let root = fixture_root("fixture");
     let files = vec![root.join("src/types.ts"), root.join("pnpm-workspace.yaml")];
-    let findings = check_with_files(
+    let findings = check_prepared(
         &root,
         &config(
             r#"
 sets:
   - name: names
     file: src/types.ts
-    kind: ts-array-literal
-    target: FIRST_PARTY_NAMES
+    kind: ts-const-array-property
+    target: FIRST_PARTY_EXEMPTIONS
+    property: name
   - name: globs
     file: pnpm-workspace.yaml
     kind: yaml-sequence

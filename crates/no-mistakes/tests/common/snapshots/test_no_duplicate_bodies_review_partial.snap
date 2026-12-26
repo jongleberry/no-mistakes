@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "test-no-duplicate-bodies",
           "file": "broken.test.js",
-          "message": "parsing broken.test.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unterminated string\", labels: [LabeledSpan { label: None, span: Span { start: 68, end: 82 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+          "message": "2:16: syntax error: Unterminated string. Repair this file so test-no-duplicate-bodies can compare its tests."
         }
       ],
       "integration": [],

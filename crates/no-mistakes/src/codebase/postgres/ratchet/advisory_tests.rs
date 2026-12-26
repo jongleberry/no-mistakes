@@ -147,6 +147,8 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         append_sites: Vec::new(),
         first_append_offset: None,
         variants_truncated: false,
+        poisoned_member: false,
+        poisoned_member_position: None,
         closed_domain: false,
         type_annotation: false,
     });

@@ -1,9 +1,7 @@
 use super::super::extract::{ExtractedDestination, ExtractedDestinations};
 use super::super::routes::{destination_matches, should_skip_destination, strip_query_and_hash};
 use super::{contains_word, finding, word_line};
-use no_mistakes_rule_kernel::config::analysis_policy::{
-    EffectiveRuleAnalysis, Effort, Unanalyzable,
-};
+use no_mistakes_rule_kernel::config::analysis_policy::{EffectiveRuleAnalysis, Effort};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
@@ -32,12 +30,7 @@ pub fn check_named_section(check: NamedCheck<'_>) -> AnalysisDiagnostics {
     }
     let mut diagnostics = AnalysisDiagnostics::default();
     if extracted.incomplete {
-        push_shape(
-            &mut diagnostics,
-            low,
-            check.analysis.unanalyzable,
-            incomplete_finding(&check, low),
-        );
+        diagnostics.unanalyzable(check.analysis.unanalyzable, incomplete_finding(&check, low));
     }
     collect_destinations(
         &mut diagnostics,
@@ -73,9 +66,7 @@ shape or the extractor so stale {} destinations cannot slip through.",
             check.rel, check.name, check.kind, check.kind
         )
     };
-    push_shape(
-        &mut diagnostics,
-        low,
+    diagnostics.unanalyzable(
         check.analysis.unanalyzable,
         finding(check.rel, word_line(check.source, check.name), message),
     );
@@ -102,9 +93,7 @@ so {} construction changes are not silent.",
             check.rel, check.name, check.kind
         )
     };
-    push_shape(
-        &mut diagnostics,
-        low,
+    diagnostics.unanalyzable(
         check.analysis.unanalyzable,
         finding(check.rel, word_line(check.source, check.name), message),
     );
@@ -154,18 +143,5 @@ the page so users are not sent to a 404.",
                 destination.value
             ),
         ));
-    }
-}
-
-fn push_shape(
-    diagnostics: &mut AnalysisDiagnostics,
-    low: bool,
-    policy: Unanalyzable,
-    finding: RuleFinding,
-) {
-    if low {
-        diagnostics.unanalyzable(policy, finding);
-    } else {
-        diagnostics.findings.push(finding);
     }
 }

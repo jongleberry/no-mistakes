@@ -136,7 +136,13 @@ is non-null only for a catalog base table, not a view.
   `f.id = i.feed_id` is bounded, followed by `t.id = f.topic_id`. Additional `AND`
   conjuncts in `ON`, such as `f.deleted_at IS NULL`, `t.deleted_at IS NULL`, or
   `z.status = $2`, only narrow the key lookup. A join on a column that is not a
-  whole key does not bound that relation. The source relation must already be
+  whole key does not bound that relation. A primary or unique key equated with a scalar
+  subquery (`key = (SELECT ...)`) counts as a key lookup when every outer relation the
+  subquery reads is bounded and every bare column inside the subquery resolves locally,
+  and a table joined by its key to that row is bounded too.
+  `key IN (SELECT ...)` without a bound, a preserved outer-join side, a null-safe
+  comparison on a nullable unique key, an incomplete composite key, a self-read, or a
+  subquery that reads an unbounded or unknown outer source stays reported. The source relation must already be
   bounded; a key equality does not make the source bounded. Both relations are
   reported when neither has its own bound. A bounded source may contain multiple
   rows, including when `columnBounds` establishes its bound on a non-key column.
@@ -334,8 +340,13 @@ Every key element must have a finite pin. Supported index shapes include:
   `COALESCE(a, b)`. That subquery is bounded when a key of its own table equals a value
   of the outer row: `h.id = m.id`, `h.name = LOWER(m.city)`, `lower(h.name) = m.city`
   with a matching index or `CHECK`, or a list such as `h.id IN (m.id, m.parent)`.
-  Qualify the outer column. After an expression, a subquery that reads an outer column
-  without a qualifier (`h.id = parent`) is not judged; after a plain column it reports.
+  Qualify the outer column. After an expression, or after a column of a derived table
+  or CTE, an unqualified outer column compared via `=`, `IN`, or `IS NOT DISTINCT FROM`
+  (`h.id = parent`) is credited as one outer value per row and left unjudged only when
+  it completes a whole unique key (or projected view key) of one relation in every `OR`
+  branch, including through derived tables and CTEs; partial composite keys, unbalanced
+  `OR` branches, and other unqualified outer reads are still judged.
+  After a plain column of a base table, an unqualified outer read reports.
   A row comparison fixes each of its columns: `(id, note) = ($1, $2)`, and `IN` with a
   list of rows.
   Raw equality on a column also fixes an allowlisted function of that column.

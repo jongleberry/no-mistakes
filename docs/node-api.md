@@ -1,10 +1,20 @@
 # Node/N-API Guide
 
-The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects only when it finds no path and a .NET project that could own the test failed to load.
+The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects only when it finds no path and something that could hold one failed to load: a .NET project that could own the test, or a source that a live Cargo analysis could not read.
 
 The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
+
+Each function rejects an option that it does not read, by name. An option that
+is accepted and then ignored gives an answer to a different question, and the
+caller has no way to notice. The option types list the same fields, so
+TypeScript reports the mistake before the call runs.
+
+`root`, `tsconfig` and `config` name the project, and callers pass one object
+with all three to several functions. `resolveConfig` and the list mode of
+`symbols` therefore accept one of them without an effect; the option table in
+the usage reference marks each.
 
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 
@@ -38,15 +48,29 @@ has no owner while a configured .NET project failed to load.
 For configured Go modules, `dependencies()` and `dependents()` report
 `go-implements` in `via` when a concrete type satisfies an interface.
 An unreadable or malformed Go file appears in `diagnostics` with kind
-`unanalyzable-go-source`. Results from other files remain available.
+`unanalyzable-go-source`, or `unreadable-source` when only its HTTP, route or
+queue edges were asked for. Results from other files remain available.
 A process launch from a folder that cannot be read appears there with kind
-`unreadable-launch-folder` when it can change the answer.
+`unreadable-launch-folder` when it can change the answer. A Rust name that may
+or may not join two crates appears as `unplaced-rust-name`, so an empty result
+is not read as proof that two files are unrelated.
+
+A source or manifest of another configured language that cannot be read appears
+in `diagnostics` with kind `unreadable-source`, and in the `warnings` of
+`testsPlan()`, `testsImpact()` and `impactedChecks()`. Without it, a missing
+dependent or test would look like proof that nothing else is affected.
 
 For configured Rust packages, the kind `unread-rust-include` names code that
 compiles a file whose path cannot be read, or a file that takes a name from the
 package that compiles it where the name cannot be followed. An edge can then be
 missing. See
 [Names that repeat](graph-edges.md#names-that-repeat).
+
+A Markdown page that cannot be read has unknown links. `dependencies()` and
+`dependents()` name it in `diagnostics` with kind `unreadable-markdown`, so a
+missing page link is not taken for a page without links. `testsPlan()`,
+`testsImpact()` and `impactedChecks()` select the tests that depend on such a
+page and say so in `warnings`.
 
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file

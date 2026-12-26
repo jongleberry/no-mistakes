@@ -116,7 +116,7 @@ A call written in the returned value counts like a saved one. In a transaction
 callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
 the helper waits for that promise before it releases the client. So are
 `return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
-`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+`?:`, the right operand of `&&`, both operands of `||` and `??`, the last comma operand, and the
 elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
 `await fetch(url).then(parse)` reports `fetch` too.
 
@@ -372,12 +372,16 @@ on the owner ends the hold, while a conditional drop can leave it live.
 A clone shares the original pool. For example, `(pool).clone().acquire().await?`
 can wait for a second connection while the first is still held.
 A different pool parameter alone gives no evidence of a shared pool.
+Impl methods and functions inside nested modules are checked with the imports and type aliases of their module.
+A nested module that imports with `use super::*` can use the parent module's visible pool type imports, type aliases, and semaphore types.
+Same-impl associated functions called as `Self::helper` or `Type::helper` are followed like same-file free functions, including in implementations with lifetime or type arguments.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
 File-level type aliases and same-file factories with explicit SQLx pool return types also establish pool identity. A type annotation on the checked-out connection preserves the hold.
 A declared pool type survives reassignment. The replacement gets its own identity unless it aliases another pool. A new `let` binding shadows the declaration. A local named `open` can hide a bare call, but `self::open()` still uses the file-level return type.
 
 An awaited acquisition on an unresolved import, field, method result or constructor can hide a SQLx checkout. The rule reports that uncertainty as `unanalyzable` because another crate can re-export a pool under any name.
-A Tokio `Semaphore` or `Arc<Semaphore>` acquires a permit. The rule recognizes explicit imports, `Semaphore::new`, `Arc::new(Semaphore::new(1))` and clones of fields whose semaphore type is visible in the same file.
+A Tokio `Semaphore` or `Arc<Semaphore>` acquires a permit. The rule recognizes explicit imports, `Semaphore::new`, `Arc::new(Semaphore::new(1))`, fields and same-file methods whose semaphore type is visible in the same file, and clones of those values.
+Field and method evidence is read only when the owner type is named directly. For an `Arc<Owner>` receiver or a tuple field such as `self.0`, first bind the semaphore with an explicit type annotation.
 Two factory results can refer to the same pool. A second checkout with uncertain pool identity is `unanalyzable`, as is assigning a helper result back to a connection owner passed by value.
 For example, `client = service.configure(client).await?` may return the same connection. External I/O still risks holding it until an explicit release, even if the assignment warning is advisory or ignored.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass a
@@ -420,9 +424,12 @@ Where these languages leave a path undecided, the rule prefers the quiet result:
 report blocks a build, and a rare miss does not. So a deferred release under a
 condition, such as `if !committed { tx.Rollback(ctx) }`, counts as run for the deferred
 calls after it. So does a call that receives the connection, such as `defer
-rollback(ctx, tx)`, because it may release it, and a test of the checkout's error that
-is not a plain `err != nil` right after it. A call outside `defer` is still reported
-there. The exception is a Go `if err != nil` on a return that leaves that `err` nil:
+rollback(ctx, tx)`, because it may release it, and a test of the checkout's error that is not a plain `err != nil` right after it
+(except `case err == nil:` in a `switch` without a tag and `case nil:` in a type `switch` such as `switch err.(type)`, where deferred calls still report). A call outside `defer` is still reported
+there, except for a
+[Go request after a call that receives the connection](#a-request-after-a-call-that-receives-the-connection),
+or when the checkout is stored in a field or reaches a non-plain or non-adjacent
+error check. Another exception is a Go `if err != nil` on a return that leaves that `err` nil:
 `return nil` with a named result, or an inner `err :=` that hides it. A returned field
 that is often nil, such as `return res.Err`, is not told apart from an error, so a
 transaction left open there is missed.
@@ -528,6 +535,22 @@ files its type is unknown. `pool := pick()` and `pool := pools[0]` give it a val
 whose type the rule does not follow, so its type is unknown in every file. In a
 file that uses a driver, a checkout from it is reported as unproven.
 
+In such a file, a range variable and a declaration without a value also keep what
+is known of the fields of the one they hide. A value of unknown type makes that a
+guess: after `s := pick()`, `s.pool` may be the pool of the outer `s` or another
+one. The rule then reports what it would report for the outer pool, but as
+unproven and not as a second connection. This covers a query, a checkout, and a
+call to a function that gets `s.pool` or uses it. One checkout from `s.pool` stays
+quiet while nothing else is held. The second name of `_, pool := open()` and the
+variable of `switch pool := value.(type)` or `case pool := <-pools` are read in
+the same way.
+
+The parameters of a function literal that is called where it is written, also
+after `go` or `defer`, get the values of its arguments. When an argument is a
+call, the type of the parameter still shows a pool, but not which one. So in
+`defer func(c *Store) { c.pool.Exec(ctx, "SELECT 1") }(build())`, the query is
+reported as unproven while a connection is held.
+
 So a real pool stays quiet when a file without a driver reaches it in a way
 that shows no pool type:
 
@@ -544,3 +567,69 @@ Unreadable files, unresolved imported helpers passed a held pool, and uncertain
 pool identities are reported through the rule's `unanalyzable` policy. So are
 unparseable files and C# files with top-level statements (such as a top-level
 `Program.cs`) when they use a driver.
+
+### Go requests whose result is assigned
+
+A request holds the connection for the whole round trip, also when its result is
+used. So when `net/http` is an external module, both calls are reported:
+
+```go
+conn, err := pool.Acquire(ctx)
+defer conn.Release()
+http.Get("https://example.com/warm")                 // reported
+resp, err := http.Get("https://example.com/shipped") // reported
+```
+
+An assigned call to `Get`, `Head`, `Post`, `PostForm`, `Serve`, `ServeTLS`,
+`ListenAndServe` or `ListenAndServeTLS` counts. Any other assigned call of
+`net/http`, such as `req, err := http.NewRequest("GET", url, nil)`, only builds a
+value, or reads from a reader that may be in memory, and stays quiet. So does a
+call in a function that has a variable called `http`, which hides the package.
+
+A function may return, and release its connection, before a goroutine that it
+started ends. Nothing in the file shows whether it waits. An assigned request in
+such a goroutine, also through a helper in the same file, is therefore
+`unanalyzable`. If the goroutine checked out a connection itself, the request is
+reported like any other. The callee expression, computed receiver (such as
+`start()` in `go start().Run()`), and arguments of a `go` statement are
+evaluated before the goroutine starts, so a request in them is judged like any
+other too.
+
+#### A request after a call that receives the connection
+
+A Go helper may give the connection back, as `commit(ctx, tx)` does. For the
+requests that follow, the rule reads a function of the same package, also one in
+another file:
+
+| The function                                                          | A request after the call |
+| --------------------------------------------------------------------- | ------------------------ |
+| Releases, commits or rolls back once, with no condition, or `defer`s  | quiet                    |
+| Only uses the connection, as `insert(ctx, tx)` does                   | reported                 |
+| Does so under a condition or after an early `return`, or stores it    | `unanalyzable`           |
+| Cannot be read: another package, a method, or a parameter or variable | `unanalyzable`           |
+
+A variable or parameter hides a function of the package with the same name.
+
+A Go request also goes through `unanalyzable` when the connection is stored in a
+field or composite literal (such as `s.conn, err = s.pool.Acquire(ctx)`,
+`u.tx = tx`, or `u := &unit{tx: tx}`), when an uncalled closure captures and may
+release the connection (an immediately called closure is followed directly), or
+inside an `if` that tests the checkout's error with something other than a plain
+`err != nil` right after the checkout (such as
+`errors.Is(err, context.DeadlineExceeded)` or after an intervening statement). A
+request after that `if` is still reported. In a `switch` on the checkout's error
+right after the checkout, error arms known to run only when `err != nil` (such
+as cases after `case nil:`, non-`nil` type cases, or `case err != nil:`) stay
+quiet; other error arms go through `unanalyzable`.
+
+A request that such a function makes itself is judged by what comes before it in
+the function, when the function is in the same file as the call. It is reported while the function still holds the connection, such
+as before `tx.Commit(ctx)` or before an early `return`. After a release it is
+quiet, and after a release under a condition, or a use that cannot be read, it is
+`unanalyzable`. Queries, second checkouts and calls of other external modules are
+not affected, also in a function that makes a request as well.
+
+Some requests are still missed: one through a client, such as
+`http.DefaultClient.Do(req)`, one inside a method that
+the holder calls, one that a helper in another file makes itself, and an assigned call of `os`,
+`io`, `fmt` or `log` when that package is an external module.

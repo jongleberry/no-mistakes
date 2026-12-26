@@ -1,0 +1,20 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/kiosk
+      - crates/tally
+rules:
+  # The exception may be the one that allows the undecided link, so it must not
+  # be reported as unused.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - crates/kiosk/src/factory.rs
+      forbiddenFiles:
+        - crates/tally/src/config.rs
+      relationships: [rust]
+      exceptions:
+        - roots: [crates/kiosk/src/factory.rs]
+          allowedFiles: [crates/tally/src/config.rs]

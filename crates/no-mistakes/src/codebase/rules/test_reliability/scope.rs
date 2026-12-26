@@ -48,11 +48,7 @@ impl ConfigPaths {
                 .is_some_and(|parent| self.workflows.contains(parent))
     }
 
-    pub(crate) fn native(
-        &self,
-        path: &Path,
-        rule: &crate::config::v2::schema::RuleDef,
-    ) -> bool {
+    pub(crate) fn native(&self, path: &Path, rule: &crate::config::v2::schema::RuleDef) -> bool {
         rule.rule == TEST_NO_RETRIES
             && !rule.include.is_empty()
             && no_mistakes_rules_testing::test_reliability::native::is_native_retry_source(path)
@@ -96,6 +92,7 @@ impl ConfigPaths {
                 standard_tests,
                 playwright_tests,
                 vitest_globals: !rule.tests.vitest.is_empty(),
+                retry_config: rule.rule == TEST_NO_RETRIES && (vitest_config || playwright_config),
             })
     }
 }

@@ -8,8 +8,7 @@
         let config_options = edge_inputs.config_options;
         let supplied_workspace = edge_inputs.workspace;
         let resolver = graph_import_resolver(&edge_inputs, &session);
-        let fact_plan =
-            scoped_ts_fact_plan(plan, config_options, edge_inputs.playwright_settings);
+        let fact_plan = effective_ts_fact_plan(plan, config_options);
         let mut fact_context = ts_fact_context_from_options(root, plan, config_options);
         fact_context.set_visible_file_set(graph_files.visible_path_set());
         let owned_facts = if !fact_plan.is_empty() && facts.is_none() {
@@ -93,7 +92,6 @@
             require_complete_value_flow(graph_files.indexable(), facts)?;
         }
         let mut forward: EdgeMap = EdgeMap::default();
-        let mut reverse: EdgeMap = EdgeMap::default();
         let mut selector_import_sites = SelectorImportSites::default();
         let mut resource_edge_details: ResourceEdgeDetails = fx_map();
         let mut resource_diagnostics = Vec::new();
@@ -129,6 +127,7 @@
             .unwrap_or(&empty_workspace);
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
         record_go_diagnostics(&edge_inputs, &session, &mut fact_diagnostics);
+        record_rust_name_gaps(&edge_inputs, &session, &mut fact_diagnostics);
         let owned_playwright_snapshot = (plan.playwright_routes || plan.playwright_selectors)
             .then(|| edge_inputs.visible_paths.is_none().then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all())))
             .flatten();
@@ -154,7 +153,6 @@
             workspace,
             EdgeMaps {
                 forward: &mut forward,
-                reverse: &mut reverse,
                 resource_edge_details: &mut resource_edge_details,
                 selector_import_sites: &mut selector_import_sites,
                 resource_diagnostics: &mut resource_diagnostics,
@@ -189,7 +187,7 @@
                     .find(|class| &class.file == path && class.callable_id == *id)
                 {
                     let extends = vec![(class.node(), target.clone(), EdgeKind::Extends)];
-                    merge_edges(&mut forward, &mut reverse, extends);
+                    merge_edges(&mut forward, extends);
                 }
             }
         }

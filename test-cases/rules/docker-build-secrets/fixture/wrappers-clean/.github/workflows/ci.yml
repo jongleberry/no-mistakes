@@ -1,0 +1,27 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      REGISTRY_KEY: ${{ secrets.REGISTRY_KEY }}
+    steps:
+      - run: env -u NPM_TOKEN docker build --build-arg NPM_TOKEN .
+      - run: env --unset=NPM_TOKEN docker build --build-arg NPM_TOKEN .
+      - run: env -i docker build --build-arg NPM_TOKEN .
+      - run: env - docker build --build-arg NPM_TOKEN .
+      - run: env NPM_TOKEN=placeholder docker build --build-arg NPM_TOKEN .
+      - run: NPM_TOKEN=$REGISTRY_KEY env -u NPM_TOKEN docker build --build-arg NPM_TOKEN .
+      - run: exec -c docker build --build-arg NPM_TOKEN .
+      - run: env TOKEN='$NPM_TOKEN' docker build --build-arg TOKEN .
+      - run: env -a name docker build --secret id=NPM_TOKEN,env=NPM_TOKEN .
+      - run: command -v docker build --build-arg NPM_TOKEN .
+      - run: env --unknown-flag echo ok
+      - run: exec "$BIN" "$@"
+      - run: sudo "$TOOL" install
+      - run: time $PYTHON script.py
+      - run: sudo --stdin docker build .
+      - run: env --chdir="$GITHUB_WORKSPACE" docker build .
+      - run: sudo --user="$APP_USER" docker build .
+      - run: NPM_TOKEN=test docker build --build-arg NPM_TOKEN .
+      - run: env NPM_TOKEN=test docker build --build-arg NPM_TOKEN .

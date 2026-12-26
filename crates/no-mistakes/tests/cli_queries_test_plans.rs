@@ -110,6 +110,8 @@ mod cli_tests_plan_lockfile;
 mod cli_tests_plan_lockfile2;
 #[path = "cli_tests_plan_lockfile3.rs"]
 mod cli_tests_plan_lockfile3;
+#[path = "cli_tests_plan_lockfile_reasons.rs"]
+mod cli_tests_plan_lockfile_reasons;
 #[path = "cli_tests_plan_timings.rs"]
 mod cli_tests_plan_timings;
 #[path = "cli_tests_targets_json_workspace.rs"]

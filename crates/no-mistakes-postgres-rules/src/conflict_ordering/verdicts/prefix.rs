@@ -1,5 +1,7 @@
 use super::analysis;
-use no_mistakes_postgres_engine::{EmbeddedSqlCall, SchemaCatalog, SqlBranchJudgment};
+use no_mistakes_postgres_engine::{
+    EmbeddedSqlCall, SchemaCatalog, SqlBranchJudgment, SqlResidualReason,
+};
 use no_mistakes_postgres_sql::analyze_conflict_inserts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -10,18 +12,18 @@ pub(super) fn dynamic_prefix_judgment(
     catalog: &SchemaCatalog,
 ) -> SqlBranchJudgment {
     let Some(prefix) = known_sql_prefix(call) else {
-        return SqlBranchJudgment::abstain("opaque-sql-tail");
+        return SqlBranchJudgment::abstain(SqlResidualReason::OpaqueSqlTail);
     };
     if !analysis::contains_insert_conflict(prefix) {
-        return SqlBranchJudgment::abstain("opaque-sql-tail");
+        return SqlBranchJudgment::abstain(SqlResidualReason::OpaqueSqlTail);
     }
     let Ok(inserts) = analyze_conflict_inserts(prefix) else {
-        return SqlBranchJudgment::abstain("opaque-sql-tail");
+        return SqlBranchJudgment::abstain(SqlResidualReason::OpaqueSqlTail);
     };
     let findings = analysis::findings_for_inserts("", call.line as usize, &inserts, catalog);
     match targetless_survives(&findings) {
         Some(true) => SqlBranchJudgment::violation(true),
-        _ => SqlBranchJudgment::abstain("opaque-sql-tail"),
+        _ => SqlBranchJudgment::abstain(SqlResidualReason::OpaqueSqlTail),
     }
 }
 

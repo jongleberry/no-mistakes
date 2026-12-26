@@ -1,7 +1,11 @@
 use serde::{Deserialize, Serialize};
 
 mod executor_selection;
+mod identifier_assertion;
+mod library_function;
 mod syntax;
+pub use identifier_assertion::SqlIdentifierAssertion;
+pub use library_function::LibraryFunction;
 pub use syntax::ExecutorSyntax;
 
 const DEFAULT_EXECUTOR_NAMES: &[&str] = &["query", "read", "write"];
@@ -15,14 +19,6 @@ const DEFAULT_EXECUTOR_NAMES: &[&str] = &["query", "read", "write"];
 pub struct TrustedSqlTag {
     pub module: String,
     pub name: String,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SqlIdentifierAssertion {
-    pub module: String,
-    pub name: String,
-    pub allowlist_argument: usize,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -61,6 +57,8 @@ pub struct EmbeddedSqlOptions {
     /// Exact module#export identities of annotation-only literal wrappers.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sql_literal_helpers: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub library_functions: Vec<LibraryFunction>,
     #[serde(skip)]
     pub track_transaction_helpers: bool,
     #[doc(hidden)]
@@ -79,6 +77,12 @@ pub struct EmbeddedSqlOptions {
     #[doc(hidden)]
     #[serde(skip)]
     pub track_composed_builders: bool,
+    /// Read selected executor calls on configured namespaces (`ns.<name>(...)`),
+    /// and report `ns[key](...)` and unproven executor choices as unread.
+    /// Opt-in for `sql-relations` so `postgres-*` rules stay unchanged.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub read_namespace_executors: bool,
     #[serde(skip)]
     pub track_lookup_key_bindings: bool,
     #[serde(skip)]
@@ -116,26 +120,6 @@ impl EmbeddedSqlOptions {
         }
     }
 
-    /// Extend the standard executor imports while retaining all defaults.
-    pub fn with_extra_executor_names(mut self, extras: Option<&[String]>) -> Self {
-        if let Some(extras) = extras {
-            self.executor_names
-                .extend(DEFAULT_EXECUTOR_NAMES.iter().map(|name| (*name).into()));
-            self.executor_names.extend_from_slice(extras);
-            self.executor_names.sort();
-            self.executor_names.dedup();
-        }
-        self
-    }
-
-    /// Remove intentionally excluded imports after replacement or extension.
-    pub fn with_exclude_executor_names(mut self, exclusions: &[String]) -> Self {
-        self.exclude_executor_names = sorted_unique(exclusions);
-        self.executor_names
-            .retain(|name| !exclusions.contains(name));
-        self
-    }
-
     /// Add scoped executor sources: factory imports and executor type imports.
     pub fn with_scoped_executors(mut self, factories: &[String], types: &[String]) -> Self {
         self.executor_factory_names = sorted_unique(factories);
@@ -168,13 +152,6 @@ impl EmbeddedSqlOptions {
     /// Configure annotation-only wrappers; argument syntax is checked separately.
     pub fn with_sql_literal_helpers(mut self, helpers: &[String]) -> Self {
         self.sql_literal_helpers = sorted_unique(helpers);
-        self
-    }
-
-    pub fn with_sql_identifier_assertions(mut self, assertions: &[SqlIdentifierAssertion]) -> Self {
-        self.sql_identifier_assertions = assertions.to_vec();
-        self.sql_identifier_assertions.sort();
-        self.sql_identifier_assertions.dedup();
         self
     }
 

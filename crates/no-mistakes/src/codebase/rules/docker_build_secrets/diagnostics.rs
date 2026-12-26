@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::{Options, RULE_ID};
 use crate::codebase::rules::{self, source_access};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -47,7 +48,7 @@ pub(super) fn run(
         for mut result in per_file {
             if let Some(message) = &rule.message {
                 for item in result.findings.iter_mut().chain(result.advisories.iter_mut()) {
-                    item.message.clone_from(message);
+                    item.message = with_message(Some(message), std::mem::take(&mut item.message));
                 }
             }
             diagnostics.append(result);

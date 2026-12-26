@@ -1,3 +1,4 @@
+use crate::extract::FileFacts;
 use crate::extract_helpers::{binding_name, export_name, static_string};
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
@@ -26,6 +27,24 @@ pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDecl
             continue;
         }
         visitor.facts.reexports.push((exported, local));
+    }
+}
+
+/// `export { local }` can appear before `const local = new Queue(...)`.
+pub(crate) fn publish_reexported_queues(facts: &mut FileFacts) {
+    let copied = facts
+        .reexports
+        .iter()
+        .filter(|(exported, _)| !facts.export_from.contains_key(exported))
+        .filter_map(|(exported, local)| {
+            facts
+                .queue_bindings
+                .get(local)
+                .map(|queue_name| (exported.clone(), queue_name.clone()))
+        })
+        .collect::<Vec<_>>();
+    for (exported, queue_name) in copied {
+        facts.queue_exports.insert(exported, queue_name);
     }
 }
 
@@ -100,13 +119,16 @@ pub(crate) fn note_exported_declaration(
     }
 }
 
-pub(crate) fn note_export_default(
-    visitor: &mut QueueVisitor<'_>,
-    decl: &ExportDefaultDeclaration<'_>,
+pub(crate) fn note_export_default<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    decl: &ExportDefaultDeclaration<'a>,
 ) {
     match &decl.declaration {
-        ExportDefaultDeclarationKind::FunctionDeclaration(_)
-        | ExportDefaultDeclarationKind::ClassDeclaration(_) => {
+        ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
+            crate::job_options::note_factory_default_function(visitor, func);
+            visitor.facts.exported_values.insert("default".to_string());
+        }
+        ExportDefaultDeclarationKind::ClassDeclaration(_) => {
             visitor.facts.exported_values.insert("default".to_string());
         }
         ExportDefaultDeclarationKind::TSInterfaceDeclaration(_) => {}

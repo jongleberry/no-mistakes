@@ -16,13 +16,14 @@ pub(super) fn fill_all(
     caller: &RecoveredSql,
     holes: &Holes,
     replaced: &Replaced,
+    poisoned: Option<usize>,
     groups: &FxHashMap<usize, u32>,
     budget: usize,
-) -> Option<Vec<RecoveredSql>> {
+) -> Option<Vec<(RecoveredSql, Option<usize>)>> {
     Some(
-        fill_with_boundaries(caller, holes, replaced, None, groups, budget)?
+        fill_with_boundaries(caller, holes, replaced, [None, poisoned], groups, budget)?
             .into_iter()
-            .map(|(sql, _)| sql)
+            .map(|(sql, [_, poisoned])| (sql, poisoned))
             .collect(),
     )
 }
@@ -31,10 +32,10 @@ pub(super) fn fill_with_boundaries(
     caller: &RecoveredSql,
     holes: &Holes,
     replaced: &Replaced,
-    boundary: Option<usize>,
+    boundaries: [Option<usize>; 2],
     groups: &FxHashMap<usize, u32>,
     budget: usize,
-) -> Option<Vec<(RecoveredSql, Option<usize>)>> {
+) -> Option<Vec<(RecoveredSql, [Option<usize>; 2])>> {
     let mut markers = sentinel::find_all(&caller.sql);
     let mut sites: Vec<usize> = markers.iter().map(|(_, site)| *site).collect();
     sites.sort_unstable();
@@ -54,7 +55,7 @@ pub(super) fn fill_with_boundaries(
                 next.push(extended);
             }
         }
-        if next.len() > budget {
+        if crate::embedded::forms_limit::over(next.len(), budget) {
             return None;
         }
         combos = next;
@@ -82,8 +83,10 @@ pub(super) fn fill_with_boundaries(
             }
             Some((
                 compose(parts)?,
-                boundary.and_then(|boundary| {
-                    filled_boundary(caller, &markers, holes, &leaders, groups, combo, boundary)
+                boundaries.map(|at| {
+                    at.and_then(|at| {
+                        filled_boundary(caller, &markers, holes, &leaders, groups, combo, at)
+                    })
                 }),
             ))
         })

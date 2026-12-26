@@ -39,6 +39,7 @@ fn a_located_helper_without_matching_sql_facts_is_not_a_summary() {
         value_used: true,
         line: 1,
         constant: None,
+        given: Vec::new(),
     };
     assert!(shared.summary_text(&options, &caller, &site).is_none());
 }

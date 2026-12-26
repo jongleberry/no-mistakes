@@ -34,7 +34,11 @@ fn wrapper_only_queue_anchor_coexists_with_file_queries() {
     );
     assert_eq!(anchor_plan["changed_files"], serde_json::json!([anchor]));
     assert_eq!(anchor_plan["selected_tests"], serde_json::json!([]));
-    assert_eq!(anchor_plan["warnings"], serde_json::json!([]));
+    // A virtual queue anchor is not a file on disk or in Git, so the plan warns about it.
+    let warnings = anchor_plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{anchor_plan:#}");
+    assert_eq!(warnings[0]["type"], "unknown-changed-file");
+    assert_eq!(warnings[0]["file"], anchor);
     assert_eq!(anchor_plan["fallback_triggered"], false);
 
     let dependents = run_json(&root, &["dependents", "worker.ts"]);

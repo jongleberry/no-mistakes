@@ -35,6 +35,7 @@ pub mod runner_policy;
 pub mod script_expressions;
 pub mod script_line;
 pub mod secret_allowlist;
+pub mod shebang;
 pub use no_mistakes_workflow_topology::secret_references;
 mod launchers;
 pub mod shell_commands;

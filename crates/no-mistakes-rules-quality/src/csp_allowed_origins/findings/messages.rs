@@ -1,5 +1,6 @@
 use super::super::load::Unread;
 use super::{CspDirective, ParsedOrigin, UnanalyzableReason, UnanalyzableRef, RULE_ID};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(in crate::csp_allowed_origins) fn origin_finding(
@@ -18,7 +19,7 @@ pub(in crate::csp_allowed_origins) fn origin_finding(
         rule: RULE_ID.into(),
         file: file.to_owned(),
         line,
-        message: custom_message.map(str::to_owned).unwrap_or_else(|| {
+        message: with_message(custom_message, {
             format!(
                 "Origin '{origin_str}' used for {directive} is not allowed by CSP in {csp_label}. Add '{origin_str}' to {directive} in {csp_label} or remove the third-party origin."
             )
@@ -34,7 +35,7 @@ pub(in crate::csp_allowed_origins) fn unanalyzable_finding(
     csp_label: &str,
     custom_message: Option<&str>,
 ) -> RuleFinding {
-    let message = custom_message.map(str::to_owned).unwrap_or_else(|| match item.reason {
+    let message = with_message(custom_message, match item.reason {
         UnanalyzableReason::DynamicUrl(directive) => {
             let dir = directive.as_str();
             format!(
@@ -76,7 +77,7 @@ pub(in crate::csp_allowed_origins) fn csp_unanalyzable_finding(
             "The header that sends this CSP policy in {file} cannot be statically resolved, so the policy may be report-only. Name the header with a string literal or a const of the same file, and read the policy only where that header is set, or set options.unanalyzable to 'advise' or 'ignore'."
         )),
     };
-    let message = custom_message.map_or(message, str::to_owned);
+    let message = with_message(custom_message, message);
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -94,7 +95,7 @@ pub(in crate::csp_allowed_origins) fn parse_error_finding(
     csp_label: &str,
     custom_message: Option<&str>,
 ) -> RuleFinding {
-    let message = custom_message.map(str::to_owned).unwrap_or_else(|| {
+    let message = with_message(custom_message, {
         format!(
             "Target file {file} failed to parse and cannot be statically verified against CSP in {csp_label}. Fix the syntax error or set options.unanalyzable to 'advise' or 'ignore'."
         )

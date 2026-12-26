@@ -36,6 +36,42 @@ matching `import()`. Package string literals such as `import('express')` stay
 the offending specifiers under `unresolved`. Graph edges remain literal-only:
 computed imports do not become module neighbors.
 
+An import of a file that Git ignores, such as a generated module, is `ignored`
+rather than `unresolved`. It does not fail the check, is not listed under
+`unresolved`, and has no `resolved` value. The row names the file and the rule, so
+a real mistake hidden by a broad pattern stays visible:
+
+```json
+"ignoredBy": { "path": "src/generated.mts", "source": ".gitignore", "line": 1, "pattern": "generated.mts" }
+```
+
+`path` is relative to `--root`. `source`, `line` and `pattern` are what
+`git check-ignore --verbose` reports: `source` is relative to the repository root,
+or absolute for a global excludes file. Human and Markdown output show the same,
+and `--format paths` does not list the file.
+
+A row is `ignored` only when the specifier is a literal, the file is one that the
+specifier resolves to inside `--root`, Git ignores it, and either it is on disk or
+a declaration file beside it (`x.d.mts` for `x.mts` or `x.mjs`) is visible, as in
+a fresh checkout. A pattern alone is not enough: with `*.js` ignored, the typo
+`./typo.js` stays `unresolved`. This covers relative imports, tsconfig aliases,
+missing `Worker` scripts, and workspace packages whose entry is named in
+`exports`. These stay `unresolved`:
+
+- a workspace package that names its ignored entry only in `main`;
+- a file behind a symlinked directory or inside a submodule or nested repository;
+- every file outside a Git repository.
+
+Two real mistakes can produce `ignored` rows instead of failing: a build output
+left behind after its source was removed or renamed is still on disk (so its
+import is `ignored` locally and `unresolved` in a fresh checkout), and a value
+import of a module that only has a declaration, such as `shapes.d.ts`, is
+`ignored` even in a fresh checkout or CI when an ignore rule covers the missing
+`shapes.js`, because it looks the same as a checkout that has not built yet.
+
+For an ignored file that is on disk and should be checked like any other, remove
+it from the ignore rules.
+
 Bare imports naming a workspace package use the same visible workspace resolver
 as dependency graph `workspace` edges. Static, type, and literal dynamic imports
 resolve package `exports` or `main` to root-relative targets; recognized workspace
@@ -86,7 +122,8 @@ force a particular config. With only `baseUrl` set (no `paths`), a missing
 `baseUrl`-relative import like `src/typo` is indistinguishable from a bare npm
 package and is reported `external` rather than `unresolved`. Emitted `.js`/`.mjs`/`.cjs` specifiers resolve to their `.ts`/`.mts`/`.cts`
 sources (NodeNext/ESM), and a type-only import resolves declaration (`.d.ts`)
-modules. A mixed inline declaration such as `import { type Type, value }`
+modules; when nothing else matches `./x.mts`, `./x.cts`, `./x.ts`, `./x.tsx` or `./x.jsx`, it
+reads `x.d.mts`, `x.d.cts` or `x.d.ts`, as TypeScript does. A mixed inline declaration such as `import { type Type, value }`
 produces separate static and type rows because those operations can resolve
 different conditional workspace `exports` targets. TypeScript
 `import x = require()` declarations are not checked.
@@ -94,16 +131,17 @@ different conditional workspace `exports` targets. TypeScript
 A literal `new URL("./file", import.meta.url)` has a row with `kind: "url"`. Its
 `specifier` is the decoded path without a query or hash. It is `resolved` when the
 file, or the TypeScript source of a `.js` path, is in the project. A missing script is
-`unresolved` only when its path starts with `./` or `../` and `new URL()` is written
-inside the `Worker` or `SharedWorker` constructor call. Any other path, such as
+`unresolved` only when its path starts with `./` or `../` and `new URL()` itself is the
+first argument of the `Worker` or `SharedWorker` constructor call. Any other path, such as
 `@/workers/resize.worker.ts` or `package/worker.js`, is looked up beside the module, then
 through tsconfig `paths` and `baseUrl`, then as a workspace package. It is `unknown` when
 none of them has the file, so write `./gone.worker.ts`, not `gone.worker.ts`, to have a
 script beside the module checked. Any other missing target is `unknown`, which does not fail the check:
 the code may write that file, or a build may create it. This includes a worker URL that
 is stored first, as in `const url = new URL("./gone.worker.ts", import.meta.url)` and
-then `new Worker(url)`. To have the script checked, write the URL inside the call.
-A worker path without an extension is also `unknown`. A URL that names a directory has
+then `new Worker(url)`. To have the script checked, make the `new URL()` call itself the
+first constructor argument. A worker path without an extension, or with an extension that
+is not TypeScript or JavaScript, is also `unknown`. A URL that names a directory has
 no row, and neither has a URL passed to a recognized file read or glob, such as
 `readFileSync(new URL("./data.json", import.meta.url))`: a missing file there does not
 change `allResolve`.

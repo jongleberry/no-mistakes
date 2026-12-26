@@ -106,6 +106,9 @@ fn collect_dynamic_and_side_effect_selectors(
             }
             continue;
         }
+        if is_computed_glob(file_facts, import) {
+            continue;
+        }
         if import.computed
             && import.kind == ImportKind::Dynamic
             && folded_sites.contains(&(import.specifier.as_str(), import.line))

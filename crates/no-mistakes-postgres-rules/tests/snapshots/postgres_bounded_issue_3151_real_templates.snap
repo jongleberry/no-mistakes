@@ -102,7 +102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "embedded.ts",
           "line": 103,
-          "message": "embedded.ts:103: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from placement_activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:70)",
+          "message": "embedded.ts:103: subquery can build an unbounded candidate pool from placement_activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:70)",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return read(statement);",
           "target": "materialized-body"
@@ -110,7 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "embedded.ts",
           "line": 103,
-          "message": "embedded.ts:103: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from placement_activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:80)",
+          "message": "embedded.ts:103: subquery can build an unbounded candidate pool from placement_activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:80)",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return read(statement);",
           "target": "materialized-body"
@@ -118,7 +118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "embedded.ts",
           "line": 146,
-          "message": "embedded.ts:146: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from placement_members; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:139)",
+          "message": "embedded.ts:146: subquery can build an unbounded candidate pool from placement_members; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:139)",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return read(statement);",
           "target": "materialized-body"
@@ -126,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "embedded.ts",
           "line": 189,
-          "message": "embedded.ts:189: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from placement_activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:155)",
+          "message": "embedded.ts:189: subquery can build an unbounded candidate pool from placement_activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:155)",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return read(statement);",
           "target": "materialized-body"
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "embedded.ts",
           "line": 189,
-          "message": "embedded.ts:189: postgres-bounded-statements application #0 reports an advisory violation for materialized-body: subquery can build an unbounded candidate pool from placement_activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:165)",
+          "message": "embedded.ts:189: subquery can build an unbounded candidate pool from placement_activations; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body (includes SQL appended from embedded.ts:165)",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return read(statement);",
           "target": "materialized-body"

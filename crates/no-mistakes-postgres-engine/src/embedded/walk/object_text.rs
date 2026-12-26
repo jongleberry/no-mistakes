@@ -4,7 +4,7 @@
 
 use super::resolve::classify_init;
 use super::{BindingState, ScopeVisitor};
-use crate::embedded::{source_positions, unproven::text_of, EmbeddedSqlKind};
+use crate::embedded::{unproven::text_of, EmbeddedSqlKind};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, VariableDeclarator};
 use oxc_span::GetSpan;
@@ -58,16 +58,22 @@ impl ScopeVisitor<'_> {
             Expression::Identifier(source) => self.captured(source.name.as_str(), line),
             _ => {
                 let (sql, kind) = classify_init(text, true, self);
-                let sql_source_positions = source_positions::for_rendered_expression(
+                let sql_source_positions = super::resolve::compose::expression_source_positions(
                     text,
-                    self.source,
+                    self,
                     start as usize,
                     line,
                     sql.as_deref(),
                 );
+                let (variants, variants_limit) = if reached {
+                    crate::embedded::forms_limit::capture(|| self.recover_variants(text))
+                } else {
+                    (None, false)
+                };
                 BindingState {
                     condition_key: Some(self.declaration_choice_key(text, start)),
-                    variants: reached.then(|| self.recover_variants(text)).flatten(),
+                    variants,
+                    variants_limit,
                     sql,
                     kind,
                     sql_source_positions,
@@ -92,6 +98,7 @@ impl ScopeVisitor<'_> {
         // Another function can run before or after the variable changes.
         if binding.kind != EmbeddedSqlKind::ImmutableLocal && self.append_crosses_function(source) {
             binding.variants = None;
+            binding.variants_limit = false;
         }
         BindingState {
             value_identity: None,
@@ -109,6 +116,7 @@ fn unknown(line: u32) -> BindingState {
         builder_effect_revision: 0,
         condition_key: None,
         variants: None,
+        variants_limit: false,
         sql: None,
         kind: EmbeddedSqlKind::Dynamic,
         line,

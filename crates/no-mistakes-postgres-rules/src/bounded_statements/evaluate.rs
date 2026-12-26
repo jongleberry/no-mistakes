@@ -137,7 +137,7 @@ fn evaluate(
                 }
             }
             let (prepared, credit) = keys::prepare(
-                item,
+                &query.items,
                 index,
                 (
                     &owners,

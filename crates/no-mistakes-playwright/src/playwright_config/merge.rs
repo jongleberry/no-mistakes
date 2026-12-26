@@ -12,7 +12,7 @@ pub use browser_settings::read_browser_settings;
 pub use conditional::{omitted_spread_starts, spread_omits_key};
 pub use devices::DeviceNames;
 pub use unreadable::collect_unreadable;
-pub use written_urls::{supplied_urls, written_urls};
+pub use written_urls::{project_use_urls, supplied_urls, written_urls};
 
 pub const DEFAULT_TEST_MATCH: &[&str] = &[
     "**/*.spec.ts",

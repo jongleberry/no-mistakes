@@ -1,11 +1,12 @@
 //! Lowers every top-level helper to a [`Program`] once per file.
 
+use super::async_silent;
 use super::reassigned::ReassignedNames;
 use super::shadows::TagShadows;
 use super::Resolvable;
 use crate::embedded::helpers::program::lower::throwing_names;
 use crate::embedded::helpers::program::lower::{lower, Body, Ctx};
-use crate::embedded::helpers::program::Program as HelperProgram;
+use crate::embedded::helpers::program::{CallArg, Lists, Program as HelperProgram};
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -60,10 +61,11 @@ pub(super) fn lower_all(
             insert(&mut found, name, lowered, false);
         }
     }
+    async_silent::collect(program, &ctx, reassigned, &mut found);
     found
 }
 
-fn insert(
+pub(super) fn insert(
     (programs, silent): &mut (Programs, Silent),
     name: &str,
     mut lowered: HelperProgram,
@@ -73,8 +75,11 @@ fn insert(
     lowered.join_only = !known && lowered.returns_join();
     if known || lowered.join_only {
         programs.insert(name.to_string(), std::sync::Arc::new(lowered));
-    } else if lowered.is_silent() {
+    } else if lowered.keeps_builders() {
         silent.insert(name.to_string());
+    } else if lowered.keeps_builders_when_plain() {
+        lowered.read_only = true;
+        programs.insert(name.to_string(), std::sync::Arc::new(lowered));
     }
 }
 
@@ -114,20 +119,20 @@ fn collect_arrows<'a>(
 }
 
 impl super::LocalFunctions {
-    /// Whether parameter `index` of same-file helper `name` is typed as a
-    /// `SQLStatement`, the only parameter that may receive a caller's builder.
+    /// Whether parameter `index` of same-file helper `name` is an `SQLStatement`.
     pub(crate) fn program_takes_builder(&self, name: &str, index: usize) -> bool {
         self.programs
             .get(name)
+            .filter(|program| !program.read_only)
             .and_then(|program| program.params.get(index))
             .is_some_and(|param| param.builder)
     }
 
     pub(crate) fn has_program(&self, name: &str) -> bool {
-        self.programs.contains_key(name) || self.guarded_identifiers.contains_key(name)
+        self.programs.get(name).is_some_and(|p| !p.read_only)
+            || self.guarded_identifiers.contains_key(name)
     }
 
-    /// Parameter index and entries of a frozen-record object return.
     pub(crate) fn frozen_object(
         &self,
         name: &str,
@@ -155,7 +160,7 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
-        let Some(program) = self.programs.get(name).cloned() else {
+        let Some(program) = self.programs.get(name).filter(|p| !p.read_only).cloned() else {
             return Callee::without_program(self.silent.contains(name));
         };
         self.depth += 1;
@@ -163,18 +168,21 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
         self.depth -= 1;
         outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
+
+    fn keeps_builders(&mut self, name: &str, args: &[CallArg]) -> bool {
+        self.silent.contains(name)
+            || self
+                .programs
+                .get(name)
+                .is_some_and(|program| program.keeps_builders_with(args))
+    }
 }
 
 impl super::LocalFunctions {
     pub(crate) fn take_silent(&mut self) -> Silent {
         std::mem::take(&mut self.silent)
     }
-
-    /// Moves the lowered programs out once the walk is finished.
-    pub(crate) fn take_programs(
-        &mut self,
-        lists: crate::embedded::helpers::program::Lists,
-    ) -> Programs {
+    pub(crate) fn take_programs(&mut self, lists: Lists) -> Programs {
         let mut programs = std::mem::take(&mut self.programs);
         if !self.joins.is_empty() || !lists.is_empty() {
             let joins = std::sync::Arc::new(std::mem::take(&mut self.joins));

@@ -8,6 +8,7 @@ require("./api-tests/planning");
 require("./api-tests/exports");
 require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
+require("./api-tests/option-effects");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
 require("./api-tests/declarations-sql-relations");
@@ -153,7 +154,11 @@ test("postgres eslint options name the unanalyzable policy", () => {
   );
   assert.match(
     declarations,
-    /export interface PostgresNoExternalCallWhileHoldingClientOptions \{[\s\S]*?allowModules\?: string\[\];[\s\S]*?allowReceivers\?: string\[\];[\s\S]*?checkoutHelpers\?: string\[\];[\s\S]*?extraModules\?: string\[\];[\s\S]*?externalModules\?: string\[\];[\s\S]*?poolFactories\?: string\[\];[\s\S]*?transactionFactories\?: PostgresTransactionFactory\[\];[\s\S]*?transactionHelpers\?: string\[\];/,
+    /export interface PostgresTransactionEndHelper \{[\s\S]*?module: string;[\s\S]*?export: string;[\s\S]*?transactionArgument\?: number;/,
+  );
+  assert.match(
+    declarations,
+    /export interface PostgresNoExternalCallWhileHoldingClientOptions \{[\s\S]*?allowModules\?: string\[\];[\s\S]*?allowReceivers\?: string\[\];[\s\S]*?checkoutHelpers\?: string\[\];[\s\S]*?extraModules\?: string\[\];[\s\S]*?externalModules\?: string\[\];[\s\S]*?poolFactories\?: string\[\];[\s\S]*?transactionEndHelpers\?: PostgresTransactionEndHelper\[\];[\s\S]*?transactionFactories\?: PostgresTransactionFactory\[\];[\s\S]*?transactionHelpers\?: string\[\];/,
   );
   assert.match(
     declarations,
@@ -171,6 +176,7 @@ test("postgres eslint options name the unanalyzable policy", () => {
     "PostgresNoUnboundedQueryFanoutOptions",
     "PostgresPoolRequiresErrorListenerOptions",
     "PostgresTransactionFactory",
+    "PostgresTransactionEndHelper",
     "PostgresNoExternalCallWhileHoldingClientOptions",
     "PostgresNoPoolQueryWhileHoldingClientOptions",
   ]) {
@@ -430,6 +436,11 @@ test("test-no-retries exposes optional config factory path globs and fixture exp
   assert.match(
     declaration,
     /export interface TestNoRetriesOptions \{[^}]*fixtures\?: PlaywrightFixtureExport\[\];/,
+  );
+  assert.match(declaration, /import type \{ Unanalyzable \} from ".\/traversal-types";/);
+  assert.match(
+    declaration,
+    /export interface TestNoRetriesOptions \{[^}]*unanalyzable\?: Unanalyzable;/,
   );
   assert.match(
     declaration,
@@ -841,6 +852,8 @@ test("catalog count options expose the baseline and named selectors", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-counts-types.d.ts"), "utf8");
   assert.match(types, /export interface PostgresCatalogCountsOptions/);
   assert.match(types, /export type PostgresCatalogCountSqlShape/);
+  assert.match(types, /export type PostgresCatalogCountSqlKey/);
+  assert.match(types, /export type PostgresCatalogCountsBaseline/);
   assert.match(types, /schemaCatalogPath\?: string;/);
   assert.match(types, /sqlInclude\?: string\[\];/);
   assert.match(types, /baselineFile: string;/);
@@ -1135,6 +1148,7 @@ test("GitHub Actions run command policy exports named option types", () => {
     "unanalyzable?: Unanalyzable;",
     "command: string;",
     "except?: string[][];",
+    "maxPerStep?: number;",
     "requireWrapper?: GithubActionsRunCommandRequireWrapper;",
   ]) {
     assert.ok(declarations.includes(field), `missing ${field}`);
@@ -1342,7 +1356,7 @@ test("check rule selectors and skippedRules report types are publicly exported",
   );
   assert.match(
     traversal,
-    /export interface CheckOptions extends ProjectOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
+    /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
   );
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
   assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);

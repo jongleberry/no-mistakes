@@ -9,6 +9,8 @@ no-mistakes flow src/api/users.mts#handler --direction dependents --depth 1 --fo
 
 Targets use the same `file#symbol` syntax as dependency graph commands. The
 report includes the target node, visited nodes, and canonical dependency edges.
+A file or export that does not exist is an error with exit code 2. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
 
 Key options: `--root`, `--config`, `--tsconfig`, `--direction` (default
 `both`), `--depth` (default `2`), repeatable `--relationship`, `--format`

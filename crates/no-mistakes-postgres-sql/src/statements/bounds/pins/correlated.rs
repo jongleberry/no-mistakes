@@ -74,11 +74,7 @@ pub(in super::super) fn reads_outer_rows(
     qualified.sort();
     qualified.dedup();
     let certain = scan.reads.iter().any(|read| read.tables.is_empty());
-    let mut bare: Vec<SqlBareRead> = scan
-        .reads
-        .into_iter()
-        .filter(|read| !read.tables.is_empty())
-        .collect();
+    let mut bare = scan.reads;
     normalize_reads(&mut bare);
     Reads {
         certain,

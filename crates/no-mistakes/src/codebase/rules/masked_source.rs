@@ -1,10 +1,10 @@
-use super::{
-    allow_audit::{AllowAudit, CheckedScope},
-    path_filter::GlobMatcher,
-    RuleFinding,
-};
+use super::RuleFinding;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::{has_disable_file_comment, relative_slash_path, SourceStore};
 use std::path::Path;
+
+mod allow;
+pub(crate) use allow::FileAllow;
 
 pub(crate) struct MaskedFileContext<'a> {
     pub(crate) root: &'a Path,
@@ -49,29 +49,83 @@ pub(crate) fn scan_masked_files<T>(
         .collect()
 }
 
+pub(crate) fn scan_masked_files_checked<T>(
+    root: &Path,
+    opts: &T,
+    files: &[std::path::PathBuf],
+    sources: &SourceStore,
+    session: Option<&AnalysisSession>,
+    defer_suppression: bool,
+    check: impl Fn(&Path, &Path, &T, &SourceStore, Option<&AnalysisSession>, bool) -> Vec<RuleFinding>,
+) -> Vec<RuleFinding> {
+    files
+        .iter()
+        .flat_map(|path| check(root, path, opts, sources, session, defer_suppression))
+        .collect()
+}
+
 /// Read, mask, and apply suppression once for file-local Swift/C# scans.
 pub(crate) fn scan_masked_file(
     context: MaskedFileContext<'_>,
     mask: fn(&str) -> String,
     detect: impl FnOnce(&str, &str, &str) -> Vec<RuleFinding>,
 ) -> Vec<RuleFinding> {
+    let rel = relative_slash_path(context.root, context.path);
+    let Some(source) = super::read_language_source(context.sources, context.path) else {
+        return Vec::new();
+    };
+    scan_masked_loaded(context, &rel, &source, mask, detect)
+}
+
+/// Read, mask, and apply suppression once for file-local Swift scans,
+/// reporting unreadable selected files through `read_failure`.
+pub(crate) fn scan_masked_file_checked(
+    context: MaskedFileContext<'_>,
+    session: Option<&AnalysisSession>,
+    mask: fn(&str) -> String,
+    detect: impl FnOnce(&str, &str, &str) -> Vec<RuleFinding>,
+) -> Vec<RuleFinding> {
+    let rel = relative_slash_path(context.root, context.path);
+    let source = match context.sources.read_source_path(context.path) {
+        Ok(source) => source,
+        Err(error) => {
+            if context.allow.suppress(&rel, true) {
+                return Vec::new();
+            }
+            if let Some(session) = session {
+                session.record_check_file_analysis_gap(context.rule_id, context.path);
+            }
+            return vec![super::source_access::read_failure(
+                context.root,
+                context.path,
+                context.rule_id,
+                &error,
+            )];
+        }
+    };
+    scan_masked_loaded(context, &rel, &source, mask, detect)
+}
+
+fn scan_masked_loaded(
+    context: MaskedFileContext<'_>,
+    rel: &str,
+    source: &str,
+    mask: fn(&str) -> String,
+    detect: impl FnOnce(&str, &str, &str) -> Vec<RuleFinding>,
+) -> Vec<RuleFinding> {
     let MaskedFileContext {
-        root,
         path,
         rule_id,
         allow,
         sources,
         defer_suppression,
+        ..
     } = context;
-    let rel = relative_slash_path(root, path);
-    let Some(source) = super::read_language_source(sources, path) else {
-        return Vec::new();
-    };
-    let code = mask(&source);
-    let mut findings = detect(&source, &code, &rel);
+    let code = mask(source);
+    let mut findings = detect(source, &code, rel);
     allow.checked(path);
-    if allow.suppress(&rel, !findings.is_empty())
-        || (!defer_suppression && has_disable_file_comment(&source, rule_id))
+    if allow.suppress(rel, !findings.is_empty())
+        || (!defer_suppression && has_disable_file_comment(source, rule_id))
     {
         return Vec::new();
     }
@@ -81,117 +135,64 @@ pub(crate) fn scan_masked_file(
     findings
 }
 
-pub(crate) struct FileAllow {
-    patterns: Vec<String>,
-    matchers: Vec<GlobMatcher>,
-    audit: Option<AllowAudit>,
-    checked: dashmap::DashSet<std::path::PathBuf>,
+pub(crate) struct MaskedRuleRequest<'a> {
+    pub(crate) root: &'a Path,
+    pub(crate) config: &'a crate::config::v2::NoMistakesConfig,
+    pub(crate) rule_id: &'a str,
+    pub(crate) all_files: &'a [std::path::PathBuf],
+    pub(crate) sources: &'a SourceStore,
+    pub(crate) session: Option<&'a AnalysisSession>,
+    pub(crate) defer_suppression: bool,
 }
 
-impl FileAllow {
-    pub(crate) fn new(patterns: &[String], context: &str) -> anyhow::Result<Self> {
-        Ok(Self {
-            patterns: patterns.to_vec(),
-            matchers: patterns
-                .iter()
-                .map(|pattern| GlobMatcher::new(std::slice::from_ref(pattern), context))
-                .collect::<anyhow::Result<_>>()?,
-            audit: None,
-            checked: dashmap::DashSet::new(),
-        })
-    }
-
-    pub(crate) fn setup(
-        &mut self,
-        root: &Path,
-        config: &crate::config::v2::NoMistakesConfig,
-        rule: &crate::config::v2::schema::RuleDef,
-        sources: &SourceStore,
-    ) {
-        if self.patterns.is_empty() {
-            return;
-        }
-        self.audit = Some(AllowAudit::new_files(
-            root,
-            config,
+pub(crate) fn run_masked_diagnostics<T>(
+    request: MaskedRuleRequest<'_>,
+    is_file: fn(&Path) -> bool,
+    compile: impl Fn(
+        &Path,
+        &crate::config::v2::NoMistakesConfig,
+        &crate::config::v2::schema::RuleDef,
+        &SourceStore,
+    ) -> anyhow::Result<T>,
+    allow_of: impl Fn(&T) -> &FileAllow,
+    scan: impl Fn(
+        &Path,
+        &T,
+        &[std::path::PathBuf],
+        &SourceStore,
+        Option<&AnalysisSession>,
+        bool,
+    ) -> Vec<RuleFinding>,
+) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
+    let mut diagnostics = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
+    for rule in request.config.rule_applications(request.rule_id) {
+        let opts = compile(request.root, request.config, rule, request.sources)?;
+        let files = super::selected_rule_files_matching_with_sources(
+            request.root,
+            request.config,
             rule,
-            Some(sources),
-            "allow",
-            self.patterns.len(),
-        ));
+            request.all_files,
+            request.sources,
+            is_file,
+        )?;
+        let mut findings = scan(
+            request.root,
+            &opts,
+            &files,
+            request.sources,
+            request.session,
+            request.defer_suppression,
+        );
+        findings.extend(allow_of(&opts).finish(request.root, request.sources));
+        diagnostics.append(super::file_diagnostics::application(
+            request.root,
+            request.sources,
+            request.config,
+            rule,
+            findings,
+            request.defer_suppression,
+            super::file_diagnostics::InputUncertainty::Read,
+        )?);
     }
-
-    pub(crate) fn is_match(&self, rel: &str) -> bool {
-        self.matchers.iter().any(|matcher| matcher.is_match(rel))
-    }
-
-    pub(crate) fn suppress(&self, rel: &str, has_finding: bool) -> bool {
-        if has_finding {
-            if let Some(audit) = &self.audit {
-                return audit
-                    .usage
-                    .suppress(self.matchers.iter().map(|matcher| matcher.is_match(rel)));
-            }
-        }
-        self.is_match(rel)
-    }
-
-    pub(crate) fn checked(&self, path: &Path) {
-        if self.audit.is_some() {
-            self.checked.insert(path.to_path_buf());
-        }
-    }
-
-    pub(crate) fn audits_missing_files(&self) -> bool {
-        self.audit
-            .as_ref()
-            .is_some_and(AllowAudit::audits_missing_files)
-    }
-
-    pub(crate) fn finish_missing_selected(
-        &self,
-        selected: impl Fn(&str) -> bool,
-    ) -> Vec<RuleFinding> {
-        self.audit.as_ref().map_or_else(Vec::new, |audit| {
-            audit.finish_files(
-                |_| false,
-                |index| {
-                    if selected(&self.patterns[index]) {
-                        self.patterns[index].clone()
-                    } else {
-                        String::new()
-                    }
-                },
-                |index| self.patterns[index].clone(),
-            )
-        })
-    }
-
-    pub(crate) fn finish(&self, root: &Path, sources: &SourceStore) -> Vec<RuleFinding> {
-        self.finish_selected(root, sources, |_| true)
-    }
-
-    pub(crate) fn finish_selected(
-        &self,
-        root: &Path,
-        sources: &SourceStore,
-        selected: impl Fn(&str) -> bool,
-    ) -> Vec<RuleFinding> {
-        let Some(audit) = &self.audit else {
-            return Vec::new();
-        };
-        let checked: Vec<_> = self.checked.iter().map(|path| path.key().clone()).collect();
-        let scope = CheckedScope::new(root, Some(sources), &checked);
-        audit.finish_files(
-            |index| scope.glob(&self.patterns[index]),
-            |index| {
-                if selected(&self.patterns[index]) {
-                    self.patterns[index].clone()
-                } else {
-                    String::new()
-                }
-            },
-            |index| self.patterns[index].clone(),
-        )
-    }
+    Ok(super::file_diagnostics::sorted(diagnostics))
 }

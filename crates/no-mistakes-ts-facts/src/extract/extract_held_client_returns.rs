@@ -2,7 +2,7 @@ use crate::extract::extract_held_client_awaited_calls::{
     collect_awaited_calls, promise_combinator,
 };
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{CallExpression, Expression, VariableDeclarator};
+use oxc_ast::ast::{CallExpression, Expression, LogicalOperator, VariableDeclarator};
 
 type Call = (u32, u32);
 
@@ -115,7 +115,9 @@ impl<'a> Returns<'a> {
                 self.adopt(&cond.alternate, global, elements, out);
             }
             Expression::LogicalExpression(logic) => {
-                self.adopt(&logic.left, global, elements, out);
+                if logic.operator != LogicalOperator::And {
+                    self.adopt(&logic.left, global, elements, out);
+                }
                 self.adopt(&logic.right, global, elements, out);
             }
             _ => {}
@@ -140,18 +142,15 @@ impl<'a> Returns<'a> {
         });
         if let Some(value) = returned {
             self.enter();
-            for id in params
-                .items
-                .iter()
-                .flat_map(|param| param.pattern.get_binding_identifiers())
-                .chain(
-                    params
-                        .rest
-                        .iter()
-                        .flat_map(|rest| rest.rest.argument.get_binding_identifiers()),
-                )
-            {
-                self.shadow(id.name.as_str());
+            for item in &params.items {
+                for id in item.pattern.get_binding_identifiers() {
+                    self.shadow(id.name.as_str());
+                }
+            }
+            if let Some(r) = &params.rest {
+                for id in r.rest.argument.get_binding_identifiers() {
+                    self.shadow(id.name.as_str());
+                }
             }
             self.adopt(
                 value,

@@ -1,7 +1,7 @@
 use crate::extract_model::FileFacts;
 pub(crate) use crate::extract_model::{JobStatePattern, JobStateSite};
 use crate::graph_model::{CheckFinding, CheckSeverity};
-use crate::graph_resolution::{local_queues, resolved_binding};
+use crate::graph_resolution::{local_queues, may_be_queue, resolved_binding};
 use crate::source::relative_string;
 use crate::types::{Diagnostic, DiagnosticKind, Severity};
 use no_mistakes_rule_kernel::config::queues::QueuesTopLevelConfig;
@@ -64,7 +64,8 @@ pub(crate) fn resolve_sites<R: ImportResolverFacade>(
                 &site.binding,
                 definitions,
             ) else {
-                unresolved.push((path.clone(), index));
+                let evidence = may_be_queue(facts, resolver, remapper, path, &site.binding);
+                unresolved.push((path.clone(), index, evidence));
                 continue;
             };
             if let Some(action) = &site.action_binding {
@@ -85,12 +86,13 @@ pub(crate) fn resolve_sites<R: ImportResolverFacade>(
         site.queue_file = Some(queue.queue_file);
         site.queue_name = Some(queue.queue_name);
     }
-    for (path, index) in unresolved {
+    for (path, index, evidence) in unresolved {
         let site = &mut facts
             .get_mut(&path)
             .expect("unresolved path came from facts")
             .job_state_sites[index];
         site.unresolved_receiver = true;
+        site.queue_evidence = evidence;
     }
 }
 
@@ -110,6 +112,7 @@ pub(super) fn findings_and_diagnostics(
     let allow = policy.allow_globset();
     let mut out = Vec::new();
     let mut diags = Vec::new();
+    let mut receiver_notes = std::collections::BTreeMap::new();
     for (path, file) in facts {
         if test_scope.is_match(root, path)
             || file.job_state_as_record.is_none()
@@ -124,13 +127,15 @@ pub(super) fn findings_and_diagnostics(
         for site in &file.job_state_sites {
             let Some(queue_name) = &site.queue_name else {
                 if site.unresolved_receiver && !allowance.abstains() {
-                    diags.push(Diagnostic {
-                        severity: Severity::Warning,
-                        file: relative_string(root, path),
-                        line: site.line,
-                        message: UNRESOLVED_RECEIVER_MESSAGE.to_string(),
-                        kind: DiagnosticKind::AnalysisNote,
-                    });
+                    if site.queue_evidence {
+                        receiver_notes
+                            .entry((path, &site.binding))
+                            .and_modify(|line: &mut usize| *line = (*line).min(site.line))
+                            .or_insert(site.line);
+                    } else {
+                        let kind = DiagnosticKind::AnalysisNote;
+                        diags.push(receiver_note(relative_string(root, path), site.line, kind));
+                    }
                 }
                 continue;
             };
@@ -165,7 +170,21 @@ pub(super) fn findings_and_diagnostics(
             });
         }
     }
+    for ((path, _), line) in receiver_notes {
+        let kind = DiagnosticKind::PolicyNote;
+        diags.push(receiver_note(relative_string(root, path), line, kind));
+    }
     (out, diags)
+}
+
+fn receiver_note(file: String, line: usize, kind: DiagnosticKind) -> Diagnostic {
+    Diagnostic {
+        severity: Severity::Warning,
+        file,
+        line,
+        message: UNRESOLVED_RECEIVER_MESSAGE.to_string(),
+        kind,
+    }
 }
 
 fn message(pattern: JobStatePattern) -> &'static str {

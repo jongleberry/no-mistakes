@@ -100,7 +100,7 @@ pub(super) fn production_reachable_files(
         }
     }
     while let Some(file) = queue.pop_front() {
-        let Some(adjacent) = relationships.edges.forward().get(&file) else {
+        let Some(adjacent) = relationships.edges.forward_neighbors(&file) else {
             continue;
         };
         for (target, _) in adjacent {

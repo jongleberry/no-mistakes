@@ -1,5 +1,5 @@
 use super::{
-    reference, Expression, FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject,
+    reference, Expression, FiniteIdentifierGuard, GuardCall, GuardKind, GuardPlace, GuardSubject,
     ImportCollector, ValueExpression,
 };
 
@@ -9,12 +9,20 @@ impl ImportCollector {
         call: &oxc_ast::ast::CallExpression<'_>,
         index: usize,
     ) {
-        let subject = reference::some_subject(call).map(|(name, offset)| ValueExpression::Named {
-            scope: self.callee_binding_scope(&name),
-            name,
-            offset,
-            context: self.current_function_id(),
-        });
+        let subject = reference::some_subject(call)
+            .map(|(name, offset)| ValueExpression::Named {
+                scope: self.callee_binding_scope(&name),
+                name,
+                offset,
+                context: self.current_function_id(),
+            })
+            .or_else(|| {
+                let target = reference::collection(call)
+                    .and_then(|_| call.arguments.first())
+                    .and_then(|arg| arg.as_expression())
+                    .and_then(reference::coalesce_target)?;
+                Some(self.value_expression(target))
+            });
         let collection_scope = match call.callee.get_inner_expression() {
             Expression::StaticMemberExpression(member) => {
                 reference::identifier_name(&member.object)
@@ -32,15 +40,21 @@ impl ImportCollector {
         );
     }
 
+    /// `call` is the start of the checking call.
     pub(super) fn push_call_guard(
         &mut self,
-        call: &oxc_ast::ast::CallExpression<'_>,
+        call: u32,
         argument: usize,
-        from: u32,
-        until: u32,
+        place: GuardPlace,
         kind: GuardKind,
     ) {
-        let Some(captured) = self.finite_guard_calls.get(&call.span.start) else {
+        let GuardPlace {
+            context,
+            from,
+            skipped,
+            ..
+        } = place;
+        let Some(captured) = self.finite_guard_calls.get(&call) else {
             return;
         };
         let value = if matches!(kind, GuardKind::ClosedSet { .. }) {
@@ -59,22 +73,40 @@ impl ImportCollector {
         let Some((name, scope, members)) = reference::value(value) else {
             return;
         };
-        if self.collect_identifier_provenance
-            && self.value_flow.identifier_writes.iter().any(|write| {
+        let mut until = place.until;
+        if self.collect_identifier_provenance {
+            let mut writes = self.value_flow.identifier_writes.iter().filter(|write| {
                 write.scope == scope
                     && write.name == name
                     && reference::write_overlaps(&write.members, &members)
-                    && (write.context != self.current_function_id()
-                        || write.at >= call.span.start && write.at < from)
-            })
-        {
-            return;
+            });
+            if writes.clone().any(|write| {
+                write.context == context
+                    && write.at >= call
+                    && write.at < from
+                    && !(skipped.0 < write.at && write.at <= skipped.1)
+            }) {
+                return;
+            }
+            if writes.any(|write| write.context != context) {
+                if !matches!(kind, GuardKind::ClosedSet { .. }) {
+                    return;
+                }
+                until = self.undisturbed_until(&place);
+                if until <= from {
+                    return;
+                }
+            }
         }
         let subject = self.guard_subject(&name, scope, from, &members);
+        if subject.is_none() {
+            let guard = self.value_flow.finite_identifier_guards.len();
+            self.unresolved_guard_scopes.push((guard, scope));
+        }
         self.value_flow
             .finite_identifier_guards
             .push(FiniteIdentifierGuard {
-                context: self.current_function_id(),
+                context,
                 name,
                 members,
                 from,
@@ -106,12 +138,14 @@ impl ImportCollector {
             });
         }
         self.value_flow.parameters.iter().find_map(|parameter| {
-            (parameter.scope == scope && parameter.name == name && parameter.projection.is_empty())
-                .then_some(GuardSubject::Parameter {
+            // A destructured parameter is checked by its own name, as any other.
+            (parameter.scope == scope && parameter.name == name).then_some(
+                GuardSubject::Parameter {
                     scope,
                     owner: parameter.owner,
                     index: parameter.index,
-                })
+                },
+            )
         })
     }
 }

@@ -54,7 +54,7 @@ fn selects_a_playwright_spec_from_a_service_reached_through_a_cached_client() {
             "path": [
                 "backend/service.ts",
                 "backend/catalog.ts",
-                "web/http/catalog.ts",
+                "web/http/catalog.ts#getCatalog",
                 "web/app/catalog/page.tsx",
                 "e2e/catalog.spec.ts",
             ],

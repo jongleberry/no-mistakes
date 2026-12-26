@@ -284,6 +284,11 @@ testPlan:
 Globs match as each tool matches them; see
 [How task input globs match](checks.md#how-task-input-globs-match).
 
+`taskInputs` never follows the dependencies Nx infers from source imports. A
+trigger has no `entrypoints`, so when the warning about them appears, add the
+imported source files to the trigger's `paths`, or declare the dependencies in
+`implicitDependencies` or `package.json`.
+
 When `taskInputs` is omitted, no Turbo or Nx files are read. Missing or
 malformed config files, missing tasks/targets, cyclic `namedInputs`, and
 unsupported input entries emit `task-input-unanalyzable` warnings in the plan
@@ -438,6 +443,19 @@ Static dependency-only `Package.swift` changes and `Package.resolved` pin
 changes seed the owning package. Local package dependencies propagate that
 impact to downstream configured packages; target names are resolved within
 their owning package rather than globally.
+
+In `Package.swift`, a changed name, path, URL, registry ID or version in
+`.package(...)` or in a target's `dependencies` or `plugins` list is static
+when the whole value is literal. Escapes in strings and literal arrays in
+`Version(...)` are allowed. A variable, `"Core\(edition)"`,
+`"Core" + edition` or `.branch(name)` there gives the
+`swift-manifest-unsupported-dynamic` warning. The plan then keeps the tests of
+the package and of the packages that depend on it. It selects the full suite
+only when a `fullSuiteTriggers` pattern matches the manifest or
+`globalConfigFallback` is on. A target's own name, or a list given as a
+variable (`dependencies: shared`), is not checked and does not give that
+warning. To fix the warning, write the values as string literals.
+
 If the configured package graph cannot trace a native source/project change but
 native tests are discoverable, the plan falls back to the framework-scoped
 discovered tests and sets `fallback_triggered`/`fallback_reason`.

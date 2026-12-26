@@ -120,7 +120,7 @@ impl SharedCheckContext {
         let facts = baseline_facts.as_ref().unwrap_or(facts);
         let owned_graph = dependency_graph
             .is_none()
-            .then(|| build_check_legacy_graph_if_needed(self, facts, session.clone()))
+            .then(|| build_check_graph_if_needed(self, facts, session.clone()))
             .flatten();
         let dependency_graph = dependency_graph.or(owned_graph.as_ref());
         let domain_checks = run_domain_checks_with_catalogs(DomainCheckInputs {
@@ -176,7 +176,11 @@ impl SharedCheckContext {
             include_sql_verdicts,
             session: session.as_ref(),
         })?;
-        results.incomplete.extend(session.check_failures());
+        let mut failures = session.check_failures();
+        for failure in &mut failures {
+            no_mistakes::codebase::syntax_errors::shorten(&self.root, failure);
+        }
+        results.incomplete.extend(failures);
         results.incomplete.sort();
         results.incomplete.dedup();
         if let Some(baseline) = baseline {
@@ -191,6 +195,7 @@ impl SharedCheckContext {
             );
             results.finish_baseline(Some(baseline), coverage)?;
         }
+        results.apply_entry_messages(&self.root, config)?;
         Ok(results)
     }
 }

@@ -22,6 +22,11 @@ fn playwright_coverage_json_matches_snapshot() {
                 "playwright-coverage/fixture/static-values",
                 ".no-mistakes.yml",
             ),
+            c(
+                "selector_follow_ups",
+                "playwright-coverage/fixture/selector-follow-ups",
+                ".no-mistakes.yml",
+            ),
             c("report", dir, ".no-mistakes-report.yml"),
             c("advise", dir, ".no-mistakes-advise.yml"),
             c("ignore", dir, ".no-mistakes-ignore.yml"),
@@ -190,6 +195,21 @@ fn playwright_test_flow_json_matches_snapshot() {
                 "actions",
                 "playwright-test-flow/actions",
                 ".no-mistakes.yml",
+            ),
+            c(
+                "common_statements",
+                "playwright-test-flow/common-statements",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "common_statements_default",
+                "playwright-test-flow/common-statements",
+                ".no-mistakes-default.yml",
+            ),
+            c(
+                "common_statements_patterns",
+                "playwright-test-flow/common-statements",
+                ".no-mistakes-patterns.yml",
             ),
             c("guards", "playwright-test-flow/guards", ".no-mistakes.yml"),
             c(

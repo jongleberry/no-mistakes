@@ -32,6 +32,7 @@ mod lockfile_diff;
 pub(crate) use changes_diff::changes_diff_json_impl;
 #[cfg(feature = "mermaid-validation")]
 mod mermaid;
+mod option_fields;
 pub(crate) mod options;
 mod postgres_source;
 mod typescript_modules;
@@ -42,6 +43,7 @@ pub use typescript_modules::analyze_typescript_modules_json;
 mod project;
 pub mod queries;
 mod queue;
+mod run_cli;
 
 use async_task::{JsonValueTask, VersionTask};
 pub(crate) use cli_parity::{
@@ -156,6 +158,14 @@ include!("dynamodb_bindings.rs");
 
 include!("skills_bindings.rs");
 
+#[cfg_attr(not(test), napi(js_name = "runCli"))]
+pub fn run_cli(args: Vec<String>, own_process: Option<bool>) -> AsyncTask<run_cli::RunCliTask> {
+    AsyncTask::new(run_cli::RunCliTask::new(args, own_process.unwrap_or(false)))
+}
+
+#[cfg(test)]
+mod run_cli_tests;
+
 #[cfg(test)]
 mod dynamodb_bindings_tests;
 
@@ -182,5 +192,7 @@ mod postgres_catalog_parity_tests;
 mod rule_parity_tests;
 #[cfg(test)]
 mod tests_queue_factory_wrappers;
+#[cfg(test)]
+mod tests_queue_file_scope;
 #[cfg(test)]
 mod validation_coverage_tests;

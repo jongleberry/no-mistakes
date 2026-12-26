@@ -40,7 +40,7 @@ fn static_expr_to_json(val: &StaticExpr) -> Option<serde_json::Value> {
 fn extract_table_batch_count(entries: &[ObjectEntry]) -> Option<usize> {
     for entry in entries.iter().rev() {
         match entry {
-            ObjectEntry::DynamicSpread => return None,
+            ObjectEntry::DynamicSpread | ObjectEntry::Choice(_) => return None,
             ObjectEntry::Prop(
                 k,
                 StaticExpr::Array {
@@ -114,7 +114,7 @@ pub(super) fn extract_transact_items(val: &StaticExpr, fact: &mut DynamoOperatio
         let mut target: Option<DynamoTransactionTarget> = None;
         for entry in entries {
             match entry {
-                ObjectEntry::DynamicSpread => target = None,
+                ObjectEntry::DynamicSpread | ObjectEntry::Choice(_) => target = None,
                 ObjectEntry::Prop(op_name, inner)
                     if matches!(
                         op_name.as_str(),
@@ -148,7 +148,7 @@ fn extract_single_transact_target(val: &StaticExpr, line: usize) -> DynamoTransa
     let mut is_item = false;
     for entry in entries {
         match entry {
-            ObjectEntry::DynamicSpread => {
+            ObjectEntry::DynamicSpread | ObjectEntry::Choice(_) => {
                 table = StaticValue::Unknown;
                 key_fingerprint = StaticValue::Unknown;
                 attributes.clear();
@@ -168,7 +168,9 @@ fn extract_single_transact_target(val: &StaticExpr, line: usize) -> DynamoTransa
                 if let StaticExpr::Object { entries: inner, .. } = v {
                     for attr_entry in inner {
                         match attr_entry {
-                            ObjectEntry::DynamicSpread => attributes.clear(),
+                            ObjectEntry::DynamicSpread | ObjectEntry::Choice(_) => {
+                                attributes.clear();
+                            }
                             ObjectEntry::Prop(a, av) => match canonical_fingerprint(av) {
                                 Some(fp) => {
                                     attributes.insert(a.clone(), fp);

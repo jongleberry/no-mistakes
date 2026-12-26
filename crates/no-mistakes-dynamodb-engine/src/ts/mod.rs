@@ -7,7 +7,9 @@ mod bounds;
 mod branch_flow;
 mod cleanup;
 mod client_scope;
+mod command_input;
 mod command_join;
+mod const_join;
 mod const_scope;
 mod control_flow;
 pub(crate) mod delay;
@@ -24,23 +26,28 @@ mod local_clients;
 mod loop_carry;
 mod member_mut;
 mod metadata;
+mod object_literal;
 mod operations;
 mod retry_paths;
+mod scalar_fields;
 mod scope;
 mod send;
+mod top_consts;
 mod try_flow;
+mod value_writes;
 mod visit;
 mod visit_calls;
 mod wrapper_calls;
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind};
 pub use file::{extract_ts_file_facts, extract_ts_program_facts};
 use imports::TsDynamoImports;
-use literals::{capture_static_expr, ConstBindings, StaticExpr};
-use local_clients::{ClientSlot, LocalClientIndex};
-use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
+use literals::{ConstBindings, StaticExpr};
+use local_clients::LocalClientIndex;
+use oxc_ast::ast::{Expression, Program};
 use oxc_ast_visit::Visit;
 use rustc_hash::FxHashMap;
 use send::is_client_init;
+use top_consts::collect_top_consts;
 use visit::TsCollector;
 
 /// Reuse the request's value binding offsets across wrapper configurations.
@@ -58,7 +65,6 @@ pub fn extract_ts_program_facts_with_bindings(
     let mut top_clients = FxHashMap::default();
     collect_top_consts(
         program,
-        source,
         &mut consts,
         &imports,
         &local_clients,
@@ -120,71 +126,6 @@ pub(super) fn member_callee_path(expr: &Expression<'_>) -> Option<String> {
             Some(format!("{prefix}.{}", m.property.name.as_str()))
         }
         _ => None,
-    }
-}
-
-fn collect_top_consts(
-    program: &Program<'_>,
-    source: &str,
-    consts: &mut ConstBindings,
-    imports: &TsDynamoImports,
-    local_clients: &LocalClientIndex,
-    client_vars: &mut FxHashMap<String, ClientSlot>,
-) {
-    for stmt in &program.body {
-        if let Statement::VariableDeclaration(var) = stmt {
-            record_var_decl(var, source, consts, imports, local_clients, client_vars);
-        } else if let Statement::ExportDeclaration(exp) = stmt {
-            if let Declaration::VariableDeclaration(var) = &exp.declaration {
-                record_var_decl(var, source, consts, imports, local_clients, client_vars);
-            }
-        }
-    }
-}
-
-fn record_var_decl(
-    var: &oxc_ast::ast::VariableDeclaration<'_>,
-    _source: &str,
-    consts: &mut ConstBindings,
-    imports: &TsDynamoImports,
-    local_clients: &LocalClientIndex,
-    client_vars: &mut FxHashMap<String, ClientSlot>,
-) {
-    for decl in &var.declarations {
-        let Some(init) = &decl.init else {
-            for id in decl.id.get_binding_identifiers() {
-                let name = id.name.as_str().to_owned();
-                let bid = local_clients.binding_id(id.span.start);
-                let slot = local_clients
-                    .resolved_client_slot(bid)
-                    .unwrap_or_else(|| ClientSlot::unrelated().with_binding(bid));
-                client_vars.insert(name.clone(), slot);
-                consts.insert(name, StaticExpr::Undefined);
-            }
-            continue;
-        };
-        let BindingPattern::BindingIdentifier(id) = &decl.id else {
-            for id in decl.id.get_binding_identifiers() {
-                let name = id.name.as_str().to_owned();
-                let bid = local_clients.binding_id(id.span.start);
-                let slot = local_clients
-                    .resolved_client_slot(bid)
-                    .unwrap_or_else(|| ClientSlot::unrelated().with_binding(bid));
-                client_vars.insert(name.clone(), slot);
-                consts.insert(name, StaticExpr::Dynamic);
-            }
-            continue;
-        };
-        let name = id.name.as_str().to_owned();
-        let bid = local_clients.binding_id(id.span.start);
-        let mut slot = local_clients.eval_init_slot(imports, init, id.span.start);
-        if slot.state == local_clients::ClientValue::Unrelated {
-            if let Some(typed) = local_clients.resolved_client_slot(bid) {
-                slot = typed;
-            }
-        }
-        client_vars.insert(name.clone(), slot);
-        consts.insert(name, capture_static_expr(init, consts));
     }
 }
 

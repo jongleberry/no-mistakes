@@ -34,11 +34,16 @@ Each source selected by the configured Vitest application must have a matching
 test stem under the test policy; duplicate stem handling follows
 `duplicateStemGroup`.
 
+An index file counts as the source of every test beside it, with the extensions
+that fit the test: `index.ts` or `index.tsx` for `invoice.test.ts`, and
+`index.mts` for `invoice.test.mts`. In `source-to-test`, `index.ts` itself still
+needs a test with its own name.
+
 ## Options and defaults
 
-`scopes` limits source/test paths; an empty list uses the rule application.
+`scopes` limits source/test paths; an empty list uses the rule application. Scope paths normalize leading `./` or `/`, trailing `/`, and repeated separators, so `src/`, `./src`, and `src` select the same directory. Empty or escaping `scopes` entries are reported on the config file.
 `testExtensions` defaults to `.test.mts`, `.test.ts`, and `.test.tsx`.
-`testsDir` defaults to `__tests__`. `direction` defaults to `both`:
+`testsDir` defaults to `__tests__` and normalizes leading `./` and trailing `/`. `direction` defaults to `both`:
 `source-to-test` reports selected sources without a test, `test-to-source`
 reports tests without a source, and `both` performs both checks.
 In `test-to-source`, `stemSuffixesToStrip` lets a test match a source using
@@ -80,7 +85,7 @@ rejected path onto the configured naming convention.
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing this rule cannot prove is treated as clean, and it has no such inputs.
+Nothing this rule cannot prove is treated as clean, and it has no such inputs.
 
 - This rule has no unanalyzable inputs: it judges the presence of sibling test files. Nothing is routed through `options.unanalyzable`.
 

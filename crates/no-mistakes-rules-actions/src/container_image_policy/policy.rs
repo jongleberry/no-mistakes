@@ -178,10 +178,5 @@ pub(super) fn diagnostic_bytes_with_custom_message(
     let Some(custom_message) = custom_message else {
         return bytes;
     };
-    bytes.saturating_add(
-        findings
-            .iter()
-            .map(|finding| custom_message.len().saturating_sub(finding.message.len()))
-            .sum::<usize>(),
-    )
+    bytes.saturating_add(findings.len().saturating_mul(custom_message.len() + 2))
 }

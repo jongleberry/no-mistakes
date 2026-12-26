@@ -1,11 +1,13 @@
 mod batch_flow;
 mod bindings;
 mod bounds;
+mod branch_value;
 mod builder;
 mod builder_batch;
 mod builder_scalar;
 mod builder_setters;
 mod control_flow;
+mod filter_setter;
 mod flow;
 mod items;
 mod patterns;

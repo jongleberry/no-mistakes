@@ -110,14 +110,13 @@ pub fn extract_symbols_at_path(
     } else {
         SourceType::ts()
     };
-    let ret = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
+    let ret = no_mistakes_ts_facts::ast::parse_symbols(path, &allocator, source, source_type);
     if ret.fatal_error {
-        let detail = ret
-            .diagnostics
-            .first()
-            .map(|err| format!("{err:?}"))
-            .unwrap_or("unknown error (parser panicked)".to_string());
-        bail!("failed to parse TypeScript source: {detail}");
+        let error = no_mistakes_ts_facts::syntax_error::describe(source, &ret.diagnostics);
+        bail!(no_mistakes_ts_facts::syntax_error::located(
+            path.display(),
+            &error
+        ));
     }
 
     Ok(extract_symbols_from_program(&ret.program, source))
@@ -134,14 +133,14 @@ pub fn extract_planned_symbols(
     with_member_reads: bool,
 ) -> FileSymbols {
     let mut symbols = FileSymbols::default();
-    let local_type_names = local_type_declaration_names(program);
+    let local_types = local_types(program);
     let shadowed = collect_shadowed_cjs(program);
     let mut cjs = CjsExportState::default();
     for stmt in &program.body {
         process_statement(
             stmt,
             source,
-            &local_type_names,
+            &local_types,
             &shadowed,
             &mut cjs,
             &mut symbols,
@@ -157,16 +156,4 @@ pub fn extract_planned_symbols(
     symbols.exports.extend(cjs.exports);
     symbols.incomplete_cjs_exports = cjs.incomplete;
     symbols
-}
-
-fn local_type_declaration_names(program: &Program<'_>) -> HashSet<String> {
-    program
-        .body
-        .iter()
-        .filter_map(|stmt| match stmt {
-            Statement::TSTypeAliasDeclaration(decl) => Some(decl.id.name.as_str().to_string()),
-            Statement::TSInterfaceDeclaration(decl) => Some(decl.id.name.as_str().to_string()),
-            _ => None,
-        })
-        .collect()
 }

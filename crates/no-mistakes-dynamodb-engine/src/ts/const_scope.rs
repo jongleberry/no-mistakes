@@ -1,5 +1,5 @@
 use super::imports::map_paginator_symbol;
-use super::literals::{capture_static_expr, StaticExpr};
+use super::literals::{capture_static_expr, ObjectEntry, StaticExpr};
 use super::visit::TsCollector;
 use crate::facts::DynamoOpKind;
 use oxc_ast::ast::{
@@ -66,14 +66,12 @@ impl<'a> TsCollector<'a> {
                     });
                 self.bind_client_var(name.clone(), slot);
                 self.bind_command_var(name.clone(), Vec::new());
-                self.bind_local_const(
-                    name,
-                    if self.in_for_left {
-                        StaticExpr::Dynamic
-                    } else {
-                        StaticExpr::Undefined
-                    },
-                );
+                let value = if self.in_for_left {
+                    StaticExpr::Dynamic
+                } else {
+                    declared_value(&self.local_clients, bid, StaticExpr::Undefined)
+                };
+                self.bind_local_const(name, value);
                 let prev_var = std::mem::take(&mut self.in_var_decl);
                 walk::walk_variable_declarator(self, decl);
                 self.in_var_decl = prev_var;
@@ -104,7 +102,8 @@ impl<'a> TsCollector<'a> {
             }
             self.record_command_binding(&name, init);
             let captured = capture_static_expr(init, &self.consts);
-            self.bind_local_const(name.clone(), captured);
+            let value = declared_value(&self.local_clients, bid, captured);
+            self.bind_local_const(name.clone(), value);
             let prev = self.current_fn.clone();
             if matches!(
                 init,

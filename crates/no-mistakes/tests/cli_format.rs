@@ -375,8 +375,8 @@ fn global_check_reports_incomplete_when_rules_shared_facts_check_errors() {
         .any(|failure| {
             failure["consumer"] == "test-no-unmocked-dynamic-imports"
                 && failure["message"].as_str().is_some_and(|message| {
-                    message.starts_with("failed to parse ")
-                        && message.replace('\\', "/").contains("tests/bad.test.mts")
+                    message.starts_with("tests/bad.test.mts:")
+                        && message.contains(": syntax error: ")
                 })
         }));
 }

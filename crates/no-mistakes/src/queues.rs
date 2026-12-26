@@ -5,9 +5,9 @@ use no_mistakes::cli::{
     resolve_root, root_scoped_edge_depth, with_root_relative_spellings, Format,
 };
 use no_mistakes::queue::{
-    analyze_project_indexed, analyze_project_with_config, CheckFinding, RelatedDirection,
+    analyze_project_indexed_with_config, analyze_project_with_config, CheckFinding,
+    RelatedDirection,
 };
-use std::path::PathBuf;
 use std::process::ExitCode;
 
 mod render;
@@ -40,9 +40,6 @@ pub(crate) enum QueuesCommand {
     },
     /// Check producers, workers, cycles, waits, and mixed priorities.
     Check {
-        /// Path to the no-mistakes configuration file, relative to the project root.
-        #[arg(long)]
-        config: Option<PathBuf>,
         /// Include all queue analysis diagnostics on stderr and in supported output formats.
         #[arg(long)]
         include_diagnostics: bool,
@@ -78,12 +75,14 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
     match &args.command {
         QueuesCommand::Edges { files } => {
             let report = trace_queue_analysis(|| {
-                analyze_project_indexed(
+                analyze_project_indexed_with_config(
                     &root,
                     args.common.tsconfig.as_deref(),
+                    args.common.config.as_deref(),
                     &args.common.filters,
                 )
             })?;
+            render::print_unmatched_globs_stderr(&report);
             let depth = root_scoped_edge_depth(files, args.common.depth);
             let edges = report.edge_view(&with_root_relative_spellings(&root, files), depth);
             render::print_edges(&edges, format)?;
@@ -91,12 +90,14 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
         }
         QueuesCommand::Related { files, direction } => {
             let report = trace_queue_analysis(|| {
-                analyze_project_indexed(
+                analyze_project_indexed_with_config(
                     &root,
                     args.common.tsconfig.as_deref(),
+                    args.common.config.as_deref(),
                     &args.common.filters,
                 )
             })?;
+            render::print_unmatched_globs_stderr(&report);
             let edges = report.related(
                 &with_root_relative_spellings(&root, files),
                 (*direction).into(),
@@ -105,14 +106,13 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         QueuesCommand::Check {
-            config,
             include_diagnostics,
         } => {
             let report = trace_queue_analysis(|| {
                 analyze_project_with_config(
                     &root,
                     args.common.tsconfig.as_deref(),
-                    config.as_deref(),
+                    args.common.config.as_deref(),
                     &args.common.filters,
                 )
             })?;

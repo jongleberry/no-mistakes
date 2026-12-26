@@ -1,4 +1,4 @@
-//! Index local processors and scoped bindings using the prepared AST.
+//! Index processors and bindings; the queue pass records the workers they use.
 use crate::class_fields::ClassFields;
 use crate::class_worker::ClassImports;
 use crate::extract_helpers::{binding_name, export_name, is_queue_package};
@@ -161,7 +161,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
             &call.callee,
             &call.arguments,
             false,
-            &self.class_imports,
+            (&self.class_imports, self.roles),
             call.span.start,
         );
         walk::walk_call_expression(self, call);
@@ -192,7 +192,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
             &expr.callee,
             &expr.arguments,
             true,
-            &self.class_imports,
+            (&self.class_imports, self.roles),
             expr.span.start,
         );
         walk::walk_new_expression(self, expr);

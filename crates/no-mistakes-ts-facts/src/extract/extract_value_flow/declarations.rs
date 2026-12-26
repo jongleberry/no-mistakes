@@ -23,6 +23,16 @@ pub enum ValueType {
     Signature(Vec<ValueType>),
     /// The nth parameter of the function type that the inner shape denotes.
     Param(Box<ValueType>, usize),
+    /// A union of the inner shape with `null`, `undefined` or both.
+    Nullable(Box<ValueType>),
+    /// `keyof typeof NAME`.
+    Keyof(String),
+    /// `(typeof NAME)[keyof typeof NAME]`.
+    ObjectValues(String),
+    /// `Partial<T>`, `Readonly<T>`, or `Required<T>`.
+    Wrapper(Box<ValueType>),
+    /// `Pick<T, K>` with a finite list of picked string literal keys.
+    Pick(Box<ValueType>, Vec<String>),
     Unknown,
 }
 

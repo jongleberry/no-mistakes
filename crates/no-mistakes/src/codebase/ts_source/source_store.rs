@@ -1,19 +1,20 @@
 use super::{FileId, FileInventory};
+use crate::codebase::lang_frontends::source_text::SourceLanguage;
 use dashmap::{DashMap, DashSet};
-use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
 pub(crate) use disable_comments::SourceDisableComments;
 mod dockerfile;
-mod duplication;
+mod file_reads;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod go;
 mod msbuild;
 pub(crate) use msbuild::MsbuildError;
 mod optional;
+mod playwright_navigation;
 mod ports;
 mod positional_yaml;
 mod python;
@@ -36,6 +37,7 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 #[doc(hidden)]
 pub struct SourceStore {
     pub(crate) python_errors: OnceLock<DashMap<PathBuf, String>>,
+    pub(crate) unread_sources: OnceLock<DashMap<(PathBuf, SourceLanguage), String>>,
     inventory: Arc<FileInventory>,
     complete_inventory: bool,
     inferred_roots: roots::InferredRootSlots,
@@ -45,13 +47,13 @@ pub struct SourceStore {
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
     rust_test_skips: OnceLock<rust_parses::TestSkipSlots>,
     msbuild: OnceLock<msbuild::Slots>,
+    playwright_navigations: OnceLock<playwright_navigation::Slots>,
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
     python: OnceLock<python::Slots>,
     queue: OnceLock<go::Slots>,
     native_dynamo: OnceLock<go::DynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
-    duplication_tokens: OnceLock<duplication::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
@@ -85,19 +87,20 @@ impl SourceStore {
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_errors: OnceLock::new(),
+            unread_sources: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
             observer,
             rust_scans: OnceLock::new(),
             rust_test_skips: OnceLock::new(),
             msbuild: OnceLock::new(),
+            playwright_navigations: OnceLock::new(),
             ports: OnceLock::new(),
             go: OnceLock::new(),
             python: OnceLock::new(),
             queue: OnceLock::new(),
             native_dynamo: OnceLock::new(),
             rust_complexity: OnceLock::new(),
-            duplication_tokens: OnceLock::new(),
             task_configs: OnceLock::new(),
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),
@@ -131,66 +134,6 @@ impl SourceStore {
     }
     pub(crate) fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
         self.observer.as_ref()
-    }
-    #[doc(hidden)]
-    pub fn read(&self, id: FileId) -> Option<SourceReadOutcome> {
-        let path = self.inventory.path(id)?;
-        let slot = self.reads.get(id.index())?;
-        self.increment("source.requests", 1);
-        let physical_read = Cell::new(false);
-        let result = slot
-            .get_or_init(|| {
-                physical_read.set(true);
-                self.record_source_read(path);
-                match self.read_utf8_observed(path) {
-                    Ok(source) => {
-                        self.increment("source.bytes", source.len() as u64);
-                        Ok(source)
-                    }
-                    Err(error) => {
-                        self.increment("source.read_errors", 1);
-                        Err(Arc::new(error))
-                    }
-                }
-            })
-            .clone();
-        if !physical_read.get() {
-            self.increment("source.cache_hits", 1);
-        }
-        Some(result)
-    }
-    #[doc(hidden)]
-    pub fn read_path(&self, path: &Path) -> SourceReadOutcome {
-        if let Some(id) = self.inventory.id_for_normalized_path(path) {
-            return self.read(id).expect("inventory IDs resolve");
-        }
-        let path = resolve_path_preserving_symlinks(path);
-        if let Some(id) = self.inventory.id_for_normalized_path(&path) {
-            return self.read(id).expect("inventory IDs resolve");
-        }
-        let cell = once_lock_slot(&self.supplemental_reads, path.clone());
-        self.increment("source.requests", 1);
-        let physical_read = Cell::new(false);
-        let result = cell
-            .get_or_init(|| {
-                physical_read.set(true);
-                self.record_source_read(&path);
-                match self.read_utf8_observed(&path) {
-                    Ok(source) => {
-                        self.increment("source.bytes", source.len() as u64);
-                        Ok(source)
-                    }
-                    Err(error) => {
-                        self.increment("source.read_errors", 1);
-                        Err(Arc::new(error))
-                    }
-                }
-            })
-            .clone();
-        if !physical_read.get() {
-            self.increment("source.cache_hits", 1);
-        }
-        result
     }
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

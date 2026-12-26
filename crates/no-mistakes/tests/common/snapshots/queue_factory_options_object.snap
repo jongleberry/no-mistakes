@@ -1,0 +1,63 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "options-object": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "reported.ts",
+          "line": 18,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await computed.add(\"not judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "reported.ts",
+          "line": 19,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await getter.add(\"not judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "reported.ts",
+          "line": 22,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await twice.add(\"not judged\", { id });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "reported.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 20,
+          "message": "job options missing attempts",
+          "queueFile": "reported.ts",
+          "queueName": "method-bare",
+          "sourceLine": "await method.add(\"missing\", { id });"
+        },
+        {
+          "file": "reported.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 21,
+          "message": "job options missing attempts",
+          "queueFile": "reported.ts",
+          "queueName": "shared-bare",
+          "sourceLine": "await shared.add(\"missing\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

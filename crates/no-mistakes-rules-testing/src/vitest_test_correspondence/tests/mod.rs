@@ -363,4 +363,71 @@ fn stem_suffix_source_to_test_in_tests_dir() {
     );
 }
 
+#[test]
+fn normalized_scopes_match_plain_scope_and_exclude_siblings() {
+    let plain = check_saved_config(&fixture_root("scope-plain")).unwrap();
+    let plain_files: Vec<&str> = plain.iter().map(|f| f.file.as_str()).collect();
+    assert_eq!(plain_files, ["src/orphan.test.ts", "src/untested.ts"]);
+
+    for scenario in ["scope-trailing-slash", "scope-dot-slash"] {
+        let findings = check_saved_config(&fixture_root(scenario)).unwrap();
+        let files: Vec<&str> = findings.iter().map(|f| f.file.as_str()).collect();
+        assert_eq!(files, plain_files, "{scenario}: {findings:?}");
+    }
+
+    let clean = check_saved_config(&fixture_root("scope-normalized-clean")).unwrap();
+    assert!(
+        clean.is_empty(),
+        "expected clean normalized scope: {clean:?}"
+    );
+}
+
+#[test]
+fn dot_scope_matches_repo_and_escaping_scope_matches_nothing() {
+    let root = fixture_root("scope-normalized-clean");
+    for scope in [".", "./"] {
+        let opts = opts_from_yaml(&format!(
+            "{{scopes: [\"{scope}\"], testExtensions: [\".test.ts\"]}}"
+        ));
+        let findings = check_fixture(&root, &opts).unwrap();
+        let files: Vec<&str> = findings.iter().map(|f| f.file.as_str()).collect();
+        assert_eq!(files, ["src-other/untested.ts"], "scope {scope}");
+    }
+
+    let opts = opts_from_yaml("{scopes: [\"../outside\"], testExtensions: [\".test.ts\"]}");
+    let findings = check_fixture(&root, &opts).unwrap();
+    assert!(
+        findings.is_empty(),
+        "escaping scope must not widen to repository: {findings:?}"
+    );
+    let empty_opts = opts_from_yaml("{scopes: [\"\"], testExtensions: [\".test.ts\"]}");
+    let empty_findings = check_fixture(&root, &empty_opts).unwrap();
+    assert!(
+        empty_findings.is_empty(),
+        "empty scope must not widen to repository: {empty_findings:?}"
+    );
+    let config_findings = scope_findings(&opts, ".no-mistakes.yml");
+    assert_eq!(config_findings.len(), 1);
+    assert!(config_findings[0]
+        .message
+        .contains("escapes the repository"));
+    let empty_config_findings = scope_findings(&empty_opts, ".no-mistakes.yml");
+    assert_eq!(empty_config_findings.len(), 1);
+    assert!(empty_config_findings[0]
+        .message
+        .contains("empty scope entry"));
+}
+
+#[test]
+fn tests_dir_normalizes_slashes_and_dot_prefix() {
+    let root = fixture_root("tests-dir-normalized");
+    for tests_dir in ["tests", "tests/", "./tests", "./tests/"] {
+        let opts = opts_from_yaml(&format!(
+            "{{scopes: [backend], testExtensions: [\".test.mts\"], testsDir: \"{tests_dir}\"}}"
+        ));
+        let findings = check_fixture(&root, &opts).unwrap();
+        assert!(findings.is_empty(), "testsDir {tests_dir}: {findings:?}");
+    }
+}
+
 mod stem_suffix_diagnostics;

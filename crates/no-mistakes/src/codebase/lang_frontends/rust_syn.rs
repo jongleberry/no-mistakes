@@ -1,6 +1,10 @@
 use super::super::declaration_lines::{DeclarationRecords, ReExportAlias};
+use super::super::facts::RustMembers;
+use crate::fx::FxHashSet;
 use syn::{ImplItem, Item, Path, Visibility};
 
+#[path = "rust_syn_members.rs"]
+mod impls;
 #[path = "rust_syn_refs.rs"]
 mod refs;
 #[path = "rust_syn_use.rs"]
@@ -13,23 +17,66 @@ pub(super) struct RustSynFacts {
     pub capture_lines: std::collections::BTreeMap<String, u32>,
     pub references: Vec<String>,
     pub path_modules: Vec<String>,
+    pub paths: FxHashSet<String>,
+    pub type_paths: FxHashSet<String>,
+    pub members: RustMembers,
 }
 
-pub(super) fn extract_rust_syn(file: &syn::File, module: Option<&str>) -> RustSynFacts {
+pub(super) fn extract_rust_syn(
+    file: &syn::File,
+    module: Option<&str>,
+    collect_local_names: bool,
+) -> RustSynFacts {
     let mut declarations = DeclarationRecords::new();
     let mut re_exports = Vec::new();
+    let mut impl_members = Vec::new();
     for item in &file.items {
-        collect_item_declaration(item, module, &mut declarations, &mut re_exports);
+        collect_item_declaration(
+            item,
+            module,
+            &mut declarations,
+            &mut re_exports,
+            &mut impl_members,
+        );
     }
+    impl_members.sort_unstable();
+    impl_members.dedup();
     let mut capture_lines = Default::default();
-    let (references, path_modules) = refs::collect_references(file, module, &mut capture_lines);
+    let mut members = RustMembers {
+        impl_members,
+        ..Default::default()
+    };
+    let (references, path_modules, paths, type_paths) = refs::collect_references(
+        file,
+        module,
+        &mut capture_lines,
+        &mut members,
+        collect_local_names,
+    );
     RustSynFacts {
+        members,
         declarations,
         re_exports,
         capture_lines,
         references,
         path_modules,
+        paths,
+        type_paths,
     }
+}
+
+/// Every module that a dotted path runs through.
+fn path_modules(paths: &crate::fx::FxHashSet<String>, module: Option<&str>) -> Vec<String> {
+    let mut modules = std::collections::BTreeSet::new();
+    for path in paths {
+        let (kind, rest) = match path.split_once('.') {
+            Some((kind @ ("crate" | "super" | "self"), rest)) => (kind, rest),
+            _ => ("self", path.as_str()),
+        };
+        let qualified = super::rust_use::qualify_rust_use(kind, rest, module);
+        modules.extend(super::rust_use::rust_path_prefixes(&qualified));
+    }
+    modules.into_iter().collect()
 }
 
 fn collect_item_declaration(
@@ -37,6 +84,7 @@ fn collect_item_declaration(
     module: Option<&str>,
     out: &mut DeclarationRecords,
     re_exports: &mut Vec<ReExportAlias>,
+    impl_members: &mut Vec<(String, String)>,
 ) {
     match item {
         Item::Fn(item) if is_public(&item.vis) => record(out, &item.sig.ident, "function"),
@@ -56,16 +104,30 @@ fn collect_item_declaration(
                     None => item.ident.to_string(),
                 };
                 for nested in items {
-                    collect_item_declaration(nested, Some(&nested_mod), out, re_exports);
+                    collect_item_declaration(
+                        nested,
+                        Some(&nested_mod),
+                        out,
+                        re_exports,
+                        impl_members,
+                    );
                 }
             }
         }
         Item::Impl(item) if item.trait_.is_none() => {
             collect_impl_declarations(&item.items, out);
+            impls::collect_impl(item, impl_members);
         }
         Item::Use(item) if is_public(&item.vis) => {
             let mut prefix = Vec::new();
-            collect_use_exports(&item.tree, &mut prefix, module, out, re_exports);
+            collect_use_exports(
+                &item.tree,
+                &mut prefix,
+                module,
+                item.leading_colon.is_some(),
+                out,
+                re_exports,
+            );
         }
         Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
             if let Some(ident) = &item.ident {

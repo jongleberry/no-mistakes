@@ -203,7 +203,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/producers.mts",
           "line": 21,
-          "message": "Assert the worker result: src/producers.mts#unrelatedDispatch",
+          "message": "Assert the worker result: coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: src/producers.mts#unrelatedDispatch",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function unrelatedDispatch() { execute(); }",
           "target": "unrelatedDispatch"
@@ -1146,7 +1146,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "coverage-producer-assertion-owner",
           "file": "src/broken.mts",
-          "message": "source failure in src/broken.mts: parsing src/broken.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 123, end: 124 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "source failure in src/broken.mts: 2:43: syntax error: Unexpected token"
         }
       ],
       "integration": [],

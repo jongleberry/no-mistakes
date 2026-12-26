@@ -11,7 +11,12 @@ fn named_barrel_and_helper_fetches() {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["react", "check", "--root"])
         .arg(root)
-        .args(["--assert-no-fetch", "src/View.tsx", "src/index.ts", "--json"])
+        .args([
+            "--assert-no-fetch",
+            "src/View.tsx",
+            "src/index.ts",
+            "--json",
+        ])
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(1));

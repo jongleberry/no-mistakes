@@ -1,3 +1,32 @@
+fn route_scan_files(
+    root: &Path,
+    opts: &crate::codebase::config::RouteOptions,
+    graph_files: &GraphFiles,
+) -> Vec<PathBuf> {
+    let scan_globs: Vec<&str> = if opts.scan_patterns.is_empty() {
+        vec!["**/*.tsx", "**/*.ts", "**/*.mts"]
+    } else {
+        opts.scan_patterns.iter().map(String::as_str).collect()
+    };
+    let mut scan_gb = globset::GlobSetBuilder::new();
+    for glob in scan_globs.into_iter().filter_map(|g| Glob::new(g).ok()) {
+        scan_gb.add(glob);
+    }
+    let scan_patterns = scan_gb
+        .build()
+        .expect("globset with individually validated scan globs should build");
+    graph_files
+        .all()
+        .iter()
+        .filter(|p| {
+            p.strip_prefix(root)
+                .map(|rel| scan_patterns.is_match(rel))
+                .unwrap_or(false)
+        })
+        .cloned()
+        .collect()
+}
+
 fn route_pattern_should_skip(
     route_pattern: &str,
     backend_prefixes: &[String],
@@ -12,12 +41,49 @@ fn route_pattern_should_skip(
     has_backend_filter && !is_backend && frontend_root_empty
 }
 
+fn route_ref_can_reach_target(
+    source: &Path,
+    def_file: &Path,
+    frontend_root: Option<&Path>,
+) -> bool {
+    use crate::codebase::ts_routes::defs_frontend;
+    let Some(frontend_root) = frontend_root else {
+        return true;
+    };
+    let Ok(def_rel) = def_file.strip_prefix(frontend_root) else {
+        return true;
+    };
+    let Some(owner_rel) = defs_frontend::intercepting_owner_dir(def_rel) else {
+        return true;
+    };
+    let Ok(source_rel) = source.strip_prefix(frontend_root) else {
+        return true;
+    };
+    let is_source_page = source_rel.file_stem().and_then(|s| s.to_str()) == Some("page")
+        && source_rel
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|ext| matches!(ext, "tsx" | "ts" | "jsx" | "js"));
+    if !is_source_page {
+        return true;
+    }
+    let owner_dir = if owner_rel.as_os_str().is_empty() {
+        frontend_root.to_path_buf()
+    } else {
+        frontend_root.join(owner_rel)
+    };
+    source
+        .parent()
+        .is_some_and(|dir| dir.starts_with(&owner_dir))
+}
+
 fn push_matching_route_edges(
     edges: &mut Vec<Edge>,
     source: &Path,
     route_pattern: &str,
     all_patterns: &[String],
     pattern_to_files: &HashMap<String, Vec<PathBuf>>,
+    frontend_root: Option<&Path>,
     interner: &PathInterner,
 ) {
     use crate::codebase::ts_routes::matcher;
@@ -25,7 +91,10 @@ fn push_matching_route_edges(
     for pattern in all_patterns {
         if matcher::matches(route_pattern, pattern) {
             if let Some(def_files) = pattern_to_files.get(pattern) {
-                for def_file in def_files.iter().filter(|def_file| *def_file != source) {
+                for def_file in def_files.iter().filter(|def_file| {
+                    *def_file != source
+                        && route_ref_can_reach_target(source, def_file, frontend_root)
+                }) {
                     push_route_ref_edge(edges, source, def_file, interner);
                 }
             }

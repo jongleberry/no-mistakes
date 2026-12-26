@@ -138,10 +138,11 @@ pub(in crate::embedded::walk) fn const_holder(
             {
                 Some(Some(arg)) => Some(Holder::Arg(arg)),
                 Some(None) => Some(Holder::Unreadable),
-                None => visitor
-                    .imported_names
-                    .contains(ident.name.as_str())
-                    .then(|| Holder::Arg(SiteArg::Imported(ident.name.to_string()))),
+                // A parameter or local binding shadows the import: the copy
+                // records the local's value, never the exporting module's.
+                None => (visitor.imported_names.contains(ident.name.as_str())
+                    && !visitor.shadowed_locally(ident.name.as_str()))
+                .then(|| Holder::Arg(SiteArg::Imported(ident.name.to_string()))),
             }
         }
         // Each arm may be the object: what they agree on is certain, anything

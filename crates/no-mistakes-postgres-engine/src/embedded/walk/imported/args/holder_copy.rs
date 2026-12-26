@@ -103,20 +103,45 @@ pub(in crate::embedded::walk) fn note_visited_holder(
     }
 }
 
+/// Every name the object behind `name` is shared by, transitively: a copy
+/// or a container stores the one object, so a member write through any of
+/// them mutates what each of the others reads.
+fn alias_component(visitor: &ScopeVisitor<'_>, name: &str) -> Vec<String> {
+    let mut component = vec![name.to_string()];
+    let mut index = 0;
+    while index < component.len() {
+        let reach = component[index].clone();
+        for (copy, source) in &visitor.literal_objects.holder_aliases {
+            for (from, to) in [(copy, source), (source, copy)] {
+                if *from == reach && !component.contains(to) {
+                    component.push(to.clone());
+                }
+            }
+        }
+        index += 1;
+    }
+    component
+}
+
 /// What a holder read sees. A read across a function boundary cannot know
 /// what the invocation sees: a mutable binding may be replaced, and an object
-/// any member write targets — const or not — may have been mutated, before
-/// the nested function runs. Only the unproven reading is honest there.
+/// any member write targets — const or not, directly or through a sharing
+/// alias — may have been mutated, before the nested function runs. Only the
+/// unproven reading is honest there.
 pub(in crate::embedded::walk) fn captured_read(
     visitor: &ScopeVisitor<'_>,
     name: &str,
     position: u32,
     held: Option<SiteArg>,
 ) -> Option<SiteArg> {
+    let mutated = || {
+        alias_component(visitor, name)
+            .iter()
+            .any(|alias| visitor.mutates_object(alias, position))
+    };
     if held.is_some()
         && visitor.append_crosses_function(name)
-        && (visitor.literal_objects.mutable_holders.contains(name)
-            || visitor.mutates_object(name, position))
+        && (visitor.literal_objects.mutable_holders.contains(name) || mutated())
     {
         return Some(SiteArg::Hidden);
     }

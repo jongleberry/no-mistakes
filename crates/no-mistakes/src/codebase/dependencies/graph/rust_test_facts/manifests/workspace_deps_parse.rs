@@ -159,13 +159,19 @@ pub(in super::super::super) fn detect_build_script(
     pkg: &toml::map::Map<String, toml::Value>,
     files: &PathSet,
 ) -> Option<PathBuf> {
+    configured_build_script(dir, pkg)
+        .filter(|path| pkg.get("build").is_some_and(toml::Value::is_str) || files.contains(path))
+}
+
+// Change planning must recognize the default path even after the script is deleted.
+pub(super) fn configured_build_script(
+    dir: &Path,
+    pkg: &toml::map::Map<String, toml::Value>,
+) -> Option<PathBuf> {
     match pkg.get("build") {
         Some(toml::Value::Boolean(false)) => None,
         Some(toml::Value::String(rel)) => Some(normalize_path(&dir.join(rel))),
-        _ => {
-            let default = dir.join("build.rs");
-            files.contains(&default).then_some(default)
-        }
+        _ => Some(dir.join("build.rs")),
     }
 }
 

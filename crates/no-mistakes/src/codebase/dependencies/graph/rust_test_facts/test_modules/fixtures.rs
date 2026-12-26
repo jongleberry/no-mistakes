@@ -1,11 +1,11 @@
 use super::super::modules::Modules;
 use super::super::{Edge, EdgeKind, NodeId, PathInterner, RustTestFacts};
-use crate::codebase::ts_resolver::normalize_path;
+use super::compiled::fixture_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn emit_special_rust_edges(
-    facts: &RustTestFacts,
+    facts: &mut RustTestFacts,
     modules: &Modules<'_>,
     inventory: super::FixtureInventory<'_>,
     edges: &mut Vec<Edge>,
@@ -53,7 +53,7 @@ pub(super) fn emit_special_rust_edges(
         .filter(|(_, _, refs)| !refs.is_empty())
         .peekable();
     let mut possible: FxHashMap<PathBuf, PathSet> = fx_map();
-    if readers.peek().is_none() {
+    if readers.peek().is_none() && !facts.compiled.has_build_readers() {
         return possible;
     }
     let (suffix_index, dir_index) = build_fixture_indexes(root, files);
@@ -88,6 +88,9 @@ pub(super) fn emit_special_rust_edges(
                 .insert(file.to_path_buf());
         }
     }
+    facts.compiled.record_build_resources(|file, owner, spec| {
+        resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
+    });
     possible
 }
 
@@ -164,14 +167,9 @@ fn resolve_fixture_spec<'a>(
             .map(Vec::as_slice)
             .unwrap_or_default();
     }
-    let (base, rel) = if let Some(r) = spec.strip_prefix("manifest:") {
-        (owner, r)
-    } else if let Some(r) = spec.strip_prefix("file:") {
-        (file.parent().unwrap_or(file), r)
-    } else {
+    let Some(abs) = fixture_path(file, owner, spec) else {
         return &[];
     };
-    let abs = normalize_path(&base.join(rel));
     if let Some((path, _)) = all_file_set.get_key_value(abs.as_path()) {
         return std::slice::from_ref(path);
     }

@@ -73,9 +73,11 @@ impl RustTestFacts {
     }
 
     /// The packages besides its owner that compile `file`, or that cannot be
-    /// proven not to. Each comes with the reason, as the rest of a sentence that
+    /// proven not to, and each package, the owner included, whose build script
+    /// reads it. Each comes with the reason, as the rest of a sentence that
     /// starts with the file name. `covered` says whether the plan already has the
-    /// tests of a package whose targets are known to reach `file`.
+    /// tests of a package whose targets are known to reach `file`; it does not
+    /// drop build script readers.
     pub fn other_compilers(
         &self,
         root: &Path,
@@ -104,6 +106,16 @@ impl RustTestFacts {
         let owner = self.owner(file);
         let reached = |dir: &PathBuf| owners.is_some_and(|owners| owners.contains(dir));
         found.retain(|(dir, _)| owner != Some(dir) && !(reached(dir) && covered(dir)));
+        // A traced library test does not cover the output of a build script.
+        for dir in self.build_consumers(file) {
+            let package = relative_slash_path(root, dir);
+            found.push((
+                dir.clone(),
+                format!("is read by the build script in `{package}`"),
+            ));
+        }
+        found.sort();
+        found.dedup();
         found
     }
 }

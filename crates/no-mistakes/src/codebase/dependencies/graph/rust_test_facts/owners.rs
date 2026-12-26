@@ -40,6 +40,7 @@ pub(super) struct OwnershipInput<'a, 'b> {
     pub(super) inventory: &'a PathSet,
     pub(super) roots: &'b PathSet,
     pub(super) external: &'b [(PathBuf, PathBuf)],
+    pub(super) graph: &'b super::WorkspaceDepGraph,
     pub(super) raw: &'b FxHashMap<PathBuf, toml::Value>,
     pub(super) packages: &'a FxHashMap<PathBuf, Package>,
 }
@@ -57,6 +58,7 @@ pub(super) fn owned_files<'a>(
         external,
         packages,
         raw,
+        graph,
     } = input;
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
         .par_iter()
@@ -129,6 +131,17 @@ pub(super) fn owned_files<'a>(
         }
         macros.finish(target, packages.get(owner), raw.get(owner), &mut shadowed);
     }
+    if plan_mode {
+        dispatch::check(&parsed, owners, packages, graph, &mut shadowed);
+    }
+    for (file, line) in shadowed {
+        if let Some(Some(source)) = parsed.get_mut(file) {
+            source.unjudgeable_test_macro = true;
+            source.unresolved_fixture_read = true;
+            let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
+            source.why.note(kind, Some(line));
+        }
+    }
     files
         .iter()
         .filter_map(|file| {
@@ -141,14 +154,6 @@ pub(super) fn owned_files<'a>(
             };
             let (dir, package) = packages.get_key_value(owner_dir)?;
             let owner = dir.as_path();
-            if let Some(source) = parsed.as_mut() {
-                if let Some(&line) = shadowed.get(file.as_path()) {
-                    source.unjudgeable_test_macro = true;
-                    source.unresolved_fixture_read = true;
-                    let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
-                    source.why.note(kind, Some(line));
-                }
-            }
             if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {
                 // Only modern editions resolve absolute paths via the extern prelude.
                 if package.legacy(|| Some(file))

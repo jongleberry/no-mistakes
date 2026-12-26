@@ -106,7 +106,8 @@ impl Dispatch {
         }
         // Default write_fmt methods delegate to lower-level writes.
         match sig.ident.unraw().to_string().as_str() {
-            "write_fmt" | "write_str" | "write_char" | "write" | "write_all" => self.writer = true,
+            "deref" | "deref_mut" | "write_fmt" | "write_str" | "write_char" | "write"
+            | "write_all" => self.writer = true,
             "fmt" => self.formatter = true,
             _ => {}
         }

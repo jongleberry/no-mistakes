@@ -90,6 +90,8 @@ fn implicit_and_shadowed_calls_keep_the_reader_beside_an_exact_reference() {
         "output-dependency",
         "output-dependency-lib",
         "output-writer",
+        "output-shared",
+        "output-deref",
         "output-display",
         "output-block",
         "output-block-file",

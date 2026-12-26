@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 mod dispatch;
 mod records;
 mod shadows;
-pub(super) use records::{SharedIncludeRefs, TargetOwners};
+pub(super) use records::TargetOwners;
 
 pub(super) fn find_owner<'a>(
     path: &'a Path,

@@ -1,7 +1,6 @@
 use super::super::modules::Modules;
-use super::super::owners::SharedIncludeRefs;
 use super::super::syntax::IncludeDecl;
-use super::super::{Edge, EdgeKind, NodeId, PathInterner};
+use super::super::{Edge, EdgeKind, NodeId, PathInterner, RustTestFacts};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
@@ -11,8 +10,8 @@ use std::path::{Path, PathBuf};
 /// fixture target paths so queries traverse `DepGraph` instead of keeping a
 /// separate reverse map.
 pub(super) fn emit(
+    facts: &RustTestFacts,
     modules: &Modules<'_>,
-    shared_includes: &[SharedIncludeRefs],
     all_files: &[PathBuf],
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
@@ -38,7 +37,7 @@ pub(super) fn emit(
             interner,
         );
     }
-    for shared in shared_includes {
+    for shared in &facts.target_owners.shared_includes {
         let owners: Vec<&Path> = shared.owners.iter().map(PathBuf::as_path).collect();
         emit_for_owners(
             &shared.file,

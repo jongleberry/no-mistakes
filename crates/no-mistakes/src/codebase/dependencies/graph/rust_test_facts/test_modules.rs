@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 pub(super) mod compiled;
 mod fixtures;
+pub(super) use super::literal_includes::FixtureInventory;
 mod libtest;
 mod missing_includes;
 mod targets;
@@ -52,7 +53,7 @@ pub(super) fn populate(
     workspace_deps: WorkspaceDepGraph,
     packages: &FxHashMap<PathBuf, Package>,
     modules: &Modules<'_>,
-    (root, files, plan_mode): (&Path, &[PathBuf], bool),
+    inventory: Option<FixtureInventory<'_>>,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
@@ -61,16 +62,18 @@ pub(super) fn populate(
         parents.entry((*c).into()).or_default().push(p.file.into());
     }
     facts.workspace_deps = workspace_deps;
-    if !plan_mode {
-        return;
-    }
+    let Some(inventory) = inventory else { return };
     collect_test_module_targets(facts, packages, modules);
     facts.record_stand_ins(modules);
     record_file_flags(facts, modules);
-    let shared = &facts.target_owners.shared_includes;
-    missing_includes::emit(modules, shared, files, edges, interner);
+    for (file, _) in inventory.fragments {
+        if !facts.compiled.product.contains(file) {
+            facts.test_only_files.insert(file.clone());
+        }
+    }
+    missing_includes::emit(facts, modules, inventory.files, edges, interner);
     facts.computed_fixture_readers =
-        fixtures::emit_special_rust_edges(facts, modules, (root, files), edges, interner);
+        fixtures::emit_special_rust_edges(facts, modules, inventory, edges, interner);
 }
 
 fn collect_test_module_targets(

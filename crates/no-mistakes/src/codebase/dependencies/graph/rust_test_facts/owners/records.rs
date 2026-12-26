@@ -39,6 +39,10 @@ impl TargetOwners {
         }
     }
 
+    pub(in super::super) fn clear_why(&mut self, file: &Path) {
+        self.why.remove(file);
+    }
+
     /// A file that several packages compile has no single owner, so it is kept
     /// apart when it cannot be judged statically.
     pub(super) fn record_shared(

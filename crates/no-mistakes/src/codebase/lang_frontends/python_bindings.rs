@@ -14,6 +14,7 @@ use std::path::Path;
 struct Scope {
     // None hides an outer import.
     modules: BTreeMap<String, Option<String>>,
+    uncertain_globals: std::collections::BTreeSet<String>,
     global_imports: BTreeMap<String, (String, String)>,
     globals: std::collections::BTreeSet<String>,
     class: bool,

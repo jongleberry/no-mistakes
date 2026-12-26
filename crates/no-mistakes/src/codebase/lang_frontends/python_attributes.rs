@@ -84,7 +84,13 @@ impl<'a> Reader<'a> {
         let mut scope = self.scopes.pop().expect("called function");
         for name in scope.globals {
             let binding = scope.modules.remove(&name).flatten();
-            if self.scopes[0].modules.get(&name) != Some(&binding) {
+            if scope.uncertain_globals.contains(&name)
+                || (!function.decorator_list.is_empty()
+                    && self.scopes[0].modules.get(&name) != Some(&binding))
+            {
+                self.bind(&name, None);
+                self.file.uncertain.insert(name);
+            } else if self.scopes[0].modules.get(&name) != Some(&binding) {
                 self.bind(&name, binding);
                 if let Some(import) = scope.global_imports.remove(&name) {
                     self.file.bindings.insert(name, import);
@@ -113,6 +119,7 @@ impl Reader<'_> {
                 .insert(name.to_owned(), self.file.stars.len());
         }
         let scope = self.scopes.last_mut().expect("module scope");
+        scope.uncertain_globals.remove(name);
         scope.global_imports.remove(name);
         scope.modules.insert(name.to_owned(), module);
     }
@@ -140,5 +147,39 @@ impl Reader<'_> {
                     .insert(name.to_string());
             }
         }
+    }
+}
+
+impl Names {
+    fn prefixes(&self) -> impl Iterator<Item = String> + '_ {
+        self.prefixes
+            .iter()
+            .filter(|prefix| self.lines.keys().any(|(module, _)| module == *prefix))
+            .cloned()
+    }
+
+    // Use the same reachable statements for import and reference edges.
+    fn import(
+        &mut self,
+        module: String,
+        alias: Option<&ruff_python_ast::Identifier>,
+        absolute: bool,
+    ) {
+        if absolute {
+            self.absolute.insert(module.clone());
+        }
+        if let Some(alias) = alias {
+            self.imports.insert(format!("{alias}={module}"));
+        }
+        self.imports.insert(module);
+    }
+
+    pub(in super::super) fn imports(&mut self) -> (Vec<String>, Vec<String>) {
+        let mut imports = std::mem::take(&mut self.imports);
+        imports.extend(self.prefixes());
+        (
+            imports.into_iter().collect(),
+            std::mem::take(&mut self.absolute).into_iter().collect(),
+        )
     }
 }

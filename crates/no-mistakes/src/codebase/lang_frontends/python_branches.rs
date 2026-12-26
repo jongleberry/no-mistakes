@@ -2,6 +2,8 @@
 // Keep the uses and imports collected on every reachable path for test plans.
 #[derive(Clone)]
 struct Branch {
+    global_imports: BTreeMap<String, (String, String)>,
+    uncertain_globals: std::collections::BTreeSet<String>,
     modules: BTreeMap<String, Option<String>>,
     exports: super::exports::Exports,
     bindings: BTreeMap<String, (String, String)>,
@@ -14,8 +16,11 @@ struct Branch {
 impl Branch {
     fn save(reader: &Reader<'_>) -> Self {
         let file = &reader.file;
+        let scope = reader.scopes.last().expect("module scope");
         Self {
-            modules: reader.scopes.last().expect("module scope").modules.clone(),
+            global_imports: scope.global_imports.clone(),
+            uncertain_globals: scope.uncertain_globals.clone(),
+            modules: scope.modules.clone(),
             exports: file.exports.clone(),
             bindings: file.bindings.clone(),
             functions: file.functions.clone(),
@@ -26,7 +31,10 @@ impl Branch {
     }
 
     fn restore(self, reader: &mut Reader<'_>) {
-        reader.scopes.last_mut().expect("module scope").modules = self.modules;
+        let scope = reader.scopes.last_mut().expect("module scope");
+        scope.modules = self.modules;
+        scope.global_imports = self.global_imports;
+        scope.uncertain_globals = self.uncertain_globals;
         let file = &mut reader.file;
         file.exports = self.exports;
         file.bindings = self.bindings;
@@ -51,6 +59,7 @@ impl Branch {
             );
             reader.file.uncertain.insert("*".into());
         }
+        self.uncertain_globals.extend(other.uncertain_globals);
         let keys: std::collections::BTreeSet<_> = self
             .modules
             .keys()
@@ -62,6 +71,7 @@ impl Branch {
             let right = other.modules.get(&key);
             if !different_stars
                 && left == right
+                && self.global_imports.get(&key) == other.global_imports.get(&key)
                 && self.functions.get(&key) == other.functions.get(&key)
                 && self.bound.get(&key) == other.bound.get(&key)
                 && self.bindings.get(&key) == other.bindings.get(&key)
@@ -74,6 +84,14 @@ impl Branch {
                 && (left.is_some_and(Option::is_some) || right.is_some_and(Option::is_some))
             {
                 reader.file.uncertain.insert(key.clone());
+            }
+            if reader
+                .scopes
+                .last()
+                .is_some_and(|scope| scope.globals.contains(&key))
+            {
+                self.uncertain_globals.insert(key.clone());
+                self.global_imports.remove(&key);
             }
             self.modules.insert(key.clone(), None);
             if reader.scopes.len() == 1 {
@@ -121,40 +139,6 @@ impl<'a> Reader<'a> {
             }
             initial.restore(self);
         }
-    }
-}
-
-impl Names {
-    fn prefixes(&self) -> impl Iterator<Item = String> + '_ {
-        self.prefixes
-            .iter()
-            .filter(|prefix| self.lines.keys().any(|(module, _)| module == *prefix))
-            .cloned()
-    }
-
-    // Use the same reachable statements for import and reference edges.
-    fn import(
-        &mut self,
-        module: String,
-        alias: Option<&ruff_python_ast::Identifier>,
-        absolute: bool,
-    ) {
-        if absolute {
-            self.absolute.insert(module.clone());
-        }
-        if let Some(alias) = alias {
-            self.imports.insert(format!("{alias}={module}"));
-        }
-        self.imports.insert(module);
-    }
-
-    pub(in super::super) fn imports(&mut self) -> (Vec<String>, Vec<String>) {
-        let mut imports = std::mem::take(&mut self.imports);
-        imports.extend(self.prefixes());
-        (
-            imports.into_iter().collect(),
-            std::mem::take(&mut self.absolute).into_iter().collect(),
-        )
     }
 }
 

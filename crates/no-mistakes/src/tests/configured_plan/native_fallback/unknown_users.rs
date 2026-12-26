@@ -53,3 +53,56 @@ pub(super) fn cause(root: &Path, triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>
         .join(", ");
     format!(" because not every test that uses {names} is known")
 }
+
+/// Index the borrowed test paths once for all changes in this selection.
+pub(super) fn supplemental_only(
+    scope: super::NativeFallbackScope<'_>,
+) -> impl Fn(&Path) -> bool + '_ {
+    use crate::tests::TestFramework;
+    let index = scope
+        .graph
+        .filter(|_| {
+            matches!(
+                scope.framework,
+                TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
+            )
+        })
+        .map(|graph| {
+            let tests = scope.all_tests.iter().map(PathBuf::as_path).collect();
+            (graph, tests)
+        });
+    move |changed| {
+        index
+            .as_ref()
+            .is_some_and(|(graph, tests)| relies_on_parsed_references(graph, tests, changed))
+    }
+}
+
+/// Parsed references add candidates, but cannot rule out dynamic users.
+/// Keep the module fallback unless an ordinary path also reaches a test.
+fn relies_on_parsed_references(
+    graph: &DepGraph,
+    tests: &no_mistakes::fx::FxHashSet<&Path>,
+    changed: &Path,
+) -> bool {
+    let start = NodeId::file(changed);
+    let mut seen = HashSet::from([start.clone()]);
+    let mut pending = vec![start.clone()];
+    let mut supplemental = false;
+    while let Some(node) = pending.pop() {
+        if node.as_file().is_some_and(|file| tests.contains(file)) {
+            return false;
+        }
+        for (dependent, kind) in graph.dependents_of_node(&node).into_iter().flatten() {
+            if !dependency_selection_edge_admissible(*kind, node == start) {
+                continue;
+            }
+            if graph.is_supplemental_reference(dependent, &node, *kind) {
+                supplemental = true;
+            } else if seen.insert(dependent.clone()) {
+                pending.push(dependent.clone());
+            }
+        }
+    }
+    supplemental
+}

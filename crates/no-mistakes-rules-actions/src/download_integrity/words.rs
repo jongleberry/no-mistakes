@@ -59,6 +59,7 @@ mod script_quotes;
 pub use script_quotes::ScriptQuotes;
 mod shell_syntax;
 mod tree;
+pub(crate) use tree::scoped_commands;
 
 pub struct HeredocBody {
     pub range: Range<usize>,

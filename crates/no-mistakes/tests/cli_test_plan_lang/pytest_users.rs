@@ -211,3 +211,42 @@ fn a_computed_name_outside_the_test_paths_concerns_only_its_file() {
     let tests = ["tests/test_empty.py", "tests/test_other.py", ticket];
     assert_falls_back(&root, "shop/testing.py", &tests);
 }
+
+#[test]
+fn an_untested_plugin_triggers_full_suite_fallback_when_allowed() {
+    let root = layout("untested-plugin");
+    let run_with = |flag: &str| -> serde_json::Value {
+        let output = crate::common::run(&[
+            "tests",
+            "plan",
+            "python",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            "app/db.py",
+            "--global-config-fallback",
+            flag,
+            "--format",
+            "json",
+        ]);
+        assert!(
+            output.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_str(&crate::common::stdout(&output)).unwrap()
+    };
+
+    let full = run_with("true");
+    assert_eq!(full["fallback_triggered"], true, "{full}");
+    assert_eq!(
+        selected_files(&full),
+        ["app/test_app.py", "billing/test_billing.py"],
+        "{full}"
+    );
+    let reason = full["fallback_reason"].as_str().unwrap();
+    assert!(reason.contains("shared/"), "{reason}");
+
+    let scoped = run_with("false");
+    assert_eq!(selected_files(&scoped), ["app/test_app.py"], "{scoped}");
+}

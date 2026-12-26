@@ -83,4 +83,30 @@ impl Collector<'_, '_> {
         }
         left
     }
+
+    fn unnest<'a>(
+        &mut self,
+        relation: &mut PostgresSqlQueryRelation,
+        arguments: impl IntoIterator<Item = &'a sqlparser::ast::Expr>,
+        with_ordinality: bool,
+        env: &CteEnvironment,
+    ) {
+        let scope = relation.scope_id;
+        // Arguments see preceding FROM items, never this function's own alias.
+        // A nested SELECT can allocate relation IDs before registration.
+        for argument in arguments {
+            self.expr(
+                argument,
+                scope,
+                PostgresSqlQueryClause::From,
+                None,
+                super::predicates::opaque_context(Self::predicate_context(false)),
+                env,
+            );
+        }
+        relation.id = self.facts.relations.len();
+        relation.kind = PostgresSqlQueryRelationKind::Unnest;
+        relation.with_ordinality = Some(with_ordinality);
+        relation.lateral = true;
+    }
 }

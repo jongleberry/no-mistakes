@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub(in super::super) struct Request<'a> {
+    pub(in super::super) audit: &'a super::super::receivers::ReceiverAudit,
     pub(in super::super) test_file: &'a Path,
     pub(in super::super) graph: &'a DepGraph,
     pub(in super::super) graph_files: &'a GraphFiles,
@@ -38,7 +39,7 @@ pub(in super::super) fn collect(request: Request<'_>) -> anyhow::Result<HashSet<
                 .unwrap_or_default())
         },
         |file| eager_requires(&request, file),
-        |_| {},
+        |file| request.audit.record(request.shared, file),
     )
 }
 
@@ -75,7 +76,7 @@ pub(in super::super) fn collect_strict(request: Request<'_>) -> anyhow::Result<H
             ))
         },
         |file| eager_requires(&request, file),
-        |_| {},
+        |file| request.audit.record(request.shared, file),
     )
 }
 

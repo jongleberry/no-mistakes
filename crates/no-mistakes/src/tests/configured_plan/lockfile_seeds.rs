@@ -75,8 +75,7 @@ pub(super) fn lockfile_seed_candidates(
     for change in lockfile_changed_packages {
         let pkg_name = &change.package_name;
         let lockfile_rel = &change.lockfile_rel;
-        let start_nodes =
-            subpaths.start_nodes(graph, pkg_name, &change.manifest_scope, workspace_map, true);
+        let start_nodes = subpaths.start_nodes(graph, change, workspace_map, true);
         let mut seeded_any_test = false;
         for start_node in start_nodes {
             let (reachable_tests, path_parents) = match &start_node {

@@ -40,6 +40,8 @@ pub struct DiscoveredTests {
     pub failed_projects: Vec<(String, String)>,
     // Indices refer to the prepared runner catalog, independent of execution targets.
     pub(crate) matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>>,
+    /// Tests whose command fails as printed, for a plan that selects them.
+    pub(crate) command_warnings: BTreeMap<PathBuf, DiscoveryProjectWarning>,
     // A plan may synthesize targets absent from the catalog. Preserve the
     // compiled scope that filtered it so those targets obey the same rules.
     pub(crate) scope: Option<std::sync::Arc<DiscoveryScope>>,

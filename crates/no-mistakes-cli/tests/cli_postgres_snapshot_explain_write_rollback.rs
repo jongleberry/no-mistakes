@@ -371,15 +371,22 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
     assert_eq!(sites("words"), expected);
     // In `use.mts`, line 12 is a finding, and lines 18 to 22 start as another
     // statement. In `known-starts.mts`, object queries, `WITH` builders and
-    // other statements are quiet unless an `EXPLAIN` may be in them.
-    let mut expected: Vec<_> = [43, 44, 48, 78, 81, 90, 105]
-        .map(|line| ("src/known-starts.mts", line))
+    // other statements are quiet unless an `EXPLAIN` may be in them. The sites
+    // are compared in sorted order, so the choice and forwarding files come first.
+    // One unread branch of a choice makes the query unread, however it is joined.
+    // Every branch read completely, as in `readBranches`, stays quiet. In line 23
+    // the unread statement follows a known one. Line 46 is the text a hoisted
+    // rewrite can replace. Line 31 of `forwarded.mts` is the
+    // write a same-named parameter in a sibling scope cannot discard.
+    let mut expected: Vec<_> = [7, 8, 9, 23, 46]
+        .map(|line| ("src/choices.mts", line))
         .into();
+    expected.push(("src/forwarded.mts", 31));
+    expected.extend([43, 44, 48, 78, 81, 90, 105].map(|line| ("src/known-starts.mts", line)));
     // The objects of `otherOrder` can change out of the order of the code.
     expected.extend([56, 60, 65, 68, 71].map(|line| ("src/object-texts.mts", line)));
     // A plan is quiet unless `ANALYZE` may be among its options (lines 36 to 40).
-    let unread = [6, 7, 8, 9, 10, 11, 13, 14, 36, 37, 38, 39, 40];
-    expected.extend(unread.map(|line| ("src/use.mts", line)));
+    expected.extend([6, 7, 8, 9, 10, 11, 13, 14, 36, 37, 38, 39, 40].map(|line| ("src/use.mts", line)));
     assert_eq!(sites("unread"), expected);
     // An object whose whole text is written is checked, and a `ROLLBACK` in one
     // counts, but not at line 96, where another name may have changed the object.
@@ -388,7 +395,17 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
     findings.retain(|(file, _)| *file != "src/use.mts");
     // A text that is built, taken from a record or imported in part is read too.
     let built = [39, 40, 45, 49, 86, 93, 94, 96].map(|line| ("src/object-texts.mts", line));
-    assert_eq!(findings, [&written[..], &built].concat());
+    // The write of a named object is read through a forwarding helper whose SQL
+    // argument is not the first one; the read object of `forwardedRead` is quiet.
+    assert_eq!(
+        findings,
+        [
+            &[("src/forwarded.mts", 11)][..],
+            &written[..],
+            &built
+        ]
+        .concat()
+    );
 }
 
 /// A start that can be read is not an `EXPLAIN`: nothing in `quiet.mts`.

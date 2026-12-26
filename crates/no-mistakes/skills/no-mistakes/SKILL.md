@@ -126,6 +126,7 @@ almost every CLI command; see
 when the matching language/test configuration is present. `no-mistakes dependents --test`
 is a lower-level fallback; prefer the planner because it includes configured
 groups, limits, diffs, and deleted-file behavior.
+For Python template changes, check [Jinja loader coverage](references/tests.md#jinja-template-impact) before relying on an empty plan.
 For Go workspace membership and target filtering, see [Go scope](references/docs/configuration/tests.md#go-build-and-workspace-scope).
 
 ## Reference routing
@@ -215,6 +216,8 @@ For TypeScript union and registry coverage, see [finite-set-consistency](referen
 ## Rule setup routing
 
 For timer policies, select the callback argument with [forbidden-calls](references/rules/forbidden-calls.md#options-and-roots).
+
+For Swift packages, select [Swift declarations](references/rules/forbidden-calls.md#swift-declarations) by file and symbol.
 
 Setup and low-effort behavior for each rule is in the matching file under `references/rules/`.
 Read it before configuring the rule.

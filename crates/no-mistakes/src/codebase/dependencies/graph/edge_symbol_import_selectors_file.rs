@@ -95,32 +95,39 @@ fn collect_symbol_import_selectors_file(
             continue;
         }
         if import.imported == "*" {
-            // A type namespace used only as `ns.Member` is resolved to its members.
-            if import.is_type_only
-                && import_namespace_members(file_facts, &import.source, &import.local).is_some()
-            {
-                continue;
-            }
-            if !import.is_type_only {
-                if let Some(members) = runtime_namespace_members(
-                    &inputs,
-                    file_facts,
-                    &import.source,
-                    &import.local,
-                    &target,
-                ) {
-                    let names: Vec<_> = members.iter().map(String::as_str).collect();
+            if let Some((values, types)) = namespace_selector_members(
+                &inputs, file_facts, &import.source, &import.local, &target, type_only,
+            ) {
+                if !values.is_empty() {
+                    let names: Vec<_> = values.iter().map(String::as_str).collect();
                     push_dynamic_selectors(
-                        &inputs,
-                        &import.source,
-                        import.line as usize,
-                        &names,
-                        exported,
-                        &mut edges,
-                        &mut sites,
+                        &inputs, &import.source, import.line as usize, &names,
+                        exported, &mut edges, &mut sites,
                     );
-                    continue;
                 }
+                if !types.is_empty() {
+                    let type_target = if type_only {
+                        Some(target)
+                    } else {
+                        selector_target(&inputs, &import.source, ImportKind::Type)
+                            .filter(|path| is_indexable(path))
+                    };
+                    let line = import.line.max(1) as usize;
+                    if let Some(path) = type_target {
+                        for name in types {
+                            let site = SelectorImportSite {
+                                line,
+                                specifier: import.source.clone(),
+                                reason: "unresolved named selector",
+                            };
+                            push_type_selector(&inputs, &path, name, site, exported, &mut edges, &mut sites);
+                        }
+                    } else {
+                        selector_unknown(&inputs, &import.source, line, "type import selector",
+                            ImportKind::Type, &mut edges, &mut sites);
+                    }
+                }
+                continue;
             }
             selector_unknown(
                 &inputs,

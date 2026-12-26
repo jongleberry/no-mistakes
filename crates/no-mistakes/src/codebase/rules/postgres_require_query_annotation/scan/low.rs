@@ -38,6 +38,9 @@ pub(super) fn scan(
             observer.increment("postgres.annotation.low.calls", file.calls.len() as u64);
         }
         for (call, span) in file.calls.iter().zip(&file.call_spans) {
+            // A literal head proves nothing about a call whose receiver
+            // lost its executor proof, even when the SQL is fully visible.
+            let heads = heads.filter(|_| call.unproven_receiver_evidence.is_none());
             let helper = heads.and_then(|heads| {
                 heads.annotation_helper(*span, &opts.embedded.sql_literal_helpers)
             });
@@ -51,7 +54,8 @@ pub(super) fn scan(
                 |proof| proof == HeadProof::Missing,
             );
             let status = no_mistakes_postgres_rules::require_query_annotation::head_status(
-                visible, definite_violation,
+                visible,
+                definite_violation,
             );
             if status == SqlVerdictStatus::Abstain {
                 prepared.record_annotation_head_gap(

@@ -14,6 +14,9 @@ mod scope;
 
 #[derive(Clone, Default)]
 pub(crate) struct PackageManifestAnalysis {
+    // Only directory changes need the graph's importer selections after graph construction.
+    pub(in crate::tests) directory_cache:
+        Option<std::sync::Arc<crate::codebase::ts_resolver::ImportResolutionCache>>,
     resolution_seeds: Vec<super::prepared_plan::LockfileChangedPackage>,
     /// Dependency names paired with the changed manifest that declared them.
     /// A package name alone is not a sound seed in a monorepo: two workspaces
@@ -21,17 +24,12 @@ pub(crate) struct PackageManifestAnalysis {
     pub(crate) changed_packages: Vec<(String, String, PathBuf)>,
     pub(crate) warnings: Vec<Warning>,
     fallback_trigger: Option<(String, PathBuf)>,
-    broad_trigger_exclusions: HashSet<PathBuf>,
     handled_files: HashSet<PathBuf>,
 }
 
 impl PackageManifestAnalysis {
     pub(crate) fn fallback_trigger(&self) -> Option<&(String, PathBuf)> {
         self.fallback_trigger.as_ref()
-    }
-
-    pub(crate) fn excludes_broad_trigger(&self, path: &Path) -> bool {
-        self.broad_trigger_exclusions.contains(path)
     }
 
     pub(crate) fn handles(&self, path: &Path) -> bool {
@@ -51,25 +49,19 @@ pub(crate) fn analyze_package_manifest_changes(
     for manifest in changed_files
         .iter()
         .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("package.json"))
-        .filter(|path| workspace_scope.contains(path))
     {
         let file = relative_path(root, manifest);
-        let (before, before_absent) = match read_manifest_before(revisions, manifest, &file) {
-            Ok(before) => before,
-            Err(message) => {
-                diagnose(
-                    &mut analysis,
-                    manifest,
-                    &file,
-                    "package-manifest-no-baseline",
-                    message,
-                );
-                continue;
+        let before = read_manifest_before(revisions, manifest, &file);
+        let after = read_manifest_after(revisions, manifest, &file);
+        if !workspace_scope.contains(manifest) {
+            if classify::directory_main_changed(&before, &after) {
+                analysis.seed_directory(manifest, &file);
             }
-        };
-        let (after, after_absent) = match read_manifest_after(revisions, manifest, &file) {
-            Ok(after) => after,
-            Err(message) => {
+            continue;
+        }
+        let ((before, before_absent), (after, after_absent)) = match (before, after) {
+            (Ok(before), Ok(after)) => (before, after),
+            (Err(message), _) | (_, Err(message)) => {
                 diagnose(
                     &mut analysis,
                     manifest,
@@ -82,7 +74,6 @@ pub(crate) fn analyze_package_manifest_changes(
         };
         match classify_change(&before, &after) {
             Ok(PackageManifestChange::DependencyOnly(packages)) => {
-                analysis.broad_trigger_exclusions.insert(manifest.clone());
                 analysis.handled_files.insert(manifest.clone());
                 analysis.changed_packages.extend(
                     packages
@@ -91,15 +82,22 @@ pub(crate) fn analyze_package_manifest_changes(
                 );
             }
             Ok(PackageManifestChange::FormattingOnly) => {
-                analysis.broad_trigger_exclusions.insert(manifest.clone());
                 analysis.handled_files.insert(manifest.clone());
             }
-            Ok(PackageManifestChange::Resolution { previous_name }) if !before_absent && !after_absent => {
+            Ok(PackageManifestChange::Resolution { previous_name, main_only }) if !before_absent && !after_absent => {
+                let package = manifest.parent().and_then(|dir| workspace_map.package_by_dir(dir));
+                if main_only {
+                    // Directory imports still consult main even when package imports use exports.
+                    analysis.seed_directory(manifest, &file);
+                    if package.is_some_and(|pkg| classify::uses_root_export(pkg, revisions)) {
+                        continue;
+                    }
+                }
                 // Imports left on the old name can still be traced as module nodes.
                 if let Some(name) = previous_name {
                     analysis.seed_consumers(&name, &file);
                 }
-                if let Some(package) = manifest.parent().and_then(|dir| workspace_map.package_by_dir(dir)) {
+                if let Some(package) = package {
                     analysis.seed_consumers(&package.name, &file);
                 }
                 // The current graph cannot show consumers that lost their old resolution.
@@ -146,9 +144,6 @@ fn diagnose(
     r#type: &str,
     message: String,
 ) {
-    analysis
-        .broad_trigger_exclusions
-        .insert(manifest.to_path_buf());
     analysis.handled_files.insert(manifest.to_path_buf());
     if analysis.fallback_trigger.is_none() {
         analysis.fallback_trigger = Some((message.clone(), manifest.to_path_buf()));

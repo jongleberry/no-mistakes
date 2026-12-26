@@ -62,6 +62,7 @@ pub fn is_nextjs_api_route(path: &Path, target_roots: &[PathBuf]) -> bool {
 fn is_app_route_handler(rel: &RepoPath) -> bool {
     (rel.starts_with_dir("app") || rel.starts_with_dir("src/app"))
         && rel.file_name().is_some_and(route_handler_filename)
+        && !crate::routes::private_app_folder(Path::new(rel.as_str()))
 }
 
 fn route_handler_filename(name: &str) -> bool {

@@ -4,7 +4,12 @@ use std::sync::Arc;
 /// Keep absence distinct from an explicit false across multiple bases.
 #[derive(Clone, Debug, Default)]
 pub struct EmitOptions {
+    node_module_mode: Option<bool>,
     pub(super) verbatim: Option<bool>,
+    configured: bool,
+    // A present null resets an inherited mode, even in a later extends base.
+    module: Option<Option<Arc<str>>>,
+    resolution: Option<Option<Arc<str>>>,
     strict: Option<bool>,
     strict_null_checks: Option<bool>,
     experimental: Option<bool>,
@@ -51,8 +56,22 @@ impl EmitOptions {
         overrides
     }
 
+    /// A missing or unreadable project keeps the query's unconfigured fallback.
+    pub fn resolution_mode(&self) -> Option<&str> {
+        self.configured.then(|| {
+            crate::module_resolution::effective_mode(
+                self.module.as_ref().and_then(|module| module.as_deref()),
+                self.resolution.as_ref().and_then(|value| value.as_deref()),
+            )
+        })
+    }
+
     pub fn overlay(&mut self, later: Self) {
+        self.configured |= later.configured;
+        self.node_module_mode = later.node_module_mode.or(self.node_module_mode);
         self.verbatim = later.verbatim.or(self.verbatim);
+        self.module = later.module.or(self.module.take());
+        self.resolution = later.resolution.or(self.resolution.take());
         self.strict = later.strict.or(self.strict);
         self.strict_null_checks = later.strict_null_checks.or(self.strict_null_checks);
         self.experimental = later.experimental.or(self.experimental);
@@ -63,13 +82,23 @@ impl EmitOptions {
     }
 
     pub fn read(&mut self, config: &Value) {
-        let Some(options) = config.get("compilerOptions") else {
-            return;
-        };
+        let options = config.get("compilerOptions").unwrap_or(&Value::Null);
         let string = |key: &str| options.get(key).and_then(Value::as_str).map(Arc::from);
         let flag = |key: &str| options.get(key).and_then(Value::as_bool);
         self.overlay(Self {
+            node_module_mode: options.get("module").map(|module| {
+                module.as_str().is_some_and(|value| {
+                    value.eq_ignore_ascii_case("node16") || value.eq_ignore_ascii_case("nodenext")
+                })
+            }),
             verbatim: flag("verbatimModuleSyntax"),
+            configured: true,
+            module: options
+                .get("module")
+                .map(|value| value.as_str().map(Arc::from)),
+            resolution: options
+                .get("moduleResolution")
+                .map(|value| value.as_str().map(Arc::from)),
             strict: flag("strict"),
             strict_null_checks: flag("strictNullChecks"),
             experimental: flag("experimentalDecorators"),
@@ -78,6 +107,11 @@ impl EmitOptions {
             factory: string("jsxFactory").or_else(|| string("reactNamespace")),
             fragment: string("jsxFragmentFactory"),
         });
+    }
+
+    /// Whether the importer format determines the emitted static load.
+    pub fn node_module_mode(&self) -> bool {
+        self.node_module_mode.unwrap_or(false)
     }
 
     pub(super) fn strict_null_checks(&self) -> bool {

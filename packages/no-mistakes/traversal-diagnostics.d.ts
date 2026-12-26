@@ -1,5 +1,6 @@
 export type TsConfigDiagnosticKind =
   | "ambiguous-ownership"
+  | "unknown-types-version"
   | "invalid-config"
   | "invalid-extends"
   | "invalid-reference"
@@ -8,6 +9,8 @@ export type TsConfigDiagnosticKind =
   | "unreadable-source"
   | "unread-rust-include"
   | "unreadable-launch-folder"
+  /** A runtime path leaves the traversal partial. No target is inferred. */
+  | "computed-import"
   | "unplaced-rust-name"
   | "dotnet-msbuild-fallback"
   | "deleted-entrypoint"

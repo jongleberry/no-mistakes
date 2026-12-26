@@ -29,6 +29,7 @@ pub(crate) use lenient::{
 };
 mod lock_of_list;
 mod lock_strength;
+mod merge_join;
 mod named_arguments;
 #[doc(hidden)]
 pub mod operator_boundary;
@@ -167,13 +168,12 @@ fn normalize_table_queries(tokens: &mut Vec<sqlparser::tokenizer::TokenWithSpan>
     derived_table::normalize(tokens);
     standalone_table::normalize(tokens);
     table_boundary::normalize(tokens);
+    merge_join::normalize(tokens);
     lock_strength::normalize(tokens);
     lock_of_list::normalize(tokens);
 }
 
-/// Parse `sql`, skipping unparseable statements instead of failing the file.
-/// Peels `DO $tag$` bodies, preserves PostgreSQL 18 generated-column storage,
-/// and strips `ON DELETE SET NULL/DEFAULT` column lists before parse.
+/// Best-effort SQL parsing for callers that tolerate missing statements.
 pub fn parse_postgres_sql_lenient(sql: &str) -> Vec<Statement> {
     lenient::parse_postgres_sql_lenient(sql)
 }

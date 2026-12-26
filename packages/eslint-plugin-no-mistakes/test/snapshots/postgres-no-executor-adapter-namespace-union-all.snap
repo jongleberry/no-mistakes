@@ -528,6 +528,28 @@
         "messageId": "passed",
         "ruleId": "no-mistakes/postgres-no-executor-adapter",
         "severity": 2
+      },
+      {
+        "column": 14,
+        "endColumn": 21,
+        "endLine": 21,
+        "file": "test-cases/eslint-snippets/fixture/executor-target/namespace-union-imported.ts",
+        "line": 21,
+        "message": "This call passes db.read into a helper. Name the executor inside the helper (`db.read(sql`…`)`) instead of passing it. Analysis does not follow an executor passed as a value, so this call is not a judged rewrite. Write the SQL as an argument of that executor. Analysis cannot check SQL that only reaches the executor through a passed function.",
+        "messageId": "passed",
+        "ruleId": "no-mistakes/postgres-no-executor-adapter",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 16,
+        "endLine": 22,
+        "file": "test-cases/eslint-snippets/fixture/executor-target/namespace-union-imported.ts",
+        "line": 22,
+        "message": "This call passes db.read into a helper. Name the executor inside the helper (`db.read(sql`…`)`) instead of passing it. Analysis does not follow an executor passed as a value, so this call is not a judged rewrite. Write the SQL as an argument of that executor. Analysis cannot check SQL that only reaches the executor through a passed function.",
+        "messageId": "passed",
+        "ruleId": "no-mistakes/postgres-no-executor-adapter",
+        "severity": 2
       }
     ],
     "kind": "invalid",

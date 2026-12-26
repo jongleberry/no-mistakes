@@ -30,6 +30,7 @@ fn active_skipped_tsconfig_follows_alias_and_counts_build_output_once() {
             && d.detail.starts_with("1 import ")));
     let work = observer.snapshot().work;
     assert_eq!(work["graph.skipped_tier_builds"], 1);
+    assert_eq!(work["graph.skipped_candidate_scans"], 1);
     assert_eq!(work["graph.skipped_files_admitted"], 1);
 
     let (mut files, catalog, workspace, sources, facts, observer, session) =
@@ -99,4 +100,30 @@ fn active_skipped_tsconfig_follows_alias_and_counts_build_output_once() {
         json["incompleteFiles"][0]["reason"],
         "build-output-imports-skipped"
     );
+}
+
+#[test]
+fn unused_fixtures_keep_only_possible_build_output_importers() {
+    let (_copy, root) = repository("skipped-build-importers");
+    let (mut shared, observer) = context(&root);
+    let result = collect_and_filter_entries_shared(
+        &args(&root, "src/core.ts"),
+        Direction::Dependents,
+        &root,
+        &mut shared,
+    )
+    .unwrap();
+    assert_eq!(rels(&root, &result), vec!["src/consumer.ts"]);
+    assert_eq!(result.diagnostics.len(), 1);
+    assert_eq!(
+        result.diagnostics[0].kind,
+        TsConfigDiagnosticKind::BuildOutputImportsSkipped
+    );
+    assert_eq!(
+        shared.graph_files.build_output_importers(),
+        [root.join("src/report.ts")]
+    );
+    let work = observer.snapshot().work;
+    assert!(!work.contains_key("graph.skipped_tier_builds"));
+    assert!(!work.contains_key("graph.skipped_files_admitted"));
 }

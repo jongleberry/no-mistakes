@@ -1,0 +1,1 @@
+{"name":"cove","main":"dist/index.js","typesVersions":{"*":{"dist/*":["modern/*"],"foo":["modern/foo"],"bar":["modern/bar"]}}}

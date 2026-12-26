@@ -119,17 +119,18 @@ impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
             .map_err(anyhow::Error::msg)
     }
 
-    fn get_or_compute_playwright_routes(
+    fn playwright_route_scan(
         &self,
         settings: &crate::codebase::playwright_facts::Settings,
-        compute: &dyn Fn() -> Vec<crate::routes::Route>,
-    ) -> Arc<Vec<crate::routes::Route>> {
-        self.playwright_routes_cache
-            .entry(crate::codebase::check_facts::PlaywrightSettingsKey::new(
-                settings,
-            ))
-            .or_insert_with(|| Arc::new(compute()))
-            .clone()
+    ) -> Option<Arc<crate::codebase::playwright_facts::PlaywrightRouteScan>> {
+        Some(
+            self.playwright_routes_cache
+                .entry(crate::codebase::check_facts::PlaywrightSettingsKey::new(
+                    settings,
+                ))
+                .or_default()
+                .clone(),
+        )
     }
 
     fn get_or_compute_app_text_targets(

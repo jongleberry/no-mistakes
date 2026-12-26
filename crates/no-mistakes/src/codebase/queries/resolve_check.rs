@@ -39,8 +39,11 @@ enum Status {
     Resolved,
     Unresolved,
     External,
-    /// A `new URL()` target that is not in the project and may not exist yet.
+    /// A missing URL target or a type import with an unknown compiler version.
     Unknown,
+    /// An exported local alias may require code or disappear during emit.
+    #[serde(rename = "unknown")]
+    UnknownAlias,
     /// The target is a file that Git ignores.
     Ignored,
 }
@@ -72,6 +75,18 @@ pub struct ResolveCheckReport {
 }
 
 impl ResolveCheckReport {
+    fn unknown_version_imports(&self) -> impl Iterator<Item = &ImportRow> {
+        self.imports
+            .iter()
+            .filter(|row| matches!(row.kind, "type" | "require") && row.status == Status::Unknown)
+    }
+
+    fn warn_versioned_imports(&self) {
+        for row in self.unknown_version_imports() {
+            eprintln!("warning: {}: The installed TypeScript version is unknown. typesVersions for '{}' may select different declarations.", self.file, row.specifier);
+        }
+    }
+
     fn exit_code(&self) -> ExitCode {
         if self.all_resolve {
             ExitCode::SUCCESS
@@ -86,9 +101,7 @@ mod classification;
 mod ignored;
 use ignored::IgnoredBy;
 mod module_urls;
-use classification::{
-    classify, classify_resolution_operations, unresolved_glob_alias_rows, Importer,
-};
+use classification::{import_rows, unresolved_glob_alias_rows, Importer};
 use module_urls::module_url_rows;
 
 fn compute(args: &ResolveCheckArgs) -> Result<ResolveCheckReport> {
@@ -109,7 +122,9 @@ impl Report for ResolveCheckReport {
                     writeln!(w, "  ok       {} -> {}", row.specifier, target)?;
                 }
                 (Status::Unresolved, _) => writeln!(w, "  MISSING  {}", row.specifier)?,
-                (Status::Unknown, _) => writeln!(w, "  unknown  {}", row.specifier)?,
+                (Status::Unknown | Status::UnknownAlias, _) => {
+                    writeln!(w, "  unknown  {}", row.specifier)?;
+                }
                 (Status::Ignored, _) => {
                     if let Some(by) = &row.ignored_by {
                         writeln!(
@@ -126,6 +141,7 @@ impl Report for ResolveCheckReport {
     }
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        self.warn_versioned_imports();
         for row in &self.imports {
             if let Some(target) = &row.resolved {
                 writeln!(w, "{target}")?;

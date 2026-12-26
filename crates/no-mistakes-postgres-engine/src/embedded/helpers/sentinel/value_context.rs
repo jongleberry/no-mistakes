@@ -143,3 +143,45 @@ fn open_group(tokens: &[Token]) -> Option<usize> {
     }
     None
 }
+
+/// Whether the word tokens before an open parenthesis name an identifier
+/// list — an INSERT column list after INTO (a plain, `ONLY` or
+/// schema-qualified table), an ON CONFLICT target or a join USING list —
+/// where a bound value cannot stand.
+pub(super) fn identifier_list(before: &str) -> bool {
+    let tokens: Vec<&str> = before
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+        .filter(|piece| !piece.is_empty() && piece.bytes().any(|byte| byte != b'.'))
+        .collect();
+    // An `AS alias` after the table belongs to the statement, not the list:
+    // `INSERT INTO members AS m (…)` still names columns.
+    let tokens = if tokens.len() >= 2 && tokens[tokens.len() - 2].eq_ignore_ascii_case("as") {
+        &tokens[..tokens.len() - 2]
+    } else {
+        &tokens[..]
+    };
+    let len = tokens.len();
+    if len >= 2
+        && tokens[len - 1].eq_ignore_ascii_case("conflict")
+        && tokens[len - 2].eq_ignore_ascii_case("on")
+    {
+        return true;
+    }
+    if len >= 1 && tokens[len - 1].eq_ignore_ascii_case("using") {
+        return true;
+    }
+    // `SET (a, b) = (…)` assigns through a column tuple, not a value group.
+    if len >= 1 && tokens[len - 1].eq_ignore_ascii_case("set") {
+        return true;
+    }
+    if len >= 2
+        && ["into", "update", "table"]
+            .iter()
+            .any(|keyword| tokens[len - 2].eq_ignore_ascii_case(keyword))
+    {
+        return true;
+    }
+    len >= 3
+        && tokens[len - 2].eq_ignore_ascii_case("only")
+        && tokens[len - 3].eq_ignore_ascii_case("into")
+}

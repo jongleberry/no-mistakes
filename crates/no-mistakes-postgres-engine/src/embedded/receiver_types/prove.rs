@@ -45,6 +45,13 @@ pub(super) fn prove(
         Type::Executor(..) if path.is_empty() => Ok(()),
         Type::Executor(..) => Err(format!("unresolved executor property {}", path[0])),
         Type::Generic(reason) | Type::Gap(reason) => Err(reason.to_string()),
+        Type::Readonly(inner) if !module.names.contains_key("Readonly") => {
+            prove(env, inner, path, file, module)
+        }
+        Type::Applied(name) if matches!(module.names.get(name), Some(Type::Executor(..))) => {
+            prove(env, &module.names[name], path, file, module)
+        }
+        Type::Readonly(_) | Type::Applied(_) => Err("generic or qualified type".into()),
         Type::Promise(_) => Err("unawaited promise is not an executor".into()),
         Type::Project(base, step) => {
             let (value, at, home) = super::callable::project(env, base, step, file, module)?;

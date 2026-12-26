@@ -7,11 +7,6 @@
       "max": 20
     },
     {
-      "file": "crates/no-mistakes-playwright/src/playwright_urls/visitor/context.rs",
-      "symbol": "crates/no-mistakes-playwright/src/selectors/extract_playwright/visitor_state.rs#1cf469d4b40584fa:c783a85485c48eb7",
-      "max": 31
-    },
-    {
       "file": "crates/no-mistakes-postgres-engine/src/embedded/dml_kind/lex.rs",
       "symbol": "crates/no-mistakes-postgres-rules/src/conflict_ordering/analysis/sql.rs#b74cd1f4eb40f3f4:b74cd1f4eb40f3f4",
       "max": 26
@@ -87,8 +82,8 @@
       "max": 25
     },
     {
-      "file": "crates/no-mistakes-rules-queues/src/rate_limit_resolve.rs",
-      "symbol": "crates/no-mistakes-rules-queues/src/worker_rate_limit_resolve.rs#c0b88d515ebc9d18:023c7973dd0af1cb",
+      "file": "crates/no-mistakes-queue-engine/src/rate_limit_resolve.rs",
+      "symbol": "crates/no-mistakes-queue-engine/src/worker_rate_limit_resolve.rs#c0b88d515ebc9d18:023c7973dd0af1cb",
       "max": 22
     },
     {

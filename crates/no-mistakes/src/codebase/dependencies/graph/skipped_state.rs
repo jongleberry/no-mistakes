@@ -24,6 +24,8 @@ struct SkippedFiles {
     /// `build`, `coverage`, `dist`, and `target`.
     fixtures_outside_build_output: bool,
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
+    /// Importers retained by the combined fixture and build-output filter.
+    build_importers: Option<Vec<PathBuf>>,
     /// Cached repo-wide count of omitted build-output imports for dependents.
     omitted_build_output_count: std::sync::OnceLock<usize>,
     /// Imports of this universe resolve in two steps.
@@ -97,19 +99,15 @@ impl GraphFiles {
         };
     }
 
-    pub(crate) fn is_skipped_tiered_or_probed(&self) -> bool {
-        self.skipped.tiered || self.skipped.probed
-    }
-
-    pub(crate) fn mark_skipped_probed(&mut self) {
-        self.skipped.probed = true;
-    }
-
     pub(crate) fn candidate_dir_mask(&self) -> u8 {
         self.skipped.candidate_dir_mask
     }
 
-    fn materialize_skipped_candidates(&self) -> Vec<PathBuf> {
+    fn materialize_skipped_candidates(
+        &self,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> Vec<PathBuf> {
+        session.record_work("graph.skipped_candidate_scans", 1);
         match &self.skipped.source {
             SkippedCandidateSource::Empty => Vec::new(),
             SkippedCandidateSource::Deferred {
@@ -128,6 +126,7 @@ impl GraphFiles {
     /// The universe changed, so what was resolved over it no longer holds.
     fn forget_skipped_resolution(&mut self) {
         self.skipped.tiers.take();
+        self.skipped.build_importers = None;
         self.skipped.omitted_build_output_count = std::sync::OnceLock::new();
         self.skipped.probed = false;
     }
@@ -164,7 +163,7 @@ impl GraphFiles {
     ) -> &std::sync::Arc<SkippedTiers> {
         self.skipped.tiers.get_or_init(|| {
             session.record_work("graph.skipped_tier_builds", 1);
-            let candidates = self.materialize_skipped_candidates();
+            let candidates = self.materialize_skipped_candidates(session);
             std::sync::Arc::new(SkippedTiers {
                 ordinary: self.unadmitted_copy(),
                 candidates: GraphFiles::from_visible_candidates(candidates),
@@ -186,6 +185,7 @@ impl GraphFiles {
             fixtures_outside_build_output,
             tiers: std::sync::OnceLock::from(tiers),
             omitted_build_output_count: std::sync::OnceLock::new(),
+            build_importers: None,
             tiered: true,
             probed: false,
         };

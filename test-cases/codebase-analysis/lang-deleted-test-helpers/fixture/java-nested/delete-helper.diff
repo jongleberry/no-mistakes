@@ -1,0 +1,11 @@
+diff --git a/bakery/src/test/java/com/bakery/support/LoafFactory.java b/bakery/src/test/java/com/bakery/support/LoafFactory.java
+deleted file mode 100644
+index 1111111..0000000
+--- a/bakery/src/test/java/com/bakery/support/LoafFactory.java
++++ /dev/null
+@@ -1,5 +0,0 @@
+-package com.bakery.support;
+-
+-public final class LoafFactory {
+-    public static void make() {}
+-}

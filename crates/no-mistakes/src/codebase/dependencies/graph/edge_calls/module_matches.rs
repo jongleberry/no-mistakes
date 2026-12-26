@@ -12,7 +12,7 @@ impl DepGraph {
             .all(|candidate| self.candidate_matches_module_export(module, export, candidate))
     }
 
-    pub(crate) fn candidate_matches_module_export(
+    pub fn candidate_matches_module_export(
         &self,
         module: &str,
         export: &str,

@@ -73,8 +73,10 @@ pub(super) fn recover(
                     .collect()
             } else {
                 let line = byte_offset_to_line(visitor.source, expr.span().start as usize);
+                let hole = super::super::imported::constants::hole_piece(visitor, expr);
                 let mut value = Recovered::empty(line);
-                value.sql = placeholders::internal_placeholder(1);
+                value.enumerated = hole.is_some();
+                value.sql = hole.unwrap_or_else(|| placeholders::internal_placeholder(1));
                 value.origins = vec![expr.span().start; value.sql.len()];
                 vec![value]
             };

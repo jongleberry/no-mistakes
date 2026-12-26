@@ -1,3 +1,17 @@
+# .oxlintrc.calls.json calls-invalid.test.ts
+eslint
+  4: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+  5: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+  6: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+  7: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+  11: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+oxlint
+  4: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+  5: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+  6: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+  7: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+  11: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.
+
 # .oxlintrc.patterns.json patterns-invalid.test.ts
 eslint
   12: toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.

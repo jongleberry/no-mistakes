@@ -12,6 +12,8 @@ A page under a loading boundary, or a layout deeper in the route tree,
 can reach `redirect`, `permanentRedirect`, `notFound`, `forbidden` or
 `unauthorized` from `next/navigation`, including through helpers.
 The check follows rendered components and re-exported default components.
+Files under `_`-prefixed folders inside `app/` or `src/app/` can supply helpers
+but cannot start a route, even when named `page.tsx` or `layout.tsx`.
 When the route has no call site for that transition, the finding points to
 line 1 of the route. A failed helper parse can leave the result incomplete.
 

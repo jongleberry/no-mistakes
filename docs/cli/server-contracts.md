@@ -8,3 +8,8 @@ a query parameter, including when the import is aliased. A whole-object
 `@Query()` supplies no static keys.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-contracts.md)
+
+A named Hono middleware can require a query parameter before the last handler
+runs. The report counts keys read by a local `createMiddleware` callback on
+each route that passes it as a handler.
+A guard such as `if (!c.req.query("area"))` also counts as a read.

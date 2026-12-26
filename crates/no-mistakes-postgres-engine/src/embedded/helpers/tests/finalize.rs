@@ -1,30 +1,8 @@
-//! A trimmed fragment must not keep placeholder positions from text that was cut.
+//! Pending imported holes never expose projection markers in public SQL.
 
 use super::{coordinate, sentinel, INTERNAL_PLACEHOLDER};
 use crate::embedded::helpers::finalize::{finalize, Walked};
-use crate::embedded::relative::PendingRelativeCall;
-use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlVariant};
 use std::collections::BTreeMap;
-
-fn finish(fragments: &mut [EmbeddedSqlFragment]) {
-    let mut calls: [EmbeddedSqlCall; 0] = [];
-    let mut pending_calls: [PendingRelativeCall; 0] = [];
-    let mut variants: [Vec<EmbeddedSqlVariant>; 0] = [];
-    let spans = BTreeMap::new();
-    let _ = finalize(
-        Walked {
-            calls: &mut calls,
-            call_spans: &[],
-            pending_calls: &mut pending_calls,
-            pending_spans: &spans,
-            query_starts: &mut Default::default(),
-            fragments,
-            fragment_variants: &mut variants,
-        },
-        &[],
-        &crate::fx::FxHashMap::default(),
-    );
-}
 
 fn fragment_site() -> crate::embedded::helpers::ImportedSite {
     use crate::embedded::helpers::{ImportedSite, SiteKind};
@@ -51,7 +29,6 @@ fn finalize_text(sql: String, sites: &[crate::embedded::helpers::ImportedSite]) 
     call.sql_text = Some(sql);
     let mut calls = [call];
     let mut relative = [];
-    let mut fragments = [];
     let mut variants = [];
     let _ = finalize(
         Walked {
@@ -60,7 +37,7 @@ fn finalize_text(sql: String, sites: &[crate::embedded::helpers::ImportedSite]) 
             pending_calls: &mut relative,
             pending_spans: &BTreeMap::new(),
             query_starts: &mut Default::default(),
-            fragments: &mut fragments,
+            fragments: &mut [],
             fragment_variants: &mut variants,
         },
         sites,

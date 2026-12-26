@@ -76,7 +76,9 @@ fn manifest(
         Some(sources) => sources.parse_json_path(&path).ok(),
         None => {
             let content = std::fs::read_to_string(&path).ok()?;
-            serde_json::from_str(&content).ok().map(Arc::new)
+            crate::source_access::parse_manifest_json(&content)
+                .ok()
+                .map(Arc::new)
         }
     }
 }

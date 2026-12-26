@@ -1,0 +1,3 @@
+tests:
+  playwright:
+    configs: conditional.config.ts

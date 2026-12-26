@@ -176,3 +176,25 @@ mod modifying_cte_bounds;
 mod modifying_ctes;
 mod read_only_cte_spans;
 mod set_branch_spans;
+
+#[test]
+fn merge_default_has_no_user_values_but_explicit_default_keeps_its_slot() {
+    let queries = queries("query-merge-default.sql");
+    assert_eq!(queries.len(), 2);
+    assert_eq!(queries[1].nested_statements.len(), 1);
+    let PostgresSqlQueryStatementKind::Merge { merge } = &queries[0].nested_statements[0].facts
+    else {
+        panic!("expected MERGE inside CTE");
+    };
+    let widths: Vec<_> = merge
+        .clauses
+        .iter()
+        .map(|clause| {
+            let PostgresSqlMergeAction::Insert { rows, .. } = &clause.action else {
+                panic!("expected INSERT")
+            };
+            rows.iter().map(Vec::len).collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(widths, [vec![], vec![1]]);
+}

@@ -45,6 +45,9 @@ pub(super) fn project(
             continue;
         };
         for (_, embedded) in &mut postgres.embedded_sql {
+            if embedded.pending_relative.export_trust.is_none() {
+                continue;
+            }
             if let Some(trust) = std::sync::Arc::make_mut(embedded)
                 .pending_relative
                 .export_trust

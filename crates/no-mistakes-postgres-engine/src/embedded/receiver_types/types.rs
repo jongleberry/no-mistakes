@@ -7,7 +7,7 @@ use oxc_ast::ast::{Class, ClassElement, MethodDefinitionKind, TSSignature, TSTyp
 fn receivers(members: &[TSType<'_>]) -> Type {
     let mut types: Vec<_> = members
         .iter()
-        .filter(|ty| !is_nullish(ty))
+        .filter(|ty| !super::is_nullish(ty))
         .map(annotation)
         .collect();
     match types.len() {
@@ -17,28 +17,24 @@ fn receivers(members: &[TSType<'_>]) -> Type {
     }
 }
 
-fn is_nullish(ty: &TSType<'_>) -> bool {
-    match ty {
-        TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_) | TSType::TSVoidKeyword(_) => true,
-        TSType::TSParenthesizedType(inner) => is_nullish(&inner.type_annotation),
-        TSType::TSUnionType(union) => union.types.iter().all(is_nullish),
-        _ => false,
-    }
-}
-
 pub(super) fn annotation(ty: &TSType<'_>) -> Type {
+    if let Some(parts) = crate::executor_types::parts(ty) {
+        return match parts {
+            [inner] if matches!(ty, TSType::TSTypeReference(_)) => {
+                Type::Readonly(Box::new(annotation(inner)))
+            }
+            [inner] => annotation(inner),
+            _ => Type::Intersection(parts.iter().map(annotation).collect()),
+        };
+    }
     match ty {
         TSType::TSFunctionType(f) if f.type_parameters.is_none() => {
             function(&f.params, annotation(&f.return_type.type_annotation))
         }
         TSType::TSAnyKeyword(_) => Type::Gap("any"),
         TSType::TSUnknownKeyword(_) => Type::Gap("unknown"),
-        TSType::TSParenthesizedType(inner) => annotation(&inner.type_annotation),
         TSType::TSTypeLiteral(literal) => object(&literal.members),
         TSType::TSUnionType(union) => receivers(&union.types),
-        TSType::TSIntersectionType(all) => {
-            Type::Intersection(all.types.iter().map(annotation).collect())
-        }
         TSType::TSTypeReference(reference) => match &reference.type_name {
             TSTypeName::IdentifierReference(name) if reference.type_arguments.is_none() => {
                 Type::Name(name.name.to_string())
@@ -53,6 +49,7 @@ pub(super) fn annotation(ty: &TSType<'_>) -> Type {
                     _ => Type::Generic("generic or qualified type"),
                 }
             }
+            TSTypeName::IdentifierReference(name) => Type::Applied(name.name.to_string()),
             _ => Type::Generic("generic or qualified type"),
         },
         _ => Type::Gap("not a configured executor"),

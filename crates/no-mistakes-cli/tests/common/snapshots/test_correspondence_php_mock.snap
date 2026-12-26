@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "php-mock": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/FigTest.php",
+          "line": 1,
+          "message": "tests/FigTest.php: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "<?php",
+          "target": "src/Fig.php"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

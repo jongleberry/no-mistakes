@@ -42,7 +42,7 @@ pub(super) fn check_resolved_or_relative_target(
     workspace: &IndexedWorkspaceMap,
     ctx: &SpecifierCheck<'_>,
     line: u32,
-    specifier: &str,
+    (specifier, resolution): (&str, &str),
     target: Option<&ImportTarget>,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
@@ -50,7 +50,7 @@ pub(super) fn check_resolved_or_relative_target(
         report_resolved_target(root, workspace, ctx, line, specifier, target, diagnostics);
         return;
     }
-    if stays_in_owner_package(ctx.file, specifier, ctx.owner, workspace) {
+    if stays_in_owner_package(ctx.file, resolution, ctx.owner, workspace) {
         return;
     }
     ctx.uncertain.set(true);

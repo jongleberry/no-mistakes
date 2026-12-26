@@ -115,6 +115,18 @@ pub(super) fn resolve_tracked_conditional<'a>(
     walker: &BodyWalker<'a, '_>,
     cond: &ConditionalExpression<'a>,
 ) -> Option<TrackedBinding> {
+    if matches!(unwrap_ts_wrappers(&cond.test), Expression::Identifier(_)) {
+        for (configured, tracked) in [
+            (&cond.consequent, &cond.alternate),
+            (&cond.alternate, &cond.consequent),
+        ] {
+            if is_executor_fallback(walker, configured)
+                && matches!(tracked, Expression::Identifier(_))
+            {
+                return resolve_tracked_expr(walker, tracked);
+            }
+        }
+    }
     if is_executor_fallback(walker, &cond.alternate) {
         let test = resolve_tracked_expr(walker, &cond.test)?;
         let then_branch = resolve_tracked_expr(walker, &cond.consequent)?;

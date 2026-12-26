@@ -1,0 +1,4 @@
+{
+  "testMatch": ["<rootDir>/ash.test.ts"],
+  "moduleNameMapper": { "^@dawn$": "<rootDir>/dusk.ts" }
+}

@@ -50,7 +50,10 @@ fn json_asset_ordered_alias_failures_and_reverse_patterns() {
         reports.insert(op.to_owned(), report);
     }
     let reverse = query("importers", "catalog/normalize.ts", 0);
-    assert_eq!(reverse["directImporters"], json!(["catalog/import.ts"]));
+    assert_eq!(
+        reverse["directImporters"],
+        json!(["catalog/import.ts", "catalog/require.ts"])
+    );
     reports.insert("reverse".to_owned(), reverse);
     insta::assert_snapshot!(
         "ordered_aliases",

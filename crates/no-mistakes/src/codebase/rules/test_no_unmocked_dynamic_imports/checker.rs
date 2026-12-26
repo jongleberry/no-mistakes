@@ -7,6 +7,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::checker::{
     DynamicImportOutcome, Evaluation,
 };
+use no_mistakes_ts_facts::extract::ImportKind;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -42,7 +43,7 @@ pub(super) fn evaluate_dynamic_import(
         import,
         |specifier| {
             ctx.resolver
-                .resolve(specifier, ctx.file)
+                .resolve_for_load(specifier, ctx.file, ImportKind::Dynamic)
                 .map(|path| remap_resolved_path(ctx.graph_files, path))
         },
         |target| runtime_deps(ctx.graph, target, ctx.file_universe),

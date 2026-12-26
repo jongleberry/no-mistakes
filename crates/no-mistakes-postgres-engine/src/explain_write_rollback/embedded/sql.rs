@@ -1,7 +1,7 @@
 //! SQL classification helpers for embedded EXPLAIN ANALYZE calls.
 use no_mistakes_postgres_sql::direct_write_kind;
 use no_mistakes_postgres_sql::source::{self, PostgresSqlExecution};
-use no_mistakes_postgres_sql::statement_start::explain_may_execute;
+use no_mistakes_postgres_sql::statement_start::{explain_may_execute, is_marker};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 use sqlparser::{
@@ -29,8 +29,9 @@ pub enum EmbeddedSqlExplainOutcome {
 
 /// Whether a query whose text starts with `known`, and then cannot be read, may
 /// be an `EXPLAIN`. Nothing known, or a value in the first position, may be one.
-/// A known start that is another statement is not.
-pub fn unread_may_explain(known: &str) -> bool {
+/// A known start that is another statement is not. `open` says that more text
+/// may follow what is known.
+pub fn unread_may_explain(known: &str, open: bool) -> bool {
     if explain_may_execute(known) {
         return true;
     }
@@ -38,19 +39,31 @@ pub fn unread_may_explain(known: &str) -> bool {
     // An error later in the text keeps the tokens read before it.
     let _ =
         Tokenizer::new(&PostgreSqlDialect {}, known).tokenize_with_location_into_buf(&mut tokens);
-    tokens
+    let tokens: Vec<&Token> = tokens
         .iter()
         .map(|token| &token.token)
-        .find(|token| !matches!(token, Token::Whitespace(_)))
-        .is_none_or(|token| match token {
+        .filter(|token| !matches!(token, Token::Whitespace(_)))
+        .collect();
+    if tokens.is_empty() {
+        return true;
+    }
+    // Each statement's start is its own. An empty last segment is a statement
+    // that was not read at all only when the text may continue there.
+    let mut segments = tokens.split(|token| **token == Token::SemiColon).peekable();
+    let mut may = false;
+    while let Some(segment) = segments.next() {
+        if segment.is_empty() {
+            may |= open && segments.peek().is_none();
+            continue;
+        }
+        may |= segment.first().is_some_and(|token| match token {
             Token::Placeholder(_) | Token::Char('\0') => true,
             // The markers that stand for a value which was not read.
-            Token::Word(word) => {
-                word.value.starts_with("sql_placeholder_")
-                    || word.value.starts_with(['\u{10FFFE}', '\u{10FFFF}'])
-            }
+            Token::Word(word) => is_marker(&word.value),
             _ => false,
-        })
+        });
+    }
+    may
 }
 
 /// Every statement of `sql`, or `None` when any of it cannot be parsed.

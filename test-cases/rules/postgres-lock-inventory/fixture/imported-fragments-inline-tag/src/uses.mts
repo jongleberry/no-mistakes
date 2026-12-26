@@ -22,11 +22,11 @@ export async function known() {
 type Options = { ownerId: string; filter: SQLStatement };
 
 // Each value that is not known is given to the helper directly, then through a
-// helper that only forwards it. This tag writes a fragment into the text, so
-// even `ownerId` may hold a lock.
+// helper that only forwards it. The annotated `ownerId` binds, so the known
+// filter beside it keeps its lock.
 export async function unknown(ownerId: string, given: SQLStatement, options: Options, status: string) {
-  await query(scoped({ ownerId, filter: sql`active FOR UPDATE` })); // GAP
-  await query(forwardScoped({ ownerId, filter: sql`active FOR UPDATE` })); // GAP
+  await query(scoped({ ownerId, filter: sql`active FOR UPDATE` })); // LOCK
+  await query(forwardScoped({ ownerId, filter: sql`active FOR UPDATE` })); // LOCK
   await query(named({ ownerId, filter: given })); // GAP
   await query(forwardNamed({ ownerId, filter: given })); // GAP
   await query(appended({ filter: given })); // GAP
@@ -37,7 +37,7 @@ export async function unknown(ownerId: string, given: SQLStatement, options: Opt
   await query(forwardSpread(options)); // GAP
   await query(spreadAgain(options)); // GAP
   await query(spreadOver(options, options)); // GAP
-  await query(spreadInside(options)); // GAP
+  await query(spreadInside(options)); // LOCK
   await query(spreadList(options)); // GAP
   await query(listed([sql`active`, sql`owned FOR UPDATE`])); // GAP
   await query(forwardListed({ filters: [sql`active`, sql`owned FOR UPDATE`] })); // GAP

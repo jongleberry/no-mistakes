@@ -18,6 +18,44 @@ Playwright coverage.
 
 Fix: add coverage, adjust selector config, or exclude intentional gaps.
 
+## Imported navigation
+
+“Navigation through `visit` is unanalyzable” means the rule found a possible
+visit but could not prove that it runs on the supplied page. The diagnostic
+follows `options.unanalyzable`. An earlier proven visit still counts.
+
+Use a named import and await the call unconditionally in the test callback.
+A label on a loop still leaves the visit conditional. If the visit must
+always run, move it outside the loop. If a local factory contains `goto` and returns
+a helper such as `export const visit = makeVisit()`, expose the visit in an
+exported function as below so the rule can inspect its body.
+
+A local function or class can also use an export list such as
+`export { visit as openRoost }`. Pass the test's `page` as the first argument.
+
+```ts
+// navigation.ts
+export async function visit(page: Page) {
+  await page.goto("/roost");
+}
+
+export class Roost {
+  constructor(private page: Page) {}
+  async arrive() {
+    await this.page.goto("/roost");
+  }
+}
+```
+
+In the test, use `await visit(page)`, `await new Roost(page).arrive()`, or
+store the instance in a `const` used only for that call. Keep the page and
+method stable. Remove any instance field that hides the method.
+
+Move the visit out of branches, loops, `try` and `switch` if it always runs.
+Replace computed calls such as `page["goto"](url)` with an awaited
+`page.goto("/roost")` using the actual literal destination. If navigation
+depends on runtime data, add a separate unconditional test for the route.
+
 ## Multiple frontend apps
 
 With more than one `type: nextjs` project configured, each rule application
@@ -61,6 +99,10 @@ scans IDs independently so it can detect duplicates without widening
 `playwright-coverage`.
 
 ## `getByTestId` and `testIdAttribute`
+
+At max effort, `getByTestId(saveId)` and `getByTestId(ids.save)` can use a
+local constant or a named export from a relative import. Use one definite
+string per call. A mutable binding with several possible values cannot prove coverage.
 
 Coverage matching is attribute-aware: a `page.getByTestId('save')` assertion only
 covers an app selector whose attribute matches the test's effective
@@ -111,11 +153,18 @@ hint at that call. Either configure the wrapper or add a literal
 
 ## Why and when
 
-For an intercepting route, exercise a link from the owning layout and assert
-on the intercepted content. URL-only coverage cannot distinguish the slot
-from the canonical page. Use `options.unanalyzable` for that diagnostic.
-Configure `route-consistency` with `frontendRoot` to include client route
-references in test plans.
+For an intercepting route, URL-only coverage cannot distinguish the slot from
+the canonical page, so a direct navigation test does not clear the finding.
+Silence that file with `// no-mistakes-disable-file playwright-coverage`,
+exclude its path on the rule, or set `options.unanalyzable` to `advise` or
+`ignore`. Avoid ignoring its URL pattern globally, which also silences the
+canonical page. Configure `route-consistency` with `frontendRoot` to include
+client route references in test plans. Without `route-consistency`, test
+planning links an intercepted slot to specs that open other pages under its
+owning layout and leaves out pages whose route shape matches the slot, so a
+spec that directly loads `/feed/item/7` and then follows a client-side link to
+`/feed/item/8` needs `route-consistency` enabled to be linked via client route
+references.
 
 Use this rule on a Next.js or Playwright surface so it helps prevent
 shipping a new App Router page or stable selector that no test navigates to
@@ -208,7 +257,16 @@ that looks for one of them is selected.
 
 Only relative import paths are followed, not tsconfig aliases, packages, or
 `export ... from`. Names are resolved by scope, so a prop or parameter that
-shadows a constant is not read as that constant. No named member is read from an
+shadows a constant is not read as that constant.
+
+A named read such as `IDS.save`, `IDS["save"]` or `const { save } = IDS`
+keeps only the candidate for `save` when the map has a getter or setter.
+That candidate is uncertain because an accessor can change another member.
+A named read of an imported map is also uncertain when the exporting or
+importing file passes the map to other code, even to `Object.keys(IDS)`.
+Use an immutable string constant when the check needs a definite ID.
+
+No named member is read from an
 object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
 that returns its argument. In brackets (`IDS["save"]`), a hidden member gives every

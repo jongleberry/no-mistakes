@@ -3,7 +3,7 @@
 //! with producer or worker globs every unread file counts.
 use super::super::extract::FileFacts;
 use super::super::test_scope::ConfiguredTestScope;
-use crate::codebase::check_facts::{quoted_specifiers, QUEUE_PACKAGES};
+use crate::codebase::check_facts::{quoted_specifiers, CheckFactMap, QUEUE_PACKAGES};
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::codebase::ts_source::FrozenPathRemapper;
 use crate::config::v2::NoMistakesConfig;
@@ -26,15 +26,10 @@ pub(super) struct Relevance<'a, R> {
 }
 
 impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
-    /// `extracted` holds the facts before resolution, which consumes the names
-    /// that enqueue factories import.
     pub(super) fn new(
         root: &'a Path,
         config: &NoMistakesConfig,
-        (extracted, facts): (
-            &HashMap<PathBuf, FileFacts>,
-            &'a HashMap<PathBuf, FileFacts>,
-        ),
+        (shared, facts): (&CheckFactMap, &'a HashMap<PathBuf, FileFacts>),
         unread: BTreeSet<PathBuf>,
         (resolver, tests): (&'a R, &'a ConfiguredTestScope),
     ) -> Self {
@@ -50,7 +45,7 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
             queue_names: configured_queue_names(config),
             read_from: BTreeSet::new(),
         };
-        relevance.read_from = relevance.unread_queue_sources(extracted, &unread);
+        relevance.read_from = relevance.unread_queue_sources(shared, &unread);
         relevance
     }
 
@@ -91,12 +86,15 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
 
     fn unread_queue_sources(
         &self,
-        extracted: &HashMap<PathBuf, FileFacts>,
+        shared: &CheckFactMap,
         unread: &BTreeSet<PathBuf>,
     ) -> BTreeSet<PathBuf> {
-        extracted
-            .iter()
-            .filter(|(path, _)| !self.tests.is_match(self.root, path))
+        // Resolution consumes imported names. Borrow their original values only
+        // for the selected files. Synthetic glob diagnostics have no source.
+        self.facts
+            .keys()
+            .filter(|path| !self.tests.is_match(self.root, path))
+            .filter_map(|path| Some((path, shared.ts.get(path)?.ts.queue_project.as_ref()?)))
             .flat_map(|(path, file)| {
                 queue_references(file)
                     .into_iter()
@@ -120,16 +118,16 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
         let Some(target) = self.resolve(&specifier, path) else {
             return Vec::new();
         };
-        let followed = no_mistakes_rules_queues::follow_export(
+        let followed = no_mistakes_queue_engine::follow_export(
             self.facts,
             self.resolver,
             &ExportRemap(&self.remapper),
             &target,
             &imported,
-            no_mistakes_rules_queues::FollowKind::Value,
+            no_mistakes_queue_engine::FollowKind::Value,
         );
         match followed.end {
-            Some(no_mistakes_rules_queues::ExportEnd::NoFacts { file }) => {
+            Some(no_mistakes_queue_engine::ExportEnd::NoFacts { file }) => {
                 let files = if followed.unread.is_empty() {
                     vec![file]
                 } else {
@@ -140,14 +138,14 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
                     .filter(|file| unread.contains(file))
                     .collect()
             }
-            Some(no_mistakes_rules_queues::ExportEnd::Origin(_)) | None => Vec::new(),
+            Some(no_mistakes_queue_engine::ExportEnd::Origin(_)) | None => Vec::new(),
         }
     }
 }
 
 struct ExportRemap<'a>(&'a FrozenPathRemapper);
 
-impl no_mistakes_rules_queues::PathRemapper for ExportRemap<'_> {
+impl no_mistakes_queue_engine::PathRemapper for ExportRemap<'_> {
     fn remap(&self, path: &Path) -> Option<PathBuf> {
         self.0.remap(path)
     }

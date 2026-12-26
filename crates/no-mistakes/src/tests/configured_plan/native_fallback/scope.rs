@@ -108,3 +108,91 @@ fn is_dotnet_global_configuration(rel: &str) -> bool {
         Some("Directory.Build.props" | "Directory.Build.targets" | "NuGet.config" | "global.json")
     )
 }
+
+pub(super) fn untraced_native_changes(
+    scope: NativeFallbackScope<'_>,
+    changed_and_deleted: [&[PathBuf]; 2],
+    selected_map: &std::collections::BTreeMap<PathBuf, super::SelectedTest>,
+    extra_traced_changed_files: &std::collections::HashSet<String>,
+) -> std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>> {
+    let NativeFallbackScope {
+        framework,
+        root,
+        config,
+        discovered,
+        unknown_users,
+        ..
+    } = scope;
+    if !super::super::native_fallback_lang::is_native_framework(framework) {
+        return std::collections::BTreeMap::new();
+    }
+    let mut traced: std::collections::HashSet<String> = selected_map
+        .values()
+        .flat_map(|test| {
+            test.reasons.iter().filter_map(|r| {
+                let changed = slash_path(&r.changed_file);
+                let php_helper_self = framework == TestFramework::Php
+                    && r.via == ["self"]
+                    && !changed.ends_with("Test.php");
+                (!php_helper_self).then_some(changed)
+            })
+        })
+        .collect();
+    traced.extend(extra_traced_changed_files.iter().cloned());
+    let supplemental_only = super::unknown_users::supplemental_only(scope);
+    let mut triggers = std::collections::BTreeMap::new();
+    let [modified, deleted] = changed_and_deleted;
+    let modified = modified.iter().map(|p| (p, false));
+    for (changed, removed) in modified.chain(deleted.iter().map(|p| (p, true))) {
+        let rel = slash_path(&super::relative_path(root, changed));
+        // A deleted test helper is no longer present in discovery's support set.
+        let removed_cs = removed && framework == TestFramework::Dotnet && rel.ends_with(".cs");
+        if !removed_cs
+            && !discovered.support.contains(changed)
+            && !is_native_source_or_project_change(framework, root, config, &rel)
+        {
+            continue;
+        }
+        let unknown =
+            unknown_users.map_or_else(std::collections::BTreeSet::new, |u| u.reached_by(changed));
+        if !unknown.is_empty() || !traced.contains(&rel) || supplemental_only(changed) {
+            triggers.insert(changed.clone(), unknown);
+        }
+    }
+    triggers
+}
+
+pub(in crate::tests) const UNTRACED_DELETED_FILE_WARNING: &str = "untraced-deleted-file";
+
+pub(in super::super) fn untraced_deleted_file_warning(
+    framework: TestFramework,
+    root: &Path,
+    path: &Path,
+) -> crate::tests::Warning {
+    let name = super::framework_name(framework);
+    let file = super::relative_path(root, path);
+    crate::tests::Warning {
+        r#type: UNTRACED_DELETED_FILE_WARNING.to_string(),
+        message: format!("File `{file}` was deleted; {name} users of it could not be determined."),
+        file,
+        line: None,
+    }
+}
+
+pub(super) fn untraced_deleted_warnings(
+    framework: TestFramework,
+    root: &Path,
+    untraced: &std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
+    deleted_files: &[PathBuf],
+) -> Vec<crate::tests::Warning> {
+    if deleted_files.is_empty() {
+        return Vec::new();
+    }
+    let deleted: std::collections::HashSet<&Path> =
+        deleted_files.iter().map(PathBuf::as_path).collect();
+    untraced
+        .keys()
+        .filter(|path| deleted.contains(path.as_path()))
+        .map(|path| untraced_deleted_file_warning(framework, root, path))
+        .collect()
+}

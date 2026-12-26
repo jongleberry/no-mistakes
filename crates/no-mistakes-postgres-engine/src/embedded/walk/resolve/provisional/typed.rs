@@ -8,6 +8,12 @@ pub(super) fn record(
     call: &CallExpression<'_>,
     receiver: &Expression<'_>,
 ) -> bool {
+    if visitor.opaque_parameter(receiver) {
+        discard_type_diagnostic(visitor, call);
+        push_confirmed(visitor, call, "query".into());
+        visitor.note_captured_call(call, receiver, true);
+        return true;
+    }
     if visitor.executor_options.executor_type_names.is_empty()
         || visitor.configured_module.is_empty()
     {
@@ -58,15 +64,7 @@ pub(super) fn record(
     };
     // The diagnostic pass ran before this walk. A configured type on one
     // property or union arm alone cannot decide the whole receiver.
-    if visitor
-        .undeclared_executor_types
-        .last()
-        .is_some_and(|entry| {
-            entry.configured_type && entry.span == (call.span.start, call.span.end)
-        })
-    {
-        visitor.undeclared_executor_types.pop();
-    }
+    discard_type_diagnostic(visitor, call);
     let sequence = visitor.next_seq;
     if external.get() || (result.is_err() && !owners.is_empty()) {
         if external.get() {
@@ -106,4 +104,16 @@ pub(super) fn record(
     }
     visitor.note_member_call(sequence, call, receiver);
     true
+}
+
+fn discard_type_diagnostic(visitor: &mut ScopeVisitor<'_>, call: &CallExpression<'_>) {
+    if visitor
+        .undeclared_executor_types
+        .last()
+        .is_some_and(|entry| {
+            entry.configured_type && entry.span == (call.span.start, call.span.end)
+        })
+    {
+        visitor.undeclared_executor_types.pop();
+    }
 }

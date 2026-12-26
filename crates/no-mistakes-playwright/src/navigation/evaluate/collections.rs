@@ -31,10 +31,11 @@ impl Evaluator<'_> {
         let Some(index) = index.ok().filter(|_| !spreads) else {
             return self.items(&Values::one(Value::Array(array)));
         };
+        let item = items.get(index).copied();
         // Items that a later write added have no known position.
         let mut values = self.cell(Cell::Items(array));
-        match items.get(index) {
-            Some(item) => values.extend(&self.eval(array.0, *item)),
+        match item {
+            Some(item) => values.extend(&self.eval(array.0, item)),
             None => values.insert(Value::Undefined),
         };
         values
@@ -63,7 +64,8 @@ impl Evaluator<'_> {
     fn items_of(&mut self, site: Site) -> Values {
         let mut values = self.cell(Cell::Items(site));
         if let Expr::Array(items) = self.expression(site.0, site.1) {
-            for item in self.list(site.0, items) {
+            let facts = self.facts_arc(site.0);
+            for item in facts.list(items) {
                 values.extend(&match self.expression(site.0, *item) {
                     Expr::Spread(spread) => {
                         let spread = self.eval(site.0, spread);
@@ -111,7 +113,11 @@ impl Evaluator<'_> {
 
     fn object_members(&mut self, object: Site) -> Values {
         let mut values = Values::default();
-        for &(key, value) in self.properties(object) {
+        let Expr::Object(list) = self.expression(object.0, object.1) else {
+            return values;
+        };
+        let facts = self.facts_arc(object.0);
+        for &(key, value) in facts.properties(list) {
             values.extend(&match key {
                 Key::Getter(_) => self.getter(object, value),
                 Key::Spread => {

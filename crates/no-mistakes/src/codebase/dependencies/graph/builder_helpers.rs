@@ -48,7 +48,7 @@ fn parsed_imports_for_plan<'a>(
     files: &'a [PathBuf],
     facts: Option<&'a dyn TsFactLookup>,
 ) -> Result<ParsedImports<'a>> {
-    if !(plan.imports || plan.workspace || plan.assets) {
+    if !(plan.imports || plan.resources || plan.workspace || plan.assets) {
         return Ok(Vec::new());
     }
     let Some(facts) = facts else {
@@ -147,13 +147,13 @@ fn merge_language_frontend_edges(
 ) {
     let files = inputs.graph_files.all_shared();
     let edges = collect_language_frontend_edges(
-        inputs.root,
-        &files,
+        inputs.root, &files,
         inputs.config_options,
         sources,
         &inputs.interner,
         session,
         FrontendEdgeFlags {
+            resources: inputs.graph_files.resource_candidates(),
             correspondence: inputs.plan.correspondence_frontends,
             skip_rust: inputs.plan.rust_test_plan,
             symbols: inputs.plan.symbols,

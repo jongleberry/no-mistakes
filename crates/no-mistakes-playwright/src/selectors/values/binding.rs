@@ -21,11 +21,27 @@ impl<'a> Resolver<'_, 'a> {
         }
         self.visiting.push(key.clone());
         let outer = std::mem::take(&mut self.gap);
-        let mut values = match self.imported(symbol, access) {
+        let imported = self.imported(symbol, access);
+        let imported_member =
+            imported.is_some() && matches!(access, Access::Member(_) | Access::Key(_));
+        let mut values = match imported {
             Some(values) if values.is_empty() => self.unread(),
             Some(values) => values,
             None => self.local(symbol, access),
         };
+        // An escaped object may be written through an alias, including
+        // in the importer where the exporter cannot see that write.
+        if !matches!(access, Access::Value) {
+            let writes = self.file.writes(symbol);
+            if imported_member && writes.escaped {
+                at_most(&mut values, Certainty::Partial);
+            }
+            if writes.member || writes.escaped {
+                for value in &mut values {
+                    value.conditional = true;
+                }
+            }
+        }
         self.visiting.pop();
         distinct(&mut values);
         self.memo.insert(key, (values.clone(), self.gap));
@@ -83,6 +99,11 @@ impl<'a> Resolver<'_, 'a> {
         // Any code may write a module's name before or after this read. A
         // function or an object that a write may have changed is as unsure.
         let written = module && !writes.assigned.is_empty();
+        if maybe || !writes.assigned.is_empty() {
+            for value in &mut values {
+                value.conditional = true;
+            }
+        }
         if written || (maybe && !matches!(access, Access::Value)) {
             self.gap = true;
             at_most(&mut values, Certainty::Partial);

@@ -1,0 +1,7 @@
+diff --git a/tests/pages/removed.html b/tests/pages/removed.html
+deleted file mode 100644
+index 1111111..0000000
+--- a/tests/pages/removed.html
++++ /dev/null
+@@ -1 +0,0 @@
+-pear

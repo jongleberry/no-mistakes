@@ -10,7 +10,7 @@ use crate::codebase::dependencies::graph::prefix_project_globs;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, QueueConfig};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
-pub(crate) use no_mistakes_rules_queues::QueueSide;
+pub(crate) use no_mistakes_queue_engine::QueueSide;
 use std::path::{Path, PathBuf};
 
 /// The compiled scope of one side, the union over all projects.

@@ -5,6 +5,7 @@ use sqlparser::tokenizer::{Token, TokenWithSpan, Word};
 /// reject the closing parenthesis) while parsing TABLE. Its SELECT equivalent
 /// keeps the clause on the derived query without changing source positions.
 pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
+    quantified::normalize(tokens);
     let mut depth = 0usize;
     let mut previous = 0usize;
     let mut before_previous = None;
@@ -95,3 +96,5 @@ fn word(value: &str, keyword: Keyword) -> Token {
         keyword,
     })
 }
+
+mod quantified;

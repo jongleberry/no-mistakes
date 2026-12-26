@@ -1,0 +1,1 @@
+{"name":"@mill/spool","exports":{"./*":{"spool-source":"./*.js","types":"./dist/*.d.ts"}}}

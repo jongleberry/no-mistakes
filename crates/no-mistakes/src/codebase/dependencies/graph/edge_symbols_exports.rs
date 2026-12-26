@@ -92,11 +92,11 @@ fn collect_direct_reexport_edge(
             NodeId::symbol_in(interner, target, imported.clone()),
             kind,
         ));
-    } else if let Some(target) = inputs.resolver.workspace_target(inputs.workspace,
+    } else if let Some(target) = symbol_workspace_target(inputs.resolver, inputs.workspace,
         source,
         inputs.path,
         inputs.visible_files,
-        WorkspaceLoadKind::from(export.import_kind()),
+        export.import_kind(),
     ) {
         let Some(target) = inputs.graph_files.visible_path(&target) else {
             return;

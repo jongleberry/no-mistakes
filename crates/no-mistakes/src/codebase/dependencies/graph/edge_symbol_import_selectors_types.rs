@@ -1,20 +1,3 @@
-/// Members a namespace import proves, or `None` when any reference escapes
-/// the supported static syntax (including unused bindings).
-fn import_namespace_members<'a>(
-    file_facts: &'a crate::codebase::ts_source::facts::TsFileFacts,
-    source: &str,
-    local: &str,
-) -> Option<&'a [String]> {
-    file_facts
-        .module_bindings
-        .iter()
-        .flat_map(|module| &module.imports)
-        .filter(|import| import.specifier == source)
-        .flat_map(|import| &import.bindings)
-        .find(|binding| binding.local == local && binding.kind == "namespace")
-        .and_then(|binding| binding.namespace_members.as_deref())
-}
-
 /// A named selector proven from a type position: the importer consumes
 /// `name` of `target` exactly like `import type { name }`.
 fn push_type_selector(
@@ -37,8 +20,7 @@ fn push_type_selector(
     ));
 }
 
-/// `import("x").Name` and `import type * as ns` with only `ns.Name` uses name
-/// their members, so they are symbol consumers. A bare `typeof import("x")`
+/// `import("x").Name` consumes a symbol. A bare `typeof import("x")`
 /// carries no member and stays an unknown selector.
 fn collect_type_import_selectors(
     inputs: &ExportEdgeInputs<'_>,
@@ -59,7 +41,7 @@ fn collect_type_import_selectors(
         .filter(|import| import.type_only && import.bindings.is_empty())
     {
         let line = line_of(import.span.start);
-        let target = selector_target(inputs, &import.specifier, WorkspaceLoadKind::Type).filter(|path| is_indexable(path));
+        let target = selector_target(inputs, &import.specifier, ImportKind::Type).filter(|path| is_indexable(path));
         let names = match (&import.qualifier, &import.picked) {
             (Some(name), _) => Some(std::slice::from_ref(name)),
             (None, Some(picked)) => Some(picked.as_slice()),
@@ -81,32 +63,10 @@ fn collect_type_import_selectors(
                 &import.specifier,
                 line,
                 "type import selector",
-                WorkspaceLoadKind::Type,
+                ImportKind::Type,
                 edges,
                 sites,
             ),
-        }
-    }
-    for import in &inputs.symbols.imports {
-        let Some(members) = import
-            .is_type_only
-            .then(|| import_namespace_members(file_facts, &import.source, &import.local))
-            .flatten()
-            .filter(|_| import.imported == "*")
-        else {
-            continue;
-        };
-        let Some(target) = selector_target(inputs, &import.source, WorkspaceLoadKind::Type).filter(|p| is_indexable(p))
-        else {
-            continue;
-        };
-        for name in members {
-            let site = SelectorImportSite {
-                line: import.line.max(1) as usize,
-                specifier: import.source.clone(),
-                reason: "unresolved named selector",
-            };
-            push_type_selector(inputs, &target, name, site, exported, edges, sites);
         }
     }
 }

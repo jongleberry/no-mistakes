@@ -1,0 +1,6 @@
+on: pull_request
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}

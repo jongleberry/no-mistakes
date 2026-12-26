@@ -46,40 +46,8 @@ fn a_root_conftest_selects_every_kind_of_user_in_its_package() {
     );
 }
 
-#[test]
-fn every_place_of_a_usefixtures_mark_is_followed() {
-    assert_traced(
-        &layout("forms"),
-        "marks/conftest.py",
-        &[
-            "marks/test_class.py",
-            "marks/test_class_mark.py",
-            "marks/test_function.py",
-            "marks/test_method.py",
-            "marks/test_module_mark.py",
-            "marks/test_module_marks.py",
-            "marks/test_unittest.py",
-        ],
-    );
-}
-
-#[test]
-fn automatic_fixtures_apply_below_their_definition() {
-    let root = layout("forms");
-    let nested = "automatic/nested/test_nested.py";
-    assert_traced(
-        &root,
-        "automatic/conftest.py",
-        &[nested, "automatic/test_plain.py"],
-    );
-    // Only the automatic fixture asks for `zone`, which this file overrides.
-    assert_traced(&root, "automatic/nested/conftest.py", &[nested]);
-    assert_traced(
-        &root,
-        "local/conftest.py",
-        &["local/test_class.py", "local/test_module.py"],
-    );
-}
+#[path = "pytest_forms.rs"]
+mod forms;
 
 #[test]
 fn a_conftest_with_unknown_users_falls_back_to_its_package() {
@@ -249,4 +217,64 @@ fn an_untested_plugin_triggers_full_suite_fallback_when_allowed() {
 
     let scoped = run_with("false");
     assert_eq!(selected_files(&scoped), ["app/test_app.py"], "{scoped}");
+}
+
+#[test]
+fn a_broken_plugin_outside_tests_keeps_conftest_fallback_and_warns_graph_queries() {
+    let root = layout("broken-plugin");
+    let plan = plan("python", &root, "conftest.py");
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert_eq!(
+        selected_files(&plan),
+        ["test_plugin.py", "test_used.py"],
+        "{plan}"
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w["type"] == "python-fixture-unanalyzable" && w["file"] == "plugin.py"),
+        "{plan}"
+    );
+    assert!(
+        !warnings
+            .iter()
+            .any(|w| w["type"] == "python-import-unresolved" && w["file"] == "plugin.py"),
+        "{plan}"
+    );
+    let output = crate::common::run(&[
+        "dependents",
+        "conftest.py",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("python-import-unresolved")
+            && stderr.contains("plugin.py")
+            && stderr.contains("Cannot parse Python source:"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn python_join_reports_a_broken_plugin_once_across_impacted_checks() {
+    let root = layout("broken-plugin");
+    let output = crate::common::run(&[
+        "impacted-checks",
+        "conftest.py",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert_eq!(warnings[0]["file"], "plugin.py");
+    assert_eq!(warnings[0]["type"], "python-fixture-unanalyzable");
 }

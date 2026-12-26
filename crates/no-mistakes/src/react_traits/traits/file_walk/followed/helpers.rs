@@ -1,6 +1,7 @@
 use oxc_ast::ast::{
-    Argument, BindingIdentifier, BindingPattern, CallExpression, Declaration, Expression,
-    FormalParameters, Program, Statement, VariableDeclaration,
+    Argument, BindingIdentifier, BindingPattern, CallExpression, Declaration,
+    ExportDefaultDeclarationKind, Expression, FormalParameters, Program, Statement,
+    VariableDeclaration,
 };
 use oxc_span::{GetSpan, Span};
 use std::collections::HashMap;
@@ -27,6 +28,15 @@ pub(super) fn declarations(program: &Program<'_>) -> HashMap<String, Helper> {
                 Declaration::VariableDeclaration(v) => variables(v, &mut add),
                 _ => {}
             },
+            Statement::ExportDefaultDeclaration(e) => {
+                if let ExportDefaultDeclarationKind::FunctionDeclaration(f) = &e.declaration {
+                    if !f.generator {
+                        if let (Some(id), Some(body)) = (&f.id, &f.body) {
+                            add(id, Helper::new(body.span, &f.params));
+                        }
+                    }
+                }
+            }
             _ => {}
         }
     }

@@ -95,7 +95,10 @@ pub(crate) fn collect_statement(
                     MergeAction::Insert(insert) => {
                         let column_keys = (!insert.columns.is_empty())
                             .then(|| insert.columns.iter().map(column_key).collect());
-                        let columns = if !insert.columns.is_empty() {
+                        let default_values = crate::parse::ddl_compat::is_default_values(insert);
+                        let columns = if default_values {
+                            SqlWriteColumns::Positional(None)
+                        } else if !insert.columns.is_empty() {
                             SqlWriteColumns::Named(
                                 insert
                                     .columns
@@ -121,8 +124,12 @@ pub(crate) fn collect_statement(
                             column,
                             column_keys,
                             self_assignment_only: false,
-                            positional_defaults: width::merge_defaults(insert),
-                            default_values: false,
+                            positional_defaults: if default_values {
+                                Vec::new()
+                            } else {
+                                width::merge_defaults(insert)
+                            },
+                            default_values,
                         });
                     }
                     MergeAction::Delete { .. } | MergeAction::DoNothing { .. } => {}

@@ -40,3 +40,7 @@ function importedParenthesizedType(query: ((QueryExecutor) | (typeof namedRead))
 runtimeSubpath(db.read);
 typeOnlyType(db.read);
 importedParenthesizedType(db.read);
+function intersection(query: QueryExecutor & { label?: string }) { query("SELECT 1"); }
+function wrapped(query: Readonly<QueryExecutor & { label?: string }>) { query("SELECT 1"); }
+intersection(db.read);
+wrapped(db.read);

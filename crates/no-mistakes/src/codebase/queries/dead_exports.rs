@@ -115,7 +115,7 @@ fn compute_with_config(
             .map(|name| (name.clone(), find_export(&symbols, name)))
             .collect()
     };
-    let results: Vec<DeadResult> = entries
+    let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
             let importers = match export {
@@ -146,6 +146,11 @@ fn compute_with_config(
         })
         .collect::<Result<_>>()?;
 
+    if analysis.diagnostics.has_versioned_reader() {
+        for row in &mut results {
+            row.uncertain |= !row.referenced;
+        }
+    }
     let any_dead = results.iter().any(DeadResult::dead);
     let mut diagnostics = analysis.diagnostics;
     if symbols.incomplete_cjs_exports {

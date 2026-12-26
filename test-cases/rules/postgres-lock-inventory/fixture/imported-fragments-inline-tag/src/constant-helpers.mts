@@ -123,7 +123,7 @@ function limitOf(options: Partial<Paging>) {
 export function pageReturned(options: Partial<Paging>) {
   return sql`SELECT id FROM members LIMIT ${limitOf(options)}`;
 }
-// What an imported name holds is not known here.
+// An imported number is a bound value, same as one of the file's own.
 export function pageImported(options: Partial<Paging>) {
   return page({ limit: MAX_PAGE_SIZE, ...options });
 }

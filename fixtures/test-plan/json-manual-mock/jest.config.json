@@ -1,0 +1,12 @@
+{
+  "testMatch": [
+    "<rootDir>/alder-jest.test.ts",
+    "<rootDir>/birch-jest.test.ts",
+    "<rootDir>/cedar-jest.test.ts",
+    "<rootDir>/hazel-jest.test.ts",
+    "<rootDir>/larch-jest.test.ts"
+  ],
+  "moduleNameMapper": {
+    "^@catalog/(.*)$": "<rootDir>/mapped/$1"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "lark",
+  "types": "index.d.ts",
+  "typesVersions": {
+    ">=5": { "*": ["modern/*"] }
+  }
+}

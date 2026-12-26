@@ -6,6 +6,8 @@ use std::path::Path;
 
 #[path = "python_scope.rs"]
 mod scope;
+#[path = "python_templates.rs"]
+mod templates;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.

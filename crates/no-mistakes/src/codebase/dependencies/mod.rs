@@ -51,6 +51,7 @@ include!("shared_traversal_unread_sources.rs");
 include!("shared_traversal_collect_config.rs");
 include!("shared_traversal_collect_gaps.rs");
 include!("shared_traversal_collect_markdown.rs");
+include!("shared_traversal_collect_versions.rs");
 include!("shared_traversal_collect_launch.rs");
 include!("shared_traversal_collect_swift.rs");
 include!("shared_traversal_collect_build_output.rs");

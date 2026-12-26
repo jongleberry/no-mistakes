@@ -7,9 +7,8 @@ use super::closure_repo::{
 use super::closure_server::collect_server_route_closures;
 use super::{JsonAssetSelection, PreparedTestPlanRequest};
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::dependencies::graph::GraphImportResolver;
 use crate::codebase::dependencies::graph::{
-    ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles,
+    ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles, GraphImportResolver,
 };
 use crate::codebase::ts_resolver::ImportResolutionCache;
 use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
@@ -66,7 +65,10 @@ fn build_scoped_graph(
     discovery_lookup: GraphFiles,
 ) -> Result<PreparedGraph, String> {
     let session = AnalysisSession::disabled();
-    let import_cache = ImportResolutionCache::sharing_exact_scopes();
+    let directory_cache = request.package_manifest_analysis.directory_cache.as_ref();
+    let import_cache = directory_cache
+        .cloned()
+        .unwrap_or_else(|| std::sync::Arc::new(ImportResolutionCache::sharing_exact_scopes()));
     let resolver = GraphImportResolver::new_lazy(
         &request.tsconfig,
         Some(&request.tsconfig_catalog),
@@ -75,40 +77,31 @@ fn build_scoped_graph(
         Some(&import_cache),
         session.as_ref(),
     );
-    let discovery_playwright =
-        if request.graph_plan.playwright_routes || request.graph_plan.playwright_selectors {
-            let discovery_visible = request
-                .visible_paths
-                .with_request_paths(&request.root, &request.discovery_files);
-            request
-                .prepared_graph_config
-                .scoped_playwright_fact_plan(
-                    &request.root,
-                    &request.tsconfig,
-                    &discovery_visible,
-                    Some(&request.tsconfig_catalog),
-                )
-                .map_err(|error| format!("{error:#}"))?
-        } else {
-            None
-        };
-
+    let discovery_playwright = if request.graph_plan.playwright_routes
+        || request.graph_plan.playwright_integration_routes
+        || request.graph_plan.playwright_selectors
+    {
+        let discovery_visible = request
+            .visible_paths
+            .with_request_paths(&request.root, &request.discovery_files);
+        request
+            .prepared_graph_config
+            .scoped_playwright_fact_plan(
+                &request.root,
+                &request.tsconfig,
+                &discovery_visible,
+                Some(&request.tsconfig_catalog),
+            )
+            .map_err(|error| format!("{error:#}"))?
+    } else {
+        None
+    };
     let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
     let scope = ClosureScope {
         session: &session,
-        // Only the owning project emits mapped edges in setup traversal.
-        jest: request
-            .setup_projects(crate::tests::TestFramework::Jest)
-            .unwrap_or_default()
-            .iter()
-            .filter(|project| !project.module_name_mapper.is_empty())
-            .map(|project| {
-                crate::integration_tests::test_config::jest::mapper::compile_mapper(
-                    &project.module_name_mapper,
-                )
-            })
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|error| error.to_string())?,
+        // Admit mapped candidates to the shared fact pass. Only the owning
+        // project emits edges in the lazy setup traversal.
+        jest: request.prepared_test_projects.jest_mappers(),
         resolver: &resolver,
         workspace: request.prepared_graph_config.workspace(),
         lookup: &discovery_lookup,
@@ -158,7 +151,6 @@ fn build_scoped_graph(
             })
         }
     })?;
-
     final_graph_files.project_skipped_imports(&discovery_lookup);
     let server_route_closures = collect_server_route_closures(request, facts.as_ref(), &scope);
     let final_visible = final_visible.unwrap_or_else(|| {
@@ -171,12 +163,17 @@ fn build_scoped_graph(
     let share_resolutions = final_graph_files
         .iter_visible()
         .all(|path| discovery_lookup.contains_visible(path));
+    // Selections depend only on the catalog. Discard visibility-dependent
+    // resolutions when the final graph added files outside discovery.
+    if !share_resolutions && directory_cache.is_some() {
+        import_cache.clear();
+    }
     let graph = build_dep_graph(
         request,
         &final_graph_files,
         &final_visible,
         facts.as_ref(),
-        share_resolutions.then_some(&import_cache),
+        (share_resolutions || directory_cache.is_some()).then_some(&import_cache),
     )?;
     let mut inventory = request.seed_inventory.inventory.clone();
     inventory.sources.imports = files.added_count;
@@ -189,6 +186,7 @@ fn build_scoped_graph(
         config_independent: config_independent_files(&final_graph_files, facts.as_ref(), fact_plan),
         skipped_warning: super::skipped::warning(
             request,
+            fact_plan,
             &discovery_lookup,
             &final_graph_files,
             facts.as_ref(),

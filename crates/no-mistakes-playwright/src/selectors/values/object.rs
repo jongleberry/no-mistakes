@@ -14,26 +14,25 @@ impl<'a> Resolver<'_, 'a> {
         let Expression::ObjectExpression(object) = expression else {
             return self.unread();
         };
-        match access {
-            Access::Member(key) => {
-                match certain_members(object, |property| &property.value).remove(key) {
-                    Some(value) => self.expression(value, &Access::Value),
-                    None => self.unread(),
-                }
-            }
-            Access::Key(key) => {
-                match certain_members(object, |property| &property.value).remove(key) {
-                    Some(value) => self.expression(value, &Access::Value),
-                    None => {
-                        let mut any = self.any_member(object, &FxHashSet::default());
-                        hidden_member(&mut any, &self.file.place(object.span.start), key);
-                        self.gap = true;
-                        any
-                    }
-                }
-            }
-            _ => self.any_member(object, &FxHashSet::default()),
+        let (Access::Member(key) | Access::Key(key)) = access else {
+            return self.any_member(object, &FxHashSet::default());
+        };
+        let (mut members, has_accessor) = named_members(object, |property| &property.value);
+        if matches!(access, Access::Key(_)) && !members.contains_key(key) {
+            let mut any = self.any_member(object, &FxHashSet::default());
+            hidden_member(&mut any, &self.file.place(object.span.start), key);
+            self.gap = true;
+            return any;
         }
+        let Some(value) = members.remove(key) else {
+            return self.unread();
+        };
+        let mut values = self.expression(value, &Access::Value);
+        if has_accessor {
+            self.gap = true;
+            at_most(&mut values, Certainty::Partial);
+        }
+        values
     }
 
     /// The strings of every member. One `written` to later may be gone.
@@ -69,18 +68,23 @@ pub(super) fn is_written(key: &PropertyKey<'_>, written: &FxHashSet<String>) -> 
         .unwrap_or(false)
 }
 
-/// What `read` gives for each key that has a value for certain: a later spread
+/// Keep named candidates separate from their certainty. A later spread
 /// or computed key may replace any earlier one. One pass over the properties.
-pub(super) fn certain_members<'e, 'a, T>(
+pub(super) fn named_members<'e, 'a, T>(
     object: &'e ObjectExpression<'a>,
     mut read: impl FnMut(&'e ObjectProperty<'a>) -> T,
-) -> FxHashMap<String, T> {
+) -> (FxHashMap<String, T>, bool) {
     let mut members = FxHashMap::default();
+    let mut has_accessor = false;
     for property in &object.properties {
         let (key, value) = match property {
             ObjectPropertyKind::ObjectProperty(property) => (&property.key, Some(read(property))),
-            // A method or accessor has no string to give.
-            ObjectPropertyKind::MethodProperty(method) => (&method.key, None),
+            // Reading an accessor can change any sibling through its receiver.
+            // Such reads have no explicit call or write on the map binding.
+            ObjectPropertyKind::MethodProperty(method) => {
+                has_accessor |= method.kind != oxc_ast::ast::ObjectMethodKind::Method;
+                (&method.key, None)
+            }
             ObjectPropertyKind::SpreadProperty(_) => {
                 members.clear();
                 continue;
@@ -98,5 +102,5 @@ pub(super) fn certain_members<'e, 'a, T>(
             None => members.remove(name),
         };
     }
-    members
+    (members, has_accessor)
 }

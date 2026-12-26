@@ -270,3 +270,26 @@ fn test_correspondence_split_javascript_suites_check_json_snapshot() {
         assert_eq!(files, expected, "{report}");
     }
 }
+
+#[test]
+fn test_correspondence_php_accepts_phpunit_mock_targets() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_php_mock",
+        &[case(
+            "php-mock",
+            "test-cases/rules/test-correspondence/php-mock",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &report["php-mock"];
+    assert_eq!(result["exitCode"], 1, "{result}");
+    let files: Vec<_> = result["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(files, ["tests/FigTest.php"], "{result}");
+}

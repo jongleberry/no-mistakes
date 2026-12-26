@@ -31,11 +31,28 @@ impl<'a> Resolver<'_, 'a> {
         if let Expression::Identifier(identifier) = expression {
             return self.identifier(identifier, access);
         }
-        match access {
+        let mut values = match access {
             Access::Value => self.value(expression),
             Access::Call => self.function(expression),
             Access::Member(_) | Access::Key(_) | Access::Members => self.object(expression, access),
+        };
+        // JSX collection keeps readable alternatives. Locators require a
+        // definite value, even when the other branch gave no strings.
+        if self.gap
+            || matches!(
+                expression,
+                Expression::ConditionalExpression(_)
+                    | Expression::LogicalExpression(_)
+                    | Expression::ComputedMemberExpression(_)
+                    | Expression::CallExpression(_)
+                    | Expression::ChainExpression(_)
+            )
+        {
+            for value in &mut values {
+                value.conditional = true;
+            }
         }
+        values
     }
 
     pub(super) fn identifier(

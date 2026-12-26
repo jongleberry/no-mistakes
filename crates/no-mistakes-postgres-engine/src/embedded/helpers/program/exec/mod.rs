@@ -15,9 +15,10 @@ mod columns;
 mod expr;
 mod forms;
 mod loops;
-mod ops;
+pub(crate) mod ops;
 mod outcome;
 mod sql;
+mod sql_eval;
 mod stmt;
 mod val;
 
@@ -90,6 +91,20 @@ pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
 
+    /// Whether `name` is a scalar constant of the module, such as an imported
+    /// number or text. Only a proven scalar binds; a fragment, or a value the
+    /// module does not prove, stays unbound. The default keeps every free name
+    /// unbound.
+    fn scalar_constant(&mut self, _name: &str) -> bool {
+        false
+    }
+
+    /// Whether `name.member` selects a scalar constant through a namespace
+    /// import. The default keeps every member unbound.
+    fn scalar_member_constant(&mut self, _name: &str, _member: &str) -> bool {
+        false
+    }
+
     /// Whether the helper is known to append to no builder for these call-site
     /// arguments ([`Program::keeps_builders_with`]).
     fn keeps_builders(&mut self, name: &str, args: &[super::CallArg]) -> bool;
@@ -101,7 +116,7 @@ pub(super) struct Machine<'a> {
     pub(super) params: Vec<String>,
     pub(super) joins: &'a crate::fx::FxHashMap<(u32, u32), String>,
     pub(super) lists: &'a super::Lists,
-    /// A value that is not known may be SQL whatever its declaration says.
+    /// A value that is not known may be SQL unless its shape or type proves otherwise.
     pub(super) strict: bool,
 }
 
@@ -122,6 +137,17 @@ pub fn run<'a>(
     callees: &'a mut dyn Callees,
     strict: bool,
 ) -> Option<Vec<Outcome>> {
+    run_with_lists(program, args, stamp, callees, strict, &program.lists)
+}
+
+pub(crate) fn run_with_lists<'a>(
+    program: &'a Program,
+    args: &[SiteArg],
+    stamp: Option<&FsPath>,
+    callees: &'a mut dyn Callees,
+    strict: bool,
+    lists: &'a super::Lists,
+) -> Option<Vec<Outcome>> {
     let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
     if program.read_only || (!strict && (program.destructures() || args.iter().any(given))) {
         return None;
@@ -131,7 +157,7 @@ pub fn run<'a>(
         callees,
         params: bind::names(program),
         joins: &program.joins,
-        lists: &program.lists,
+        lists,
         strict,
     };
     let (path, builders) = machine.bind_arguments(program, args)?;

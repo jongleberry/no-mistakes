@@ -52,7 +52,7 @@ fn is_analyze(word: &str) -> bool {
 }
 
 /// A name that stands for a value which was not read.
-pub(super) fn is_marker(word: &str) -> bool {
+pub fn is_marker(word: &str) -> bool {
     word.starts_with("sql_placeholder_") || word.starts_with(['\u{10FFFE}', '\u{10FFFF}'])
 }
 

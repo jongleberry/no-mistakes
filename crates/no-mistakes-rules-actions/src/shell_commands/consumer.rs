@@ -1,9 +1,25 @@
-//! Whether a command reads its standard input as a shell script.
+//! Whether a command reads its standard input as a shell script or forwards it
+//! as arguments via `xargs`.
+
+mod xargs;
 
 use super::nested::{command_option, is_shell, joined, ssh_command};
 use super::{stdin, tree, Text, Word};
 use crate::launchers::{launcher, Step};
 use tree_sitter::Node;
+pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
+
+pub(super) enum Consumer {
+    Shell,
+    Xargs(XargsTarget),
+}
+
+pub(super) fn pipeline_consumer(source: &Text, later: &[Node<'_>]) -> Option<Consumer> {
+    if later.iter().any(|stage| feeds_shell(source, *stage, 0)) {
+        return Some(Consumer::Shell);
+    }
+    xargs::xargs_consumer(source, *later.first()?).map(Consumer::Xargs)
+}
 
 /// Whether a command under `node` does. `depth` counts `ssh` hosts.
 pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
@@ -24,10 +40,8 @@ pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
             }
         });
     }
-    let found = node
-        .named_children(&mut node.walk())
-        .any(|child| feeds_shell(source, child, depth));
-    found
+    node.named_children(&mut node.walk())
+        .any(|child| feeds_shell(source, child, depth))
 }
 
 /// A shell reads its input without `-c` and without a script file to run.

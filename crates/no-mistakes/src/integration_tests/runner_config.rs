@@ -15,7 +15,9 @@ mod prepared;
 mod tests;
 #[cfg(test)]
 mod tests_access;
-pub(in crate::integration_tests) use cache::{cached_sources, read_request_source, with_program};
+pub(in crate::integration_tests) use cache::{
+    cached_sources, read_request_source, scoped_resolver, with_program,
+};
 pub(in crate::integration_tests) use cache::{
     forget_ignored_jest_projects, record_jest_gap, record_plain_config,
     record_unresolved_jest_config, record_unresolved_projects, record_unresolved_vitest_projects,
@@ -42,6 +44,13 @@ impl RunnerConfigFileFacts {
     }
 
     pub(crate) fn merge(&mut self, other: Self) {
+        if !self
+            .results
+            .iter()
+            .any(|result| result.framework == Framework::Vitest)
+        {
+            self.vitest_patterns = other.vitest_patterns;
+        }
         self.has_config_export |= other.has_config_export;
         self.unresolved_vitest.extend(other.unresolved_vitest);
         for result in other.results {

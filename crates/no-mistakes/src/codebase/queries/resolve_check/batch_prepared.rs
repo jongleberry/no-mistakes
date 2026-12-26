@@ -1,7 +1,4 @@
-use super::super::{
-    classify, classify_resolution_operations, ignored, module_url_rows, unresolved_glob_alias_rows,
-    Importer,
-};
+use super::super::{ignored, import_rows, module_url_rows, unresolved_glob_alias_rows, Importer};
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_resolver::{module_url_candidates, ImportResolver, VisiblePathLookup};
@@ -69,15 +66,17 @@ pub fn batch_report_from_prepared_facts(
                 let file = super::super::super::shared::rel_str(file, root);
                 anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
             }
+            let mode = emit.resolution_mode();
             let resolver_cache = resolver_caches
-                .entry(tsconfig.clone())
-                .or_insert_with(|| session.resolver_cache(&tsconfig, Some(&visible_cache_key)))
+                .entry((tsconfig.clone(), mode.map(str::to_owned)))
+                .or_insert_with(|| session.resolver_cache_for_mode(&tsconfig, Some(visible), mode))
                 .clone();
             let resolver = ImportResolver::new_in_session_with_cache(
                 &tsconfig,
                 Some(visible),
                 resolver_cache,
                 session,
+                mode,
             );
             let importer = Importer {
                 file,
@@ -86,12 +85,7 @@ pub fn batch_report_from_prepared_facts(
                 facts: file_facts,
                 sources: source_store,
             };
-            let mut rows = Vec::new();
-            for imp in &file_facts.imports {
-                rows.extend(classify_resolution_operations(imp, |operation| {
-                    classify(operation, importer, &resolver, workspace, visible)
-                }));
-            }
+            let mut rows = import_rows(importer, &resolver, workspace, visible);
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
                 &resolver,

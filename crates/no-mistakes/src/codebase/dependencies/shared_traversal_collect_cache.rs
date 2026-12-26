@@ -1,3 +1,11 @@
+fn traversal_relationship_key(
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+) -> Vec<EdgeKind> {
+    let mut key: Vec<_> = allowed.into_iter().flatten().copied().collect();
+    key.sort();
+    key
+}
+
 fn cache_traversal_error(error: anyhow::Error) -> std::sync::Arc<str> {
     std::sync::Arc::<str>::from(format!("{error:#}"))
 }

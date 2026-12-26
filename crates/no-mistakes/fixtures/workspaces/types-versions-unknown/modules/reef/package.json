@@ -1,0 +1,8 @@
+{
+  "name": "reef",
+  "types": "index.d.ts",
+  "typesVersions": {
+    ">=5.0": { "*": ["modern/*"] },
+    "*": { "*": ["*"] }
+  }
+}

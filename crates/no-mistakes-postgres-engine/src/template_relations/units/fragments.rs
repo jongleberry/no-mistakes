@@ -1,15 +1,34 @@
 //! Templates, and which interpolations are templates this file also reads.
 use super::{line, Unit};
 use crate::embedded::decoded_lines;
-use crate::template_relations::tags::{Bindings, Trust};
+use crate::template_relations::tags::Bindings;
 use no_mistakes_postgres_sql::template_relations::{render_template, TemplateHole};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast;
 use oxc_span::{GetSpan, Span};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+
+mod handed;
+mod holes;
 
 /// Nesting beyond this is unread.
 pub(super) const MAX_DEPTH: usize = 16;
+
+type Key = (u32, u32, u8);
+
+#[derive(Default)]
+pub(in crate::template_relations) struct FragmentMemo {
+    fragment: HashMap<Key, bool>,
+    contained: HashMap<Key, bool>,
+    handed: HashMap<Key, bool>,
+    handed_hole: HashMap<Key, bool>,
+    empty_literal: HashMap<Key, bool>,
+}
+
+fn key(expr: &ast::Expression<'_>, depth: usize) -> Key {
+    let span = expr.span();
+    (span.start, span.end, depth as u8)
+}
 
 impl<'a> Bindings<'_, 'a> {
     pub(super) fn template(&self, quasi: &'a ast::TemplateLiteral<'a>, source: &str) -> Unit {
@@ -60,7 +79,8 @@ impl<'a> Bindings<'_, 'a> {
         expression: &'a ast::Expression<'a>,
         depth: usize,
     ) -> bool {
-        self.is_fragment_inner(expression, None, depth)
+        let mut memo = FragmentMemo::default();
+        self.is_fragment_inner(expression, None, depth, &mut memo)
     }
 
     /// Like `is_fragment`, except a local builder handed to a helper or
@@ -70,46 +90,56 @@ impl<'a> Bindings<'_, 'a> {
         expression: &'a ast::Expression<'a>,
         executor_call_starts: &HashSet<u32>,
         depth: usize,
+        memo: &mut FragmentMemo,
     ) -> bool {
-        self.is_fragment_inner(expression, Some(executor_call_starts), depth)
+        self.is_fragment_inner(expression, Some(executor_call_starts), depth, memo)
     }
 
-    fn is_fragment_inner(
+    /// Whether `expression` can reach a trusted template that interpolates a
+    /// local builder handed outside template/append/executor uses.
+    pub(super) fn has_handed_interpolation(
         &self,
         expression: &'a ast::Expression<'a>,
-        executor_call_starts: Option<&HashSet<u32>>,
+        executor_call_starts: &HashSet<u32>,
         depth: usize,
+        memo: &mut FragmentMemo,
+    ) -> bool {
+        self.has_handed_interpolation_memo(expression, executor_call_starts, depth, memo)
+    }
+
+    fn is_empty_literal(
+        &self,
+        expression: &'a ast::Expression<'a>,
+        depth: usize,
+        memo: &mut FragmentMemo,
     ) -> bool {
         if depth > MAX_DEPTH {
             return false;
         }
-        match unwrap_ts_wrappers(expression) {
-            ast::Expression::TaggedTemplateExpression(tagged) => {
-                self.tag(&tagged.tag) == Trust::Trusted
-            }
+        let expr = unwrap_ts_wrappers(expression);
+        let cache_key = key(expr, depth);
+        if let Some(&cached) = memo.empty_literal.get(&cache_key) {
+            return cached;
+        }
+        let result = match expr {
             ast::Expression::StringLiteral(literal) => literal.value.is_empty(),
             ast::Expression::ConditionalExpression(choice) => {
-                self.is_fragment_inner(&choice.consequent, executor_call_starts, depth + 1)
-                    && self.is_fragment_inner(&choice.alternate, executor_call_starts, depth + 1)
+                self.is_empty_literal(&choice.consequent, depth + 1, memo)
+                    && self.is_empty_literal(&choice.alternate, depth + 1, memo)
             }
             ast::Expression::LogicalExpression(logical) => {
-                self.is_fragment_inner(&logical.right, executor_call_starts, depth + 1)
+                self.is_empty_literal(&logical.right, depth + 1, memo)
                     && (logical.operator == ast::LogicalOperator::And
-                        || self.is_fragment_inner(&logical.left, executor_call_starts, depth + 1))
+                        || self.is_empty_literal(&logical.left, depth + 1, memo))
             }
             ast::Expression::Identifier(name) => self
                 .symbol(name)
-                .filter(|&symbol| {
-                    executor_call_starts.is_none_or(|starts| self.not_handed_out(symbol, starts))
-                })
                 .and_then(|symbol| self.initializer(symbol))
-                .is_some_and(|init| self.is_fragment_inner(init, executor_call_starts, depth + 1)),
-            ast::Expression::CallExpression(call) => super::receivers::appended_to(call)
-                .is_some_and(|receiver| {
-                    self.is_fragment_inner(receiver, executor_call_starts, depth + 1)
-                }),
+                .is_some_and(|init| self.is_empty_literal(init, depth + 1, memo)),
             _ => false,
-        }
+        };
+        memo.empty_literal.insert(cache_key, result);
+        result
     }
 
     /// The literal text of a string, or of a `const` bound to one, and where

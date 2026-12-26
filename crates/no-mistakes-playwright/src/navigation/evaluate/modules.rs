@@ -1,6 +1,7 @@
 use super::state::MISSING;
 use super::values::{TestCall, PLAYWRIGHT};
-use super::{Evaluator, File, FileId, Memo, PathBuf, TextId, Value, Values, MODULE};
+use super::{Evaluator, File, FileId, Memo, PathBuf, TextId, Value, Values};
+use crate::navigation::ir::MODULE;
 
 impl Evaluator<'_> {
     /// Load a file and run its top-level code, as importing it does.
@@ -10,14 +11,15 @@ impl Evaluator<'_> {
         }
         let id = self.modules.facts(&path).map(|facts| {
             let id = self.files.len() as FileId;
+            let text_count = facts.text_count();
             self.files.push(File {
                 path: path.clone(),
-                texts: if facts.text_count() <= super::state::DENSE_LIMIT {
-                    vec![MISSING; facts.text_count()]
+                texts: if text_count <= super::state::DENSE_LIMIT {
+                    vec![MISSING; text_count]
                 } else {
                     Vec::new()
                 },
-                ..File::new(id, facts)
+                ..File::new(id, facts, true)
             });
             id
         });
@@ -27,7 +29,8 @@ impl Evaluator<'_> {
         self.file_ids.insert(path, id);
         if let Some(id) = id {
             self.reach(id, MODULE);
-            for specifier in &self.facts(id).side_effect_imports {
+            let facts = self.facts_arc(id);
+            for specifier in &facts.side_effect_imports {
                 let specifier = self.text_id(id, *specifier);
                 self.resolve(id, specifier);
             }
@@ -36,7 +39,7 @@ impl Evaluator<'_> {
     }
 
     fn resolve(&mut self, importer: FileId, specifier: TextId) -> Option<FileId> {
-        let name = &*self.texts[specifier as usize];
+        let name = self.texts[specifier as usize].as_str();
         if matches!(name, "@playwright/test" | "playwright/test") {
             return Some(PLAYWRIGHT);
         }
@@ -106,15 +109,18 @@ impl Evaluator<'_> {
             });
         }
         self.memoized(Memo::Export(file, name), |evaluator| {
-            let facts = evaluator.facts(file);
+            let facts = evaluator.facts_arc(file);
             let mut values = Values::default();
-            let target = &*evaluator.texts[name as usize];
-            let start = facts
-                .exports
-                .partition_point(|&(export, _)| facts.text(export) < target);
-            let end = start
-                + facts.exports[start..]
-                    .partition_point(|&(export, _)| facts.text(export) == target);
+            let (start, end) = {
+                let target = evaluator.texts[name as usize].as_str();
+                let start = facts
+                    .exports
+                    .partition_point(|&(export, _)| facts.text(export) < target);
+                let end = start
+                    + facts.exports[start..]
+                        .partition_point(|&(export, _)| facts.text(export) == target);
+                (start, end)
+            };
             for &(_, value) in &facts.exports[start..end] {
                 values.extend(&evaluator.eval(file, value));
             }
@@ -142,7 +148,7 @@ impl Evaluator<'_> {
         if file == PLAYWRIGHT {
             return values;
         }
-        let facts = self.facts(file);
+        let facts = self.facts_arc(file);
         for (_, value) in &facts.exports {
             values.extend(&self.eval(file, *value));
         }

@@ -1,14 +1,13 @@
 use super::sentinel;
-use super::split::coordinate;
 use super::summary::{ImportedSite, PendingImportedSql};
 use crate::embedded::relative::PendingRelativeCall;
 use crate::embedded::EmbeddedSqlVariant;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind, QueryStart};
 use std::collections::BTreeMap;
 
+mod fragments;
 mod policy;
 pub(crate) mod starts;
-use policy::trimmed_prefix;
 
 pub(crate) struct Walked<'a> {
     pub(crate) calls: &'a mut [EmbeddedSqlCall],
@@ -42,23 +41,7 @@ pub(crate) fn finalize(
         }
     }
     for fragment in walked.fragments.iter_mut() {
-        if !fragment.sql_text.as_deref().is_some_and(sentinel::contains) {
-            continue;
-        }
-        let text = fragment.sql_text.take().unwrap_or_default();
-        // Keep positions before the cut; later offsets must not point past it.
-        let Some((kept, cut)) = trimmed_prefix(&text) else {
-            fragment.recovered_placeholder_positions.clear();
-            // A leading marker counts as a possible start, so only static text
-            // can make this markup.
-            fragment.dropped_markup = fragment.returned
-                && !no_mistakes_postgres_sql::statement_start::can_start_statement(&text);
-            continue;
-        };
-        fragment
-            .recovered_placeholder_positions
-            .retain(|position| *position < cut);
-        fragment.sql_text = Some(kept);
+        fragments::mediate_returned(fragment);
     }
     for variants in walked.fragment_variants.iter_mut() {
         if variants
@@ -69,6 +52,24 @@ pub(crate) fn finalize(
         }
     }
     pending
+}
+
+/// Every marker in the call's texts is an imported constant hole, never an
+/// imported helper's own SQL.
+fn template_sites_are_constants(call: &EmbeddedSqlCall, sites: &[ImportedSite]) -> bool {
+    let indices: Vec<usize> = call
+        .sql_text
+        .iter()
+        .chain(call.variants.iter().map(|variant| &variant.sql_text))
+        .flat_map(|text| sentinel::find_all(text))
+        .map(|(_, index)| index)
+        .collect();
+    !indices.is_empty()
+        && indices.iter().all(|index| {
+            sites
+                .get(*index)
+                .is_some_and(|site| site.kind == crate::embedded::helpers::SiteKind::ConstantHole)
+        })
 }
 
 pub(crate) fn take_pending(
@@ -92,10 +93,20 @@ pub(crate) fn take_pending(
         && call.variants.len() == 1
         && !call.variants_truncated()
         && call.sql_text.as_deref() == Some(call.variants[0].sql_text.as_str());
+    // A dynamic builder with a choice of complete alternatives is read through
+    // those alternatives when every marker decides an imported constant: the
+    // projection's value-or-fragment answer is uniform, so the splice must not
+    // be withheld. A helper's own SQL stays conservative, because a mutable
+    // builder outcome cannot stand for the whole builder.
+    let dynamic_variants = call.kind == EmbeddedSqlKind::Dynamic
+        && call.variants.len() > 1
+        && !call.variants_truncated()
+        && in_variants
+        && template_sites_are_constants(call, sites);
     let complete = if call.variants.is_empty() {
         in_text && call.kind != EmbeddedSqlKind::Dynamic
     } else {
-        !in_text || singleton
+        !in_text || singleton || dynamic_variants
     };
     let mut template = call.clone();
     if singleton {
@@ -103,7 +114,7 @@ pub(crate) fn take_pending(
         template.sql_source_positions.clear();
         template.recovered_placeholder_positions.clear();
     }
-    publish_call(call, sites);
+    policy::publish_call(call, sites);
     if !complete {
         return None;
     }
@@ -111,7 +122,7 @@ pub(crate) fn take_pending(
         .sql_text
         .iter()
         .chain(template.variants.iter().map(|variant| &variant.sql_text));
-    let sites = used_sites(texts, sites)?;
+    let sites = policy::used_sites(texts, sites)?;
     let correlation = groups
         .iter()
         .filter(|(index, _)| sites.iter().any(|(seen, _)| seen == *index))
@@ -124,68 +135,4 @@ pub(crate) fn take_pending(
         sites,
         correlation,
     })
-}
-
-fn publish_call(call: &mut EmbeddedSqlCall, sites: &[ImportedSite]) {
-    let source = call.sql_text.take().or_else(|| {
-        let variant = call.variants.first_mut()?;
-        call.sql_source_positions = std::mem::take(&mut variant.sql_source_positions);
-        call.recovered_placeholder_positions =
-            std::mem::take(&mut variant.recovered_placeholder_positions);
-        Some(std::mem::take(&mut variant.sql_text))
-    });
-    call.variants.clear();
-    call.kind = EmbeddedSqlKind::Dynamic;
-    let Some(text) = source else {
-        call.sql_text = None;
-        return;
-    };
-    if let Some((range, _)) = sentinel::find_all(&text).first() {
-        let cut = coordinate(&text, range.start);
-        call.sql_source_positions
-            .retain(|position| (position.sql_line, position.sql_column) < cut);
-        call.recovered_placeholder_positions
-            .retain(|position| *position < cut);
-    }
-    let (published, positions) = policy::publish(&text, sites);
-    call.sql_text = Some(published).filter(|text| {
-        let trimmed = text.trim();
-        !trimmed.is_empty() && !placeholder_only(trimmed)
-    });
-    if call.sql_text.is_some() {
-        call.recovered_placeholder_positions.extend(positions);
-    } else {
-        call.recovered_placeholder_positions.clear();
-    }
-}
-
-/// A helper call with no surrounding statement is not public SQL.
-fn placeholder_only(text: &str) -> bool {
-    let mut rest = text;
-    while let Some(stripped) = rest.strip_prefix("sql_placeholder_") {
-        let digits = stripped.bytes().take_while(u8::is_ascii_digit).count();
-        if digits == 0 {
-            return false;
-        }
-        rest = stripped[digits..].trim_start();
-        if rest.is_empty() {
-            return true;
-        }
-    }
-    false
-}
-
-fn used_sites<'a>(
-    texts: impl Iterator<Item = &'a String>,
-    sites: &[ImportedSite],
-) -> Option<Vec<(usize, ImportedSite)>> {
-    let mut used = Vec::new();
-    for text in texts {
-        for (_, index) in sentinel::find_all(text) {
-            if used.iter().all(|(seen, _)| *seen != index) {
-                used.push((index, sites.get(index)?.clone()));
-            }
-        }
-    }
-    Some(used)
 }

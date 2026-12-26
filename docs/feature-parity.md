@@ -3,8 +3,8 @@
 # Feature Parity
 
 [`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
-Rust and C# function targets in the CLI and async Node checks. JavaScript and
-TypeScript retain their spelling, argument and runner selectors.
+Rust, C# and Swift function targets in the CLI and async Node checks.
+JavaScript and TypeScript retain their spelling, argument and runner selectors.
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
@@ -185,6 +185,10 @@ async Node `check()` or `analyzeProject()` check reports.
 [`no-cross-package-relative-imports`](rules/no-cross-package-relative-imports.md) checks recorded
 TS/JS imports against declared workspace ownership through Rust, CLI `check`,
 and async Node `check()` and `analyzeProject()` check reports.
+
+CLI and Node Playwright plans select specs that use a literal Next.js
+redirect or rewrite when the config changes. Both report the config path
+when they cannot resolve all mappings.
 
 Playwright config `testMatch` / `testIgnore` accept static string globs, RegExp
 literals, and mixed arrays in both CLI and Node analysis. Unsupported matchers
@@ -648,7 +652,11 @@ source facts used by the CLI and async Node checks. Supported target and table
 clauses retain typed facts; complete syntax the AST cannot represent produces
 the configured unanalyzable advisory. The PostgreSQL 17 regression suite's
 combined column `STORAGE` and table `USING` clauses retain typed table facts.
-The suite's index opclass options, quantified `VALUES`, XML table expressions,
+In views, quantified `VALUES` comparisons with `=`, `<>`, `<`, `<=`, `>` or `>=`
+are parsed and analyzed, including comparisons nested in a row. Both APIs
+retain the view write. Joined `MERGE` sources retain their reads after a CTE
+list, in a CTE body and after `EXPLAIN`.
+The suite's index opclass options, XML table expressions,
 `TABLESAMPLE`, CTE
 `SEARCH`, and CTE-backed `MERGE` whole-row casts use that same path. See the
 [schema diagnostic migration](migrations/postgres-schema-unanalyzable.md).
@@ -925,6 +933,14 @@ are configured domain extractors on top of it.
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx` static literals; computed URLs are non-edges         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
+
+Python test plans follow Jinja `FileSystemLoader` dependencies through
+`python-ref` edges. A file-relative search directory such as
+`Path(__file__).parent / "pages"` can match resources anywhere under that
+directory, including a template removed by a diff. The directory must lie
+within a configured Python package or equal its root. A change may select
+several consumers because the template name can be computed at runtime.
+A directory read from the environment can leave the plan incomplete.
 
 Configure package roots the way Swift configures `tests.swift.packages`. Route
 and queue paths stay under `projects.*.routes` and `projects.*.queues`. Do not
@@ -1326,15 +1342,17 @@ Kotlin support is a language frontend for configured `tests.kotlin.packages`.
 Empty lists disable the extractor; Gradle does not determine package ownership and the list
 is not folded into `tests.java`. Exact `import com.example.User` statements
 emit `kotlin-import`. Star imports are non-edges. Optional `as` aliases still
-record the original fully-qualified class name. Class/interface/object names plus capitalized
-identifiers emit `kotlin-ref`.
+record the original fully-qualified class name. Without an import, `tests plan kotlin` follows
+parsed references to types and calls to top-level functions in the same
+package through `kotlin-ref` edges. Those edges alone do not cancel the
+scoped fallback.
 
 Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | exact `import com.example.User`                                                                    |
+| Module graph     | `import`            | exact imports, same-package type references and top-level function calls                           |
 | Package identity | workspace packages  | configured `tests.kotlin.packages`                                                                 |
 | Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] TASK --tests` |
 | HTTP routes      | `server routes`     | Spring `@RequestMapping` + `@GetMapping` literals on `.kt`                                         |
@@ -1354,8 +1372,7 @@ class Users {
 ```
 
 `@GetMapping(PREFIX)`, `@GetMapping`, extra mapping attributes after the path,
-same-package type refs without an explicit `import`, `import com.example.*`,
-top-level functions/properties, extra types in the same file, multi-class
+`import com.example.*`, top-level properties, multi-class
 `@RequestMapping` prefixes, and annotation examples inside raw strings are
 non-edges. The Kotlin queue cell is declined because no language-specific producer or
 worker is documented. Native fallback is `build.gradle` / `build.gradle.kts` plus

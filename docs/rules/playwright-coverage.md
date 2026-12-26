@@ -2,6 +2,10 @@
 
 Runs Playwright route and selector coverage from `no-mistakes check`.
 
+A test that calls `page.getByTestId(saveId)` can cover a button even when
+`saveId` is a string constant imported from a nearby module. A local binding
+of the same name takes precedence. Several possible values do not prove coverage.
+
 An imported function that awaits `page.goto("/orders")` on its page parameter
 can establish coverage when a test calls it. Importing the function alone
 leaves the route uncovered.
@@ -14,6 +18,13 @@ a conditional visit or a computed destination leaves coverage unproven. The
 rule identifies uncertain navigation at the call site. If a helper opens
 two pages in sequence, both visits belong to its caller. A later conditional
 visit leaves the earlier proven visit intact.
+
+A label preserves the control flow of its body. In a labeled loop, the
+body may never run. The rule reports an awaited navigation helper there as
+unanalyzable. It also reports `await visit(page)` when the imported binding
+comes from `export const visit = makeVisit()` and the local factory contains
+a `goto` call. A factory that only takes screenshots stays silent, even if
+the test passes its page. Calls without the test page also stay silent.
 
 A spec visiting `/orders` through an unresolved `testMatch` alone leaves
 coverage uncertain. The finding identifies the candidate file. If a sibling
@@ -31,7 +42,12 @@ Playwright coverage.
 A direct visit to a photo URL can render a standalone page. Following a link
 in the feed can render that photo in an intercepted slot instead. The URL
 alone cannot prove that the test exercised the slot, so the rule treats
-coverage of that file as unanalyzable.
+coverage of that file as unanalyzable. Without `route-consistency` (configured
+with `frontendRoot`), test planning links an intercepted slot to specs that open
+other pages under its owning layout and leaves out pages whose route shape
+matches the slot, so a spec that directly loads `/feed/item/7` and then follows
+a client-side link to `/feed/item/8` needs `route-consistency` enabled to be
+linked via client route references.
 
 Use this rule on a Next.js or Playwright surface so it helps prevent
 shipping a new App Router page or stable selector that no test navigates to
@@ -165,7 +181,16 @@ that looks for one of them is selected.
 
 Only relative import paths are followed, not tsconfig aliases, packages, or
 `export ... from`. Names are resolved by scope, so a prop or parameter that
-shadows a constant is not read as that constant. No named member is read from an
+shadows a constant is not read as that constant.
+
+A named read such as `IDS.save`, `IDS["save"]` or `const { save } = IDS`
+keeps only the candidate for `save` when the map has a getter or setter.
+That candidate is uncertain because an accessor can change another member.
+A named read of an imported map is also uncertain when the exporting or
+importing file passes the map to other code, even to `Object.keys(IDS)`.
+Use an immutable string constant when the check needs a definite ID.
+
+No named member is read from an
 object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
 that returns its argument. In brackets (`IDS["save"]`), a hidden member gives every

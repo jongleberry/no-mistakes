@@ -93,11 +93,7 @@ impl SourceStore {
         self.python_diagnostics.unknown_fixture_users.get()
     }
 
-    pub(crate) fn python_module(
-        &self,
-        path: &Path,
-        source: &str,
-    ) -> Result<Arc<ModModule>, String> {
+    pub fn python_module(&self, path: &Path, source: &str) -> Result<Arc<ModModule>, String> {
         let slot = once_lock_slot(self.python.get_or_init(DashMap::new), path.to_path_buf());
         slot.get_or_init(|| parse_python(source).map(Arc::new))
             .clone()

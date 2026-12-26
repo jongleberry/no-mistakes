@@ -1,5 +1,6 @@
 "use strict";
 
+const { someDeclaredType } = require("./postgres-executor-type-parts");
 const { matchesConfiguredModule } = require("./postgres-scoped-executors");
 // TypeScript's SymbolFlags.Alias bit; type services supply the resolved symbol.
 const ALIAS_SYMBOL_FLAG = 1 << 21;
@@ -13,10 +14,18 @@ function declarationOf(typeName, checker) {
 }
 
 function namesExecutor(member, checker, options) {
-  const typeName = member.type?.typeName;
-  const declaration = typeName && declarationOf(typeName, checker);
-  return Boolean(
-    declaration?.parent?.statements && options.executorTypeNames.includes(declaration.name?.text),
+  return someDeclaredType(
+    member.type,
+    checker,
+    (part) => {
+      const typeName = part.typeName;
+      const declaration = typeName && declarationOf(typeName, checker);
+      return Boolean(
+        declaration?.parent?.statements &&
+        options.executorTypeNames.includes(declaration.name?.text),
+      );
+    },
+    options,
   );
 }
 

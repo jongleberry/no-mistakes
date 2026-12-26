@@ -91,6 +91,7 @@ fn collect_and_merge_all_edges(
                 targets: &import_targets,
                 resolver: &package_resolver,
             }),
+            integration_routes_only: !edge_inputs.plan.playwright_routes,
             ..edge_inputs.playwright_settings
         },
         interner: edge_inputs.interner.clone(),
@@ -127,7 +128,7 @@ fn collect_import_edges_for_core(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> ImportPass {
-    if !edge_inputs.plan.imports {
+    if !edge_inputs.plan.imports && !edge_inputs.plan.resources {
         return ImportPass::default();
     }
     let mut pass = collect_import_edges(
@@ -137,7 +138,12 @@ fn collect_import_edges_for_core(
         edge_inputs.graph_files,
         &edge_inputs.interner,
     );
-    append_glob_edges(edge_inputs, parsed_imports, &mut pass);
+    if edge_inputs.plan.imports {
+        append_glob_edges(edge_inputs, parsed_imports, &mut pass);
+    } else {
+        // Jest still needs import targets to reach helpers that register manual mocks.
+        pass.edges.clear();
+    }
     pass
 }
 fn collect_route_import_edges_for_core(
@@ -157,7 +163,6 @@ fn collect_route_import_edges_for_core(
         session,
     )
 }
-
 fn collect_workspace_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     parsed_imports: &ParsedImports<'_>,
@@ -172,6 +177,7 @@ fn collect_workspace_edges_for_core(
         resolver,
         workspace,
         edge_inputs.graph_files,
+        edge_inputs.plan.runtime_workspace_entries,
         &edge_inputs.interner,
     )
 }

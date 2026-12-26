@@ -111,58 +111,26 @@ impl<'a> ModuleNameMapperResolver<'a> {
         })
     }
 
-    fn resolve_mapped(&self, mapped: &str, importing_file: &Path) -> Option<PathBuf> {
-        self.inner.resolve(mapped, importing_file).or_else(|| {
-            let candidate = Path::new(mapped);
-            let visible = candidate
-                .is_absolute()
-                .then(|| self.inner.visible_files())??;
-            resolve_path_with_extensions(candidate, |path| visible.contains_visible(path))
-        })
-    }
-}
-
-impl ImportResolution for ModuleNameMapperResolver<'_> {
-    fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
-        apply_compiled_mapper(&self.mappings, specifier)
-            .into_iter()
-            .find_map(|mapped| self.resolve_mapped(&mapped, importing_file))
-            .or_else(|| self.inner.resolve(specifier, importing_file))
-    }
-
-    fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
-        let mut candidates = self.inner.resolution_candidates(specifier, importing_file);
-        for mapped in apply_compiled_mapper(&self.mappings, specifier) {
-            candidates.extend(self.inner.resolution_candidates(&mapped, importing_file));
-            let path = Path::new(&mapped);
-            if path.is_absolute() {
-                candidates.extend(extension_candidates(path));
-            }
-        }
-        candidates
-    }
-
-    fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
-        self.inner.visible_files()
-    }
-
-    fn classify_import(
+    fn resolve_mapped(
         &self,
-        specifier: &str,
+        mapped: &str,
         importing_file: &Path,
-        workspace: &IndexedWorkspaceMap,
-        visible_files: &dyn VisiblePathLookup,
         kind: ImportKind,
-    ) -> ImportClassification {
+    ) -> Option<PathBuf> {
         self.inner
-            .classify_import(specifier, importing_file, workspace, visible_files, kind)
-    }
-
-    fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
-        !apply_compiled_mapper(&self.mappings, specifier).is_empty()
-            || self.inner.matches_paths_alias(specifier, importing_file)
+            .resolve_for_load(mapped, importing_file, kind)
+            .or_else(|| {
+                let candidate = Path::new(mapped);
+                let visible = candidate
+                    .is_absolute()
+                    .then(|| self.inner.visible_files())??;
+                resolve_path_with_extensions(candidate, |path| visible.contains_visible(path))
+            })
     }
 }
+
+include!("mapper/resolver.rs");
+include!("mapper/bound.rs");
 
 const TS_JS_EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "json"];
 
@@ -198,3 +166,7 @@ fn extension_candidates(base: &Path) -> Vec<PathBuf> {
     );
     out
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "mapper/tests.rs"]
+mod tests;

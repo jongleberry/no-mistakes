@@ -1,7 +1,9 @@
 use super::{
     executor_bindings, scoped_bindings, walk, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
-    ExportTrust, ImportDemand, Path, Program,
+    ExportTrust, ImportDemand,
 };
+use oxc_ast::ast::Program;
+use std::path::Path;
 mod assemble;
 mod objects;
 use assemble::assemble;

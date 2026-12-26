@@ -82,23 +82,50 @@ fn class(
 }
 
 fn mock_target(call: Node<'_>, source: &str) -> Option<String> {
-    let method = text(call.child_by_field_name("name")?, source);
-    if !matches!(
-        method,
-        "getMockBuilder" | "createMock" | "createStub" | "createPartialMock"
-    ) || text(call.child_by_field_name("object")?, source) != "$this"
-    {
+    let param_names: &[&str] = match text(call.child_by_field_name("name")?, source) {
+        "getMockBuilder" => &["className"],
+        "createMock" | "createStub" | "createPartialMock" => &["originalClassName", "type"],
+        _ => return None,
+    };
+    if text(call.child_by_field_name("object")?, source) != "$this" {
         return None;
     }
-    let arg = children(call.child_by_field_name("arguments")?).next()?;
-    let value = text(children(arg).next()?, source);
+    let arg = class_argument(call.child_by_field_name("arguments")?, param_names, source)?;
+    let value = text(arg, source);
+    let quote = match arg.kind() {
+        "string" => '\'',
+        "encapsed_string"
+            if children(arg).all(|part| {
+                part.kind() == "string_content"
+                    || (part.kind() == "escape_sequence" && text(part, source) == r"\\")
+            }) =>
+        {
+            '"'
+        }
+        _ => return None,
+    };
     let raw = value
-        .strip_prefix('\'')?
-        .strip_suffix('\'')?
+        .strip_prefix(quote)?
+        .strip_suffix(quote)?
         .replace("\\\\", "\\");
     let class = raw.strip_prefix('\\').unwrap_or(&raw);
     class
         .split('\\')
         .all(|part| !part.is_empty() && part.chars().all(|c| c.is_alphanumeric() || c == '_'))
         .then(|| qualified("", class))
+}
+
+fn class_argument<'a>(args: Node<'a>, param_names: &[&str], source: &str) -> Option<Node<'a>> {
+    let mut args = children(args).filter(|arg| arg.kind() == "argument");
+    let first = args.next()?;
+    let arg = if first.child_by_field_name("name").is_none() {
+        first
+    } else {
+        std::iter::once(first).chain(args).find(|arg| {
+            arg.child_by_field_name("name")
+                .is_some_and(|name| param_names.contains(&text(name, source)))
+        })?
+    };
+    let name = arg.child_by_field_name("name");
+    children(arg).find(|child| Some(*child) != name && child.kind() != "reference_modifier")
 }

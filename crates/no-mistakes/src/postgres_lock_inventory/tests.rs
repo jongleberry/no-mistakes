@@ -14,6 +14,31 @@ fn options(root: &Path, config: &str) -> PostgresLockInventoryOptions {
 }
 
 #[test]
+fn requires_complete_stable_input_guards_for_joined_predicates() {
+    let report = run(&options(&fixture("predicates"), ".no-mistakes.yml")).unwrap();
+    insta::assert_snapshot!(
+        "guarded_predicates",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+    let gaps: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|gap| (gap.line, gap.reason.as_str()))
+        .collect();
+    let incomplete = "executor SQL alternatives are incomplete";
+    // No guard, partial guard, changed length, and rebound input.
+    assert_eq!(
+        gaps,
+        [
+            (16, incomplete),
+            (25, incomplete),
+            (35, incomplete),
+            (45, incomplete)
+        ]
+    );
+}
+
+#[test]
 fn rejects_invalid_baseline_contents_and_paths() {
     for (scenario, config, expected) in [
         ("invalid", "syntax.yml", "expected ident"),
@@ -282,4 +307,157 @@ fn publish_and_staged_deletion_enforce_parent_and_file_invariants() {
     })
     .unwrap_err();
     assert!(!format!("{dir_err:#}").is_empty());
+}
+
+#[test]
+fn separates_transaction_identity_from_opaque_handoffs() {
+    let report = run(&options(&fixture("ledger"), ".no-mistakes.yml")).unwrap();
+    insta::assert_snapshot!(
+        "transaction_identity",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.line, s.category.as_str()))
+        .collect();
+    assert_eq!(locks, [(16, "for-update"), (22, "for-update")]);
+    let gaps: Vec<_> = report.unanalyzed.iter().map(|g| g.line).collect();
+    // Optional callback, unknown method and a stored alias that escapes.
+    assert_eq!(gaps, [10, 15, 29]);
+}
+
+#[test]
+fn executor_intersections_inventory_both_options_fallbacks() {
+    let report = run(&options(&fixture("intersections"), "config.yml")).unwrap();
+    assert!(report.unanalyzed.is_empty(), "{:?}", report.unanalyzed);
+    let sites = report
+        .added
+        .iter()
+        .map(|site| (site.file.as_str(), site.line, site.category.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        sites,
+        [
+            ("intersection.ts", 6, "for-update"),
+            ("plain.ts", 6, "for-update")
+        ]
+    );
+}
+
+#[test]
+fn executor_intersections_require_proof_and_readable_sql() {
+    let report = run(&options(&fixture("intersections-controls"), "config.yml")).unwrap();
+    let lines = report
+        .added
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [5, 10]);
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(gaps, [15, 20, 26, 36, 41, 46]);
+}
+
+#[test]
+fn executor_intersections_with_opaque_members_are_unanalyzed() {
+    let report = run(&options(&fixture("intersections-opaque"), "config.yml")).unwrap();
+    assert!(report.added.is_empty(), "{:?}", report.added);
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        gaps,
+        [4, 8, 13, 17, 21, 29, 35, 40, 45, 49, 53, 58, 62, 5, 4]
+    );
+}
+
+#[test]
+fn executor_intersections_check_configured_member_overrides() {
+    let report = run(&options(&fixture("intersections-members"), "config.yml")).unwrap();
+    let locks = report
+        .added
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!((locks, gaps), (vec![6, 12], vec![18]));
+}
+
+#[test]
+fn executor_intersections_distinguish_passing_the_receiver_from_its_function() {
+    let report = run(&options(&fixture("intersections-helpers"), "config.yml")).unwrap();
+    let sites = report
+        .added
+        .iter()
+        .map(|s| (s.file.as_str(), s.line))
+        .collect::<Vec<_>>();
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|s| (s.file.as_str(), s.line))
+        .collect::<Vec<_>>();
+    assert_eq!(sites, [("function-only.ts", 12)]);
+    assert_eq!(gaps, [("full-intersection.ts", 13), ("full-plain.ts", 13)]);
+}
+
+#[test]
+fn bare_and_braced_literal_lists_have_three_proven_lock_alternatives() {
+    let report = run(&options(&fixture("predicate-controls"), ".no-mistakes.yml")).unwrap();
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.file.as_str(), s.category.as_str()))
+        .collect();
+    assert_eq!(
+        locks,
+        [
+            [("src/braced.ts", "for-share"); 3],
+            [("src/literal.ts", "for-share"); 3]
+        ]
+        .concat()
+    );
+    let gaps: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|gap| gap.file.as_str())
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            "src/conditional.ts",
+            "src/destructure.ts",
+            "src/expression.ts",
+            "src/getter.ts",
+            "src/mixed.ts",
+            "src/multiple.ts",
+            "src/nested.ts",
+            "src/optional.ts",
+            "src/positive.ts",
+            "src/second-guard.ts",
+            "src/second.ts",
+            "src/splice.ts",
+        ]
+    );
+}
+
+#[test]
+fn assertion_assignment_still_visits_the_computed_target() {
+    let report = run(&options(&fixture("computed-store"), ".no-mistakes.yml")).unwrap();
+    let locks: Vec<_> = report
+        .sites
+        .iter()
+        .map(|s| (s.line, s.category.as_str()))
+        .collect();
+    assert_eq!(locks, [(15, "for-share")]);
+    assert!(report.unanalyzed.is_empty());
 }

@@ -31,6 +31,7 @@ mod go_graph_facts;
 mod playwright_ownership;
 #[doc(hidden)]
 pub mod rust_test_facts;
+mod versioned_readers;
 pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 pub use barrel_import_edge::selects_barrel_exports;
 pub use barrel_index::BarrelReexportIndex;

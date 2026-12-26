@@ -75,6 +75,9 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
 }
 
 fn name(export: &mut StaticExport, binding: &str) {
+    if !export.members.is_empty() {
+        export.map_binding = Some(binding.to_owned());
+    }
     for values in [&mut export.returns, &mut export.all_members] {
         evaluated(values, binding, |_| binding.to_string());
     }
@@ -129,7 +132,7 @@ impl<'a> Resolver<'_, 'a> {
                 self.file.semantic();
                 if let Some(symbol) = id.symbol_id.get() {
                     let writes = self.file.writes(symbol);
-                    if !writes.assigned.is_empty() || writes.member {
+                    if !writes.assigned.is_empty() || writes.member || writes.escaped {
                         export = self.export_symbol(symbol);
                     }
                 }
@@ -145,11 +148,12 @@ impl<'a> Resolver<'_, 'a> {
     fn export_symbol(&mut self, symbol: SymbolId) -> StaticExport {
         let value = self.fresh().symbol(symbol, &Access::Value);
         let returns: Vec<StaticValue> = self.fresh().symbol(symbol, &Access::Call);
-        let (members, all_members) = self.fresh().export_members(symbol);
+        let members = self.fresh().export_members(symbol);
         let mut export = StaticExport {
+            map_binding: None,
             value,
-            members,
-            all_members,
+            members: members.named,
+            all_members: members.all,
             returns,
         };
         // Nothing is followed into another file, so a re-export has no values.
@@ -170,11 +174,10 @@ impl<'a> Resolver<'_, 'a> {
                     .map_or_else(StaticExport::default, |symbol| self.export_symbol(symbol))
             }
             Expression::ObjectExpression(object) => {
-                let (members, all_members) =
-                    self.fresh().literal_members(object, &Default::default());
+                let members = self.fresh().literal_members(object, &Default::default());
                 StaticExport {
-                    members,
-                    all_members,
+                    members: members.named,
+                    all_members: members.all,
                     ..Default::default()
                 }
             }

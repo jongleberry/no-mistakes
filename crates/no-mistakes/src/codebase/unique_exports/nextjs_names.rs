@@ -1,3 +1,15 @@
+pub(super) fn app_generator(stem: &str, name: &str) -> bool {
+    matches!(
+        (stem, name),
+        ("route", "generateStaticParams")
+            | ("sitemap", "generateSitemaps")
+            | (
+                "opengraph-image" | "twitter-image" | "icon" | "apple-icon",
+                "generateImageMetadata"
+            )
+    )
+}
+
 pub(super) fn app_unique_export(stem: &str, name: &str) -> bool {
     match stem {
         "page" | "layout" => is_app_page_or_layout_export(name),

@@ -33,6 +33,14 @@ pub struct NamespaceSite {
 
 type LoaderForward = (Option<String>, Option<(String, Option<String>)>);
 
+/// A non-literal `require(...)` call whose callee is not a proven non-loader.
+/// `shapes`: `(true, s)` exact string, `(false, p)` dynamic string with prefix `p`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DynamicRequireTarget {
+    pub offset: u32,
+    pub shapes: Vec<(bool, String)>,
+}
+
 /// Namespace declarations and the uses of their names in one file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NamespaceFacts {
@@ -46,10 +54,8 @@ pub struct NamespaceFacts {
     pub roots: Vec<NamespaceRoot>,
     /// Every non-ambient namespace path, nested and dotted ones included.
     pub declared: Vec<String>,
-    /// Names that appear as a value other than the head of a call, `new`,
-    /// `extends`, `instanceof` or re-export: an alias, an argument, a computed
-    /// access, `export default`. Only names of declared namespaces and
-    /// imports are recorded.
+    /// Declared namespace/import names read as values other than direct calls,
+    /// `new`, `extends`, `instanceof`, or re-exports.
     pub value_uses: Vec<String>,
     /// `(name, byte offset)` for each occurrence in [`Self::value_uses`].
     /// One name may appear more than once. Sorted by name, then offset.
@@ -74,12 +80,11 @@ pub struct NamespaceFacts {
     /// `import Local = require("specifier")` as module references for the graph.
     /// `import type` is a type reference.
     pub import_equals: Vec<ExtractedImport>,
+    /// Indices into import_equals whose enclosing module emits no loads.
+    pub ambient_import_equals: Vec<usize>,
     /// `import Local = require("specifier")` as `(local, specifier)`.
     pub import_equals_requires: Vec<(String, String)>,
-    /// `(local, byte offset)` of a local `export` statement that names `local`.
-    /// A sourced `export { name } from` keeps its offset in
-    /// [`Self::sourced_export_offsets`] so it does not collide with a local
-    /// binding of the same name.
+    /// Local `export` statement `(local, byte offset)`; sourced exports use [`Self::sourced_export_offsets`].
     pub export_name_offsets: Vec<(String, u32)>,
     /// `(specifier, local, exported, byte offset)` of `export { local as exported } from specifier`
     /// and `export * as exported from specifier` (`local` is `*`).
@@ -95,13 +100,29 @@ pub struct NamespaceFacts {
     /// Literal module loads through created require bindings, separate from dependency edges.
     #[doc(hidden)]
     pub created_require_specifiers: Vec<String>,
+    /// JSON operations retain their base and instance-field marker until indexing.
+    #[doc(hidden)]
+    pub created_json: Vec<(ExtractedImport, RequireBase, bool)>,
+    /// Original spelling by import index, only for JSON loads rebased for resolution.
+    #[doc(hidden)]
+    pub created_json_sources: Vec<(usize, String)>,
     /// Package imports retain the loader's resolution context for reverse queries.
     #[doc(hidden)]
     pub created_require_redirects: Vec<(String, RequireBase)>,
-    /// A runtime load through a created require without a literal specifier.
+    /// A created loader reads a computed specifier that could load a module.
+    /// Path-only `.resolve()` calls never count as runtime loads.
     pub computed_created_require: bool,
+    /// Reverse queries may miss a computed read or lookup, or a relative
+    /// JSON target whose loader base could not be resolved.
+    pub incomplete_created_require_target: bool,
     /// Literal `require.resolve()` call offsets return paths rather than module values.
     pub literal_require_resolve_offsets: Vec<u32>,
+    /// Byte offsets of `require` text that is not a module load: callees proven non-loaders, and JSX text.
+    pub non_loader_require_offsets: Vec<u32>,
+    /// Byte offsets of `require` callees statically proven to be module loaders (e.g. `module.require`, `createRequire` bindings/properties).
+    pub proven_loader_require_offsets: Vec<u32>,
+    /// Non-literal `require(...)` calls whose callee is not proven non-loader.
+    pub dynamic_require_targets: Vec<DynamicRequireTarget>,
     /// Classes in an ambient declaration or in a module block that is not a
     /// tracked namespace: `declare class`, `declare module`, `declare global`.
     pub unreported_class_ids: Vec<CallableId>,
@@ -150,40 +171,4 @@ pub enum RequireBase {
     Unknown,
 }
 
-fn import_meta_member(expr: &Expression<'_>, property: &str) -> bool {
-    matches!(expr.get_inner_expression(), Expression::StaticMemberExpression(member)
-        if member.property.name == property
-            && matches!(member.object.get_inner_expression(), Expression::ImportMeta(_)))
-}
-
-fn module_url(expr: &Expression<'_>) -> bool {
-    import_meta_member(expr, "url")
-}
-
-fn module_file_reference(expr: &Expression<'_>) -> bool {
-    import_meta_member(expr, "url") || import_meta_member(expr, "filename")
-}
-
-fn require_base(collector: &ImportCollector, call: &CallExpression<'_>) -> RequireBase {
-    let Some(expr) = call.arguments.first().and_then(Argument::as_expression) else {
-        return RequireBase::Unknown;
-    };
-    if module_file_reference(expr)
-        || matches!(expr.get_inner_expression(), Expression::Identifier(id)
-            if id.name == "__filename" && collector.callee_binding_scope("__filename").is_none())
-    {
-        return RequireBase::Module;
-    }
-    if let Expression::NewExpression(new) = expr.get_inner_expression() {
-        if matches!(new.callee.get_inner_expression(), Expression::Identifier(id) if id.name == "URL")
-            && collector.callee_binding_scope("URL").is_none()
-            && new.arguments.get(1).and_then(Argument::as_expression).is_some_and(module_url)
-        {
-            return new.arguments.first()
-                .and_then(Argument::as_expression)
-                .and_then(static_import_specifier)
-                .map_or(RequireBase::Unknown, RequireBase::RelativeUrl);
-        }
-    }
-    static_import_specifier(expr).map_or(RequireBase::Unknown, RequireBase::Literal)
-}
+include!("extract_require_base.rs");

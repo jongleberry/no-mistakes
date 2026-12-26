@@ -1,0 +1,1 @@
+{"name":"driftwood","workspaces":["modules/*","modules/outer/inletbank"],"imports":{"#lagoon":"lagoon"}}

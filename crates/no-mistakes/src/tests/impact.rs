@@ -45,6 +45,21 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
 
 const _: fn(ImpactArgs) -> Result<ExitCode> = run;
 
+pub(super) fn version_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warning> {
+    let mut warnings = Vec::new();
+    for gap in graph.version_gaps() {
+        warnings.push(super::Warning {
+            r#type: "unknown-types-version".into(),
+            file: no_mistakes_invocation::RepoPath::slash_os_display(
+                gap.reader.strip_prefix(root).unwrap_or(&gap.reader),
+            ),
+            line: None,
+            message: format!("The compiler version is unknown. The plan includes possible typesVersions targets of '{}'.", gap.specifier),
+        });
+    }
+    warnings
+}
+
 pub fn generate_impact_plan(args: &ImpactArgs) -> Result<TestPlan> {
     let cwd = std::env::current_dir().context("cwd must be accessible")?;
     let root = no_mistakes::cli::resolve_optional_root(Some(&args.root), &cwd);

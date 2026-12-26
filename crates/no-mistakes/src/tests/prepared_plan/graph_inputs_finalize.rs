@@ -105,6 +105,7 @@ pub(super) fn finalize_resolver_and_config(
         &tsconfig_catalog,
         root_visible_paths,
         prepared_graph_config.workspace(),
+        Arc::clone(sources),
     );
     let prepared_test_projects = Arc::new(prepared_test_projects);
     Ok((

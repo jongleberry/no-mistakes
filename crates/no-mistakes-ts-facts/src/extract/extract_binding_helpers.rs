@@ -67,7 +67,6 @@ fn push_variable_function_scope(
             collector.callable_scopes.insert(scope);
         }
         walk::walk_binding_pattern(collector, &declarator.id);
-        walk_variable_type_annotation(collector, declarator);
     } else if name.is_some() {
         walk::walk_binding_pattern(collector, &declarator.id);
         collector.push_function_scope_for_binding(name, binding_scope, callable_id);
@@ -77,6 +76,9 @@ fn push_variable_function_scope(
     } else {
         walk::walk_binding_pattern(collector, &declarator.id);
         collector.push_anonymous_function_scope(callable_id);
+    }
+    if let Some(annotation) = &declarator.type_annotation {
+        with_wrapper_type_scope(collector, |c| walk::walk_ts_type_annotation(c, annotation));
     }
 }
 

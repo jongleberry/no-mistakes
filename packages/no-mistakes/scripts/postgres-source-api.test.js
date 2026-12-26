@@ -3,9 +3,13 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 
+require("./api-tests/merge-joins-native");
 require("./postgres-boolean-stringification-api.test.js");
+require("./api-tests/merge-default-native");
 require("./postgres-conditional-executors-api.test.js");
+require("./api-tests/view-collation-native");
 require("./postgres-executor-names-api.test.js");
+require("./api-tests/view-quantified-native");
 require("./api-tests/subscript-relations-native");
 
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");

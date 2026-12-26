@@ -1,5 +1,5 @@
 use crate::cli::Format;
-use crate::codebase::dependencies::graph::{module_references, GraphFiles, TsFactLookup};
+use crate::codebase::dependencies::graph::{GraphFiles, TsFactLookup};
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_session_and_context, TsFactContext, TsFactPlan,
 };
@@ -152,9 +152,17 @@ pub fn collect_from_facts(
         .par_iter()
         .filter_map(|path| {
             let file_facts = facts.get_ts_facts(path)?;
-            let mut imports: Vec<_> = module_references(file_facts)
-                .filter(|import| !import.computed)
-                .map(import_usage)
+            let mut imports: Vec<_> = file_facts
+                .imports_with_source()
+                .chain(
+                    file_facts
+                        .namespaces
+                        .import_equals
+                        .iter()
+                        .map(|i| (i, i.specifier.as_str())),
+                )
+                .filter(|(import, _)| !import.computed)
+                .map(|(import, source)| import_usage(import, source))
                 .collect();
             imports.sort_by(|a, b| {
                 (a.line, a.kind, &a.specifier).cmp(&(b.line, b.kind, &b.specifier))

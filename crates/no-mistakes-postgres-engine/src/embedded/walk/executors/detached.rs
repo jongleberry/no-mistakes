@@ -1,3 +1,4 @@
+mod fallback;
 use super::super::ScopeVisitor;
 use crate::executor_detachment::{bind_callee, bind_method, executor_receiver};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -14,7 +15,8 @@ impl ScopeVisitor<'_> {
             return false;
         }
         let origins = self.receiver_origins(receiver);
-        self.namespace_expression(receiver)
+        self.opaque_parameter(receiver)
+            || self.namespace_expression(receiver)
             || (self.proven_executor(receiver)
                 && origins.iter().all(|origin| self.detached_origin(origin)))
             || (!self.configured_module.is_empty()
@@ -28,7 +30,7 @@ impl ScopeVisitor<'_> {
         &self,
         receiver: &Expression<'_>,
     ) -> bool {
-        if !self.detached_query_receiver(receiver) {
+        if self.opaque_parameter(receiver) || !self.detached_query_receiver(receiver) {
             return false;
         }
         if self.proven_executor(receiver) {
@@ -131,6 +133,9 @@ impl ScopeVisitor<'_> {
             }
             Expression::LogicalExpression(branch) => {
                 if branch.operator != LogicalOperator::And {
+                    if constant && self.capture_fallback(name, &branch.left, &branch.right) {
+                        return;
+                    }
                     self.initialize_detached_value(name, &branch.left, false);
                 }
                 self.initialize_detached_value(name, &branch.right, false);

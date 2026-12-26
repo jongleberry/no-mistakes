@@ -20,9 +20,8 @@ impl super::SourceStore {
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 self.increment("manifest.parses", 1);
                 match self.read_path(&path) {
-                    // Package managers accept one BOM; retain the exact cached source.
                     Ok(source) => {
-                        serde_json::from_str(source.strip_prefix('\u{FEFF}').unwrap_or(&source))
+                        no_mistakes_ts_analysis::source_access::parse_manifest_json(&source)
                             .map(Arc::new)
                             .map_err(|error| {
                                 self.increment("manifest.errors", 1);

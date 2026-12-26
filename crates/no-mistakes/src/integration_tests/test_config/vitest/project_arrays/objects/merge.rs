@@ -9,6 +9,12 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     } else if !base.nested_test_scope {
         base.deadlines.overlay(next.deadlines);
     }
+    if next.nested_test_scope {
+        base.suites = next.suites;
+    } else if !base.nested_test_scope {
+        base.suites.overlay(next.suites);
+    }
+    base.enabled = next.enabled.or(base.enabled);
     if next.name.is_some() {
         base.name = next.name;
     }

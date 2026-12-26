@@ -32,6 +32,7 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
             uncertain: false,
             alias: p
                 .child_by_field_name("type")
+                .map(closure_base)
                 .filter(|n| n.kind() == "user_type")
                 .and_then(|n| super::parse_helpers::extract_type_name(n, source)),
             defaulted: p.next_sibling().is_some_and(|s| s.kind() == "="),
@@ -43,7 +44,12 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
         .collect()
 }
 
-pub(super) fn accepts_closure(mut ty: Node<'_>) -> bool {
+pub(super) fn accepts_closure(ty: Node<'_>) -> bool {
+    closure_base(ty).kind() == "function_type"
+}
+
+// Optional and parenthesized aliases accept the same trailing closures as their expansion.
+fn closure_base(mut ty: Node<'_>) -> Node<'_> {
     while matches!(
         ty.kind(),
         "optional_type" | "tuple_type" | "tuple_type_item"
@@ -54,7 +60,7 @@ pub(super) fn accepts_closure(mut ty: Node<'_>) -> bool {
         };
         ty = inner;
     }
-    ty.kind() == "function_type"
+    ty
 }
 
 pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {

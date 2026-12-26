@@ -1,5 +1,6 @@
 "use strict";
 
+const { syntaxParts } = require("./postgres-executor-type-parts");
 const { unwrapExpression } = require("./async-ast");
 const { moduleNamespace, resolveModuleBinding } = require("./postgres-module-binding");
 const { resolveVariable, unwrapTs } = require("./postgres-query-text");
@@ -34,10 +35,23 @@ function executorCallResolver(
   reportUnprovenQueryReceivers = false,
 ) {
   function queryMember(node) {
-    return (
-      (reportUnprovenQueryReceivers && options.executorNames.includes("query")) ||
-      isProvenQueryMember(node, context, bindings, options)
-    );
+    if (isProvenQueryMember(node, context, bindings, options)) return true;
+    if (!reportUnprovenQueryReceivers || !options.executorNames.includes("query")) return false;
+    // The broad manual-transaction fallback must not undo a rejected
+    // parameter intersection, including through a local const alias.
+    let receiver = unwrapExpression(node.object);
+    const seen = new Set();
+    while (receiver?.type === "Identifier") {
+      const def = immutableDefinition(receiver, context);
+      if (!def || seen.has(def)) break;
+      seen.add(def);
+      if (def.type === "Parameter") {
+        return syntaxParts(def.name.typeAnnotation?.typeAnnotation, context)?.length !== 0;
+      }
+      if (def.parent?.kind !== "const") break;
+      receiver = unwrapExpression(def.node.init);
+    }
+    return true;
   }
   function memberName(node) {
     const key = unwrapTs(node.property);

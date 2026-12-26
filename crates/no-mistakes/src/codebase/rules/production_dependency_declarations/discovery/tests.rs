@@ -183,3 +183,28 @@ fn group_by_package_inverts_owners_by_directory() {
     assert!(files.contains(&app_index));
     assert!(files.contains(&app_package_json));
 }
+
+#[test]
+fn package_dirs_are_indexed_once_across_nested_and_unowned_files() {
+    let root = fixture_root("dev-only-production-import");
+    let outer = root.join("packages");
+    let inner = outer.join("app");
+    let dirs = [outer.clone(), inner.clone(), inner.join(".")];
+    let files = [
+        inner.join("index.mts"),
+        outer.join("lib/index.mts"),
+        root.join("package.json"),
+    ];
+    let mut visited = 0;
+    let owners = owners_from_dirs(
+        dirs.iter().map(|dir| {
+            visited += 1;
+            dir.as_path()
+        }),
+        &files,
+    );
+    assert_eq!(visited, dirs.len());
+    assert_eq!(owners.len(), 2);
+    assert_eq!(owners[&files[0]], inner);
+    assert_eq!(owners[&files[1]], outer);
+}

@@ -1,3 +1,4 @@
+mod non_loader_require;
 include!("extract_entrypoints_demands.rs");
 
 fn extract_import_facts_with_plan_and_rhs_probe(

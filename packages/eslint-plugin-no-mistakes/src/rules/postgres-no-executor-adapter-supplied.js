@@ -35,7 +35,8 @@ function suppliedOptions(call, index, quoteNode, context, facts) {
 // The one acceptance every mode goes through: the options contract, then, for a
 // supplied executor, the same SQL proof forwarding-only mode applies.
 function acceptedTarget(call, index, quoteNode, context, options, facts, mode) {
-  if (!acceptsExecutor(call, index, quoteNode, context, options, facts)) return false;
+  const accepted = acceptsExecutor(call, index, quoteNode, context, options, facts);
+  if (!accepted) return accepted;
   if (mode !== "all" || !suppliedOptions(call, index, quoteNode, context, facts)) return true;
   return visibleSqlTarget(call, index, quoteNode, context, options, true, facts) === true;
 }

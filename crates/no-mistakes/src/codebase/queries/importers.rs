@@ -91,6 +91,7 @@ fn test_impact(
     let files = ordinary_reverse.graph_files.indexable();
     let mut diagnostics =
         super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, &target.root);
+    diagnostics.record_versioned_readers(ordinary_reverse, target);
     diagnostics.record_computed_loads(
         &ordinary_reverse.glob_inputs(target),
         &facts,
@@ -166,6 +167,7 @@ impl Report for ImportersReport {
     }
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        self.diagnostics.warn_versioned_readers();
         for importer in &self.direct_importers {
             writeln!(w, "{importer}")?;
         }

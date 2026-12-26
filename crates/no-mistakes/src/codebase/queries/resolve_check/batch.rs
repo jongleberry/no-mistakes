@@ -1,6 +1,6 @@
 use super::{
-    classify, classify_resolution_operations, ignored, module_url_rows, unresolved_glob_alias_rows,
-    ImportRow, Importer, ResolveCheckArgs, ResolveCheckReport, Status,
+    ignored, import_rows, module_url_rows, unresolved_glob_alias_rows, ImportRow, Importer,
+    ResolveCheckArgs, ResolveCheckReport, Status,
 };
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
@@ -37,18 +37,7 @@ fn compute_target(
         emit,
         sources: &target.sources,
     };
-    let mut rows = Vec::new();
-    for imp in &facts.imports {
-        rows.extend(classify_resolution_operations(imp, |operation| {
-            classify(
-                operation,
-                importer,
-                resolver,
-                workspace,
-                target.visible_files(),
-            )
-        }));
-    }
+    let mut rows = import_rows(importer, resolver, workspace, target.visible_files());
     rows.extend(unresolved_glob_alias_rows(
         &facts.namespaces.import_meta_globs,
         resolver,
@@ -122,11 +111,17 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let mut resolvers = Vec::new();
     let mut assignments = Vec::new();
     for (config, emit) in &configs {
-        let index = *policies.entry(config).or_insert_with(|| {
-            resolvers.push(ImportResolver::new_in_session(
+        let mode = emit.resolution_mode();
+        let index = *policies.entry((config, mode)).or_insert_with(|| {
+            let cache = first
+                .session
+                .resolver_cache_for_mode(config, Some(visible.as_ref()), mode);
+            resolvers.push(ImportResolver::new_in_session_with_cache(
                 config,
                 Some(visible.as_ref()),
+                cache,
                 &first.session,
+                mode,
             ));
             resolvers.len() - 1
         });

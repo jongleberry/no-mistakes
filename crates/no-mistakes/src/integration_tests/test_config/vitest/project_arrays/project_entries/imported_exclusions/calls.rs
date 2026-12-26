@@ -88,7 +88,7 @@ pub(super) fn extend_function_body_exclusions(
     let mut bindings = ctx.bindings.clone();
     bindings.extend(body_bindings);
     let mut scoped = Ctx {
-        is_test_object: ctx.is_test_object,
+        test_scope: ctx.test_scope,
         source: ctx.source,
         bindings,
         module: Some(ctx.module.unwrap_or(

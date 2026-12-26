@@ -12,7 +12,6 @@ mod loops;
 pub mod vars;
 pub(super) use vars::{bind_query_property, hoist_vars, hoisted_names, initialize_vars};
 
-pub(crate) use super::scope::has_known_leading_statement;
 pub(crate) use super::variants::origins::rewrite as rewrite_origins;
 pub(super) use append::{apply_append, apply_append_to, apply_hole_append};
 pub(in crate::embedded::walk) use compose::{

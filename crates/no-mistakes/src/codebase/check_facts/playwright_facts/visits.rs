@@ -41,20 +41,22 @@ impl Visits {
         let plan = plan?;
         let (semantic, candidates) = prepared;
         let built = &semantic?.semantic;
-        let mut targets: Vec<_> = candidates.into_iter().map(|c| c.resolve(built)).collect();
+        let mut targets = Vec::with_capacity(candidates.len());
         let scope = built.scoping();
-        for target in &mut targets {
-            if !scope
-                .get_root_binding(target.export.as_str().into())
-                .is_some_and(|id| {
-                    !scope.symbol_is_mutated(id)
-                        && scope.symbol_redeclarations(id).is_empty()
-                        && (target.method.is_none() || construction_only(built, id))
-                })
-            {
+        for candidate in candidates {
+            let local = candidate.local;
+            let Some(mut target) = candidate.resolve(built) else {
+                continue;
+            };
+            if !scope.get_root_binding(local.into()).is_some_and(|id| {
+                !scope.symbol_is_mutated(id)
+                    && scope.symbol_redeclarations(id).is_empty()
+                    && (target.method.is_none() || construction_only(built, id))
+            }) {
                 target.urls.clear();
                 target.uncertain = true;
             }
+            targets.push(target);
         }
         let calls = semantic
             .filter(|_| plan.file(path).is_some())

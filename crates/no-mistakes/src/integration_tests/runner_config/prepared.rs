@@ -20,6 +20,7 @@ mod setup;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod sharing_tests;
 mod specs;
+mod written;
 use specs::add_framework_specs;
 
 pub use roots::{configured_runner_config_dirs, configured_runner_config_dirs_from_visible};
@@ -55,12 +56,13 @@ impl PreparedIntegrationRunnerConfigs {
         if specs.is_empty() {
             return None;
         }
+        let vitest_patterns = if specs.iter().any(|spec| spec.framework == Framework::Vitest) {
+            written::patterns(program, source)
+        } else {
+            Default::default()
+        };
         let config_dir = path.parent().unwrap_or(&self.root);
-        let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
-            &self.tsconfig_catalog,
-            &self.visible_files,
-        )
-        .with_shared_cache(self.visible_files.resolver_cache());
+        let resolver = self.scoped_resolver();
         let ((results, mut analyses), unresolved_vitest) = with_unresolved_vitest_projects(|| {
             collect_analyses(|| {
                 specs
@@ -105,6 +107,7 @@ impl PreparedIntegrationRunnerConfigs {
             results,
             analyses,
             has_config_export: Self::has_config_export(program),
+            vitest_patterns,
             unresolved_vitest,
         })
     }

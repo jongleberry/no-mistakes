@@ -15,7 +15,11 @@ impl ImportCollector {
         };
         let binding_scope = self.lexical_scope_ids[binding_scope];
         for declarator in &declaration.declarations {
-            let callable_id = match declarator.init.as_ref() {
+            let callable_id = match declarator
+                .init
+                .as_ref()
+                .map(super::super::callable_initializer)
+            {
                 Some(Expression::ArrowFunctionExpression(arrow)) => CallableId(arrow.span.start),
                 Some(Expression::FunctionExpression(function)) => CallableId(function.span.start),
                 Some(Expression::ObjectExpression(_)) => CallableId(declarator.span.start),

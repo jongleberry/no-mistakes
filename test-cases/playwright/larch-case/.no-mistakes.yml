@@ -1,0 +1,7 @@
+projects:
+  garden:
+    type: nextjs
+    root: .
+tests:
+  playwright:
+    configs: playwright.config.ts

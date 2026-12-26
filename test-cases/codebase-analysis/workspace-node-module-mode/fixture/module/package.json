@@ -1,0 +1,1 @@
+{"name":"cove","type":"module","imports":{"#tag":{"import":"./esm.mjs","require":"./common.cjs"}}}

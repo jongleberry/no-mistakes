@@ -26,6 +26,58 @@ fn selected_files(plan: &serde_json::Value) -> Vec<String> {
 }
 
 #[test]
+fn jest_skipped_package_entries_agree_in_plan_impact_and_reverse_queries() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-skipped-conditions");
+    let query =
+        |args: &[&str]| run_cli(&[args, &["--root", root.to_str().unwrap(), "--json"]].concat());
+    for (file, expected) in [
+        ("low.cts", vec!["classic.test.ts"]),
+        ("high.mts", vec!["modern.test.ts"]),
+        ("fallback.ts", vec![]),
+    ] {
+        let impact = query(&["tests", "impact", file]);
+        assert_eq!(selected_files(&impact), expected, "{impact}");
+        assert_eq!(impact["fallback_triggered"], false);
+        let plan = query(&["tests", "plan", "jest", "--changed-file", file]);
+        assert_eq!(selected_files(&plan), expected, "{plan}");
+        let basic = query(&["importers", file]);
+        let reverse = query(&["importers", file, "--tests"]);
+        assert_eq!(reverse["directImporters"], basic["directImporters"]);
+        assert_eq!(
+            reverse["testImpact"]["tests"],
+            serde_json::json!(expected),
+            "{reverse}"
+        );
+    }
+}
+
+#[test]
+fn jest_mapper_retains_import_and_require_package_targets() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-mapped-conditions");
+    for (changed, expected) in [
+        ("tide.mjs", ["async.test.ts", "static.test.mts"]),
+        ("tide.cjs", ["static.test.cts", "sync.test.ts"]),
+    ] {
+        let plan = run_cli(&[
+            "tests",
+            "plan",
+            "jest",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--json",
+        ]);
+        let mut selected = selected_files(&plan);
+        selected.sort_unstable();
+        assert_eq!(selected, expected, "{plan}");
+        assert_eq!(plan["fallback_triggered"], false);
+    }
+}
+
+#[test]
 fn jest_setup_edit_selects_only_owning_project_and_excludes_ignored_tests() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/jest-projects-ownership");

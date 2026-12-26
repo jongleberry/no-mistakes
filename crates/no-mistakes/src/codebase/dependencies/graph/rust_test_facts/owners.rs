@@ -8,36 +8,18 @@ use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+pub(super) mod build;
+mod dispatch;
 mod records;
-pub(super) use records::TargetOwners;
-
-pub(super) fn find_owner<'a>(
-    path: &'a Path,
-    target_owners: &'a TargetOwners,
-    crates: &FxHashMap<PathBuf, Package>,
-) -> Option<&'a Path> {
-    if let Some(owners) = target_owners.files.get(path) {
-        return match owners.as_slice() {
-            [owner] => Some(owner),
-            _ => None,
-        };
-    }
-    path.ancestors()
-        .find(|ancestor| crates.contains_key(*ancestor))
-}
-
-pub(super) fn record_owner(owners: &mut TargetOwners, file: PathBuf, owner: &Path) {
-    let recorded = owners.files.entry(file).or_default();
-    if !recorded.iter().any(|existing| existing == owner) {
-        recorded.push(owner.to_path_buf());
-    }
-}
+mod shadows;
+pub(super) use records::{find_owner, record_owner, TargetOwners};
 
 pub(super) struct OwnershipInput<'a, 'b> {
     pub(super) files: &'a [PathBuf],
     pub(super) inventory: &'a PathSet,
     pub(super) roots: &'b PathSet,
     pub(super) external: &'b [(PathBuf, PathBuf)],
+    pub(super) graph: &'b super::WorkspaceDepGraph,
     pub(super) raw: &'b FxHashMap<PathBuf, toml::Value>,
     pub(super) packages: &'a FxHashMap<PathBuf, Package>,
 }
@@ -55,6 +37,7 @@ pub(super) fn owned_files<'a>(
         external,
         packages,
         raw,
+        graph,
     } = input;
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
         .par_iter()
@@ -71,14 +54,13 @@ pub(super) fn owned_files<'a>(
     }));
     // A shared module can inherit a macro from any target that reaches it.
     // Private definitions in disjoint targets cannot shadow its calls.
-    let mut shadowed = FxHashSet::default();
+    let mut shadowed = FxHashMap::default();
     for (target, owner) in &targets {
         let Some(target) = inventory.get(target) else {
             continue;
         };
         let mut visited = FxHashSet::default();
-        let mut defines_format = false;
-        let mut calls = Vec::new();
+        let mut macros = shadows::Target::default();
         let mut pending = vec![(target.as_path(), true)];
         while let Some((file, directory_owned)) = pending.pop() {
             if !visited.insert((file, directory_owned)) {
@@ -88,10 +70,7 @@ pub(super) fn owned_files<'a>(
             let Some(source) = parsed.entry(file).or_insert_with(|| parse(file, sources)) else {
                 continue;
             };
-            defines_format |= source.macro_defs.iter().any(|name| name == "format");
-            if source.macro_names.contains_key("format") {
-                calls.push(file);
-            }
+            macros.record(file, source);
             for declaration in &source.modules {
                 let children =
                     declared_files(file, declaration, inventory, directory_owned, plan_mode);
@@ -124,12 +103,29 @@ pub(super) fn owned_files<'a>(
                     ))
                     .map(PathBuf::as_path)
                 {
+                    macros.attach(file, child);
                     pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
                 }
             }
         }
-        if defines_format {
-            shadowed.extend(calls);
+        macros.finish(target, packages.get(owner), raw.get(owner), &mut shadowed);
+    }
+    if plan_mode {
+        for (dir, meta) in &graph.packages {
+            if let Some(script) = meta.build_script.as_ref().and_then(|s| inventory.get(s)) {
+                let build =
+                    build::BuildFiles::collect(dir, script, inventory, &mut parsed, sources);
+                owners.builds.insert(dir.clone(), build);
+            }
+        }
+        dispatch::check(&parsed, owners, packages, graph, &mut shadowed);
+    }
+    for (file, line) in shadowed {
+        if let Some(Some(source)) = parsed.get_mut(file) {
+            source.unjudgeable_test_macro = true;
+            source.unresolved_fixture_read = true;
+            let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
+            source.why.note(kind, Some(line));
         }
     }
     files
@@ -144,15 +140,6 @@ pub(super) fn owned_files<'a>(
             };
             let (dir, package) = packages.get_key_value(owner_dir)?;
             let owner = dir.as_path();
-            if let Some(source) = parsed.as_mut() {
-                if shadowed.contains(file.as_path()) {
-                    source.unjudgeable_test_macro = true;
-                    let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
-                    source
-                        .why
-                        .note(kind, source.macro_names.get("format").copied());
-                }
-            }
             if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {
                 // Only modern editions resolve absolute paths via the extern prelude.
                 if package.legacy(|| Some(file))

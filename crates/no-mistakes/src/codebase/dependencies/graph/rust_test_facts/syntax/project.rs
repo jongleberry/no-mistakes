@@ -18,3 +18,16 @@ pub(in super::super) fn project(syntax: &syn::File) -> Parsed {
     parsed.finish_names();
     parsed
 }
+
+impl Parsed {
+    pub(super) fn record_item_dependencies(&mut self, item: &syn::Item) {
+        match item {
+            syn::Item::Impl(syn::ItemImpl {
+                trait_: Some((path, _)),
+                ..
+            }) => self.record_path(path, None),
+            syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone(), self.spot()),
+            _ => {}
+        }
+    }
+}

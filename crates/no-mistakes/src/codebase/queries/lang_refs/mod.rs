@@ -75,7 +75,7 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
         .into_iter()
         .map(|path| CallSiteRow {
             file: crate::codebase::queries::shared::rel_str(&path, &view.root),
-            line: view_meta::capture_line(&view.facts, &path, export_name)
+            line: view_meta::capture_line(&view.facts, &path, &view.abs_file, export_name)
                 .unwrap_or_else(|| lines::reference_line(&view.sources, &path, export_name)),
         })
         .collect();

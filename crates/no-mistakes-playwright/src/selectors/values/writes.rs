@@ -10,12 +10,16 @@ use oxc_syntax::node::NodeId;
 use oxc_syntax::operator::{AssignmentOperator, UnaryOperator};
 use oxc_syntax::symbol::SymbolId;
 
+mod escapes;
+pub(super) mod namespace;
+
 /// How one name is written to anywhere in its file.
 pub(super) struct Writes<'a> {
     /// One entry for each write to the name itself.
     pub(super) assigned: Vec<Assigned<'a>>,
     /// `name.key = ...`, `delete name.key`, `name[key]++` or `Object.assign(name, ...)`.
     pub(super) member: bool,
+    pub(super) escaped: bool,
     /// The keys of those member writes that name one.
     pub(super) keys: FxHashSet<String>,
 }
@@ -31,6 +35,7 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
     let mut writes = Writes {
         assigned: Vec::new(),
         member: false,
+        escaped: false,
         keys: FxHashSet::default(),
     };
     let start = |node: NodeId| semantic.nodes().kind(node).span().start;
@@ -43,6 +48,7 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
     let mut later = Vec::new();
     for reference in semantic.symbol_references(symbol) {
         let node = reference.node_id();
+        writes.escaped |= !reference.is_type() && escapes::object(semantic, node);
         if reference.is_write() {
             // Where a function declaration stands says nothing of when it runs.
             let (hoisted, placed): (Vec<NodeId>, Vec<NodeId>) = reads
@@ -177,6 +183,8 @@ fn writes_member(semantic: &Semantic<'_>, reference: NodeId) -> bool {
     }
     match nodes.parent_kind(node) {
         AstKind::AssignmentExpression(assignment) => assignment.left.span() == span,
+        AstKind::ForOfStatement(statement) => statement.left.span() == span,
+        AstKind::ForInStatement(statement) => statement.left.span() == span,
         AstKind::UnaryExpression(unary) => unary.operator == UnaryOperator::Delete,
         AstKind::UpdateExpression(_)
         | AstKind::ArrayAssignmentTarget(_)

@@ -1,20 +1,22 @@
 //! Fills every hole of one executor call.
 
 use super::program::Shared;
+use crate::codebase::postgres::embedded::helpers::sentinel;
 use crate::codebase::postgres::{
     assumes_a_value, splice_imported_sql_grouped, EmbeddedSqlCall, EmbeddedSqlOptions,
-    PendingImportedSql, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    PendingImportedSql, SiteKind, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
-/// Completes the call without assuming anything about a value that is not known.
+/// Completes the call while keeping unknown structure conservative.
 ///
-/// When that fails, such values are read as scalars, but then no helper may
-/// destructure a parameter or be given a fragment to read. An object with unknown
-/// properties may still carry one, and the run fails when the callee reads it. A
-/// call that needs both stays unresolved: one part of it would hide what the
-/// other could not read.
+/// Proven value holes bind at the executor exactly as they do in a direct
+/// template. When the strict reading fails, values are read as scalars, but
+/// then no helper may destructure a parameter or be given a fragment to read.
+/// An object with unknown properties may still carry one, and the run fails
+/// when the callee reads it. A call that needs both stays unresolved: one part
+/// of it would hide what the other could not read.
 pub(super) fn complete_call(
     shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
     path: &Path,
@@ -47,7 +49,24 @@ fn fill_holes(
     let mut holes = FxHashMap::default();
     let mut replaced = FxHashMap::default();
     let mut lines = Vec::new();
+    let relation_sites = if pending
+        .sites
+        .iter()
+        .any(|(_, site)| site.kind == SiteKind::ConstantHole)
+    {
+        relation_constant_sites(&pending.template)
+    } else {
+        FxHashSet::default()
+    };
     for (index, site) in &pending.sites {
+        let contextual = if site.kind == SiteKind::ConstantHole && relation_sites.contains(index) {
+            let mut copied = site.clone();
+            copied.kind = SiteKind::ConstantRelationHole;
+            Some(copied)
+        } else {
+            None
+        };
+        let site = contextual.as_ref().unwrap_or(site);
         let filled = shared.fill_given(profile, options, path, site, &pending.sites)?;
         if filled.contributes_sql {
             lines.push(site.line);
@@ -74,4 +93,26 @@ fn fill_holes(
         budget,
     )?;
     Some((call, lines))
+}
+
+/// Hole-site indexes whose marker does not stand in a value position in any
+/// template alternative: a relation or column name keeps identifier text,
+/// because PostgreSQL cannot parse a bind there.
+fn relation_constant_sites(template: &EmbeddedSqlCall) -> FxHashSet<usize> {
+    let mut out = FxHashSet::default();
+    if let Some(sql) = &template.sql_text {
+        note_relation_sites(sql, &mut out);
+    }
+    for variant in &template.variants {
+        note_relation_sites(&variant.sql_text, &mut out);
+    }
+    out
+}
+
+fn note_relation_sites(sql: &str, out: &mut FxHashSet<usize>) {
+    for (range, site) in sentinel::find_all(sql) {
+        if !sentinel::value_position(&sql[..range.start]) {
+            out.insert(site);
+        }
+    }
 }

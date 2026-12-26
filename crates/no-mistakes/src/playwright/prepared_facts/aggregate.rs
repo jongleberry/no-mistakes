@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub(crate) fn playwright_aggregate_facts(
-    facts: &FileIdMap<CheckFileFacts>,
+    facts: &mut FileIdMap<CheckFileFacts>,
 ) -> (AppSelectorOccurrencesCache, AppTextTargetsCache) {
     let static_exports = facts
         .iter()
@@ -22,7 +22,10 @@ pub(crate) fn playwright_aggregate_facts(
     let mut selectors_by_settings =
         HashMap::<(PlaywrightSettingsKey, bool), Vec<AppSelector>>::new();
     let mut text_targets_by_settings = HashMap::<PlaywrightSettingsKey, Vec<AppTextTarget>>::new();
-    for facts in facts.values() {
+    for facts in facts.values_mut() {
+        if let Some(test) = &mut facts.playwright {
+            test.resolve_ids(&static_exports);
+        }
         for (settings, targets) in &facts.playwright_app_text_targets {
             text_targets_by_settings
                 .entry(settings.clone())

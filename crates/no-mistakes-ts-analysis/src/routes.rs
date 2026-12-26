@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 const PAGE_EXTS: &[&str] = &["tsx", "ts", "jsx", "js"];
 
+#[derive(Clone)]
 pub struct Route {
     pub file: PathBuf,
     pub pattern: String,

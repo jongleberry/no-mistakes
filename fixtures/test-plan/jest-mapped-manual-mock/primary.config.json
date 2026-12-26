@@ -1,0 +1,4 @@
+{
+  "testMatch": ["<rootDir>/primary.test.ts", "<rootDir>/explicit.test.ts"],
+  "moduleNameMapper": { "^@src/(.*)$": "<rootDir>/src/$1" }
+}

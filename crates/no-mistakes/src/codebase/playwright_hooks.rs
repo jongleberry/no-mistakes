@@ -48,6 +48,7 @@ pub(crate) struct PlaywrightGraphScope<'a> {
         &'a SourceStore,
     )>,
     pub(crate) no_page_specs: bool,
+    pub(crate) integration_routes_only: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -154,7 +155,7 @@ type CollectTestFacts = fn(
     &Option<SemanticBuilderReturn<'_>>,
 ) -> Option<PlaywrightTestFacts>;
 type AggregateFacts =
-    fn(&FileIdMap<CheckFileFacts>) -> (AppSelectorOccurrencesCache, AppTextTargetsCache);
+    fn(&mut FileIdMap<CheckFileFacts>) -> (AppSelectorOccurrencesCache, AppTextTargetsCache);
 type RunnerPlan = fn(&Path, &mut CheckFactPlan, &PlaywrightFactPlan, &Arc<SourceStore>);
 type RouteLinks = fn(
     &Path,

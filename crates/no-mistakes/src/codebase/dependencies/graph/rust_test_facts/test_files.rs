@@ -130,6 +130,29 @@ impl RustTestFacts {
             .map(|(dir, _)| dir.as_path())
     }
 
+    pub(super) fn record_inline_tests<'a>(
+        &mut self,
+        file: &'a Path,
+        inline: &[super::syntax::Inline],
+        resolver: &super::resolution::Resolver<'a, '_>,
+    ) {
+        self.inline.insert(
+            file.to_path_buf(),
+            inline
+                .iter()
+                .map(|test| InlineTest {
+                    name: test.name.clone(),
+                    line: test.line,
+                    uses_parent: test.paths.iter().any(|path| {
+                        resolver
+                            .resolve(path, file)
+                            .is_some_and(|t| t.file == file && t.inline == test.parent)
+                    }),
+                })
+                .collect(),
+        );
+    }
+
     pub fn integration_test_of(&self, path: &Path, package: &Path) -> bool {
         self.test_module_targets.get(path).is_some_and(|targets| {
             targets

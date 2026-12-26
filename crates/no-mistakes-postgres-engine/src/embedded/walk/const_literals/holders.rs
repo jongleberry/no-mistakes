@@ -1,0 +1,70 @@
+//! The classified contents of `const` object and array variables handed to
+//! helpers, per scope.
+
+use super::{BindingState, HashMap, LiteralObjects};
+use crate::embedded::helpers::SiteArg;
+
+impl LiteralObjects {
+    pub(in crate::embedded::walk) fn poison_holder(
+        &mut self,
+        scopes: &[HashMap<String, BindingState>],
+        name: &str,
+    ) {
+        for (frame, scope) in self.holders.iter_mut().zip(scopes).rev() {
+            if scope.contains_key(name) {
+                if let Some(entry) = frame.get_mut(name) {
+                    *entry = Holder::Unreadable;
+                }
+                break;
+            }
+        }
+    }
+    pub(in crate::embedded::walk) fn holder_entry<'a>(
+        &'a self,
+        scopes: &'a [HashMap<String, BindingState>],
+        name: &str,
+    ) -> Option<&'a Holder> {
+        for (frame, scope) in self.holders.iter().zip(scopes).rev() {
+            if scope.contains_key(name) {
+                return frame.get(name);
+            }
+        }
+        None
+    }
+    /// The classified contents of a `const` object or array variable, when it
+    /// holds fragment-shaped content. `Some(None)` is one the analysis cannot
+    /// read: it must not reach a helper as a plain value.
+    pub(in crate::embedded::walk) fn holder(
+        &self,
+        scopes: &[HashMap<String, BindingState>],
+        name: &str,
+    ) -> Option<Option<SiteArg>> {
+        if self.poisoned.contains(name) {
+            return self.holder_entry(scopes, name).map(|_| None);
+        }
+        match self.holder_entry(scopes, name) {
+            Some(Holder::Arg(arg)) => Some(Some(arg.clone())),
+            Some(Holder::Unreadable) => Some(None),
+            None => None,
+        }
+    }
+    pub(in crate::embedded::walk) fn note_holder(
+        &mut self,
+        scope_index: usize,
+        name: &str,
+        holder: Holder,
+    ) {
+        if let Some(frame) = self.holders.get_mut(scope_index) {
+            frame.insert(name.to_string(), holder);
+        }
+    }
+}
+
+/// What a `const` object or array in a variable holds for a helper call:
+/// the classified value, or a marker that it holds fragment-shaped content
+/// the analysis cannot read. [`SiteArg::OpenObject`] covers a spread.
+#[derive(Clone)]
+pub(in crate::embedded::walk) enum Holder {
+    Arg(SiteArg),
+    Unreadable,
+}

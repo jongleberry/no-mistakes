@@ -21,6 +21,8 @@ mod cli_pkgcfg_snapshot_forbidden_calls;
 mod cli_pkgcfg_snapshot_forbidden_calls_csharp;
 #[path = "cli_pkgcfg_snapshot_forbidden_calls_mocks.rs"]
 mod cli_pkgcfg_snapshot_forbidden_calls_mocks;
+#[path = "cli_pkgcfg_snapshot_forbidden_calls_swift.rs"]
+mod cli_pkgcfg_snapshot_forbidden_calls_swift;
 #[path = "cli_pkgcfg_snapshot_forbidden_dependencies.rs"]
 mod cli_pkgcfg_snapshot_forbidden_dependencies;
 #[path = "cli_pkgcfg_snapshot_forbidden_lint_suppressions.rs"]
@@ -77,3 +79,6 @@ mod cli_rule_target_warnings;
 // Unit tests for the shared `sourceLine` helper run in this suite only.
 #[path = "common/check_json_source_lines_tests.rs"]
 mod check_json_source_lines_tests;
+
+#[path = "cli_python_visibility.rs"]
+mod cli_python_visibility;

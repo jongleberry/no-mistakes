@@ -83,20 +83,11 @@ impl TsConfigCatalog {
     #[doc(hidden)]
     pub fn map_config_scopes<T>(
         &self,
-        mut f: impl FnMut(&TsConfig, &Path, &Path, bool) -> T,
+        mut f: impl FnMut(&TsConfig, &Path, &Path) -> T,
     ) -> Vec<T> {
         self.configs
             .iter()
-            .enumerate()
-            .map(|(index, entry)| {
-                let unrestricted = self.forced || self.unrestricted_ownership.contains(&index);
-                f(
-                    &entry.config,
-                    &entry.matcher.dir,
-                    &entry.matcher.real_dir,
-                    unrestricted,
-                )
-            })
+            .map(|entry| f(&entry.config, &entry.matcher.dir, &entry.matcher.real_dir))
             .collect()
     }
 
@@ -169,10 +160,18 @@ impl TsConfigCatalog {
             let config = &self.configs[index];
             (
                 &config.config,
-                config.module_resolution.as_deref(),
+                config.resolution_mode(),
                 &config.identity,
             )
         })
+    }
+
+    /// Use the same mode when Playwright shares classifications with the graph.
+    pub fn owned_resolver_at(&self, index: Option<usize>) -> ImportResolver<'static> {
+        let (config, mode, _) = self.resolver_scope_at(index);
+        let mut resolver = ImportResolver::new_owned(std::sync::Arc::new(config.clone()));
+        resolver.bundler = mode == Some("bundler");
+        resolver
     }
 
     pub fn is_forced(&self) -> bool {

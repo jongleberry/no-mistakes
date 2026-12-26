@@ -13,7 +13,7 @@ pub(crate) fn symbol_aware_start_nodes(
     include_symbols: bool,
 ) -> Vec<NodeId> {
     if let Some(symbol) = symbol.filter(|_| include_symbols) {
-        return vec![NodeId::symbol(file, symbol.clone())];
+        return graph.test_symbol_starts(file, symbol);
     }
     let file_node = NodeId::file(file);
     let mut starts = vec![file_node.clone()];
@@ -124,7 +124,7 @@ fn run_bfs_from(
                         root,
                         test_filter,
                         graph,
-                        neighbor,
+                        (&current, neighbor),
                         neighbors,
                     )
                 {

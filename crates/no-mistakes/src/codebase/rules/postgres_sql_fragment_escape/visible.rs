@@ -7,6 +7,41 @@ use crate::codebase::dependencies::extract::{ExportedBinding, ImportKind};
 use crate::codebase::dependencies::graph::{DepGraph, TsFactLookup};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+pub(super) type ImportVisibility = dashmap::DashMap<
+    (PathBuf, Option<String>),
+    Arc<OnceLock<Vec<Fragment>>>,
+    rustc_hash::FxBuildHasher,
+>;
+
+// A catalog belongs to one scan. Resolve the importer, load kind and gaps
+// first. Only complete root lookups can be shared. Recursive visibility
+// depends on cycle guards and the exports shadowed along the current path.
+pub(super) fn imported(
+    catalog: &Catalog,
+    graph: Option<&DepGraph>,
+    facts: &CheckFactMap,
+    module: PathBuf,
+    name: Option<String>,
+) -> Vec<Fragment> {
+    let key = (module, name);
+    if let Some(found) = catalog
+        .imports
+        .get(&key)
+        .and_then(|slot| slot.get().cloned())
+    {
+        return found;
+    }
+    // Release the shard before following re-exports. Recursive calls use
+    // visible/visible_all directly and never wait on another import slot.
+    let slot = Arc::clone(catalog.imports.entry(key.clone()).or_default().value());
+    slot.get_or_init(|| match key.1 {
+        Some(name) => visible(catalog, graph, facts, &key.0, &name, &mut Vec::new()),
+        None => visible_all(catalog, graph, facts, &key.0, &mut Vec::new()),
+    })
+    .clone()
+}
 
 pub(super) fn visible(
     catalog: &Catalog,

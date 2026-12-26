@@ -1,0 +1,12 @@
+MERGE INTO iris_bins b USING iris_feed f ON b.id = f.id
+WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+
+MERGE INTO iris_jars j USING iris_feed f ON j.id = f.id
+WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+
+MERGE INTO iris_bins b USING iris_feed f ON b.id = f.id
+WHEN MATCHED THEN UPDATE SET tally = f.tally
+WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+
+MERGE INTO iris_jars j USING iris_feed f ON j.id = f.id
+WHEN NOT MATCHED THEN INSERT VALUES (DEFAULT);

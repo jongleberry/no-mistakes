@@ -17,6 +17,8 @@ pub enum Access {
 /// One string an expression can be.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct StaticValue {
+    /// A readable JSX alternative need not be the ID a locator always uses.
+    pub conditional: bool,
     pub text: String,
     /// Set when it is one of several results of a call or a computed member.
     pub origin: Option<Origin>,
@@ -30,6 +32,7 @@ impl StaticValue {
     pub fn plain(text: String) -> Self {
         Self {
             text,
+            conditional: false,
             origin: None,
             certainty: Certainty::Sure,
             needs: Vec::new(),
@@ -51,6 +54,8 @@ impl PartialEq<&str> for StaticValue {
 /// The strings one export is worth for each way of reading it.
 #[derive(Clone, Default)]
 pub struct StaticExport {
+    /// Canonical declaration shared by named and default exports of a map.
+    pub map_binding: Option<String>,
     pub value: Vec<StaticValue>,
     pub members: FxHashMap<String, Vec<StaticValue>>,
     pub all_members: Vec<StaticValue>,

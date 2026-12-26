@@ -1,0 +1,4 @@
+{
+  "testMatch": ["<rootDir>/fern.test.ts", "<rootDir>/factory.test.ts"],
+  "moduleNameMapper": { "^@dawn$": "<rootDir>/dawn.ts" }
+}

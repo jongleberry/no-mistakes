@@ -10,6 +10,8 @@ mod uncertainty_reasons;
 mod format_arguments;
 #[path = "cargo_libtest_filters.rs"]
 mod libtest_filters;
+#[path = "cargo_literal_include_fragments.rs"]
+mod literal_include_fragments;
 fn cargo_workspace_fixture() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -21,10 +23,7 @@ fn cargo_workspace_fixture() -> PathBuf {
 mod fixture_traces;
 
 fn includes_fixture() -> PathBuf {
-    no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/test-plan/cargo-workspace-plan/includes-fixture"),
-    )
+    cargo_workspace_fixture().with_file_name("includes-fixture")
 }
 
 fn plan_cargo_in(root: &std::path::Path, args: &[&str]) -> Value {

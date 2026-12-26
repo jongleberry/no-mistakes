@@ -85,13 +85,12 @@ impl CatalogModuleResolver {
             .entry(index)
             .or_insert_with(|| {
                 self.scope_builds.fetch_add(1, Ordering::Relaxed);
-                let (config, _, _) = self.catalog.resolver_scope_at(index);
                 Arc::new(CatalogScopeResolver {
-                    resolver: crate::codebase::ts_resolver::ImportResolver::new_owned(Arc::new(
-                        config.clone(),
-                    ))
-                    .with_owned_visible(self.universe.shared_normalized_visible())
-                    .with_interner(Arc::clone(&self.interner)),
+                    resolver: self
+                        .catalog
+                        .owned_resolver_at(index)
+                        .with_owned_visible(self.universe.shared_normalized_visible())
+                        .with_interner(Arc::clone(&self.interner)),
                 })
             })
             .clone()

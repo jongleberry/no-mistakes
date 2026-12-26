@@ -22,13 +22,13 @@ fn collect_literal_requires<'a>(
             crate::codebase::ts_source::byte_offset_to_line(source, load.span.start as usize);
         let specifier = load.specifier.as_str();
         handled.insert((specifier, line));
-        let Some(target) = selector_target(inputs, specifier, WorkspaceLoadKind::Require) else {
+        let Some(target) = selector_target(inputs, specifier, ImportKind::Require) else {
             selector_unknown(
                 inputs,
                 specifier,
                 line as usize,
                 "unresolved module selector",
-                WorkspaceLoadKind::Require,
+                ImportKind::Require,
                 edges,
                 sites,
             );
@@ -46,7 +46,7 @@ fn collect_literal_requires<'a>(
                     specifier,
                     line as usize,
                     "dynamic or require selector",
-                    WorkspaceLoadKind::Require,
+                    ImportKind::Require,
                     edges,
                     sites,
                 );

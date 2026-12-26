@@ -1,0 +1,2 @@
+MERGE INTO iris_bins b USING iris_feed f ON b.id=f.id WHEN NOT MATCHED THEN INSERT DEFAULT VALUES RETURNING b.id;
+MERGE INTO iris_bins b USING iris_feed f ON b.id=f.id WHEN MATCHED THEN DELETE;

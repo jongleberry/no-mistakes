@@ -1,0 +1,1 @@
+{"name":"reef","workspaces":["module"],"exports":{"import":"./esm.mjs","require":"./common.cjs"}}

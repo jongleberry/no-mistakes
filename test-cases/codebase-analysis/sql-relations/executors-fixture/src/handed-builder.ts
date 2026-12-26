@@ -23,3 +23,25 @@ export async function runHandedBuilders() {
   await query(afterExec);
   addConditions(afterExec);
 }
+
+export async function runInterpolatedBuilders(id: string) {
+  const handedWhere = sql`WHERE active = true`;
+  addConditions(handedWhere);
+  await query(sql`SELECT id FROM handed_interpolated_orders ${handedWhere}`);
+
+  const handedCond = sql`active = true`;
+  addConditions(handedCond);
+  await query(sql`SELECT id FROM handed_where_invoices WHERE ${handedCond}`);
+
+  const wrappedCond = sql`WHERE open = true`;
+  addConditions(wrappedCond);
+  const wrappedQuery = sql`SELECT id FROM handed_wrapped_tickets ${wrappedCond}`;
+  await query(wrappedQuery);
+
+  addConditions(id);
+  await query(sql`SELECT id FROM plain_bind_customers WHERE id = ${id}`);
+
+  const localWhere = sql`WHERE archived = false`;
+  localWhere.append(sql` AND active = true`);
+  await query(sql`SELECT id FROM local_interpolated_projects ${localWhere}`);
+}

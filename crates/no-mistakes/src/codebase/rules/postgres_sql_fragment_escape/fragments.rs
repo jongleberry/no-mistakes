@@ -28,6 +28,7 @@ pub(super) struct Catalog<'a> {
     pub(super) resolution: Option<&'a dyn FragmentResolver>,
     pub(super) tags: &'a [TrustedSqlTag],
     unresolved: DashMap<PathBuf, String>,
+    pub(super) imports: super::visible::ImportVisibility,
 }
 
 impl<'a> Catalog<'a> {
@@ -71,6 +72,7 @@ impl<'a> Catalog<'a> {
             resolution,
             tags,
             unresolved: DashMap::new(),
+            imports: Default::default(),
         }
     }
 

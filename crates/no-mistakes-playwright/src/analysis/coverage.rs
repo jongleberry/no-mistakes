@@ -174,7 +174,7 @@ pub fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
             .iter()
             .filter(|route| !route.covered && crate::routes::intercepted(&route.file))
             .map(|route| {
-                let message = crate::routes::interception_warning(&route.route);
+                let message = crate::routes::standalone_interception_warning(&route.route);
                 format!("{}: {message}", route.file)
             })
             .collect(),

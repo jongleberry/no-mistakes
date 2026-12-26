@@ -1,0 +1,1 @@
+{"name":"spray","types":"index.d.ts","typesVersions":{"*":{"*":["first.d.ts"],"*.d.ts":["second.d.ts"]}}}

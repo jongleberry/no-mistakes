@@ -41,6 +41,33 @@ pub fn contains(text: &str) -> bool {
     !find_all(text).is_empty()
 }
 
+/// Standalone fragment text cannot keep an import-projection marker: nothing
+/// later fills that copy. Give each marker a fresh ordinary placeholder number,
+/// leaving the call template's own markers untouched for projection.
+pub fn replace_with_placeholders(text: &str) -> String {
+    let next = crate::embedded::placeholders::markers(text)
+        .filter(|(_, internal, _)| *internal == crate::embedded::placeholders::INTERNAL_PLACEHOLDER)
+        .filter_map(|(at, internal, _)| {
+            let after = &text[at + internal.len()..];
+            let digits = after.bytes().take_while(u8::is_ascii_digit).count();
+            after[..digits].parse::<usize>().ok()
+        })
+        .max()
+        .unwrap_or(0)
+        + 1;
+    let mut out = String::with_capacity(text.len());
+    let mut cursor = 0;
+    for (offset, (range, _)) in find_all(text).into_iter().enumerate() {
+        out.push_str(&text[cursor..range.start]);
+        out.push_str(&crate::embedded::placeholders::internal_placeholder(
+            next + offset,
+        ));
+        cursor = range.end;
+    }
+    out.push_str(&text[cursor..]);
+    out
+}
+
 pub fn is_bare(text: &str) -> bool {
     let holes = find_all(text);
     let hole_bytes: usize = holes.iter().map(|(range, _)| range.len()).sum();
@@ -89,16 +116,12 @@ fn group_value(trimmed: &str) -> bool {
         return false;
     }
     let before = trimmed[..open].trim_end();
+    if value_context::identifier_list(before) {
+        return false;
+    }
     let word = last_ident(before);
     if word.eq_ignore_ascii_case("values") {
         return true;
-    }
-    let prev = ident_before(before, word);
-    if ["into", "update", "table"]
-        .iter()
-        .any(|keyword| prev.eq_ignore_ascii_case(keyword))
-    {
-        return false;
     }
     !word.is_empty()
         && ![
@@ -115,14 +138,6 @@ fn last_ident(text: &str) -> &str {
         .map(|at| at + end[at..].chars().next().map(char::len_utf8).unwrap_or(0))
         .unwrap_or(0);
     &end[start..]
-}
-
-fn ident_before<'a>(text: &'a str, word: &str) -> &'a str {
-    let head = text.trim_end();
-    last_ident(
-        head.get(..head.len().saturating_sub(word.len()))
-            .unwrap_or(""),
-    )
 }
 
 fn identifier_slot(text: &str, hole_start: usize, columns: bool) -> bool {

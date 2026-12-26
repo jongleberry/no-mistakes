@@ -171,9 +171,9 @@ fn resolve_star_source(
             .visible_path(&target)
             .map(|target| (target.to_path_buf(), symbol_edge_kind(export.is_type_only)))
     } else {
-        inputs.resolver.workspace_target(
+        symbol_workspace_target(inputs.resolver,
                 inputs.workspace,
-                source, from, inputs.visible_files, WorkspaceLoadKind::from(export.import_kind()),
+                source, from, inputs.visible_files, export.import_kind(),
             )
             .and_then(|target| inputs.graph_files.visible_path(&target).map(Path::to_path_buf))
             .map(|target| (target, workspace_symbol_edge_kind(export.is_type_only)))

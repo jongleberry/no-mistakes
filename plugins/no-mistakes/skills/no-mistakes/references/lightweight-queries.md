@@ -131,7 +131,9 @@ no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 Every call site of an exported function with coarse argument shapes (`string`,
 `number`, `object`, `array`, `arrow`, `spread`, `other`, …) — no type inference.
 Matches the canonical exported callable identity through namespace calls,
-static lexical aliases, and re-export barrels. Shadowed bindings are excluded.
+static lexical aliases, and re-export barrels. Query the variable name even
+when an arrow or function expression is wrapped in `as` or `satisfies`.
+Shadowed bindings are excluded.
 Dynamic selection and aliases invalidated by reassignment can remain unresolved.
 
 ```bash
@@ -171,7 +173,13 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 
 ## `resolve-check <file> [file...]`
 
-Whether every import in the file resolves. Fully local, sub-second. Each import
+TypeScript `import x = require("./x")` produces a `require` row and
+`import type x = require("./x")` produces a `type` row. A local alias such as
+`import y = x.y` adds no row. If an exported alias is the only possible runtime use
+and only a declaration is available, check the symbol with TypeScript before
+relying on the `unknown` row.
+
+Each import
 is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a
 git-ignored target with rule provenance under `ignoredBy`, which does not fail),
 or `unresolved` (a broken relative, aliased, or recognized workspace import). A

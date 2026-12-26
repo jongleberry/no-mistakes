@@ -60,6 +60,19 @@ pub(in crate::integration_tests) fn read_request_source(path: &Path) -> Result<A
     }
 }
 
+pub(in crate::integration_tests) fn scoped_resolver<'a>(
+    catalog: &'a crate::codebase::ts_resolver::TsConfigCatalog,
+    visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+) -> crate::codebase::ts_resolver::ScopedImportResolver<'a> {
+    let resolver =
+        crate::codebase::ts_resolver::ScopedImportResolver::from_visible(catalog, visible);
+    match cached_sources() {
+        Some(sources) => resolver
+            .with_sources(sources as Arc<dyn no_mistakes_ts_analysis::source_access::SourceAccess>),
+        None => resolver,
+    }
+}
+
 pub(in crate::integration_tests::runner_config) fn read_request_source_with_session(
     session: &crate::codebase::analysis_session::AnalysisSession,
     path: &Path,

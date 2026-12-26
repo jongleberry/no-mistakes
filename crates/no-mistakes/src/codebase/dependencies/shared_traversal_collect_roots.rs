@@ -77,6 +77,7 @@ fn record_tsconfig_problems(
                     relationship_filter(&args.relationships).as_ref(),
                 )
                 .ts_fact_plan(),
+                &shared.graph_files,
             );
             catalog.record_held_configs(split.dependent.iter().copied());
             let graph = without_foreign(shared.graph_ambiguities());

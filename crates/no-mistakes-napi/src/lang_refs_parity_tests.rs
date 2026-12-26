@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 
 mod rust_includes;
+mod rust_reexports;
 
 fn parse(text: String) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("{error}: {text}"))

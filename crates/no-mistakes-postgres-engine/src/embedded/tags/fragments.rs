@@ -7,7 +7,8 @@ mod collect;
 mod lexical;
 pub(super) use collect::collect_fragment_bindings;
 pub(super) use lexical::FragmentBindings;
-use lexical::{may_be_replaced, read_in_place, Read};
+pub(in crate::embedded) use lexical::Read;
+use lexical::{may_be_replaced, read_in_place};
 
 /// Whether a trusted SQL tag's template interpolates another SQL fragment
 /// rather than a parameterized value. Such a template is spliced from
@@ -41,7 +42,7 @@ pub(in crate::embedded) fn given_to(
     })
 }
 
-fn holds_fragment(
+pub(in crate::embedded) fn holds_fragment(
     expr: &Expression<'_>,
     replaceable: bool,
     is_shadowed: &mut impl FnMut(&str) -> bool,
@@ -73,6 +74,8 @@ fn holds_fragment(
         other => {
             is_sql_fragment(other, is_shadowed, tags)
                 || replaceable && tags.writes_fragments() && tags.fragments.is_imported(other)
+                || tags.writes_fragments()
+                    && Read::of(other).is_some_and(|read| tags.fragments.contains_rooted(&read))
         }
     }
 }

@@ -2,28 +2,15 @@
 //! stays a flat dispatch.
 
 use super::super::{silent, Entry, Expr};
-use super::ops::{concat, equals, member, truthiness, SPREAD};
+use super::ops::{concat, equals, truthiness, SPREAD};
 use super::val::{Obj, Path, Val};
 use super::Machine;
+
+mod member;
 
 type Forks = Vec<(Path, Val)>;
 
 impl Machine<'_> {
-    pub(super) fn eval_member(
-        &mut self,
-        object: &Expr,
-        property: &str,
-        path: Path,
-    ) -> Option<Forks> {
-        let mut out = Vec::new();
-        for (path, value) in self.eval(object, path)? {
-            let value = member(&value, property)?;
-            self.may_read(&value, &path)?;
-            out.push((path, value));
-        }
-        Some(out)
-    }
-
     pub(super) fn eval_array(&mut self, elements: &[Expr], path: Path) -> Option<Forks> {
         let exprs: Vec<&Expr> = elements.iter().collect();
         Some(
@@ -81,7 +68,7 @@ impl Machine<'_> {
         for (path, value) in self.eval(left, path)? {
             match value {
                 Val::Null | Val::Undef => out.extend(self.eval(right, path)?),
-                Val::Unknown | Val::Plain | Val::Hidden(_) => {
+                Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) => {
                     let forks = self.eval(right, path.clone())?;
                     out.extend(self.nullish_unknown(&value, forks, path));
                 }
@@ -90,7 +77,9 @@ impl Machine<'_> {
                 // Free is not a bound value, so the fallback is not published.
                 Val::Free => out.push((path, value)),
                 Val::Str(_) | Val::Bool(_) | Val::Num(_) => out.push((path, value)),
-                Val::Obj(_) | Val::Arr(_) | Val::Sql(_) => out.push((path, value)),
+                Val::Obj(_) | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray => {
+                    out.push((path, value));
+                }
             }
         }
         Some(out)
@@ -158,7 +147,7 @@ impl Machine<'_> {
                         object.open |= inner.open;
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef) => {}
-                    (Entry::Spread(_), Val::Unknown | Val::Plain) => {
+                    (Entry::Spread(_), Val::Unknown | Val::Scalar | Val::Plain) => {
                         self.unknown_props(&mut object);
                     }
                     (Entry::Spread(_), value @ Val::Hidden(_)) => {
@@ -166,7 +155,10 @@ impl Machine<'_> {
                         object.props.push((SPREAD.to_string(), value));
                     }
                     (Entry::Spread(_), Val::Str(_) | Val::Bool(_) | Val::Num(_)) => return None,
-                    (Entry::Spread(_), Val::Free | Val::Arr(_) | Val::Sql(_)) => return None,
+                    (
+                        Entry::Spread(_),
+                        Val::Free | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray,
+                    ) => return None,
                 }
             }
             out.push((path, Val::Obj(object)));

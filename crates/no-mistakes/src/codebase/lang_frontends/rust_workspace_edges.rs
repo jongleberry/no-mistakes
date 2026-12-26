@@ -162,22 +162,21 @@ pub(super) fn apply_workspace_facts(
             file.resolved_imports = resolved.into_iter().collect();
         }
     }
+    let re_exports = super::super::declaration_lines::re_exports_by_file(facts);
     let named = crate::perf_trace::trace("rust.resolve_names", || {
-        resolve_names(workspace, external_by_file, borrowed)
+        resolve_names(workspace, external_by_file, borrowed, &re_exports)
     });
     for (file_path, targets) in named.links {
         if let Some(members) = facts.rust_members.get_mut(&file_path) {
             members.named_items = targets.items;
         }
         if let Some(file) = facts.files.get_mut(&file_path) {
-            if let Some(paths) = named.path_modules.get(&file_path) {
-                super::super::declaration_lines::bind_path_modules(file, paths);
-            }
             let mut files = targets.files;
             files.retain(|target| file.resolved_imports.binary_search(target).is_err());
             file.named_imports = files;
         }
     }
+    super::super::declaration_lines::apply_re_export_targets(facts, named.re_export_targets);
     named.lost
 }
 

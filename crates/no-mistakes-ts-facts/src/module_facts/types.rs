@@ -57,6 +57,9 @@ pub struct ModuleImportBinding {
     pub namespace_members: Option<Vec<String>>,
     #[serde(skip)]
     pub namespace_calls: Vec<String>,
+    /// Qualified type reads on an ordinary namespace import, separate even for a dual export.
+    #[serde(skip)]
+    pub namespace_type_members: Vec<String>,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -118,6 +121,7 @@ pub struct ModuleDiagnostic {
 pub struct ModuleMockCall {
     pub automock: bool,
     pub hoisted: bool,
+    pub import_kind: crate::extract::ImportKind,
     pub specifier: Option<String>,
     pub factory_span: Option<ModuleSpan>,
     pub full: bool,

@@ -37,7 +37,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
         plan,
         has_indexable_graph_only,
         files_discovered,
-        ts,
+        mut ts,
         playwright_source_files,
         playwright_test_files_by_project,
         playwright_test_files_by_settings,
@@ -55,7 +55,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
         .count();
     integration_runner_configs.extend(super::super::runner_config_facts(&ts));
     let (app_selector_occurrences_cache, app_text_targets_cache) =
-        (crate::codebase::playwright_hooks::hooks().aggregate_facts)(&ts);
+        (crate::codebase::playwright_hooks::hooks().aggregate_facts)(&mut ts);
     let mut map = CheckFactMap {
         postgres_executor_warning_scans: Arc::clone(&plan.postgres_executor_warning_scans),
         sql_application: None,

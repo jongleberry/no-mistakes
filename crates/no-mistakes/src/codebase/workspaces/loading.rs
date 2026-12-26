@@ -74,6 +74,7 @@ fn load_from_files_with_sources(
     let mut require_entries = std::collections::BTreeMap::new();
     let mut manifest_dependency_names = std::collections::BTreeMap::new();
     let mut package_types = std::collections::BTreeMap::new();
+    let mut versions = super::workspace_resolution::TypeVersions::default();
     let mut manifest_dirs = std::collections::BTreeSet::new();
     if visible.contains(&root_manifest) {
         manifest_dirs.insert(normalize_path(root));
@@ -101,12 +102,18 @@ fn load_from_files_with_sources(
             Err(_) => continue,
         };
         let package = serde_json::from_value::<PackageJson>((*value).clone()).unwrap_or_default();
+        if dir.ancestors().skip(1).any(|p| workspace_dirs.contains(p)) {
+            versions.add_nested_entry(&dir, &value);
+        }
         package_types.insert(dir.clone(), package.package_type.clone());
         manifest_dependency_names.insert(
             manifest,
             sorted_dependency_names(&package.dependency_names()),
         );
         if is_workspace {
+            if package.exports.is_none() {
+                versions.add_package(&dir, &value);
+            }
             let require_entry = package
                 .exports
                 .is_none()
@@ -141,6 +148,13 @@ fn load_from_files_with_sources(
     let (root_package, reverse_root_package) =
         root_package_pair(root, metadata.root_package, &visible);
 
+    if let WorkspaceSources::Store(store) = sources {
+        let directories = visible
+            .iter()
+            .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
+            .filter_map(|file| file.parent());
+        versions.add_consumer_chains(root, directories, store);
+    }
     Ok(IndexedWorkspaceMap::new(
         WorkspaceMap {
             packages,
@@ -153,6 +167,7 @@ fn load_from_files_with_sources(
     .with_reverse_packages(reverse_packages)
     .with_reverse_root_package(reverse_root_package)
     .with_require_entries(require_entries)
+    .with_type_versions(versions)
     .with_package_types(package_types))
 }
 
@@ -173,9 +188,7 @@ fn reverse_target(value: &serde_json::Value) -> serde_json::Value {
                 .map(|(key, value)| (key.clone(), reverse_target(value)))
                 // The ordinary index tried broader patterns after a miss.
                 // An exact key still shadows any matching wildcard.
-                .filter(|(key, target)| {
-                    !key.contains('*') || has_pattern_target(key, target)
-                })
+                .filter(|(key, target)| !key.contains('*') || has_pattern_target(key, target))
                 .collect(),
         ),
         Value::String(_) => value.clone(),

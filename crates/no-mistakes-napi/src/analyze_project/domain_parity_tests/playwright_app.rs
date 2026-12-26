@@ -52,71 +52,145 @@ fn prepared_dependents_keep_integration_route_coverage_without_playwright_report
 }
 
 #[test]
-fn intercepted_routes_match_between_standalone_and_analyze_project_apis() {
-    let root = repo_fixture(&["test-cases", "playwright", "intercepted-routes"]);
-    let standalone_check = parse_json(
-        crate::playwright_check_json_impl(crate::options::test_json_arg(
-            json!({ "root": root }).to_string(),
-        ))
-        .unwrap(),
-    );
-    let batched_check = analyze_project_json_impl(crate::options::test_json_arg(
-        json!({ "root": root, "reports": [{ "type": "playwrightCheck" }] }).to_string(),
-    ))
-    .unwrap();
-    assert_eq!(report_results(&batched_check)[0], standalone_check);
-    assert_eq!(standalone_check["warnings"].as_array().unwrap().len(), 6);
-
-    for (fixture_name, changed, expected) in [
-        (
-            "intercept-depth",
-            "app/feed/@modal/(..)photo/[id]/page.tsx",
-            json!(["specs/navigation.spec.ts"]),
-        ),
-        (
-            "intercepted-routes",
-            "app/feed/@modal/(..)photo/[id]/page.tsx",
-            json!([
-                "specs/feed-archive.spec.ts",
-                "specs/feed.spec.ts",
-                "specs/item-direct.spec.ts"
-            ]),
-        ),
-        (
-            "intercepted-routes",
-            "app/(shop)/gallery/grid/@drawer/(..)(..)photo/[id]/page.tsx",
-            json!(["specs/gallery-grid.spec.ts"]),
-        ),
+fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
+    let root = repo_fixture(&["fixtures", "test-plan", "playwright-reassigned-setup"]);
+    for stale in [
+        "harbor/stale-setup.ts",
+        "harbor/stale-teardown.ts",
+        "pier/stale-hook.ts",
+        "dock/stale-spread.ts",
+        "shared/ext-setup.ts",
+        "shared/ext-setup-ci.ts",
+        "shared/ext-alias.ts",
+        "shared/ext-helper.ts",
+        "shared/ext-spread-base.ts",
+        "shared/ext-spread-ci.ts",
     ] {
-        let root = repo_fixture(&["test-cases", "playwright", fixture_name]);
-        let options = json!({
-            "root": root,
-            "framework": "playwright",
-            "changedFiles": [changed],
-        });
-        let standalone_plan = parse_json(
+        let deps = parse_json(
+            crate::codebase::dependents_json_impl(json!({ "root": root, "files": [stale] }))
+                .unwrap(),
+        );
+        let deps_req = json!({ "root": root, "reports": [{ "type": "dependents", "files": [stale] }] });
+        let deps_batch =
+            analyze_project_json_impl(crate::options::test_json_arg(deps_req)).unwrap();
+        assert_eq!(report_results(&deps_batch), std::slice::from_ref(&deps));
+        let expected_deps = if stale == "shared/ext-helper.ts" {
+            json!([{ "path": "shared/ext-setup.ts", "depth": 1, "via": ["import"] }])
+        } else {
+            json!([])
+        };
+        assert_eq!(deps["files"], expected_deps, "{stale}: {deps}");
+    }
+    for (changed, expected, config_prefix, expect_warning) in [
+        (json!(["harbor/stale-setup.ts"]), json!(["harbor/e2e/dock.spec.ts"]), "harbor/", true),
+        (json!(["pier/stale-hook.ts"]), json!(["pier/e2e/ferry.spec.ts"]), "pier/", true),
+        (json!(["dock/stale-spread.ts"]), json!(["dock/e2e/berth.spec.ts"]), "dock/", true),
+        (json!(["shared/ext-setup.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
+        (json!(["shared/ext-setup-ci.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
+        (json!(["shared/ext-alias.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
+        (json!(["shared/ext-helper.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
+        (
+            json!(["shared/ext-spread-base.ts"]),
+            json!(["spread-nest/e2e/heron.spec.ts"]),
+            "spread-nest/",
+            true,
+        ),
+        (
+            json!(["shared/ext-spread-ci.ts"]),
+            json!(["spread-nest/e2e/heron.spec.ts"]),
+            "spread-nest/",
+            true,
+        ),
+        (json!(["cove/active-setup.ts"]), json!(["cove/e2e/bay.spec.ts"]), "cove/", false),
+        (json!(["cove/shadowed-setup.ts"]), json!(["cove/e2e/bay.spec.ts"]), "cove/", false),
+    ] {
+        let options = json!({ "root": root, "framework": "playwright", "changedFiles": changed });
+        let standalone = parse_json(
             crate::tests_plan_json_impl(crate::options::test_json_arg(options.to_string()))
                 .unwrap(),
         );
-        let mut report = options.clone();
-        report["type"] = json!("testsPlan");
-        let batched_plan = analyze_project_json_impl(crate::options::test_json_arg(
-            json!({ "root": root, "reports": [report] }).to_string(),
-        ))
-        .unwrap();
-        assert_eq!(report_results(&batched_plan)[0], standalone_plan);
-        let files: Vec<&str> = standalone_plan["selected_tests"]
+        let request = json!({
+            "root": root,
+            "reports": [{ "type": "testsPlan", "framework": "playwright", "changedFiles": changed }],
+        });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), std::slice::from_ref(&standalone));
+        let selected: Vec<_> = standalone["selected_tests"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|entry| entry["test_file"].as_str().unwrap())
+            .map(|item| item["test_file"].clone())
             .collect();
-        let mut files = files;
-        files.sort_unstable();
-        assert_eq!(
-            json!(files),
-            expected,
-            "{fixture_name} {changed}: {standalone_plan}"
+        assert_eq!(json!(selected), expected, "{changed}: {standalone}");
+        let has_warn = standalone["warnings"]
+            .as_array()
+            .is_some_and(|w| w.iter().any(|item| {
+                item["file"].as_str().is_some_and(|f| f.starts_with(config_prefix))
+                    && item["message"].as_str().is_some_and(|m| m.contains("could not be resolved statically"))
+            }));
+        assert_eq!(has_warn, expect_warning, "{changed}: {standalone}");
+    }
+}
+
+#[test]
+fn require_loaders_check_matches_standalone_and_batch() {
+    let root = repo_fixture(&[
+        "test-cases",
+        "rules",
+        "integration-test-no-mocks",
+        "require-loaders",
+    ]);
+    for (config, expected) in [
+        (
+            ".no-mistakes.yml",
+            vec![
+                ("integration-tests/dynamic-require.test.mts", 5),
+                ("integration-tests/dynamic-require.test.mts", 6),
+                ("integration-tests/dynamic-require.test.mts", 7),
+                ("integration-tests/dynamic-require.test.mts", 8),
+                ("integration-tests/imported-require.test.mts", 2),
+                ("integration-tests/require-cases.test.mts", 4),
+                ("integration-tests/require-cases.test.mts", 17),
+                ("integration-tests/require-cases.test.mts", 20),
+                ("integration-tests/require-cases.test.mts", 24),
+                ("integration-tests/require-cases.test.mts", 29),
+                ("integration-tests/require-cases.test.mts", 32),
+                ("integration-tests/require-cases.test.mts", 34),
+                ("integration-tests/require-cases.test.mts", 44),
+                ("integration-tests/unknown-member.test.mts", 2),
+            ],
+        ),
+        (
+            "ignore-unanalyzable.yml",
+            vec![
+                ("integration-tests/require-cases.test.mts", 17),
+                ("integration-tests/require-cases.test.mts", 20),
+                ("integration-tests/require-cases.test.mts", 24),
+                ("integration-tests/require-cases.test.mts", 29),
+                ("integration-tests/require-cases.test.mts", 32),
+                ("integration-tests/require-cases.test.mts", 34),
+            ],
+        ),
+    ] {
+        let options = json!({ "root": root, "config": config });
+        let standalone = parse_json(
+            crate::check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
         );
+        let request = json!({
+            "root": root,
+            "config": config,
+            "reports": [{ "type": "check" }],
+        });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), std::slice::from_ref(&standalone));
+        let pairs: Vec<_> = standalone["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+            .collect();
+        assert_eq!(pairs, expected, "{config}: {standalone:#?}");
     }
 }

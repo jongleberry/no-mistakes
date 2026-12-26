@@ -9,6 +9,7 @@ mod expression;
 mod imports;
 mod key;
 mod leaves;
+mod map_writes;
 mod members;
 mod object;
 mod origin;
@@ -42,6 +43,7 @@ pub struct FileValues<'a> {
     built: OnceCell<Semantic<'a>>,
     /// Writes are facts of the source, so each name is scanned once.
     writes: RefCell<FxHashMap<SymbolId, Rc<writes::Writes<'a>>>>,
+    map_writes: OnceCell<map_writes::MapWrites>,
 }
 
 impl<'a> FileValues<'a> {
@@ -60,6 +62,7 @@ impl<'a> FileValues<'a> {
             prepared,
             built: OnceCell::new(),
             writes: RefCell::default(),
+            map_writes: OnceCell::new(),
         }
     }
 

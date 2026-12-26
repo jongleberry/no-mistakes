@@ -526,10 +526,15 @@ checks:
       include:
         - "crates/no-mistakes-coverage/**"
         - "fixtures/coverage/**"
-        - "crates/no-mistakes-rules-quality/src/coverage_patch{.rs,/**}"
         - crates/no-mistakes-rules-quality/src/crap/coverage.rs
         - crates/no-mistakes-rules-quality/tests/coverage_contract.rs
       command: [cargo, test, --locked, -p, no-mistakes-rules-quality, --test, coverage_contract]
+      fileArgs: none
+    - name: rust-coverage-patch-contract
+      include:
+        - "crates/no-mistakes-coverage/**"
+        - "fixtures/coverage/**"
+      command: [cargo, test, --locked, -p, no-mistakes-rules-testing, --test, coverage_patch_contract]
       fileArgs: none
     - name: rust-coverage-invalid-utf8-crap
       include:
@@ -568,6 +573,7 @@ checks:
         - crates/no-mistakes-cli/tests/quality_rules_contract.rs
         - crates/no-mistakes/src/codebase/rules/complexity.rs
         - "crates/no-mistakes/src/codebase/rules/complexity/**"
+        - "crates/no-mistakes-rules-testing/src/coverage_patch{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/coverage_patch.rs
         - "crates/no-mistakes/src/codebase/rules/coverage_patch/**"
         - crates/no-mistakes/src/codebase/rules/crap.rs
@@ -653,11 +659,13 @@ checks:
       fileArgs: none
     - name: rust-testing-rules-validation
       include:
+        - "crates/no-mistakes-testing-engine/**"
         - "crates/no-mistakes-rules-testing/**"
-      command: [cargo, test, --locked, -p, no-mistakes-rules-testing]
+      command: [cargo, test, --locked, -p, no-mistakes-testing-engine, -p, no-mistakes-rules-testing]
       fileArgs: none
     - name: rust-testing-rules-contract
       include:
+        - "crates/no-mistakes-testing-engine/**"
         - "crates/no-mistakes-rules-testing/**"
         - crates/no-mistakes-cli/tests/testing_rules_contract.rs
         - "test-cases/rules/vitest-test-correspondence/fixture/fail/**"
@@ -665,6 +673,7 @@ checks:
       fileArgs: none
     - name: rust-queues-rules-validation
       include:
+        - "crates/no-mistakes-queue-engine/**"
         - "crates/no-mistakes-rules-queues/**"
         - "fixtures/check/queue-job-state-config/default-{on,off}/**"
         - "fixtures/check/queue-lexical-and-flow/**"
@@ -673,10 +682,11 @@ checks:
         - "fixtures/queue-wrapper-unit-3904/**"
         - "fixtures/queue/dotted-worker/**"
         - "test-cases/queue-ast-hop/{basic,bulk,custom-factory,debounce-ttl-review,dynamic,factory-detectors,factory-reexports,factory-roles,factory-roles-false-positives,flow,invalid-job-id,invalid-tsconfig,job-option-memo,job-options,job-options-followups,job-options-unresolved-flow,job-options-unset,job-scheduler-template,job-state-as-record,priority-mix,processor-dispatch,processor-identifiers,resolver,scheduler-binding-pass,shared-rate-limit,syntax,tsconfig-paths,unbounded-retention,unmatched,wait-scopes-nested-root,wait-scopes-shared-root,worker-rate-limit,worker-rate-limit-edges}/**"
-      command: [cargo, test, --locked, -p, no-mistakes-rules-queues]
+      command: [cargo, test, --locked, -p, no-mistakes-queue-engine, -p, no-mistakes-rules-queues]
       fileArgs: none
     - name: rust-queues-rules-contract
       include:
+        - "crates/no-mistakes-queue-engine/**"
         - "crates/no-mistakes-rules-queues/**"
         - crates/no-mistakes-cli/tests/queue_rules_contract.rs
         - crates/no-mistakes/src/queue/mod.rs
@@ -1445,12 +1455,12 @@ rules:
             - rust-complexity-contract
             - rust-complexity-validation
         - files:
-            - crates/no-mistakes-rules-quality/src/coverage_patch/options.rs
+            - crates/no-mistakes-rules-testing/src/coverage_patch/options.rs
           programs: [cargo]
           expect:
             - rust-complexity-contract
-            - rust-complexity-validation
-            - rust-coverage-contract
+            - rust-testing-rules-contract
+            - rust-testing-rules-validation
         - files:
             - fixtures/metrics/complexity/ts_decision_points.ts
             - test-cases/rules/coverage-patch/fixture/advisory-declarations/siblings/branches.js
@@ -1476,8 +1486,8 @@ rules:
           expect:
             - rust-complexity-contract
         - files:
-            - crates/no-mistakes-rules-queues/src/priority_mix.rs
-            - crates/no-mistakes-rules-queues/src/job_options.rs
+            - crates/no-mistakes-queue-engine/src/priority_mix.rs
+            - crates/no-mistakes-queue-engine/src/job_options.rs
             - test-cases/queue-ast-hop/priority-mix/fixture/mixed.ts
           programs: [cargo]
           expect:
@@ -1697,7 +1707,9 @@ tests:
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality
       - crates/no-mistakes-rules-actions
+      - crates/no-mistakes-queue-engine
       - crates/no-mistakes-rules-queues
+      - crates/no-mistakes-testing-engine
       - crates/no-mistakes-rules-testing
       - crates/no-mistakes-impacted-checks
       - crates/no-mistakes-workflow-topology

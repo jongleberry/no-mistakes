@@ -1,0 +1,2 @@
+mod broken;
+fn main() {}

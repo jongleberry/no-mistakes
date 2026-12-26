@@ -278,3 +278,82 @@ fn nested_revision_flags() {
     assert_eq!(findings.len(), 3, "{findings:?}");
     assert!(unknown.is_empty());
 }
+
+#[test]
+fn ignores_printed_revision_flags_in_direct_and_nested_commands() {
+    let (findings, unknown) = check(
+        "revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n",
+        include_str!("../../../fixtures/printed-flags/ignored.yml"),
+    );
+    assert!(findings.is_empty(), "{findings:#?}");
+    assert!(unknown.is_empty(), "{unknown:#?}");
+}
+
+#[test]
+fn reports_executed_revision_flags_including_pipes_and_eval() {
+    let opts = compile_yaml("revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n");
+    let (findings, unknown) = check_source_with_options(
+        WF,
+        include_str!("../../../fixtures/printed-flags/executed.yml"),
+        &opts,
+    );
+    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(
+        lines,
+        vec![
+            6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 29, 30, 31,
+            32, 33
+        ],
+        "{findings:#?}"
+    );
+    assert!(unknown.is_empty(), "{unknown:#?}");
+}
+
+#[test]
+fn reports_unmodeled_shell_fed_formatting_as_unanalyzable() {
+    let opts = compile_yaml("revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n");
+    let (findings, unknown) = check_source_with_options(
+        WF,
+        include_str!("../../../fixtures/printed-flags/unanalyzable.yml"),
+        &opts,
+    );
+    assert!(findings.is_empty(), "{findings:#?}");
+    let lines: Vec<_> = unknown.iter().map(|item| item.line).collect();
+    assert_eq!(
+        lines,
+        vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+        "{unknown:#?}"
+    );
+}
+
+#[test]
+fn reports_executed_printer_output_across_substitutions_groups_redirects_and_xargs() {
+    let opts = compile_yaml("revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n");
+    let (findings, unknown) = check_source_with_options(
+        WF,
+        include_str!("../../../fixtures/printed-flags/consumed-printers.yml"),
+        &opts,
+    );
+    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(
+        lines,
+        vec![
+            6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+            32, 33, 34, 35
+        ],
+        "{findings:#?}"
+    );
+    assert!(unknown.is_empty(), "{unknown:#?}");
+}
+
+#[test]
+fn retains_direct_git_diff_with_incidental_eval_path_argument() {
+    let (findings, unknown) = check_source_with_options(
+        WF,
+        include_str!("../../../fixtures/printed-flags/incidental-nested.yml"),
+        &CompiledOptions::default(),
+    );
+    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(lines, vec![6], "{findings:#?}");
+    assert!(unknown.is_empty(), "{unknown:#?}");
+}

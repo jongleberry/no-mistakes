@@ -1,0 +1,24 @@
+on: pull_request
+jobs:
+  unanalyzable:
+    runs-on: ubuntu-latest
+    steps:
+      - run: printf '%b check --base %s --head %s\n' '\c' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: printf '%d; check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}\n' 0 | sh
+      - run: printf 'echo %.0s --base %s --head %s\n' '; check' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: printf 'echo %-10s --base=%s --head=%s\n' '; check' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: echo -e 'echo ok\ccheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
+      - run: printf 'echo ok\ccheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
+      - run: printf "$FORMAT" check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | sh
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | xargs -I{} tool {}
+      - run: tool $(echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | cat)
+      - run: eval "$(printf '%d; tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 0)"
+      - run: bash <(printf '%d; tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 0)
+      - run: echo 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' "$(echo suffix | cat)" | sh
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" >&"$FD" | sh
+      - run: IFS=; tool $(echo '--base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}')
+      - run: echo "'--base' ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" | xargs tool
+      - run: printf '%s\n' STOP '--base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | xargs -E STOP check
+      - run: printf '%s\t%s\n' --head ${{ github.sha }} | xargs check --base ${{ github.event.pull_request.base.sha }}
+      - run: echo 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 3>&1 >/dev/null >&3 | sh
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | xargs -a "$FILE" tool

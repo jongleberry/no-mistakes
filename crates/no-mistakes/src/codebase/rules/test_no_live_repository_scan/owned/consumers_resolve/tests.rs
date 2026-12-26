@@ -293,6 +293,7 @@ fn after_miss_and_apply_resolve_require_and_mixed_routes_by_load_kind() {
                     span,
                     namespace_members: None,
                     namespace_calls: Vec::new(),
+                    namespace_type_members: Vec::new(),
                 }],
                 qualifier: None,
                 picked: None,

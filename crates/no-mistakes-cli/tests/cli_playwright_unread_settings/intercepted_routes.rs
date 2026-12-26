@@ -224,3 +224,24 @@ fn intercepted_routes_fixture_covers_all_markers_and_clean_twins() {
         );
     }
 }
+
+#[test]
+fn nested_intercepted_slot_selects_only_its_inner_layout_specs() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/playwright/nested-intercept-slot");
+    let plan = run_json(
+        &root,
+        None,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/feed/@modal/inbox/@detail/(.)photo/[id]/page.tsx",
+            "--format",
+            "json",
+        ],
+    );
+    let want: BTreeSet<String> = ["specs/inbox.spec.ts".to_string()].into_iter().collect();
+    assert_eq!(selected_files(&plan), want, "{plan}");
+}

@@ -188,3 +188,78 @@ fn playwright_review_precision() {
     }
     insta::assert_snapshot!(results);
 }
+
+fn visit_leftovers_lines(target: &str) -> Vec<u64> {
+    let report = visits("visit-leftovers")(&["check"]);
+    report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|rule| rule["target"] == target)
+        .map(|rule| {
+            assert!(rule["message"]
+                .as_str()
+                .unwrap()
+                .contains("is unanalyzable"));
+            rule["line"].as_u64().unwrap()
+        })
+        .collect()
+}
+
+#[test]
+fn visit_leftovers_control_flow() {
+    assert_eq!(
+        visit_leftovers_lines("visit"),
+        [5, 6, 7, 8, 9, 11, 13, 15, 19, 22]
+    );
+}
+
+#[test]
+fn visit_leftovers_masked_method() {
+    let report = visits("visit-leftovers")(&["playwright", "edges"]);
+    assert!(!report["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|edge| edge["testName"] == "masked"));
+    assert_eq!(visit_leftovers_lines("Masked"), [26]);
+}
+
+#[test]
+fn visit_leftovers_computed_navigation() {
+    assert_eq!(visit_leftovers_lines("partial"), [29]);
+}
+
+#[test]
+fn visit_leftovers_export_lists_and_proven_prefix() {
+    let report = visits("visit-leftovers")(&["playwright", "edges"]);
+    let mut names: Vec<_> = report["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|edge| {
+            assert_eq!(edge["route"], "/stored");
+            edge["testName"].as_str().unwrap()
+        })
+        .collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        ["alias", "class", "declared", "local", "partial", "renamed"]
+    );
+}
+
+#[test]
+fn visit_leftovers_diagnostics() {
+    let rules = visits("visit-leftovers")(&["check"])["rules"].clone();
+    insta::assert_snapshot!(serde_json::to_string_pretty(&rules).unwrap());
+}
+
+#[test]
+fn labeled_and_factory_visits_report_only_possible_navigation() {
+    let query = visits("visit-bindings");
+    let edges = query(&["playwright", "edges"]);
+    assert_eq!(edges["edges"], serde_json::json!([]));
+    let rules = query(&["check"])["rules"].clone();
+    insta::assert_snapshot!(serde_json::to_string_pretty(&rules).unwrap());
+}

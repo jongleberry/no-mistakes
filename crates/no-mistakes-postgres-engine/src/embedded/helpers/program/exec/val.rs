@@ -27,6 +27,9 @@ pub(super) enum Val {
     /// A scalar the call site passed whose value is not known. Under
     /// `Machine::strict` it may be SQL.
     Unknown,
+    /// An unknown value that a type annotation or module constant proves is
+    /// never SQL. It binds in either run.
+    Scalar,
     /// Call-site non-builder or primitive of unknown value.
     Plain,
     /// [`Self::Unknown`], except that it may be SQL, or hold it: one of these
@@ -41,6 +44,10 @@ pub(super) enum Val {
     Obj(Obj),
     /// An array whose elements are all known.
     Arr(Vec<Val>),
+    /// An array of scalar data whose length and items are not known: the
+    /// annotation proves no element can be or hold SQL, so it binds as one
+    /// value, but reads of its length or items stay unknown.
+    ScalarArray,
     /// A builder, by heap index.
     Sql(usize),
 }
@@ -49,7 +56,8 @@ impl Val {
     /// Exhaustive, so that a new kind of value has to be placed here.
     pub(super) fn is_unknown(&self) -> bool {
         match self {
-            Self::Unknown | Self::Plain | Self::Hidden(_) | Self::Free => true,
+            Self::Unknown | Self::Scalar | Self::Plain | Self::Hidden(_) | Self::Free => true,
+            Self::ScalarArray => true,
             Self::Str(_) | Self::Bool(_) | Self::Num(_) | Self::Null | Self::Undef => false,
             Self::Obj(_) | Self::Arr(_) | Self::Sql(_) => false,
         }

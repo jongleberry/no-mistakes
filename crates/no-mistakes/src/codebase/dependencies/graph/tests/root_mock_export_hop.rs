@@ -178,6 +178,7 @@ fn file_mock_follow_covers_external_cycles_and_parse_errors() {
     let external = |specifier: Option<&str>| {
         graph.external_replaced_module(ExternalMock {
             specifier,
+            import_kind: crate::codebase::dependencies::extract::ImportKind::Static,
             factory_span: Some(&span),
             factories: &[],
             root: Path::new("/tmp/nm-mock-root.mts"),

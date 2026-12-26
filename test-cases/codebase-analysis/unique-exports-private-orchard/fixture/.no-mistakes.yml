@@ -1,0 +1,18 @@
+projects:
+  web:
+    root: .
+    type: nextjs
+rules:
+  - rule: unique-exports
+    projects: [web]
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots: [app]
+      testGlobs: ["tests/**/*.ts"]
+  - rule: nextjs-no-api-routes
+    projects: [web]
+  - rule: nextjs-no-interrupt-below-loading
+    projects: [web]
+    options:
+      interruptHelpers: [requireLantern]

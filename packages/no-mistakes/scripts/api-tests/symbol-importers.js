@@ -94,3 +94,25 @@ test(
     assert.ok(!tests.includes("tests/then-other.test.ts"));
   },
 );
+
+test("an unused namespace import reads no exports", { skip: !compiled }, async () => {
+  const api = require("../../index.js");
+  const root = resolve(
+    __dirname,
+    "../../../../test-cases/codebase-analysis/tests-impact-symbol/fixture/kestrel",
+  );
+  for (const symbol of ["Wren", "Finch"]) {
+    const report = await api.symbols({
+      root,
+      files: ["nest.ts"],
+      mode: "signature-impact",
+      symbol,
+    });
+    const expected = ["index.ts", "pass.ts", "spread.ts", "whole.ts"];
+    if (symbol === "Finch") expected.push("read.ts");
+    assert.deepEqual(report.productionCallers.map((entry) => entry.file).sort(), expected.sort());
+    assert.ok(
+      report.exports.some((entry) => entry.file === "barrel.ts" && entry.symbol === "Flock"),
+    );
+  }
+});

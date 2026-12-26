@@ -35,6 +35,9 @@ pub(super) fn type_hit(
     provisional: &HashMap<String, Vec<u32>>,
     ty: &TSType<'_>,
 ) -> NameHit {
+    if let Some(parts) = crate::executor_types::parts(ty) {
+        return members_hit(types, provisional, parts);
+    }
     match ty {
         TSType::TSTypeReference(reference) => match &reference.type_name {
             TSTypeName::IdentifierReference(ident) => {
@@ -42,7 +45,7 @@ pub(super) fn type_hit(
             }
             _ => NameHit::miss(),
         },
-        TSType::TSUnionType(union) => union_hit(types, provisional, union),
+        TSType::TSUnionType(union) => members_hit(types, provisional, union.types.iter()),
         _ => NameHit::miss(),
     }
 }
@@ -81,13 +84,13 @@ pub(super) fn name_hit(
     }
 }
 
-fn union_hit(
+pub(super) fn members_hit<'t, 'a: 't>(
     types: &HashSet<String>,
     provisional: &HashMap<String, Vec<u32>>,
-    union: &oxc_ast::ast::TSUnionType<'_>,
+    members: impl IntoIterator<Item = &'t TSType<'a>>,
 ) -> NameHit {
     let mut owners = Vec::new();
-    for member in &union.types {
+    for member in members {
         let hit = type_hit(types, provisional, member);
         if hit.confirmed {
             return NameHit::confirmed();

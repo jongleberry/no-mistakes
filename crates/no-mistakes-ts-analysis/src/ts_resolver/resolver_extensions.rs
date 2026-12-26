@@ -31,11 +31,31 @@ fn is_relative_specifier(specifier: &str) -> bool {
     matches!(specifier, "." | "..") || specifier.starts_with("./") || specifier.starts_with("../")
 }
 
-/// Whether resolving `specifier` reads the config of the importing file. A
-/// relative or absolute one names a path. Any other, also a Node built-in or a
-/// declared dependency, can match `paths` or `baseUrl` first.
-pub fn specifier_reads_config(specifier: &str) -> bool {
-    !is_relative_specifier(specifier) && !Path::new(specifier).is_absolute()
+/// Bare names can match paths or baseUrl. Relative names with a recognized
+/// extension may need the bundler fallback when ordinary lookup misses.
+pub fn specifier_reads_config(
+    specifier: &str,
+    importer: &Path,
+    visible: &dyn VisiblePathLookup,
+) -> bool {
+    let path = Path::new(strip_specifier_query_fragment(specifier));
+    if !is_relative_specifier(specifier) {
+        return !path.is_absolute();
+    }
+    let Some(extension) = explicit_extension(path) else {
+        return false;
+    };
+    let base = normalize_path(&importer.with_file_name(path));
+    !visible.contains_visible(&base)
+        && !literal_asset_exists(&base)
+        && !emitted_source_candidates(extension)
+            .iter()
+            .chain(emitted_fallback_candidates(extension))
+            .any(|suffix| visible.contains_visible(&base.with_extension(&suffix[1..])))
+}
+
+fn literal_asset_exists(path: &Path) -> bool {
+    !no_mistakes_ts_facts::extract::is_indexable(path) && path.is_file()
 }
 
 fn is_directory_relative_specifier(specifier: &str) -> bool {
@@ -47,4 +67,32 @@ fn is_queue_source(path: &Path) -> bool {
         path.extension().and_then(|extension| extension.to_str()),
         Some("mts" | "ts" | "tsx" | "mjs" | "js" | "jsx" | "cjs" | "cts")
     )
+}
+
+impl ImportResolver<'_> {
+    // Bundler mode may append a suffix to the whole basename after the
+    // literal file and emitted-source substitutions have both missed.
+    fn bundler_suffix(
+        &self,
+        target: &Path,
+        accepts: &mut impl FnMut(&Path, CandidateKind) -> bool,
+    ) -> Option<PathBuf> {
+        if !self.bundler || !matches!(self.policy, ImportResolutionPolicy::Standard) {
+            return None;
+        }
+        explicit_extension(target)?;
+        let base = normalize_path(target);
+        // An ignored asset is outside the inventory but still loads literally.
+        if literal_asset_exists(&base) {
+            return None;
+        }
+        [".ts", ".tsx", ".js", ".jsx", ".d.ts"]
+            .into_iter()
+            .find_map(|suffix| {
+                let mut name = base.as_os_str().to_owned();
+                name.push(suffix);
+                let candidate = PathBuf::from(name);
+                accepts(&candidate, CandidateKind::File).then_some(candidate)
+            })
+    }
 }

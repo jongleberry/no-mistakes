@@ -6,6 +6,8 @@ use oxc_ast_visit::walk;
 use std::collections::HashSet;
 
 mod entry;
+mod prepared;
+pub use prepared::PreparedIds;
 mod shadow_bindings;
 mod visitor_calls;
 mod visitor_state;
@@ -19,6 +21,8 @@ use shadow_bindings::{
 use wrapper_bindings::WrapperBindings;
 
 struct PlaywrightSelectorVisitor<'a, 'r> {
+    ids: Option<&'r PreparedIds>,
+    pending: Vec<playwright_tests::TestOccurrence<PlaywrightSelector>>,
     source: &'a str,
     regexes: &'r SelectorRegexes,
     test_id_attributes: &'r [String],

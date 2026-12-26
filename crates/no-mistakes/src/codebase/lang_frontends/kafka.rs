@@ -115,7 +115,7 @@ fn prepare_source(source: &str, file: KafkaFile) -> super::kafka_named_produce::
     }
 }
 
-pub(crate) fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
+pub fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
     match cluster.filter(|value| !value.is_empty()) {
         Some(cluster) => format!("{cluster}:{topic}"),
         None => topic.to_string(),

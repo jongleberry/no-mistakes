@@ -1,14 +1,14 @@
 use super::{
-    closure, JsonAssetSelection, PathBuf, PlanArgs, PreparedTestPlanInputs,
-    PreparedTestPlanRequest, Result,
+    closure, JsonAssetSelection, PlanArgs, PreparedTestPlanInputs, PreparedTestPlanRequest, Result,
 };
 use crate::tests::{PlanInventory, Warning};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, GraphFiles, TsFactLookup};
 use no_mistakes::codebase::test_discovery::TestRunner;
 use no_mistakes::codebase::ts_resolver::{normalize_path, ScopedImportResolver};
+use no_mistakes_ts_analysis::source_access::SourceAccess;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
-use std::sync::atomic::Ordering;
+use std::path::{Path, PathBuf};
+use std::sync::{atomic::Ordering, Arc};
 
 impl PreparedTestPlanRequest {
     pub(crate) fn prepare(args: &PlanArgs) -> Result<Self> {
@@ -133,7 +133,8 @@ impl PreparedTestPlanRequest {
         let prepared = self.prepared_graph()?;
         let deleted = deleted.into_iter().map(|p| normalize_path(&p)).collect();
         let resolver =
-            ScopedImportResolver::from_visible(&self.tsconfig_catalog, &prepared.graph_files);
+            ScopedImportResolver::from_visible(&self.tsconfig_catalog, &prepared.graph_files)
+                .with_sources(Arc::clone(&self.sources) as Arc<dyn SourceAccess>);
         let mut importers = BTreeMap::new();
         prepared
             .graph

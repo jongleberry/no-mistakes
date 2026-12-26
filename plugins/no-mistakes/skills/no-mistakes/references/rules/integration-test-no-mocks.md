@@ -57,12 +57,30 @@ that scope does not filter the import facts needed by this rule.
 ### Unanalyzable inputs
 
 The rule matches literal module specifiers in `from`, `import`, `require(`,
-and dynamic `import(`. It does not resolve computed specifiers. A selected
-file that cannot be read follows `options.unanalyzable`: `report` (default)
-fails with `cannot read source`, `advise` lists it as an advisory, and `ignore`
-omits it. Under `advise` and `ignore`, the file is still recorded as not fully
-judged, so a disable comment in it is not reported as unused. Files not selected
-by the rule stay quiet. Configure call bans on `forbidden-calls`.
+and dynamic `import(`. For `require(...)` calls in parsed JS/TS files:
+
+- **Proven loaders** (ordinary findings): literal global `require(...)`,
+  runtime `import ... = require(...)`, unmutated free `module.require(...)`,
+  and unmutated or straight-line `createRequire(...)` bindings and
+  non-escaping `{ require: createRequire(...) }` wrappers (with literal
+  specifiers).
+- **Proven non-loaders** (skipped): local `function require`, immutable
+  non-loader local bindings, non-mutated object-literal, class, static, and
+  `this.require` methods, JSX text, and erased `import type ... = require(...)`.
+- **Unproven `require` targets** (follow `options.unanalyzable`): imported
+  `require`, `require` parameters, unknown member receivers, mutated or
+  escaping wrappers, and dynamic `require(...)` arguments (such as interpolated
+  templates or concatenations) that cannot be proven disjoint from
+  `forbiddenModules`. Dynamic arguments that provably cannot name a forbidden
+  module (such as `require('nock' + '-helper')` or `require('./' + name)`) are
+  not reported.
+
+Unproven `require` targets and selected files that cannot be read follow
+`options.unanalyzable`: `report` (default) fails (`cannot read source` or
+`unanalyzable`), `advise` lists them as advisories, and `ignore` omits them.
+Under `advise` and `ignore`, the file is still recorded as not fully judged, so
+a disable comment in it is not reported as unused. Files not selected by the
+rule stay quiet. Configure call bans on `forbidden-calls`.
 
 With `tests.vitest`, a Vitest config that is not fully read is listed under
 `incomplete`, and `check` exits 1. Only tests that its read patterns match are

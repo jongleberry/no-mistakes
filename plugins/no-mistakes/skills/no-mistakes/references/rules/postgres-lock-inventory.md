@@ -10,6 +10,32 @@ Set `importSpecifier` to the transaction library. Passing a handle to its
 registration hooks needs no extra factory entry. Configure the functions
 that supply transaction handles in `executorFactoryNames`.
 
+With `write` in `executorNames` and `beginTransaction` in
+`executorFactoryNames`, the inventory can follow both choices below when
+`run` executes fixed SQL through its argument.
+
+```ts
+let held: TransactionQuery | undefined
+await using tx = await beginTransaction()
+held = tx
+await run(flag ? write : tx)
+const chosen = after?.(tx) ?? tx
+await run(chosen)
+return held === tx
+```
+
+Strict comparisons (`===`, `!==`) and comparison-only `let` storage need no
+allowance. Passing `held` to unknown code can expose the transaction and
+still leaves a gap. The conditional has two configured executors. The
+optional call preserves the `tx` fallback and leaves one gap for the opaque
+callback at `after?.(tx)`.
+
+When a previously unresolved query becomes traceable, run
+`no-mistakes postgres lock-inventory` and review new locks in `added`.
+Accept intentional additions manually as described below. With
+`baselineUnanalyzed: true`, check `unanalyzedRemoved` for stale allowances,
+then run `no-mistakes postgres lock-inventory --write-baseline` to prune them.
+
 Result type arguments on unresolved calls no longer contribute to their keys.
 For a version 2 catalog written before #8062, run the following on the
 revision that produced the catalog, before editing any type arguments.
@@ -236,7 +262,7 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   condition, used in a loop, mentioned in a nested function (which may append to
   it), or declared in an outer function or the module: write the template at the
   call;
-- the object is a variable or has a spread at the executor's own call: list the properties;
+- the object at the executor's own call has a spread, or the variable holding it is reassigned, mutated or escaped: list the properties;
 - the helper takes a rest element, a nested or array pattern, or a computed key:
   destructure one level, or take plain parameters;
 - the helper appends to or returns a fragment given in an array or object, or one
@@ -259,8 +285,14 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   choose between the two before the query;
 - such a tag interpolates a name from outside the helper, as in
   `{ filter: ACTIVE, ...options }` or `[ACTIVE]`, which may be a fragment: write the
-  fragment inside the helper. A `const` of a number, text or boolean in the same file
-  is read as a value, so declare an imported page size there.
+  fragment inside the helper. An imported name in a hole binds as a value unless the
+  export is, holds or may be a fragment - a trusted tagged template, a call on the
+  tag, an object or array holding one, a value typed as `SQLStatement`, an export
+  default of one, or an alias or call of an imported name, which the scan cannot
+  follow - so a page size, calculation, array, enum member or boolean can stay in
+  its own module.
+  Only when the export is one of those fragment shapes does the query stay
+  unresolved; write the fragment inside the helper then.
 
 A call may be given the statement that a helper returned, inside a helper or beside
 the query (`const s = orderById(id); log(s); await query(s);`). The call is

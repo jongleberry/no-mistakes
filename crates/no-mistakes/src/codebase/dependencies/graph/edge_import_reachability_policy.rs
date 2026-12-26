@@ -1,5 +1,5 @@
-fn edge_kind_for_import(import: &ExtractedImport) -> EdgeKind {
-    match import.kind {
+pub(crate) fn import_kind_edge(kind: ImportKind) -> EdgeKind {
+    match kind {
         ImportKind::Static => EdgeKind::Import,
         ImportKind::Type => EdgeKind::TypeImport,
         ImportKind::Dynamic => EdgeKind::DynamicImport,

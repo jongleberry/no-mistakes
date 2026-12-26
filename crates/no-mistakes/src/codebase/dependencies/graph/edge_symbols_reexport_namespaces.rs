@@ -90,11 +90,11 @@ impl ReexportNamespaceResolver<'_> {
             } else {
                 (
                     self.graph_files
-                        .visible_path(&self.resolver.workspace_target(self.workspace,
+                        .visible_path(&symbol_workspace_target(self.resolver, self.workspace,
                             source,
                             barrel,
                             self.visible_files,
-                            WorkspaceLoadKind::from(export.import_kind()),
+                            export.import_kind(),
                         )?)?
                         .to_path_buf(),
                     workspace_symbol_edge_kind(export.is_type_only),

@@ -22,14 +22,48 @@ pub(super) fn text(expr: &Expression<'_>, visitor: &ScopeVisitor<'_>) -> Option<
         return None;
     };
     let ordinary = unpublished_sql_text(expr)?;
+    if tagged.quasi.expressions.is_empty() {
+        return Some(ordinary);
+    }
     if !visitor
         .functions
         .imported_sql_tags()
         .parameterizes_all(&tagged.tag)
     {
-        return Some(ordinary);
+        return Some(with_constant_holes(visitor, tagged));
     }
     Some(splice(visitor, tagged))
+}
+
+/// The quasi text with every ordinary value hole marked, except an imported
+/// constant: that hole gets a projection marker, so the exporting module
+/// decides whether it is a fragment or a value the executor binds.
+fn with_constant_holes(
+    visitor: &ScopeVisitor<'_>,
+    tagged: &TaggedTemplateExpression<'_>,
+) -> String {
+    let mut out = String::new();
+    for (index, quasi) in tagged.quasi.quasis.iter().enumerate() {
+        if index > 0 {
+            let previous = quasi_text(&tagged.quasi.quasis[index - 1], false);
+            let hole = &tagged.quasi.expressions[index - 1];
+            if let Some(piece) = super::super::super::imported::constants::hole_piece(visitor, hole)
+            {
+                if previous.is_empty() && !out.is_empty() {
+                    out.push(' ');
+                }
+                out.push_str(&piece);
+            } else {
+                let rendered = render_hole(&previous, hole, index, &out, true);
+                if rendered.space {
+                    out.push(' ');
+                }
+                out.push_str(&rendered.text);
+            }
+        }
+        out.push_str(&quasi_text(quasi, false));
+    }
+    out
 }
 
 fn splice(visitor: &ScopeVisitor<'_>, tagged: &TaggedTemplateExpression<'_>) -> String {

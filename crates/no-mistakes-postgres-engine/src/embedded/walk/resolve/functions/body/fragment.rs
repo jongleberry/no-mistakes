@@ -64,12 +64,15 @@ pub(super) fn resolve_fragment(
         }
         _ => chain::resolve_expr(
             expr,
-            context.source,
             depth,
             lookup,
             is_shadowed,
             &mut |_| None,
-            context.imported_sql_tags,
+            &mut |_| None,
+            chain::ChainContext {
+                source: context.source,
+                imported_sql_tags: context.imported_sql_tags,
+            },
         ),
     }
 }

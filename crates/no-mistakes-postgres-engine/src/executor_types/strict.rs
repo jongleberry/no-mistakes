@@ -1,6 +1,6 @@
 use super::{
-    span, unwrap_ts_wrappers, walk, BindingPattern, Expression, FxHashMap, FxHashSet, Program,
-    Span, TSType, TSTypeName, VariableDeclaration, Visit,
+    span, walk, BindingPattern, FxHashMap, FxHashSet, Program, Span, TSType, TSTypeName,
+    VariableDeclaration, Visit,
 };
 use oxc_ast::ast::{TSTypeQueryExprName, TSTypeReference};
 use oxc_span::GetSpan;
@@ -11,9 +11,14 @@ pub fn annotations(
     types: &FxHashSet<usize>,
     selected: &FxHashSet<usize>,
     factories: &FxHashSet<usize>,
+    executor_names: &[String],
     bindings: &FxHashMap<Span, usize>,
 ) -> (FxHashSet<Span>, FxHashSet<usize>) {
-    let mut facts = collect::Facts::new(bindings);
+    let mut facts = collect::Facts::new(Lower {
+        bindings,
+        types,
+        executor_names,
+    });
     facts.visit_program(program);
     let mut alias_counts = FxHashMap::<usize, usize>::default();
     for (id, _) in &facts.aliases {
@@ -75,12 +80,26 @@ impl Proof<'_> {
             Shape::Generic(id) => self.imported.contains(id),
             Shape::Value(id) => self.values.contains(id),
             Shape::Factory(id) => self.factories.contains(id),
-            Shape::Unknown => false,
+            Shape::Intersection(parts) => {
+                let mut executor = false;
+                for part in parts {
+                    if matches!(part, Shape::Object) {
+                        continue;
+                    }
+                    if !self.accepts(part) {
+                        return false;
+                    }
+                    executor = true;
+                }
+                executor
+            }
+            Shape::Object | Shape::Unknown => false,
         }
     }
 }
-#[derive(Clone, Copy)]
 enum Shape {
+    Object,
+    Intersection(Vec<Shape>),
     Type(usize),
     Generic(usize),
     Value(usize),
@@ -88,11 +107,33 @@ enum Shape {
     Unknown,
 }
 struct Lower<'a> {
+    types: &'a FxHashSet<usize>,
+    executor_names: &'a [String],
     bindings: &'a FxHashMap<Span, usize>,
 }
 impl Lower<'_> {
     fn shape(&self, ty: &TSType<'_>) -> Shape {
+        if let Some(parts) = crate::executor_types::parts(ty) {
+            if !matches!(ty, TSType::TSTypeReference(reference) if !self.builtin(reference, "Readonly"))
+            {
+                let shapes: Vec<_> = parts.iter().map(|part| self.shape(part)).collect();
+                return if shapes.iter().all(|part| matches!(part, Shape::Object)) {
+                    Shape::Object
+                } else {
+                    Shape::Intersection(shapes)
+                };
+            }
+        }
         match ty {
+            TSType::TSTypeLiteral(literal)
+                if super::data_fields(literal, self.executor_names, |name| {
+                    self.bindings
+                        .get(&span(name.span))
+                        .is_some_and(|id| self.types.contains(id))
+                }) =>
+            {
+                Shape::Object
+            }
             TSType::TSTypeReference(reference) => {
                 let TSTypeName::IdentifierReference(name) = &reference.type_name else {
                     return Shape::Unknown;
@@ -147,18 +188,5 @@ impl Lower<'_> {
             }
         }
         Shape::Unknown
-    }
-    fn factory_call(&self, expression: &Expression<'_>) -> Option<usize> {
-        let expression = unwrap_ts_wrappers(expression);
-        let expression = match expression {
-            Expression::AwaitExpression(value) => unwrap_ts_wrappers(&value.argument),
-            _ => expression,
-        };
-        if let Expression::CallExpression(call) = expression {
-            if let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) {
-                return self.bindings.get(&span(name.span)).copied();
-            }
-        }
-        None
     }
 }

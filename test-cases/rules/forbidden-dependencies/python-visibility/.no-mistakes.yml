@@ -1,0 +1,10 @@
+version: 2
+tests:
+  python:
+    packages: ["."]
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["shop/views.py", "shop/send.py"]
+      forbiddenFiles: ["shop/users.py"]

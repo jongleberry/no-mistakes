@@ -156,6 +156,15 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
     }
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        if !self.mock_candidate && call.arguments.len() == 1 {
+            let method = call
+                .callee
+                .get_inner_expression()
+                .as_member_expression()
+                .and_then(|member| member.static_property_name())
+                .and_then(|method| method.as_str());
+            self.mock_candidate = matches!(method, Some("mock" | "doMock"));
+        }
         self.record_call(call);
         walk::walk_call_expression(self, call);
     }

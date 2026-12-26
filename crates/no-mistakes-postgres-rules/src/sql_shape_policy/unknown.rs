@@ -27,7 +27,6 @@ pub fn record<A>(
     }
     for (index, fragment) in file.fragments.iter().enumerate() {
         if fragment.sql_text.is_none()
-            && !fragment.dropped_markup
             && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
             && opts.fail_standalone_unanalyzable
         {

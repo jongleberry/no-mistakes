@@ -156,9 +156,10 @@ fn query_suffix_and_static_asset_candidates_resolve_cleanly() {
     // `.woff2` is an explicit non-source extension so it never probes `.woff2.ts`.
     let candidates = resolver.resolution_candidates("@/assets/font.woff2?url", &importer);
     assert!(candidates.contains(&root.join("src/assets/font.woff2")));
-    assert!(!candidates
-        .iter()
-        .any(|p| p.extension() == Some(std::ffi::OsStr::new("ts"))));
+    assert!(!candidates.contains(&root.join("src/assets/font.woff2.ts")));
+    assert!(!candidates.contains(&root.join("src/assets/font.ts")));
+    // Candidate enumeration also covers a directory with the same name.
+    assert!(candidates.contains(&root.join("src/assets/font.woff2/index.ts")));
     assert!(!candidates
         .iter()
         .any(|p| p.to_string_lossy().contains("?url")));

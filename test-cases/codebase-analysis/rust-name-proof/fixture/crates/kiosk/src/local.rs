@@ -9,5 +9,5 @@ impl Tray {
 }
 
 pub fn local(_config: Config) {
-    println!("{}", Tray::cap());
+    println!("{}", dbg!(Tray::cap()));
 }

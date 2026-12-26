@@ -2,7 +2,7 @@
 //! above such a file cannot hide it from the importers of a target.
 
 use super::graph::{vitest_import_calls, TsFactLookup};
-use crate::codebase::ts_resolver::specifier_reads_config;
+use crate::codebase::ts_resolver::{specifier_reads_config, VisiblePathLookup};
 use crate::codebase::ts_source::facts::{TsFactPlan, TsFileFacts};
 use std::path::Path;
 
@@ -21,6 +21,7 @@ pub fn split_by_config_use<'a>(
     files: impl Iterator<Item = &'a Path>,
     facts: Option<&dyn TsFactLookup>,
     plan: TsFactPlan,
+    visible: &dyn VisiblePathLookup,
 ) -> ConfigUse<'a> {
     let required = TsFactPlan {
         imports: true,
@@ -28,34 +29,40 @@ pub fn split_by_config_use<'a>(
     };
     let facts = facts.filter(|_| plan.covers(required));
     let mut split = ConfigUse::default();
-    let mut lends_specifier = false;
+    let mut injected = std::collections::BTreeSet::new();
     for file in files {
         let known = facts
             .filter(|facts| facts.covers_ts_fact_plan_for_path(file, required))
             .and_then(|facts| facts.get_ts_facts(file));
-        lends_specifier |= known.is_some_and(lends_config_specifier);
-        if known.is_some_and(|facts| !reads_config(facts)) {
+        if let Some(facts) = known {
+            for (_, _, source) in &facts.namespaces.injected_paths {
+                injected.insert(source.as_str());
+            }
+        }
+        if known.is_some_and(|facts| !reads_config(facts, file, visible)) {
             split.independent.push(file);
         } else {
             split.dependent.push(file);
         }
     }
-    if lends_specifier {
-        split.dependent.append(&mut split.independent);
+    // Injected paths resolve relative to the caller lending its require.
+    if !injected.is_empty() {
+        split.independent.retain(|file| {
+            if injected
+                .iter()
+                .any(|source| specifier_reads_config(source, file, visible))
+            {
+                split.dependent.push(file);
+                false
+            } else {
+                true
+            }
+        });
     }
     split
 }
 
-/// A helper that loads a literal path through its caller's `require` resolves
-/// it with the config of the caller, which does not contain the specifier.
-fn lends_config_specifier(facts: &TsFileFacts) -> bool {
-    let injected = &facts.namespaces.injected_paths;
-    injected
-        .iter()
-        .any(|(_, _, specifier)| specifier_reads_config(specifier))
-}
-
-fn reads_config(facts: &TsFileFacts) -> bool {
+fn reads_config(facts: &TsFileFacts, file: &Path, visible: &dyn VisiblePathLookup) -> bool {
     if facts.parse_error.is_some() || facts.operational_error.is_some() {
         return true;
     }
@@ -67,7 +74,7 @@ fn reads_config(facts: &TsFileFacts) -> bool {
                 .into_iter()
                 .map(|call| call.specifier),
         )
-        .any(specifier_reads_config)
+        .any(|source| specifier_reads_config(source, file, visible))
         || facts
             .namespaces
             .import_meta_globs

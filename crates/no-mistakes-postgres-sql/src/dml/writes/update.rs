@@ -35,6 +35,7 @@ pub(super) fn collect_merge_writes(
                 }
                 MergeUpdateKind::Wildcard => push_all_generated(meta, writes),
             },
+            MergeAction::Insert(insert) if crate::parse::ddl_compat::is_default_values(insert) => {}
             MergeAction::Insert(insert) => {
                 if matches!(insert.kind, MergeInsertKind::Wildcard) && insert.columns.is_empty() {
                     push_all_generated(meta, writes);

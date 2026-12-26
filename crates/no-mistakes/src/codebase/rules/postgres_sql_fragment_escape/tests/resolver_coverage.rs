@@ -118,3 +118,123 @@ fn fragment_resolver_fallback_preserves_workspace_load_kind() {
         );
     }
 }
+
+#[derive(Default)]
+struct CountReexports(std::sync::atomic::AtomicUsize);
+
+impl super::super::import_resolution::FragmentResolver for CountReexports {
+    fn resolve(
+        &self,
+        specifier: &str,
+        importer: &std::path::Path,
+        _explicit: bool,
+        kind: ImportKind,
+    ) -> Option<Option<std::path::PathBuf>> {
+        match specifier {
+            "./index" if kind == ImportKind::Require => Some(Some("/repo/orders/extra.ts".into())),
+            "./index" => Some(Some("/repo/orders/index.ts".into())),
+            "./columns" => {
+                assert_eq!(importer, std::path::Path::new("/repo/orders/index.ts"));
+                self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                Some(Some("/repo/orders/columns.ts".into()))
+            }
+            _ => None,
+        }
+    }
+}
+
+#[test]
+fn imported_visibility_traverses_each_named_hit_and_miss_once_per_scan() {
+    use super::super::fragments::Catalog;
+    use super::support::{assert_from, import};
+    use crate::codebase::dependencies::extract::ImportedBindingKind;
+    use rayon::prelude::*;
+    use std::sync::atomic::Ordering;
+
+    let world = world();
+    let resolver = CountReexports::default();
+    for scan in 1..=2 {
+        let catalog = Catalog::build(&world.facts, &world.tags, None, Some(&resolver));
+        let hit = import(
+            "./index",
+            "alias",
+            "widgetColumns",
+            ImportedBindingKind::Named,
+        );
+        let miss = import("./index", "missing", "missing", ImportedBindingKind::Named);
+        (0..64).into_par_iter().for_each(|index| {
+            let importer = if index % 2 == 0 {
+                &world.escape
+            } else {
+                &world.widgets
+            };
+            let lookup = |binding| {
+                modules::import_hit_fragments(
+                    &catalog,
+                    None,
+                    &world.facts,
+                    importer,
+                    binding,
+                    ImportKind::Static,
+                    false,
+                )
+            };
+            assert_from(&lookup(&hit), &world.columns, &["widgetColumns"]);
+            assert!(lookup(&miss).is_empty());
+        });
+        // Both names follow one export-star hop, including the negative result.
+        assert_eq!(resolver.0.load(Ordering::Relaxed), 2 * scan);
+        let other = modules::import_hit_fragments(
+            &catalog,
+            None,
+            &world.facts,
+            &world.escape,
+            &hit,
+            ImportKind::Require,
+            false,
+        );
+        assert_from(&other, &world.extra, &["widgetColumns"]);
+    }
+}
+
+#[test]
+fn imported_visibility_preserves_namespace_shadowing_and_importer_gaps() {
+    use super::super::{fragments::Catalog, visible};
+    use super::support::{assert_from, import};
+    use crate::codebase::dependencies::extract::ImportedBindingKind;
+    use std::sync::atomic::Ordering;
+
+    let world = world();
+    let resolver = CountReexports::default();
+    let mut catalog = Catalog::build(&world.facts, &world.tags, None, Some(&resolver));
+    let expected =
+        visible::visible_all(&catalog, None, &world.facts, &world.index, &mut Vec::new());
+    assert_from(
+        &expected,
+        &world.columns,
+        &["orderColumns", "widgetColumns"],
+    );
+    let single_walk = resolver.0.swap(0, Ordering::Relaxed);
+    assert!(single_walk > 0);
+    let namespace = import("./index", "all", "*", ImportedBindingKind::Namespace);
+    let missing = import("./missing", "ignored", "*", ImportedBindingKind::Namespace);
+    for file in [&world.escape, &world.widgets] {
+        let lookup = |binding, tag| {
+            modules::import_hit_fragments(
+                &catalog,
+                None,
+                &world.facts,
+                file,
+                binding,
+                ImportKind::Static,
+                tag,
+            )
+        };
+        assert_eq!(lookup(&namespace, false), expected);
+        assert!(lookup(&missing, file == world.escape.as_path()).is_empty());
+    }
+    assert_eq!(resolver.0.load(Ordering::Relaxed), single_walk);
+    let gaps = catalog.take_unresolved();
+    assert_eq!(gaps.len(), 1);
+    assert_eq!(gaps.get(&world.widgets).unwrap().value(), "./missing");
+}

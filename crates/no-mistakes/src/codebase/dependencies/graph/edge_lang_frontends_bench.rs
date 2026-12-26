@@ -44,6 +44,7 @@ pub(crate) fn collect_language_frontend_edges_for_bench(
         &interner,
         &session,
         FrontendEdgeFlags {
+            resources: &[],
             symbols: false,
             correspondence: false,
             skip_rust: false,

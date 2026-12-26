@@ -1,0 +1,8 @@
+version: 2
+tests:
+  swift:
+    packages: ["East", "West", "Print"]
+    xcode:
+      projects:
+        - path: Studio.xcodeproj
+          scheme: Dawn

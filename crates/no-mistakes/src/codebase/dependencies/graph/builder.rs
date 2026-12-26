@@ -36,7 +36,10 @@ pub struct DepGraph {
     pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,
     launch_gaps: Vec<crate::codebase::ts_process_spawn::LaunchGap>,
     name_gaps: Vec<NameGap>,
+    version_gaps: Vec<crate::codebase::workspace_resolution::VersionGap>,
     native_unknowns: NativeUnknowns,
+    /// SwiftPM target members, excluding Xcode-only and unassigned sources.
+    pub(crate) swift_package_files: FxHashSet<PathBuf>,
     pub(crate) csharp_files: FxHashMap<PathBuf, Option<PathBuf>>,
     native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,
     parse_errors: HashMap<PathBuf, String>,
@@ -49,7 +52,9 @@ pub struct DepGraph {
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
     browser_setting_warnings:
         Vec<no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning>,
+    include_mapped_imports: bool,
     pub(crate) import_targets: ImportTargetMap,
+    visible_files: std::sync::Arc<Vec<PathBuf>>,
     backend_route_files: crate::fx::PathSet,
 }
 

@@ -179,3 +179,11 @@ fn visit_ts_indexed_access_type_with_reference(
     }
     walk::walk_ts_indexed_access_type(collector, access);
 }
+
+// A generic assertion owns its type parameters independently of both the
+// wrapped function and any other assertions around it.
+fn with_wrapper_type_scope(collector: &mut ImportCollector, visit: impl FnOnce(&mut ImportCollector)) {
+    push_top_level_type_scope(collector);
+    visit(collector);
+    pop_top_level_type_scope(collector);
+}

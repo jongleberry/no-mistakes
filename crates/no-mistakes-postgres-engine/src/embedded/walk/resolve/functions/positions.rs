@@ -61,6 +61,7 @@ impl LocalFunctions {
                 let base = super::super::chain::tagged_sql(
                     argument,
                     &mut |tag| visitor.shadowed_locally(tag) || self.is_tag_shadowed(tag),
+                    &mut |hole| super::super::super::imported::constants::hole_piece(visitor, hole),
                     self.imported_sql_tags(),
                 )?;
                 let positions = source_positions::for_rendered_expression(

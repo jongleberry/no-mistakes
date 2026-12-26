@@ -14,6 +14,10 @@ pub fn matches(reference: &str, defined_pattern: &str) -> bool {
 }
 
 pub fn reference_segments(reference: &str) -> Vec<&str> {
+    segments(reference_path(reference))
+}
+
+pub(crate) fn reference_path(reference: &str) -> &str {
     let ref_path = reference
         .split('?')
         .next()
@@ -22,13 +26,11 @@ pub fn reference_segments(reference: &str) -> Vec<&str> {
         .next()
         .unwrap_or(reference);
 
-    let ref_path = if ref_path.len() > 1 && ref_path.ends_with('/') {
+    if ref_path.len() > 1 && ref_path.ends_with('/') {
         &ref_path[..ref_path.len() - 1]
     } else {
         ref_path
-    };
-
-    segments(ref_path)
+    }
 }
 
 pub fn pattern_segments(pattern: &str) -> Vec<&str> {

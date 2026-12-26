@@ -43,7 +43,7 @@ impl<'a> Trace<'_, 'a> {
     pub(super) fn lookup(
         &mut self,
         node: usize,
-        name: &'a str,
+        name: &str,
         kind: Kind,
         importer: Option<usize>,
         above: &mut Vec<usize>,
@@ -53,19 +53,24 @@ impl<'a> Trace<'_, 'a> {
         let visible_here = |visible| importer.is_none_or(|from| names.sees(from, node, visible));
         let mut known = false;
         let mut found = Vec::new();
-        for entry in module.names.get(name).into_iter().flatten() {
+        for (key, entry) in module
+            .names
+            .get_key_value(name)
+            .into_iter()
+            .flat_map(|(k, entries)| entries.iter().map(move |e| (*k, e)))
+        {
             match *entry {
                 Entry::Module(visible) if visible_here(visible) && kind.fits(false) => {
-                    let children = module.children.get(name).into_iter().flatten();
+                    let children = module.children.get(key).into_iter().flatten();
                     found.extend(children.map(|&child| Found::Module(child)));
                 }
                 Entry::Item(file, visible) if visible_here(visible) && kind.fits(false) => {
                     self.files.push(file);
-                    found.push(Found::Item(file, name));
+                    found.push(Found::Item(file, key));
                 }
                 Entry::Macro(file, visible) if visible_here(visible) && kind.fits(true) => {
                     self.files.push(file);
-                    found.push(Found::Item(file, name));
+                    found.push(Found::Item(file, key));
                 }
                 Entry::Import(file, path, visible)
                     if visible_here(visible) && !self.is_open(path) =>

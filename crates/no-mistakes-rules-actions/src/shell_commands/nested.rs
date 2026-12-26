@@ -17,8 +17,16 @@ pub(super) fn scripts(command: &Command) -> Vec<Text> {
     for (index, word) in words.iter().enumerate() {
         let rest = &words[index + 1..];
         match word.base_name() {
-            name if is_shell(name) => out.extend(shell_script(rest).map(quoted)),
-            "eval" => out.extend(joined(rest)),
+            name if is_shell(name) => {
+                out.extend(shell_script(rest).map(|(script, _)| quoted(script)));
+            }
+            "eval" => {
+                let rest = match rest.first() {
+                    Some(word) if word.text() == "--" => &rest[1..],
+                    _ => rest,
+                };
+                out.extend(joined(rest));
+            }
             "trap" => {
                 let action = rest.iter().find(|word| word.text() != "--");
                 let action = action.filter(|word| !word.text().starts_with('-'));
@@ -51,17 +59,19 @@ pub(super) fn joined(words: &[Word]) -> Option<Text> {
     (!words.is_empty()).then(|| Text::join(words.iter().map(|word| &word.value)))
 }
 
-/// The operand of `-c`, also in a cluster such as `-euo pipefail -c` or `-lc`.
-pub(super) fn shell_script(args: &[Word]) -> Option<&Word> {
+/// The operand of `-c` and whether positional arguments follow it, also in a
+/// cluster such as `-euo pipefail -c` or `-lc`.
+pub(super) fn shell_script(args: &[Word]) -> Option<(&Word, bool)> {
     let mut reads_string = false;
     let mut args = args.iter();
     while let Some(word) = args.next() {
         let text = word.text();
         if text == "--" {
-            return args.next().filter(|_| reads_string);
+            let script = args.next().filter(|_| reads_string)?;
+            return Some((script, args.next().is_some()));
         }
         if !text.starts_with(['-', '+']) || text.len() == 1 {
-            return reads_string.then_some(word);
+            return reads_string.then(|| (word, args.next().is_some()));
         }
         if !text.starts_with("--") {
             reads_string |= text.starts_with('-') && text.contains('c');
@@ -69,6 +79,50 @@ pub(super) fn shell_script(args: &[Word]) -> Option<&Word> {
                 args.next();
             }
         }
+    }
+    None
+}
+
+/// Index of the script file operand passed to a shell without `-c` or `-s`.
+pub(super) fn shell_file_operand(args: &[Word]) -> Option<usize> {
+    let mut reads_string = false;
+    let mut reads_stdin = false;
+    let mut no_exec = false;
+    let mut index = 0;
+    while let Some(word) = args.get(index) {
+        let text = word.text();
+        if text == "--" || text == "-" {
+            return (!reads_string && !reads_stdin && !no_exec && index + 1 < args.len())
+                .then_some(index + 1);
+        }
+        if !text.starts_with(['-', '+']) {
+            return (!reads_string && !reads_stdin && !no_exec).then_some(index);
+        }
+        if matches!(text, "--rcfile" | "--init-file") {
+            index += 2;
+            continue;
+        }
+        if !text.starts_with("--") {
+            if text.starts_with('-') {
+                reads_string |= text.contains('c');
+                reads_stdin |= text.contains('s');
+                if text.contains('n') {
+                    no_exec = true;
+                }
+            } else if text.contains('n') {
+                no_exec = false;
+            }
+            if text.ends_with(['o', 'O']) {
+                if args
+                    .get(index + 1)
+                    .is_some_and(|opt| opt.text() == "noexec")
+                {
+                    no_exec = text.starts_with('-');
+                }
+                index += 1;
+            }
+        }
+        index += 1;
     }
     None
 }

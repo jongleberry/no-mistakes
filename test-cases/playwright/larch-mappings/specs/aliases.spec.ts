@@ -1,0 +1,9 @@
+import { test } from '@playwright/test';
+
+test('redirect', async ({ page }) => {
+  await page.goto('/past');
+});
+
+test('rewrite', async ({ page }) => {
+  await page.goto('/grove?view=map');
+});

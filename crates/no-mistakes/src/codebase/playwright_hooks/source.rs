@@ -13,6 +13,8 @@ pub(crate) struct SourceRequest<'r, 'a> {
 
 #[derive(Default)]
 pub(crate) struct SourceFacts {
+    pub(crate) next_mappings:
+        Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
     pub(crate) selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
     pub(crate) text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,
     pub(crate) integration_routes: Vec<RouteOccurrence>,

@@ -89,7 +89,12 @@ fn finish_selector_edges_for_settings(
         inputs.snapshot,
     );
     let routes = routes?;
-    let route_idx = crate::playwright::analysis::routes_index::route_index(root, routes.as_slice());
+    let route_idx = crate::playwright::analysis::pipeline_routes::mapped_index(
+        root,
+        settings,
+        inputs.facts,
+        &routes,
+    );
     let app_selector_targets = crate::playwright::analysis::selectors_index::app_selector_targets(
         root,
         finish.app_selectors,

@@ -185,6 +185,7 @@ pub struct CheckFileFacts {
         Option<crate::codebase::ts_source::facts::react_analysis::ServerRouteClientBoundaryFacts>,
     pub(crate) server_route_client_boundary_error: Option<String>,
     pub(crate) playwright: Option<PlaywrightTestFacts>,
+    pub(crate) next_mappings: Option<Box<std::collections::BTreeMap<String, (String, bool)>>>,
     pub(crate) playwright_test_flow: Option<crate::playwright::test_flow::FileFacts>,
     pub(crate) playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
     pub playwright_app_selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,

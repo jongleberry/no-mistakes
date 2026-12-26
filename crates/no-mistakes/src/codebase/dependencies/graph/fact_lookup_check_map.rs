@@ -1,4 +1,9 @@
 impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
+    fn next_mappings(&self, path: &Path) -> Option<&no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings> {
+        check_file_facts_for_path(self, path)?
+            .next_mappings
+            .as_deref()
+    }
     fn companion_import_plans(
         &self,
     ) -> &[Arc<crate::codebase::check_facts::PreparedCompanionImportPlan>] {

@@ -6,6 +6,49 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+/// Resolve browser paths without adding coverage requirements for aliases.
+pub(crate) fn mapped_index(
+    root: &Path,
+    settings: &Settings,
+    facts: Option<&dyn TsFactLookup>,
+    routes: &[routes::Route],
+) -> super::context::RouteIndex {
+    let mut index = super::routes_index::route_index(root, routes);
+    if let Some(entries) = app_mappings(root, settings, facts) {
+        for (source, (destination, redirect)) in entries {
+            // Array rewrites run after static pages but before dynamic
+            // routes. Redirects run before either.
+            let exact_page = index
+                .matching(source)
+                .iter()
+                .any(|target| target.pattern.as_str() == source);
+            if *redirect || !exact_page {
+                index.mappings.insert(source.clone(), destination.clone());
+            }
+        }
+    }
+    index
+}
+
+fn app_mappings<'a>(
+    root: &Path,
+    settings: &Settings,
+    facts: Option<&'a dyn TsFactLookup>,
+) -> Option<&'a no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings> {
+    let facts = facts.filter(|_| settings.rewrites.is_empty())?;
+    let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+    let parent = app.parent().filter(|_| app.ends_with("app"))?;
+    let package = parent
+        .parent()
+        .filter(|path| parent.ends_with("src") && path.starts_with(root))
+        .unwrap_or(parent);
+    let mut configs = crate::codebase::config::NEXT_CONFIG_NAMES
+        .iter()
+        .filter_map(|name| facts.next_mappings(&package.join(name)));
+    let entries = configs.next()?;
+    configs.next().is_none().then_some(entries)
+}
+
 pub(crate) fn shared_playwright_routes(
     root: &Path,
     settings: &Settings,
@@ -16,6 +59,11 @@ pub(crate) fn shared_playwright_routes(
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let compute_routes = || {
         let mut routes = routes::collect_routes_from_snapshot(&route_root, snapshot);
+        if let Some(entries) = app_mappings(root, settings, facts) {
+            // A redirect that owns an entire literal page leaves no URL
+            // through which a browser could exercise that page.
+            routes.retain(|route| !matches!(entries.get(&route.pattern), Some((_, true))));
+        }
         let virtual_routes = crate::routes::rewrites::expand_rewrites(&settings.rewrites, &routes);
         routes.extend(virtual_routes);
         routes

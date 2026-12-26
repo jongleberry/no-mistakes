@@ -2,6 +2,13 @@
 
 Analyze Playwright route, selector, fetch, and assertion coverage.
 
+For exact local mappings, use a default object export with `async redirects()`
+or `async rewrites()` returning a literal array in the app's `next.config.ts`.
+An existing static page wins over an array rewrite. Redirects win over pages.
+The automatic path accepts only unconditional, unchained paths made of
+letters, digits, slashes, underscores and hyphens. Use explicit project
+`rewrites` for patterns or complex configs. Declared mappings take precedence.
+
 | Leaf command | Purpose |
 | --- | --- |
 | [`playwright check`](playwright-check.md) | Fail on uncovered configured routes/selectors or duplicate selectors. |

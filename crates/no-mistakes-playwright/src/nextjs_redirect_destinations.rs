@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 pub mod config;
 pub mod delegate;
 pub mod extract;
+pub mod mappings;
 pub mod options;
 pub mod routes;
 pub mod scan;

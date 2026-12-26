@@ -58,6 +58,9 @@ pub(crate) fn playwright_fetch_parse_error(
 }
 
 impl TsFactLookup for FallbackTsFactLookup<'_> {
+    fn next_mappings(&self, path: &Path) -> Option<&no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings> {
+        self.playwright_scan_lookup().next_mappings(path)
+    }
     fn integration_route_links(
         &self,
         source: &crate::config::v2::schema::RouteCoverageSource,
@@ -68,15 +71,9 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
     }
     fn get_ts_facts(&self, path: &Path) -> Option<&TsFileFacts> {
         if self.prefer_fallback {
-            match self.fallback.get(path) {
-                Some(facts) => Some(facts),
-                None => self.primary.get_ts_facts(path),
-            }
+            self.fallback.get(path).or_else(|| self.primary.get_ts_facts(path))
         } else {
-            match self.primary.get_ts_facts(path) {
-                Some(facts) => Some(facts),
-                None => self.fallback.get(path),
-            }
+            self.primary.get_ts_facts(path).or_else(|| self.fallback.get(path))
         }
     }
 

@@ -91,6 +91,11 @@ pub fn mount_object<'a>(
                     continue;
                 }
             }
+            Expression::CallExpression(call) if evidence::object_assign(call) => {
+                *evidence = Evidence::new(bindings, written).result(inner);
+                return None;
+            }
+            Expression::AwaitExpression(wait) => &wait.argument,
             Expression::CallExpression(call) => match call.arguments.first() {
                 Some(argument) => argument.as_expression()?,
                 None => &call.callee,

@@ -1,4 +1,4 @@
-use oxc_ast::ast::{Expression, Function, ReturnStatement};
+use oxc_ast::ast::{AssignmentTarget, CallExpression, Expression, Function, ReturnStatement};
 use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
 
@@ -9,6 +9,7 @@ pub(super) struct Evidence<'b, 'a> {
     bindings: &'b BTreeMap<String, &'a Expression<'a>>,
     written: &'b BTreeSet<String>,
     locals: BTreeMap<String, Option<u32>>,
+    aliases: BTreeMap<String, BTreeSet<String>>,
     pub(super) location: Option<u32>,
 }
 
@@ -21,7 +22,38 @@ impl<'b, 'a> Evidence<'b, 'a> {
             bindings,
             written,
             locals: BTreeMap::new(),
+            aliases: BTreeMap::new(),
             location: None,
+        }
+    }
+
+    // Branches can produce several values for one local. Keep evidence
+    // from any reaching assignment and track objects shared by aliases.
+    fn bind(&mut self, name: &str, value: &Expression<'a>) {
+        let start = self.result(value);
+        let local = self.locals.entry(name.to_owned()).or_default();
+        *local = local.or(start);
+        if let Expression::Identifier(other) = value.get_inner_expression() {
+            let other = other.name.as_str();
+            for (left, right) in [(name, other), (other, name)] {
+                self.aliases
+                    .entry(left.to_owned())
+                    .or_default()
+                    .insert(right.to_owned());
+            }
+        }
+    }
+
+    fn write(&mut self, name: &str, start: u32) {
+        let mut pending = vec![name];
+        let mut seen = BTreeSet::new();
+        while let Some(current) = pending.pop() {
+            if seen.insert(current) {
+                self.locals.insert(current.to_owned(), Some(start));
+                if let Some(aliases) = self.aliases.get(current) {
+                    pending.extend(aliases.iter().map(String::as_str));
+                }
+            }
         }
     }
 
@@ -55,6 +87,14 @@ impl<'b, 'a> Evidence<'b, 'a> {
                 Expression::LogicalExpression(choice) => {
                     pending.extend([&choice.left, &choice.right]);
                 }
+                Expression::AssignmentExpression(assignment) => pending.push(&assignment.right),
+                Expression::SequenceExpression(sequence) => {
+                    pending.extend(sequence.expressions.last());
+                }
+                Expression::AwaitExpression(wait) => pending.push(&wait.argument),
+                Expression::CallExpression(call) if object_assign(call) => {
+                    pending.extend(call.arguments.iter().filter_map(|arg| arg.as_expression()));
+                }
                 Expression::CallExpression(call) => {
                     if let Some(first) = call.arguments.first() {
                         pending.extend(first.as_expression());
@@ -78,23 +118,45 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
 
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         if let (Some(name), Some(value)) = (binding_identifier_name(&decl.id), &decl.init) {
-            self.locals.insert(name.to_owned(), self.result(value));
+            self.bind(name, value);
         }
     }
 
     fn visit_assignment_expression(&mut self, assignment: &oxc_ast::ast::AssignmentExpression<'a>) {
-        if let Some(member) = assignment.left.as_member_expression() {
+        self.visit_expression(&assignment.right);
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
+            self.bind(id.name.as_str(), &assignment.right);
+        } else if let Some(member) = assignment.left.as_member_expression() {
             if let Expression::Identifier(id) = member.object().get_inner_expression() {
                 if member
                     .static_property_name()
                     .and_then(|key| key.as_str())
                     .is_none_or(|key| key == "basePath")
                 {
-                    self.locals
-                        .insert(id.name.to_string(), Some(member.span().start));
+                    self.write(id.name.as_str(), member.span().start);
                 }
             }
         }
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if object_assign(call) {
+            if let Some(Expression::Identifier(target)) =
+                call.arguments.first().and_then(|arg| arg.as_expression())
+            {
+                for value in call
+                    .arguments
+                    .iter()
+                    .skip(1)
+                    .filter_map(|arg| arg.as_expression())
+                {
+                    if let Some(start) = self.result(value) {
+                        self.write(target.name.as_str(), start);
+                    }
+                }
+            }
+        }
+        oxc_ast_visit::walk::walk_call_expression(self, call);
     }
 
     fn visit_return_statement(&mut self, ret: &ReturnStatement<'a>) {
@@ -102,4 +164,9 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
             self.location = self.location.or_else(|| self.result(value));
         }
     }
+}
+
+pub(super) fn object_assign(call: &CallExpression<'_>) -> bool {
+    matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
+        if member.property.name == "assign" && matches!(member.object.get_inner_expression(), Expression::Identifier(id) if id.name == "Object"))
 }

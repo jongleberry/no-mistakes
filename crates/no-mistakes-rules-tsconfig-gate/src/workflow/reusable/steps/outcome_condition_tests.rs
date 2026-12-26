@@ -76,6 +76,24 @@ fn correlated_retry_or_gates_credit_enforcing_attempts_and_reject_skippable_twin
 
 #[test]
 fn true_unknown_mix_and_multi_group_merge_preserve_correlated_semantics() {
+    let direct_step: Value = serde_yaml::from_str("if: github.event.flag").unwrap();
+    let ev = direct_inputs(
+        None,
+        &GithubEventContext::with_ref("push", GithubRef::Unknown),
+    )
+    .unwrap();
+    let resolution = super::outcome_condition::resolve_step_condition(
+        &direct_step,
+        &ev,
+        &EnvironmentState::default(),
+        &StepOutcomes::default(),
+        StaticBool::True,
+    );
+    assert!(matches!(
+        resolution.outcome,
+        super::outcome_condition::StepConditionOutcome::DynamicUnknown
+    ));
+
     let true_unknown = scan_tracked(
         "runs-on: ubuntu-latest\nsteps:\n  - {id: first, continue-on-error: true, uses: actions/checkout@v7}\n  - if: steps.first.outcome == 'success' || github.event.flag\n    run: tsc --noEmit -p app/tsconfig.json",
         &["app/tsconfig.json"],

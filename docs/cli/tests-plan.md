@@ -257,13 +257,18 @@ before tests start. The warning is omitted when fallback for unaccounted
 changes is enabled, `--direct-test-owner` is set, or a test accounts for the
 file.
 
-When a JavaScript, TypeScript, or all-framework plan leaves a compiler
-configuration file in `unaccounted_changed_files` — including a catalog
-`tsconfig.json` or `jsconfig.json`, an inherited base config referenced via
-`extends`, or a deleted compiler config — it emits a
-`typescript-config-unaccounted` warning because compiler options can change
-emitted code and module resolution. The warning is omitted when fallback for
-unaccounted changes is enabled, `--direct-test-owner` is set, or a test
-accounts for the file.
+JavaScript, TypeScript, and all-framework plans emit
+`typescript-config-unaccounted` when no test accounts for a compiler config.
+Compiler options can change emitted code and module resolution. The warning
+covers catalog entries, including inherited files such as `tsconfig.base`.
+Fallback for unaccounted changes and `--direct-test-owner` suppress it.
+
+For deletions outside the catalog, the planner recognizes `tsconfig.json`,
+`jsconfig.json`, `tsconfig.*.json`, and `jsconfig.*.json` by name. For other
+`.json` files, the diff or base revision must show a `compilerOptions`,
+`typeAcquisition`, or `watchOptions` object, or a nonempty `references` array
+whose entries all have a string `path`. A deleted `shared.json` containing
+only `extends`, `files`, `include`, or `exclude` therefore goes undetected.
+The planner skips paths confirmed absent from the base revision.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

@@ -150,12 +150,16 @@ Key flags:
     unaccounted (omitted when `unaccountedChangedFilesFallback` is enabled,
     `--direct-test-owner` is set, or a test accounts for the file). Run the
     affected suite or enable `unaccountedChangedFilesFallback`.
-  - `typescript-config-unaccounted` appears on JavaScript/TypeScript and
-    all-framework plans when a catalog `tsconfig.json`/`jsconfig.json`, an
-    inherited `extends` target, or a deleted compiler config is unaccounted
-    (omitted when `unaccountedChangedFilesFallback` is enabled,
-    `--direct-test-owner` is set, or a test accounts for the file). Run the
-    affected suite or enable `unaccountedChangedFilesFallback`.
+  - `typescript-config-unaccounted` covers JavaScript, TypeScript, and
+    all-framework plans when no test accounts for a catalog config, including
+    inherited files such as `tsconfig.base`. Outside the catalog, deletions match
+    `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or `jsconfig.*.json`.
+    Other deleted `.json` files need a `compilerOptions`, `typeAcquisition`, or
+    `watchOptions` object or a nonempty `references` array with a string `path`
+    in every entry in the diff or base revision. Inheritance alone does not
+    identify a deleted file. Paths confirmed absent at the base are skipped.
+    Fallback and `--direct-test-owner` suppress the warning. Run the affected
+    suite or enable `unaccountedChangedFilesFallback`.
 - Check `groups[].truncated` before trusting a limited plan. Compare
   `selected_count` with `candidate_count` (Node `selectedCount` and
   `candidateCount`). For `test-plan-group-truncated`, raise or remove the

@@ -74,7 +74,7 @@ fn unreadable_file_follows_the_policy() {
 fn keeps_split_member_calls_and_async_anonymous_methods() {
     let findings = run(&fixture("preserved"), "{}");
     let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
-    assert_eq!(lines, [9, 11, 14, 15]);
+    assert_eq!(lines, [9, 11, 14, 15, 19, 20]);
     assert!(run(&fixture("preserved-clean"), "{}").is_empty());
 }
 

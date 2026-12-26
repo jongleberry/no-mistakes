@@ -105,7 +105,13 @@ fn configured(call: Node<'_>, source: &str, opts: &CompiledOptions) -> bool {
         _ => return false,
     };
     let Some(name) = name else { return false };
-    let simple = name.child_by_field_name("name").unwrap_or(name);
+    let base = match name.kind() {
+        "nullable_type" => name.child_by_field_name("type"),
+        "conditional_access_expression" => name.named_child(1),
+        _ => None,
+    }
+    .unwrap_or(name);
+    let simple = base.child_by_field_name("name").unwrap_or(base);
     let id = if simple.kind() == "generic_name" {
         simple.named_child(0).unwrap_or(simple)
     } else {

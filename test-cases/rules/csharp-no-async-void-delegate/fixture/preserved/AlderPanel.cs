@@ -13,4 +13,13 @@ class AlderPanel
 
     Command Build() => new(async () => await Task.Yield());
     Command Next => new(async () => await Task.Yield());
+
+    void Bind(AlderPanel? dispatcher)
+    {
+        Command? action = new(async () => await Task.Yield());
+        dispatcher?.
+            BeginInvokeOnMainThread(async () => await Task.Yield());
+    }
+
+    void BeginInvokeOnMainThread(System.Action action) => action();
 }

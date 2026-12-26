@@ -140,12 +140,7 @@ impl Machine<'_> {
             Expr::Ident(name) => match path.lookup(name) {
                 Some(value) => matches!(
                     value,
-                    Val::Scalar
-                        | Val::Str(_)
-                        | Val::Bool(_)
-                        | Val::Num(_)
-                        | Val::Null
-                        | Val::Undef
+                    Val::Scalar | Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef
                 ),
                 None => self.callees.scalar_constant(name),
             },

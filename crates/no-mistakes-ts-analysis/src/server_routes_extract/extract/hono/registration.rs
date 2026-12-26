@@ -156,6 +156,7 @@ impl ServerRouteVisitor<'_> {
                         && (self.hono.value_imports.contains(name)
                             || self.named_handler_query_params.contains_key(name)))
             }
+            Some(Argument::StaticMemberExpression(_)) => method == "use" && args.len() == 1,
             _ => false,
         }
     }

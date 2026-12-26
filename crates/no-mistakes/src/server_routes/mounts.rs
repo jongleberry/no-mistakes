@@ -14,33 +14,33 @@ pub struct ResolvedMount {
     pub child_file: PathBuf,
     pub child: String,
     pub prefix: Option<String>,
+    pub hono: bool,
 }
 pub fn resolve_mounts_with_resolver(
     facts: &HashMap<PathBuf, FileFacts>,
     resolver: &dyn ImportResolution,
-    mut warn: impl FnMut(&Path, usize),
+    warn: impl FnMut(&Path, usize),
 ) -> Vec<ResolvedMount> {
     let mut mounts = Vec::new();
-    for (path, file_facts) in facts {
-        for (index, mount) in file_facts.mounts.iter().enumerate() {
-            let destination = if let Some(&line) = file_facts.hono_mount_lines.get(&index) {
-                let child = super::hono_imports::resolve_child(path, &mount.child, facts, resolver);
-                if child.is_none() && !file_facts.evidence_only {
-                    warn(path, line);
-                }
-                child
-            } else if !file_facts.evidence_only {
-                child::resolve_child(path, file_facts, &mount.child, facts, resolver)
-            } else {
+    let visited = super::hono_imports::resolve_mounts(facts, resolver, warn, &mut mounts);
+    for (path, file) in facts {
+        if file.evidence_only {
+            continue;
+        }
+        for (index, mount) in file.mounts.iter().enumerate() {
+            if visited.contains(&(path, index)) {
                 continue;
-            };
-            if let Some((child_file, child)) = destination {
+            }
+            if let Some((child_file, child)) =
+                child::resolve_child(path, file, &mount.child, facts, resolver)
+            {
                 mounts.push(ResolvedMount {
                     parent_file: path.clone(),
                     parent: mount.parent.clone(),
                     child_file,
                     child,
                     prefix: mount.prefix.clone(),
+                    hono: false,
                 });
             }
         }
@@ -140,8 +140,9 @@ impl MountPrefixWalk<'_> {
                 Some(path) => prefix.prepend(path),
                 None => prefix,
             };
-            let nested =
-                koa.is_some() || parent.is_some_and(|p| p.framework == super::Framework::Hono);
+            let nested = mount.hono
+                || koa.is_some()
+                || parent.is_some_and(|p| p.framework == super::Framework::Hono);
             if !nested
                 || !self
                     .mounts

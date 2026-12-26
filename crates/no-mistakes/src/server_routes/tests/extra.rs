@@ -434,3 +434,56 @@ fn koa_sorrel_local_constructor_uses_chained_and_exported_evidence() {
     routes.sort_unstable();
     assert_eq!(routes, ["/dune/sorrel", "/glen/sorrel", "/mire/sorrel"]);
 }
+
+#[test]
+fn hono_willow_member_middleware_and_factory_mounts_survive_filters() {
+    let root = fixture("hono-willow");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.line, r.method.as_str(), r.route.as_str()))
+        .collect();
+    assert_eq!(
+        routes,
+        [
+            ("app.ts", 7, "all", "/*"),
+            ("app.ts", 7, "post", "/*"),
+            ("app.ts", 12, "get", "/local/here"),
+            ("leaf.ts", 3, "get", "/api/v1/item"),
+            ("middleware.ts", 6, "all", "/*"),
+            ("middleware.ts", 7, "all", "/*"),
+            ("middleware.ts", 8, "all", "/*"),
+            ("middleware.ts", 9, "all", "/*"),
+            ("middleware.ts", 10, "all", "/*"),
+            ("router.ts", 4, "get", "/api/info"),
+            ("users.ts", 2, "get", "/users/me"),
+        ]
+    );
+    let warnings: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|d| (d.file.as_str(), d.line, d.message.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            ("app.ts", 8, "Cannot resolve Hono route path"),
+            ("app.ts", 14, "Cannot resolve Hono child app"),
+            ("middleware.ts", 11, "Cannot resolve Hono route path"),
+            ("middleware.ts", 12, "Cannot resolve Hono route path"),
+        ]
+    );
+    for file in ["app.ts", "router.ts", "users.ts", "leaf.ts"] {
+        let filtered = analyze_project(&root, None, &[file.into()]).unwrap();
+        assert_eq!(filtered.summary.total_files, 1);
+        assert!(filtered
+            .routes
+            .iter()
+            .eq(report.routes.iter().filter(|r| r.file == file)));
+        assert!(filtered
+            .diagnostics
+            .iter()
+            .eq(report.diagnostics.iter().filter(|d| d.file == file)));
+    }
+}

@@ -99,6 +99,12 @@ impl ServerRouteVisitor<'_> {
             (prefix, &call.arguments[1..])
         };
         for child in child_args.iter().filter_map(mounted_binding) {
+            if method == "route" {
+                self.facts.route_mount_lines.insert(
+                    self.facts.mounts.len(),
+                    line_number(self.source, call.span.start),
+                );
+            }
             self.facts.mounts.push(MountSite {
                 parent: parent.clone(),
                 child,

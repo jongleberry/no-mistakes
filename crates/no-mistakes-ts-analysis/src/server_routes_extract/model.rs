@@ -54,6 +54,8 @@ pub struct ImportBinding {
 pub struct FileFacts {
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,
+    pub filtered_route_bindings: std::collections::HashSet<String>,
+    pub route_mount_lines: HashMap<usize, usize>,
     pub hono_mount_lines: HashMap<usize, usize>,
     pub hono_exports: HashMap<String, HonoExport>,
     pub hono_imports: Vec<HonoImport>,

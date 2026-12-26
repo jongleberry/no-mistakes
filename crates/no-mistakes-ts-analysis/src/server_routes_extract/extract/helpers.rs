@@ -9,6 +9,7 @@ impl<'a> ServerRouteVisitor<'a> {
         &mut self,
         export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,
     ) {
+        self.hono_default(&export.declaration);
         let local =
             default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
         if let Some(expr) = export.declaration.as_expression() {

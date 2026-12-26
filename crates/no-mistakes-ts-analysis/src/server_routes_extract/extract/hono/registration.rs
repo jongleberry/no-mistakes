@@ -1,6 +1,8 @@
-use super::{App, CallExpression, ServerRouteVisitor};
+use super::{App, CallExpression, ServerRouteVisitor, VERBS};
 use crate::server_routes_extract::{
-    extract::helpers::mounted_binding, model::MountSite, normalize::join_paths_for_matching,
+    extract::helpers::mounted_binding,
+    model::{HonoImport, MountSite},
+    normalize::join_paths_for_matching,
 };
 use oxc_ast::ast::Argument;
 
@@ -20,6 +22,10 @@ impl ServerRouteVisitor<'_> {
     ) {
         let args = call.arguments.as_slice();
         let path = args.first().and_then(|arg| self.literal_arg(arg));
+        if path.is_some() && VERBS.contains(&method) || matches!(method, "use" | "basePath" | "on")
+        {
+            app.pending = None;
+        }
         match method {
             "onError" | "notFound" => {}
             "basePath" => {
@@ -75,18 +81,38 @@ impl ServerRouteVisitor<'_> {
                         app.path = Some("*".into());
                     }
                 } else {
+                    app.pending = None;
                     app.path = None;
                     self.warn_route(start, "Cannot resolve Hono route path");
                 }
-                if let Some(path) = &app.path {
-                    self.hono_route(
-                        app,
-                        call,
-                        if method == "use" { "all" } else { method },
-                        path,
-                    );
-                }
+                let verb = if method == "use" { "all" } else { method };
+                self.hono_verb(app, call, verb);
             }
+        }
+    }
+
+    fn hono_verb(&mut self, app: &mut App, call: &CallExpression<'_>, verb: &str) {
+        let Some(prefix) = &app.prefix else { return };
+        if let Some(Argument::Identifier(id)) = call.arguments.first() {
+            if self.hono.value_imports.contains(id.name.as_str())
+                && self.const_strings.get(id.name.as_str()).is_none()
+            {
+                let previous = app.pending.replace(self.facts.hono_imports.len());
+                self.facts.hono_imports.push(HonoImport {
+                    local: id.name.to_string(),
+                    prefix: prefix.clone(),
+                    previous,
+                    fallback: app.path.clone(),
+                    select_only: call.arguments.len() == 1,
+                    sites: Vec::new(),
+                });
+            }
+        }
+        if let Some(index) = app.pending {
+            let site = self.route_site(call, &app.owner, verb, "");
+            self.facts.hono_imports[index].sites.push(site);
+        } else if let Some(path) = &app.path {
+            self.hono_route(app, call, verb, path);
         }
     }
 
@@ -95,7 +121,12 @@ impl ServerRouteVisitor<'_> {
             let name = format!("#hono:{}", call.span.start);
             return self.record_hono_chain(Some(&name), call).then_some(name);
         }
-        mounted_binding(arg)
+        let name = mounted_binding(arg)?;
+        Some(
+            self.const_strings
+                .hono(&name)
+                .map_or(name, |index| self.hono.apps[index].owner.clone()),
+        )
     }
 
     fn handler_first(&self, args: &[Argument<'_>]) -> bool {

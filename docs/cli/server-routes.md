@@ -29,6 +29,12 @@ For example, `app.use(cors()).post(auth, save)` registers middleware and
 POST at the wildcard path. A lone unresolved path identifier clears the
 current path, so later handlers cannot be attributed to a stale endpoint.
 
+A bracketed literal such as `app["get"]` keeps the same prefix as
+`app.get`. A new app declared inside a block has its own current path.
+For a leading import, a resolved string export selects the path and a
+resolved function export registers a handler. An unresolved value produces
+a warning instead of a route at the previous path.
+
 Hono v4 registers `use` for all methods and `mount` for all methods under
 a wildcard. Neither `route` nor `mount` changes the current path. Ending
 a chain with `onError` or `notFound` preserves earlier registrations.

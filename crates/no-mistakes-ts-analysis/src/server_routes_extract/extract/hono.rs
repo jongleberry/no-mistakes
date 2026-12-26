@@ -1,18 +1,12 @@
-use super::{
-    helpers::{module_export_name, object_identifier},
-    ServerRouteVisitor, VERBS,
-};
+use super::{helpers::object_identifier, ServerRouteVisitor, VERBS};
 use crate::server_routes_extract::model::Framework;
-use oxc_ast::ast::{
-    CallExpression, Expression, ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement,
-};
+use oxc_ast::ast::{CallExpression, Expression};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub(super) struct HonoState {
     // Calls in a chain share their start, but each closing parenthesis is unique.
     starts: HashMap<u32, u32>,
-    bindings: HashMap<String, usize>,
     apps: Vec<App>,
     middleware: HashSet<String>,
     value_imports: HashSet<String>,
@@ -24,49 +18,9 @@ impl HonoState {
             .get(&call.span.end)
             .map_or(call.span.start, |start| *start)
     }
-
-    pub(super) fn collect_factories(&mut self, program: &Program<'_>) {
-        for statement in &program.body {
-            let Statement::ImportDeclaration(import) = statement else {
-                continue;
-            };
-            if import.import_kind != ImportOrExportKind::Value {
-                continue;
-            }
-            for specifier in import.specifiers.iter().flatten() {
-                let local = match specifier {
-                    ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => &spec.local,
-                    ImportDeclarationSpecifier::ImportSpecifier(spec)
-                        if spec.import_kind == ImportOrExportKind::Value =>
-                    {
-                        if import.source.value == "hono/factory"
-                            && module_export_name(&spec.imported) == "createMiddleware"
-                        {
-                            self.middleware.insert(spec.local.name.to_string());
-                        }
-                        &spec.local
-                    }
-                    _ => continue,
-                };
-                self.value_imports.insert(local.name.to_string());
-            }
-        }
-    }
-
-    pub(super) fn handler<'a>(&self, init: &'a Expression<'a>) -> Option<&'a Expression<'a>> {
-        let Expression::CallExpression(call) = init else {
-            return None;
-        };
-        let Expression::Identifier(id) = &call.callee else {
-            return None;
-        };
-        if !self.middleware.contains(id.name.as_str()) {
-            return None;
-        }
-        call.arguments.first()?.as_expression()
-    }
 }
 
+mod imports;
 mod registration;
 
 #[derive(Clone)]
@@ -74,6 +28,7 @@ struct App {
     owner: String,
     prefix: Option<String>,
     path: Option<String>,
+    pending: Option<usize>,
 }
 
 impl App {
@@ -82,25 +37,48 @@ impl App {
             owner,
             prefix: Some(String::new()),
             path: Some("/".into()),
+            pending: None,
         }
     }
 }
 
 impl ServerRouteVisitor<'_> {
     pub(super) fn bind_hono_chain(&mut self, name: &str, expr: &Expression<'_>) {
-        if let Expression::CallExpression(call) = expr.get_inner_expression() {
-            self.record_hono_chain(Some(name), call);
+        match expr.get_inner_expression() {
+            Expression::CallExpression(call) => {
+                self.record_hono_chain(Some(name), call);
+            }
+            Expression::NewExpression(new) => {
+                if let Some(binding) = self
+                    .binding_from_expr(expr.get_inner_expression())
+                    .filter(|binding| binding.framework == Framework::Hono)
+                {
+                    let owner = self.hono_owner(Some(name), new.span.start);
+                    self.facts.bindings.insert(owner.clone(), binding);
+                    self.const_strings.bind_hono(name, self.hono.apps.len());
+                    self.hono.apps.push(App::new(owner));
+                }
+            }
+            _ => {}
         }
     }
 
+    fn hono_owner(&self, result: Option<&str>, start: u32) -> String {
+        result
+            .filter(|_| self.const_strings.module_scope())
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("#hono:{start}"))
+    }
+
     pub(super) fn resolve_hono_aliases(&mut self) {
+        self.record_hono_exports();
         for name in self
             .facts
             .exports
             .values_mut()
             .chain(self.facts.mounts.iter_mut().map(|m| &mut m.child))
         {
-            if let Some(&index) = self.hono.bindings.get(name) {
+            if let Some(index) = self.const_strings.hono(name) {
                 name.clone_from(&self.hono.apps[index].owner);
             }
         }
@@ -117,10 +95,15 @@ impl ServerRouteVisitor<'_> {
         let mut steps = Vec::new();
         let mut call = outer;
         let root = loop {
-            let Expression::StaticMemberExpression(member) = &call.callee else {
+            let Some(member) = call.callee.as_member_expression() else {
                 return false;
             };
-            let method = member.property.name.as_str();
+            let Some((span, method)) = member.static_property_info() else {
+                return false;
+            };
+            let Some(method) = method.as_str() else {
+                return false;
+            };
             if !VERBS.contains(&method)
                 && !matches!(
                     method,
@@ -129,27 +112,18 @@ impl ServerRouteVisitor<'_> {
             {
                 return false;
             }
-            steps.push((call, method, member.property.span.start));
-            match member.object.get_inner_expression() {
+            steps.push((call, method, span.start));
+            match member.object().get_inner_expression() {
                 Expression::CallExpression(inner) => call = inner,
                 root => break root,
             }
         };
         let bound = object_identifier(root);
         let mut index = if let Some(name) = &bound {
-            if self.const_strings.is_search_params(name)
-                || self
-                    .facts
-                    .bindings
-                    .get(name)
-                    .is_none_or(|b| b.framework != Framework::Hono)
-            {
+            let Some(index) = self.const_strings.hono(name) else {
                 return false;
-            }
-            *self.hono.bindings.entry(name.clone()).or_insert_with(|| {
-                self.hono.apps.push(App::new(name.clone()));
-                self.hono.apps.len() - 1
-            })
+            };
+            index
         } else {
             let Some(binding) = self
                 .binding_from_expr(root)
@@ -157,9 +131,7 @@ impl ServerRouteVisitor<'_> {
             else {
                 return false;
             };
-            let owner = result
-                .map(str::to_owned)
-                .unwrap_or_else(|| format!("#hono:{}", outer.span.start));
+            let owner = self.hono_owner(result, outer.span.start);
             self.facts.bindings.insert(owner.clone(), binding);
             self.hono.apps.push(App::new(owner));
             self.hono.apps.len() - 1
@@ -178,7 +150,7 @@ impl ServerRouteVisitor<'_> {
         if let Some(name) = result {
             let binding = self.facts.bindings[&app.owner].clone();
             self.facts.bindings.insert(name.into(), binding);
-            self.hono.bindings.insert(name.into(), index);
+            self.const_strings.bind_hono(name, index);
         }
         self.hono.apps[index] = app;
         true

@@ -288,6 +288,39 @@ fn hono_factories_and_imported_handlers_preserve_registration_state() {
 }
 
 #[test]
+fn hono_imported_paths_computed_verbs_and_scoped_apps() {
+    let report = analyze_project(&fixture("hono-birch"), None, &[]).unwrap();
+    let mut routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.method.as_str(), r.route.as_str()))
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            ("get", "/birch"),
+            ("get", "/clear"),
+            ("get", "/crane"),
+            ("get", "/elm"),
+            ("get", "/finch"),
+            ("get", "/hill/wren"),
+            ("get", "/pond/duck"),
+            ("patch", "/elm"),
+            ("post", "/birch"),
+            ("post", "/hill/robin"),
+            ("put", "/hill/robin"),
+        ]
+    );
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 8);
+    assert_eq!(
+        report.diagnostics[0].message,
+        "Cannot resolve Hono route path"
+    );
+}
+
+#[test]
 fn hono_audit_pathless_middleware_and_inline_children() {
     let report = analyze_project(&fixture("hono-wren"), None, &[]).unwrap();
     assert!(report.diagnostics.is_empty());

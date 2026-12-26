@@ -121,7 +121,8 @@ fn is_builder(ty: &TSType<'_>, types: &HashSet<String>) -> bool {
 
 /// A primitive type, so a value of it can never be or hold SQL. Type
 /// references stay unknown: an enum or alias may be scalar, but the local
-/// module does not prove that here.
+/// module does not prove that here. An array of scalars is scalar data too:
+/// it binds as one value, and no element of it can be or hold SQL.
 fn is_scalar(ty: &TSType<'_>) -> bool {
     match ty {
         TSType::TSBigIntKeyword(_)
@@ -133,6 +134,7 @@ fn is_scalar(ty: &TSType<'_>) -> bool {
         | TSType::TSUndefinedKeyword(_)
         | TSType::TSLiteralType(_)
         | TSType::TSTemplateLiteralType(_) => true,
+        TSType::TSArrayType(array) => is_scalar(&array.element_type),
         TSType::TSUnionType(union) => union.types.iter().all(is_scalar),
         TSType::TSParenthesizedType(inner) => is_scalar(&inner.type_annotation),
         _ => false,

@@ -92,20 +92,39 @@ fn targets(source: &str) -> Option<Vec<String>> {
         for statement in body.named_children(&mut body.walk()) {
             if let Some(args) = jvm_arguments(statement, source) {
                 names.push(target_name(args, source)?);
-            } else if contains_jvm(statement, source) {
-                // A conditional or indirect declaration could add another target.
-                return None;
             }
         }
     }
-    Some(names)
+    // A conditional, nested or otherwise unclassified JVM call could add a
+    // target. A partial list cannot establish unique commonTest ownership.
+    (names.len() == jvm_call_count(root, source)).then_some(names)
 }
 
 fn call(node: Node<'_>, name: &str, source: &str) -> bool {
-    node.kind() == "call_expression"
-        && node
+    let Some(callee) = callee(node) else {
+        return false;
+    };
+    let direct = callee.kind() == "identifier"
+        || callee
             .named_child(0)
-            .is_some_and(|id| id.kind() == "identifier" && &source[id.byte_range()] == name)
+            .is_some_and(|receiver| receiver.kind() == "this_expression");
+    direct && callee_name(callee, source) == name
+}
+
+fn callee(node: Node<'_>) -> Option<Node<'_>> {
+    if node.kind() != "call_expression" {
+        return None;
+    }
+    node.named_child(0)
+        .filter(|n| matches!(n.kind(), "identifier" | "navigation_expression"))
+}
+
+fn callee_name<'a>(callee: Node<'_>, source: &'a str) -> &'a str {
+    let name = callee
+        .named_children(&mut callee.walk())
+        .last()
+        .unwrap_or(callee);
+    source[name.byte_range()].trim_matches('`')
 }
 
 fn target_name(args: Node<'_>, source: &str) -> Option<String> {
@@ -150,13 +169,14 @@ fn jvm_arguments<'a>(statement: Node<'a>, source: &str) -> Option<Node<'a>> {
     }
 }
 
-fn contains_jvm(statement: Node<'_>, source: &str) -> bool {
-    let mut pending = vec![statement];
+fn jvm_call_count(root: Node<'_>, source: &str) -> usize {
+    let mut pending = vec![root];
+    let mut count = 0;
     while let Some(node) = pending.pop() {
-        if call(node, "jvm", source) {
-            return true;
+        if callee(node).is_some_and(|name| callee_name(name, source) == "jvm") {
+            count += 1;
         }
         pending.extend(node.named_children(&mut node.walk()));
     }
-    false
+    count
 }

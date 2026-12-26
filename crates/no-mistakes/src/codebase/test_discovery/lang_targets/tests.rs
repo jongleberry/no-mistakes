@@ -226,6 +226,8 @@ fn kotlin_tasks_require_an_unambiguous_build_declaration() {
         ("shed", "commonTest", "test", true),
         ("basket", "commonTest", "test", true),
         ("press", "commonTest", "test", true),
+        ("crate", "commonTest", "test", true),
+        ("crate", "desktopTest", "desktopTest", false),
         ("basket", "desktopTest", "desktopTest", false),
     ] {
         let class = if set == "desktopTest" {

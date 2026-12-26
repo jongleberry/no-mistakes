@@ -1,5 +1,6 @@
-use super::{ReplayContext, SchemaState, SqlSchemaEventKind, TxState};
+use super::{ReplayContext, SchemaState, TxState};
 use crate::migration::extract_migration_facts;
+use crate::schema_state::SqlSchemaEventKind;
 
 const LOCAL_PATH: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),

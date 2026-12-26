@@ -24,6 +24,3 @@ impl TxState {
             .then(|| (state.clone(), ctx.clone(), self.unknown_path));
     }
 }
-
-#[cfg(test)]
-mod tests;

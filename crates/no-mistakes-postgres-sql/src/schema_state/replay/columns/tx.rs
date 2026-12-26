@@ -2,12 +2,12 @@ use super::ReplayContext;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::SchemaState;
 use std::collections::BTreeMap;
-
 mod snapshots;
+#[cfg(test)]
+mod tests;
 struct SavedSearchPath {
     schemas: Vec<String>,
     explicit: bool,
-    unknown: bool,
 }
 
 #[derive(Default)]

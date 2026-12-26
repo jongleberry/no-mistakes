@@ -30,6 +30,21 @@ impl Event {
     }
 }
 
+/// Docker uses `latest` when a reference has no tag, so local-image identity
+/// normalizes that spelling in addition to the registry and namespace.
+pub(super) fn local_image_key(image: &str) -> String {
+    let canonical = canonicalize_image(image);
+    if canonical.contains('@') {
+        return canonical;
+    }
+    let name = canonical.rsplit('/').next().unwrap_or(&canonical);
+    if name.contains(':') {
+        canonical
+    } else {
+        format!("{canonical}:latest")
+    }
+}
+
 pub(super) struct ScanInput<'a> {
     pub document: &'a Document,
     pub source: &'a str,
@@ -73,7 +88,7 @@ pub(super) fn scan_document_runs(
         for event in events {
             match event {
                 Event::Build(action_build) => {
-                    built.extend(action_build.tags.iter().map(|tag| canonicalize_image(tag)));
+                    built.extend(action_build.tags.iter().map(|tag| local_image_key(tag)));
                 }
                 Event::Run(step) => {
                     complete &= judge::scan_step(&judge_context, &step, diagnostics, &mut built);

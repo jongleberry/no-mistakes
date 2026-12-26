@@ -20,12 +20,19 @@ jobs:
           export CLEAN_EXPORTED=ghcr.io/acme/exported-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
           docker run "$CLEAN_EXPORTED"
           docker run ghcr.io/acme/literal-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef echo registry.example.test/not-image:1
+          APPROVED_ASSIGNED='${{ matrix.approved_image }}'
+          docker run "$APPROVED_ASSIGNED"
+          sh -c 'IMAGE=ghcr.io/acme/nested-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef; docker run "$IMAGE"'
           echo "docker run registry.example.test/echoed:1"
           docker compose run registry.example.test/composed:1
       - name: Build local image with a separate long tag
         run: |
           docker buildx build --tag registry.example.test/long-clean:1 --load .
           docker run registry.example.test/long-clean:1
+          docker build -t registry.example.test/implicit-clean .
+          docker run registry.example.test/implicit-clean:latest
+          docker build -t registry.example.test/explicit-clean:latest .
+          docker run registry.example.test/explicit-clean
       - name: Build action image
         uses: docker/build-push-action@v6
         with:

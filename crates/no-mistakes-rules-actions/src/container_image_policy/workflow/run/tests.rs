@@ -336,6 +336,75 @@ fn separate_long_build_tag_values_do_not_hide_load() {
 }
 
 #[test]
+fn expression_assignments_keep_the_original_expression() {
+    let source = workflow(&indented(
+        "APPROVED='${{ matrix.approved }}'\n\
+         docker run \"$APPROVED\"\n\
+         IMAGE='${{ matrix.image }}'\n\
+         docker run \"$IMAGE\"\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0]
+        .message
+        .contains("${{ matrix.image }}"));
+    assert!(!diagnostics.findings[0].message.contains("____"));
+}
+
+#[test]
+fn nested_shell_assignments_apply_only_inside_their_script() {
+    let source = workflow(&indented(
+        "sh -c 'IMAGE=ghcr.io/acme/nested:1; docker run \"$IMAGE\"'\n\
+         sh -c 'IMAGE=redis:7; docker run \"$IMAGE\"'\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+    assert!(!diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("unanalyzable")));
+}
+
+#[test]
+fn outer_assignments_invalidate_inherited_env_inside_nested_shells() {
+    let source = concat!(
+        "env:\n  IMAGE: ghcr.io/acme/inherited:1\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          IMAGE=redis:7\n",
+        "          sh -c 'docker run \"$IMAGE\"'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0].message.contains("$IMAGE"));
+}
+
+#[test]
+fn local_image_matching_normalizes_the_implicit_latest_tag() {
+    let source = workflow(&indented(
+        "docker build -t local.test/implicit .\n\
+         docker run local.test/implicit:latest\n\
+         docker build -t local.test/explicit:latest .\n\
+         docker run local.test/explicit\n",
+    ));
+    let diagnostics = scan(&source);
+    assert!(
+        diagnostics.findings.is_empty(),
+        "{:?}",
+        diagnostics.findings
+    );
+}
+
+#[test]
 fn array_literals_are_not_docker_commands_but_their_substitutions_are() {
     let source = workflow(&indented(
         "args=(docker pull redis:7)\n\

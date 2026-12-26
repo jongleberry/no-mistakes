@@ -36,23 +36,44 @@ fn add_env(document: &Document, owner: usize, env: &mut FxHashMap<String, String
     }
 }
 
-/// Apply earlier shell assignments. A literal assignment known to run replaces
-/// the inherited value; any other possible assignment invalidates it.
+/// Apply earlier assignments in the innermost shell script. A literal
+/// assignment known to run replaces the inherited value; any other possible
+/// assignment invalidates it. Assignments from outer scripts invalidate the
+/// inherited value because whether they are exported cannot be read safely.
 pub(super) fn apply_shell_assignments(
     base: &FxHashMap<String, String>,
     assignments: &[Assignment],
     before: usize,
-    allow_literals: bool,
+    scopes: &[Option<usize>],
+    original: &str,
 ) -> FxHashMap<String, String> {
     let mut env = base.clone();
-    for assignment in assignments
-        .iter()
-        .filter(|assignment| assignment.offset < before)
-    {
-        if allow_literals && assignment.resolvable {
-            env.insert(assignment.name.clone(), assignment.value.clone());
-        } else {
-            env.remove(&assignment.name);
+    for (index, scope) in scopes.iter().enumerate() {
+        let current = index + 1 == scopes.len();
+        for assignment in assignments
+            .iter()
+            .filter(|assignment| assignment.parent == *scope && assignment.offset < before)
+        {
+            if !current {
+                env.remove(&assignment.name);
+                continue;
+            }
+            let original_value = original.get(assignment.value_span.clone());
+            if assignment.resolvable {
+                match original_value {
+                    Some(value) if value.contains("${{") => {
+                        env.insert(assignment.name.clone(), value.to_owned());
+                    }
+                    Some(_) => {
+                        env.insert(assignment.name.clone(), assignment.value.clone());
+                    }
+                    None => {
+                        env.remove(&assignment.name);
+                    }
+                }
+            } else {
+                env.remove(&assignment.name);
+            }
         }
     }
     env
@@ -90,7 +111,7 @@ pub(super) fn resolve_shell(text: &str, env: &FxHashMap<String, String>) -> Resu
         let Some(value) = env.get(name) else {
             return Err(());
         };
-        if value.contains(['$', '`']) {
+        if value.contains('`') || (value.contains('$') && !value.contains("${{")) {
             return Err(());
         }
         out.push_str(value);

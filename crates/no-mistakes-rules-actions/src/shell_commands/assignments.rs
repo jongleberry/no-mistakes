@@ -1,18 +1,23 @@
 //! Shell variable assignments that can affect later commands.
 
 use super::{word, Text};
+use std::ops::Range;
 use tree_sitter::Node;
 
 pub struct Assignment {
     pub name: String,
     pub value: String,
     pub offset: usize,
+    /// Byte range of the value in the top-level script, after quote removal.
+    pub value_span: Range<usize>,
+    /// The command whose argument or input holds this assignment's script.
+    pub parent: Option<usize>,
     pub resolvable: bool,
 }
 
 /// One assignment that can persist. Prefix assignments do not persist, and
 /// the shell expands the command's words before applying them.
-pub(super) fn read(source: &Text, node: Node<'_>) -> Option<Assignment> {
+pub(super) fn read(source: &Text, node: Node<'_>, parent: Option<usize>) -> Option<Assignment> {
     if node.parent().is_some_and(|parent| {
         parent.kind() == "command" && !persistent_assignment_builtin(source, parent)
     }) {
@@ -30,10 +35,20 @@ pub(super) fn read(source: &Text, node: Node<'_>) -> Option<Assignment> {
     let operator = &source.text[name_node.end_byte()..value_node.start_byte()];
     let resolvable =
         value.literal && unconditional(node) && raw_name == name && !operator.contains("+=");
+    let value_span = if value.text().is_empty() {
+        let at = source.offset(value_node.start_byte());
+        at..at
+    } else {
+        let start = value.value.offset(0);
+        let end = value.value.offset(value.text().len() - 1) + 1;
+        start..end
+    };
     Some(Assignment {
         name: name.to_owned(),
         value: value.text().to_owned(),
         offset: source.offset(node.start_byte()),
+        value_span,
+        parent,
         resolvable,
     })
 }

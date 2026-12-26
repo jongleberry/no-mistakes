@@ -1,10 +1,10 @@
 //! Apply Docker command facts in one run step.
 
 use super::super::super::options::CompiledOptions;
-use super::super::super::policy::{canonicalize_image, evaluate_image, finding};
-use super::{docker, env};
+use super::super::super::policy::{evaluate_image, finding};
+use super::{docker, env, local_image_key};
 use crate::script_expressions::StepRun;
-use crate::shell_commands::{parse_script, RunStep};
+use crate::shell_commands::{parse_script, Command, RunStep};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -59,21 +59,33 @@ pub(super) fn scan_step(
         }
     }
     for command in &script.commands {
-        let before = command
-            .range
-            .as_ref()
-            .map_or(usize::MAX, |range| range.start);
+        let before = command.range.as_ref().map_or_else(
+            || command.words.first().map_or(usize::MAX, |word| word.offset),
+            |range| range.start,
+        );
         let effective = env::apply_shell_assignments(
             &env,
             &script.assignments,
             before,
-            command.range.is_some(),
+            &scope_chain(&script.commands, command.parent),
+            &step.text,
         );
         for fact in docker::facts(command, &step.text, &effective) {
             complete &= apply_fact(context, fact, step, &effective, diagnostics, built);
         }
     }
     complete
+}
+
+fn scope_chain(commands: &[Command], parent: Option<usize>) -> Vec<Option<usize>> {
+    let mut chain = vec![parent];
+    let mut current = parent;
+    while let Some(index) = current {
+        current = commands.get(index).and_then(|command| command.parent);
+        chain.push(current);
+    }
+    chain.reverse();
+    chain
 }
 
 fn apply_fact(
@@ -89,7 +101,7 @@ fn apply_fact(
             for tag in tags {
                 if let Ok(resolved) = env::resolve_shell(&tag.text, env) {
                     if !resolved.contains("${{") {
-                        built.insert(canonicalize_image(&resolved));
+                        built.insert(local_image_key(&resolved));
                     }
                 }
             }
@@ -121,10 +133,10 @@ fn apply_fact(
             );
             let context_name = format!("`run` step {}", image.kind);
             let local = !image.pull_always
-                && (built.contains(&canonicalize_image(&written))
+                && (built.contains(&local_image_key(&written))
                     || resolved
                         .as_ref()
-                        .is_ok_and(|image| built.contains(&canonicalize_image(image))));
+                        .is_ok_and(|image| built.contains(&local_image_key(image))));
             if local {
                 return true;
             }

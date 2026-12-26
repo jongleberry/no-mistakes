@@ -136,8 +136,8 @@ fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
     while let Some(node) = pending.pop() {
         match node.kind() {
             "comment" if place.depth == 0 => script.comments.push(node.byte_range()),
-            "variable_assignment" if place.depth == 0 => {
-                if let Some(assignment) = assignments::read(source, node) {
+            "variable_assignment" => {
+                if let Some(assignment) = assignments::read(source, node, place.parent) {
                     script.assignments.push(assignment);
                 }
             }

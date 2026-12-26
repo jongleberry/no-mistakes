@@ -40,8 +40,8 @@ mod procedural_selective_fk;
 mod procedural_utility_completeness;
 mod schema;
 mod schema_virtual;
-mod table_ddl;
 mod structured_replay;
+mod table_ddl;
 
 pub(super) fn fixture(name: &str) -> String {
     std::fs::read_to_string(

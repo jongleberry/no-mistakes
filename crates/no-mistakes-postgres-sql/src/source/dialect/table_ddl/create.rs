@@ -1,4 +1,4 @@
-use super::{word, K, Parser, ParserError, Token};
+use super::{word, Parser, ParserError, Token, K};
 use sqlparser::ast::{
     helpers::stmt_create_table::CreateTableBuilder, ColumnDef, ColumnOptionDef, CreateTable,
     DataType, Spanned, Statement,
@@ -32,7 +32,7 @@ pub(super) fn tail(parser: &mut Parser<'_>, table: &mut CreateTable) -> Result<(
 
 fn typed_column(parser: &mut Parser<'_>) -> Result<ColumnDef, ParserError> {
     let name = parser.parse_identifier()?;
-    parser.parse_keywords(&[K::WITH, K::OPTIONS]);
+    let _ = parser.parse_keywords(&[K::WITH, K::OPTIONS]);
     let mut options = Vec::new();
     loop {
         let constraint = if parser.parse_keyword(K::CONSTRAINT) {
@@ -46,16 +46,25 @@ fn typed_column(parser: &mut Parser<'_>) -> Result<ColumnDef, ParserError> {
             }
             break;
         };
-        options.push(ColumnOptionDef { name: constraint, option });
+        options.push(ColumnOptionDef {
+            name: constraint,
+            option,
+        });
     }
-    Ok(ColumnDef { name, data_type: DataType::Unspecified, options })
+    Ok(ColumnDef {
+        name,
+        data_type: DataType::Unspecified,
+        options,
+    })
 }
 
 // sqlparser requires a data type after each name in a CTAS column list.
 // PostgreSQL derives those types from the query.
 pub(super) fn table(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
     let scope = parser.parse_one_of_keywords(&[K::LOCAL, K::GLOBAL]);
-    let temporary = parser.parse_one_of_keywords(&[K::TEMP, K::TEMPORARY]).is_some();
+    let temporary = parser
+        .parse_one_of_keywords(&[K::TEMP, K::TEMPORARY])
+        .is_some();
     if scope.is_some() && !temporary {
         return parser.expected("TEMPORARY", parser.peek_token());
     }
@@ -69,13 +78,17 @@ pub(super) fn table(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
         .if_not_exists(if_not_exists)
         .build();
     if parser.peek_token_ref().token == Token::LParen {
-        let names = parser.maybe_parse(|p| p.parse_parenthesized(|p| p.parse_comma_separated(|p| {
-            Ok(ColumnDef {
-                name: p.parse_identifier()?,
-                data_type: DataType::Unspecified,
-                options: vec![],
+        let names = parser.maybe_parse(|p| {
+            p.parse_parenthesized(|p| {
+                p.parse_comma_separated(|p| {
+                    Ok(ColumnDef {
+                        name: p.parse_identifier()?,
+                        data_type: DataType::Unspecified,
+                        options: vec![],
+                    })
+                })
             })
-        })))?;
+        })?;
         if let Some(names) = names {
             table.columns = names;
         } else {
@@ -121,7 +134,7 @@ fn query(parser: &mut Parser<'_>, table: &mut CreateTable) -> Result<(), ParserE
         table.query = Some(parser.parse_query()?);
     }
     if parser.parse_keyword(K::WITH) {
-        parser.parse_keyword(K::NO);
+        let _ = parser.parse_keyword(K::NO);
         parser.expect_keyword(K::DATA)?;
     }
     Ok(())

@@ -5,7 +5,7 @@ use super::facts;
 fn table_ddl_preserves_typed_operations_and_index_facts() {
     let parsed = facts("table-ddl-clean.sql");
     assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
-    assert_eq!(parsed.statements.len(), 87);
+    assert_eq!(parsed.statements.len(), 91);
     let Kind::AlterTable { operations, .. } = &parsed.statements[0].facts else {
         panic!("expected ALTER TABLE")
     };
@@ -14,24 +14,43 @@ fn table_ddl_preserves_typed_operations_and_index_facts() {
         Operation::AddColumn { column },
         Operation::SetDefault { .. }
     ] if sql == "ALTER COLUMN a SET STATISTICS 100" && !column.nullable));
-    assert!(matches!(&parsed.statements[2].facts, Kind::CreateTable { columns, .. } if !columns[0].nullable));
+    assert!(
+        matches!(&parsed.statements[2].facts, Kind::CreateTable { columns, .. } if !columns[0].nullable)
+    );
     assert!(matches!(&parsed.statements[16].facts,
         Kind::AlterTable { operations, .. } if matches!(operations.as_slice(), [Operation::AlterColumnType { using: Some(_), .. }])));
     assert!(matches!(&parsed.statements[50].facts,
         Kind::CreateIndex { index } if index.unique && index.predicate.is_some() && !index.nulls_distinct));
     assert!(matches!(&parsed.statements[60].facts,
         Kind::Drop { drop } if drop.object_type == "INDEX" && drop.if_exists && drop.restrict && drop.names[0].sql == "i"));
-    assert!(matches!(&parsed.statements[70].facts, Kind::CreateTable { constraints, .. }
-        if constraints[0].columns.len() == 2 && constraints[0].referenced_columns.len() == 2));
+    assert!(
+        matches!(&parsed.statements[70].facts, Kind::CreateTable { constraints, .. }
+        if constraints[0].columns.len() == 2 && constraints[0].referenced_columns.len() == 2)
+    );
     assert!(matches!(&parsed.statements[78].facts,
         Kind::AlterTable { operations, .. } if matches!(operations.as_slice(),
             [Operation::AddConstraint { constraint, .. }] if constraint.on_delete.as_deref() == Some("SET NULL"))));
+    let [Kind::CreateIndex { index: first }, Kind::CreateIndex { index: second }] =
+        [&parsed.statements[87].facts, &parsed.statements[88].facts]
+    else {
+        panic!("expected parameterized operator classes")
+    };
+    assert_ne!(first.structural_identity, second.structural_identity);
+    let class = first.keys[0].operator_class.as_ref().unwrap();
+    assert_eq!(class.parts[0].identity, "gist_trgm_ops");
+    assert!(!first.keys[0].ascending && !first.keys[0].nulls_first);
 }
 
 #[test]
 fn incomplete_ddl_diagnoses_and_recovers_at_the_next_statement() {
     let parsed = facts("table-ddl.sql");
-    assert_eq!(parsed.diagnostics.len(), 20, "{:?}", parsed.statements);
+    assert_eq!(
+        parsed.diagnostics.len(),
+        20,
+        "{:?} {:?}",
+        parsed.statements,
+        parsed.diagnostics
+    );
     assert_eq!(parsed.statements.len(), 1);
     assert!(matches!(parsed.statements[0].facts, Kind::Select { .. }));
 }

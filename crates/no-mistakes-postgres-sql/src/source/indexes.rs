@@ -3,7 +3,7 @@ use super::{
     locations::Locations,
     types::{PostgresSqlIndex, PostgresSqlIndexKey, PostgresSqlName},
 };
-use sqlparser::ast::{CreateIndex, IndexType};
+use sqlparser::ast::{CreateIndex, IndexType, ObjectNamePart};
 
 pub(super) fn index(
     value: &CreateIndex,
@@ -54,6 +54,24 @@ pub(super) fn index(
             .collect(),
         structural_identity: String::new(),
     };
+    // Keep the operator class name independently addressable and distinguish
+    // parameter sets attached to different keys in the structural identity.
+    let mut parameters = Vec::new();
+    for (position, (column, key)) in value.columns.iter().zip(&mut result.keys).enumerate() {
+        if let (Some(ObjectNamePart::Function(class)), Some(projected)) = (
+            column
+                .operator_class
+                .as_ref()
+                .and_then(|name| name.0.last()),
+            &mut key.operator_class,
+        ) {
+            projected.parts.push(identifier(&class.name));
+            parameters.push((
+                position,
+                class.args.iter().map(ToString::to_string).collect(),
+            ));
+        }
+    }
     // Names and source positions do not define an index's structure. Ordered keys,
     // literal values, quoting, predicates, operator classes and options do.
     let names = |name: &PostgresSqlName| {
@@ -86,6 +104,7 @@ pub(super) fn index(
             .collect(),
         predicate: result.predicate.as_ref().map(|expr| expr.identity.as_str()),
         options: &result.options,
+        parameters,
         only: result.only.then_some(true),
     };
     result.structural_identity =
@@ -109,6 +128,8 @@ struct IndexIdentity<'a> {
     include: Vec<(&'a str, bool)>,
     predicate: Option<&'a str>,
     options: &'a [String],
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    parameters: Vec<(usize, Vec<String>)>,
     #[serde(skip_serializing_if = "Option::is_none")]
     only: Option<bool>,
 }

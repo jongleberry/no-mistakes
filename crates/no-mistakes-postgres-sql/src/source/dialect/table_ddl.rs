@@ -4,6 +4,7 @@ mod column;
 mod constraint;
 mod create;
 mod definition;
+mod index;
 
 use sqlparser::{
     ast::{ColumnOption, ObjectType, Statement},
@@ -22,7 +23,8 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Option<Result<Statement, ParserE
         return None;
     }
     let mut offset = 1;
-    while matches!(&parser.peek_nth_token_ref(offset).token, Token::Word(w)
+    while offset < 3
+        && matches!(&parser.peek_nth_token_ref(offset).token, Token::Word(w)
         if matches!(w.keyword, K::TEMPORARY | K::TEMP | K::LOCAL | K::GLOBAL | K::UNLOGGED | K::UNIQUE))
     {
         offset += 1;
@@ -54,7 +56,12 @@ fn drop_index(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
 fn create(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
     let mut statement = match parser.try_parse(|p| p.parse_create()) {
         Ok(statement) => statement,
-        Err(ParserError::RecursionLimitExceeded) => return Err(ParserError::RecursionLimitExceeded),
+        Err(ParserError::RecursionLimitExceeded) => {
+            return Err(ParserError::RecursionLimitExceeded)
+        }
+        Err(error) if parser.peek_keyword(K::INDEX) || parser.peek_keyword(K::UNIQUE) => {
+            return parser.maybe_parse(index::parse)?.ok_or(error);
+        }
         Err(error) => return parser.maybe_parse(create::table)?.ok_or(error),
     };
     match &mut statement {
@@ -68,6 +75,10 @@ fn create(parser: &mut Parser<'_>) -> Result<Statement, ParserError> {
         }
         Statement::CreateTable(table) if table.query.is_none() => {
             create::tail(parser, table)?;
+            table
+                .constraints
+                .iter()
+                .try_for_each(constraint::validate)?;
         }
         _ => {}
     }
@@ -91,6 +102,9 @@ fn storage(parser: &mut Parser<'_>) -> Result<(), ParserError> {
 }
 
 pub(super) fn column_option(parser: &mut Parser<'_>) -> Result<Option<ColumnOption>, ParserError> {
+    if parser.parse_keywords(&[K::NOT, K::NULL, K::NO, K::INHERIT]) {
+        return Ok(Some(ColumnOption::NotNull));
+    }
     let start = parser.index();
     if parser.parse_keyword(K::STORAGE) {
         storage(parser)?;

@@ -1,9 +1,9 @@
-use super::{K, Parser, ParserError, Token, storage, word};
+use super::{storage, word, Parser, ParserError, Token, K};
 use sqlparser::ast::{AlterColumnOperation, AlterTableOperation};
 
 pub(super) fn collated_type(parser: &mut Parser<'_>) -> Result<AlterTableOperation, ParserError> {
     parser.expect_keyword(K::ALTER)?;
-    parser.parse_keyword(K::COLUMN);
+    let _ = parser.parse_keyword(K::COLUMN);
     let column_name = parser.parse_identifier()?;
     let had_set = parser.parse_keywords(&[K::SET, K::DATA]);
     parser.expect_keyword(K::TYPE)?;
@@ -17,7 +17,11 @@ pub(super) fn collated_type(parser: &mut Parser<'_>) -> Result<AlterTableOperati
     };
     Ok(AlterTableOperation::AlterColumn {
         column_name,
-        op: AlterColumnOperation::SetDataType { data_type, using, had_set },
+        op: AlterColumnOperation::SetDataType {
+            data_type,
+            using,
+            had_set,
+        },
     })
 }
 
@@ -26,7 +30,7 @@ pub(super) fn action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
         if !word(parser, "EXPRESSION") {
             parser.expect_keyword(K::IDENTITY)?;
         }
-        parser.parse_keywords(&[K::IF, K::EXISTS]);
+        let _ = parser.parse_keywords(&[K::IF, K::EXISTS]);
     } else if parser.parse_keyword(K::RESET) {
         parser.parse_parenthesized(|p| p.parse_comma_separated(|p| p.parse_identifier()))?;
     } else if parser.peek_keyword(K::RESTART) {
@@ -45,11 +49,13 @@ pub(super) fn action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
         } else if parser.parse_keyword(K::COMPRESSION) {
             parser.parse_identifier()?;
         } else if parser.peek_token_ref().token == Token::LParen {
-            parser.parse_parenthesized(|p| p.parse_comma_separated(|p| {
-                p.parse_identifier()?;
-                p.expect_token(&Token::Eq)?;
-                p.parse_expr()
-            }))?;
+            parser.parse_parenthesized(|p| {
+                p.parse_comma_separated(|p| {
+                    p.parse_identifier()?;
+                    p.expect_token(&Token::Eq)?;
+                    p.parse_expr()
+                })
+            })?;
         } else {
             parser.prev_token();
             identity(parser)?;
@@ -60,7 +66,7 @@ pub(super) fn action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
 
 pub(super) fn integer(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     if !parser.consume_token(&Token::Minus) {
-        parser.consume_token(&Token::Plus);
+        let _ = parser.consume_token(&Token::Plus);
     }
     parser.parse_literal_uint()?;
     Ok(())
@@ -70,7 +76,10 @@ fn identity(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     loop {
         if parser.parse_keyword(K::RESTART) {
             if parser.parse_keyword(K::WITH)
-                || matches!(parser.peek_token_ref().token, Token::Number(..) | Token::Plus | Token::Minus)
+                || matches!(
+                    parser.peek_token_ref().token,
+                    Token::Number(..) | Token::Plus | Token::Minus
+                )
             {
                 integer(parser)?;
             }
@@ -83,9 +92,19 @@ fn identity(parser: &mut Parser<'_>) -> Result<(), ParserError> {
             } else if parser.parse_keyword(K::NO) {
                 parser.expect_one_of_keywords(&[K::MAXVALUE, K::MINVALUE, K::CYCLE])?;
             } else if !parser.parse_keyword(K::CYCLE) {
-                match parser.expect_one_of_keywords(&[K::INCREMENT, K::START, K::MINVALUE, K::MAXVALUE, K::CACHE])? {
-                    K::INCREMENT => { parser.parse_keyword(K::BY); }
-                    K::START => { parser.parse_keyword(K::WITH); }
+                match parser.expect_one_of_keywords(&[
+                    K::INCREMENT,
+                    K::START,
+                    K::MINVALUE,
+                    K::MAXVALUE,
+                    K::CACHE,
+                ])? {
+                    K::INCREMENT => {
+                        let _ = parser.parse_keyword(K::BY);
+                    }
+                    K::START => {
+                        let _ = parser.parse_keyword(K::WITH);
+                    }
                     _ => {}
                 }
                 integer(parser)?;

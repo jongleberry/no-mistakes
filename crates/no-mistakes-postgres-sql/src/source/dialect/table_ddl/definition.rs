@@ -1,4 +1,4 @@
-use super::{constraint, K, Parser, ParserError, Token};
+use super::{constraint, Parser, ParserError, Token, K};
 use sqlparser::ast::{ColumnOption, ColumnOptionDef, CreateTable, Ident};
 
 // The fallback owns only extensions that the native CREATE TABLE rejected.
@@ -14,9 +14,10 @@ pub(super) fn parse(parser: &mut Parser<'_>, table: &mut CreateTable) -> Result<
             table.constraints.push(constraint);
         } else {
             let column = parser.parse_column_def()?;
-            if matches!(column.options.last().map(|o| &o.option),
-                Some(ColumnOption::Unique(_) | ColumnOption::PrimaryKey(_)))
-            {
+            if matches!(
+                column.options.last().map(|o| &o.option),
+                Some(ColumnOption::Unique(_) | ColumnOption::PrimaryKey(_))
+            ) {
                 constraint::index_options(parser)?;
             }
             table.columns.push(column);
@@ -26,11 +27,30 @@ pub(super) fn parse(parser: &mut Parser<'_>, table: &mut CreateTable) -> Result<
         }
     }
     parser.expect_token(&Token::RParen)?;
+    if parser.parse_keywords(&[K::PARTITION, K::BY]) {
+        parser.expect_one_of_keywords(&[K::HASH, K::LIST, K::RANGE])?;
+        parser.parse_parenthesized(|p| {
+            p.parse_comma_separated(|p| {
+                p.parse_expr()?;
+                if matches!(p.peek_token_ref().token, Token::Word(_)) {
+                    p.parse_object_name(false)?;
+                }
+                Ok(())
+            })
+        })?;
+    }
     for (name, column) in required {
-        let Some(definition) = table.columns.iter_mut().find(|c| key(&c.name) == key(&column)) else {
+        let Some(definition) = table
+            .columns
+            .iter_mut()
+            .find(|c| key(&c.name) == key(&column))
+        else {
             return parser.expected("declared NOT NULL column", parser.peek_token());
         };
-        definition.options.push(ColumnOptionDef { name, option: ColumnOption::NotNull });
+        definition.options.push(ColumnOptionDef {
+            name,
+            option: ColumnOption::NotNull,
+        });
     }
     Ok(())
 }

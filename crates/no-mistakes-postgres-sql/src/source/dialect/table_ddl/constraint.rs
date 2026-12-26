@@ -1,23 +1,47 @@
 //! PostgreSQL temporal keys keep their ordinary AST column and reference facts.
 //! The public source span includes the PERIOD and WITHOUT OVERLAPS modifiers.
-use super::{K, Parser, ParserError, Token};
+use super::{Parser, ParserError, Token, K};
 use sqlparser::ast::{
     AlterTableOperation, ForeignKeyConstraint, Ident, KeyOrIndexDisplay, NullsDistinctOption,
     PrimaryKeyConstraint, TableConstraint, UniqueConstraint,
 };
 
+// sqlparser treats a dangling WITHOUT as the last column's operator class.
+// The clause belongs to the constraint grammar and must end in OVERLAPS.
+pub(super) fn validate(value: &TableConstraint) -> Result<(), ParserError> {
+    let columns = match value {
+        TableConstraint::PrimaryKey(key) => &key.columns,
+        TableConstraint::Unique(key) => &key.columns,
+        _ => return Ok(()),
+    };
+    if columns.iter().any(|key| {
+        key.operator_class.as_ref().is_some_and(|name| {
+            matches!(&name.0[..], [sqlparser::ast::ObjectNamePart::Identifier(id)]
+                if id.quote_style.is_none() && id.value.eq_ignore_ascii_case("WITHOUT"))
+        })
+    }) {
+        return Err(ParserError::ParserError(
+            "Expected OVERLAPS after WITHOUT".into(),
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn add(parser: &mut Parser<'_>) -> Result<AlterTableOperation, ParserError> {
     parser.expect_keyword(K::ADD)?;
     let constraint = parse(parser)?;
     let not_valid = parser.parse_keywords(&[K::NOT, K::VALID]);
-    Ok(AlterTableOperation::AddConstraint { constraint, not_valid })
+    Ok(AlterTableOperation::AddConstraint {
+        constraint,
+        not_valid,
+    })
 }
 
 pub(super) fn not_null(parser: &mut Parser<'_>) -> Result<(Option<Ident>, Ident), ParserError> {
     let name = name(parser)?;
     parser.expect_keywords(&[K::NOT, K::NULL])?;
     let column = parser.parse_identifier()?;
-    parser.parse_keywords(&[K::NO, K::INHERIT]);
+    let _ = parser.parse_keywords(&[K::NO, K::INHERIT]);
     Ok((name, column))
 }
 
@@ -41,7 +65,11 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Result<TableConstraint, ParserEr
     let nulls_distinct = if unique && parser.parse_keyword(K::NULLS) {
         let not = parser.parse_keyword(K::NOT);
         parser.expect_keyword(K::DISTINCT)?;
-        if not { NullsDistinctOption::NotDistinct } else { NullsDistinctOption::Distinct }
+        if not {
+            NullsDistinctOption::NotDistinct
+        } else {
+            NullsDistinctOption::Distinct
+        }
     } else {
         NullsDistinctOption::None
     };
@@ -50,14 +78,18 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Result<TableConstraint, ParserEr
     while parser.consume_token(&Token::Comma) {
         columns.push(parser.parse_identifier()?.into());
     }
-    parser.parse_keywords(&[K::WITHOUT, K::OVERLAPS]);
+    let _ = parser.parse_keywords(&[K::WITHOUT, K::OVERLAPS]);
     parser.expect_token(&Token::RParen)?;
     let include = parser.parse_optional_include_columns()?;
     index_options(parser)?;
     let characteristics = parser.parse_constraint_characteristics()?;
     Ok(if unique {
         TableConstraint::Unique(UniqueConstraint {
-            name, columns, include, characteristics, nulls_distinct,
+            name,
+            columns,
+            include,
+            characteristics,
+            nulls_distinct,
             index_name: None,
             index_type_display: KeyOrIndexDisplay::None,
             index_type: None,
@@ -65,7 +97,10 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Result<TableConstraint, ParserEr
         })
     } else {
         TableConstraint::PrimaryKey(PrimaryKeyConstraint {
-            name, columns, include, characteristics,
+            name,
+            columns,
+            include,
+            characteristics,
             index_name: None,
             index_type: None,
             index_options: vec![],
@@ -97,7 +132,10 @@ fn foreign_columns(parser: &mut Parser<'_>) -> Result<Vec<Ident>, ParserError> {
     Ok(columns)
 }
 
-fn foreign_key(parser: &mut Parser<'_>, name: Option<Ident>) -> Result<TableConstraint, ParserError> {
+fn foreign_key(
+    parser: &mut Parser<'_>,
+    name: Option<Ident>,
+) -> Result<TableConstraint, ParserError> {
     let columns = foreign_columns(parser)?;
     parser.expect_keyword(K::REFERENCES)?;
     let foreign_table = parser.parse_object_name(false)?;
@@ -123,7 +161,13 @@ fn foreign_key(parser: &mut Parser<'_>, name: Option<Ident>) -> Result<TableCons
         }
     }
     Ok(TableConstraint::ForeignKey(ForeignKeyConstraint {
-        name, columns, foreign_table, referred_columns, match_kind, on_delete, on_update,
+        name,
+        columns,
+        foreign_table,
+        referred_columns,
+        match_kind,
+        on_delete,
+        on_update,
         index_name: None,
         characteristics: parser.parse_constraint_characteristics()?,
     }))

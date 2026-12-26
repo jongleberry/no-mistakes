@@ -175,8 +175,8 @@ impl Dialect for PostgresSourceDialect {
 mod ddl;
 mod generated;
 mod table_ddl;
-pub(super) use table_ddl::alter_ddl;
 pub(crate) use generated::dialect_for;
+pub(super) use table_ddl::alter_ddl;
 
 mod procedural;
 pub(crate) use procedural::ProceduralDialect;

@@ -7,6 +7,7 @@ pub struct EmitOptions {
     node_module_mode: Option<bool>,
     pub(super) verbatim: Option<bool>,
     configured: bool,
+    missing_base: bool,
     // A present null resets an inherited mode, even in a later extends base.
     module: Option<Option<Arc<str>>>,
     resolution: Option<Option<Arc<str>>>,
@@ -58,7 +59,13 @@ impl EmitOptions {
 
     /// A missing or unreadable project keeps the query's unconfigured fallback.
     pub fn resolution_mode(&self) -> Option<&str> {
-        self.configured.then(|| {
+        (self.configured
+            && crate::module_resolution::mode_is_known(
+                self.missing_base,
+                &self.module,
+                &self.resolution,
+            ))
+        .then(|| {
             crate::module_resolution::effective_mode(
                 self.module.as_ref().and_then(|module| module.as_deref()),
                 self.resolution.as_ref().and_then(|value| value.as_deref()),
@@ -66,7 +73,17 @@ impl EmitOptions {
         })
     }
 
+    /// Earlier values cannot settle the mode across an unread extends entry.
+    pub fn missing_base(&mut self) {
+        self.missing_base = true;
+        self.module = None;
+        self.resolution = None;
+    }
+
     pub fn overlay(&mut self, later: Self) {
+        if later.missing_base {
+            self.missing_base();
+        }
         self.configured |= later.configured;
         self.node_module_mode = later.node_module_mode.or(self.node_module_mode);
         self.verbatim = later.verbatim.or(self.verbatim);
@@ -93,6 +110,7 @@ impl EmitOptions {
             }),
             verbatim: flag("verbatimModuleSyntax"),
             configured: true,
+            missing_base: false,
             module: options
                 .get("module")
                 .map(|value| value.as_str().map(Arc::from)),

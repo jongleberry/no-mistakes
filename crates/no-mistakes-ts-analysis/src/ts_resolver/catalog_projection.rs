@@ -47,7 +47,7 @@ impl TsConfigCatalog {
                 let selected = &self.configs[index];
                 (
                     &selected.config,
-                    selected.module_resolution.as_deref(),
+                    selected.resolution_mode(),
                     selected.custom_conditions.as_slice(),
                     selected.module.as_deref(),
                     selected.verbatim_module_syntax,

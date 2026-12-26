@@ -19,6 +19,7 @@ pub struct EffectiveConfig {
     custom_conditions: Option<Vec<String>>,
     pub module_resolution: Option<Option<String>>,
     module: Option<Option<String>>,
+    missing_base: bool,
     resolve_json: Option<Option<bool>>,
     verbatim_module_syntax: Option<bool>,
     pub references: Vec<PathBuf>,
@@ -53,6 +54,7 @@ impl EffectiveConfig {
             custom_conditions: None,
             module_resolution: None,
             module: None,
+            missing_base: false,
             resolve_json: None,
             verbatim_module_syntax: None,
             references: Vec::new(),
@@ -60,7 +62,20 @@ impl EffectiveConfig {
         }
     }
 
+    fn missing_base(&mut self) {
+        self.missing_base = true;
+        self.module = None;
+        self.module_resolution = None;
+    }
+
+    fn mode_is_known(&self) -> bool {
+        no_mistakes_ts_facts::module_resolution::mode_is_known(
+            self.missing_base, &self.module, &self.module_resolution,
+        )
+    }
+
     fn inherit(&mut self, base: Self) {
+        if base.missing_base { self.missing_base(); }
         if base.paths.is_some() { self.paths = base.paths; }
         if base.base_url.is_some() { self.base_url = base.base_url; }
         if base.files.is_some() { self.files = base.files; }
@@ -94,10 +109,11 @@ impl EffectiveConfig {
         let module = self.module.as_ref().and_then(|value| value.as_deref());
         self.resolve_json.flatten().unwrap_or_else(|| {
             matches!(module, Some("node20" | "nodenext"))
-                || self.module_resolution.as_ref().and_then(|value| value.as_deref()).map_or(
-                    !matches!(module, Some("none" | "amd" | "umd" | "system" | "node16" | "node18")),
-                    |resolution| resolution == "bundler",
-                )
+                || (self.mode_is_known()
+                    && no_mistakes_ts_facts::module_resolution::effective_mode(
+                        module,
+                        self.module_resolution.as_ref().and_then(|value| value.as_deref()),
+                    ) == "bundler")
         })
     }
 

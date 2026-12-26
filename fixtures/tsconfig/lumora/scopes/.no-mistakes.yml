@@ -1,0 +1,7 @@
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["cove/*.ts"]
+      forbiddenFiles: ["cove/*.js"]
+      relationships: [import]

@@ -375,6 +375,9 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
     for case in [
         "orchard-known",
         "orchard-other",
+        "orchard-named",
+        "orchard-named-function",
+        "orchard-named-plain",
         "orchard-sibling",
         "orchard-arrow",
         "orchard-local-return",
@@ -404,6 +407,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-renamed",
         "orchard-combined",
         "orchard-common",
+        "orchard-named-write",
         "orchard-setting",
     ] {
         let plan = report_for(case, &args);

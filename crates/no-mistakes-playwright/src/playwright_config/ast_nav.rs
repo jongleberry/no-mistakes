@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod elements;
 mod mount;
-pub use mount::mount_object;
+pub use mount::{mount_bindings, mount_object};
 mod properties;
 pub use elements::{may_override_selection, property_expression};
 pub use properties::{lookup, lookup_skipping, Property};

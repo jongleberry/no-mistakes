@@ -3,11 +3,30 @@ use super::{
 };
 use oxc_ast::ast::{ArrowFunctionBody, ExportDefaultDeclarationKind, FunctionBody};
 
-use oxc_ast::ast::VariableDeclarationKind;
+use oxc_ast::ast::{Declaration, VariableDeclarationKind};
 use oxc_ast_visit::Visit;
 mod commonjs;
 mod evidence;
 use evidence::Evidence;
+
+pub fn mount_bindings<'a>(program: &'a Program<'a>) -> BTreeMap<String, &'a Expression<'a>> {
+    let mut bindings = super::top_level_object_bindings(program);
+    for statement in &program.body {
+        let Statement::ExportDeclaration(export) = statement else {
+            continue;
+        };
+        if let Declaration::VariableDeclaration(vars) = &export.declaration {
+            for var in &vars.declarations {
+                if let (Some(name), Some(value)) =
+                    (super::binding_identifier_name(&var.id), &var.init)
+                {
+                    bindings.insert(name.to_owned(), value);
+                }
+            }
+        }
+    }
+    bindings
+}
 
 fn returned<'a>(
     body: &'a FunctionBody<'a>,
@@ -63,6 +82,15 @@ pub fn mount_object<'a>(
                     };
                     function
                 }
+                Statement::ExportDeclaration(export) => {
+                    let Declaration::FunctionDeclaration(function) = &export.declaration else {
+                        return None;
+                    };
+                    if function.id.as_ref()?.name.as_str() != name? {
+                        return None;
+                    }
+                    function
+                }
                 Statement::FunctionDeclaration(function)
                     if name.is_some() && function.id.as_ref()?.name.as_str() == name? =>
                 {
@@ -76,9 +104,31 @@ pub fn mount_object<'a>(
             ))
         })
     };
-    let (mut value, mut shadowed) = export_expression(program)
-        .map(|expr| (expr, false))
-        .or_else(|| declared(None, evidence))?;
+    let named = program.body.iter().find_map(|statement| {
+        let Statement::ExportNamedDeclaration(export) = statement else {
+            return None;
+        };
+        export.specifiers.iter().find(|spec| {
+            !export.export_kind.is_type()
+                && !spec.export_kind.is_type()
+                && crate::ast::module_export_name(&spec.exported) == "default"
+        })
+    });
+    let (mut value, mut shadowed) = if let Some(spec) = named {
+        let name = crate::ast::module_export_name(&spec.local);
+        if written.contains(name.as_ref()) {
+            *evidence = Some(spec.span.start);
+            return None;
+        }
+        bindings
+            .get(name.as_ref())
+            .map(|&expr| (expr, false))
+            .or_else(|| declared(Some(&name), evidence))?
+    } else {
+        export_expression(program)
+            .map(|expr| (expr, false))
+            .or_else(|| declared(None, evidence))?
+    };
     let mut seen = BTreeSet::new();
     loop {
         let inner = value.get_inner_expression();

@@ -29,7 +29,7 @@ pub(crate) fn prepared(
 
 /// Project the mount from the same parsed program as the other TS facts.
 fn from_program(program: &Program<'_>, source: &str) -> AppMount {
-    let mut bindings = ast_nav::top_level_object_bindings(program);
+    let mut bindings = ast_nav::mount_bindings(program);
     let unreadable = |start| AppMount::Unresolved {
         file: String::new(),
         line: ast_nav::source_line(source, start),

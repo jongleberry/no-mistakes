@@ -280,7 +280,8 @@ targeted comparison can read the new manifest, lockfile, or Swift or .NET
 dependency file. When `--base` (and `--head`, when comparing revisions) resolves
 to a valid commit, a newly added or deleted workspace `package.json` compares
 against an empty manifest `{}` rather than emitting
-`package-manifest-no-baseline`.
+`package-manifest-no-baseline`. Explicit JSON readers of `package.json` can
+still select tests without a baseline. Supply `--base` to cover version changes too.
 
 ```json
 "incomplete": [

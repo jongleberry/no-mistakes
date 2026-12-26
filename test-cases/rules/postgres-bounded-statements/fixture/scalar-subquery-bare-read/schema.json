@@ -1,0 +1,102 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "entries_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX entries_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "channels": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "title": { "dataType": "text", "nullable": false, "ordinalPosition": 2 },
+        "slug": { "dataType": "text", "nullable": true, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "channels_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX channels_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "channels_slug_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX channels_slug_key",
+          "keys": [{ "column": "slug", "expression": "slug" }]
+        }
+      }
+    },
+    "channel_refs": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "entry_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "slug": { "dataType": "text", "nullable": true, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "channel_refs_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX channel_refs_pkey",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {
+    "channel_view": {
+      "materialized": false,
+      "definition": "SELECT id, title FROM channels"
+    },
+    "opaque_channel_view": {
+      "materialized": false,
+      "definition": "SELECT * FROM mystery_channels"
+    }
+  }
+}

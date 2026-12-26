@@ -1,0 +1,2 @@
+class Glint:
+    pass

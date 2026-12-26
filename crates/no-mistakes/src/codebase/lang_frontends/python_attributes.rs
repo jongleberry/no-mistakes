@@ -72,6 +72,7 @@ impl Reader<'_> {
             self.file.uncertain.remove(name);
             self.file.bindings.remove(name);
             self.file.functions.remove(name);
+            self.possible.remove(name);
             self.file.declared.remove(name);
             self.file
                 .bound
@@ -156,3 +157,23 @@ impl Names {
 }
 
 include!("python_replay.rs");
+
+// A recursive or truncated call may change any name declared global. Collect
+// candidates once, and skip deferred call expansion in files without any.
+fn writable_globals(tree: &ModModule, source: &str) -> BTreeSet<String> {
+    struct Globals(BTreeSet<String>);
+    impl<'a> Visitor<'a> for Globals {
+        fn visit_stmt(&mut self, stmt: &'a Stmt) {
+            if let Stmt::Global(global) = stmt {
+                self.0.extend(global.names.iter().map(ToString::to_string));
+            } else {
+                walk_stmt(self, stmt);
+            }
+        }
+    }
+    let mut globals = Globals(BTreeSet::new());
+    if source.contains("global") {
+        globals.visit_body(&tree.body);
+    }
+    globals.0
+}

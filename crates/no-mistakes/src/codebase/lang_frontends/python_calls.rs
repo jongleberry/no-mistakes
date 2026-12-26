@@ -28,15 +28,16 @@ impl<'a> Reader<'a> {
         let Expr::Name(name) = &*call.func else {
             return false;
         };
-        if self.annotation
-            || !self.executing()
-            || self.scopes.last().is_some_and(|scope| {
-                self.scopes.len() > 1 && scope.modules.contains_key(name.id.as_str())
-            })
-        {
+        if self.annotation || !self.executing() || self.lookup_binding(name.id.as_str()).1 != 0 {
             return false;
         }
         let Some(position) = self.file.functions.get(name.id.as_str()) else {
+            if self.possible.contains_key(name.id.as_str()) && self.in_deferred_body() {
+                self.visit_arguments(&call.arguments);
+                self.file.uncertain.extend(self.writable.iter().cloned());
+                self.invalidate_globals();
+                return true;
+            }
             return false;
         };
         // A nested call can replace the function before the outer call returns.
@@ -55,19 +56,7 @@ impl<'a> Reader<'a> {
             .bound
             .get(name.id.as_str())
             .is_some_and(|index| *index < self.file.stars.len());
-        if self.active_calls.contains(&position) {
-            return false;
-        }
-        let Some((function, called)) = self.deferred.iter_mut().rev().find_map(|body| match body {
-            Deferred::Function { definition, called }
-                if definition.start().to_usize() == position =>
-            {
-                Some((*definition, called))
-            }
-            _ => None,
-        }) else {
-            return false;
-        };
+        let function = self.definitions[&position];
         // Creating a coroutine or generator does not execute its body.
         if function.is_async
             || ruff_python_ast::helpers::any_over_body(&function.body, |expr| {
@@ -78,12 +67,19 @@ impl<'a> Reader<'a> {
         }
         // A small acyclic call tree can expand exponentially. Bound the
         // number of body visits by source size and cap the native stack.
-        if self.active_calls.len() >= 32 || self.remaining_calls == 0 {
-            self.file.incomplete_calls = true;
-            return false;
+        if self.active_calls.contains(&position)
+            || self.active_calls.len() >= 32
+            || self.remaining_calls == 0
+        {
+            self.visit_arguments(&call.arguments);
+            self.file.incomplete_calls |= !self.writable.is_empty();
+            self.invalidate_globals();
+            return true;
         }
         self.remaining_calls -= 1;
-        *called = true;
+        if !self.in_deferred_body() {
+            self.called.insert(position);
+        }
         self.visit_arguments(&call.arguments);
         let pending = self.deferred.len();
         self.active_calls.insert(position);
@@ -166,14 +162,32 @@ impl<'a> Reader<'a> {
 
 impl Reader<'_> {
     fn executing(&self) -> bool {
-        self.scopes.len() == 1 || self.scopes.last().is_some_and(|scope| scope.executing)
-    }
-
-    fn writes_exports(&self) -> bool {
         self.scopes.len() == 1
             || self
                 .scopes
                 .last()
-                .is_some_and(|scope| scope.executing && scope.globals.contains("__all__"))
+                .is_some_and(|scope| scope.executing || scope.deferred_body)
+    }
+
+    fn in_deferred_body(&self) -> bool {
+        self.scopes.iter().any(|scope| scope.deferred_body)
+    }
+
+    fn writes_exports(&self) -> bool {
+        self.scopes.len() == 1
+            || self.scopes.last().is_some_and(|scope| {
+                scope.executing && scope.globals.contains("__all__") && !self.in_deferred_body()
+            })
+    }
+}
+
+impl Reader<'_> {
+    fn invalidate_globals(&mut self) {
+        let scope = self.scopes.last_mut().expect("call scope");
+        for name in &self.writable {
+            scope.global_writes.insert(name.clone(), None);
+            scope.global_imports.remove(name);
+            scope.uncertain_globals.insert(name.clone());
+        }
     }
 }

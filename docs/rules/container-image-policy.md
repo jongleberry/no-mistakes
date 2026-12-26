@@ -24,7 +24,8 @@ container builds.
   `@sha256:` digests when `requireDigest: true`. A `runs.image` that names a
   Dockerfile is not an image reference.
 - The image operands of `docker run`, `docker create`, and `docker pull` in
-  POSIX-shell `run:` steps, including shell commands nested in another shell.
+  POSIX-shell `run:` steps, including steps in `parallel` groups, scripts fed
+  to a shell on standard input, and shell commands nested in another shell.
   Option values such as `--name cache` and `-v input:/data` are not images, an
   unknown option form follows `options.unanalyzable`, `docker compose`
   is not Docker Engine image use, and words after the image are its command.
@@ -57,13 +58,17 @@ container builds.
   that writes files or only pushes does not. `buildx build` without an
   output-producing exporter depends on the selected builder driver, so a later
   otherwise violating use is uncertain just as it is after an unreadable
-  exporter. Only a build or tag write that definitely runs before the use
+  exporter. `--check` and a check-only `--call` do not build a local image.
+  Only a build or tag write that definitely runs before the use
   grants the exemption,
   except that a write in the same conditional step as the use also counts
   because either both commands run or neither does. A write inside any other
   conditional branch, loop, or uncalled function, or a write in an earlier
   step with a workflow `if`, makes the use `unanalyzable` when the image would
-  otherwise violate the policy. The exemption applies only when the build and
+  otherwise violate the policy. Inside a `parallel` group, a build in a
+  sibling branch may finish first but cannot be assumed to do so, so it makes
+  the use `unanalyzable`; the group's implicit wait makes a completed build
+  available to later steps. The exemption applies only when the build and
   use select the same Docker daemon, whether the default or one chosen with
   `--context`, `--host`, `DOCKER_CONTEXT`, or `DOCKER_HOST`.
   The Docker configuration location is part of that identity, and an unknown

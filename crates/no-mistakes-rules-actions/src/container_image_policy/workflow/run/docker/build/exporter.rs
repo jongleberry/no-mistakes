@@ -38,6 +38,10 @@ impl Exporters {
         }
     }
 
+    pub(super) fn uncertain(&mut self) {
+        self.unknown = true;
+    }
+
     pub(super) fn finish(self, default_write: LocalWrite) -> LocalWrite {
         if self.docker {
             return LocalWrite::Yes;
@@ -76,7 +80,7 @@ fn exported(value: &str) -> Export {
     }
 }
 
-fn boolean(value: Option<&str>) -> Option<bool> {
+pub(super) fn boolean(value: Option<&str>) -> Option<bool> {
     match value {
         None | Some("1" | "t" | "T" | "TRUE" | "true" | "True") => Some(true),
         Some("0" | "f" | "F" | "FALSE" | "false" | "False") => Some(false),

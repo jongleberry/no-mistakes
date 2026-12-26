@@ -8,46 +8,12 @@ use rustc_hash::FxHashMap;
 mod build;
 mod globals;
 mod operands;
+mod target;
+
+pub(super) use target::DockerTarget;
 
 pub(super) fn target_from_environment(env: &FxHashMap<String, String>) -> DockerTarget {
     globals::target_from_environment(env)
-}
-
-#[derive(Clone)]
-pub(super) enum DockerTarget {
-    Default,
-    Named(String),
-    Unknown,
-}
-
-impl DockerTarget {
-    fn select(self, option: &str, value: Option<&str>) -> Self {
-        let Some(value) = value else {
-            return Self::Unknown;
-        };
-        if value.contains("${{") {
-            return Self::Unknown;
-        }
-        let kind = match option {
-            "--context" => "context",
-            "--config" => "config",
-            _ => "host",
-        };
-        let prefix = match self {
-            Self::Default => String::new(),
-            Self::Named(existing) => format!("{existing}\u{1f}"),
-            Self::Unknown => return Self::Unknown,
-        };
-        Self::Named(format!("{prefix}{kind}={value}"))
-    }
-
-    fn key(&self) -> Option<String> {
-        match self {
-            Self::Default => Some(String::new()),
-            Self::Named(target) => Some(target.clone()),
-            Self::Unknown => None,
-        }
-    }
 }
 
 pub(super) fn built_image_key(target: &DockerTarget, image: &str) -> Option<String> {

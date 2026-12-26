@@ -418,3 +418,50 @@ fn action_tag_commas_inside_expressions_do_not_split_tags() {
     let diagnostics = scan(source);
     assert_eq!(diagnostics.findings.len(), 0, "{:?}", diagnostics.findings);
 }
+
+#[test]
+fn docker_cli_context_replaces_environment_and_unknown_inherited_context() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - env:\n          DOCKER_CONTEXT: builder\n",
+        "        run: |\n",
+        "          docker --context runner build -t local.test/cli-context:1 .\n",
+        "          docker --context runner run local.test/cli-context:1\n",
+        "          docker --context other run local.test/cli-context:1\n",
+        "      - env:\n          DOCKER_CONTEXT: ${{ matrix.context }}\n",
+        "        run: |\n",
+        "          docker --context runner build -t local.test/override-unknown:1 .\n",
+        "          docker --context runner run local.test/override-unknown:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("local.test/cli-context:1")
+    );
+}
+
+#[test]
+fn eval_text_in_another_commands_arguments_is_not_executed() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          python -c 'import sys; print(sys.argv[1:])' eval 'docker pull redis:python-argument'\n",
+        "          eval 'docker pull redis:direct-eval'\n",
+        "          command eval 'docker pull redis:command-eval'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:direct-eval")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:command-eval")));
+    assert!(!diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:python-argument")));
+}

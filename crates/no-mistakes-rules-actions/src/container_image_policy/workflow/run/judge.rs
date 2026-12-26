@@ -3,7 +3,7 @@
 use super::super::super::options::CompiledOptions;
 use super::super::super::policy::finding;
 use super::built::{BuildCertainty, BuiltImages};
-use super::{docker, env, shell_env, step_definitely_runs};
+use super::{docker, env, nested_step_definitely_runs, shell_env};
 use crate::script_expressions::StepRun;
 use crate::shell_commands::{parse_script, Command, RunStep};
 use crate::yaml_document::Document;
@@ -11,8 +11,11 @@ use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rustc_hash::FxHashMap;
 
+mod collect_builds;
 mod lines;
 mod use_image;
+
+pub(super) use collect_builds::collect_builds;
 
 pub(super) struct ScanContext<'a> {
     pub document: &'a Document,
@@ -44,7 +47,11 @@ pub(super) fn scan_step(
         return true;
     };
     let env = env::literal_env(context.document, step);
-    let step_certain = step_definitely_runs(context.document, step.step_node);
+    let step_certain = nested_step_definitely_runs(
+        context.document,
+        step.step_node,
+        step.parallel_definitely_runs,
+    );
     let mut complete = true;
     for unread in &script.unread {
         if unread.value.text.contains("docker") {
@@ -129,15 +136,7 @@ fn apply_fact(
             } else {
                 certainty
             };
-            for tag in tags {
-                if let Ok(resolved) = env::resolve_shell(&tag.text, env) {
-                    if !resolved.contains("${{") {
-                        if let Some(key) = docker::built_image_key(&target, &resolved) {
-                            built.insert(key, certainty);
-                        }
-                    }
-                }
-            }
+            insert_built(&tags, &target, env, built, certainty);
             true
         }
         docker::Fact::Unknown { option, offset } => {
@@ -155,6 +154,24 @@ fn apply_fact(
             false
         }
         docker::Fact::Use(image) => use_image::apply(context, image, step, env, diagnostics, built),
+    }
+}
+
+pub(super) fn insert_built(
+    tags: &[docker::Reference],
+    target: &docker::DockerTarget,
+    env: &FxHashMap<String, String>,
+    built: &mut BuiltImages,
+    certainty: BuildCertainty,
+) {
+    for tag in tags {
+        if let Ok(resolved) = env::resolve_shell(&tag.text, env) {
+            if !resolved.contains("${{") {
+                if let Some(key) = docker::built_image_key(target, &resolved) {
+                    built.insert(key, certainty);
+                }
+            }
+        }
     }
 }
 

@@ -6,29 +6,39 @@ use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
 use tree_sitter::Node;
 
-/// Whether a command under `node` does. `depth` counts `ssh` hosts.
-pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
+/// The first-word offset of the command that reads standard input as shell.
+pub(super) fn consumer_key(source: &Text, node: Node<'_>, depth: usize) -> Option<usize> {
     if node.kind() == "heredoc_body" {
-        return false;
+        return None;
     }
     if node.kind() == "command" {
         let words = stdin::words(source, node);
-        return words.iter().enumerate().any(|(index, word)| {
-            let rest = &words[index + 1..];
-            match word.base_name() {
-                name if is_shell(name) => shell_reads_input(rest),
-                "su" | "runuser" => command_option(rest).is_none(),
-                "sudo" => sudo_opens_shell(rest),
-                "ssh" => ssh_reads_input(rest, depth),
-                "stdin" => word.text() == "/dev/stdin",
-                _ => false,
-            }
-        });
+        if command_feeds_shell(&words, depth) {
+            return words.first().map(|word| word.offset);
+        }
+        return None;
     }
-    let found = node
-        .named_children(&mut node.walk())
-        .any(|child| feeds_shell(source, child, depth));
-    found
+    node.named_children(&mut node.walk())
+        .find_map(|child| consumer_key(source, child, depth))
+}
+
+/// Whether a command under `node` does. `depth` counts `ssh` hosts.
+pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
+    consumer_key(source, node, depth).is_some()
+}
+
+fn command_feeds_shell(words: &[Word], depth: usize) -> bool {
+    words.iter().enumerate().any(|(index, word)| {
+        let rest = &words[index + 1..];
+        match word.base_name() {
+            name if is_shell(name) => shell_reads_input(rest),
+            "su" | "runuser" => command_option(rest).is_none(),
+            "sudo" => sudo_opens_shell(rest),
+            "ssh" => ssh_reads_input(rest, depth),
+            "stdin" => word.text() == "/dev/stdin",
+            _ => false,
+        }
+    })
 }
 
 /// A shell reads its input without `-c` and without a script file to run.

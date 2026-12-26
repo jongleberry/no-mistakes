@@ -5,10 +5,11 @@ use crate::shell_commands::Word;
 use rustc_hash::FxHashMap;
 
 mod exporter;
+mod names;
 mod options;
 
-use exporter::{Exporters, LocalWrite};
-use options::{expanded_word, long_width, short_width};
+use exporter::LocalWrite;
+use options::{expanded_word, long_width, short_width, ScanState};
 
 pub(super) fn docker_build(
     words: &[Word],
@@ -38,34 +39,41 @@ fn build_fact(
     target: DockerTarget,
     env: &FxHashMap<String, String>,
 ) -> Vec<Fact> {
-    let mut exporters = Exporters::default();
-    let mut tags = Vec::new();
+    let mut scan = ScanState::default();
+    let mut incomplete = false;
     while let Some(word) = words.get(index) {
         let text = expanded_word(word, script, env);
+        if text == "--" {
+            break;
+        }
         if !text.starts_with('-') || text == "-" {
             index += 1;
             continue;
         }
         let width = if text.starts_with("--") {
-            long_width(&text, words, index, script, env, &mut exporters, &mut tags)
+            long_width(&text, words, index, script, env, &mut scan)
         } else {
-            short_width(&text, words, index, script, env, &mut exporters, &mut tags)
+            short_width(&text, words, index, script, env, &mut scan)
         };
         if width == 0 {
+            incomplete = true;
             break;
         }
         index += width;
     }
-    if tags.is_empty() {
+    if scan.tags.is_empty() || scan.non_building {
         return Vec::new();
     }
-    let local_write = exporters.finish(default_write);
+    let mut local_write = scan.exporters.finish(default_write);
+    if incomplete {
+        local_write = LocalWrite::Unknown;
+    }
     if local_write == LocalWrite::No {
         return Vec::new();
     }
     let uncertain_output = local_write == LocalWrite::Unknown;
     vec![Fact::Built {
-        tags,
+        tags: scan.tags,
         target,
         uncertain_output,
     }]

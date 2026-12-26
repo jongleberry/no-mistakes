@@ -13,14 +13,14 @@ pub(super) struct GlobalOptions {
 }
 
 pub(super) fn target_from_environment(process_env: &FxHashMap<String, String>) -> DockerTarget {
-    let mut target = DockerTarget::Default;
+    let mut target = DockerTarget::default();
     for (name, option) in [
         ("DOCKER_CONFIG", "--config"),
         ("DOCKER_HOST", "--host"),
         ("DOCKER_CONTEXT", "--context"),
     ] {
         if docker_target_unknown(process_env, name) {
-            target = DockerTarget::Unknown;
+            target.unknown(option);
         } else if let Some(value) = process_env.get(name).filter(|value| !value.is_empty()) {
             target = target.select(option, Some(value));
         }

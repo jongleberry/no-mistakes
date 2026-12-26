@@ -2,9 +2,17 @@
 
 use super::super::super::env::resolve_shell;
 use super::super::{inline_value, reference, Reference};
-use super::exporter::Exporters;
+use super::exporter::{boolean, Exporters};
+use super::names::{build_bool, build_value};
 use crate::shell_commands::Word;
 use rustc_hash::FxHashMap;
+
+#[derive(Default)]
+pub(super) struct ScanState {
+    pub(super) exporters: Exporters,
+    pub(super) tags: Vec<Reference>,
+    pub(super) non_building: bool,
+}
 
 pub(super) fn long_width(
     text: &str,
@@ -12,17 +20,38 @@ pub(super) fn long_width(
     index: usize,
     script: &str,
     env: &FxHashMap<String, String>,
-    exporters: &mut Exporters,
-    tags: &mut Vec<Reference>,
+    scan: &mut ScanState,
 ) -> usize {
     let (raw, inline) = inline_value(text);
     let name = raw.trim_start_matches('-');
+    if name == "check" {
+        match boolean(inline) {
+            Some(true) => scan.non_building = true,
+            Some(false) => {}
+            None => scan.exporters.uncertain(),
+        }
+    }
+    if name == "call" {
+        let value = inline.map(str::to_owned).or_else(|| {
+            words
+                .get(index + 1)
+                .map(|word| expanded_word(word, script, env))
+        });
+        match value.as_deref() {
+            Some("build") => scan.non_building = false,
+            Some("check" | "outline" | "targets") => scan.non_building = true,
+            _ => {
+                scan.non_building = false;
+                scan.exporters.uncertain();
+            }
+        }
+    }
     if name == "load" {
-        exporters.load(inline);
+        scan.exporters.load(inline);
         return 1;
     }
     if name == "push" {
-        exporters.push(inline);
+        scan.exporters.push(inline);
         return 1;
     }
     if name == "output" {
@@ -33,16 +62,16 @@ pub(super) fn long_width(
                 .get(index + 1)
                 .map(|word| expanded_word(word, script, env))
         };
-        exporters.output(value);
+        scan.exporters.output(value);
     }
     if matches!(name, "tag") {
         if let Some(value) = inline {
-            tags.push(Reference {
+            scan.tags.push(Reference {
                 text: value.to_owned(),
                 offset: words[index].offset,
             });
         } else if let Some(word) = words.get(index + 1) {
-            tags.push(reference(script, word));
+            scan.tags.push(reference(script, word));
         }
     }
     if inline.is_some() || build_bool(name) {
@@ -60,8 +89,7 @@ pub(super) fn short_width(
     index: usize,
     script: &str,
     env: &FxHashMap<String, String>,
-    exporters: &mut Exporters,
-    tags: &mut Vec<Reference>,
+    scan: &mut ScanState,
 ) -> usize {
     let cluster = text.strip_prefix('-').unwrap_or(text);
     let chars: Vec<char> = cluster.chars().collect();
@@ -81,15 +109,15 @@ pub(super) fn short_width(
             } else {
                 Some(inline.trim_start_matches('=').to_owned())
             };
-            exporters.output(value);
+            scan.exporters.output(value);
         }
         if ch == 't' {
             if inline.is_empty() {
                 if let Some(word) = words.get(index + 1) {
-                    tags.push(reference(script, word));
+                    scan.tags.push(reference(script, word));
                 }
             } else {
-                tags.push(Reference {
+                scan.tags.push(Reference {
                     text: inline.trim_start_matches('=').to_owned(),
                     offset: words[index].offset,
                 });
@@ -98,60 +126,6 @@ pub(super) fn short_width(
         return if inline.is_empty() { 2 } else { 1 };
     }
     1
-}
-
-fn build_bool(name: &str) -> bool {
-    matches!(
-        name,
-        "check"
-            | "disable-content-trust"
-            | "force-rm"
-            | "help"
-            | "no-cache"
-            | "no-hints"
-            | "provenance"
-            | "pull"
-            | "push"
-            | "quiet"
-            | "rm"
-            | "sbom"
-            | "squash"
-    )
-}
-
-fn build_value(name: &str) -> bool {
-    matches!(
-        name,
-        "add-host"
-            | "allow"
-            | "annotation"
-            | "attest"
-            | "build-arg"
-            | "build-context"
-            | "cache-from"
-            | "cache-to"
-            | "cgroup-parent"
-            | "cpu-period"
-            | "cpu-quota"
-            | "cpu-shares"
-            | "cpuset-cpus"
-            | "cpuset-mems"
-            | "file"
-            | "iidfile"
-            | "label"
-            | "memory"
-            | "memory-swap"
-            | "metadata-file"
-            | "network"
-            | "output"
-            | "platform"
-            | "secret"
-            | "shm-size"
-            | "ssh"
-            | "tag"
-            | "target"
-            | "ulimit"
-    )
 }
 
 pub(super) fn expanded_word(word: &Word, script: &str, env: &FxHashMap<String, String>) -> String {

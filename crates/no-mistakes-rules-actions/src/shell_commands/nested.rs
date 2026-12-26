@@ -1,7 +1,9 @@
-//! Arguments that a command runs as shell. A launcher such as `sudo`, `retry`
-//! or `docker exec` can precede the name, so it is looked for at any position.
+//! Arguments that a command runs as shell. Only a word in a verified command
+//! position, including one reached through a known launcher, can run them.
 
 use super::{Command, Text, Word};
+
+mod positions;
 
 pub(super) fn is_shell(name: &str) -> bool {
     matches!(name, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh")
@@ -13,34 +15,58 @@ pub(super) fn scripts(command: &Command) -> Vec<Text> {
     if command.prints_arguments() {
         return out;
     }
-    let words = &command.words;
-    for (index, word) in words.iter().enumerate() {
-        let rest = &words[index + 1..];
-        match word.base_name() {
-            name if is_shell(name) => out.extend(shell_script(rest).map(quoted)),
-            "eval" => out.extend(joined(rest)),
-            "trap" => {
-                let action = rest.iter().find(|word| word.text() != "--");
-                let action = action.filter(|word| !word.text().starts_with('-'));
-                out.extend(action.map(quoted));
-            }
-            "su" | "runuser" | "flock" | "script" => out.extend(command_option(rest)),
-            // `vagrant ssh -c` takes a command; for `ssh`, `-c` is a cipher.
-            "ssh" if index > 0 && words[index - 1].base_name() == "vagrant" => {
-                out.extend(command_option(rest));
-            }
-            "ssh" => out.extend(joined(ssh_command(rest))),
-            "submodule" => {
-                if let Some(at) = rest.iter().position(|word| word.text() == "foreach") {
-                    let body = &rest[at + 1..];
-                    let flags = body.iter().take_while(|word| word.text().starts_with('-'));
-                    out.extend(joined(&body[flags.count()..]));
-                }
-            }
-            _ => {}
-        }
+    if let Some(index) = positions::executable(&command.words, 0) {
+        scan_executable(&command.words, index, &mut out);
     }
     out
+}
+
+fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {
+    let Some(word) = words.get(index) else {
+        return;
+    };
+    let rest = &words[index + 1..];
+    match word.base_name() {
+        name if is_shell(name) => out.extend(shell_script(rest).map(quoted)),
+        "eval" => out.extend(joined(rest)),
+        "trap" => {
+            let action = rest.iter().find(|word| word.text() != "--");
+            let action = action.filter(|word| !word.text().starts_with('-'));
+            out.extend(action.map(quoted));
+        }
+        "su" | "runuser" | "flock" | "script" => out.extend(command_option(rest)),
+        // `vagrant ssh -c` takes a command; for `ssh`, `-c` is a cipher.
+        "vagrant" if rest.first().is_some_and(|word| word.base_name() == "ssh") => {
+            out.extend(command_option(&rest[1..]));
+        }
+        "ssh" => out.extend(joined(ssh_command(rest))),
+        "git" => git_foreach(rest, out),
+        "docker" | "podman" => {
+            if let Some(command) = positions::container_exec(words, index) {
+                scan_executable(words, command, out);
+            }
+        }
+        "timeout" | "gtimeout" | "xargs" => {
+            if let Some(command) = positions::launcher_command(words, index, word.base_name()) {
+                scan_executable(words, command, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn git_foreach(args: &[Word], out: &mut Vec<Text>) {
+    if args.first().is_none_or(|word| word.text() != "submodule") {
+        return;
+    }
+    let body = &args[1..];
+    if let Some(at) = body.iter().position(|word| word.text() == "foreach") {
+        let command = &body[at + 1..];
+        let flags = command
+            .iter()
+            .take_while(|word| word.text().starts_with('-'));
+        out.extend(joined(&command[flags.count()..]));
+    }
 }
 
 fn quoted(word: &Word) -> Text {

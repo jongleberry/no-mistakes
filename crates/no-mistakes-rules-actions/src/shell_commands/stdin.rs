@@ -1,10 +1,47 @@
 //! Text fed to a shell on standard input: here-documents, here-strings and
 //! `echo` or `printf` output.
 
-use super::consumer::feeds_shell;
-use super::{read, word, Place, Script, Text, Word};
+use super::consumer::consumer_key;
+use super::{read, word, Place, Script, Text, Unread, Word};
 use crate::gh_api_shell::redirect_words::command_words;
 use tree_sitter::Node;
+
+pub(super) struct Input {
+    source: Text,
+    place: Place,
+    consumer: usize,
+}
+
+/// Read queued input after its consumer commands exist, so the input becomes
+/// a child of the shell that consumes it instead of text in the calling shell.
+pub(super) fn drain(script: &mut Script) {
+    loop {
+        let inputs = std::mem::take(&mut script.stdin_inputs);
+        if inputs.is_empty() {
+            return;
+        }
+        for input in inputs {
+            let parent = script.commands.iter().position(|command| {
+                command
+                    .words
+                    .first()
+                    .is_some_and(|word| word.offset == input.consumer)
+            });
+            let Some(parent) = parent else {
+                script.unread.push(Unread {
+                    value: input.source,
+                    parent: input.place.parent,
+                });
+                continue;
+            };
+            let place = Place {
+                parent: Some(parent),
+                ..input.place
+            };
+            read(input.source, place, script);
+        }
+    }
+}
 
 pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, script: &mut Script) {
     let Some(statement) = redirect.parent() else {
@@ -19,18 +56,18 @@ pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, scr
         Some(body) => owners.push(body),
         None => owners.push(statement),
     }
-    if !owners
+    let Some(consumer) = owners
         .into_iter()
-        .any(|owner| feeds_shell(source, owner, 0))
-    {
+        .find_map(|owner| consumer_key(source, owner, 0))
+    else {
         return;
-    }
+    };
     let mut children = redirect
         .named_children(&mut redirect.walk())
         .collect::<Vec<_>>();
     if redirect.kind() == "herestring_redirect" {
         if let Some(text) = children.pop() {
-            run(word::decode(source, text).value, place, script);
+            queue(word::decode(source, text).value, place, consumer, script);
         }
         return;
     }
@@ -42,7 +79,7 @@ pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, scr
         return;
     };
     if quoted {
-        return run(source.slice(body.byte_range()), place, script);
+        return queue(source.slice(body.byte_range()), place, consumer, script);
     }
     let start = source.offset(body.start_byte());
     let end = if body.end_byte() == body.start_byte() {
@@ -58,16 +95,19 @@ pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, scr
         span: start..end,
     };
     word::expanded(source, *body, body.byte_range(), &mut text);
-    run(text.value, place, script);
+    queue(text.value, place, consumer, script);
 }
 
 pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, script: &mut Script) {
     let stages: Vec<_> = pipeline.named_children(&mut pipeline.walk()).collect();
     for (index, stage) in stages.iter().enumerate() {
-        let fed = stages[index + 1..]
+        let Some(consumer) = stages[index + 1..]
             .iter()
-            .any(|later| feeds_shell(source, *later, 0));
-        if stage.kind() != "command" || !fed {
+            .find_map(|later| consumer_key(source, *later, 0))
+        else {
+            continue;
+        };
+        if stage.kind() != "command" {
             continue;
         }
         let words = words(source, *stage);
@@ -75,7 +115,7 @@ pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, scr
             .first()
             .is_some_and(|word| matches!(word.base_name(), "echo" | "printf"));
         for word in words.iter().skip(1).filter(|_| prints) {
-            run(line_breaks(&word.value), place, script);
+            queue(line_breaks(&word.value), place, consumer, script);
         }
     }
 }
@@ -93,12 +133,16 @@ fn line_breaks(source: &Text) -> Text {
     out
 }
 
-fn run(source: Text, place: Place, script: &mut Script) {
-    let inner = Place {
+fn queue(source: Text, place: Place, consumer: usize, script: &mut Script) {
+    let place = Place {
         depth: place.depth + 1,
         ..place
     };
-    read(source, inner, script);
+    script.stdin_inputs.push(Input {
+        source,
+        place,
+        consumer,
+    });
 }
 
 pub(super) fn words(source: &Text, command: Node<'_>) -> Vec<Word> {

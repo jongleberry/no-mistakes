@@ -9,14 +9,14 @@ pub(super) enum BuildCertainty {
     Uncertain,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Builds {
     certain: bool,
     same_steps: FxHashSet<usize>,
     possible: bool,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct BuiltImages {
     entries: FxHashMap<String, Builds>,
 }
@@ -31,6 +31,15 @@ impl BuiltImages {
                 builds.same_steps.insert(step);
             }
             BuildCertainty::Uncertain => {}
+        }
+    }
+
+    pub(super) fn merge(&mut self, other: &Self) {
+        for (key, builds) in &other.entries {
+            let merged = self.entries.entry(key.clone()).or_default();
+            merged.certain |= builds.certain;
+            merged.same_steps.extend(builds.same_steps.iter().copied());
+            merged.possible |= builds.possible;
         }
     }
 

@@ -143,3 +143,238 @@ fn build_option_value_forms_are_scanned_before_local_tags() {
         Some("unanalyzable")
     );
 }
+
+#[test]
+fn progress_and_unknown_options_do_not_hide_build_output_semantics() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:progress-scan --progress plain --output type=local,dest=out .\n",
+        "          docker run redis:progress-scan\n",
+        "          docker build -t redis:double-dash-scan -- .\n",
+        "          docker run redis:double-dash-scan\n",
+        "          docker build -t redis:unknown-scan --mystery value .\n",
+        "          docker run redis:unknown-scan\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:progress-scan")
+    );
+    assert_eq!(
+        diagnostics.findings[1].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn check_only_builds_do_not_write_local_images() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build --check -t redis:checked .\n",
+        "          docker run redis:checked\n",
+        "          docker buildx build --call=check -t redis:inline-check .\n",
+        "          docker run redis:inline-check\n",
+        "          docker buildx build --call check -t redis:separate-check .\n",
+        "          docker run redis:separate-check\n",
+        "          docker buildx build --call=build --check -t redis:build-then-check .\n",
+        "          docker run redis:build-then-check\n",
+        "          docker build --check=false -t redis:check-false .\n",
+        "          docker run redis:check-false\n",
+        "          docker build --check --call=build -t redis:check-then-build .\n",
+        "          docker run redis:check-then-build\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 4, "{:?}", diagnostics.findings);
+    for image in [
+        "redis:checked",
+        "redis:inline-check",
+        "redis:separate-check",
+        "redis:build-then-check",
+    ] {
+        assert!(
+            diagnostics
+                .findings
+                .iter()
+                .any(|finding| finding.target.as_deref() == Some(image)),
+            "{image}: {:?}",
+            diagnostics.findings
+        );
+    }
+}
+
+#[test]
+fn parallel_steps_are_checked_without_sharing_sibling_builds() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - parallel:\n",
+        "          - run: docker pull redis:parallel-pull\n",
+        "          - run: docker build -t local.test/parallel:1 .\n",
+        "          - run: docker run local.test/parallel:1\n",
+        "      - run: docker run local.test/parallel:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("redis:parallel-pull") && finding.line == 6
+    }));
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("unanalyzable")
+            && finding.line == 8
+            && finding.message.contains("local.test/parallel:1")
+    }));
+}
+
+#[test]
+fn parallel_action_builds_merge_after_the_group() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - parallel:\n",
+        "          - uses: docker/build-push-action@v6\n",
+        "            with:\n",
+        "              load: true\n",
+        "              tags: local.test/parallel-action:1\n",
+        "          - run: docker run local.test/parallel-action:1\n",
+        "      - run: docker run local.test/parallel-action:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0]
+        .message
+        .contains("local.test/parallel-action:1"));
+    assert_eq!(diagnostics.findings[0].line, 10);
+}
+
+#[test]
+fn parallel_steps_keep_their_step_environment() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - parallel:\n",
+        "          - env:\n              IMAGE: redis:parallel-env\n",
+        "            run: docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:parallel-env")
+    );
+    assert_eq!(diagnostics.findings[0].line, 8);
+}
+
+#[test]
+fn conditional_parallel_groups_do_not_exempt_later_uses() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - if: ${{ matrix.experimental }}\n",
+        "        parallel:\n",
+        "          - run: docker build -t redis:parallel-conditional .\n",
+        "      - run: docker run redis:parallel-conditional\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn nested_conditional_parallel_groups_do_not_exempt_later_uses() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - parallel:\n",
+        "          - if: ${{ matrix.experimental }}\n",
+        "            parallel:\n",
+        "              - run: docker build -t redis:nested-parallel-conditional .\n",
+        "      - run: docker run redis:nested-parallel-conditional\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn parallel_multiline_run_steps_report_their_yaml_line() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - parallel:\n",
+        "          - run: |\n",
+        "              echo start\n",
+        "              docker pull redis:parallel-lines\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].line, 8);
+}
+
+#[test]
+fn nested_parallel_groups_do_not_share_outer_sibling_builds() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - parallel:\n",
+        "          - run: docker build -t local.test/nested-parallel:1 .\n",
+        "          - parallel:\n",
+        "              - run: docker run local.test/nested-parallel:1\n",
+        "      - run: docker run local.test/nested-parallel:1\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0]
+        .message
+        .contains("local.test/nested-parallel:1"));
+    assert_eq!(diagnostics.findings[0].line, 8);
+}
+
+#[test]
+fn parallel_step_builds_do_not_uncertainly_precede_earlier_uses_in_the_same_step() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - parallel:\n",
+        "          - run: |\n",
+        "              docker run local.test/before-own-build:1\n",
+        "              docker build -t local.test/before-own-build:1 .\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("local.test/before-own-build:1")
+    );
+}
+
+#[test]
+fn parallel_run_step_alias_traversal_is_bounded() {
+    use std::fmt::Write;
+
+    let mut source = String::from("x-step-0: &step0\n  - run: echo ok\n");
+    for depth in 1..=257 {
+        writeln!(
+            source,
+            "x-step-{depth}: &step{depth}\n  - parallel: *step{}",
+            depth - 1
+        )
+        .unwrap();
+    }
+    source.push_str("on: push\njobs:\n  test:\n    steps:\n      - parallel: *step257\n");
+    let diagnostics = scan(&source);
+    assert!(diagnostics.findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("unanalyzable")
+            && finding
+                .message
+                .contains("run-step traversal exceeded its budget")
+    }));
+}

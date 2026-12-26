@@ -149,10 +149,8 @@ pub(crate) fn discover_withheld_build_output_files(
         .collect()
 }
 
-/// The visible source files that discovery leaves out only because of a
-/// built-in skipped folder. An import with no other target may admit one.
-/// `skip_directories` entries are never candidates. When
-/// `follow_build_output` is `false`, build-output folders are excluded.
+/// Only unresolved imports may admit these files. Explicit skips and
+/// disabled build outputs remain excluded.
 pub(crate) fn discover_skipped_import_candidates(
     root: &Path,
     skip_directories: &[String],

@@ -1,5 +1,5 @@
 use super::expression::unwrap;
-use super::object::{certain_members, is_written};
+use super::object::{is_written, named_members};
 use super::origin::{at_most, distinct, one_of_members};
 use super::sources::{Source, Strings};
 use super::{Access, Resolver, StaticValue};
@@ -9,21 +9,25 @@ use oxc_ast::ast::{Expression, ObjectExpression};
 use oxc_syntax::symbol::SymbolId;
 
 /// The strings of each member by key, and those of any member.
-type ExportMembers = (FxHashMap<String, Vec<StaticValue>>, Vec<StaticValue>);
+#[derive(Default)]
+pub(super) struct ExportMembers {
+    pub named: FxHashMap<String, Vec<StaticValue>>,
+    pub all: Vec<StaticValue>,
+}
 
 impl Strings for ExportMembers {
     fn add(&mut self, other: Self) {
-        for (name, found) in other.0 {
-            self.0.entry(name).or_default().extend(found);
+        for (name, found) in other.named {
+            self.named.entry(name).or_default().extend(found);
         }
-        self.1.extend(other.1);
+        self.all.extend(other.all);
     }
 
     fn uncertain(&mut self) {
-        for values in self.0.values_mut() {
+        for values in self.named.values_mut() {
             at_most(values, Certainty::Partial);
         }
-        at_most(&mut self.1, Certainty::Partial);
+        at_most(&mut self.all, Certainty::Partial);
     }
 }
 
@@ -55,13 +59,13 @@ impl<'a> Resolver<'_, 'a> {
             });
         self.visiting.pop();
         if writes.member {
-            found.0.clear();
-            one_of_members(&mut found.1, self.binding(symbol));
+            found.named.clear();
+            one_of_members(&mut found.all, self.binding(symbol));
         }
-        if maybe || (module && !writes.assigned.is_empty()) {
+        if writes.escaped || maybe || (module && !writes.assigned.is_empty()) {
             found.uncertain();
         }
-        distinct(&mut found.1);
+        distinct(&mut found.all);
         found
     }
 
@@ -87,7 +91,7 @@ impl<'a> Resolver<'_, 'a> {
         written: &FxHashSet<String>,
     ) -> ExportMembers {
         let mut all = Vec::new();
-        let members = certain_members(object, |property| {
+        let (mut named, has_accessor) = named_members(object, |property| {
             let values = self.fresh().expression(&property.value, &Access::Value);
             if !property.key.is_computed() {
                 let mut any = values.clone();
@@ -102,6 +106,11 @@ impl<'a> Resolver<'_, 'a> {
         if object.properties.len() > 1 {
             one_of_members(&mut all, self.file.place(object.span.start));
         }
-        (members, all)
+        if has_accessor {
+            for values in named.values_mut() {
+                at_most(values, Certainty::Partial);
+            }
+        }
+        ExportMembers { named, all }
     }
 }

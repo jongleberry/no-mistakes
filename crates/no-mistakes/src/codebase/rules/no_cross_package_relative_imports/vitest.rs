@@ -29,7 +29,7 @@ impl Inputs<'_> {
                     self.check_specifier(
                         ctx,
                         call.line,
-                        call.specifier,
+                        (call.specifier, call.specifier),
                         call.computed,
                         diagnostics,
                     );

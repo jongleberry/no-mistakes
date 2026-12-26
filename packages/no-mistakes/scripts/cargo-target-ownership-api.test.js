@@ -260,3 +260,61 @@ test(
     }
   },
 );
+
+test(
+  "compiled async Cargo plans select affected targets for deleted tracked files",
+  { skip: !compiled },
+  async () => {
+    const { execFileSync } = require("node:child_process");
+    const { cpSync, mkdtempSync, rmSync } = require("node:fs");
+    const { tmpdir } = require("node:os");
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const fixture = join(__dirname, "../../../fixtures/test-plan/cargo-deleted-files");
+    const tempRoot = mkdtempSync(join(tmpdir(), "nm-cargo-deleted-"));
+    try {
+      cpSync(fixture, tempRoot, { recursive: true });
+      execFileSync("git", ["-C", tempRoot, "init", "-q"]);
+      execFileSync("git", ["-C", tempRoot, "config", "user.email", "test@example.invalid"]);
+      execFileSync("git", ["-C", tempRoot, "config", "user.name", "Test"]);
+      execFileSync("git", ["-C", tempRoot, "add", "."]);
+      execFileSync("git", ["-C", tempRoot, "commit", "-q", "-m", "initial"]);
+
+      for (const [deleted, expectedProject, expectedTarget] of [
+        ["crates/meadow/src/grain.rs", "bakery", "bake"],
+        ["crates/bakery/tests/common/mod.rs", "bakery", "bake"],
+        ["crates/notes/src/data.txt", "notes", "check"],
+      ]) {
+        rmSync(join(tempRoot, deleted));
+        const options = { root: tempRoot, framework: "cargo", changedFiles: [deleted] };
+        const plan = await cjs.testsPlan(options);
+        assert.deepEqual(await esm.testsPlan(options), plan);
+        const batch = await cjs.analyzeProject({
+          root: tempRoot,
+          reports: [{ type: "testsPlan", framework: "cargo", changedFiles: [deleted] }],
+        });
+        assert.deepEqual(batch.reports[0].result, plan);
+        assert.equal(plan.fallbackTriggered, true);
+        assert.ok(
+          plan.executionTargets.some(
+            (target) =>
+              target.project === expectedProject && target.runnerArgs.at(-1) === expectedTarget,
+          ),
+        );
+        assert.ok(!plan.executionTargets.some((target) => target.project === "breeze"));
+        execFileSync("git", ["-C", tempRoot, "checkout", "--", deleted]);
+      }
+
+      rmSync(join(tempRoot, "crates/notes/src/unused.txt"));
+      const clean = await cjs.testsPlan({
+        root: tempRoot,
+        framework: "cargo",
+        changedFiles: ["crates/notes/src/unused.txt"],
+      });
+      assert.equal(clean.fallbackTriggered, false);
+      assert.deepEqual(clean.selectedTests, []);
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
+  },
+);

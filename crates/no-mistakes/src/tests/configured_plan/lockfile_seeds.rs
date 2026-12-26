@@ -48,6 +48,7 @@ pub(crate) fn first_untraceable_lockfile_dependency(
         &prepared.lockfile_changed_packages,
         &prepared.workspace_map,
         graph,
+        prepared.source_store(),
         &all_test_set,
         include_playwright.then_some(discovered),
     );
@@ -64,13 +65,14 @@ pub(super) fn lockfile_seed_candidates(
     lockfile_changed_packages: &[crate::tests::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
     graph: &DepGraph,
+    sources: &crate::codebase::ts_source::SourceStore,
     all_test_set: &HashSet<PathBuf>,
     playwright: Option<&DiscoveredTests>,
 ) -> LockfileSeedResult {
     let mut candidates_map: std::collections::BTreeMap<String, SelectedTest> =
         std::collections::BTreeMap::new();
     let mut untraceable_dependencies = std::collections::BTreeSet::new();
-    let subpaths = package_scope::PackageSubpaths::of(graph, lockfile_changed_packages);
+    let subpaths = package_scope::PackageSubpaths::of(graph, sources, lockfile_changed_packages);
 
     for change in lockfile_changed_packages {
         let pkg_name = &change.package_name;

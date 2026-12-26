@@ -1,9 +1,11 @@
 //! Publish one collected walk as this file's facts.
 use super::super::{
-    bindings, placeholders, scoped_bindings, walk, EmbeddedSqlFileFacts, EmbeddedSqlOptions, Path,
-    PendingRelativeScope, Program,
+    bindings, placeholders, scoped_bindings, walk, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
+    PendingRelativeScope,
 };
+use oxc_ast::ast::Program;
 use std::collections::HashSet;
+use std::path::Path;
 
 pub(super) fn assemble(
     path: &Path,
@@ -25,6 +27,7 @@ pub(super) fn assemble(
     let mut fragments = std::mem::take(&mut collected.fragments);
     for fragment in &mut fragments {
         if let Some(sql_text) = fragment.sql_text.take() {
+            let sql_text = super::super::helpers::sentinel::replace_with_placeholders(&sql_text);
             let (sql_text, positions) = placeholders::publish_placeholders_with_positions(sql_text);
             fragment.sql_text = Some(sql_text);
             fragment.recovered_placeholder_positions = positions;

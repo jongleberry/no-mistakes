@@ -11,7 +11,7 @@ use no_mistakes_rule_kernel::baseline::{
     read_baseline_file, BaselineEntry, BaselineFile, BaselineIndex,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, FileCoverage, TARGET};
+use no_mistakes_rules_testing::coverage_patch::{CoveragePatchRuleOptions, FileCoverage, TARGET};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

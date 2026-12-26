@@ -143,10 +143,8 @@ fn unread_reason(
     if texts.any(explain_may_execute) {
         return Some("EXPLAIN SQL text could not be statically resolved");
     }
-    text_may(call, prefix, embedded, span, |text, _| {
-        unread_may_explain(text)
-    })
-    .then_some("executor SQL could not be resolved")
+    text_may(call, prefix, embedded, span, unread_may_explain)
+        .then_some("executor SQL could not be resolved")
 }
 
 fn push_unanalyzable(file: &str, line: usize, reason: &str, out: &mut Vec<RuleFinding>) {

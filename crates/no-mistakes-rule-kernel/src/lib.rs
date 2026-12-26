@@ -2,6 +2,7 @@
 
 pub mod allow_shrink;
 pub mod baseline;
+pub mod call_graph;
 pub mod check_ratchet;
 pub mod config;
 pub mod config_entries;

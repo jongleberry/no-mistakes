@@ -115,11 +115,18 @@ pub(crate) struct PreparedTestPlanInputs {
 }
 
 #[derive(Clone, Debug)]
+pub(crate) enum ResolutionChange {
+    None,
+    Named,
+    Directory(PathBuf),
+}
+
+#[derive(Clone, Debug)]
 pub(crate) struct LockfileChangedPackage {
     pub(crate) package_name: String,
     pub(crate) lockfile_rel: String,
     pub(crate) manifest_scope: Vec<PathBuf>,
-    pub(crate) resolution_change: bool,
+    pub(crate) resolution_change: ResolutionChange,
     pub(crate) warn_if_untraceable: bool,
 }
 

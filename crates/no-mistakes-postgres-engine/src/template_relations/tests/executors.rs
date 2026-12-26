@@ -331,6 +331,9 @@ fn conditional_and_fallback_executor_choices_report_unread_argument() {
             "18 unread-argument",
             "19 unread-argument",
             "21 unread-argument",
+            "30 unread-argument",
+            "31 unread-argument",
+            "33 unread-argument",
         ]
     );
 }
@@ -354,10 +357,67 @@ fn tagged_builder_handed_to_helper_before_execution_reports_unread_argument() {
             "18 reused_events Read",
             "22 after_shipments Read",
             "23 after_shipments Read",
+            "30 handed_interpolated_orders Read",
+            "34 handed_where_invoices Read",
+            "38 handed_wrapped_tickets Read",
+            "39 handed_wrapped_tickets Read",
+            "42 plain_bind_customers Read",
+            "46 local_interpolated_projects Read",
         ]
     );
     assert_eq!(
         unresolved(&facts),
-        ["7 unread-argument", "12 unread-argument"]
+        [
+            "7 unread-argument",
+            "12 unread-argument",
+            "30 unread-argument",
+            "34 unread-argument",
+            "39 unread-argument",
+        ]
+    );
+}
+
+#[test]
+fn memoized_fragment_fanout_and_empty_string_binds_behave_accurately() {
+    let tags = [TrustedSqlTag {
+        module: "@example/db".to_string(),
+        name: "sql".to_string(),
+    }];
+    let path = fixture_file("handed-memo.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let allocator = Allocator::default();
+    let parsed = no_mistakes_ts_facts::ast::parse(&path, &allocator, &source, SourceType::ts());
+    let mut call_starts = std::collections::HashSet::new();
+    for line_needle in [
+        "await query(sql`SELECT id FROM fanout_items",
+        "await query(sql`SELECT id FROM empty_bind_users",
+        "await query(sql`SELECT id FROM empty_copy_users",
+        "await query(sql`SELECT id FROM opt_branch_orders",
+        "await query(sql`SELECT id FROM mixed_cond_orders",
+    ] {
+        let pos = source.find(line_needle).unwrap();
+        let query_pos = pos + "await ".len();
+        call_starts.insert(query_pos as u32);
+    }
+    let mut unresolved = std::collections::BTreeSet::new();
+    let units = super::super::units::collect(
+        &parsed.program,
+        &source,
+        &tags,
+        &call_starts,
+        &mut unresolved,
+    );
+    assert_eq!(
+        units.trusted_arg_calls.len(),
+        3,
+        "{units:?}",
+        units = units.trusted_arg_calls
+    );
+    assert_eq!(
+        unresolved,
+        std::collections::BTreeSet::from([
+            (25, super::super::Unresolved::UnreadArgument),
+            (29, super::super::Unresolved::UnreadArgument),
+        ])
     );
 }

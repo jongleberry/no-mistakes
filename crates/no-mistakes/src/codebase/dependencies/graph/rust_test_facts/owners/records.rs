@@ -3,19 +3,41 @@
 use super::super::syntax::{self, macros::conditions::Kind};
 use super::super::RustTestFacts;
 use crate::codebase::ts_source::SourceStore;
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, PathSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(in super::super) struct TargetOwners {
+    pub(in super::super) builds: FxHashMap<PathBuf, super::build::BuildFiles>,
     pub(in super::super) files: FxHashMap<PathBuf, Vec<PathBuf>>,
     /// Uncertain files that several packages compile.
     shared: BTreeSet<PathBuf>,
+    pub(in super::super) shared_includes: Vec<SharedIncludeRefs>,
     why: FxHashMap<PathBuf, (Kind, Option<usize>)>,
 }
 
+pub(in super::super) struct SharedIncludeRefs {
+    pub(in super::super) file: PathBuf,
+    pub(in super::super) owners: Vec<PathBuf>,
+    pub(in super::super) fixture_refs: Vec<String>,
+    pub(in super::super) includes: Vec<syntax::IncludeDecl>,
+}
+
 impl TargetOwners {
+    pub(in super::super) fn build_files(&self) -> PathSet {
+        self.builds
+            .values()
+            .flat_map(|build| build.files.iter().cloned())
+            .collect()
+    }
+
+    pub(in super::super) fn is_build_fragment(&self, file: &Path, owner: &Path) -> bool {
+        self.builds
+            .get(owner)
+            .is_some_and(|build| build.fragments.contains(file))
+    }
+
     pub(super) fn record(
         &mut self,
         file: &Path,
@@ -43,13 +65,24 @@ impl TargetOwners {
         parsed: Option<&syntax::Parsed>,
         sources: &SourceStore,
     ) {
-        let shared = self.files.get(file).is_some_and(|owners| owners.len() > 1);
+        let shared = self.files.get(file).filter(|owners| owners.len() > 1);
+        if let (Some(owners), Some(parsed)) = (
+            shared,
+            parsed.filter(|p| !p.fixture_refs.is_empty() || !p.includes.is_empty()),
+        ) {
+            self.shared_includes.push(SharedIncludeRefs {
+                file: file.to_path_buf(),
+                owners: owners.clone(),
+                fixture_refs: parsed.fixture_refs.clone(),
+                includes: parsed.includes.clone(),
+            });
+        }
         let uncertain = parsed.is_none_or(|parsed| {
             parsed.unresolved_fixture_read
                 || parsed.unjudgeable_test_macro
                 || parsed.unjudgeable_include
         });
-        if shared && uncertain {
+        if shared.is_some() && uncertain {
             self.shared.insert(file.to_path_buf());
             self.record(file, parsed, sources);
         }
@@ -87,5 +120,32 @@ impl RustTestFacts {
             let packages = owners.files.get(file)?;
             Some((file.as_path(), packages.as_slice()))
         })
+    }
+
+    /// Every package directory known to compile `path`.
+    pub fn owners_of<'a>(&'a self, path: &'a Path) -> Option<&'a [PathBuf]> {
+        self.target_owners.files.get(path).map(Vec::as_slice)
+    }
+}
+
+pub(in super::super) fn find_owner<'a>(
+    path: &'a Path,
+    target_owners: &'a TargetOwners,
+    crates: &FxHashMap<PathBuf, super::Package>,
+) -> Option<&'a Path> {
+    if let Some(owners) = target_owners.files.get(path) {
+        return match owners.as_slice() {
+            [owner] => Some(owner),
+            _ => None,
+        };
+    }
+    path.ancestors()
+        .find(|ancestor| crates.contains_key(*ancestor))
+}
+
+pub(in super::super) fn record_owner(owners: &mut TargetOwners, file: PathBuf, owner: &Path) {
+    let recorded = owners.files.entry(file).or_default();
+    if !recorded.iter().any(|existing| existing == owner) {
+        recorded.push(owner.to_path_buf());
     }
 }

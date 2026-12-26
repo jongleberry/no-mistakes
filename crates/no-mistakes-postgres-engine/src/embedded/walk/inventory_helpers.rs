@@ -35,6 +35,7 @@ mod body_spread;
 mod body_stmts;
 mod body_unread;
 mod collect;
+mod identity;
 mod invocation;
 mod invocation_callee;
 mod library_built;
@@ -107,6 +108,7 @@ pub struct InventoryHelpers {
     pub object_changes: object_changes::ObjectChanges,
     /// Spans of the arguments that only hand over a value.
     pub value_uses: FxHashSet<(u32, u32)>,
+    pub identity_stores: FxHashSet<(u32, u32)>,
     /// Top-level `const` bindings initialized to unshadowed `Map`/`WeakMap`/`Set`/`WeakSet`.
     pub collections: FxHashSet<String>,
     /// Line of each followed call and of each other place of its gaps, by span.

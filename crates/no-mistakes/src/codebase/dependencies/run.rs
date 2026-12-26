@@ -9,6 +9,7 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         reason = "the CLI exits after the output; freeing millions of facts one by one only delays it"
     )]
     std::mem::forget(shared);
+    let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     for diagnostic in &result.diagnostics {
         let kind = diagnostic.kind;
         if matches!(
@@ -18,14 +19,27 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         ) {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
-        if let (crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob, Some(config)) =
-            (kind, &diagnostic.config)
+        if let (
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob,
+            Some(config),
+        ) = (kind, &diagnostic.config)
         {
             crate::diagnostics::print_stderr(format_args!(
                 "warning: {}: {}",
                 config.display(),
                 diagnostic.detail
             ));
+        }
+        if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnknownTypesVersion
+            && matches!(format, Format::Human | Format::Md | Format::Paths)
+        {
+            if let Some(file) = &diagnostic.file {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}",
+                    file.strip_prefix(&result.root).unwrap_or(file).display(),
+                    diagnostic.detail
+                ));
+            }
         }
         if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown {
             if let Some(file) = &diagnostic.file {
@@ -68,6 +82,7 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         }
         let suffix = match kind {
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
                 " Go interface dependencies may be incomplete."
@@ -88,7 +103,7 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
             ));
         }
     }
-    let output_result = output_results(&args, &result);
+    let output_result = output_results(&args, &result, format);
 
     timings.mark("output");
     if args.timings {
@@ -118,12 +133,10 @@ pub fn result_json_bytes(args: &TraverseArgs, result: &TraversalResult) -> Resul
     Ok(out)
 }
 
-fn output_results(args: &TraverseArgs, result: &TraversalResult) -> Result<()> {
+fn output_results(args: &TraverseArgs, result: &TraversalResult, format: Format) -> Result<()> {
     let root_strings = output_root_strings(args);
     let stdout = io::stdout();
-    let stdout_is_terminal = stdout.is_terminal();
     let mut out = stdout.lock();
-    let format = resolve_format(args.json, args.format, stdout_is_terminal);
     write_output_results(format, &root_strings, result, &mut out)
 }
 

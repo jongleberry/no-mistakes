@@ -176,7 +176,9 @@ rules:
   Controls diagnostics for dynamic/unrecognized revisions in a configured pair
   or half-known `git diff` range, non-mapping or YAML-merged `env:` / `with:`
   blocks when matching `revisionPairs` are configured, `HEAD`/`HEAD^1` after an
-  unknown `actions/checkout` `with.ref`, and invalid workflow YAML.
+  unknown `actions/checkout` `with.ref`, unreadable nested shell scripts or
+  unmodeled shell-fed `echo`/`printf` formatting containing configured flag
+  pairs, and invalid workflow YAML.
 - Unknown option keys and malformed `revisionPairs` entries (missing side,
   mixed kinds, duplicate names, invalid env or flag syntax) fail at config load
   with exit code 2.
@@ -229,6 +231,10 @@ In a workflow that also runs on `push` or `merge_group`, do not pair
 
 Invalid YAML in a selected workflow is reported at the parser location.
 A selected workflow that cannot be read is reported at line 1.
+Unreadable nested shell scripts or unmodeled shell-fed `echo`/`printf`
+formatting (such as dynamic `printf` formats with arguments, unmodeled escapes
+or directives, or `xargs` options that reshape arguments) that contain a
+configured revision flag pair are reported as unanalyzable.
 With no options set, the diagnostic defaults to a finding. When
 `requireConsistentRevisionPairs` is `true` or `revisionPairs` is non-empty,
 unreadable workflows, invalid YAML, and ambiguous revision pairs default to an advisory.

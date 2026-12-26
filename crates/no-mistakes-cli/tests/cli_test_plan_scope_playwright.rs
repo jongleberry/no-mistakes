@@ -475,3 +475,6 @@ fn playwright_implicit_coercion_and_getters_fail_strict_plans_while_controls_pas
 
 #[path = "cli_test_plan_scope_playwright/selector_exclude.rs"]
 mod selector_exclude;
+
+#[path = "cli_test_plan_scope_playwright/imported_ids.rs"]
+mod imported_ids;

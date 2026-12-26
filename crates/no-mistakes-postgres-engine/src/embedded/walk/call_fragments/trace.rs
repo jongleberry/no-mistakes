@@ -164,8 +164,11 @@ pub(super) fn extend_prefix(
 
 pub(crate) fn publish_call_fragments(fragments: &mut [CallSqlFragment]) {
     for fragment in fragments {
-        fragment.sql = placeholders::publish_placeholders(std::mem::take(&mut fragment.sql));
+        fragment.sql = placeholders::publish_placeholders(
+            crate::embedded::helpers::sentinel::replace_with_placeholders(&fragment.sql),
+        );
         if let Some(context) = fragment.context_sql.take() {
+            let context = crate::embedded::helpers::sentinel::replace_with_placeholders(&context);
             fragment.context_sql = Some(placeholders::publish_placeholders(context));
         }
     }

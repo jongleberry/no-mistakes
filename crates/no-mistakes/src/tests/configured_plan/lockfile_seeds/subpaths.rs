@@ -1,22 +1,37 @@
-use super::{DepGraph, LockfileChangedPackage, NodeId};
-use no_mistakes::codebase::ts_resolver::alternate_node_builtin_specifier;
+use super::{DepGraph, EdgeKind, LockfileChangedPackage, NodeId};
+use crate::tests::prepared_plan::ResolutionChange;
+use no_mistakes::codebase::ts_resolver::{
+    alternate_node_builtin_specifier, relative_import_directory,
+};
 use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
 use std::collections::{BTreeSet, HashMap};
+use std::path::PathBuf;
 
+type DirectoryImporters = HashMap<PathBuf, BTreeSet<(NodeId, EdgeKind)>>;
 type Targets = HashMap<String, BTreeSet<NodeId>>;
 
 pub(in crate::tests) struct PackageSubpaths {
     modules: Targets,
     files: Targets,
+    directories: DirectoryImporters,
 }
 
 impl PackageSubpaths {
-    pub(in crate::tests) fn of(graph: &DepGraph, changes: &[LockfileChangedPackage]) -> Self {
+    pub(in crate::tests) fn of(
+        graph: &DepGraph,
+        sources: &crate::codebase::ts_source::SourceStore,
+        changes: &[LockfileChangedPackage],
+    ) -> Self {
         let mut modules = Targets::new();
         let mut files = Targets::new();
+        let mut directories = DirectoryImporters::new();
         for change in changes {
+            if let ResolutionChange::Directory(dir) = &change.resolution_change {
+                directories.entry(dir.clone()).or_default();
+                continue;
+            }
             modules.entry(change.package_name.clone()).or_default();
-            if change.resolution_change {
+            if matches!(change.resolution_change, ResolutionChange::Named) {
                 files.entry(change.package_name.clone()).or_default();
             }
         }
@@ -29,16 +44,39 @@ impl PackageSubpaths {
             }
         }
         // A resolved subpath has a file edge and may never touch the root entry.
-        if !files.is_empty() {
-            for (_, imports) in graph.local_import_resolutions() {
-                for (specifier, target, _) in imports {
+        if !files.is_empty() || !directories.is_empty() {
+            for (importer, imports) in graph.local_import_resolutions() {
+                for (specifier, target, kind) in imports {
+                    if !directories.is_empty() {
+                        if let Some(dir) =
+                            relative_import_directory(importer, specifier, target, sources, |dir| {
+                                directories.contains_key(dir)
+                            })
+                        {
+                            directories.entry(dir).or_default().insert((
+                                NodeId::file(importer),
+                                crate::codebase::dependencies::graph::import_kind_edge(kind),
+                            ));
+                        }
+                    }
                     if let Some(path) = target {
                         record(&mut files, specifier, || NodeId::file(path));
                     }
                 }
             }
         }
-        Self { modules, files }
+        Self {
+            modules,
+            files,
+            directories,
+        }
+    }
+
+    pub(super) fn directory_importers(
+        &self,
+        dir: &std::path::Path,
+    ) -> impl Iterator<Item = &(NodeId, EdgeKind)> {
+        self.directories.get(dir).into_iter().flatten()
     }
 
     pub(super) fn nodes(&self, change: &LockfileChangedPackage) -> impl Iterator<Item = &NodeId> {
@@ -46,7 +84,7 @@ impl PackageSubpaths {
         let files = self
             .files
             .get(&change.package_name)
-            .filter(|_| change.resolution_change);
+            .filter(|_| matches!(change.resolution_change, ResolutionChange::Named));
         modules.into_iter().chain(files).flatten()
     }
 }

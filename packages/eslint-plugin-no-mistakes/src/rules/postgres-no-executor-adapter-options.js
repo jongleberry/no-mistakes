@@ -1,5 +1,10 @@
 "use strict";
 
+const {
+  someDeclaredType,
+  declaredParts,
+  opaqueOptions,
+} = require("./postgres-executor-type-parts");
 const { matchesConfiguredModule } = require("./postgres-scoped-executors");
 const { declaredInConfiguredModule } = require("./postgres-no-executor-adapter-module");
 const { importedExecutorOption } = require("./postgres-no-executor-adapter-reexport");
@@ -9,7 +14,6 @@ const OPTIONAL_SYMBOL_FLAG = 1 << 24;
 function configuredImport(typeName, checker, options, seen, from) {
   const symbol = checker.getSymbolAtLocation(typeName);
   if (!symbol || seen.has(symbol) || symbol.declarations?.length !== 1) return false;
-  seen.add(symbol);
   const declaration = symbol.declarations[0];
   const file = declaration.getSourceFile().fileName;
   if (
@@ -27,10 +31,16 @@ function configuredImport(typeName, checker, options, seen, from) {
       matchesConfiguredModule(source, options.importSpecifier, declaration.getSourceFile().fileName)
     );
   }
+  seen.add(symbol);
   // Only an explicit type alias may carry the imported name through another hop.
-  const next =
-    declaration.parent?.statements && !declaration.parameters && declaration.type?.typeName;
-  return Boolean(next && configuredImport(next, checker, options, seen, from));
+  const next = declaration.parent?.statements && !declaration.parameters && declaration.type;
+  return someDeclaredType(
+    next,
+    checker,
+    (part) =>
+      Boolean(part.typeName && configuredImport(part.typeName, checker, options, seen, from)),
+    options,
+  );
 }
 
 // An optional parameter or an explicit `| undefined` / `| null` still declares
@@ -43,9 +53,15 @@ function optionObjectType(annotation, checker) {
 // declared parameter, then the declaration of its named property.
 function declaredOptionType(annotation, property, checker, options, supplied = false) {
   if (!annotation || !property) return false;
+  if (opaqueOptions(annotation, checker)) return null;
   const type = optionObjectType(annotation, checker);
   if (type.isUnion()) return false;
   const symbol = type.getProperty(property);
+  if (
+    symbol?.declarations?.length > 1 &&
+    symbol.declarations.some((member) => !member.type?.typeName)
+  )
+    return null;
   if (symbol?.declarations?.length !== 1) return false;
   if (symbol.flags & OPTIONAL_SYMBOL_FLAG && !supplied) return false;
   const member = symbol.declarations[0];
@@ -53,12 +69,15 @@ function declaredOptionType(annotation, property, checker, options, supplied = f
     member.name?.text !== property ||
     (member.questionToken && !supplied) ||
     member.parameters ||
-    !member.type?.typeName
+    !member.type
   )
     return false;
   const from = annotation.getSourceFile().fileName;
+  const matches = (part) =>
+    Boolean(part.typeName && configuredImport(part.typeName, checker, options, new Set(), from));
+  if (declaredParts(member.type, checker, matches, options)?.length === 0) return null;
   return (
-    configuredImport(member.type.typeName, checker, options, new Set(), from) ||
+    someDeclaredType(member.type, checker, matches, options) ||
     importedExecutorOption(annotation, property, type, checker, options)
   );
 }

@@ -1,11 +1,15 @@
+use crate::tests::configured_plan_candidates::selected_from_paths;
 use crate::tests::targets::fits_cargo_command;
+use crate::tests::SelectedTest;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::{
     RustTestFacts, RustTestModuleTarget,
 };
-use no_mistakes::codebase::test_discovery::{cargo_base_command, TestExecutionTarget};
+use no_mistakes::codebase::test_discovery::{
+    cargo_base_command, DiscoveredTests, TestExecutionTarget,
+};
 use no_mistakes::codebase::ts_source::relative_slash_path;
 use no_mistakes::config::v2::schema::CargoTestRunner;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(super) struct CargoTargetSpec<'a> {
     pub(super) pkg_dir: &'a Path,
@@ -130,4 +134,25 @@ pub(super) fn entry_targets_for_path(
         }
     }
     out
+}
+
+pub(super) fn fallback_candidates_for_tests(
+    root: &Path,
+    runner: CargoTestRunner,
+    facts: &RustTestFacts,
+    tests: &[PathBuf],
+    unfiltered: &DiscoveredTests,
+    via: &str,
+    changed_file: Option<&PathBuf>,
+) -> Vec<SelectedTest> {
+    let mut items = selected_from_paths(root, tests, via, changed_file);
+    for item in &mut items {
+        let resolved = crate::config::resolve(root, Path::new(&item.test_file));
+        if let Some(targets) = unfiltered.targets_by_path.get(&resolved) {
+            item.targets = targets.clone();
+        } else {
+            item.targets = entry_targets_for_path(root, runner, facts, &resolved);
+        }
+    }
+    items
 }

@@ -1,25 +1,16 @@
 use super::native_fallback::slash_path;
 use super::relative_path;
 use crate::tests::TestFramework;
-use no_mistakes::codebase::test_discovery::{is_python_test_name, DiscoveredTests};
+use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
+mod rules;
+use rules::{language_rule, matches_rule};
+
 pub(super) fn is_native_framework(framework: TestFramework) -> bool {
-    matches!(
-        framework,
-        TestFramework::Dotnet
-            | TestFramework::Swift
-            | TestFramework::Python
-            | TestFramework::Go
-            | TestFramework::Cargo
-            | TestFramework::Rails
-            | TestFramework::Php
-            | TestFramework::Java
-            | TestFramework::Kotlin
-            | TestFramework::Elixir
-            | TestFramework::Dart
-    )
+    matches!(framework, TestFramework::Dotnet | TestFramework::Swift)
+        || language_rule(framework).is_some()
 }
 
 pub(super) fn is_language_native_change(
@@ -28,19 +19,11 @@ pub(super) fn is_language_native_change(
     config: &NoMistakesConfig,
     rel: &str,
 ) -> bool {
+    let Some(rule) = language_rule(framework) else {
+        return false;
+    };
     let rel = slash_path(rel);
-    match framework {
-        TestFramework::Python => is_python_native(&rel, root, config),
-        TestFramework::Go => is_go_native(&rel, root, config),
-        TestFramework::Cargo => is_cargo_native(&rel, root, config),
-        TestFramework::Rails => is_rails_native(&rel, root, config),
-        TestFramework::Php => is_php_native(&rel, root, config),
-        TestFramework::Java => is_java_native(&rel, root, config),
-        TestFramework::Kotlin => is_kotlin_native(&rel, root, config),
-        TestFramework::Elixir => is_elixir_native(&rel, root, config),
-        TestFramework::Dart => is_dart_native(&rel, root, config),
-        _ => false,
-    }
+    matches_rule(&rule, &rel, root, configured_roots(framework, config))
 }
 
 pub(super) fn language_fallback_tests(
@@ -51,8 +34,7 @@ pub(super) fn language_fallback_tests(
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
 ) -> Vec<PathBuf> {
-    let owner = owning_root(framework, root, config, trigger_file);
-    let Some(owner) = owner else {
+    let Some(owner) = owning_root(framework, root, config, trigger_file) else {
         return Vec::new();
     };
     all_tests
@@ -74,50 +56,6 @@ pub(super) fn language_fallback_tests(
         .collect()
 }
 
-fn is_python_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
-    under_roots(rel, &config.tests.python.packages)
-        && (is_python_manifest(rel) || (rel.ends_with(".py") && !is_python_test(rel)))
-        || is_named_manifest(root, &config.tests.python.packages, rel, "pyproject.toml")
-}
-
-fn is_go_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
-    under_roots(rel, &config.tests.go.modules)
-        && (rel.ends_with("go.mod") || (rel.ends_with(".go") && !rel.ends_with("_test.go")))
-        || is_named_manifest(root, &config.tests.go.modules, rel, "go.mod")
-}
-
-fn is_cargo_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
-    under_roots(rel, &config.tests.rust.packages)
-        && (rel.ends_with("Cargo.toml") || (rel.ends_with(".rs") && !is_cargo_test(rel)))
-        || is_named_manifest(root, &config.tests.rust.packages, rel, "Cargo.toml")
-}
-
-fn is_rails_native(rel: &str, _root: &Path, config: &NoMistakesConfig) -> bool {
-    under_roots(rel, &config.tests.rails.apps)
-        && (rel.ends_with("Gemfile")
-            || (rel.ends_with(".rb") && !rel.ends_with("_spec.rb") && !rel.ends_with("_test.rb")))
-}
-
-fn is_php_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
-    under_roots(rel, &config.tests.php.apps)
-        && (rel.ends_with("composer.json")
-            || (rel.ends_with(".php") && !rel.ends_with("Test.php") && !rel.contains("/tests/")))
-        || is_named_manifest(root, &config.tests.php.apps, rel, "composer.json")
-}
-
-fn is_java_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
-    under_roots(rel, &config.tests.java.packages)
-        && (rel.ends_with("pom.xml")
-            || rel.ends_with("build.gradle")
-            || rel.ends_with("build.gradle.kts")
-            || (rel.ends_with(".java") && !is_java_test(rel)))
-        || is_named_manifest(root, &config.tests.java.packages, rel, "pom.xml")
-}
-
-include!("native_fallback_lang_kotlin.rs");
-include!("native_fallback_lang_elixir.rs");
-include!("native_fallback_lang_dart.rs");
-
 pub(super) fn owning_root(
     framework: TestFramework,
     root: &Path,
@@ -125,8 +63,7 @@ pub(super) fn owning_root(
     trigger_file: &Path,
 ) -> Option<String> {
     let rel = slash_path(&relative_path(root, trigger_file));
-    let roots = configured_roots(framework, config);
-    roots
+    configured_roots(framework, config)
         .iter()
         .map(|entry| normalize_root(entry))
         .filter(|entry| {
@@ -135,7 +72,7 @@ pub(super) fn owning_root(
                 || rel == *entry
                 || rel.starts_with(&format!("{entry}/"))
         })
-        .max_by_key(|entry| entry.len())
+        .max_by_key(String::len)
 }
 
 fn configured_roots(framework: TestFramework, config: &NoMistakesConfig) -> &[String] {
@@ -174,29 +111,6 @@ fn is_named_manifest(root: &Path, roots: &[String], rel: &str, name: &str) -> bo
         )) == rel
             || rel == expected
     })
-}
-
-fn is_python_test(rel: &str) -> bool {
-    let name = rel.rsplit('/').next().unwrap_or(rel);
-    name.ends_with(".py") && (is_python_test_name(name) || rel.contains("/tests/"))
-}
-
-fn is_java_test(rel: &str) -> bool {
-    let name = rel.rsplit('/').next().unwrap_or(rel);
-    name.ends_with("Test.java")
-        || name.ends_with("Tests.java")
-        || name.ends_with("IT.java")
-        || (rel.contains("/src/test/") || rel.starts_with("src/test/")) && name.ends_with(".java")
-}
-
-fn is_cargo_test(rel: &str) -> bool {
-    rel.contains("/tests/") && rel.ends_with(".rs")
-        || rel.ends_with("/tests.rs")
-        || rel.ends_with("_test.rs")
-}
-
-fn is_python_manifest(rel: &str) -> bool {
-    rel.ends_with("pyproject.toml") || rel.ends_with("setup.cfg") || rel.ends_with("setup.py")
 }
 
 fn normalize_root(value: &str) -> String {

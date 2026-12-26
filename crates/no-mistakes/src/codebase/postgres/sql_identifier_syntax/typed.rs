@@ -43,6 +43,7 @@ pub(super) fn collect(
         module,
         &types,
         Inputs {
+            executor_names: &profile.executor_names,
             selected: &selection.selected,
             factories: &selection.factories,
             unsupported: &selection.unsupported,

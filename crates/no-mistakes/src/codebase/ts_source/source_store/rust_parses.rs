@@ -1,7 +1,7 @@
 use super::{once_lock_slot, SourceStore};
 use crate::codebase::dependencies::graph::rust_test_facts::RustProjection;
 use dashmap::DashMap;
-use no_mistakes_rules_testing::test_no_skips::{
+use no_mistakes_testing_engine::test_no_skips::{
     parse_rust_file_facts, RustFileFacts, RustModuleLoadError,
 };
 use std::path::{Path, PathBuf};

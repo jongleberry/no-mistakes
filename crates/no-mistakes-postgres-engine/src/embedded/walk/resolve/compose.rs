@@ -1,6 +1,7 @@
 use super::super::super::placeholders::{count_placeholders, renumber_placeholders};
 use super::super::super::tags::{interpolating_untrusted_tag, kind_for_const};
 use super::super::super::{unpublished_sql_text, EmbeddedSqlKind};
+use super::super::imported::constants::hole_piece;
 use super::super::ScopeVisitor;
 use super::{chain, functions};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -138,12 +139,15 @@ pub(in crate::embedded::walk) fn resolve_chain_recovered(
     let mut idents = |name: &str| builder_binding_recovered(name, visitor);
     chain::resolve_expr(
         expr,
-        visitor.source,
         functions::MAX_RESOLVE_DEPTH,
         &mut lookup,
         &mut is_shadowed,
+        &mut |hole| hole_piece(visitor, hole),
         &mut idents,
-        visitor.functions.imported_sql_tags(),
+        chain::ChainContext {
+            source: visitor.source,
+            imported_sql_tags: visitor.functions.imported_sql_tags(),
+        },
     )
 }
 
@@ -162,12 +166,15 @@ pub(super) fn resolve_dynamic_chain_prefix(
     let mut idents = |name: &str| builder_binding_recovered(name, visitor);
     chain::resolve_dynamic_prefix(
         expr,
-        visitor.source,
         functions::MAX_RESOLVE_DEPTH,
         &mut lookup,
         &mut is_shadowed,
+        &mut |hole| hole_piece(visitor, hole),
         &mut idents,
-        visitor.functions.imported_sql_tags(),
+        chain::ChainContext {
+            source: visitor.source,
+            imported_sql_tags: visitor.functions.imported_sql_tags(),
+        },
     )
 }
 

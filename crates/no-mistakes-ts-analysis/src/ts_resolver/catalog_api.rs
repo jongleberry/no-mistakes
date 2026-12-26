@@ -169,10 +169,18 @@ impl TsConfigCatalog {
             let config = &self.configs[index];
             (
                 &config.config,
-                config.module_resolution.as_deref(),
+                config.resolution_mode(),
                 &config.identity,
             )
         })
+    }
+
+    /// Use the same mode when Playwright shares classifications with the graph.
+    pub fn owned_resolver_at(&self, index: Option<usize>) -> ImportResolver<'static> {
+        let (config, mode, _) = self.resolver_scope_at(index);
+        let mut resolver = ImportResolver::new_owned(std::sync::Arc::new(config.clone()));
+        resolver.bundler = mode == Some("bundler");
+        resolver
     }
 
     pub fn is_forced(&self) -> bool {

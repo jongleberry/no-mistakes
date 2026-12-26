@@ -76,6 +76,7 @@ include!("domain_parity_tests/sql_verdicts.rs");
 include!("domain_parity_tests/repository_inventory.rs");
 include!("domain_parity_tests/playwright_react_server.rs");
 include!("domain_parity_tests/playwright_app.rs");
+include!("domain_parity_tests/playwright_intercept.rs");
 include!("domain_parity_tests/js_jsx_reports.rs");
 include!("domain_parity_tests/react_route_targets.rs");
 include!("domain_parity_tests/react_same_file.rs");

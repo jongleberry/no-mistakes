@@ -6,7 +6,11 @@ use oxc_ast::ast::{Expression, IdentifierReference};
 use std::collections::HashSet;
 
 pub(in crate::embedded) mod fragments;
+mod raw;
 use fragments::interpolates_sql_fragment;
+use raw::is_string_raw_tag;
+pub use raw::is_string_raw_tag_spelling;
+pub(in crate::embedded) use raw::quasi_text;
 
 /// Local names of configured parameterized SQL tags, plus lexical bindings
 /// that hold a SQL fragment (see [`fragments::collect_fragment_bindings`]).
@@ -58,6 +62,13 @@ impl SqlTagNames {
         }
     }
 
+    /// Whether a hole reads an imported name directly. When the tag may
+    /// splice it, static helper recovery cannot tell whether that name is a
+    /// scalar or a fragment; the helper program resolves it across modules instead.
+    pub(in crate::embedded) fn is_imported_hole(&self, expr: &Expression<'_>) -> bool {
+        self.fragments.is_imported(expr)
+    }
+
     /// Whether the name is a `const` of a number, text or boolean.
     pub(crate) fn is_plain_constant(&self, name: &IdentifierReference<'_>) -> bool {
         self.fragments.is_plain(name)
@@ -82,10 +93,11 @@ impl SqlTagNames {
 /// guarantee, so any other tag with interpolations is untrusted.
 ///
 /// A configured tag is also untrusted when an interpolation splices another
-/// SQL fragment (a nested trusted template, a call on the tag such as
-/// `sql.raw(...)`, a fragment binding, or a conditional choosing one): the
-/// quasi text would read that fragment as a bind value, so the composed
-/// statement is not recoverable and must classify as dynamic.
+/// SQL fragment the file itself holds (a nested trusted template, a call on
+/// the tag such as `sql.raw(...)`, a fragment binding, or a conditional
+/// choosing one): the quasi text would read that fragment as a bind value.
+/// An imported hole instead keeps a projection marker in the text, so the
+/// exporting module decides whether it is a fragment or a bound value.
 /// `sql-template-strings` always binds interpolations, including SQL-looking
 /// values, so it does not use this fragment-splicing classification.
 ///
@@ -109,43 +121,6 @@ pub(super) fn interpolating_untrusted_tag(
         || imported_sql_tags.raw(&tagged.tag)
         || !imported_sql_tags.parameterizes_all(&tagged.tag)
             && interpolates_sql_fragment(&tagged.quasi, is_shadowed, imported_sql_tags)
-}
-
-/// The built-in `String.raw` tag: a fixed, well-known JS semantic (return
-/// the raw template text unchanged) rather than an arbitrary function, so
-/// its zero-interpolation output can be trusted to be its quasi text —
-/// unless `String` itself is shadowed (e.g. a same-file helper's own
-/// parameter named `String`), in which case `.raw` is a property access on
-/// whatever arbitrary value that binding holds, not the real built-in,
-/// matching how [`is_sql_tag`] already treats a shadowed `sql`.
-fn is_string_raw_tag(tag: &Expression<'_>, is_shadowed: &mut impl FnMut(&str) -> bool) -> bool {
-    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(tag) else {
-        return false;
-    };
-    if member.property.name != "raw" {
-        return false;
-    }
-    let Expression::Identifier(ident) = unwrap_ts_wrappers(&member.object) else {
-        return false;
-    };
-    ident.name == "String" && !is_shadowed(ident.name.as_str())
-}
-
-/// Syntactic-only counterpart of [`is_string_raw_tag`]: whether `tag` is
-/// spelled `String.raw`, regardless of whether `String` is shadowed. Used
-/// once a tagged template's trust has already been settled — by
-/// [`interpolating_untrusted_tag`], which does consult shadowing — to pick
-/// which quasi form (raw or cooked) reflects what `String.raw`'s own
-/// well-known semantics would actually produce.
-pub fn is_string_raw_tag_spelling(tag: &Expression<'_>) -> bool {
-    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(tag) else {
-        return false;
-    };
-    member.property.name == "raw"
-        && matches!(
-            unwrap_ts_wrappers(&member.object),
-            Expression::Identifier(ident) if ident.name == "String"
-        )
 }
 
 pub(super) fn kind_for_const(sql: String, is_const: bool) -> (Option<String>, EmbeddedSqlKind) {
@@ -182,14 +157,4 @@ fn trusted_named_tag(source: &str, imported: &str, tag: &TrustedSqlTag) -> bool 
         && !tag.name.is_empty()
         && tag.name == imported
         && from_configured_module(source, &tag.module)
-}
-
-pub(super) fn quasi_text<'a>(
-    quasi: &oxc_ast::ast::TemplateElement<'a>,
-    use_raw: bool,
-) -> std::borrow::Cow<'a, str> {
-    if use_raw {
-        return std::borrow::Cow::Borrowed(quasi.value.raw.as_str());
-    }
-    no_mistakes_ts_facts::ast::template_quasi_text(quasi)
 }

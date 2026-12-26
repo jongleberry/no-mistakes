@@ -1,1 +1,8 @@
-{ "name": "@fixture/pkg", "exports": { ".": "./lib/index.js" } }
+{
+  "name": "@fixture/pkg",
+  "exports": {
+    ".": "./lib/index.js",
+    "./ignored": { "import": "./lib/live.mjs", "require": "./lib/index.js" },
+    "./missing": { "import": "./lib/index.js", "require": "./lib/missing.cjs" }
+  }
+}

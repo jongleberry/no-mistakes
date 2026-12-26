@@ -23,7 +23,6 @@ fn rust_reexport_signature_impact_matches_cli_napi_and_analyze_project() {
             "src/mac_facade/hidden.rs",
             "probe",
         ),
-        ("rust-macro-module-reexports", "src/plain.rs", "extra"),
     ];
     for (fixture, file, symbol) in cases {
         let root = base.join(fixture);

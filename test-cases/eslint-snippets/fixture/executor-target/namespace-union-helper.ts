@@ -20,3 +20,5 @@ export function runtimeSubpath(query: typeof sub.read) { query("SELECT 1"); }
 export function typeOnlyType(query: typeOnly.QueryExecutor) { query("SELECT 1"); }
 export function importedParenthesizedType(query: ((QueryExecutor) | (typeof namedRead))) { query("SELECT 1"); }
 export function shadowedNamespace(db: unknown, query: typeof db.read) { query("SELECT 1"); }
+export function intersection(query: QueryExecutor & { label?: string }) { query("SELECT 1"); }
+export function wrapped(query: Readonly<QueryExecutor & { label?: string }>) { query("SELECT 1"); }

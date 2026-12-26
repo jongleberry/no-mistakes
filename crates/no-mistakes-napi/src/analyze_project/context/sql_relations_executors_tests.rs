@@ -98,3 +98,62 @@ fn executor_reports_match_standalone_and_share_one_parse_with_tag_reports() {
         );
     }
 }
+
+#[test]
+fn logical_namespace_choices_and_handed_interpolations_match_standalone() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/sql-relations/executors-fixture"),
+    );
+    let cases = [
+        json!({
+            "type": "sqlRelations",
+            "files": ["src/choices.ts"],
+            "importSpecifier": "@example/db",
+        }),
+        json!({
+            "type": "sqlRelations",
+            "files": ["src/handed-builder.ts"],
+            "sqlTags": [{ "module": "@example/db", "name": "sql" }],
+            "importSpecifier": "@example/db",
+        }),
+    ];
+    let expected: Vec<Value> = cases
+        .iter()
+        .map(|case| {
+            let mut query = case.clone();
+            query.as_object_mut().unwrap().remove("type");
+            query["root"] = json!(root);
+            serde_json::from_str(
+                &crate::queries::sql_relations::sql_relations_json_impl(
+                    crate::options::test_json_arg(query.to_string()),
+                )
+                .unwrap(),
+            )
+            .unwrap()
+        })
+        .collect();
+    let batch: Value = serde_json::from_str(
+        &analyze_project_json_impl(crate::options::test_json_arg(
+            json!({ "root": root, "reports": cases }).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batch["reports"][0]["result"], expected[0]);
+    assert_eq!(batch["reports"][1]["result"], expected[1]);
+    let choice_lines: Vec<u64> = expected[0]["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(choice_lines, [14, 15, 17, 18, 19, 21, 30, 31, 33]);
+    let handed_lines: Vec<u64> = expected[1]["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(handed_lines, [7, 12, 30, 34, 39]);
+}

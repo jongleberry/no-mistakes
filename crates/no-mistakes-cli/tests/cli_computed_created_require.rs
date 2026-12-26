@@ -30,12 +30,12 @@ fn computed_created_require_marks_reverse_query_incomplete() {
     assert_eq!(plain["directImporters"], json!(["app/literal.mts"]));
     assert_eq!(plain["partial"], true);
     assert_eq!(
-        plain["incompleteFiles"],
-        json!([{
-            "file": "app/computed.mts",
+        plain["incompleteFiles"].as_array().unwrap().as_slice(),
+        ["app/computed.mts", "app/lookup.mts"].map(|file| json!({
+            "file": file,
             "reason": "computed-created-require",
-            "message": "A created require loads a computed specifier; reverse results may omit its target"
-        }])
+            "message": "Reverse results may omit a createRequire target because the specifier is computed or the loader base is unknown"
+        }))
     );
     let mut with_tests = query(true);
     assert!(with_tests
@@ -62,4 +62,73 @@ fn fixture_command(program: impl AsRef<OsStr>) -> Command {
         .env_remove("GIT_PREFIX")
         .env_remove("GIT_NAMESPACE");
     command
+}
+
+#[test]
+fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/json-created");
+    let query = |args: &[&str]| {
+        let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .args(["--json", "--lock-timeout", "0"])
+            .arg("--root")
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let field = query(&["dependencies", "field.js", "--relationship", "asset"]);
+    assert_eq!(field["files"][0]["path"], "data.json");
+    let deferred = query(&["dependencies", "deferred.js"]);
+    assert_eq!(deferred["files"][0]["via"], json!(["conditional-require"]));
+    let other = query(&["dependencies", "url.js"]);
+    assert_eq!(
+        query(&["dependencies", "directory.js"])["files"],
+        other["files"]
+    );
+    assert_eq!(
+        other["files"],
+        json!([{"path":std::path::Path::new("other").join("package.json"),"depth":1,"via":["asset"]}])
+    );
+    let reverse = query(&["importers", "read.js"]);
+    assert_eq!(reverse["incompleteFiles"][1]["file"], "unknown.js");
+    assert_eq!(
+        reverse["incompleteFiles"][1]["reason"],
+        "computed-created-require"
+    );
+    for runner in ["vitest", "jest"] {
+        let plan = query(&["tests", "plan", runner, "--changed-file", "package.json"]);
+        assert_eq!(plan["selected_tests"][0]["test_file"], "read.test.ts");
+        assert_eq!(plan["fallback_triggered"], false);
+    }
+}
+
+#[test]
+fn created_loader_reports_source_specifiers_for_different_base() {
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/json-created");
+    let run = |args: &[&str], code| {
+        let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .args(["--format", "json", "--lock-timeout", "0", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code), "{output:?}");
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let report = run(&["resolve-check", "missing.js", "url.js"], 1);
+    let missing = &report["results"][0];
+    assert_eq!(missing["unresolved"], json!(["./absent.json"]));
+    assert_eq!(missing["imports"][1]["specifier"], "./absent.json");
+    let existing = &report["results"][1]["imports"][1];
+    assert_eq!(existing["specifier"], "./package.json");
+    assert_eq!(existing["resolved"], "other/package.json");
+    let usages = run(&["import-usages", "--filter", "url.js"], 0);
+    assert_eq!(
+        usages["files"][0]["imports"][1]["specifier"],
+        "./package.json"
+    );
 }

@@ -6,8 +6,10 @@ use oxc_ast::ast::{CallExpression, Expression, IdentifierReference, ObjectProper
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 mod apply;
+mod holders;
 mod splice;
 mod stable_members;
+pub(in crate::embedded::walk) use holders::Holder;
 type Members = HashMap<String, String>;
 pub(super) struct Splice {
     name: String,
@@ -22,6 +24,7 @@ pub(super) struct LiteralObjects {
     text_consts: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) held: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
+    pub(in crate::embedded::walk) holders: Vec<HashMap<String, Holder>>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
     /// What `spliced_template` put in each hole, to map the lines of its text.
@@ -38,6 +41,7 @@ impl LiteralObjects {
         self.stable_members.push_frame();
         self.text_consts.push(HashSet::new()); self.held.push(HashSet::new());
         self.fragment_consts.push(HashSet::new());
+        self.holders.push(HashMap::new());
     }
     pub(super) fn pop_frame(&mut self) {
         self.frames.pop();
@@ -45,6 +49,7 @@ impl LiteralObjects {
         self.stable_members.pop_frame();
         self.text_consts.pop(); self.held.pop();
         self.fragment_consts.pop();
+        self.holders.pop();
     }
     fn object<'a>(&'a self, scopes: &'a [HashMap<String, BindingState>], name: &str) -> Option<&'a Members> {
         for (frame, scope) in self.frames.iter().zip(scopes).rev() {
@@ -59,6 +64,7 @@ impl LiteralObjects {
         false
     }
     fn poison_id(&mut self, scopes: &[HashMap<String, BindingState>], name: &str) {
+        self.poison_holder(scopes, name);
         self.stable_members.poison(scopes, name);
         self.poisoned.extend(self.closed.roots(scopes,name));
         if self.object(scopes, name).is_some() || self.closed.has(scopes, name) { self.poisoned.insert(name.to_string()); }

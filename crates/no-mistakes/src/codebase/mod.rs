@@ -15,7 +15,8 @@ pub(crate) mod glob_normalize;
 pub mod import_lookup;
 pub mod import_usages;
 pub mod keyed_diff;
-pub(crate) mod lang_frontends;
+#[doc(hidden)]
+pub mod lang_frontends;
 pub mod lockfile;
 pub mod markdown_sections;
 pub mod md_links;

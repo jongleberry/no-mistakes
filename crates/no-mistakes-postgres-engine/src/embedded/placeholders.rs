@@ -31,7 +31,7 @@ pub fn markers(text: &str) -> impl Iterator<Item = (usize, &'static str, &'stati
     })
 }
 
-pub(super) fn internal_placeholder(index: usize) -> String {
+pub fn internal_placeholder(index: usize) -> String {
     format!("{INTERNAL_PLACEHOLDER}{index}")
 }
 

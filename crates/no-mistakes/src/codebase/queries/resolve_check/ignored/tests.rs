@@ -166,9 +166,25 @@ fn outside_a_repository_nothing_is_ignored() {
 }
 
 #[test]
+fn ignored_candidates_follow_emitted_require_but_report_static_syntax() {
+    let fixture = repository();
+    let value = report(fixture.path(), &["src/node/reader.cts"]);
+    let reader = &value["results"][0];
+    assert_eq!(
+        rows(reader),
+        [
+            "@fixture/pkg/ignored ignored packages/pkg/lib/index.js .gitignore:9 *.js",
+            "@fixture/pkg/missing unresolved",
+        ]
+    );
+    assert_eq!(reader["imports"][0]["kind"], "static");
+    assert_eq!(reader["allResolve"], false);
+}
+
+#[test]
 fn a_prepared_report_has_the_same_rows() {
     let fixture = repository();
-    let files = ["src/main.ts", "src/second.ts"];
+    let files = ["src/main.ts", "src/second.ts", "src/node/reader.cts"];
     let targets = resolve_targets(&files.map(PathBuf::from), Some(fixture.path()), None).unwrap();
     let paths = targets
         .iter()

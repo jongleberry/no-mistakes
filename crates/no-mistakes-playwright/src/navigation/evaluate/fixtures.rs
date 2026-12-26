@@ -112,58 +112,64 @@ impl Evaluator<'_> {
         }
     }
 
-    /// Automatic fixtures run for every test, whatever its callback names.
     pub(super) fn run_automatic_fixtures(&mut self, test: Site) {
-        let mut tests = vec![test];
-        let mut next = 0;
-        while let Some(&current) = tests.get(next) {
-            next += 1;
-            let mut objects: Vec<_> = self.definitions(current).iter().collect();
-            let mut obj_next = 0;
-            while let Some(&object) = objects.get(obj_next) {
-                obj_next += 1;
-                let Value::Object(object) = object else {
-                    continue;
-                };
-                for &(key, value) in self.properties(object) {
-                    let value = (object.0, value);
-                    match key {
-                        Key::Named(name) if self.is_automatic(value) => {
-                            let name = self.text_id(object.0, name);
-                            self.fixture(FixtureKey {
-                                root: Some(test),
-                                level: Some(test),
-                                name,
-                                overridden: false,
-                            });
-                        }
-                        Key::Computed if self.is_automatic(value) => {
-                            self.fixture(FixtureKey {
-                                root: Some(test),
-                                level: Some(test),
-                                name: ANY_MEMBER,
-                                overridden: false,
-                            });
-                        }
-                        Key::Spread => {
-                            for spread in self.eval(value.0, value.1).iter() {
-                                if !objects.contains(&spread) {
-                                    objects.push(spread);
+        self.memoized_discard(Memo::AutoFixtures(test), |evaluator| {
+            let mut tests = vec![test];
+            let mut next = 0;
+            while let Some(&current) = tests.get(next) {
+                next += 1;
+                let mut objects: Vec<_> = evaluator.definitions(current).iter().collect();
+                let mut obj_next = 0;
+                while let Some(&object) = objects.get(obj_next) {
+                    obj_next += 1;
+                    let Value::Object(object) = object else {
+                        continue;
+                    };
+                    let Expr::Object(list) = evaluator.expression(object.0, object.1) else {
+                        continue;
+                    };
+                    let facts = evaluator.facts_arc(object.0);
+                    for &(key, value) in facts.properties(list) {
+                        let value = (object.0, value);
+                        match key {
+                            Key::Named(name) if evaluator.is_automatic(value) => {
+                                let name = evaluator.text_id(object.0, name);
+                                evaluator.fixture(FixtureKey {
+                                    root: Some(test),
+                                    level: Some(test),
+                                    name,
+                                    overridden: false,
+                                });
+                            }
+                            Key::Computed if evaluator.is_automatic(value) => {
+                                evaluator.fixture(FixtureKey {
+                                    root: Some(test),
+                                    level: Some(test),
+                                    name: ANY_MEMBER,
+                                    overridden: false,
+                                });
+                            }
+                            Key::Spread => {
+                                for spread in evaluator.eval(value.0, value.1).iter() {
+                                    if !objects.contains(&spread) {
+                                        objects.push(spread);
+                                    }
                                 }
                             }
+                            Key::Named(_) | Key::Computed | Key::Getter(_) | Key::Setter(_) => {}
                         }
-                        Key::Named(_) | Key::Computed | Key::Getter(_) | Key::Setter(_) => {}
+                    }
+                }
+                for parent in evaluator.cell(Cell::Parents(current)).iter() {
+                    if let Value::Test(_, Some(parent)) = parent {
+                        if !tests.contains(&parent) {
+                            tests.push(parent);
+                        }
                     }
                 }
             }
-            for parent in self.cell(Cell::Parents(current)).iter() {
-                if let Value::Test(_, Some(parent)) = parent {
-                    if !tests.contains(&parent) {
-                        tests.push(parent);
-                    }
-                }
-            }
-        }
+            Values::default()
+        });
     }
 
     fn is_automatic(&mut self, value: Site) -> bool {
@@ -180,7 +186,7 @@ impl Evaluator<'_> {
             let Some(options) = self.fixture_options(array) else {
                 return false;
             };
-            let auto = self.intern("auto".into());
+            let auto = self.intern("auto");
             self.member(&options, auto).iter().any(|value| match value {
                 Value::Undefined | Value::Falsy => false,
                 Value::Text(text) => self.texts[text as usize] != "false",

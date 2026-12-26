@@ -1,3 +1,7 @@
+fn edge_kind_for_import(import: &ExtractedImport) -> EdgeKind {
+    import_kind_edge(import.kind)
+}
+
 include!("edge_import_reachability_policy.rs");
 include!("edge_calls/liveness.rs");
 include!("edge_import_reachability_traversal.rs");

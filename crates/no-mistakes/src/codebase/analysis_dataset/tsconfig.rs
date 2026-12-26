@@ -4,9 +4,31 @@ use anyhow::Context;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(super) type ConfigWithEmit = (Arc<TsConfig>, crate::codebase::ts_resolver::EmitOptions);
+pub(crate) type ConfigWithEmit = (Arc<TsConfig>, crate::codebase::ts_resolver::EmitOptions);
 
 impl AnalysisDataset {
+    pub(crate) fn nearest_config(
+        &self,
+        file: &Path,
+        visible: &crate::fx::PathSet,
+    ) -> ConfigWithEmit {
+        let nearest = ts_resolver::find_tsconfig_from_normalized_visible(file, visible);
+        if let Some(ref path) = nearest {
+            if let Ok(selected) = self.tsconfig_with_emit(Some(path)) {
+                return (*selected).clone();
+            }
+        }
+        let dir = if nearest.is_some() { &self.root } else { file };
+        (
+            Arc::new(TsConfig {
+                dir: dir.to_owned(),
+                paths_dir: dir.to_owned(),
+                ..Default::default()
+            }),
+            Default::default(),
+        )
+    }
+
     pub(crate) fn tsconfig(
         &self,
         tsconfig_path: Option<&Path>,

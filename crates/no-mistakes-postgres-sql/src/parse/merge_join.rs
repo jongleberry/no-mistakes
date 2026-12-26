@@ -15,12 +15,16 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
         return;
     }
     let mut ranges = Vec::new();
-    let mut start = 0;
-    for statement in tokens.split_inclusive(|t| t.token == Token::SemiColon) {
-        if let Some((left, right)) = joined_source(statement) {
-            ranges.push((start + left, start + right));
+    // A statement can contain several MERGEs, including inside CTEs.
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.clone());
+    while parser.peek_token_ref().token != Token::EOF {
+        if parser.parse_keyword(Keyword::MERGE) {
+            if let Ok(Some(range)) = parser.try_parse(joined_source) {
+                ranges.push(range);
+            }
+        } else {
+            parser.next_token();
         }
-        start += statement.len();
     }
     for (left, right) in ranges.into_iter().rev() {
         tokens.insert(
@@ -31,15 +35,18 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
     }
 }
 
-fn joined_source(tokens: &[TokenWithSpan]) -> Option<(usize, usize)> {
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
-    parser.expect_keyword_is(Keyword::MERGE).ok()?;
+fn joined_source(
+    parser: &mut Parser<'_>,
+) -> Result<Option<(usize, usize)>, sqlparser::parser::ParserError> {
     let _ = parser.parse_keyword(Keyword::INTO);
-    parser.parse_table_factor().ok()?;
-    parser.expect_keyword_is(Keyword::USING).ok()?;
+    parser.parse_table_factor()?;
+    parser.expect_keyword_is(Keyword::USING)?;
     let left = parser.index();
-    let source = parser.parse_table_and_joins().ok()?;
-    (!source.joins.is_empty() && parser.peek_keyword(Keyword::ON)).then_some((left, parser.index()))
+    let source = parser.parse_table_and_joins()?;
+    Ok(
+        (!source.joins.is_empty() && parser.peek_keyword(Keyword::ON))
+            .then_some((left, parser.index())),
+    )
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

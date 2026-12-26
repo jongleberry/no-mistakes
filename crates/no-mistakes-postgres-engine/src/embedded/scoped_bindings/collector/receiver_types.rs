@@ -30,6 +30,12 @@ impl ScopeCollector {
         ty: &TSType<'_>,
         path: &str,
     ) -> Vec<(String, Vec<String>, Identity)> {
+        if let Some(parts) = crate::executor_types::parts(ty) {
+            return parts
+                .iter()
+                .flat_map(|part| self.annotation_paths(part, path))
+                .collect();
+        }
         match ty {
             TSType::TSTypeReference(reference) => {
                 let TSTypeName::IdentifierReference(name) = &reference.type_name else {
@@ -83,6 +89,45 @@ impl ScopeCollector {
                 })
                 .collect(),
             _ => Vec::new(),
+        }
+    }
+}
+
+impl ScopeCollector {
+    // A configured sibling cannot prove the result of intersecting with
+    // an unexamined import, alias, type parameter or other opaque type.
+    pub(super) fn known_constituent(&self, ty: &TSType<'_>) -> bool {
+        if let Some(parts) = crate::executor_types::parts(ty) {
+            return parts.iter().all(|part| self.known_constituent(part));
+        }
+        match ty {
+            TSType::TSTypeLiteral(literal) => {
+                crate::executor_types::data_fields(literal, &self.executor_names, |id| {
+                    self.types.contains(id.name.as_str())
+                        && !self.type_shadows.iter().any(|(name, scope)| {
+                            name == id.name.as_str()
+                                && scope.start <= id.span.start
+                                && id.span.start < scope.end
+                        })
+                })
+            }
+            TSType::TSTypeReference(reference) => matches!(&reference.type_name,
+                TSTypeName::IdentifierReference(id) if self.types.contains(id.name.as_str())
+                    || self.transaction_types.contains(id.name.as_str())
+                    || self.provisional_types.contains_key(id.name.as_str())),
+            _ => false,
+        }
+    }
+
+    pub(super) fn opaque_intersection(&self, ty: &TSType<'_>) -> bool {
+        match ty {
+            TSType::TSIntersectionType(_) => !self.known_constituent(ty),
+            TSType::TSUnionType(union) => union
+                .types
+                .iter()
+                .any(|item| self.opaque_intersection(item)),
+            _ => crate::executor_types::parts(ty)
+                .is_some_and(|parts| parts.iter().any(|item| self.opaque_intersection(item))),
         }
     }
 }

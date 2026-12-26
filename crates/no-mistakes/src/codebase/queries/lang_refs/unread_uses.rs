@@ -18,11 +18,17 @@ pub(super) struct UnreadUses<'a> {
 impl<'a> UnreadUses<'a> {
     pub(super) fn new(view: &'a View) -> Self {
         let facts = view.as_ref_facts();
+        let mut found = BTreeSet::new();
+        if let ReferenceFacts::Lang(lang, ..) = &facts {
+            for (file, message) in &lang.include_gaps {
+                found.insert((file.clone(), None, message.to_string()));
+            }
+        }
         Self {
             view,
             by_name: facts.files_by_name(),
             facts,
-            found: BTreeSet::new(),
+            found,
         }
     }
 

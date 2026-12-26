@@ -23,6 +23,11 @@ test-support = ["no-mistakes-core/test-support"]
 test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 
 [dependencies]
+ruff_python_ast = "0.0.25"
+ruff_text_size = "0.0.25"
+tree-sitter = "=0.27.3"
+no-mistakes-dynamodb-engine.workspace = true
+no-mistakes-rules-queues.workspace = true
 no-mistakes-core.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 no-mistakes-rules-tsconfig-gate.workspace = true
@@ -38,14 +43,12 @@ signal-hook = "0.4"
 
 [dev-dependencies]
 no-mistakes-invocation.workspace = true
-no-mistakes-dynamodb-engine.workspace = true
 rustc-hash = "2.1.3"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 serde_yaml = "0.9"
 wait-timeout = "0.2"
 no-mistakes-rules-quality.workspace = true
-no-mistakes-rules-queues.workspace = true
 no-mistakes-postgres-rules.workspace = true
 no-mistakes-postgres-sql.workspace = true
 git2 = "0.21"

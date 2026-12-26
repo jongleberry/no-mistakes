@@ -2,7 +2,6 @@
 
 use super::super::resolve::argument_call;
 use super::super::ScopeVisitor;
-use crate::embedded::helpers::sentinel::is_bare;
 use crate::embedded::object_queries::{ObjectQuery, QueryArm};
 use crate::embedded::{call_argument, unproven::text_of, EmbeddedSqlCall};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -40,22 +39,17 @@ impl ScopeVisitor<'_> {
             return;
         };
         let choice = match unwrap_ts_wrappers(argument) {
-            Expression::ConditionalExpression(_) => true,
+            Expression::ConditionalExpression(_) | Expression::LogicalExpression(_) => true,
             Expression::ObjectExpression(_) => false,
             // The shared call has read a plain text already.
             _ if self.object_text(argument).is_none() => return,
             _ => false,
         };
-        let mut query = ObjectQuery::default();
+        let mut query = ObjectQuery {
+            sql_index,
+            ..ObjectQuery::default()
+        };
         self.read_arms(call, argument, &mut query);
-        if !query.object {
-            // A bare import says nothing yet.
-            let known = |arm: &QueryArm| {
-                let text = arm.call.sql_text.as_deref();
-                text.is_some_and(|text| !is_bare(text)) || !arm.call.variants.is_empty()
-            };
-            query.arms.retain(known);
-        }
         if query.object || (choice && !query.arms.is_empty()) {
             let span = (call.span.start, call.span.end);
             self.object_queries.insert(span, query);
@@ -67,6 +61,10 @@ impl ScopeVisitor<'_> {
             Expression::ConditionalExpression(choice) => {
                 self.read_arms(call, &choice.consequent, query);
                 self.read_arms(call, &choice.alternate, query);
+            }
+            Expression::LogicalExpression(logical) => {
+                self.read_arms(call, &logical.left, query);
+                self.read_arms(call, &logical.right, query);
             }
             Expression::ObjectExpression(object) => {
                 query.object = true;
@@ -93,7 +91,7 @@ impl ScopeVisitor<'_> {
             .map(|text| self.collect_call_fragments(call, &read, text))
             .unwrap_or_default();
         let starts = text
-            .map(|text| self.starts_of(&read, text, !fragments.is_empty()))
+            .map(|text| self.starts_of(&read, text, !fragments.is_empty(), Some(call.span.start)))
             .unwrap_or_default();
         QueryArm {
             call: read,

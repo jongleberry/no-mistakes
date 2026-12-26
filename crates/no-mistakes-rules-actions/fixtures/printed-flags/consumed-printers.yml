@@ -1,0 +1,35 @@
+on: pull_request
+jobs:
+  consumed:
+    runs-on: ubuntu-latest
+    steps:
+      - run: eval "$(echo tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})"
+      - run: bash -c "$(printf 'tool --base %s --head %s' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}")"
+      - run: tool $(echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})
+      - run: bash <(echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}")
+      - run: source <(echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}")
+      - run: . <(echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}")
+      - run: |
+          { echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}"; } | sh
+      - run: (echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}") | sh
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" 2>&1 | sh
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | xargs tool
+      - run: tool --base="$(echo ${{ github.event.pull_request.base.sha }})" --head="$(echo ${{ github.sha }})"
+      - run: |
+          { printf 'tool '; echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}; } | sh
+      - run: |
+          { printf 'echo ok'; echo; echo 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'; } | sh
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" >&1 | sh
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" >/dev/stdout | sh
+      - run: $(echo tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})
+      - run: bash <<< "$(echo tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})"
+      - run: ARGS=$(echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}); tool $ARGS
+      - run: printf -v ARGS '%s %s %s %s' --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}; tool $ARGS
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | sort | xargs tool
+      - run: tool $(printf '%q %q %q %q' --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})
+      - run: echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" 2>&1 >&2 | sh
+      - run: bash - <(echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}")
+      - run: bash --rcfile /dev/null <(echo "tool --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}")
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | custom-runner
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} >> "$GITHUB_ENV"
+      - run: bash script.sh <(echo check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }})

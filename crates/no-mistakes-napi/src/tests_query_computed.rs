@@ -58,7 +58,7 @@ fn computed_created_require_diagnostics_match_cli_and_napi() {
         json!({
             "file": "app/computed.mts",
             "reason": "computed-created-require",
-            "message": "A created require loads a computed specifier; reverse results may omit its target",
+            "message": "Reverse results may omit a createRequire target because the specifier is computed or the loader base is unknown",
         })
     );
 }

@@ -26,6 +26,8 @@ pub(in super::super) struct ImportSource<'s> {
 
 #[derive(Deserialize, Serialize)]
 struct Pending {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    writes: Vec<Option<String>>,
     path: PathBuf,
     exported: String,
     access: Access,
@@ -46,12 +48,23 @@ pub struct DeferredValues {
 }
 
 impl ImportSource<'_> {
-    fn read(&self, specifier: &str, exported: &str, access: &Access) -> Vec<StaticValue> {
-        let path = match self.visible_files {
-            Some(visible) => no_mistakes_ts_analysis::fetch::resolve::resolve_import_from_visible(
-                self.file, specifier, visible,
-            ),
-            None => no_mistakes_ts_analysis::fetch::resolve::resolve_import(self.file, specifier),
+    fn read(
+        &self,
+        specifier: &str,
+        exported: &str,
+        access: &Access,
+        writes: Option<&super::map_writes::MapWrites>,
+    ) -> Vec<StaticValue> {
+        let path = match (writes, self.visible_files) {
+            (Some(maps), _) => maps.paths.get(specifier).cloned().flatten(),
+            (_, Some(visible)) => {
+                no_mistakes_ts_analysis::fetch::resolve::resolve_import_from_visible(
+                    self.file, specifier, visible,
+                )
+            }
+            (_, None) => {
+                no_mistakes_ts_analysis::fetch::resolve::resolve_import(self.file, specifier)
+            }
         };
         let Some(path) = path else {
             return Vec::new();
@@ -59,6 +72,10 @@ impl ImportSource<'_> {
         let path = no_mistakes_ts_facts::path_norm::normalize_path(&path);
         if self.defer {
             let pending = Pending {
+                writes: writes
+                    .and_then(|writes| writes.names.get(&path))
+                    .cloned()
+                    .unwrap_or_default(),
                 path,
                 exported: exported.to_string(),
                 access: access.clone(),
@@ -100,7 +117,7 @@ pub(in super::super) fn resolve<'a>(
     raw: &str,
 ) -> Vec<StaticValue> {
     let read = |specifier: &str, exported: &str, access: &Access| {
-        imports.read(specifier, exported, access)
+        imports.read(specifier, exported, access, file.map_writes.get())
     };
     let mut values = Resolver::new(file, &read).expression(expression, &Access::Value);
     distinct(&mut values);
@@ -122,6 +139,9 @@ fn imported(
     let payload = marker.strip_prefix(PENDING_PREFIX)?;
     let pending: Pending = serde_json::from_str(payload).ok()?;
     let file = exports.get(&pending.path)?;
+    if super::map_writes::changed(file, &pending.exported, &pending.writes) {
+        return Some(Vec::new());
+    }
     Some(file.read(&pending.exported, &pending.access))
 }
 
@@ -129,6 +149,7 @@ fn imported(
 /// importer's helper when that is what has several results.
 fn placed(found: &StaticValue, marker: &StaticValue) -> StaticValue {
     let mut value = found.clone().at_most(marker.certainty);
+    value.conditional |= marker.conditional;
     if let Some(at) = &marker.origin {
         let source = match &value.origin {
             _ if !at.source.is_empty() => Some(at.source.clone()),

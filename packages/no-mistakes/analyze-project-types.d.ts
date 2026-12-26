@@ -6,15 +6,12 @@ import type { ImportUsagesOptions } from "./import-usage-types";
 import type { SqlRelationsOptions } from "./sql-relation-types";
 import type { StaticCallPropertiesOptions } from "./static-call-property-types";
 import type { StringLiteralsOptions } from "./string-literal-types";
-import type { JobsPoolWarning } from "./invocation-types";
 import type { MermaidValidationOptions } from "./mermaid-types";
 import type {
   DataPwOptions,
   EffectsOptions,
-  EffectsReport,
   RegistryExtensionOptions,
   RscCallersOptions,
-  RscCallersReport,
 } from "./named-query-types";
 import type {
   CallSitesOptions,
@@ -197,25 +194,4 @@ export interface AnalyzeProjectOptions {
   reports: AnalyzeProjectReportRequest[];
 }
 
-/** Discriminant for `analyzeProject()` report requests and result entries. */
-export type AnalyzeProjectReportType = AnalyzeProjectReportRequest["type"];
-
-/** Payload carried on one `analyzeProject()` result entry. */
-export type AnalyzeProjectReportResult = unknown | EffectsReport | RscCallersReport;
-
-/** One entry in `analyzeProject()` `reports`. */
-export interface AnalyzeProjectReport {
-  id?: string;
-  type: AnalyzeProjectReportType;
-  result: AnalyzeProjectReportResult;
-}
-
-export interface AnalyzeProjectResult {
-  reports: AnalyzeProjectReport[];
-  /**
-   * Set when this call's resolved `jobs` differs from the process-wide Rayon pool.
-   * Omitted when the pool was just created or the resolved count already matches.
-   * Other analysis JSON objects use the same optional field.
-   */
-  jobsPoolWarning?: JobsPoolWarning;
-}
+export type * from "./analyze-project-result-types";

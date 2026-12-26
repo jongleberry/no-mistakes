@@ -1,5 +1,6 @@
 "use strict";
 
+const { syntaxParts, declaredParts } = require("./postgres-executor-type-parts");
 const { sourceWrites } = require("./postgres-no-executor-adapter-source");
 const { resolveVariable } = require("./postgres-query-text");
 const { constInitializer, stableFunction } = require("./postgres-no-executor-adapter-binding");
@@ -28,11 +29,21 @@ function localFunction(callee, context, facts) {
   return stableFunction(callee, context);
 }
 
+// null means the declared contract is opaque. Neither accept the target as
+// an executor nor report the caller for passing an executor to it.
 function localTarget(fn, index, property, context, options, facts) {
   if (fn.params.some((param) => param.type === "RestElement")) return false;
   const param = fn.params[index];
   if (!param) return false;
   const target = param.type === "AssignmentPattern" ? param.left : param;
+  const matches = (part) => localExecutorType(part, context, options);
+  const program = context.sourceCode.parserServices?.program;
+  const typedProperty = property && program && !program.getCompilerOptions().noResolve;
+  if (
+    !typedProperty &&
+    syntaxParts(target.typeAnnotation?.typeAnnotation, context, matches, options)?.length === 0
+  )
+    return null;
   if (!property) {
     return (
       target.type === "Identifier" &&
@@ -45,16 +56,14 @@ function localTarget(fn, index, property, context, options, facts) {
     if (!services.program || services.program.getCompilerOptions().noResolve || !annotation)
       return false;
     const node = services.esTreeNodeToTSNodeMap?.get(annotation);
-    if (
-      !declaredOptionType(
-        node,
-        property,
-        services.program.getTypeChecker(),
-        options,
-        param.type === "AssignmentPattern" || Boolean(param.optional),
-      )
-    )
-      return false;
+    const contract = declaredOptionType(
+      node,
+      property,
+      services.program.getTypeChecker(),
+      options,
+      param.type === "AssignmentPattern" || Boolean(param.optional),
+    );
+    if (!contract) return contract;
     const implementation = services.esTreeNodeToTSNodeMap.get(fn);
     return tsOptionBody(implementation, index, property, services.program.getTypeChecker(), facts);
   }
@@ -71,8 +80,8 @@ function localTarget(fn, index, property, context, options, facts) {
   if (services.program && !services.program.getCompilerOptions().noResolve) {
     const annotation = target.typeAnnotation?.typeAnnotation;
     const node = annotation && services.esTreeNodeToTSNodeMap?.get(annotation);
-    if (!declaredOptionType(node, property, services.program.getTypeChecker(), options))
-      return false;
+    const contract = declaredOptionType(node, property, services.program.getTypeChecker(), options);
+    if (!contract) return contract;
     const implementation = services.esTreeNodeToTSNodeMap.get(fn);
     return tsOptionBody(implementation, index, property, services.program.getTypeChecker(), facts);
   }
@@ -86,6 +95,8 @@ function localTarget(fn, index, property, context, options, facts) {
         !entry.optional &&
         entry.key.name === property,
     );
+  if (syntaxParts(member?.typeAnnotation?.typeAnnotation, context, matches, options)?.length === 0)
+    return null;
   return (
     localExecutorType(member?.typeAnnotation?.typeAnnotation, context, options) &&
     localOptionBody(fn, bound.value, context, facts)
@@ -127,6 +138,8 @@ function importedTarget(call, index, property, context, options, facts) {
   const params = declaration?.parameters;
   if (!params || params.some((param) => param.dotDotDotToken)) return false;
   const type = params[index]?.type;
+  const matches = (part) => importedExecutorType(part, checker, options);
+  if (!property && declaredParts(type, checker, matches, options)?.length === 0) return null;
   if (property) {
     const pattern = params[index]?.name;
     const bound =
@@ -140,17 +153,15 @@ function importedTarget(call, index, property, context, options, facts) {
             (element.propertyName?.text ?? element.name.text) === property &&
             !element.dotDotDotToken,
         ));
-    if (
-      !bound ||
-      !declaredOptionType(
-        type,
-        property,
-        checker,
-        options,
-        Boolean(params[index].initializer || params[index].questionToken),
-      )
-    )
-      return false;
+    if (!bound) return false;
+    const contract = declaredOptionType(
+      type,
+      property,
+      checker,
+      options,
+      Boolean(params[index].initializer || params[index].questionToken),
+    );
+    if (!contract) return contract;
     const writes = sourceWrites(declaration.getSourceFile(), checker, facts, services.program);
     return (
       !writes.eval &&

@@ -12,7 +12,6 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
     let all_tests = vec![test.clone()];
     let discovered = DiscoveredTests {
         tests: all_tests.clone(),
-        targets_by_path: BTreeMap::new(),
         ..Default::default()
     };
     let changed = vec![root.join("src/App.cs")];
@@ -37,6 +36,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
             owners: &mut Default::default(),
             used: &HashSet::new(),
         })
+        .fallback
     };
     assert!(select(false).is_none());
     let (_, enabled) =
@@ -183,7 +183,6 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
         },
     );
     let used = HashSet::from([relative_path(root, &test)]);
-
     assert!(native_fallback_selection(NativeFallbackSelectionInputs {
         scope: NativeFallbackScope {
             framework: TestFramework::Swift,
@@ -203,6 +202,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
         owners: &mut Default::default(),
         used: &used,
     })
+    .fallback
     .is_none());
 }
 

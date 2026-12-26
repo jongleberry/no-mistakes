@@ -236,7 +236,7 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   condition, used in a loop, mentioned in a nested function (which may append to
   it), or declared in an outer function or the module: write the template at the
   call;
-- the object is a variable or has a spread at the executor's own call: list the properties;
+- the object at the executor's own call has a spread, or the variable holding it is reassigned, mutated or escaped: list the properties;
 - the helper takes a rest element, a nested or array pattern, or a computed key:
   destructure one level, or take plain parameters;
 - the helper appends to or returns a fragment given in an array or object, or one
@@ -259,8 +259,14 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   choose between the two before the query;
 - such a tag interpolates a name from outside the helper, as in
   `{ filter: ACTIVE, ...options }` or `[ACTIVE]`, which may be a fragment: write the
-  fragment inside the helper. A `const` of a number, text or boolean in the same file
-  is read as a value, so declare an imported page size there.
+  fragment inside the helper. An imported name in a hole binds as a value unless the
+  export is, holds or may be a fragment - a trusted tagged template, a call on the
+  tag, an object or array holding one, a value typed as `SQLStatement`, an export
+  default of one, or an alias or call of an imported name, which the scan cannot
+  follow - so a page size, calculation, array, enum member or boolean can stay in
+  its own module.
+  Only when the export is one of those fragment shapes does the query stay
+  unresolved; write the fragment inside the helper then.
 
 A call may be given the statement that a helper returned, inside a helper or beside
 the query (`const s = orderById(id); log(s); await query(s);`). The call is

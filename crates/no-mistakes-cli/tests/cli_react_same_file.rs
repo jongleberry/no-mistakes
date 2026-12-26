@@ -89,3 +89,61 @@ fn an_unread_file_below_a_child_that_is_not_exported_is_named() {
     assert_eq!(code, Some(2), "{stderr}");
     assert!(stderr.contains("warning: ui/Broken.tsx:2:22: "), "{stderr}");
 }
+
+#[test]
+fn default_exported_helper_function_is_followed_and_generator_is_not() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/default-helper-fetch/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "react",
+            "check",
+            "src/Ledger.tsx",
+            "src/LazyLedger.tsx",
+            "--root",
+        ])
+        .arg(root)
+        .args(["--assert-no-fetch", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let rows: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let pairs: Vec<_> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["file"].as_str().unwrap(),
+                r["component"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            ("src/LazyLedger.tsx", "default"),
+            ("src/Ledger.tsx", "default"),
+            ("src/Ledger.tsx", "LedgerPanel"),
+        ]
+    );
+}
+
+#[test]
+fn usages_outside_root_reports_exported_prop_types() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/outside-prepared-props/fixture/app");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["react", "usages", "../shared/Badge.tsx#Badge", "--root"])
+        .arg(root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        report["propTypes"],
+        serde_json::json!(["BadgeProps", "BadgeTone"])
+    );
+    assert!(report.get("incompleteFiles").is_none());
+}

@@ -132,6 +132,31 @@ fn a_tag_that_splices_fragments_never_hides_an_unknown_one() {
 }
 
 #[test]
+fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
+    let root = fixture("imported-fragments-variable-holders");
+    assert_marked(
+        &root,
+        ".no-mistakes.yml",
+        &[
+            "src/uses.mts",
+            "src/plain-uses.mts",
+            "src/same-file.mts",
+            "src/spread-uses.mts",
+        ],
+    );
+}
+
+#[test]
+fn an_imported_constant_in_a_template_hole_is_read_or_unresolved() {
+    let root = fixture("imported-constant-holes");
+    assert_marked(
+        &root,
+        ".no-mistakes.yml",
+        &["src/uses.mts", "src/twins.mts", "src/export-uses.mts"],
+    );
+}
+
+#[test]
 fn an_imported_fragment_reports_its_lock_strength_and_wait_policy() {
     let report = report(&fixture("imported-fragments"), "project.yml");
     let json = serde_json::to_string_pretty(&report).unwrap();

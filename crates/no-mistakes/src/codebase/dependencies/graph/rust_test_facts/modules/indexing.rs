@@ -5,7 +5,12 @@ use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
 impl<'a> Modules<'a> {
-    pub(super) fn register_modules(&mut self, parsed: &[ParsedFile<'a>], plan_mode: bool) {
+    pub(super) fn register_modules(
+        &mut self,
+        parsed: &[ParsedFile<'a>],
+        build_files: &crate::fx::PathSet,
+        plan_mode: bool,
+    ) {
         let mut visited = FxHashSet::default();
         let entries = parsed.iter().map(|(file, _, _)| file.as_path());
         for file in entries.clone() {
@@ -14,9 +19,13 @@ impl<'a> Modules<'a> {
             }
         }
         for file in entries {
-            if !visited.contains(&(file, true)) && !visited.contains(&(file, false)) {
-                self.register_tree(file, false, plan_mode, &mut visited);
+            if (plan_mode && build_files.contains(file))
+                || visited.contains(&(file, true))
+                || visited.contains(&(file, false))
+            {
+                continue;
             }
+            self.register_tree(file, false, plan_mode, &mut visited);
         }
     }
 

@@ -356,6 +356,46 @@ fn vitest_plan_parses_injected_require_files_once() {
 }
 
 #[test]
+fn generic_plan_repository_graph_parses_each_playwright_page_object_once() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/playwright-page-objects"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Playwright);
+    args.framework = None;
+    args.changed_file = vec![root.join("app/settings/page.tsx")];
+
+    crate::ast::begin_parse_count(&root);
+    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+
+    let selected: Vec<_> = plan
+        .selected_tests
+        .iter()
+        .map(|test| test.test_file.as_str())
+        .collect();
+    assert!(selected.contains(&"e2e/settings.spec.ts"), "{selected:?}");
+    for rel in [
+        "e2e/settings.spec.ts",
+        "e2e/settings-page.ts",
+        "e2e/support/base-page.ts",
+        "e2e/support/navigation.ts",
+        "e2e/support/test.ts",
+        "e2e/support/routes.ts",
+        "e2e/support/invoices-page.ts",
+    ] {
+        assert_eq!(
+            counts.get(&root.join(rel)),
+            Some(&1),
+            "{rel} parse count mismatch: {counts:#?}"
+        );
+    }
+    assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
+}
+
+#[test]
 fn skipped_import_plans_follow_only_reachable_files_in_both_scopes() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/fern-skipped-imports");

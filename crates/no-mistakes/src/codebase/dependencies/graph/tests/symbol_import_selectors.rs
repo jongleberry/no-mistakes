@@ -1,5 +1,62 @@
 use super::*;
 
+#[test]
+fn node_symbol_selectors_keep_dynamic_and_static_loads_distinct() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/workspace-node-symbols/fixture")
+        .canonicalize()
+        .unwrap();
+    let files = GraphFiles::discover(&root);
+    let mut visible = files.all().to_vec();
+    visible.push(root.join("tsconfig.json"));
+    let catalog = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible);
+    let config = TsConfig::default();
+    let mut inputs = call_resolution_inputs(&root, &config, &files);
+    inputs.tsconfig_catalog = Some(&catalog);
+    inputs.plan = GraphBuildPlan::imports_and_workspace();
+    inputs.plan.symbols = true;
+    inputs.plan.symbol_import_selectors = true;
+    let graph = DepGraph::build_with_plan_files_options_and_facts(
+        inputs,
+        None,
+        SuppliedFactPolicy::FillSparse,
+        crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current()),
+    )
+    .unwrap();
+    let file = |name| NodeId::file(root.join(name));
+    let entries = ["esm.mts", "common.cts"];
+    for (reader, name, expected) in [
+        ("mixed.cts", "late", "esm.mts"),
+        ("mixed.cts", "bound", "common.cts"),
+        ("mixed.cts", "sync", "common.cts"),
+        ("mixed.mts", "bound", "esm.mts"),
+        ("dynamic.cts", "late", "esm.mts"),
+        ("folded.cts", "late", "esm.mts"),
+        ("control.cts", "spare", "common.cts"),
+    ] {
+        let owners: Vec<_> = entries
+            .into_iter()
+            .filter(|target| {
+                let symbol = NodeId::symbol(root.join(target), name);
+                has_edge(&graph, file(reader), symbol, EdgeKind::SymbolImport)
+            })
+            .collect();
+        assert_eq!(owners, [expected], "{reader}#{name}");
+    }
+    for target in entries {
+        for (reader, kind) in [
+            ("folded.cts", EdgeKind::DynamicImport),
+            ("unknown.cts", EdgeKind::SymbolImportUnknown),
+        ] {
+            assert_eq!(
+                has_edge(&graph, file(reader), file(target), kind),
+                target == "esm.mts",
+                "{reader} -> {target} via {kind:?}"
+            );
+        }
+    }
+}
+
 fn fixture_graph(selectors: bool) -> (tempfile::TempDir, DepGraph) {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/graph/symbol-import-selectors");
@@ -409,34 +466,6 @@ fn vitest_barrel_runtime_skips_external_import_actual_targets() {
         }),
         "external Vitest import targets must not become repository runtime edges"
     );
-}
-
-#[test]
-fn barrel_consumers_select_only_their_own_load_condition() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/codebase/dependencies/barrel-load-conditions")
-        .canonicalize()
-        .unwrap();
-    let mut plan = GraphBuildPlan::imports_and_workspace();
-    plan.barrel_reexport_selectors = true;
-    let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), plan).unwrap();
-    for (consumer, expected) in [
-        ("consumer.cts", "classic.ts"),
-        ("consumer.mts", "modern.ts"),
-    ] {
-        for barrel in ["classic.ts", "modern.ts"] {
-            assert_eq!(
-                has_edge(
-                    &graph,
-                    NodeId::file(root.join(consumer)),
-                    NodeId::symbol(root.join(barrel), "draw"),
-                    EdgeKind::SymbolImport,
-                ),
-                barrel == expected,
-                "{consumer} -> {barrel}"
-            );
-        }
-    }
 }
 
 #[test]

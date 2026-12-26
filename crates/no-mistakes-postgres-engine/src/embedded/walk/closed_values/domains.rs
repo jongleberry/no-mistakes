@@ -123,11 +123,6 @@ impl ScopeVisitor<'_> {
     fn domains(&self) -> &Domains {
         &self.literal_objects.closed.domains
     }
-    /// Whether a nested function may change what `name` holds before the call
-    /// at `position` reads it.
-    pub(in crate::embedded::walk) fn is_captured(&self, name: &str, position: u32) -> bool {
-        self.domains().reassigned.is_captured(name, position)
-    }
     fn domain_scope(&self, name: &str) -> Option<usize> {
         self.scopes.iter().rposition(|s| s.contains_key(name))
     }

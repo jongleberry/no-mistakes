@@ -1607,8 +1607,7 @@ jobs:
         shell: bash
         run: bash "$RUNNER_TEMP/publish-tools/.github/scripts/publish-one-npm.sh" "${{ needs.prepare.outputs.version }}" no-mistakes
 
-  # Linux and Windows root checks gate the ESLint publish. The macOS check
-  # still runs and still fails the release through release-complete.
+  # All four root checks gate the Rust release through release-complete.
 
   verify-npm-root-linux-x64:
     name: Verify npm no-mistakes (ubuntu-22.04)
@@ -1706,36 +1705,29 @@ jobs:
 
       - *verify-npm-install-and-load-published-package
 
-  prepare-eslint:
-    name: Prepare ESLint release
+  check-eslint:
+    name: Check ESLint release
     if: inputs.package == 'eslint'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
-      contents: write
+      contents: read
     outputs:
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
       previous: ${{ steps.plan.outputs.previous }}
-      release-sha: ${{ steps.commit.outputs.sha }}
+      base: ${{ steps.plan.outputs.base }}
+      tree: ${{ steps.plan.outputs.tree }}
+      resume: ${{ steps.plan.outputs.sha }}
       cli: ${{ steps.smoke.outputs.cli }}
     steps:
-      - name: Create release app token
-        id: release-app-token
-        timeout-minutes: 2
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          app-id: ${{ secrets.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-
       - name: Checkout
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: main
-          token: ${{ steps.release-app-token.outputs.token }}
+          persist-credentials: false
 
       - name: Install Node.js
         timeout-minutes: 5
@@ -1750,12 +1742,6 @@ jobs:
         with:
           install: false
 
-      - name: Configure git
-        timeout-minutes: 1
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
       - name: Plan plugin release
         id: plan
         timeout-minutes: 2
@@ -1764,7 +1750,12 @@ jobs:
           RESUME_VERSION: ${{ inputs.resume_version }}
         run: |
           cp -R .github/scripts/fixtures/eslint-release "$RUNNER_TEMP/eslint-release"
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           node .github/scripts/eslint-release.mts
+          if [ -z "$RESUME_VERSION" ]; then
+            git add .github/eslint-release.json packages/eslint-plugin-no-mistakes/package.json
+          fi
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
 
       - name: Select tagged source
         if: steps.plan.outputs.sha != ''
@@ -1793,19 +1784,69 @@ jobs:
           npm exec --yes --package="no-mistakes@$cli" -- no-mistakes check --root "$RUNNER_TEMP/eslint-release"
           echo "cli=$cli" >> "$GITHUB_OUTPUT"
 
-      - name: Commit plugin release
-        id: commit
+  prepare-eslint:
+    name: Commit checked ESLint release
+    needs: check-eslint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ needs.check-eslint.outputs.version }}
+      tag: ${{ needs.check-eslint.outputs.tag }}
+      previous: ${{ needs.check-eslint.outputs.previous }}
+      release-sha: ${{ needs.check-eslint.outputs.resume || steps.commit.outputs.sha }}
+      cli: ${{ needs.check-eslint.outputs.cli }}
+    steps:
+      - name: Create release app token
+        if: needs.check-eslint.outputs.resume == ''
+        id: release-app-token
         timeout-minutes: 2
-        env:
-          TAG: ${{ steps.plan.outputs.tag }}
-          SHA: ${{ steps.plan.outputs.sha }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Checkout
+        if: needs.check-eslint.outputs.resume == ''
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.check-eslint.outputs.base }}
+          token: ${{ steps.release-app-token.outputs.token }}
+
+      - name: Install Node.js
+        if: needs.check-eslint.outputs.resume == ''
+        timeout-minutes: 5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Configure git
+        if: needs.check-eslint.outputs.resume == ''
+        timeout-minutes: 1
         run: |
-          if [ -z "$SHA" ]; then
-            git add .github/eslint-release.json packages/eslint-plugin-no-mistakes/package.json
-            git commit -m "chore(release): $TAG"
-            git tag -a "$TAG" -m "$TAG"
-            bash .github/scripts/release-push.sh "$TAG"
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Commit plugin release
+        if: needs.check-eslint.outputs.resume == ''
+        id: commit
+        timeout-minutes: 3
+        env:
+          BUMP: ${{ inputs.bump }}
+          TAG: ${{ needs.check-eslint.outputs.tag }}
+          TREE: ${{ needs.check-eslint.outputs.tree }}
+        run: |
+          node .github/scripts/eslint-release.mts
+          git add .github/eslint-release.json packages/eslint-plugin-no-mistakes/package.json
+          test "$(git write-tree)" = "$TREE"
+          git commit -m "chore(release): $TAG"
+          git tag -a "$TAG" -m "$TAG"
+          bash .github/scripts/release-push.sh "$TAG"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   publish-eslint:

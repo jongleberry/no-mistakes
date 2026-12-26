@@ -73,7 +73,14 @@ test("one release lock, independent preparation, checks and publication", () => 
   assert.equal(concurrency.group, "release");
   assert.equal(jobs.prepare.if, "inputs.package == 'rust'");
   assert.doesNotMatch(jobs.prepare.steps.find((s) => s.id === "bump").run, /--recursive/);
-  const plugin = jobs["prepare-eslint"];
+  const plugin = jobs["check-eslint"];
+  assert.equal(plugin.permissions.contents, "read");
+  assert.equal(plugin.steps.find((s) => s.name === "Checkout").with["persist-credentials"], false);
+  assert.doesNotMatch(JSON.stringify(plugin), /RELEASE_APP/);
+  const push = jobs["prepare-eslint"];
+  assert.equal(push.needs, "check-eslint");
+  assert.doesNotMatch(JSON.stringify(push), /pnpm|npm exec/);
+  assert.match(push.steps.find((s) => s.id === "commit").run, /git write-tree/);
   assert.equal(plugin.if, "inputs.package == 'eslint'");
   assert.doesNotMatch(JSON.stringify(plugin), /cargo|rust-toolchain/);
   assert.equal(jobs["publish-eslint"].needs, "prepare-eslint");

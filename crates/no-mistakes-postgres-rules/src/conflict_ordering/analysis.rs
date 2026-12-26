@@ -1,10 +1,8 @@
-use super::substitute::substitute_target_columns;
 use no_mistakes_postgres_engine::{
-    order_prefix_matches, CanonicalIndex, CanonicalOrderKey, ResolvedArbiter, SchemaCatalog,
+    order_prefix_matches, CanonicalIndex, ResolvedArbiter, SchemaCatalog,
 };
 use no_mistakes_postgres_sql::{
     analyze_conflict_inserts_with_binds, SqlConflictInsertFact, SqlConflictTarget,
-    SqlInsertSourceShape,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -129,7 +127,7 @@ fn finding_for_insert(
             ));
         }
     }
-    let Some(expected) = expected_source_order(&index, &insert.source) else {
+    let Some(expected) = order::expected_source_order(&index, &insert.source) else {
         return sql::unresolved_source_finding(
             file,
             line,
@@ -175,24 +173,6 @@ fn target_matches_catalog(target: &[String], index: &CanonicalIndex) -> bool {
         && target.iter().zip(&index.keys).all(|(actual, expected)| {
             no_mistakes_postgres_engine::expression_matches(actual, &expected.expression, false)
         })
-}
-
-fn expected_source_order(
-    index: &CanonicalIndex,
-    source: &SqlInsertSourceShape,
-) -> Option<Vec<CanonicalOrderKey>> {
-    let projections = source.projections.as_ref()?;
-    index
-        .keys
-        .iter()
-        .map(|key| {
-            Some(CanonicalOrderKey {
-                expression: substitute_target_columns(&key.expression, projections)?,
-                ascending: key.ascending,
-                nulls_first: key.nulls_first,
-            })
-        })
-        .collect()
 }
 
 #[cfg(test)]

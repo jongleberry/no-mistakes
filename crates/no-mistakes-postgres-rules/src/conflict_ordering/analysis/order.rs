@@ -1,7 +1,9 @@
 //! `ORDER BY` normalization: select aliases, positional references and constant keys.
+use super::super::substitute::substitute_target_columns;
 use super::super::RULE_ID;
 use no_mistakes_postgres_engine::{
-    catalog::normalize_identifier as normalize_catalog_identifier, CanonicalOrderKey, SchemaCatalog,
+    catalog::normalize_identifier as normalize_catalog_identifier, CanonicalIndex,
+    CanonicalOrderKey, SchemaCatalog,
 };
 use no_mistakes_postgres_sql::expression_is_constant;
 use no_mistakes_postgres_sql::{SqlConflictInsertFact, SqlInsertSourceShape};
@@ -38,6 +40,26 @@ fn positional(expression: &str, source: &SqlInsertSourceShape) -> Option<String>
         .as_ref()?
         .get(position.checked_sub(1)?)
         .cloned()
+}
+
+/// Map catalog arbiter keys through the source projections and qualify unambiguous bare columns.
+pub(super) fn expected_source_order(
+    index: &CanonicalIndex,
+    source: &SqlInsertSourceShape,
+) -> Option<Vec<CanonicalOrderKey>> {
+    let projections = source.projections.as_ref()?;
+    index
+        .keys
+        .iter()
+        .map(|key| {
+            let expression = substitute_target_columns(&key.expression, projections)?;
+            Some(CanonicalOrderKey {
+                expression: qualify::qualify_expression(&expression, source).unwrap_or(expression),
+                ascending: key.ascending,
+                nulls_first: key.nulls_first,
+            })
+        })
+        .collect()
 }
 
 /// Drop keys that are literals, bound parameters, or select-list expressions the source

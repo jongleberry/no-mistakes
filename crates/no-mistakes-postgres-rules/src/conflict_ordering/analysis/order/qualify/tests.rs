@@ -112,3 +112,71 @@ fn routes_nested_wildcard_sources_through_unanalyzable_policy() {
         Some("unresolved-source-order")
     );
 }
+
+#[test]
+fn normalizes_expected_expressions_and_preserves_quoted_column_case() {
+    let users_schema = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "tables": {
+            "users": {
+                "indexes": {
+                    "users_email_key": {
+                        "accessMethod": "btree",
+                        "unique": true,
+                        "primary": false,
+                        "constraintBacked": false,
+                        "valid": true,
+                        "ready": true,
+                        "keys": [{ "expression": "email", "descending": false, "nullsFirst": false }],
+                        "includedColumns": [],
+                        "predicate": null
+                    }
+                }
+            },
+            "items": {
+                "indexes": {
+                    "items_pkey": {
+                        "accessMethod": "btree",
+                        "unique": true,
+                        "primary": true,
+                        "constraintBacked": true,
+                        "valid": true,
+                        "ready": true,
+                        "keys": [{ "expression": "id", "descending": false, "nullsFirst": false }],
+                        "includedColumns": [],
+                        "predicate": null
+                    }
+                }
+            }
+        }
+    });
+    let catalog = SchemaCatalog::from_json(&users_schema.to_string()).unwrap();
+
+    let mixed_projection =
+        "INSERT INTO users (email, original_email) SELECT lower(email), s.email FROM unnest($1::text[]) AS s(email) ORDER BY lower(email) ON CONFLICT (email) DO NOTHING";
+    assert!(
+        findings_for_sql("q.ts", 1, mixed_projection, &catalog, true).is_empty(),
+        "expected and actual lower(email) must normalize identically"
+    );
+
+    let quoted_alias =
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"Id\") ORDER BY \"Id\" ON CONFLICT (id) DO NOTHING";
+    assert!(
+        findings_for_sql("q.ts", 1, quoted_alias, &catalog, true).is_empty(),
+        "quoted column alias must preserve case"
+    );
+
+    let quoted_wrong_case =
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"Id\") ORDER BY id ON CONFLICT (id) DO NOTHING";
+    let findings = findings_for_sql("q.ts", 1, quoted_wrong_case, &catalog, true);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("noncanonical-order"));
+
+    let quoted_qualifier =
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS \"Order\"(\"Id\") ORDER BY \"Id\" ON CONFLICT (id) DO NOTHING";
+    assert!(
+        findings_for_sql("q.ts", 1, quoted_qualifier, &catalog, true).is_empty(),
+        "quoted table alias must preserve case"
+    );
+}

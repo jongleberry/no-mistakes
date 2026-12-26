@@ -1,5 +1,5 @@
 use super::*;
-use no_mistakes_postgres_engine::CanonicalIndex;
+use no_mistakes_postgres_engine::{CanonicalIndex, CanonicalOrderKey};
 use no_mistakes_postgres_sql::SqlInsertSourceShape;
 
 fn contains_insert(sql: &str) -> bool {
@@ -55,7 +55,7 @@ fn helper_branches_preserve_order_metadata_and_alias_fallbacks() {
         &index
     ));
 
-    assert!(expected_source_order(
+    assert!(order::expected_source_order(
         &index,
         &SqlInsertSourceShape {
             multi_row: true,
@@ -64,7 +64,7 @@ fn helper_branches_preserve_order_metadata_and_alias_fallbacks() {
     )
     .is_none());
     // `tenant_id` is absent from the projections, so it takes its default in every row.
-    let expected = expected_source_order(
+    let expected = order::expected_source_order(
         &index,
         &SqlInsertSourceShape {
             multi_row: true,

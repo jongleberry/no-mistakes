@@ -1,6 +1,6 @@
 //! Qualify bare column references inside `ORDER BY` expressions when one relation owns them.
 use no_mistakes_postgres_engine::parse_postgres_expression;
-use no_mistakes_postgres_sql::SqlInsertSourceShape;
+use no_mistakes_postgres_sql::{idents::ident_key, SqlInsertSourceShape};
 use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, FunctionArguments, Ident};
 
 pub(super) fn qualify_expression(
@@ -18,7 +18,7 @@ fn qualify_expr(expr: &mut Expr, source: &SqlInsertSourceShape) -> bool {
             let Some((qualifier, column)) = owner_qualifier(ident, source) else {
                 return false;
             };
-            *expr = Expr::CompoundIdentifier(vec![Ident::new(qualifier), Ident::new(column)]);
+            *expr = Expr::CompoundIdentifier(vec![qualifier, column]);
             true
         }
         Expr::Nested(inner)
@@ -62,11 +62,8 @@ fn qualify_args(args: &mut FunctionArguments, source: &SqlInsertSourceShape) -> 
 /// A bare column name resolves to `relation.column` only when exactly one relation in scope
 /// can supply it: the sole relation, or the only one whose declared columns include the name.
 /// A relation with unknown columns (a plain table) makes a multi-relation scope ambiguous.
-fn owner_qualifier<'a>(
-    ident: &Ident,
-    source: &'a SqlInsertSourceShape,
-) -> Option<(&'a str, &'a str)> {
-    let name = ident.value.to_ascii_lowercase();
+fn owner_qualifier(ident: &Ident, source: &SqlInsertSourceShape) -> Option<(Ident, Ident)> {
+    let key = ident_key(ident);
     let relations = source.relations.as_ref()?;
     let owner = match relations.as_slice() {
         [only] => only,
@@ -75,7 +72,7 @@ fn owner_qualifier<'a>(
                 relation
                     .columns
                     .as_ref()
-                    .is_none_or(|columns| columns.contains(&name))
+                    .is_none_or(|columns| columns.contains(&key))
             });
             let owner = owners.next()?;
             if owners.next().is_some() || owner.columns.is_none() {
@@ -85,14 +82,16 @@ fn owner_qualifier<'a>(
         }
     };
     let qualifier = owner.qualifier.as_deref()?;
-    let qualified = format!("{qualifier}.{name}");
-    // Only a select-list expression of that exact shape can be the one the key names.
-    source
-        .select_list
-        .as_ref()?
-        .iter()
-        .find(|item| item.eq_ignore_ascii_case(&qualified))
-        .and_then(|item| item.split_once('.'))
+    // Match parsed identifier identities so quoted case and qualification stay intact.
+    source.select_list.as_ref()?.iter().find_map(|item| {
+        let Expr::CompoundIdentifier(parts) = parse_postgres_expression(item)? else {
+            return None;
+        };
+        let [q, c] = parts.as_slice() else {
+            return None;
+        };
+        (ident_key(q) == qualifier && ident_key(c) == key).then(|| (q.clone(), c.clone()))
+    })
 }
 
 #[cfg(test)]

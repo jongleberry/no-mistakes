@@ -13,26 +13,7 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match receiver {
             Runtime::Object(object) => {
-                if let Some(value) = object.properties.borrow().get(name) {
-                    return Ok(value.clone());
-                }
-                let (key, field) = object
-                    .class
-                    .fields
-                    .get_key_value(name)
-                    .ok_or("could not resolve the page-object field")?;
-                let mut frame = self.in_object(std::rc::Rc::clone(&object), line, effects)?;
-                frame.bindings.clone_from(&object.params);
-                let value = frame.value(field, line, modules, effects)?;
-                // Locator fields are initialized once per instance. Never cache an object
-                // here, since a field can reference its own receiver.
-                if matches!(value, Runtime::FrameLocator(_) | Runtime::Locator(_)) {
-                    object
-                        .properties
-                        .borrow_mut()
-                        .insert(key.as_str(), value.clone());
-                }
-                value
+                return self.object_member(object, name, line, modules, effects);
             }
             Runtime::ContainerWithFixture { .. } => {
                 return Err(
@@ -62,13 +43,39 @@ impl<'a> Frame<'a> {
             Runtime::OpaqueFixture => Runtime::OpaqueFixture,
             Runtime::OpaqueAssertion if name == "not" => Runtime::OpaqueAssertion,
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
-            Runtime::PendingAssertion if name == "not" => Runtime::PendingAssertion,
-            Runtime::PendingAssertion if matches!(name, "toThrow" | "toThrowError") => {
-                return Err(super::super::handles::INLINE_CALLBACK);
-            }
-            Runtime::PendingAssertion => Runtime::PendingCallback,
+            Runtime::PendingAssertion => return pending_assertion_member(name),
             _ => Runtime::Other,
         })
+    }
+
+    fn object_member(
+        &self,
+        object: Rc<Object<'a>>,
+        name: &str,
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        if let Some(value) = object.properties.borrow().get(name) {
+            return Ok(value.clone());
+        }
+        let (key, field) = object
+            .class
+            .fields
+            .get_key_value(name)
+            .ok_or("could not resolve the page-object field")?;
+        let mut frame = self.in_object(Rc::clone(&object), line, effects)?;
+        frame.bindings.clone_from(&object.params);
+        let value = frame.value(field, line, modules, effects)?;
+        // Locator fields are initialized once per instance. Never cache an object
+        // here, since a field can reference its own receiver.
+        if matches!(value, Runtime::FrameLocator(_) | Runtime::Locator(_)) {
+            object
+                .properties
+                .borrow_mut()
+                .insert(key.as_str(), value.clone());
+        }
+        Ok(value)
     }
 
     pub(in crate::test_flow::evaluate) fn call_object(
@@ -113,5 +120,15 @@ impl<'a> Frame<'a> {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
         Ok(Runtime::Other)
+    }
+}
+
+fn pending_assertion_member<'a>(name: &str) -> Result<Runtime<'a>, &'static str> {
+    if name == "not" {
+        Ok(Runtime::PendingAssertion)
+    } else if matches!(name, "toThrow" | "toThrowError") {
+        Err(super::super::handles::INLINE_CALLBACK)
+    } else {
+        Ok(Runtime::PendingCallback)
     }
 }

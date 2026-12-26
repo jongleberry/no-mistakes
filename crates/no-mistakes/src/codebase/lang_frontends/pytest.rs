@@ -6,6 +6,7 @@ pub(crate) mod names;
 mod reader;
 mod resolve;
 mod shared;
+pub(super) mod templates;
 pub(super) use resolve::{link, Links};
 
 use super::{LangFactMap, LangFileFacts};
@@ -27,6 +28,7 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
+    templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
     module: Scope,
     classes: Vec<Scope>,
@@ -99,6 +101,9 @@ pub(super) fn extract(
     };
     let mut facts = reader::Reader::read(&module, kind, layout.renames_tests(path));
     facts.hooks = hooks;
+    if planned && source.contains("FileSystemLoader") {
+        facts.templates = templates::directories(path, &module);
+    }
     let computed =
         facts.module.dynamic_name || facts.classes.iter().any(|scope| scope.dynamic_name);
     if planned && computed {

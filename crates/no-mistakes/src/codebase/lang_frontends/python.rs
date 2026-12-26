@@ -50,6 +50,7 @@ pub(crate) fn collect_python_facts(
         unknown_users,
     } = super::pytest::link(&facts, &fixtures, sources, &layout);
     facts.pytest = providers;
+    facts.template_users = super::pytest::templates::users(&fixtures, &roots);
     sources.record_unknown_fixture_users(unknown_users);
     let absolute = absolute.into_iter().collect();
     roots::resolve(

@@ -418,3 +418,20 @@ fn ignored_changed_python_tests_include_their_helpers() {
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_their_own_template_directories() {
+    let root = fixture("python-template-loader");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/pages/card.html",
+        &["tests/test_card.py"],
+    );
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/other/card.html",
+        &["tests/test_other.py"],
+    );
+}

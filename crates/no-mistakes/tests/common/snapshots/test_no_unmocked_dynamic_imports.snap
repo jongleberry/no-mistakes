@@ -296,6 +296,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "arrow.test.ts",
+          "line": 3,
+          "message": "arrow.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.mock('two')",
+          "target": "unanalyzable"
+        },
+        {
           "file": "assigned.test.ts",
           "line": 4,
           "message": "assigned.test.ts:4: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
@@ -325,6 +333,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "forward.test.ts",
           "line": 3,
           "message": "forward.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.mock('two')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "method.test.ts",
+          "line": 3,
+          "message": "method.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "jest.mock('two')",
           "target": "unanalyzable"

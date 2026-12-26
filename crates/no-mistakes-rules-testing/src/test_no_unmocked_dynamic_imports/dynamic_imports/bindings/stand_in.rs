@@ -1,5 +1,7 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    BindingPattern, Expression, FormalParameters, ObjectExpression, ObjectPropertyKind,
+};
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SymbolId};
 
@@ -42,7 +44,7 @@ pub(super) fn is_stub(
             return false;
         };
         match unwrap_ts_wrappers(&property.value) {
-            Expression::ArrowFunctionExpression(arrow) => {
+            Expression::ArrowFunctionExpression(arrow) if simple_parameters(&arrow.params) => {
                 arrow
                     .get_function_body()
                     .is_some_and(|body| body.statements.is_empty())
@@ -50,11 +52,21 @@ pub(super) fn is_stub(
                         matches!(unwrap_ts_wrappers(body), Expression::Identifier(_))
                     })
             }
-            Expression::FunctionExpression(function) => function
-                .body
-                .as_ref()
-                .is_some_and(|body| body.statements.is_empty()),
+            Expression::FunctionExpression(function) if simple_parameters(&function.params) => {
+                function
+                    .body
+                    .as_ref()
+                    .is_some_and(|body| body.statements.is_empty())
+            }
             _ => false,
         }
     })
+}
+
+fn simple_parameters(params: &FormalParameters<'_>) -> bool {
+    params.rest.is_none()
+        && params.items.iter().all(|param| {
+            param.initializer.is_none()
+                && matches!(param.pattern, BindingPattern::BindingIdentifier(_))
+        })
 }

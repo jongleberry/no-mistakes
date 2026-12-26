@@ -101,7 +101,7 @@ pub(super) fn extract(
     };
     let mut facts = reader::Reader::read(&module, kind, layout.renames_tests(path));
     facts.hooks = hooks;
-    if planned && source.contains("FileSystemLoader") {
+    if source.contains("FileSystemLoader") {
         facts.templates = templates::directories(path, &module);
     }
     let computed =

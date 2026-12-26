@@ -435,3 +435,21 @@ fn jinja_loaders_are_scoped_to_their_own_template_directories() {
         &["tests/test_other.py"],
     );
 }
+
+#[test]
+fn jinja_loaders_are_scoped_after_module_initialization() {
+    let root = fixture("python-template-loader");
+    assert_traced(&root, DEFAULT, "tests/late/card.html", &["tests/test_late.py"]);
+}
+
+#[test]
+fn jinja_loaders_are_scoped_after_resolving_parent_components() {
+    let root = fixture("python-template-loader");
+    assert_traced(&root, DEFAULT, "pages/card.html", &["tests/test_resolved.py"]);
+}
+
+#[test]
+fn jinja_loaders_are_scoped_in_imported_fixtures() {
+    let root = fixture("python-template-loader");
+    assert_traced(&root, DEFAULT, "support/pages/card.html", &["tests/test_shared.py"]);
+}

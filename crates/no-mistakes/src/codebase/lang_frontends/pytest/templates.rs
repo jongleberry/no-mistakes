@@ -25,6 +25,18 @@ pub(super) fn directories(path: &Path, module: &ModModule) -> BTreeSet<PathBuf> 
 }
 
 impl<'a> Visitor<'a> for Loader {
+    // pytest invokes tests and fixtures after module and class initialization.
+    // Process the bindings in each body before entering deferred scopes.
+    fn visit_body(&mut self, body: &'a [Stmt]) {
+        let deferred = |stmt: &Stmt| matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_));
+        for stmt in body.iter().filter(|stmt| !deferred(stmt)) {
+            self.visit_stmt(stmt);
+        }
+        for stmt in body.iter().filter(|stmt| deferred(stmt)) {
+            self.visit_stmt(stmt);
+        }
+    }
+
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::ImportFrom(import) if import.level == 0 => {
@@ -104,7 +116,7 @@ impl Loader {
             Expr::Call(call) => {
                 if let Expr::Attribute(attr) = call.func.as_ref() {
                     if attr.attr.as_str() == "resolve" {
-                        return self.path(&attr.value);
+                        return self.path(&attr.value).map(|path| normalize_path(&path));
                     }
                 }
                 let [arg] = call.arguments.args.as_ref() else {

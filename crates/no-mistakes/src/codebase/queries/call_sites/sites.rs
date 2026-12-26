@@ -54,17 +54,18 @@ fn sites_for_file(
     let Some(facts) = facts.filter(|facts| facts.parse_error.is_none()) else {
         return Vec::new();
     };
-    let offsets: crate::fx::FxHashSet<_> = graph
+    // A chained method and its receiver call start at the same byte.
+    let invocations: crate::fx::FxHashSet<_> = graph
         .call_sites_in_file(path)
         .iter()
         .filter(|site| site.invocation == InvocationKind::Call)
         .filter(|site| site.target_nodes().any(|node| targets.contains(node)))
-        .map(|site| site.offset)
+        .map(|site| (site.offset, site.source_callee.as_str()))
         .collect();
     facts
         .call_sites
         .iter()
-        .filter(|raw| offsets.contains(&raw.offset))
+        .filter(|raw| invocations.contains(&(raw.offset, raw.callee.as_str())))
         .map(|raw| CallSite {
             file: rel_str(path, root),
             line: raw.line,

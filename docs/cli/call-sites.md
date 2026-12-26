@@ -8,6 +8,13 @@ TypeScript assertions and `satisfies` preserve the identity of an exported
 arrow or function expression. For example, calls to `export const paint =
 ((shade: string) => shade) as Paint` still appear under `paint`.
 
+A barrel that forwards a function with `export *` can be queried directly
+when the graph resolves the name to a unique callable. Its callers are the
+same ones reported for the original declaration.
+
+For `harvest().then(log)`, querying `harvest` reports one zero-argument call.
+The callback belongs to `then`.
+
 A Rust package can compile a file whose path cannot be read. When that file could
 hold another caller, the report is partial and names the code, so a short list is
 not taken for a complete one.

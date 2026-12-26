@@ -49,3 +49,37 @@ fn conditional_dependencies_with_test_match_still_obscure_the_matcher() {
         "{plan}"
     );
 }
+
+#[test]
+fn deleted_setups_in_distinct_directories_keep_their_own_consumers() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("tern-projects"));
+    let root = copy.path();
+    for dir in ["beach", "dune"] {
+        std::fs::remove_file(root.join(dir).join("e2e/nest.setup.ts")).unwrap();
+    }
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--diff",
+        root.join("delete-both.diff").to_str().unwrap(),
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests = plan["selected_tests"].as_array().unwrap();
+    for dir in ["beach", "dune"] {
+        let gull = tests
+            .iter()
+            .find(|test| test["test_file"] == format!("{dir}/e2e/gull.spec.ts"))
+            .unwrap();
+        assert_eq!(
+            gull["reasons"][0]["changed_file"],
+            format!("{dir}/e2e/nest.setup.ts"),
+            "{plan}"
+        );
+    }
+}

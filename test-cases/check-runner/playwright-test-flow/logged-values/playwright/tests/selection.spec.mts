@@ -199,3 +199,144 @@ test('class reload', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+import { inspect } from 'node:util';
+class Garden {
+  constructor(readonly page: Page) {}
+  toString() { return this.page.getByRole('button').click(); }
+}
+declare const gardens: Set<Garden>;
+declare const keyed: Map<Garden, string>;
+
+test('factory member', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: (() => ({ run: act }))().run(sessionPage) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('factory computed', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: (() => ({ run: act }))()['run'](sessionPage) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('factory nested', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: (() => ({ tools: { run: act } }))().tools.run(sessionPage) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('factory stored', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: (() => ({ run: act }))().run };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('shallow values', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.values([{ get value() { return act(sessionPage); } }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('shallow entries', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.entries([{ get value() { return act(sessionPage); } }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('shallow assign', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.assign({}, [{ get value() { return act(sessionPage); } }]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('getOwnPropertyDescriptor target', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.getOwnPropertyDescriptor({ toString() { act(sessionPage); return 'x'; } }, 'x') };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('getOwnPropertyDescriptor key', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.getOwnPropertyDescriptor({}, { toString() { act(sessionPage); return 'x'; } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('hasOwn target', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.hasOwn({ toString() { act(sessionPage); return 'x'; } }, 'x') };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('hasOwn key', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Object.hasOwn({}, { toString() { act(sessionPage); return 'x'; } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('dir default', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.dir({ [inspect.custom]() { return act(sessionPage); } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('dir disabled', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.dir({ [inspect.custom]() { return act(sessionPage); } }, { customInspect: false });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('dir enabled', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.dir({ [inspect.custom]() { return act(sessionPage); } }, { customInspect: true });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forEach gardens', async ({ page }) => {
+  gardens.forEach((_value, garden) => garden.toString());
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('forEach keyed', async ({ page }) => {
+  keyed.forEach((_value, garden) => garden.toString());
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('array forEach', async ({ page }) => {
+  const labels = ['x']; labels.forEach((_value, index) => index.toFixed(0));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

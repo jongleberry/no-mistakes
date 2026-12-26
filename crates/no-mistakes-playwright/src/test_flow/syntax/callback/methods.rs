@@ -122,7 +122,7 @@ fn mapper_parameters(
     };
     Some((
         index,
-        maps_data(&member.object, semantic).unwrap_or(false),
+        maps_data(&member.object, semantic)?,
         opaque_seed(call),
     ))
 }
@@ -141,8 +141,10 @@ pub(super) fn opaque_seed(call: &oxc_ast::ast::CallExpression<'_>) -> bool {
 // An unannotated mapper receives elements, which may themselves be page
 // objects. Only infer data from a declared array of plain values.
 fn maps_data(receiver: &Expression<'_>, semantic: &Semantic<'_>) -> Option<bool> {
-    let Expression::Identifier(id) = receiver.get_inner_expression() else {
-        return None;
+    let id = match receiver.get_inner_expression() {
+        Expression::ArrayExpression(_) => return Some(false),
+        Expression::Identifier(id) => id,
+        _ => return None,
     };
     let symbol = semantic
         .scoping()
@@ -151,18 +153,20 @@ fn maps_data(receiver: &Expression<'_>, semantic: &Semantic<'_>) -> Option<bool>
     let AstKind::VariableDeclarator(decl) = semantic.symbol_declaration(symbol).kind() else {
         return None;
     };
-    let annotation = decl.type_annotation.as_ref()?;
+    let Some(annotation) = &decl.type_annotation else {
+        return matches!(
+            decl.init.as_ref().map(Expression::get_inner_expression),
+            Some(Expression::ArrayExpression(_))
+        )
+        .then_some(false);
+    };
     match &annotation.type_annotation {
         TSType::TSArrayType(array) => Some(plain_data(&array.element_type)),
         TSType::TSTypeReference(reference)
             if matches!(&reference.type_name,
-            oxc_ast::ast::TSTypeName::IdentifierReference(name) if name.name == "Array") =>
+            oxc_ast::ast::TSTypeName::IdentifierReference(name) if matches!(name.name.as_str(), "Array" | "ReadonlyArray")) =>
         {
-            Some(
-                reference.type_arguments.as_ref().is_some_and(
-                    |args| matches!(args.params.as_slice(), [item] if plain_data(item)),
-                ),
-            )
+            Some(plain_data(&annotation.type_annotation))
         }
         _ => None,
     }

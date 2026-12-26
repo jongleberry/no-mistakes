@@ -217,6 +217,11 @@ Primitive conversions can also use inherited hooks. Reading property
 names with `Object.getOwnPropertyNames` does not invoke those hooks.
 A call to `tools.read()` leaves a sibling `tools.reload` function
 deferred when the rule can follow the full path through a literal.
+A descriptor lookup converts the key without coercing its target.
+Shallow array reads leave element getters alone, and `console.dir`
+disables custom inspection by default. Numeric index inference requires
+an array because `Set.forEach` repeats the value and `Map.forEach`
+passes the key as its second argument.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

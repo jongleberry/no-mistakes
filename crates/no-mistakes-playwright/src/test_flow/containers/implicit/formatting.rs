@@ -17,18 +17,37 @@ pub(in crate::test_flow) fn formatted<'ast>(
 }
 
 impl<'ast> References<'_, '_, 'ast> {
+    // console.dir disables custom inspection unless its options override it.
+    fn dir_inspection(&self, call: &CallExpression<'ast>) -> bool {
+        let Some(options) = call.arguments.get(1).and_then(Argument::as_expression) else {
+            return false;
+        };
+        let Expression::ObjectExpression(object) = resolve(self.syntax, options) else {
+            return true;
+        };
+        object.properties.iter().any(|item| match item {
+            super::ObjectPropertyKind::ObjectProperty(field) if field.key.is_specific_static_name("customInspect") =>
+                !matches!(field.value.get_inner_expression(), Expression::BooleanLiteral(flag) if !flag.value),
+            super::ObjectPropertyKind::SpreadProperty(_) => true,
+            _ => false,
+        })
+    }
+
     // Node consumes one argument per recognized placeholder. %% is literal.
     pub(in crate::test_flow::containers) fn format_args(
         &mut self,
         call: &CallExpression<'ast>,
         walk: bool,
     ) -> bool {
+        let method = crate::test_flow::syntax::console_method(call, self.syntax.semantic);
+        if method == Some("dir") && !self.dir_inspection(call) {
+            return false;
+        }
         if self.custom_inspection(call) {
             self.facts.operations.invokes_inline = true;
             self.facts.references.invokes_inline = true;
             return true;
         }
-        let method = crate::test_flow::syntax::console_method(call, self.syntax.semantic);
         let label = matches!(
             method,
             Some(

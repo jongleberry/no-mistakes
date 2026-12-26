@@ -124,6 +124,19 @@ impl<'ast> super::References<'_, '_, 'ast> {
     // executes it. Only bind gives us a known target for a returned function.
     pub(super) fn invoke_target(&mut self, target: &super::Expression<'ast>) {
         use super::Expression;
+        // A member on the result of a factory is also a returned target.
+        // Keep ordinary member selection intact for literal receivers.
+        let mut receiver = target.get_inner_expression();
+        while let Some(member) = receiver.as_member_expression() {
+            receiver = member.object().get_inner_expression();
+        }
+        if let Expression::CallExpression(factory) = receiver {
+            if known_function(&factory.callee, self.syntax) {
+                self.facts.references.invokes_inline = true;
+                self.facts.operations.invokes_inline = true;
+                return;
+            }
+        }
         match target.get_inner_expression() {
             Expression::CallExpression(call) if bind_receiver(call).is_none() => {
                 self.facts.references.invokes_inline = true;

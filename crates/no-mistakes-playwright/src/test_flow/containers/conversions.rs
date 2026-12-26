@@ -16,6 +16,14 @@ impl<'ast> References<'_, '_, 'ast> {
     // Serializing a stored function itself does not call the function.
     pub(super) fn record_conversion(&mut self, call: &CallExpression<'ast>) {
         let callee = &call.callee;
+        if callee.is_specific_member_access("Object", "getOwnPropertyDescriptor")
+            || callee.is_specific_member_access("Object", "hasOwn")
+        {
+            if let Some(key) = call.arguments.get(1).and_then(Argument::as_expression) {
+                self.coerce(key);
+            }
+            return;
+        }
         if callee.is_specific_member_access("Array", "from") {
             if let Some(input) = call.arguments.first().and_then(Argument::as_expression) {
                 self.iterate(input);
@@ -150,7 +158,7 @@ impl<'ast> References<'_, '_, 'ast> {
                     }
                 }
             }
-            Expression::ArrayExpression(array) => {
+            Expression::ArrayExpression(array) if kind != Conversion::Read => {
                 for element in &array.elements {
                     if let ArrayExpressionElement::SpreadElement(spread) = element {
                         self.converted(&spread.argument, kind);
@@ -181,6 +189,7 @@ impl<'ast> References<'_, '_, 'ast> {
                     self.converted(last, kind);
                 }
             }
+            Expression::ArrayExpression(_) => {}
             _ if stored::known_function(value, self.syntax) => {}
             _ => self.record_target(value),
         }

@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { importedId, maybeId } from './ids';
+import { fixed, importedId, maybeId, mutable } from './ids';
 test('pw selectors', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('pw-direct').click();
@@ -24,4 +24,11 @@ test('unknown alternatives', async ({ page }) => {
   const fallback = process.env.LARCH_ID || 'pw-direct';
   await page.getByTestId(fallback).click();
   await page.getByTestId(maybeId).click();
+});
+
+test('member writes', async ({ page }) => {
+  await page.goto('/');
+  mutable.open = 'pw-direct';
+  await page.getByTestId(mutable.open).click();
+  await page.getByTestId(fixed.open).click();
 });

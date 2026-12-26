@@ -23,7 +23,15 @@ impl<'a> Resolver<'_, 'a> {
         let outer = std::mem::take(&mut self.gap);
         let mut values = match self.imported(symbol, access) {
             Some(values) if values.is_empty() => self.unread(),
-            Some(values) => values,
+            Some(mut values) => {
+                // Export facts cannot see writes through the importing binding.
+                if !matches!(access, Access::Value) && self.file.writes(symbol).member {
+                    for value in &mut values {
+                        value.conditional = true;
+                    }
+                }
+                values
+            }
             None => self.local(symbol, access),
         };
         self.visiting.pop();

@@ -331,6 +331,9 @@ fn conditional_and_fallback_executor_choices_report_unread_argument() {
             "18 unread-argument",
             "19 unread-argument",
             "21 unread-argument",
+            "30 unread-argument",
+            "31 unread-argument",
+            "33 unread-argument",
         ]
     );
 }
@@ -354,10 +357,22 @@ fn tagged_builder_handed_to_helper_before_execution_reports_unread_argument() {
             "18 reused_events Read",
             "22 after_shipments Read",
             "23 after_shipments Read",
+            "30 handed_interpolated_orders Read",
+            "34 handed_where_invoices Read",
+            "38 handed_wrapped_tickets Read",
+            "39 handed_wrapped_tickets Read",
+            "42 plain_bind_customers Read",
+            "46 local_interpolated_projects Read",
         ]
     );
     assert_eq!(
         unresolved(&facts),
-        ["7 unread-argument", "12 unread-argument"]
+        [
+            "7 unread-argument",
+            "12 unread-argument",
+            "30 unread-argument",
+            "34 unread-argument",
+            "39 unread-argument",
+        ]
     );
 }

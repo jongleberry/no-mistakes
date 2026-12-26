@@ -67,7 +67,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         return Ok(ParsedPlaywrightConfig::default());
     };
     let mut parsed = ParsedPlaywrightConfig {
-        setups: setup::dependencies(root_object, &bindings, source, path),
+        setups: setup::dependencies(program, root_object, &bindings, source, path),
         ..Default::default()
     };
     let (root_options, unproved_binding, uncertain) =

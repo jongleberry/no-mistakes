@@ -33,3 +33,40 @@ fn integration_test_no_mocks_json_matches_snapshot() {
     );
     assert_eq!(findings[0]["line"], 4);
 }
+
+#[test]
+fn integration_test_no_mocks_reports_all_loader_forms() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/integration-test-no-mocks/require-loaders");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "check",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let pairs: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            ("integration-tests/imported-require.test.mts", 2),
+            ("integration-tests/require-cases.test.mts", 17),
+            ("integration-tests/require-cases.test.mts", 20),
+            ("integration-tests/require-cases.test.mts", 24),
+            ("integration-tests/require-cases.test.mts", 29),
+            ("integration-tests/require-cases.test.mts", 32),
+            ("integration-tests/require-cases.test.mts", 34),
+        ],
+        "{report:#?}"
+    );
+}

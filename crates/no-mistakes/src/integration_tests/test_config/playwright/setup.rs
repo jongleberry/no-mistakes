@@ -1,28 +1,35 @@
 use super::shared;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use crate::playwright::playwright_config::ast_nav::{lookup, Property};
-use oxc_ast::ast::{Expression, ObjectExpression};
+use oxc_ast::ast::{Expression, ObjectExpression, Program};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// The runner loads these modules once for the config, outside any project's testDir.
 pub(super) fn dependencies<'a>(
+    program: &'a Program<'a>,
     object: &'a ObjectExpression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     source: &str,
     path: &Path,
 ) -> Vec<VitestSetupDependency> {
+    let reassigned = (!bindings.is_empty()).then(|| shared::reassigned_program_names(program));
+    let stable: BTreeMap<String, &'a Expression<'a>> = bindings
+        .iter()
+        .filter(|(name, _)| !reassigned.as_ref().is_some_and(|set| set.contains(*name)))
+        .map(|(name, expr)| (name.clone(), *expr))
+        .collect();
     let mut setups = Vec::new();
     for field in [
         VitestSetupField::GlobalSetup,
         VitestSetupField::GlobalTeardown,
     ] {
-        let Property::Value(property, _) = lookup(object, bindings, field.as_str()) else {
+        let Property::Value(property, _) = lookup(object, &stable, field.as_str()) else {
             continue;
         };
-        let value = shared::expression_value(&property.value, bindings).get_inner_expression();
+        let value = shared::expression_value(&property.value, &stable).get_inner_expression();
         let mut add = |value: &'a Expression<'a>| {
-            let value = shared::expression_value(value, bindings).get_inner_expression();
+            let value = shared::expression_value(value, &stable).get_inner_expression();
             let Some(specifier) = shared::optional_string(value, source) else {
                 return;
             };

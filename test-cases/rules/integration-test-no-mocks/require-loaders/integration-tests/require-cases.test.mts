@@ -1,0 +1,42 @@
+import { createRequire } from 'node:module'
+
+function lookup(require: (key: string) => string) {
+  return require('nock')
+}
+const factory = { require(key: string) { return key } }
+factory.require('nock')
+function localFn() {
+  function require(key: string) { return key }
+  return require('nock')
+}
+function localArrow() {
+  const require = (key: string) => key
+  return require('nock')
+}
+
+const fromModule = module.require('nock')
+function withLet() {
+  let require = createRequire(import.meta.url)
+  return require('nock')
+}
+function withVar() {
+  var require = createRequire(import.meta.url)
+  return require('nock')
+}
+function withReassigned() {
+  let require = (key: string) => key
+  require = createRequire(import.meta.url)
+  return require('nock')
+}
+const wrapped = { require: createRequire(import.meta.url) }
+wrapped.require('nock')
+const directLoader = createRequire(import.meta.url)
+directLoader('nock')
+
+lookup(key => key)
+localFn()
+localArrow()
+withLet()
+withVar()
+withReassigned()
+export { fromModule }

@@ -86,6 +86,12 @@ impl<'a> Bindings<'_, 'a> {
         match unwrap_ts_wrappers(expression) {
             ast::Expression::TaggedTemplateExpression(tagged) => {
                 self.tag(&tagged.tag) == Trust::Trusted
+                    && executor_call_starts.is_none_or(|starts| {
+                        tagged.quasi.expressions.iter().all(|hole| {
+                            !self.is_fragment(hole, depth + 1)
+                                || self.is_fragment_inner(hole, Some(starts), depth + 1)
+                        })
+                    })
             }
             ast::Expression::StringLiteral(literal) => literal.value.is_empty(),
             ast::Expression::ConditionalExpression(choice) => {
@@ -107,6 +113,57 @@ impl<'a> Bindings<'_, 'a> {
             ast::Expression::CallExpression(call) => super::receivers::appended_to(call)
                 .is_some_and(|receiver| {
                     self.is_fragment_inner(receiver, executor_call_starts, depth + 1)
+                }),
+            _ => false,
+        }
+    }
+
+    /// Whether `expression` can reach a trusted template that interpolates a
+    /// local builder handed outside template/append/executor uses.
+    pub(super) fn has_handed_interpolation(
+        &self,
+        expression: &'a ast::Expression<'a>,
+        executor_call_starts: &HashSet<u32>,
+        depth: usize,
+    ) -> bool {
+        if depth > MAX_DEPTH {
+            return false;
+        }
+        match unwrap_ts_wrappers(expression) {
+            ast::Expression::TaggedTemplateExpression(tagged) => {
+                self.tag(&tagged.tag) == Trust::Trusted
+                    && tagged.quasi.expressions.iter().any(|hole| {
+                        (self.is_fragment(hole, depth + 1)
+                            && !self.is_fragment_inner(hole, Some(executor_call_starts), depth + 1))
+                            || self.has_handed_interpolation(hole, executor_call_starts, depth + 1)
+                    })
+            }
+            ast::Expression::ConditionalExpression(choice) => {
+                self.has_handed_interpolation(&choice.consequent, executor_call_starts, depth + 1)
+                    || self.has_handed_interpolation(
+                        &choice.alternate,
+                        executor_call_starts,
+                        depth + 1,
+                    )
+            }
+            ast::Expression::LogicalExpression(logical) => {
+                self.has_handed_interpolation(&logical.right, executor_call_starts, depth + 1)
+                    || (logical.operator != ast::LogicalOperator::And
+                        && self.has_handed_interpolation(
+                            &logical.left,
+                            executor_call_starts,
+                            depth + 1,
+                        ))
+            }
+            ast::Expression::Identifier(name) => self
+                .symbol(name)
+                .and_then(|symbol| self.initializer(symbol))
+                .is_some_and(|init| {
+                    self.has_handed_interpolation(init, executor_call_starts, depth + 1)
+                }),
+            ast::Expression::CallExpression(call) => super::receivers::appended_to(call)
+                .is_some_and(|receiver| {
+                    self.has_handed_interpolation(receiver, executor_call_starts, depth + 1)
                 }),
             _ => false,
         }

@@ -1,0 +1,5 @@
+tests:
+  playwright:
+    configs:
+      - harbor/playwright.config.ts
+      - pier/playwright.config.ts

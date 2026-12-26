@@ -93,19 +93,21 @@ pub(super) fn collect<'a>(
             },
             AstKind::CallExpression(call) => {
                 bindings.appended(call, source, &mut units, unresolved);
-                let trusted_first_arg = executor_call_starts.contains(&call.span.start)
-                    && call
-                        .arguments
-                        .first()
-                        .and_then(|arg| arg.as_expression())
-                        .is_some_and(|expr| {
-                            !matches!(
-                                no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr),
-                                ast::Expression::StringLiteral(lit) if lit.value.is_empty()
-                            ) && bindings.is_contained_fragment(expr, executor_call_starts, 0)
-                        });
-                if trusted_first_arg {
-                    units.trusted_arg_calls.insert(call.span.start);
+                if let Some(expr) = executor_call_starts
+                    .contains(&call.span.start)
+                    .then(|| call.arguments.first().and_then(|arg| arg.as_expression()))
+                    .flatten()
+                {
+                    let non_empty = !matches!(
+                        no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr),
+                        ast::Expression::StringLiteral(lit) if lit.value.is_empty()
+                    );
+                    if non_empty && bindings.is_contained_fragment(expr, executor_call_starts, 0) {
+                        units.trusted_arg_calls.insert(call.span.start);
+                    } else if bindings.has_handed_interpolation(expr, executor_call_starts, 0) {
+                        let start = call.span.start as usize;
+                        unresolved.insert((line(source, start), Unresolved::UnreadArgument));
+                    }
                 }
             }
             _ => {}

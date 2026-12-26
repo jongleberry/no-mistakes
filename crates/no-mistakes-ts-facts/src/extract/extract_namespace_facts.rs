@@ -102,6 +102,8 @@ pub struct NamespaceFacts {
     pub computed_created_require: bool,
     /// Literal `require.resolve()` call offsets return paths rather than module values.
     pub literal_require_resolve_offsets: Vec<u32>,
+    /// Byte offsets of `require` callee identifiers known not to be a module loader.
+    pub non_loader_require_offsets: Vec<u32>,
     /// Classes in an ambient declaration or in a module block that is not a
     /// tracked namespace: `declare class`, `declare module`, `declare global`.
     pub unreported_class_ids: Vec<CallableId>,

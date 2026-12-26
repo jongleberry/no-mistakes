@@ -7,6 +7,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use regex::Regex;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan_with_sources(
@@ -50,77 +51,92 @@ pub(super) fn check_file_with_sources(
         Err(finding) => return vec![*finding],
     };
     let rel = relative_slash_path(root, path);
-    let mut findings = Vec::new();
     // Unsupported files and failed parses retain the textual fallback.
     let parsed = facts.filter(|ts| {
         crate::codebase::dependencies::extract::is_indexable(path) && ts.parse_error.is_none()
     });
+    let non_loader_offsets = parsed
+        .map(|ts| ts.namespaces.non_loader_require_offsets.as_slice())
+        .unwrap_or(&[]);
+    let comments_removed = strip::comments_and_regex_literals(&content);
+    let (mut findings, emitted) = module_findings(
+        &rel,
+        &comments_removed,
+        &compiled.modules,
+        non_loader_offsets,
+    );
     if let Some(ts) = parsed {
         let calls = ts
             .namespaces
             .literal_import_spans
             .iter()
-            .filter(|(_, _, kind)| *kind == ImportKind::Require)
-            .map(|(offset, specifier, _)| {
-                (
-                    specifier.as_str(),
-                    byte_offset_to_line(&content, *offset as usize) as usize,
-                )
-            });
+            .filter(|(_, _, kind)| *kind == ImportKind::Require);
+        for (offset, specifier, _) in calls {
+            let line = byte_offset_to_line(&content, *offset as usize) as usize;
+            for (label, _) in &compiled.modules {
+                if matches_module(specifier, label) && !emitted.contains(&(*offset, label.as_str()))
+                {
+                    findings.push(finding(&rel, label, line));
+                }
+            }
+        }
         let assignments = ts
             .namespaces
             .import_equals
             .iter()
-            .filter(|import| import.kind == ImportKind::Require)
-            .map(|import| (import.specifier.as_str(), import.line as usize));
-        for (specifier, line) in calls.chain(assignments) {
+            .filter(|import| import.kind == ImportKind::Require);
+        for import in assignments {
+            let line = import.line as usize;
             for (label, _) in &compiled.modules {
-                if specifier == label
-                    || specifier
-                        .strip_prefix(label.as_str())
-                        .is_some_and(|suffix| suffix.starts_with('/'))
+                if matches_module(&import.specifier, label)
+                    && !findings
+                        .iter()
+                        .any(|item| item.line == line && item.import.as_deref() == Some(label))
                 {
                     findings.push(finding(&rel, label, line));
                 }
             }
         }
     }
-    let comments_removed = strip::comments_and_regex_literals(&content);
-    findings.extend(module_findings(
-        &rel,
-        &comments_removed,
-        &compiled.modules,
-        parsed.is_some(),
-    ));
-    findings.sort_by_key(|finding| finding.line);
+    findings.sort_by(|a, b| a.line.cmp(&b.line).then_with(|| a.import.cmp(&b.import)));
     findings
 }
 
-fn module_findings(
+fn matches_module(specifier: &str, label: &str) -> bool {
+    specifier == label
+        || specifier
+            .strip_prefix(label)
+            .is_some_and(|suffix| suffix.starts_with('/'))
+}
+
+fn module_findings<'a>(
     rel: &str,
     comments_removed: &str,
-    modules: &[(String, Regex)],
-    parsed_requires: bool,
-) -> Vec<RuleFinding> {
-    modules
-        .iter()
-        .flat_map(|(label, regex)| {
-            regex
-                .find_iter(comments_removed)
-                .filter(|matched| {
-                    !(parsed_requires && matched.as_str().starts_with("require"))
-                        && !strings::is_inside_string(comments_removed.as_bytes(), matched.start())
-                })
-                .map(|matched| {
-                    finding(
-                        rel,
-                        label,
-                        byte_offset_to_line(comments_removed, matched.start()) as usize,
-                    )
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect()
+    modules: &'a [(String, Regex)],
+    non_loader_offsets: &[u32],
+) -> (Vec<RuleFinding>, HashSet<(u32, &'a str)>) {
+    let mut findings = Vec::new();
+    let mut emitted = HashSet::new();
+    for (label, regex) in modules {
+        for matched in regex.find_iter(comments_removed) {
+            if strings::is_inside_string(comments_removed.as_bytes(), matched.start()) {
+                continue;
+            }
+            let content_offset = comments_removed[..matched.start()].chars().count() as u32;
+            if matched.as_str().starts_with("require")
+                && non_loader_offsets.binary_search(&content_offset).is_ok()
+            {
+                continue;
+            }
+            emitted.insert((content_offset, label.as_str()));
+            findings.push(finding(
+                rel,
+                label,
+                byte_offset_to_line(comments_removed, matched.start()) as usize,
+            ));
+        }
+    }
+    (findings, emitted)
 }
 
 fn finding(rel: &str, label: &str, line: usize) -> RuleFinding {

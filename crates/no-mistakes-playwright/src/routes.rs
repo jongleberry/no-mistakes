@@ -7,7 +7,7 @@ const PAGE_STEMS: &[&str] = &["page"];
 
 pub fn interception_warning(route: &str) -> String {
     format!(
-        "Coverage of intercepted route `{route}` is unanalyzable from URLs alone. Test a client-side link from its layout and assert on the intercepted content."
+        "Coverage of intercepted route `{route}` is unanalyzable from URLs alone. Silence this file with `// no-mistakes-disable-file playwright-coverage`, exclude its path on the rule, or set `options.unanalyzable` to `advise` or `ignore`."
     )
 }
 

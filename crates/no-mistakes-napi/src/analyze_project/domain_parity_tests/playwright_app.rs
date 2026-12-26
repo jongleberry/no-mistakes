@@ -51,3 +51,107 @@ fn prepared_dependents_keep_integration_route_coverage_without_playwright_report
     assert_eq!(reports[0], standalone);
     assert_eq!(reports[1]["files"], json!([]));
 }
+
+#[test]
+fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
+    let root = repo_fixture(&["fixtures", "test-plan", "playwright-reassigned-setup"]);
+    for (changed, expected) in [
+        (
+            json!(["harbor/stale-setup.ts", "harbor/stale-teardown.ts", "pier/stale-hook.ts"]),
+            json!([]),
+        ),
+        (json!(["harbor/active-setup.ts"]), json!(["harbor/e2e/dock.spec.ts"])),
+    ] {
+        let options = json!({ "root": root, "framework": "playwright", "changedFiles": changed });
+        let standalone = parse_json(
+            crate::tests_plan_json_impl(crate::options::test_json_arg(options.to_string()))
+                .unwrap(),
+        );
+        let request = json!({
+            "root": root,
+            "reports": [{ "type": "testsPlan", "framework": "playwright", "changedFiles": changed }],
+        });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), [standalone.clone()]);
+        let selected: Vec<_> = standalone["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["test_file"].clone())
+            .collect();
+        assert_eq!(json!(selected), expected);
+    }
+}
+
+#[test]
+fn require_loaders_check_matches_standalone_and_batch() {
+    let root = repo_fixture(&[
+        "test-cases",
+        "rules",
+        "integration-test-no-mocks",
+        "require-loaders",
+    ]);
+    let options = json!({ "root": root });
+    let standalone = parse_json(
+        crate::check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    );
+    let request = json!({
+        "root": root,
+        "reports": [{ "type": "check" }],
+    });
+    let output =
+        analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+    assert_eq!(report_results(&output), [standalone.clone()]);
+    let pairs: Vec<_> = standalone["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            ("integration-tests/imported-require.test.mts", 2),
+            ("integration-tests/require-cases.test.mts", 17),
+            ("integration-tests/require-cases.test.mts", 20),
+            ("integration-tests/require-cases.test.mts", 24),
+            ("integration-tests/require-cases.test.mts", 29),
+            ("integration-tests/require-cases.test.mts", 32),
+            ("integration-tests/require-cases.test.mts", 34),
+        ]
+    );
+}
+
+#[test]
+fn intercept_clear_matches_standalone_and_batch() {
+    let root = repo_fixture(&["test-cases", "playwright", "intercept-clear"]);
+    for (config, expected_files) in [
+        (
+            ".no-mistakes.yml",
+            json!(["app/feed/@modal/(..)note/[id]/page.tsx", "app/item/[id]/page.tsx"]),
+        ),
+        ("ignore-unanalyzable.yml", json!(["app/item/[id]/page.tsx"])),
+        ("exclude-modal.yml", json!(["app/item/[id]/page.tsx"])),
+    ] {
+        let options = json!({ "root": root, "config": config });
+        let standalone = parse_json(
+            crate::check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+        );
+        let request = json!({
+            "root": root,
+            "config": config,
+            "reports": [{ "type": "check" }],
+        });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), [standalone.clone()]);
+        let files: Vec<_> = standalone["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["file"].clone())
+            .collect();
+        assert_eq!(json!(files), expected_files, "{config}: {standalone:#?}");
+    }
+}

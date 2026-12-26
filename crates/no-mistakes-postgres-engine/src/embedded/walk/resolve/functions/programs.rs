@@ -6,16 +6,16 @@ use super::shadows::TagShadows;
 use super::Resolvable;
 use crate::embedded::helpers::program::lower::throwing_names;
 use crate::embedded::helpers::program::lower::{lower, Body, Ctx};
-use crate::embedded::helpers::program::{CallArg, FrozenEntry, Lists, Program as HelperProgram};
+use crate::embedded::helpers::program::{CallArg, Lists, Program as HelperProgram};
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, Program, Statement, VariableDeclaration,
     VariableDeclarationKind,
 };
-use std::{collections::HashMap, sync::Arc};
+use std::collections::HashMap;
 
-type Programs = FxHashMap<String, Arc<HelperProgram>>;
+type Programs = FxHashMap<String, std::sync::Arc<HelperProgram>>;
 
 /// Functions that get no program, because they hold no SQL text, and whose
 /// bodies are known not to change any SQL.
@@ -74,12 +74,12 @@ pub(super) fn insert(
     let known = always_throws || lowered.contributes_sql() || !lowered.scalar_fields.is_empty();
     lowered.join_only = !known && lowered.returns_join();
     if known || lowered.join_only {
-        programs.insert(name.to_string(), Arc::new(lowered));
+        programs.insert(name.to_string(), std::sync::Arc::new(lowered));
     } else if lowered.keeps_builders() {
         silent.insert(name.to_string());
     } else if lowered.keeps_builders_when_plain() {
         lowered.read_only = true;
-        programs.insert(name.to_string(), Arc::new(lowered));
+        programs.insert(name.to_string(), std::sync::Arc::new(lowered));
     }
 }
 
@@ -133,7 +133,10 @@ impl super::LocalFunctions {
             || self.guarded_identifiers.contains_key(name)
     }
 
-    pub(crate) fn frozen_object(&self, name: &str) -> Option<(usize, &[FrozenEntry])> {
+    pub(crate) fn frozen_object(
+        &self,
+        name: &str,
+    ) -> Option<(usize, &[crate::embedded::helpers::program::FrozenEntry])> {
         let program = self.programs.get(name)?;
         let index = program.frozen_key?;
         (!program.frozen_entries.is_empty()).then_some((index, program.frozen_entries.as_slice()))
@@ -179,20 +182,15 @@ impl super::LocalFunctions {
     pub(crate) fn take_silent(&mut self) -> Silent {
         std::mem::take(&mut self.silent)
     }
-    pub(crate) fn set_lists(&mut self, lists: Lists) {
-        if !lists.is_empty() {
-            let lists = Arc::new(lists);
-            for program in self.programs.values_mut() {
-                Arc::make_mut(program).lists = lists.clone();
-            }
-        }
-    }
-    pub(crate) fn take_programs(&mut self) -> Programs {
+    pub(crate) fn take_programs(&mut self, lists: Lists) -> Programs {
         let mut programs = std::mem::take(&mut self.programs);
-        if !self.joins.is_empty() {
-            let joins = Arc::new(std::mem::take(&mut self.joins));
+        if !self.joins.is_empty() || !lists.is_empty() {
+            let joins = std::sync::Arc::new(std::mem::take(&mut self.joins));
+            let lists = std::sync::Arc::new(lists);
             for program in programs.values_mut() {
-                Arc::make_mut(program).joins = joins.clone();
+                let program = std::sync::Arc::make_mut(program);
+                program.joins = joins.clone();
+                program.lists = lists.clone();
             }
         }
         programs

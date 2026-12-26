@@ -57,6 +57,11 @@ impl FileResolveCtx<'_> {
         let (path, decl) = match visible.as_slice() {
             [] => return RepoDeclLookup::NotFound,
             [only] => *only,
+            candidates if candidates.iter().any(|(_, decl)| decl.constrained) => {
+                return RepoDeclLookup::Unknown(
+                    "overload applicability depends on generic constraints",
+                );
+            }
             _ => {
                 let mut exact = visible.into_iter().filter(|(_, d)| {
                     d.type_arity == inv.type_arity && self.exact_arguments(inv, d)

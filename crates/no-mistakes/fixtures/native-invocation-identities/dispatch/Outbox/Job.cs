@@ -49,5 +49,12 @@ public class Job : Route
         callback("e");
         Tools.Dispatch(value);
         Tools.Dispatch(null);
+        Selector.Choose<string>(1);
     }
+}
+
+public static class Selector
+{
+    public static void Choose<T>(int value) where T : struct {}
+    public static void Choose<T>(long value) where T : class {}
 }

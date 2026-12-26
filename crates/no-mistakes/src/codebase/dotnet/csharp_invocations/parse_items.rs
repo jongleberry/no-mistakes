@@ -116,6 +116,9 @@ impl WalkCtx<'_> {
             parameters: parameters(node, self.source),
             is_ctor,
             access: super::access::accessibility(node, self.source),
+            constrained: node
+                .named_children(&mut node.walk())
+                .any(|n| n.kind() == "type_parameter_constraints_clause"),
             runtime_dispatch: super::parse_arguments::runtime_dispatch(node, self.source),
             parent_decl_idx: self.caller_decl_idx,
         });

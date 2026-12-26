@@ -79,7 +79,7 @@ fn runtime_dispatch_stays_unknown() {
     let file = rel(&root, "Outbox/Job.cs");
     let graph = build_native_graph(&root, native_plan());
     let sites = sites_in_caller(&graph, &file, "Outbox.Job.Indirect");
-    assert_eq!(sites.len(), 7);
+    assert_eq!(sites.len(), 8);
     for site in sites {
         assert_eq!(
             site.target,

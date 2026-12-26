@@ -1,4 +1,5 @@
-use super::{analyze_project, fixture};
+use super::analyze_project;
+use crate::server_routes::tests::fixture;
 
 #[test]
 fn hono_books_keeps_middleware_and_uncertain_calls_but_stops_at_path_builders() {

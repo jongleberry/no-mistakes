@@ -14,6 +14,27 @@ fn options(root: &Path, config: &str) -> PostgresLockInventoryOptions {
 }
 
 #[test]
+fn requires_complete_stable_input_guards_for_joined_predicates() {
+    let report = run(&options(&fixture("predicates"), ".no-mistakes.yml")).unwrap();
+    let gaps: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|gap| (gap.line, gap.reason.as_str()))
+        .collect();
+    let incomplete = "executor SQL alternatives are incomplete";
+    // No guard, partial guard, changed length, and rebound input.
+    assert_eq!(
+        gaps,
+        [
+            (16, incomplete),
+            (25, incomplete),
+            (35, incomplete),
+            (45, incomplete)
+        ]
+    );
+}
+
+#[test]
 fn rejects_invalid_baseline_contents_and_paths() {
     for (scenario, config, expected) in [
         ("invalid", "syntax.yml", "expected ident"),

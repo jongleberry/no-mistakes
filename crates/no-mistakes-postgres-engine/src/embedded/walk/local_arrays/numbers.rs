@@ -41,7 +41,10 @@ pub(super) fn whole(semantic: &Semantic<'_>, expr: &Expression<'_>, depth: u8) -
     }
 }
 
-fn declaration(semantic: &Semantic<'_>, name: &IdentifierReference<'_>) -> Option<NodeId> {
+pub(super) fn declaration(
+    semantic: &Semantic<'_>,
+    name: &IdentifierReference<'_>,
+) -> Option<NodeId> {
     let scoping = semantic.scoping();
     let symbol = scoping
         .get_reference(name.reference_id.get()?)
@@ -59,7 +62,7 @@ fn constant<'s>(semantic: &'s Semantic<'_>, node: NodeId) -> Option<&'s Variable
 
 /// A name declared as an array: a `const` array literal, or an array type on
 /// a variable or a parameter. Any other object can have its own `push`.
-fn array(semantic: &Semantic<'_>, object: &Expression<'_>) -> bool {
+pub(super) fn array(semantic: &Semantic<'_>, object: &Expression<'_>) -> bool {
     let Expression::Identifier(name) = unwrap_ts_wrappers(object) else {
         return false;
     };

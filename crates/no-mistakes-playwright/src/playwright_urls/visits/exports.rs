@@ -8,21 +8,24 @@ pub struct Candidate<'a> {
     pub local: &'a str,
     export: String,
     method: Option<String>,
-    function: &'a Function<'a>,
+    function: Option<(&'a Function<'a>, usize)>,
     field: Option<&'a str>,
-    count: usize,
 }
 
 impl Candidate<'_> {
     pub fn resolve(self, semantic: &Semantic<'_>) -> Target {
         let mut urls = Vec::new();
-        if self.method.is_none() || self.field.is_some() {
-            collect(self.function, self.field, semantic, &mut urls);
-        }
+        // A factory result has no function body we can prove runs at the call.
+        let uncertain = self.function.is_none_or(|(function, count)| {
+            if self.method.is_none() || self.field.is_some() {
+                collect(function, self.field, semantic, &mut urls);
+            }
+            urls.len() != count
+        });
         Target {
             export: self.export,
             method: self.method,
-            uncertain: urls.len() != self.count,
+            uncertain,
             urls,
         }
     }

@@ -19,6 +19,12 @@ rule identifies uncertain navigation at the call site. If a helper opens
 two pages in sequence, both visits belong to its caller. A later conditional
 visit leaves the earlier proven visit intact.
 
+A label preserves the control flow of its body. In a labeled loop, the
+body may never run. The rule reports an awaited navigation helper there as
+unanalyzable. It also reports `await visit(page)` when the imported binding
+comes from `export const visit = makeVisit()`. The factory call alone and
+calls without the test page provide no navigation evidence.
+
 A spec visiting `/orders` through an unresolved `testMatch` alone leaves
 coverage uncertain. The finding identifies the candidate file. If a sibling
 project definitely selects that spec, the same navigation covers the route.

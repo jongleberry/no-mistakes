@@ -1,6 +1,7 @@
 use super::Candidate;
 use oxc_ast::ast::{
-    ClassElement, Declaration, Function, MethodDefinitionKind, Program, PropertyKey, Statement,
+    BindingPattern, ClassElement, Declaration, Expression, Function, MethodDefinitionKind, Program,
+    PropertyKey, Statement,
 };
 #[derive(Default)]
 struct Navigation(usize);
@@ -59,6 +60,37 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                 (declaration, false)
             }
         };
+        let names = |local: &'a str| {
+            direct.then_some(local).into_iter().chain(
+                aliases
+                    .get(local)
+                    .into_iter()
+                    .flatten()
+                    .map(|name| name.as_ref()),
+            )
+        };
+        if let Declaration::VariableDeclaration(vars) = declaration {
+            for binding in &vars.declarations {
+                let BindingPattern::BindingIdentifier(id) = &binding.id else {
+                    continue;
+                };
+                if !matches!(
+                    binding.init.as_ref().map(Expression::get_inner_expression),
+                    Some(Expression::CallExpression(_))
+                ) {
+                    continue;
+                }
+                let local = id.name.as_str();
+                found.extend(names(local).map(|name| Candidate {
+                    local,
+                    export: name.to_string(),
+                    method: None,
+                    function: None,
+                    field: None,
+                }));
+            }
+            continue;
+        }
         let local = match declaration {
             Declaration::FunctionDeclaration(f) => f.id.as_ref(),
             Declaration::ClassDeclaration(c) => c.id.as_ref(),
@@ -67,13 +99,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
         let Some(local) = local.map(|id| id.name.as_str()) else {
             continue;
         };
-        let names = direct.then_some(local).into_iter().chain(
-            aliases
-                .get(local)
-                .into_iter()
-                .flatten()
-                .map(|name| name.as_ref()),
-        );
+        let names = names(local);
         if names.clone().next().is_none() {
             continue;
         }
@@ -85,8 +111,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                         local,
                         export: name.to_string(),
                         method: None,
-                        function,
-                        count,
+                        function: Some((function, count)),
                         field: None,
                     }));
                 }
@@ -108,8 +133,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                             local,
                             export: name.to_string(),
                             method: Some(key.name.to_string()),
-                            function: &method.value,
-                            count,
+                            function: Some((&method.value, count)),
                             field: super::super::classes::page_field(class, key.name.as_str()),
                         }));
                     }

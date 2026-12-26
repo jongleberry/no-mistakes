@@ -9,6 +9,7 @@ mod demand;
 mod local_fn_syntax_gaps;
 mod rust;
 mod rust_call_scopes;
+mod rust_cfg_and_deps;
 mod rust_path_attr;
 mod rust_resolution_glob_unknowns;
 mod rust_resolution_globs;

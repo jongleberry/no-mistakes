@@ -1,0 +1,33 @@
+pub fn calls_registry_http() {
+    let _ = wire_http::Request::new();
+}
+
+pub fn calls_workspace_registry_http() {
+    let _ = ws_http::Request::new();
+}
+
+pub fn calls_unrenamed_ledger() -> u8 {
+    ledger::record()
+}
+
+pub fn calls_cfg_target_dep() -> u8 {
+    clock_dep::tick()
+}
+
+pub fn calls_renamed_local_ledger() -> u8 {
+    bookkeeping::record()
+}
+
+pub fn calls_workspace_local_ledger() -> u8 {
+    ws_ledger::record()
+}
+
+pub fn calls_glob_renamed_local_ledger() -> u8 {
+    use bookkeeping::*;
+    record()
+}
+
+pub fn calls_glob_registry_http() {
+    use wire_http::*;
+    let _ = Request::new();
+}

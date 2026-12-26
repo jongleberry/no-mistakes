@@ -1,0 +1,16 @@
+[workspace]
+members = [
+  "crates/consumer",
+  "crates/ledger",
+  "crates/wire_http",
+  "crates/clock_unix",
+  "crates/clock_other",
+  "crates/router",
+  "crates/codec",
+  "crates/nested_mod",
+]
+resolver = "2"
+
+[workspace.dependencies]
+wire_http = "1"
+ledger = { path = "crates/ledger" }

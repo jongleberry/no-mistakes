@@ -1,0 +1,128 @@
+use super::super::manifests::workspace_deps::parse::detect_build_script;
+use super::resolve_cargo_deps::{TargetInfo, TargetKind};
+use super::resolve_targets::convention_target_name;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::SourceStore;
+use crate::fx::{FxHashMap, PathSet};
+use std::path::{Path, PathBuf};
+
+pub(super) struct ParsedManifest {
+    pub pkg_root: PathBuf,
+    pub lib_name: String,
+    pub lib_path: Option<PathBuf>,
+    pub raw: Option<toml::Value>,
+}
+
+pub(super) fn read_manifest(
+    pkg_root: &Path,
+    file_set: &PathSet,
+    sources: &SourceStore,
+    target_info: &mut FxHashMap<PathBuf, TargetInfo>,
+) -> ParsedManifest {
+    let default_name = pkg_root
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("crate")
+        .replace('-', "_");
+    let raw = sources
+        .read_path(&pkg_root.join("Cargo.toml"))
+        .ok()
+        .and_then(|text| toml::from_str::<toml::Value>(&text).ok());
+    let pkg_tbl = raw
+        .as_ref()
+        .and_then(|v| v.get("package"))
+        .and_then(toml::Value::as_table);
+    let pkg_name = pkg_tbl
+        .and_then(|t| t.get("name"))
+        .and_then(toml::Value::as_str)
+        .map_or_else(|| default_name.clone(), |s| s.replace('-', "_"));
+    let lib_tbl = raw.as_ref().and_then(|v| v.get("lib"));
+    let lib_name = lib_tbl
+        .and_then(|l| l.get("name"))
+        .and_then(toml::Value::as_str)
+        .map_or_else(|| pkg_name.clone(), |s| s.replace('-', "_"));
+    let lib_candidate = lib_tbl
+        .and_then(|l| l.get("path"))
+        .and_then(toml::Value::as_str)
+        .map_or_else(
+            || pkg_root.join("src").join("lib.rs"),
+            |p| normalize_path(&pkg_root.join(p)),
+        );
+    let lib_path = file_set.contains(&lib_candidate).then_some(lib_candidate);
+    if let Some(ref path) = lib_path {
+        insert_target(
+            target_info,
+            path.clone(),
+            lib_name.clone(),
+            pkg_root,
+            TargetKind::Lib,
+        );
+    }
+    if let Some(script) = pkg_tbl.and_then(|t| detect_build_script(pkg_root, t, file_set)) {
+        if file_set.contains(&script) {
+            insert_target(
+                target_info,
+                script,
+                "build_script".to_string(),
+                pkg_root,
+                TargetKind::BuildScript,
+            );
+        }
+    }
+    let main_path = pkg_root.join("src").join("main.rs");
+    if file_set.contains(&main_path) {
+        insert_target(
+            target_info,
+            main_path,
+            pkg_name.clone(),
+            pkg_root,
+            TargetKind::Other,
+        );
+    }
+    if let Some(ref val) = raw {
+        for section in ["bin", "test", "example", "bench"] {
+            for item in val
+                .get(section)
+                .and_then(toml::Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(p) = item.get("path").and_then(toml::Value::as_str) {
+                    let name = item
+                        .get("name")
+                        .and_then(toml::Value::as_str)
+                        .map_or_else(|| pkg_name.clone(), |s| s.replace('-', "_"));
+                    let norm = normalize_path(&pkg_root.join(p));
+                    if file_set.contains(&norm) {
+                        insert_target(target_info, norm, name, pkg_root, TargetKind::Other);
+                    }
+                }
+            }
+        }
+    }
+    for file in file_set.iter().filter(|f| f.starts_with(pkg_root)) {
+        if let Some(name) = convention_target_name(pkg_root, file) {
+            insert_target(target_info, file.clone(), name, pkg_root, TargetKind::Other);
+        }
+    }
+    ParsedManifest {
+        pkg_root: pkg_root.to_path_buf(),
+        lib_name,
+        lib_path,
+        raw,
+    }
+}
+
+fn insert_target(
+    map: &mut FxHashMap<PathBuf, TargetInfo>,
+    path: PathBuf,
+    name: String,
+    pkg_root: &Path,
+    kind: TargetKind,
+) {
+    map.entry(path).or_insert_with(|| TargetInfo {
+        name,
+        pkg_root: pkg_root.to_path_buf(),
+        kind,
+    });
+}

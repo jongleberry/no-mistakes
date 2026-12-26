@@ -1,25 +1,12 @@
 use super::resolve::TargetPair;
 use super::resolve_index::RustCallIndex;
+use super::resolve_modules::merge_module_lookups;
 use super::resolve_state::ResolveState;
 use super::resolve_target::{same_target, RepoTarget};
 use super::resolve_type_paths::TypeTarget;
 use super::resolve_visibility::{ModuleLookup, ModuleLookupInput, RustVisibilityCheck};
-use super::types::{ResolveScope, RustFileInvocations, RustUseBinding};
+use super::types::{ResolveScope, RustUseBinding};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
-use crate::fx::{fx_map, FxHashMap};
-
-pub(super) type GlobUseIndex<'a> = FxHashMap<usize, Vec<&'a RustUseBinding>>;
-
-pub(super) fn build_glob_use_index(parsed: &RustFileInvocations) -> GlobUseIndex<'_> {
-    let mut by_block = fx_map();
-    for binding in parsed.uses.iter().filter(|u| u.is_glob) {
-        by_block
-            .entry(binding.block_id)
-            .or_insert_with(Vec::new)
-            .push(binding);
-    }
-    by_block
-}
 
 /// A glob import, and whether the viewer can see the names it brings in.
 pub(super) type VisibleGlob<'a> = (&'a RustUseBinding, RustVisibilityCheck);
@@ -49,28 +36,6 @@ impl<'a> RustCallIndex<'a> {
             block = parsed.block_parents.get(id).copied().flatten();
         }
         levels
-    }
-
-    /// The glob imports of a module that the viewer can see through.
-    pub(super) fn module_globs(&self, input: ModuleLookupInput<'_>) -> Vec<VisibleGlob<'a>> {
-        let (Some(parsed), Some(globs)) = (
-            self.files.get(input.file),
-            self.glob_uses_by_file.get(input.file),
-        ) else {
-            return Vec::new();
-        };
-        self.module_blocks(parsed, input.mod_path)
-            .iter()
-            .filter_map(|block| globs.get(block))
-            .flatten()
-            .filter(|binding| binding.mod_path == input.mod_path)
-            .map(|binding| {
-                let owner = (input.file, input.mod_path);
-                let check = self.visible_from(input.viewer, owner, &binding.visibility);
-                (*binding, check)
-            })
-            .filter(|(_, check)| *check != RustVisibilityCheck::Hidden)
-            .collect()
     }
 
     /// Resolve a call through the globs around it. An inner glob shadows an
@@ -134,17 +99,34 @@ impl<'a> RustCallIndex<'a> {
                 continue;
             }
             let outcome = match self.glob_targets.get(&std::ptr::from_ref(*binding)) {
-                Some(TypeTarget::Module((file, mod_path))) => {
-                    let target = ModuleLookupInput {
-                        file,
-                        mod_path,
-                        gated: true,
-                        ..input
-                    };
-                    self.lookup_in_module(target, segments, depth - 1, state)
-                }
-                // `use Enum::*` brings in the variants and nothing else. A
-                // variant shadows outer names, but it has no body to link.
+                Some(TypeTarget::Modules(modules)) => match modules.as_slice() {
+                    [(file, mod_path)] => {
+                        let target = ModuleLookupInput {
+                            file,
+                            mod_path,
+                            gated: true,
+                            ..input
+                        };
+                        self.lookup_in_module(target, segments, depth - 1, state)
+                    }
+                    many => {
+                        let lookups = many
+                            .iter()
+                            .map(|(file, mod_path)| {
+                                let target = ModuleLookupInput {
+                                    file,
+                                    mod_path,
+                                    gated: true,
+                                    ..input
+                                };
+                                state.glob_query(|state| {
+                                    self.lookup_in_module(target, segments, depth - 1, state)
+                                })
+                            })
+                            .collect();
+                        merge_module_lookups(lookups)
+                    }
+                },
                 Some(TypeTarget::Enum(variants)) if variants.contains(&segments[0]) => {
                     ModuleLookup::Found((ResolvedCallTarget::Unknown, None))
                 }
@@ -169,8 +151,6 @@ impl<'a> RustCallIndex<'a> {
                 ModuleLookup::Empty => {}
             }
         }
-        // Rust rejects two different imports of a name it uses, so one match
-        // settles the level, also beside a glob that cannot be decided.
         if found.len() == 1 {
             return ModuleLookup::Found(found.remove(0));
         }

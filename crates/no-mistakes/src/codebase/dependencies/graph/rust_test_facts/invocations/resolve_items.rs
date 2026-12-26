@@ -1,10 +1,11 @@
 use super::resolve::TargetPair;
-use super::resolve_helpers::{match_decl, RustDeclLookup};
+use super::resolve_helpers::{match_decl_in_block, RustDeclLookup};
 use super::resolve_index::{Module, RustCallIndex};
+use super::resolve_modules::merge_module_lookups;
 use super::resolve_state::ResolveState;
-use super::resolve_target::{named_functions, same_target};
+use super::resolve_target::named_functions;
 use super::resolve_visibility::{ModuleLookup, ModuleLookupInput, RustVisibilityCheck};
-use super::types::{ResolveScope, RustUseBinding};
+use super::types::{ResolveScope, RustFileInvocations, RustUseBinding};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use std::path::Path;
 
@@ -41,7 +42,9 @@ impl RustCallIndex<'_> {
                                     mod_path,
                                     ..input
                                 };
-                                self.lookup_in_module(child_input, rest, depth, state)
+                                state.glob_query(|state| {
+                                    self.lookup_in_module(child_input, rest, depth, state)
+                                })
                             })
                             .collect();
                         return merge_module_lookups(lookups);
@@ -59,7 +62,7 @@ impl RustCallIndex<'_> {
     }
 
     /// Look up a function, or a type and its method, that the module declares
-    /// or imports.
+    /// or imports. Multiple `#[cfg]` inline module blocks are checked separately.
     fn lookup_item(
         &self,
         input: ModuleLookupInput<'_>,
@@ -70,11 +73,42 @@ impl RustCallIndex<'_> {
         let Some(parsed) = self.files.get(input.file) else {
             return ModuleLookup::Undecided(Vec::new());
         };
+        let blocks = self.module_blocks(parsed, input.mod_path);
+        if blocks.len() > 1 {
+            let lookups = blocks
+                .into_iter()
+                .map(|block| {
+                    state.glob_query(|state| {
+                        self.lookup_item_in_block(
+                            input,
+                            parsed,
+                            Some(block),
+                            segments,
+                            depth,
+                            state,
+                        )
+                    })
+                })
+                .collect();
+            return merge_module_lookups(lookups);
+        }
+        self.lookup_item_in_block(input, parsed, None, segments, depth, state)
+    }
+
+    fn lookup_item_in_block(
+        &self,
+        input: ModuleLookupInput<'_>,
+        parsed: &RustFileInvocations,
+        block_filter: Option<usize>,
+        segments: &[String],
+        depth: usize,
+        state: &mut ResolveState,
+    ) -> ModuleLookup {
         let mut declared = parsed
             .types
             .iter()
             .any(|(m, n, _)| m == input.mod_path && *n == segments[0]);
-        match match_decl(parsed, input.mod_path, segments) {
+        match match_decl_in_block(parsed, input.mod_path, block_filter, segments) {
             RustDeclLookup::Found(decl) => {
                 let scope = decl.canonical_scope.as_str();
                 match self.decl_visibility(input, parsed, decl) {
@@ -91,14 +125,28 @@ impl RustCallIndex<'_> {
                 }
             }
             RustDeclLookup::Ambiguous(decls) => {
-                let candidates = decls
-                    .iter()
-                    .map(|d| (input.file.to_path_buf(), d.canonical_scope.clone()));
-                return ModuleLookup::Undecided(candidates.collect());
+                let visible: Vec<_> = decls
+                    .into_iter()
+                    .filter(|d| {
+                        self.decl_visibility(input, parsed, d) != RustVisibilityCheck::Hidden
+                    })
+                    .collect();
+                if visible.is_empty() {
+                    declared = true;
+                } else {
+                    let candidates = visible
+                        .into_iter()
+                        .map(|d| (input.file.to_path_buf(), d.canonical_scope.clone()));
+                    return ModuleLookup::Undecided(candidates.collect());
+                }
             }
             RustDeclLookup::NotFound => {}
         }
-        if let Some((binding, check)) = self.module_use(input, &segments[0]) {
+        let use_entry = match block_filter {
+            Some(block) => self.block_use(input, block, &segments[0]),
+            None => self.module_uses(input, &segments[0]).into_iter().next(),
+        };
+        if let Some((binding, check)) = use_entry {
             if check == RustVisibilityCheck::Hidden {
                 return ModuleLookup::Empty;
             }
@@ -122,7 +170,11 @@ impl RustCallIndex<'_> {
             // An item of the module shadows what its globs bring in.
             return ModuleLookup::Empty;
         }
-        self.lookup_in_globs(input, &self.module_globs(input), segments, depth, state)
+        let globs = match block_filter {
+            Some(block) => self.block_globs(input, block),
+            None => self.module_globs(input),
+        };
+        self.lookup_in_globs(input, &globs, segments, depth, state)
     }
 
     pub(super) fn expand_use(
@@ -142,32 +194,4 @@ impl RustCallIndex<'_> {
         };
         self.resolve_path_inner(scope, &expanded, binding.absolute, depth - 1, state)
     }
-}
-
-fn merge_module_lookups(mut lookups: Vec<ModuleLookup>) -> ModuleLookup {
-    if lookups
-        .iter()
-        .all(|lookup| matches!(lookup, ModuleLookup::Empty))
-    {
-        return ModuleLookup::Empty;
-    }
-    let all_agree = lookups
-        .iter()
-        .all(|lookup| matches!(lookup, ModuleLookup::Found(_)))
-        && lookups.windows(2).all(|pair| match (&pair[0], &pair[1]) {
-            (ModuleLookup::Found(left), ModuleLookup::Found(right)) => same_target(left, right),
-            _ => false,
-        });
-    if all_agree {
-        return lookups.pop().unwrap_or(ModuleLookup::Empty);
-    }
-    let candidates = lookups
-        .into_iter()
-        .flat_map(|lookup| match lookup {
-            ModuleLookup::Found(pair) => named_functions(&pair),
-            ModuleLookup::Undecided(candidates) => candidates,
-            ModuleLookup::Empty => Vec::new(),
-        })
-        .collect();
-    ModuleLookup::Undecided(candidates)
 }

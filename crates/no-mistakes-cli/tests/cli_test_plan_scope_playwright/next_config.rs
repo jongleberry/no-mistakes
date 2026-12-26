@@ -351,3 +351,27 @@ fn direct_page_visits_require_the_whole_next_mount() {
         "specs/mounted.spec.ts"
     );
 }
+
+#[test]
+fn unknown_middle_segment_preserves_a_config_candidate() {
+    let fixture = materialize("../test-cases/playwright", "quince-partial");
+    let root = fixture.path().to_str().unwrap();
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root,
+        "--changed-file",
+        "next.config.ts",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "playwright-navigation-unresolved"
+                && warning["file"] == "specs/partial.spec.ts"
+        }),
+        "{plan}"
+    );
+}

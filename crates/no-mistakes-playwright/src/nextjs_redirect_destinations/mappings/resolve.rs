@@ -35,10 +35,30 @@ impl Mappings {
     /// Partial navigations can still depend on a capture-only config. A
     /// literal segment before the first unknown can rule out the source.
     pub fn possible_capture(&self, url: Option<&str>) -> bool {
-        self.rules.iter().any(|rule| {
-            rule.capture.is_some()
-                && url.is_none_or(|path| rule.could_match(path) || path.starts_with("/${"))
-        })
+        self.rules
+            .iter()
+            .filter(|rule| rule.capture.is_some())
+            .filter_map(|rule| rule.source.as_deref())
+            .any(|source| {
+                url.is_none_or(|path| {
+                    let mut parts = source.split('/');
+                    for segment in path.split('/') {
+                        if segment.contains("${") {
+                            return true;
+                        }
+                        let Some(part) = parts.next() else {
+                            return false;
+                        };
+                        if part.starts_with(':') {
+                            return true;
+                        }
+                        if !part.eq_ignore_ascii_case(segment) {
+                            return false;
+                        }
+                    }
+                    true
+                })
+            })
     }
 
     /// A matched source with no target remains a possible config dependency.

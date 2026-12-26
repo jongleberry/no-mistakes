@@ -15,8 +15,23 @@ pub(in crate::embedded::walk) fn note_var_holder(
     scope_index: usize,
     name: &str,
 ) {
-    let Some(holder) = const_holder(visitor, init) else {
-        return;
+    // An initializer whose own evaluation reassigns something it reads makes
+    // the capture a lie in both directions: a property read after the write
+    // is not the value the pre-walk classification saw, and one read before
+    // it may hide a fragment the write introduces. What it holds is unproven.
+    let writey = crate::embedded::walk::variants::switch::labels::contains_write(init);
+    let holder = match (writey, const_holder(visitor, init)) {
+        (true, _)
+            if matches!(
+                unwrap_ts_wrappers(init),
+                Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
+            ) =>
+        {
+            crate::embedded::walk::const_literals::Holder::Unreadable
+        }
+        (true, Some(_)) => crate::embedded::walk::const_literals::Holder::Unreadable,
+        (_, Some(holder)) => holder,
+        (_, None) => return,
     };
     if let Expression::Identifier(source) = unwrap_ts_wrappers(init) {
         // Copying is a read, not a mutation: the reference must not poison

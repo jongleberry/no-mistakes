@@ -3,7 +3,7 @@ use super::super::{resolve, ScopeVisitor};
 use super::control::{abrupt, branch_paths, Snapshot};
 use oxc_ast::ast::{Statement, SwitchStatement};
 use oxc_ast_visit::Visit;
-mod labels;
+pub(in crate::embedded::walk) mod labels;
 mod opaque;
 mod state;
 use state::join;

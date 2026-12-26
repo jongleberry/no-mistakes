@@ -10,7 +10,7 @@ use oxc_syntax::scope::ScopeFlags;
 /// Failed labels can change scalar guards before a later case or default runs.
 /// The switch fallback discards finite facts instead of replaying those writes
 /// on each entry/fallthrough path.
-pub(super) fn contains_write(expression: &Expression<'_>) -> bool {
+pub(in crate::embedded::walk) fn contains_write(expression: &Expression<'_>) -> bool {
     let mut writes = Writes::default();
     writes.visit_expression(expression);
     writes.found

@@ -156,6 +156,7 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
             "src/forms/copied-property.mts",
             "src/forms/round-four.mts",
             "src/forms/round-five.mts",
+            "src/forms/round-six.mts",
         ],
     );
 }

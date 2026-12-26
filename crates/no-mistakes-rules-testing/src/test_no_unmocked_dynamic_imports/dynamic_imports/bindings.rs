@@ -1,6 +1,6 @@
 use super::syntax;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
+use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::{ReferenceId, Semantic, SymbolId};
 use std::collections::{HashMap, HashSet};
@@ -50,37 +50,75 @@ pub(super) fn bindings(semantic: &Semantic<'_>) -> Bindings {
 fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
     let scopes = semantic.scoping();
     let mut visited = HashSet::new();
+    let mut key = None;
     while visited.insert(id) {
         let node = scopes.symbol_declaration(id);
         match semantic.nodes().kind(node) {
-            AstKind::ImportSpecifier(binding) => {
+            AstKind::ImportSpecifier(_) | AstKind::ImportNamespaceSpecifier(_) => {
                 let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(node) else {
                     break;
                 };
-                if import.import_kind.is_type() || binding.import_kind.is_type() {
+                if import.import_kind.is_type() {
                     break;
                 }
                 let module = no_mistakes_ts_facts::ast::js_literal(&import.source);
-                let imported = binding.imported.name();
-                if framework_export(&module, imported.as_str(), receiver) {
+                let imported = match (semantic.nodes().kind(node), key) {
+                    (AstKind::ImportSpecifier(binding), None) if !binding.import_kind.is_type() => {
+                        binding.imported.name().to_string()
+                    }
+                    (AstKind::ImportNamespaceSpecifier(_), Some(name)) => name,
+                    _ => break,
+                };
+                if framework_export(&module, &imported, receiver) {
                     return Origin::Framework;
                 }
                 if !matches!(module.as_ref(), "vitest" | "@jest/globals") {
                     return Origin::Imported(ReceiverImport {
                         module: module.into_owned(),
-                        imported: imported.to_string(),
+                        imported,
                         receiver: receiver.to_string(),
                     });
                 }
                 break;
             }
             AstKind::VariableDeclarator(decl) if !scopes.symbol_is_mutated(id) => {
-                if commonjs_binding(semantic, decl, id, receiver) {
-                    return Origin::Framework;
+                let Some(mut value) = decl.init.as_ref().map(unwrap_ts_wrappers) else {
+                    break;
+                };
+                if let BindingPattern::ObjectPattern(object) = &decl.id {
+                    let Some(name) = object.properties.iter().find_map(|property| {
+                        let BindingPattern::BindingIdentifier(binding) = &property.value else {
+                            return None;
+                        };
+                        if binding.symbol_id.get() != Some(id) {
+                            return None;
+                        }
+                        property.key.static_name()?.as_str().map(str::to_owned)
+                    }) else {
+                        break;
+                    };
+                    if key.replace(name).is_some() {
+                        break;
+                    }
+                } else if !matches!(decl.id, BindingPattern::BindingIdentifier(_)) {
+                    break;
                 }
-                let Some(Expression::Identifier(alias)) =
-                    decl.init.as_ref().map(unwrap_ts_wrappers)
-                else {
+                if let Some(member) = value.as_member_expression() {
+                    let Some(name) = member.static_property_name().and_then(|k| k.as_str()) else {
+                        break;
+                    };
+                    if key.replace(name.to_owned()).is_some() {
+                        break;
+                    }
+                    value = unwrap_ts_wrappers(member.object());
+                }
+                if let Some(module) = required_module(semantic, value) {
+                    if key.is_some_and(|name| framework_export(&module, &name, receiver)) {
+                        return Origin::Framework;
+                    }
+                    break;
+                }
+                let Expression::Identifier(alias) = value else {
                     break;
                 };
                 let Some(target) = alias
@@ -103,45 +141,6 @@ pub fn framework_export(source: &str, imported: &str, local: &str) -> bool {
         (source, imported, local),
         ("vitest", "vi" | "vitest", "vi") | ("@jest/globals", "jest", "jest")
     )
-}
-
-fn commonjs_binding(
-    semantic: &Semantic<'_>,
-    declaration: &VariableDeclarator<'_>,
-    id: SymbolId,
-    receiver: &str,
-) -> bool {
-    let Some(value) = declaration.init.as_ref().map(unwrap_ts_wrappers) else {
-        return false;
-    };
-    match &declaration.id {
-        BindingPattern::ObjectPattern(object) => {
-            let Some(source) = required_module(semantic, value) else {
-                return false;
-            };
-            object.properties.iter().any(|property| {
-                let BindingPattern::BindingIdentifier(binding) = &property.value else {
-                    return false;
-                };
-                binding.symbol_id.get() == Some(id)
-                    && property.key.static_name().is_some_and(|name| {
-                        name.as_str()
-                            .is_some_and(|key| framework_export(&source, key, receiver))
-                    })
-            })
-        }
-        BindingPattern::BindingIdentifier(_) => {
-            let Some(member) = value.as_member_expression() else {
-                return false;
-            };
-            let Some(name) = member.static_property_name().and_then(|key| key.as_str()) else {
-                return false;
-            };
-            required_module(semantic, unwrap_ts_wrappers(member.object()))
-                .is_some_and(|source| framework_export(&source, name, receiver))
-        }
-        _ => false,
-    }
 }
 
 fn required_module(semantic: &Semantic<'_>, value: &Expression<'_>) -> Option<String> {

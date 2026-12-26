@@ -2,7 +2,8 @@ import { test } from 'vitest'
 
 const { jest: runner } = require('@jest/globals')
 const jest = runner
-const vi = require('vitest')['vi']
+const framework = require('vitest')
+const vi = framework['vi']
 jest.mock('one', () => ({}))
 vi.mock(import('two'), () => ({}))
 

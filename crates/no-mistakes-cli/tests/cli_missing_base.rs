@@ -3,7 +3,11 @@ use crate::common::{run, stdout};
 use serde_json::{json, Value};
 
 fn report(args: &[&str], exit: i32) -> Value {
-    let root = crate::saved_fixture::materialize("tsconfig/lumora", "recall");
+    fixture_report("recall", args, exit)
+}
+
+fn fixture_report(name: &str, args: &[&str], exit: i32) -> Value {
+    let root = crate::saved_fixture::materialize("tsconfig/lumora", name);
     let mut command = args.to_vec();
     command.extend(["--root", root.path().to_str().unwrap()]);
     let output = run(&command);
@@ -76,6 +80,42 @@ fn lumora_symbol_impact_follows_a_possible_suffix_reader() {
             "shimmer.css.js#default",
             "--format",
             "json",
+        ],
+        0,
+    );
+    assert_eq!(plan["selected_tests"][0]["test_file"], "prism.test.ts");
+}
+
+#[test]
+fn lumora_scoped_plan_reaches_dependencies_beyond_a_possible_import() {
+    let plan = fixture_report(
+        "scoped",
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            "leaf.ts",
+            "--format",
+            "json",
+        ],
+        0,
+    );
+    assert_eq!(plan["inventory"]["scope"], "projects");
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(plan["selected_tests"][0]["test_file"], "prism.test.ts");
+}
+
+#[test]
+fn lumora_deleted_suffix_still_reaches_the_importing_test() {
+    let diff = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/tsconfig/lumora/deleted/removed.diff"
+    );
+    let plan = fixture_report(
+        "deleted",
+        &[
+            "tests", "plan", "vitest", "--diff", diff, "--format", "json",
         ],
         0,
     );

@@ -1,0 +1,6 @@
+diff --git a/shimmer.css.js b/shimmer.css.js
+deleted file mode 100644
+--- a/shimmer.css.js
++++ /dev/null
+@@ -1 +0,0 @@
+-export default 1;

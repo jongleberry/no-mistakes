@@ -20,6 +20,7 @@ pub struct EffectiveConfig {
     pub module_resolution: Option<Option<String>>,
     module: Option<Option<String>>,
     missing_base: bool,
+    module_shadowed: bool,
     resolve_json: Option<Option<bool>>,
     verbatim_module_syntax: Option<bool>,
     pub references: Vec<PathBuf>,
@@ -55,6 +56,7 @@ impl EffectiveConfig {
             module_resolution: None,
             module: None,
             missing_base: false,
+            module_shadowed: false,
             resolve_json: None,
             verbatim_module_syntax: None,
             references: Vec::new(),
@@ -64,13 +66,19 @@ impl EffectiveConfig {
 
     fn missing_base(&mut self) {
         self.missing_base = true;
-        self.module = None;
+        // Keep the last readable module for package conditions, as EmitOptions
+        // does for node_module_mode. It cannot decide a default across this gap.
+        self.module_shadowed = true;
         self.module_resolution = None;
+    }
+
+    fn module_for_resolution(&self) -> &Option<Option<String>> {
+        if self.module_shadowed { &None } else { &self.module }
     }
 
     fn mode_is_known(&self) -> bool {
         no_mistakes_ts_facts::module_resolution::mode_is_known(
-            self.missing_base, &self.module, &self.module_resolution,
+            self.missing_base, self.module_for_resolution(), &self.module_resolution,
         )
     }
 
@@ -86,7 +94,10 @@ impl EffectiveConfig {
         if base.custom_conditions.is_some() { self.custom_conditions = base.custom_conditions; }
         if base.module_resolution.is_some() { self.module_resolution = base.module_resolution; }
         if base.resolve_json.is_some() { self.resolve_json = base.resolve_json; }
-        if base.module.is_some() { self.module = base.module; }
+        if base.module.is_some() {
+            self.module = base.module;
+            self.module_shadowed = base.module_shadowed;
+        }
         if base.verbatim_module_syntax.is_some() { self.verbatim_module_syntax = base.verbatim_module_syntax; }
         self.uses_config_dir |= base.uses_config_dir;
         self.identity.extend(base.identity);
@@ -106,7 +117,7 @@ impl EffectiveConfig {
 
     // TypeScript 6 defaults to bundler resolution outside classic and Node modes.
     fn resolves_json(&self) -> bool {
-        let module = self.module.as_ref().and_then(|value| value.as_deref());
+        let module = self.module_for_resolution().as_ref().and_then(|value| value.as_deref());
         self.resolve_json.flatten().unwrap_or_else(|| {
             matches!(module, Some("node20" | "nodenext"))
                 || (self.mode_is_known()

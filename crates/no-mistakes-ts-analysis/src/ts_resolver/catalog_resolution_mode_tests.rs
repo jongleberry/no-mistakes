@@ -53,3 +53,17 @@ fn lumora_missing_base_leaves_mode_unknown_until_overridden() {
         );
     }
 }
+
+#[test]
+fn lumora_missing_base_preserves_the_last_readable_node_emit_setting() {
+    let root = lumora("missing");
+    let path = root.join("node-first.json");
+    let (_, emit) = load_tsconfig_with_emit(&path, None).unwrap();
+    let mut builder = CatalogBuilder::new(&root, &[], &[], None, None);
+    let effective = builder.load_effective(&path).unwrap();
+    let config = CatalogConfig::automatic(path, effective, false, true);
+    assert!(emit.node_module_mode());
+    assert_eq!(config.module.as_deref(), Some("node16"));
+    assert_eq!(emit.resolution_mode(), None);
+    assert_eq!(config.resolution_mode(), None);
+}

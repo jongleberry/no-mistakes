@@ -46,7 +46,7 @@ async function page(limit) {
 With `rowProperties: ["rows"]`, `const { rows } = await findRows({ limit })` and
 `const { rows: users } = …` are the same fetched list as `result.rows`. A nested pattern, a
 default value, a computed key, and rows replaced on the result first are not judged. With
-`checkUnverifiedLengths`, such destructured rows are reported whatever size the fetch asks for,
+`checkUnverifiedLengths` or `checkUnverifiedBindings` for the corresponding flag, comparisons on these destructured rows are reported whatever size the fetch asks for,
 because the size can be inside the SQL text.
 
 ## Related rules

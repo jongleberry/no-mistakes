@@ -34,7 +34,7 @@ impl ImportResolver<'_> {
             None => {
                 // ast-grep-ignore: no-discarded-source-read
                 let text = crate::source_access::read_prepared_or_open(None, manifest).ok()?;
-                Arc::new(serde_json::from_str::<serde_json::Value>(&text).ok()?)
+                Arc::new(crate::source_access::parse_manifest_json(&text).ok()?)
             }
         };
         json.get("main")?

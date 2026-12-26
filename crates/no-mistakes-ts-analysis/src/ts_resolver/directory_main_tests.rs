@@ -199,3 +199,37 @@ fn scoped_resolver_with_sources_and_default_session_sources() {
     );
     assert_eq!(sources.reads.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
+
+fn assert_directory_resolution(specifier: &str, expected: &str) {
+    let root = fixture_root();
+    let tsconfig = TsConfig {
+        dir: root.clone(),
+        paths: Vec::new(),
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let resolved = ImportResolver::new(&tsconfig)
+        .without_cache()
+        .resolve(specifier, &root.join("main.ts"));
+    assert_eq!(
+        resolved
+            .as_deref()
+            .and_then(|path| path.strip_prefix(&root).ok()),
+        Some(Path::new(expected))
+    );
+}
+
+#[test]
+fn directory_main_regression_extension() {
+    assert_directory_resolution("./luma.js", "lib/inner.js");
+}
+
+#[test]
+fn directory_main_regression_bom() {
+    assert_directory_resolution("./nori", "lib/inner.js");
+}
+
+#[test]
+fn directory_main_regression_file_first() {
+    assert_directory_resolution("./vela.js", "vela.ts");
+}

@@ -15,8 +15,19 @@ pub(in crate::embedded::walk) fn merge_assigned(
     visitor: &mut ScopeVisitor<'_>,
     name: &str,
     right: &Expression<'_>,
-    plain_assign: bool,
+    operator: oxc_ast::ast::AssignmentOperator,
 ) {
+    // An arithmetic or bitwise compound produces a primitive whatever the
+    // operands held, so it overwrites exactly as a plain assignment of a
+    // plain value does; only the logical compounds may keep the old value.
+    let arithmetic = !matches!(
+        operator,
+        oxc_ast::ast::AssignmentOperator::Assign
+            | oxc_ast::ast::AssignmentOperator::LogicalAnd
+            | oxc_ast::ast::AssignmentOperator::LogicalOr
+            | oxc_ast::ast::AssignmentOperator::LogicalNullish
+    );
+    let plain_assign = matches!(operator, oxc_ast::ast::AssignmentOperator::Assign) || arithmetic;
     // An assignment copying a variable shares its object exactly as a
     // declaration copy does, so the names alias the same way.
     if let Expression::Identifier(source) = unwrap_ts_wrappers(right) {
@@ -35,6 +46,9 @@ pub(in crate::embedded::walk) fn merge_assigned(
     // Outer `None` cannot be judged at all; inner `None` is a value the
     // classifier read fully and found plain.
     let classified = || -> Option<Option<SiteArg>> {
+        if arithmetic {
+            return Some(None);
+        }
         match unwrap_ts_wrappers(right) {
             Expression::Identifier(ident) => {
                 if visitor.imported_names.contains(ident.name.as_str())

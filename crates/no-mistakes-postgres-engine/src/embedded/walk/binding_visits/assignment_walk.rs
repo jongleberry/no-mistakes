@@ -86,7 +86,7 @@ impl<'a> ScopeVisitor<'a> {
                 self,
                 ident.name.as_str(),
                 &assign.right,
-                assign.operator == ast::AssignmentOperator::Assign,
+                assign.operator,
             );
             self.mark_dynamic(ident.name.as_str());
             self.set_variants(ident.name.as_str(), variants, variants_limit);

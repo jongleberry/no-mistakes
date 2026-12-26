@@ -10,6 +10,7 @@ pub fn has_server_route_shape_from_program(
     program: &Program<'_>,
 ) -> bool {
     let mut visitor = ServerRouteVisitor::new(path, source);
+    visitor.pre_collect_named_handlers(program);
     visitor.visit_program(program);
     let facts = visitor.facts;
     let has_known_route = facts.routes.iter().any(|route| {

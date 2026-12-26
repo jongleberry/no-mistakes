@@ -256,6 +256,25 @@ fn extract_file_skips_computed_nestjs_paths() {
 }
 
 #[test]
+fn hono_handler_shape_and_string_coercion_use_the_same_facts() {
+    let path = fixture("hono-handler-shape.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(has_shape);
+    let facts = extract_file(&path).unwrap();
+    assert_eq!(facts.routes.len(), 1);
+    assert_eq!(facts.routes[0].raw_path, "/wood");
+    assert_eq!(facts.routes[0].line, 5);
+    assert_eq!(
+        facts.diagnostics,
+        [(6, "Cannot resolve Hono route path".into())]
+    );
+}
+
+#[test]
 fn extract_file_recognizes_bun_serve_routes_and_skips_dynamic_keys() {
     let path = fixture("bun-serve.ts");
     let source = std::fs::read_to_string(&path).unwrap();

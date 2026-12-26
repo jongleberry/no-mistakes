@@ -6,7 +6,8 @@ assertions. The reports connect tests to routes, selectors and network calls.
 A literal browser visit can reach a page through a Next.js redirect or rewrite.
 For example, with an app mounted at `/market`, a rewrite from `/old/:id` to
 `/fruit/:id` sends `/market/old/42` to the app page for `/fruit/42`.
-The edge keeps the URL the test opened. The alias itself adds no new coverage requirement.
+A direct visit to `/market/fruit/42` reaches the same page. A visit to
+`/fruit/42` falls outside this mount. The edge keeps the URL the test opened. The alias itself adds no new coverage requirement.
 An earlier pattern can take precedence over a literal URL. Unrelated patterns
 and options such as `output: "standalone"` and `headers()` preserve the other
 mappings. Static export excludes server routing.

@@ -60,8 +60,12 @@ pub(super) fn rules(program: &Program<'_>) -> Option<(String, Vec<Rule>)> {
             _ => return false,
         };
         !key.is_computed()
-            && static_property_key_name(key)
-                .is_some_and(|key| !matches!(key.as_ref(), "redirects" | "rewrites" | "__proto__"))
+            && static_property_key_name(key).is_some_and(|key| {
+                !matches!(
+                    key.as_ref(),
+                    "redirects" | "rewrites" | "basePath" | "__proto__"
+                )
+            })
     }) {
         return Some(Default::default());
     }

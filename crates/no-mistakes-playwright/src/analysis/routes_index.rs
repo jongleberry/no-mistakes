@@ -106,21 +106,21 @@ impl RouteIndex {
     fn resolve_visit<'a>(&self, url: &'a str) -> (Option<std::borrow::Cow<'a, str>>, bool, bool) {
         use crate::nextjs_redirect_destinations::mappings::Phase;
         let path = matcher::reference_path(url);
-        let Some((phase, destination)) = self.aliases.resolve(path) else {
-            return (Some(url.into()), false, false);
-        };
         let local = self.aliases.local(path);
+        let Some((phase, destination)) = self.aliases.resolve(path) else {
+            return (local.map(Into::into), false, false);
+        };
         let handler = |path: &str| {
             self.handlers
                 .as_ref()
                 .and_then(|h| h.best_filesystem_match(path))
         };
         if matches!(phase, Phase::After | Phase::Fallback) {
-            if let Some(&page) = self.before_rewrites.get(local) {
-                return (page.then(|| local.into()), false, false);
+            if let Some(&page) = local.and_then(|path| self.before_rewrites.get(path)) {
+                return (local.filter(|_| page).map(Into::into), false, false);
             }
         }
-        if phase == Phase::Fallback {
+        if let (Phase::Fallback, Some(local)) = (phase, local) {
             let page = self.best_filesystem_match(local);
             if handler(local) > page {
                 return (None, false, false);

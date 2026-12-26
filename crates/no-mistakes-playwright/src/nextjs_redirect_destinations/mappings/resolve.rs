@@ -70,11 +70,11 @@ impl Mappings {
         None
     }
 
-    pub fn local<'a>(&self, path: &'a str) -> &'a str {
+    pub fn local<'a>(&self, path: &'a str) -> Option<&'a str> {
         match path.strip_prefix(&self.mount) {
-            Some("") => "/",
-            Some(local) if local.starts_with('/') => local,
-            _ => path,
+            Some("") => Some("/"),
+            Some(local) if local.starts_with('/') => Some(local),
+            _ => None,
         }
     }
 }

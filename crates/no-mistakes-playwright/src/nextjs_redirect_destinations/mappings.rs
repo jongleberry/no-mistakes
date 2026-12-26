@@ -25,7 +25,7 @@ pub struct Mappings {
 
 impl Mappings {
     pub fn is_empty(&self) -> bool {
-        !self.has_rules() && !self.incomplete
+        self.mount.is_empty() && !self.has_rules() && !self.incomplete
     }
 }
 

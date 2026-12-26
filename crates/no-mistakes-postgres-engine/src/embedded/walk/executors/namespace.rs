@@ -57,7 +57,10 @@ pub(crate) struct MemberQueryProof {
     pub(super) escapes: HashMap<Origin, Vec<Escape>>,
     pub(super) exempt_object_spans: crate::fx::FxHashSet<u32>,
     pub(super) call_object_spans: FxHashMap<u32, ((u32, u32), crate::fx::FxHashSet<String>)>,
+    pub(in crate::embedded::walk) opened_forwarded:
+        FxHashMap<(u32, u32), Vec<crate::embedded::walk::inventory_helpers::ExecutorSlot>>,
     pub(in crate::embedded::walk) fresh_parameters: crate::fx::FxHashSet<u32>,
+    pub(in crate::embedded::walk) in_thrown_new: bool,
     pub(in crate::embedded::walk) immediate: Option<u32>,
     pub(in crate::embedded::walk) immediate_owners: FxHashMap<u32, (Option<u32>, Option<u32>)>,
     pub(in crate::embedded::walk) loop_inputs: FxHashMap<u32, oxc_span::Span>,

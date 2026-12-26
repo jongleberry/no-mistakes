@@ -70,4 +70,34 @@ impl TypeScriptFile<'_> {
         }
         out
     }
+
+    pub fn check_calls(
+        self,
+        options: &Policy,
+        rel: &str,
+        calls: &[EmbeddedSqlCall],
+        call_spans: &[(u32, u32)],
+        statements: &[SqlStatementFileFacts],
+        only_span: Option<(u32, u32)>,
+    ) -> FileOutcome {
+        let mut out = FileOutcome::default();
+        let mut comments = TsComments {
+            path: self.path,
+            sources: self.sources,
+            syntax: self.syntax,
+            marker: options.marker,
+            spans: self.spans,
+            locks: Default::default(),
+            index: None,
+        };
+        let list = embedded::CallList {
+            calls,
+            call_spans,
+            statements,
+            followed: None,
+            only_span,
+        };
+        embedded::check_call_list(options, rel, list, &mut comments, &mut out, |_, _| {});
+        out
+    }
 }

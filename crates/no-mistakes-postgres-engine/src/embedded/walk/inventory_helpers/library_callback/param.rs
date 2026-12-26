@@ -13,7 +13,7 @@ pub(super) fn is_destructured_param(pattern: &BindingPattern<'_>) -> bool {
     matches!(pattern, BindingPattern::ObjectPattern(_))
 }
 
-pub(super) fn is_non_callback_value(expr: &Expression<'_>) -> bool {
+pub(in super::super) fn is_non_callback_value(expr: &Expression<'_>) -> bool {
     matches!(
         expr,
         Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
@@ -39,7 +39,7 @@ pub(super) fn resolve_query<'a>(walker: &BodyWalker<'a, '_>, arg: &Expression<'a
     }
 }
 
-pub(super) fn inline_executors(
+pub(in super::super) fn inline_executors(
     walker: &BodyWalker<'_, '_>,
     expr: &Expression<'_>,
 ) -> Vec<TrackedBinding> {

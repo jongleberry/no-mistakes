@@ -6,7 +6,7 @@ mod param;
 use super::body::BodyWalker;
 use super::body_calls::resolve_helper_callee;
 use super::body_library::visit_options;
-use super::library_built::{built, Built, Query};
+use super::library_built::Query;
 use super::library_copy::copied;
 use super::model::{ExecutorSlot, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -14,13 +14,20 @@ use oxc_ast::ast::{ArrowFunctionBody, CallExpression, Expression};
 use oxc_ast_visit::Visit;
 use oxc_span::{GetSpan, Span};
 use param::{
-    bind_callback_param, can_bind_param, inline_executors, is_destructured_param,
-    is_non_callback_value, resolve_query, uses_arguments, visit_args_quiet,
+    bind_callback_param, can_bind_param, is_destructured_param, resolve_query, uses_arguments,
+    visit_args_quiet,
 };
+pub(super) use param::{inline_executors, is_non_callback_value};
 
 pub(super) fn is_opener(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_>) -> bool {
-    matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
-        if walker.ctx.openers.contains(id.name.as_str()))
+    match unwrap_ts_wrappers(&call.callee) {
+        Expression::Identifier(id) => walker.ctx.openers.contains(id.name.as_str()),
+        Expression::StaticMemberExpression(member) if !member.optional => {
+            matches!(unwrap_ts_wrappers(&member.object), Expression::Identifier(ns)
+                if walker.ctx.openers.contains(&format!("{}.{}", ns.name, member.property.name)))
+        }
+        _ => false,
+    }
 }
 
 pub(super) fn try_callback<'a>(
@@ -172,28 +179,5 @@ fn try_named_callback<'a>(
         }
         Query::Many(bindings) => mark_unfollowed(walker, call, arg, Some(bindings), copies, true),
         Query::Missing => mark_unfollowed(walker, call, arg, None, copies, true),
-    }
-}
-
-pub(super) fn mark_unread_opener<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
-    let has_callback = call.arguments.len() == 2
-        && !call.arguments[1]
-            .as_expression()
-            .map(unwrap_ts_wrappers)
-            .is_some_and(is_non_callback_value);
-    for expr in call
-        .arguments
-        .iter()
-        .filter_map(oxc_ast::ast::Argument::as_expression)
-    {
-        let built = built(walker, expr).cloned();
-        for (_, binding) in built.iter().flat_map(Built::executors) {
-            walker.mark_unresolved(binding.clone(), call.span);
-        }
-        if has_callback {
-            for binding in inline_executors(walker, expr) {
-                walker.mark_unresolved(binding, call.span);
-            }
-        }
     }
 }

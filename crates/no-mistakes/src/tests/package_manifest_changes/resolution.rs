@@ -10,6 +10,7 @@ impl PackageManifestAnalysis {
             // Unlike a dependency bump, an entry change affects importers outside its owner.
             manifest_scope: Vec::new(),
             // The manifest warning already covers imports lost during resolution.
+            resolution_change: true,
             warn_if_untraceable: false,
         });
     }

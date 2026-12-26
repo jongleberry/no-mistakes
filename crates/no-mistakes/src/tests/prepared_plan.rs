@@ -118,6 +118,7 @@ pub(crate) struct LockfileChangedPackage {
     pub(crate) package_name: String,
     pub(crate) lockfile_rel: String,
     pub(crate) manifest_scope: Vec<PathBuf>,
+    pub(crate) resolution_change: bool,
     pub(crate) warn_if_untraceable: bool,
 }
 

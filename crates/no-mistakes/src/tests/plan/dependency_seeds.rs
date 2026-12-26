@@ -56,9 +56,7 @@ pub(super) fn trace_and_fallback(
     for change in packages.iter() {
         let pkg_name = &change.package_name;
         let lockfile_rel = &change.lockfile_rel;
-        let manifest_scope = &change.manifest_scope;
-        let start_nodes =
-            subpaths.start_nodes(graph, pkg_name, manifest_scope, workspace_map, one_search);
+        let start_nodes = subpaths.start_nodes(graph, change, workspace_map, one_search);
         let mut seeded_any_test = false;
         for scoped_start in start_nodes {
             trace_lockfile_seed(

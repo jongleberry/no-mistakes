@@ -8,8 +8,6 @@ use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
 
-#[cfg(test)]
-mod tests;
 mod writes;
 
 impl<'ast> Collector<'_, 'ast> {

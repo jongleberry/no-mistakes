@@ -1,5 +1,4 @@
-use crate::test_reliability::ast::{bindings, configs, Collector};
-use crate::test_reliability::{Location, Shape, SourceDemand};
+use super::*;
 use oxc_allocator::Allocator;
 use std::fmt::Write;
 use std::path::Path;
@@ -26,7 +25,10 @@ fn collect_playwright(source: &str) -> (Vec<Location>, usize) {
         read_constants: configs::ReadConstants::default(),
     };
     collector.collect_calls();
-    (collector.locations, collector.read_constants.write_scans())
+    (
+        collector.locations,
+        collector.read_constants.write_scans.get(),
+    )
 }
 
 #[test]

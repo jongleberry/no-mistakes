@@ -32,7 +32,6 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     fn scan_symbol(&self, symbol: SymbolId) -> ScannedSymbol<'ast> {
-        #[cfg(test)]
         self.read_constants.record_write_scan();
         let scope = self.bindings.semantic.scoping();
         let symbol_scope = scope.symbol_scope_id(symbol);

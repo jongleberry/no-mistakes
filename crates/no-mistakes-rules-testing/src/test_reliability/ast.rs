@@ -14,6 +14,9 @@ mod configs;
 pub use configs::{collect_exported_project_lists, has_local_project_list_exports};
 mod factories;
 
+#[cfg(test)]
+mod tests;
+
 pub fn collect<'a>(
     demand: SourceDemand,
     source: &str,

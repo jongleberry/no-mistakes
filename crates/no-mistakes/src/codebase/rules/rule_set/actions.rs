@@ -39,11 +39,13 @@ pub struct ListedErrorsRule {
     pub diagnostics: Diagnostics,
 }
 
+pub type RunnerCoverage =
+    fn(&NoMistakesActionsHost<'_>, &[PathBuf], bool) -> Result<(AnalysisDiagnostics, bool)>;
+
 pub struct RunnerPolicyRule {
     pub validate: Validate,
     pub diagnostics: Diagnostics,
-    pub diagnostics_with_coverage:
-        fn(&NoMistakesActionsHost<'_>, &[PathBuf], bool) -> Result<(AnalysisDiagnostics, bool)>,
+    pub diagnostics_with_coverage: RunnerCoverage,
     pub compile_exclude_paths: fn(&RuleDef) -> Result<globset::GlobSet>,
     pub workflow_selected: fn(&NoMistakesActionsHost<'_>, &Path, &globset::GlobSet) -> bool,
     pub workflows_needing_runner_document:

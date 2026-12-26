@@ -155,7 +155,7 @@ pub(crate) static RULES: ActionsRules = ActionsRules {
             rules::runner_policy::workflows_needing_runner_document(host, files)
         },
         guard_selected_workflows: |host, files| {
-            rules::runner_policy::guard_selected_workflows(host, files)
+            rules::runner_policy::guard_selected_workflows(host, files);
         },
         selector_paths: |host, rule| rules::runner_policy::selector_paths(host, rule),
     },

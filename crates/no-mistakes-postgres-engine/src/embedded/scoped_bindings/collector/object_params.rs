@@ -120,15 +120,8 @@ impl ScopeCollector {
         opaque: bool,
         scope: Span,
     ) {
-        if let Some(parts) = crate::executor_types::parts(annotated) {
-            for part in parts {
-                self.bind_object_properties(object, part, opaque, scope);
-            }
-            return;
-        }
-        let TSType::TSTypeLiteral(literal) = annotated else {
-            return;
-        };
+        let mut members = Vec::new();
+        literal_members(annotated, &mut members);
         for property in &object.properties {
             let (Some(key), BindingPattern::BindingIdentifier(local)) = (
                 no_mistakes_ts_facts::ast::property_key_name(&property.key),
@@ -137,40 +130,44 @@ impl ScopeCollector {
                 continue;
             };
             let mut uncertain = opaque;
-            let mut hit = NameHit {
-                confirmed: false,
-                owners: Vec::new(),
-            };
-            let typed = literal.members.iter().any(|member| {
+            let mut types = Vec::new();
+            for member in &members {
                 let TSSignature::TSPropertySignature(signature) = member else {
-                    return false;
+                    continue;
                 };
                 if no_mistakes_ts_facts::ast::property_key_name(&signature.key).as_deref()
                     != Some(key.as_ref())
                 {
-                    return false;
+                    continue;
                 }
                 let Some(annotation) = &signature.type_annotation else {
-                    return false;
+                    continue;
                 };
                 self.record_undeclared(
                     local.name.as_str(),
                     scope.start,
                     &annotation.type_annotation,
                 );
-                uncertain |= opaque_intersection(&annotation.type_annotation);
-                hit = owners::type_hit(
-                    &self.types,
-                    &self.provisional_types,
-                    &annotation.type_annotation,
-                );
-                hit.confirmed || !hit.owners.is_empty()
-            });
+                let ty = &annotation.type_annotation;
+                uncertain |= crate::executor_types::opaque_member(ty) || opaque_intersection(ty);
+                types.push(ty);
+            }
+            let hit = owners::members_hit(&self.types, &self.provisional_types, types);
             if uncertain {
                 self.record_opaque(local.span.start, hit);
-            } else if typed {
+            } else if hit.confirmed || !hit.owners.is_empty() {
                 self.record(local.name.as_str(), scope, hit);
             }
         }
+    }
+}
+
+fn literal_members<'t, 'a>(ty: &'t TSType<'a>, members: &mut Vec<&'t TSSignature<'a>>) {
+    if let Some(parts) = crate::executor_types::parts(ty) {
+        for part in parts {
+            literal_members(part, members);
+        }
+    } else if let TSType::TSTypeLiteral(literal) = ty {
+        members.extend(literal.members.iter());
     }
 }

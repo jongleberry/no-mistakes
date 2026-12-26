@@ -45,7 +45,7 @@ pub(super) fn type_hit(
             }
             _ => NameHit::miss(),
         },
-        TSType::TSUnionType(union) => members_hit(types, provisional, &union.types),
+        TSType::TSUnionType(union) => members_hit(types, provisional, union.types.iter()),
         _ => NameHit::miss(),
     }
 }
@@ -84,10 +84,10 @@ pub(super) fn name_hit(
     }
 }
 
-fn members_hit(
+pub(super) fn members_hit<'t, 'a: 't>(
     types: &HashSet<String>,
     provisional: &HashMap<String, Vec<u32>>,
-    members: &[TSType<'_>],
+    members: impl IntoIterator<Item = &'t TSType<'a>>,
 ) -> NameHit {
     let mut owners = Vec::new();
     for member in members {

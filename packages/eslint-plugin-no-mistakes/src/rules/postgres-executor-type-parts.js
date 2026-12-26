@@ -53,28 +53,34 @@ function opaque(node, context, children, keyword) {
   return children(node, context)?.some((part) => opaque(part, context, children, keyword)) ?? false;
 }
 
-function syntaxParts(node, context) {
-  const parts = syntaxChildren(node, context);
-  if (
-    parts &&
+function opaqueSyntax(node, context) {
+  return Boolean(
+    node &&
     opaque(node, context, syntaxChildren, (part) =>
       ["TSAnyKeyword", "TSUnknownKeyword", "TSNeverKeyword"].includes(part.type),
-    )
-  )
-    return [];
-  return parts;
+    ),
+  );
+}
+
+function syntaxParts(node, context) {
+  const parts = syntaxChildren(node, context);
+  return parts && opaqueSyntax(node, context) ? [] : parts;
+}
+
+function opaqueDeclared(node, checker) {
+  const { AnyKeyword, UnknownKeyword, NeverKeyword } = require("typescript").SyntaxKind;
+  return Boolean(
+    node &&
+    opaque(node, checker, declaredChildren, (part) =>
+      [AnyKeyword, UnknownKeyword, NeverKeyword].includes(part.kind),
+    ),
+  );
 }
 
 function declaredParts(node, checker) {
   if (!node) return null;
   const parts = declaredChildren(node, checker);
-  if (!parts) return null;
-  const { AnyKeyword, UnknownKeyword, NeverKeyword } = require("typescript").SyntaxKind;
-  return opaque(node, checker, declaredChildren, (part) =>
-    [AnyKeyword, UnknownKeyword, NeverKeyword].includes(part.kind),
-  )
-    ? []
-    : parts;
+  return parts && opaqueDeclared(node, checker) ? [] : parts;
 }
 
 function someDeclaredType(node, checker, matches) {
@@ -83,4 +89,4 @@ function someDeclaredType(node, checker, matches) {
   return parts ? parts.some((part) => someDeclaredType(part, checker, matches)) : matches(node);
 }
 
-module.exports = { syntaxParts, declaredParts, someDeclaredType };
+module.exports = { opaqueSyntax, opaqueDeclared, syntaxParts, declaredParts, someDeclaredType };

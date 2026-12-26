@@ -1,6 +1,6 @@
 "use strict";
 
-const { syntaxParts } = require("./postgres-executor-type-parts");
+const { syntaxParts, opaqueSyntax } = require("./postgres-executor-type-parts");
 const { unwrapExpression } = require("./async-ast");
 const { resolveModuleBinding } = require("./postgres-module-binding");
 const { resolveVariable } = require("./postgres-query-text");
@@ -46,18 +46,19 @@ function literalMembers(node, context) {
   return node?.type === "TSTypeLiteral" ? node.members : [];
 }
 
-function inlineTypeMembers(annotation, owner, types, context, options) {
-  const members = [];
+function inlineExecutorKeys(annotation, types, context, options) {
+  const keys = new Set();
+  const opaque = new Set();
   for (const member of literalMembers(annotation?.typeAnnotation, context)) {
     if (member.type !== "TSPropertySignature") continue;
     if (member.computed && unwrapExpression(member.key)?.type !== "Literal") continue;
     const key = propertyKeyName(member.key);
-    if (key && typeMatches(member.typeAnnotation, types, context, options)) {
-      // The type checker has not confirmed this member. The adapter ignores it.
-      members.push({ name: owner, property: key, syntactic: true });
-    }
+    if (!key) continue;
+    if (opaqueSyntax(member.typeAnnotation?.typeAnnotation, context)) opaque.add(key);
+    else if (typeMatches(member.typeAnnotation, types, context, options)) keys.add(key);
   }
-  return members;
+  for (const key of opaque) keys.delete(key);
+  return keys;
 }
 
 function declaredProperties(target, context, options) {
@@ -96,7 +97,9 @@ function parameterExecutors(param, types, context, options) {
   const members = [];
   if (target.type === "Identifier") {
     if (typeMatches(target.typeAnnotation, types, context, options)) names.push(target.name);
-    members.push(...inlineTypeMembers(target.typeAnnotation, target.name, types, context, options));
+    for (const property of inlineExecutorKeys(target.typeAnnotation, types, context, options)) {
+      members.push({ name: target.name, property, syntactic: true });
+    }
     const declared = declaredProperties(target, context, options);
     for (const property of declared?.names ?? []) {
       if (declared.accepts(property)) members.push({ name: target.name, property });
@@ -104,7 +107,7 @@ function parameterExecutors(param, types, context, options) {
     return { names, members };
   }
   if (target.type !== "ObjectPattern") return { names, members };
-  const fields = literalMembers(target.typeAnnotation?.typeAnnotation, context);
+  const fields = inlineExecutorKeys(target.typeAnnotation, types, context, options);
   const declared = declaredProperties(target, context, options);
   for (const property of target.properties) {
     if (property.type !== "Property") continue;
@@ -112,14 +115,8 @@ function parameterExecutors(param, types, context, options) {
       property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
     if (value?.type !== "Identifier") continue;
     const key = propertyKeyName(property.key);
-    const inline = fields.some(
-      (member) =>
-        member.type === "TSPropertySignature" &&
-        propertyKeyName(member.key) === key &&
-        typeMatches(member.typeAnnotation, types, context, options),
-    );
     if (
-      inline ||
+      fields.has(key) ||
       (!property.computed && property.value?.type === "Identifier" && declared?.accepts(key))
     ) {
       names.push(value.name);

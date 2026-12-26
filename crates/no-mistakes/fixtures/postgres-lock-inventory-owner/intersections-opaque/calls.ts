@@ -24,3 +24,7 @@ export function nested({ run }: { run: Run } & unknown) {
 export function unrelated(run: Other & any) {
   return run('SELECT id FROM unrelated FOR UPDATE')
 }
+
+export function overlap({ run }: { run: Run } & { run: any }) {
+  return run('SELECT id FROM overlap FOR UPDATE')
+}

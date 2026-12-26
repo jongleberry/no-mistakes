@@ -15,3 +15,5 @@ function member(options: { query: never & QueryExecutor }) { options.query("SELE
 inline({ query: read });
 member({ query: read });
 supplied({ query: read });
+function overlap({ query }: { query: QueryExecutor } & { query: any }) { query("SELECT 1"); }
+overlap({ query: read });

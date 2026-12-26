@@ -28,3 +28,7 @@ function log(run: Run & any) { run("BEGIN"); }
 log(console.log);
 function uncertain(run: unknown & Run) { run("BEGIN"); }
 function impossible(run: Readonly<Run & (never)>) { run("BEGIN"); }
+
+function overlap({ run }: { run: Run } & { run: any }) { run("BEGIN"); }
+function overlapMember(options: { run: unknown } & { run: Run }) { options.run("BEGIN"); }
+function overlapNever({ run }: { run: Run } & { run: never }) { run("BEGIN"); }

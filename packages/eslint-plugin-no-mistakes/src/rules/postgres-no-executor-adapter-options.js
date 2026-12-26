@@ -1,6 +1,10 @@
 "use strict";
 
-const { someDeclaredType, declaredParts } = require("./postgres-executor-type-parts");
+const {
+  someDeclaredType,
+  declaredParts,
+  opaqueDeclared,
+} = require("./postgres-executor-type-parts");
 const { matchesConfiguredModule } = require("./postgres-scoped-executors");
 const { declaredInConfiguredModule } = require("./postgres-no-executor-adapter-module");
 const { importedExecutorOption } = require("./postgres-no-executor-adapter-reexport");
@@ -48,6 +52,11 @@ function declaredOptionType(annotation, property, checker, options, supplied = f
   const type = optionObjectType(annotation, checker);
   if (type.isUnion()) return false;
   const symbol = type.getProperty(property);
+  if (
+    symbol?.declarations?.length > 1 &&
+    symbol.declarations.some((member) => opaqueDeclared(member.type, checker))
+  )
+    return null;
   if (symbol?.declarations?.length !== 1) return false;
   if (symbol.flags & OPTIONAL_SYMBOL_FLAG && !supplied) return false;
   const member = symbol.declarations[0];

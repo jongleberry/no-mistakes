@@ -417,3 +417,26 @@ fn invalid_encoded_story_reports_repo_relative_parse_error_through_public_checks
         .contains(root.to_str().unwrap()));
     assert!(!report["incomplete"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn wrapped_component_factory_and_reused_local_after_nested_call_are_reported() {
+    let root = fixture("hoc-factory-and-reuse");
+    let cfg_path = root.join("../../configs/hoc.yml");
+    let json = crate::test_support::check_json(
+        serde_json::json!({ "root": root, "config": cfg_path }).to_string(),
+    )
+    .unwrap();
+    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let mut reported: Vec<(&str, &str)> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["rule"] == RULE_ID)
+        .map(|row| (row["file"].as_str().unwrap(), row["message"].as_str().unwrap()))
+        .collect();
+    reported.sort_unstable();
+    assert_eq!(reported.len(), 2, "{report}");
+    assert!(reported.iter().any(|(_, msg)| msg.contains("`FactoryBanner`")));
+    assert!(reported.iter().any(|(_, msg)| msg.contains("`ReusedPanel`")));
+    assert!(reported.iter().all(|(_, msg)| !msg.contains("Covered")));
+}

@@ -1,0 +1,13 @@
+effects:
+  postgres:
+    targets:
+      - { module: './db.mjs', export: readUser }
+rules:
+  - rule: entrypoint-effect-barrier
+    scope: repository
+    message: Fix barrier config.
+    options:
+      entrypoints: [src/missing/**/*.mts]
+      effects: [postgres]
+      barriers:
+        - { module: './cache.mjs', export: missing }

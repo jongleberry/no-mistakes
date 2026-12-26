@@ -114,7 +114,7 @@ fn run_application(
                         rule: RULE_ID.to_owned(),
                         file: file.to_owned(),
                         line: 1,
-                        message: format!("could not use CRAP baseline: {error:#}"),
+                        message: rule.with_message(format!("could not use CRAP baseline: {error:#}")),
                         import: None,
                         target: Some("invalid-baseline".to_owned()),
                         causes: Vec::new(),

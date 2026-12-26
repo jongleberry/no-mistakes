@@ -40,7 +40,7 @@ pub fn diagnostics_prepared(
     for rule in config.rule_applications(RULE_ID) {
         let mut app_diag = evaluate_application(root, config, rule, files, sources, session)?;
         if let Some(prefix) = rule.message.as_deref() {
-            for f in &mut app_diag.findings {
+            for f in app_diag.findings.iter_mut().chain(&mut app_diag.advisories) {
                 if f.rule == RULE_ID {
                     f.message = with_message(Some(prefix), std::mem::take(&mut f.message));
                 }

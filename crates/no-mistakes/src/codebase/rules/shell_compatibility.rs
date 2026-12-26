@@ -125,9 +125,9 @@ fn scan_file(ctx: &ScanCtx<'_>, path: &Path) -> AnalysisDiagnostics {
     let src = match ctx.sources.read_source_path(path) {
         Ok(src) => src,
         Err(error) if selected => {
-            diag.findings.push(rules::source_access::read_failure(
-                ctx.root, path, ctx.id, &error,
-            ));
+            let mut finding = rules::source_access::read_failure(ctx.root, path, ctx.id, &error);
+            finding.message = ctx.rule.with_message(finding.message);
+            diag.findings.push(finding);
             return diag;
         }
         Err(_) => return diag,

@@ -23,6 +23,7 @@ fn ctx(sinks: &[Sink], policy: Unanalyzable) -> Ctx<'_> {
     Ctx {
         sinks,
         message: "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression",
+        rule_message: None,
         unanalyzable: policy,
         allow: &[],
         usage: None,
@@ -315,4 +316,20 @@ fn has_unresolved_dispatch(findings: &[RuleFinding]) -> bool {
             .first()
             .is_some_and(|cause| cause.kind == "unresolved-dispatch")
     })
+}
+
+#[test]
+fn unreadable_file_prefixes_rule_message() {
+    let sinks = sinks();
+    let mut c = ctx(&sinks, Unanalyzable::Advise);
+    c.rule_message = Some("Batch per-item effects.");
+    let findings = project("worker.py", None, "py", &c);
+    assert_eq!(findings.len(), 1);
+    assert!(
+        findings[0]
+            .message
+            .starts_with("Batch per-item effects. per-item call is unanalyzable:"),
+        "{}",
+        findings[0].message
+    );
 }

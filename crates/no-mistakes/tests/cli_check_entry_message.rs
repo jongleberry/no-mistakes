@@ -21,6 +21,9 @@ fn entry_message_is_shown_before_the_generated_text() {
         "option-message",
         "no-findings",
         "no-findings-without",
+        "prefix-match",
+        "prefix-match-overlapping",
+        "self-prefixed",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))))
     .to_vec();

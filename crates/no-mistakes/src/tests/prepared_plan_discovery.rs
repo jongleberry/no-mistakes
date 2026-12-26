@@ -33,8 +33,15 @@ impl PreparedTestPlanRequest {
     }
 
     pub(crate) fn planning_changed_files(&self, framework: Option<TestFramework>) -> Vec<PathBuf> {
+        // Prepared resource candidates already include deleted files. Trace their
+        // graph nodes even though the files no longer pass the existence check.
+        let removed = self.collected.deleted.iter().filter(|path| {
+            framework == Some(TestFramework::Python)
+                && !path.extension().is_some_and(|ext| ext == "py")
+        });
         self.changed_files
             .iter()
+            .chain(removed)
             .filter(|path| {
                 let swift_handled = matches!(framework, None | Some(TestFramework::Swift))
                     && (self.swift_resolved_analysis.handles(path)

@@ -2,6 +2,7 @@ use super::{Bindings, Loader, Paths};
 use ruff_python_ast::visitor::Visitor;
 use ruff_python_ast::{Stmt, StmtFunctionDef};
 
+#[derive(Clone)]
 pub(super) enum Body<'a> {
     Function(&'a StmtFunctionDef, Paths, Option<Box<Bindings>>),
     Class {

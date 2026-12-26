@@ -7,6 +7,7 @@ use ruff_python_ast::{Expr, ModModule, Stmt};
 mod assignments;
 mod branches;
 mod deferred;
+mod inheritance;
 mod paths;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -22,7 +23,8 @@ struct Bindings {
 #[derive(Default)]
 struct Loader<'a> {
     scope: Bindings,
-    classes: BTreeMap<String, Paths>,
+    classes: BTreeMap<String, usize>,
+    definitions: Vec<inheritance::Class<'a>>,
     in_class: bool,
     deferred: Vec<deferred::Body<'a>>,
     loop_passes: usize,
@@ -90,18 +92,13 @@ impl<'a> Visitor<'a> for Loader<'a> {
             Stmt::ClassDef(class) => {
                 let outer = std::mem::replace(&mut self.in_class, true);
                 let saved = self.scope.clone();
-                self.scope.attributes = self.inherited(class);
+                self.scope.attributes.clear();
                 let first = self.deferred.len();
                 walk_stmt(self, stmt);
                 let methods = self.deferred.split_off(first);
                 let attributes = std::mem::take(&mut self.scope.attributes);
-                self.classes
-                    .insert(class.name.to_string(), attributes.clone());
                 self.in_class = outer;
-                self.deferred.push(deferred::Body::Class {
-                    attributes,
-                    methods,
-                });
+                self.defer_class(class, attributes, methods);
                 self.scope = saved;
                 return;
             }

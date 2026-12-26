@@ -223,3 +223,34 @@ fn jinja_loaders_are_scoped_to_unpacked_and_inherited_paths() {
         &["tests/test_other.py"],
     );
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_inherited_setup_and_diamond_paths() {
+    let root = fixture("python-template-loader");
+    for dir in ["diamond", "base_setup"] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_diamond.py"]);
+    }
+}
+
+#[test]
+fn jinja_loaders_are_scoped_for_deleted_templates() {
+    use crate::common::{run, stdout};
+    let root = fixture("python-template-loader");
+    let diff = root.join("delete-template.diff");
+    let output = run(&[
+        "tests",
+        "plan",
+        "python",
+        "--root",
+        root.to_str().unwrap(),
+        "--diff",
+        diff.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(super::selected(&plan), ["tests/test_card.py"]);
+    assert_eq!(plan["fallback_triggered"], false);
+}

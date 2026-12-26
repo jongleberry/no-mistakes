@@ -1,5 +1,5 @@
-use super::{Loader, Paths};
-use ruff_python_ast::{Expr, StmtClassDef};
+use super::Loader;
+use ruff_python_ast::Expr;
 
 fn sequence(expr: &Expr) -> Option<&[Expr]> {
     match expr {
@@ -41,19 +41,5 @@ impl Loader<'_> {
         for (target, paths) in bindings {
             self.bind(target, paths);
         }
-    }
-
-    pub(super) fn inherited(&self, class: &StmtClassDef) -> Paths {
-        let mut attributes = Paths::new();
-        if let Some(arguments) = &class.arguments {
-            for base in arguments.args.iter().rev() {
-                if let Expr::Name(name) = base {
-                    if let Some(paths) = self.classes.get(name.id.as_str()) {
-                        attributes.extend(paths.clone());
-                    }
-                }
-            }
-        }
-        attributes
     }
 }

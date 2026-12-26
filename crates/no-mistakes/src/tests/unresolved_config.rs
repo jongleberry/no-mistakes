@@ -18,11 +18,11 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
         TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
+        TsConfigDiagnosticKind::UnknownTypesVersion => "unknown-types-version",
         TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
         TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
-        TsConfigDiagnosticKind::UnknownTypesVersion => "unknown-types-version",
     }
 }
 pub(super) mod jest;

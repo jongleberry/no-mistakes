@@ -31,10 +31,10 @@ reasons! {
     MissingSymbols => "missing-symbols",
     ComputedCreatedRequire => "computed-created-require",
     IncompleteCjsExports => "incomplete-cjs-exports",
+    UnknownTypesVersion => "unknown-types-version",
     ComputedImport => "computed-import",
     UnreadInclude => "unread-include",
     UnresolvedGlob => "unresolved-glob",
-    UnknownTypesVersion => "unknown-types-version",
     // Only the named-file queries (`stringLiterals`, `staticCallProperties`),
     // which publish their own unions.
     UnsupportedFile => "unsupported-file",

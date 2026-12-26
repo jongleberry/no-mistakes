@@ -242,8 +242,6 @@ export interface TestPlanGroup {
 
 export interface TestPlanWarning {
   /**
-   * `unknown-types-version` names a possible declaration reader retained by
-   * the plan because the consuming compiler version is unknown.
    * `test-config-fallback` can indicate incomplete Playwright or Vitest project
    * selection, including when a factory declaration may mutate the returned
    * project list, uses destructuring or lacks an initializer,

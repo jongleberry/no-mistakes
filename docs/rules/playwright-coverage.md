@@ -169,7 +169,15 @@ that looks for one of them is selected.
 
 Only relative import paths are followed, not tsconfig aliases, packages, or
 `export ... from`. Names are resolved by scope, so a prop or parameter that
-shadows a constant is not read as that constant. No named member is read from an
+shadows a constant is not read as that constant.
+
+A named member such as `IDS.save` keeps its string as an uncertain value when
+an exported map is passed to other code (for example, `Object.keys(IDS)`) or
+when the object has a getter or setter. That code can change another member
+without a visible assignment to it. The same uncertainty applies to a
+destructured read such as `const { save } = IDS`.
+
+No named member is read from an
 object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
 that returns its argument. In brackets (`IDS["save"]`), a hidden member gives every

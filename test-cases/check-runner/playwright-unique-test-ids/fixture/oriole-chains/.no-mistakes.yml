@@ -12,3 +12,7 @@ rules:
     projects: [web]
     options:
       unanalyzable: report
+  - rule: playwright-unique-test-ids
+    projects: [web]
+    options:
+      unanalyzable: report

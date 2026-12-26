@@ -7,3 +7,7 @@ export const labels = {
 };
 export const escaped = { note: 'note' };
 Object.keys(escaped);
+export const actions = {
+  save: 'publish',
+  get tag() { return 'tag'; },
+};

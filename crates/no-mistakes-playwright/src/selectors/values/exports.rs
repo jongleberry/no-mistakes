@@ -148,12 +148,13 @@ impl<'a> Resolver<'_, 'a> {
     fn export_symbol(&mut self, symbol: SymbolId) -> StaticExport {
         let value = self.fresh().symbol(symbol, &Access::Value);
         let returns: Vec<StaticValue> = self.fresh().symbol(symbol, &Access::Call);
-        let (members, all_members) = self.fresh().export_members(symbol);
+        let members = self.fresh().export_members(symbol);
         let mut export = StaticExport {
             map_binding: None,
             value,
-            members,
-            all_members,
+            members: members.named,
+            all_members: members.all,
+            has_accessor: members.has_accessor,
             returns,
         };
         // Nothing is followed into another file, so a re-export has no values.
@@ -174,11 +175,11 @@ impl<'a> Resolver<'_, 'a> {
                     .map_or_else(StaticExport::default, |symbol| self.export_symbol(symbol))
             }
             Expression::ObjectExpression(object) => {
-                let (members, all_members) =
-                    self.fresh().literal_members(object, &Default::default());
+                let members = self.fresh().literal_members(object, &Default::default());
                 StaticExport {
-                    members,
-                    all_members,
+                    members: members.named,
+                    all_members: members.all,
+                    has_accessor: members.has_accessor,
                     ..Default::default()
                 }
             }

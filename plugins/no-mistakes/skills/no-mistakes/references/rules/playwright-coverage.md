@@ -26,8 +26,8 @@ follows `options.unanalyzable`. An earlier proven visit still counts.
 
 Use a named import and await the call unconditionally in the test callback.
 A label on a loop still leaves the visit conditional. If the visit must
-always run, move it outside the loop. For a factory result such as
-`export const visit = makeVisit()`, expose the navigation directly in an
+always run, move it outside the loop. If a local factory contains `goto` and returns
+a helper such as `export const visit = makeVisit()`, expose the visit in an
 exported function as below so the rule can inspect its body.
 
 A local function or class can also use an export list such as

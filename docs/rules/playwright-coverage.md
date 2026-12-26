@@ -22,8 +22,9 @@ visit leaves the earlier proven visit intact.
 A label preserves the control flow of its body. In a labeled loop, the
 body may never run. The rule reports an awaited navigation helper there as
 unanalyzable. It also reports `await visit(page)` when the imported binding
-comes from `export const visit = makeVisit()`. The factory call alone and
-calls without the test page provide no navigation evidence.
+comes from `export const visit = makeVisit()` and the local factory contains
+a `goto` call. A factory that only takes screenshots stays silent, even if
+the test passes its page. Calls without the test page also stay silent.
 
 A spec visiting `/orders` through an unresolved `testMatch` alone leaves
 coverage uncertain. The finding identifies the candidate file. If a sibling

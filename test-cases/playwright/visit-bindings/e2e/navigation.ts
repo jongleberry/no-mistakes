@@ -15,3 +15,6 @@ function makeLabel() {
 }
 
 export const label = makeLabel();
+
+const makeCapture = () => async (page: Page) => page.screenshot();
+export const capture = makeCapture();

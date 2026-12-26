@@ -1,5 +1,5 @@
 import { test } from "@playwright/test";
-import { label, openRoost, visit } from "./navigation";
+import { capture, label, openRoost, visit } from "./navigation";
 
 test("loop", async ({ page }) => {
   outer: for (const item of [1]) {
@@ -14,6 +14,7 @@ test("factory", async ({ page }) => {
 
 test("controls", async ({ page }) => {
   await label("roost");
+  await capture(page);
   const visit = async (value: unknown) => Boolean(value);
   local: await visit(page);
 });

@@ -1,4 +1,4 @@
-use super::Candidate;
+use super::{Candidate, Source};
 use oxc_ast::ast::{
     BindingPattern, ClassElement, Declaration, Expression, Function, MethodDefinitionKind, Program,
     PropertyKey, Statement,
@@ -29,6 +29,32 @@ fn count_visits(function: &Function<'_>) -> usize {
         navigation.visit_function_body(body);
     }
     navigation.0
+}
+
+pub(super) fn factory_navigates(
+    callee: &Expression<'_>,
+    semantic: &oxc_semantic::Semantic<'_>,
+) -> bool {
+    use oxc_ast::AstKind;
+    use oxc_ast_visit::Visit;
+    let Some(id) = super::super::symbol(semantic, callee) else {
+        return false;
+    };
+    match semantic.symbol_declaration(id).kind() {
+        AstKind::Function(function) => count_visits(function) > 0,
+        AstKind::VariableDeclarator(decl) => {
+            let Some(
+                init @ (Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)),
+            ) = decl.init.as_ref().map(Expression::get_inner_expression)
+            else {
+                return false;
+            };
+            let mut navigation = Navigation::default();
+            navigation.visit_expression(init);
+            navigation.0 > 0
+        }
+        _ => false,
+    }
 }
 
 pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
@@ -74,18 +100,17 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                 let BindingPattern::BindingIdentifier(id) = &binding.id else {
                     continue;
                 };
-                if !matches!(
-                    binding.init.as_ref().map(Expression::get_inner_expression),
-                    Some(Expression::CallExpression(_))
-                ) {
+                let Some(Expression::CallExpression(call)) =
+                    binding.init.as_ref().map(Expression::get_inner_expression)
+                else {
                     continue;
-                }
+                };
                 let local = id.name.as_str();
                 found.extend(names(local).map(|name| Candidate {
                     local,
                     export: name.to_string(),
                     method: None,
-                    function: None,
+                    source: Source::Factory(call.callee.get_inner_expression()),
                     field: None,
                 }));
             }
@@ -111,7 +136,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                         local,
                         export: name.to_string(),
                         method: None,
-                        function: Some((function, count)),
+                        source: Source::Function(function, count),
                         field: None,
                     }));
                 }
@@ -133,7 +158,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                             local,
                             export: name.to_string(),
                             method: Some(key.name.to_string()),
-                            function: Some((&method.value, count)),
+                            source: Source::Function(&method.value, count),
                             field: super::super::classes::page_field(class, key.name.as_str()),
                         }));
                     }

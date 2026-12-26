@@ -26,6 +26,7 @@ pub(super) fn classify(
     target: &super::super::shared::Target,
     resolver: &ImportResolver,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    node_mode: bool,
 ) -> ImportRow {
     classify_for_importer(
         imp,
@@ -34,6 +35,7 @@ pub(super) fn classify(
         resolver,
         workspace,
         target.visible_files(),
+        node_mode,
     )
 }
 
@@ -44,6 +46,7 @@ fn classify_for_importer(
     resolver: &ImportResolver,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    node_mode: bool,
 ) -> ImportRow {
     if imp.computed {
         return ImportRow {
@@ -56,8 +59,18 @@ fn classify_for_importer(
             candidates: Vec::new(),
         };
     }
-    let classification =
-        resolver.classify_import(&imp.specifier, importing_file, workspace, visible, imp.kind);
+    let operation = if node_mode && imp.kind == ImportKind::Static {
+        crate::codebase::ts_resolver::node_static_import_kind(workspace, importing_file)
+    } else {
+        imp.kind
+    };
+    let classification = resolver.classify_import(
+        &imp.specifier,
+        importing_file,
+        workspace,
+        visible,
+        operation,
+    );
     // A configured alias remains authoritative even when its spelling overlaps
     // a workspace package. Workspace targets use the graph's visible projection.
     let target_path = classification
@@ -73,7 +86,11 @@ fn classify_for_importer(
     } else if imp.specifier.starts_with('.')
         || resolver.matches_alias(&imp.specifier)
         || (workspace.recognizes_specifier_from(&imp.specifier, importing_file)
-            && !workspace.imports_external_package(&imp.specifier, importing_file, imp.kind.into()))
+            && !workspace.imports_external_package(
+                &imp.specifier,
+                importing_file,
+                operation.into(),
+            ))
     {
         Status::Unresolved
     } else {
@@ -118,8 +135,17 @@ pub(super) fn classify_prepared(
     resolver: &ImportResolver,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    node_mode: bool,
 ) -> ImportRow {
-    classify_for_importer(imp, importing_file, root, resolver, workspace, visible)
+    classify_for_importer(
+        imp,
+        importing_file,
+        root,
+        resolver,
+        workspace,
+        visible,
+        node_mode,
+    )
 }
 
 /// Rows for `import.meta.glob` alias patterns or bases that no tsconfig path

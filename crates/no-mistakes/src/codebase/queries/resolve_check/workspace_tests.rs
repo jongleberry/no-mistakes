@@ -182,6 +182,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
         &resolver,
         &target.session.workspace(&root),
         &visible,
+        false,
     );
     assert!(row.status == Status::Unresolved);
     assert!(row.resolved.is_none());

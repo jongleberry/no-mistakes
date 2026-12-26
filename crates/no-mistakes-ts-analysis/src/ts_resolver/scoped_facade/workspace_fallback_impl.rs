@@ -44,7 +44,8 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
                     specifier,
                     importing_file,
                     self.visible,
-                    kind.into(),
+                    super::workspace_import_kind(self.inner, self.workspace, importing_file, kind)
+                        .into(),
                 )
             })
     }
@@ -52,10 +53,16 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
     fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
         let mut candidates = self.inner.resolution_candidates(specifier, importing_file);
         if !specifier.starts_with('.') {
+            let kind = super::workspace_import_kind(
+                self.inner,
+                self.workspace,
+                importing_file,
+                ImportKind::Static,
+            );
             candidates.extend(self.workspace.resolution_candidates(
                 specifier,
                 importing_file,
-                crate::workspace_resolution::WorkspaceLoadKind::Import,
+                kind.into(),
                 self.inner.custom_conditions(importing_file),
             ));
         }

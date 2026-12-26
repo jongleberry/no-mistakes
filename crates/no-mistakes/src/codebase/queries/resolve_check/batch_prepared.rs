@@ -25,6 +25,17 @@ pub fn batch_report_from_prepared_facts(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
     resolution: PreparedResolveCheckResolution<'_>,
 ) -> Result<BatchResolveCheckReport> {
+    batch_report_with_module_mode(root, files, facts, resolution, false)
+}
+
+#[doc(hidden)]
+pub fn batch_report_with_module_mode(
+    root: &std::path::Path,
+    files: impl IntoIterator<Item = std::path::PathBuf>,
+    facts: &crate::codebase::ts_source::facts::TsFactMap,
+    resolution: PreparedResolveCheckResolution<'_>,
+    forced_node_mode: bool,
+) -> Result<BatchResolveCheckReport> {
     let PreparedResolveCheckResolution {
         visible,
         source_store,
@@ -43,10 +54,24 @@ pub fn batch_report_from_prepared_facts(
         .iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
-    let resolver_caches = dashmap::DashMap::new();
+    let (configs, assignments) = super::selection::group_configs(
+        files.iter().map(|file| file.as_path()),
+        explicit_tsconfig.map(|config| (config.clone(), forced_node_mode)),
+        &normalized_visible,
+        root,
+        source_store,
+    );
+    let resolvers: Vec<_> = configs
+        .iter()
+        .map(|(config, _)| {
+            let cache = session.resolver_cache(config, Some(&visible_cache_key));
+            ImportResolver::new_in_session_with_cache(config, Some(visible), cache, session)
+        })
+        .collect();
     let rows = files
         .par_iter()
-        .map(|file| {
+        .zip(assignments)
+        .map(|(file, index)| {
             let file_facts = facts
                 .get(file)
                 .ok_or_else(|| anyhow::anyhow!("missing prepared facts for {}", file.display()))?;
@@ -61,49 +86,31 @@ pub fn batch_report_from_prepared_facts(
                 let file = super::super::super::shared::rel_str(file, root);
                 anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
             }
-            // The derived check keeps the same nearest-config selection as a
-            // standalone resolve check so both report one import identically.
-            let tsconfig = match explicit_tsconfig {
-                Some(config) => config.clone(),
-                None => crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(
-                    None,
-                    file,
-                    &normalized_visible,
-                    source_store,
-                )
-                .unwrap_or_else(|_| crate::codebase::ts_resolver::TsConfig {
-                    dir: root.to_path_buf(),
-                    paths: Vec::new(),
-                    paths_dir: root.to_path_buf(),
-                    base_url: None,
-                }),
-            };
-            let resolver_cache = resolver_caches
-                .entry(tsconfig.clone())
-                .or_insert_with(|| session.resolver_cache(&tsconfig, Some(&visible_cache_key)))
-                .clone();
-            let resolver = ImportResolver::new_in_session_with_cache(
-                &tsconfig,
-                Some(visible),
-                resolver_cache,
-                session,
-            );
+            let resolver = &resolvers[index];
             let mut rows = Vec::new();
             for imp in &file_facts.imports {
                 rows.extend(classify_resolution_operations(imp, |operation| {
-                    classify_prepared(operation, file, root, &resolver, workspace, visible)
+                    classify_prepared(
+                        operation,
+                        file,
+                        root,
+                        resolver,
+                        workspace,
+                        visible,
+                        configs[index].1,
+                    )
                 }));
             }
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
-                &resolver,
+                resolver,
             ));
             rows.extend(module_url_rows(
                 &file_facts.resource_calls,
                 file,
                 root,
                 visible,
-                |call| module_url_candidates(call, file, &resolver, workspace),
+                |call| module_url_candidates(call, file, resolver, workspace),
             ));
             Ok((super::super::super::shared::rel_str(file, root), rows))
         })

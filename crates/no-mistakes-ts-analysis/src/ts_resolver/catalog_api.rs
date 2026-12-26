@@ -1,4 +1,9 @@
 impl TsConfigCatalog {
+    #[doc(hidden)]
+    pub fn forced_node_module_mode(&self) -> bool {
+        self.forced && matches!(self.module_at(Some(0)), Some("node16" | "nodenext"))
+    }
+
     /// Build an automatic catalog from the caller's already-discovered paths.
     ///
     /// Workspace package-root discovery delegates to `crate::hooks::load_workspace_from_files`

@@ -19,23 +19,25 @@ pub struct TsConfig {
 /// is stored in `TsConfig::paths_dir`. Relative targets are anchored there unless
 /// `baseUrl` is set; `${configDir}` targets use the loaded config's folder.
 pub fn load_tsconfig(path: &Path) -> Result<TsConfig> {
-    load_tsconfig_with_sources(path, None)
+    load_tsconfig_with_sources(path, None).map(|(config, _)| config)
 }
 
 pub fn load_tsconfig_from_source_store(
     path: &Path,
     sources: &dyn crate::source_access::SourceAccess,
 ) -> Result<TsConfig> {
-    load_tsconfig_with_sources(path, Some(sources))
+    load_tsconfig_with_sources(path, Some(sources)).map(|(config, _)| config)
 }
 
-fn load_tsconfig_with_sources(
+/// Keep the nearest-config loader's paths policy while retaining the emitted
+/// module mode from the same config and extends pass.
+#[doc(hidden)]
+pub fn load_tsconfig_with_sources(
     path: &Path,
     sources: Option<&dyn crate::source_access::SourceAccess>,
-) -> Result<TsConfig> {
-    let mut config =
-        load_tsconfig_inner(path, &mut std::collections::HashSet::new(), sources, false, None)?
-            .inner;
+) -> Result<(TsConfig, bool)> {
+    let found = load_tsconfig_inner(path, &mut HashSet::new(), sources, false, None)?;
+    let mut config = found.inner;
     // Resolvers read `paths` targets as paths. `load_tsconfig_with_path_locations`
     // keeps them as written, for rules that quote them.
     for (_, targets) in &mut config.paths {
@@ -43,7 +45,7 @@ fn load_tsconfig_with_sources(
             *target = expand_config_dir(target, &config.dir);
         }
     }
-    Ok(config)
+    Ok((config, found.node_module_mode.unwrap_or(false)))
 }
 
 /// Internal result that carries whether `paths` was *explicitly defined* (even if empty)
@@ -52,6 +54,7 @@ fn load_tsconfig_with_sources(
 /// earlier entry that defines `paths: { ... }`, even though the resolved vec is empty.
 struct TsConfigFound {
     inner: TsConfig,
+    node_module_mode: Option<bool>,
     /// `true` when `compilerOptions.paths` was present in the JSON of this config
     /// or of some config it inherited from. `false` means "not defined anywhere".
     paths_found: bool,

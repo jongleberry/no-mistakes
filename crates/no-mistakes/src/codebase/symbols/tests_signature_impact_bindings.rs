@@ -68,6 +68,9 @@ fn type_wrapped_function_initializers_keep_signature_references() {
     args.mode = SymbolsMode::SignatureImpact;
     args.symbol = Some("Ink".to_string());
     let report = impact::collect_report(&args).unwrap();
+    for file in ["local.ts", "other.ts"] {
+        assert!(report.production_callers.iter().any(|caller| caller.file == file), "{file}");
+    }
     for name in ["mix", "gloss", "glaze", "shade", "dip"] {
         assert!(
             report.production_callers.iter().any(|caller| {

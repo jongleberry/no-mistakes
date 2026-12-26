@@ -24,7 +24,10 @@ impl<'a> Script<'a> {
             }
             let breaks: Vec<_> = text.match_indices('\n').map(|(i, _)| i).collect();
             for (index, command) in parsed.commands.into_iter().enumerate() {
-                if command.words.is_empty() || command.prints_arguments() || has_nested[index] {
+                if command.words.is_empty()
+                    || command.prints_arguments()
+                    || (has_nested[index] && !command.has_forwarded_args())
+                {
                     continue;
                 }
                 let target = if command.range.is_some() {

@@ -63,11 +63,13 @@ fn format_printf(format: &Text, args: &[Word]) -> Text {
                     Some(end) => {
                         if let Some(arg) = args.get(index) {
                             let text = &arg.value;
-                            if bytes[end - 1] == b'b' {
-                                let expanded = line_breaks(text);
-                                out.push_from(&expanded, 0..expanded.text.len());
-                            } else {
-                                out.push_from(text, 0..text.text.len());
+                            match bytes[end - 1] {
+                                b'b' => {
+                                    let expanded = line_breaks(text);
+                                    out.push_from(&expanded, 0..expanded.text.len());
+                                }
+                                b'q' => push_shell_quoted(&mut out, text),
+                                _ => out.push_from(text, 0..text.text.len()),
                             }
                         }
                         index += 1;
@@ -102,4 +104,26 @@ fn printf_spec(bytes: &[u8], start: usize) -> Option<usize> {
         b's' | b'q' | b'b' | b'd' | b'i' | b'u' | b'o' | b'x' | b'X' | b'c'
     )
     .then_some(start + offset + 1)
+}
+
+fn push_shell_quoted(out: &mut Text, text: &Text) {
+    if text.text.is_empty() {
+        let at = text.offset(0);
+        out.push('\'', at);
+        out.push('\'', at);
+        return;
+    }
+    out.push('\'', text.offset(0));
+    let mut start = 0;
+    for (at, _) in text.text.match_indices('\'') {
+        out.push_from(text, start..at);
+        let off = text.offset(at);
+        out.push('\'', off);
+        out.push('\\', off);
+        out.push('\'', off);
+        out.push('\'', off);
+        start = at + 1;
+    }
+    out.push_from(text, start..text.text.len());
+    out.push('\'', text.offset(text.text.len()));
 }

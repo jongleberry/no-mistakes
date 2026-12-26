@@ -300,7 +300,9 @@ fn reports_executed_revision_flags_including_pipes_and_eval() {
     let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
     assert_eq!(
         lines,
-        vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 29],
+        vec![
+            6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 29, 30, 31
+        ],
         "{findings:#?}"
     );
     assert!(unknown.is_empty(), "{unknown:#?}");

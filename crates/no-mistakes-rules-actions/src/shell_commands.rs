@@ -58,6 +58,11 @@ impl Command {
     pub fn prints_arguments(&self) -> bool {
         stdin::printed_command(&self.words).is_some()
     }
+
+    /// Whether a nested shell `-c` command receives trailing positional arguments.
+    pub(crate) fn has_forwarded_args(&self) -> bool {
+        nested::forwards_args(self)
+    }
 }
 
 /// Text that a command runs but the grammar cannot read.

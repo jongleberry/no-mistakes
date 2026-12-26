@@ -30,3 +30,4 @@ jobs:
       - run: echo -n | sh
       - run: command -v echo
       - run: printf 'echo 50%! --base %s --head %s\n' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: printf 'echo %q %q --base %s --head %s\n' '' "'; check" "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh

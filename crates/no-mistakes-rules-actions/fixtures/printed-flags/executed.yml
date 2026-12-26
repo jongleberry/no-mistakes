@@ -27,3 +27,5 @@ jobs:
           check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
           EOF
       - run: command echo "check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" | sh
+      - run: bash -c 'check "$@"' check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
+      - run: printf 'check --base %q --head %q\n' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh

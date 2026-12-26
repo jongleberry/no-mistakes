@@ -17,7 +17,9 @@ pub(super) fn scripts(command: &Command) -> Vec<Text> {
     for (index, word) in words.iter().enumerate() {
         let rest = &words[index + 1..];
         match word.base_name() {
-            name if is_shell(name) => out.extend(shell_script(rest).map(quoted)),
+            name if is_shell(name) => {
+                out.extend(shell_script(rest).map(|(script, _)| quoted(script)))
+            }
             "eval" => {
                 let rest = match rest.first() {
                     Some(word) if word.text() == "--" => &rest[1..],
@@ -57,17 +59,29 @@ pub(super) fn joined(words: &[Word]) -> Option<Text> {
     (!words.is_empty()).then(|| Text::join(words.iter().map(|word| &word.value)))
 }
 
-/// The operand of `-c`, also in a cluster such as `-euo pipefail -c` or `-lc`.
-pub(super) fn shell_script(args: &[Word]) -> Option<&Word> {
+/// Whether a shell `-c` command carries trailing positional arguments that are
+/// not represented in its parsed script text.
+pub(super) fn forwards_args(command: &Command) -> bool {
+    let words = &command.words;
+    words.iter().enumerate().any(|(index, word)| {
+        is_shell(word.base_name())
+            && shell_script(&words[index + 1..]).is_some_and(|(_, trailing)| trailing)
+    })
+}
+
+/// The operand of `-c` and whether positional arguments follow it, also in a
+/// cluster such as `-euo pipefail -c` or `-lc`.
+pub(super) fn shell_script(args: &[Word]) -> Option<(&Word, bool)> {
     let mut reads_string = false;
     let mut args = args.iter();
     while let Some(word) = args.next() {
         let text = word.text();
         if text == "--" {
-            return args.next().filter(|_| reads_string);
+            let script = args.next().filter(|_| reads_string)?;
+            return Some((script, args.next().is_some()));
         }
         if !text.starts_with(['-', '+']) || text.len() == 1 {
-            return reads_string.then_some(word);
+            return reads_string.then(|| (word, args.next().is_some()));
         }
         if !text.starts_with("--") {
             reads_string |= text.starts_with('-') && text.contains('c');

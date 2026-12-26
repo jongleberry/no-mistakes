@@ -25,6 +25,9 @@ pub(super) struct LiteralObjects {
     pub(in crate::embedded::walk) held: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) holders: Vec<HashMap<String, Holder>>,
+    /// `(copy, source)` pairs for `const copy = source`: one object behind
+    /// both names, so a mutation through either reaches every alias.
+    pub(in crate::embedded::walk) holder_aliases: Vec<(String, String)>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
     /// What `spliced_template` put in each hole, to map the lines of its text.

@@ -1,20 +1,20 @@
 //! `const` objects and arrays in variables, classified once at the declaration.
 //!
-//! A variable that holds a SQL fragment, itself or in an object or array,
-//! must not reach a helper as a plain value: the helper's tag may write the
-//! fragment into the text. The classification is the one an inline argument
-//! gets, with a spread read as a [`SiteArg::OpenObject`], so that the
-//! helper's own text decides whether the value is a fragment there.
-//!
-//! Only a value with something in it that looks like a fragment is recorded
-//! at all: recording a plain one would poison every later use of the variable.
-//! Where a recorded holder has a part whose text is not known, that part is a
-//! [`SiteArg::Hidden`]: a tag that binds every value still reads the query,
-//! and only a tag that may write a fragment into the text refuses it.
+//! A variable holding a SQL fragment, itself or in an object or array, must
+//! not reach a helper as a plain value: the helper's tag may write it into the
+//! text. The classification is the one an inline argument gets, with a spread
+//! read as a [`SiteArg::OpenObject`], so the helper's text decides.
+//! Only a value with something in it that looks like a fragment is recorded at
+//! all: recording a plain one would poison every later use of the variable. A
+//! part whose text is not known is a [`SiteArg::Hidden`]: a tag binding every
+//! value still reads the query, only one writing a fragment into the text
+//! refuses it.
 
 use super::held;
 use super::holder_arms::{arm_value, merge_arms};
+
 pub(in crate::embedded::walk) use super::holder_arms::{merge_assigned, note_destructured};
+pub(in crate::embedded::walk) use super::holder_copy::note_var_holder;
 use crate::embedded::helpers::program::exec::ops::SPREAD;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::tags::fragments::holds_fragment;

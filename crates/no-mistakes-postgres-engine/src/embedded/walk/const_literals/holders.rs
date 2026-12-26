@@ -10,12 +10,36 @@ impl LiteralObjects {
         scopes: &[HashMap<String, BindingState>],
         name: &str,
     ) {
-        for (frame, scope) in self.holders.iter_mut().zip(scopes).rev() {
-            if scope.contains_key(name) {
-                if let Some(entry) = frame.get_mut(name) {
-                    *entry = Holder::Unreadable;
+        // A copy is the one object behind every one of its names, so a
+        // mutation through any alias reaches the records of them all.
+        let mut tainted = vec![name.to_string()];
+
+        let aliases = self.holder_aliases.clone();
+        let mut at = 0;
+        while at < tainted.len() {
+            let current = tainted[at].clone();
+            at += 1;
+            for (copy, source) in aliases.iter().cloned() {
+                let other = if copy == current {
+                    source
+                } else if source == current {
+                    copy
+                } else {
+                    continue;
+                };
+                if !tainted.contains(&other) {
+                    tainted.push(other);
                 }
-                break;
+            }
+        }
+        for name in &tainted {
+            for (frame, scope) in self.holders.iter_mut().zip(scopes).rev() {
+                if scope.contains_key(name) {
+                    if let Some(entry) = frame.get_mut(name) {
+                        *entry = Holder::Unreadable;
+                    }
+                    break;
+                }
             }
         }
     }

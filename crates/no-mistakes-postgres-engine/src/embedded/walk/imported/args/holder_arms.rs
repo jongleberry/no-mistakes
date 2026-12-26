@@ -46,15 +46,33 @@ pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
     {
         return SiteArg::Hidden;
     }
+    // A spread written after a property may overwrite it, so the property's
+    // effective value in one arm is what it and every later spread agree on.
+    // Merging the bare values across arms whose spread ordering differs would
+    // keep a certainty only one arm has.
+    let effective = |props: &[(String, SiteArg)], at: usize| {
+        let mut value = props[at].1.clone();
+        for (name, spread) in &props[at + 1..] {
+            if name == SPREAD {
+                value = merge_arms(value, spread.clone());
+            }
+        }
+        value
+    };
     SiteArg::Object(
         then.iter()
-            .map(|(key, value)| {
+            .enumerate()
+            .map(|(at, (key, value))| {
+                if key == SPREAD {
+                    return (key.clone(), value.clone());
+                }
+                let mine = effective(&then, at);
                 let other = otherwise
                     .iter()
-                    .find(|(known, _)| known == key)
-                    .map(|(_, other)| other.clone())
+                    .position(|(known, _)| known == key)
+                    .map(|at| effective(&otherwise, at))
                     .unwrap_or(SiteArg::Hidden);
-                (key.clone(), merge_arms(value.clone(), other))
+                (key.clone(), merge_arms(mine, other))
             })
             .collect(),
     )
@@ -87,7 +105,7 @@ pub(in crate::embedded::walk) fn destructured_holder(
             value = merge_arms(value, spread.clone());
         }
     }
-    (!matches!(value, SiteArg::Scalar | SiteArg::Plain)).then(|| Holder::Arg(value))
+    (!matches!(value, SiteArg::Scalar | SiteArg::Plain)).then_some(Holder::Arg(value))
 }
 
 /// One assignment merged into the variable's record. Inside a branch the
@@ -97,6 +115,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
     visitor: &mut ScopeVisitor<'_>,
     name: &str,
     right: &Expression<'_>,
+    plain_assign: bool,
 ) {
     let classified = || -> Option<SiteArg> {
         match unwrap_ts_wrappers(right) {
@@ -123,7 +142,9 @@ pub(in crate::embedded::walk) fn merge_assigned(
     let Some(existing) = visitor.literal_objects.holder(&visitor.scopes, name) else {
         return;
     };
-    let overwrite = visitor.control_depth == 0 && visitor.loop_depth == 0;
+    // A logical or arithmetic assignment keeps the old value or takes one the
+    // operator builds, so its record merges exactly as a branch's does.
+    let overwrite = plain_assign && visitor.control_depth == 0 && visitor.loop_depth == 0;
     match (existing, classified()) {
         (Some(current), Some(new)) => {
             let merged = if overwrite {

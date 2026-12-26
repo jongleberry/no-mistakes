@@ -152,6 +152,7 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
             "src/forms/reassigned.mts",
             "src/forms/shadowed.mts",
             "src/forms/spread-destructured.mts",
+            "src/forms/aliased-mutation.mts",
         ],
     );
 }

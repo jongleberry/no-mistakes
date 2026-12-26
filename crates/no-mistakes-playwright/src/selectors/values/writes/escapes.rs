@@ -24,6 +24,16 @@ pub(super) fn object(semantic: &Semantic<'_>, mut node: NodeId) -> bool {
                 member = true;
             }
             AstKind::ExportSpecifier(_) | AstKind::ExportDefaultDeclaration(_) => return false,
+            // Destructuring copies the selected values and creates a fresh
+            // rest object. It never aliases the map itself.
+            AstKind::VariableDeclarator(declaration)
+                if matches!(
+                    declaration.id,
+                    oxc_ast::ast::BindingPattern::ObjectPattern(_)
+                ) =>
+            {
+                return false;
+            }
             AstKind::CallExpression(call) if member => return call.callee.span() == span,
             AstKind::TaggedTemplateExpression(tag) if member => return tag.tag.span() == span,
             _ => return !member,

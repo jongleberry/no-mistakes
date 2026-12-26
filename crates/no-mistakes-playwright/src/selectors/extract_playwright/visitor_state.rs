@@ -60,8 +60,10 @@ impl<'a, 'r> PlaywrightSelectorVisitor<'a, 'r> {
     }
 
     pub(super) fn with_annotation_scope(&mut self, visit: impl FnOnce(&mut Self)) {
-        let previous = self.annotation_status;
-        self.annotation_status = playwright_tests::TestStatus::Active;
+        let previous = std::mem::replace(
+            &mut self.annotation_status,
+            playwright_tests::TestStatus::Active,
+        );
         visit(self);
         self.annotation_status = previous;
     }

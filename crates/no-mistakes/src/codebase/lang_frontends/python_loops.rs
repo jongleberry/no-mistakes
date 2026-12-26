@@ -15,12 +15,7 @@ impl<'a> Reader<'a> {
     fn for_loop(&mut self, block: &'a ruff_python_ast::StmtFor) {
         self.visit_expr(&block.iter);
         let runs = populated_iterable(&block.iter);
-        let repeats = match &*block.iter {
-            Expr::List(list) => list.elts.len() > 1,
-            Expr::Tuple(tuple) => tuple.elts.len() > 1,
-            Expr::StringLiteral(text) => text.value.to_str().chars().nth(1).is_some(),
-            _ => true,
-        };
+        let repeats = may_repeat(&block.iter);
         self.loop_paths(
             runs,
             repeats,
@@ -53,6 +48,9 @@ impl<'a> Reader<'a> {
         }
         let initial = runs.is_none().then(|| Branch::save(self));
         if let Some(target) = target {
+            if self.writes_exports() {
+                self.file.exports.loop_target(target);
+            }
             self.visit_expr(target);
         }
         self.exits.push(Exits::default());
@@ -68,12 +66,7 @@ impl<'a> Reader<'a> {
                 .iter()
                 .chain(falls_through.then_some(&normal))
             {
-                for (local, suffix, name, offset) in &exits.reads {
-                    if let Some(Some(module)) = state.modules.get(local) {
-                        self.file
-                            .record((module.clone() + suffix, name.clone()), *offset);
-                    }
-                }
+                exits.repeat_reads(&mut self.file, &state.modules);
             }
         }
         for state in exits.continues.into_iter().chain(initial) {
@@ -176,6 +169,16 @@ fn terminates(stmt: &Stmt) -> bool {
         }
         _ => false,
     }
+}
+
+fn may_repeat(iter: &Expr) -> bool {
+    let items = match iter {
+        Expr::List(list) => &list.elts,
+        Expr::Tuple(tuple) => &tuple.elts,
+        Expr::StringLiteral(text) => return text.value.to_str().chars().nth(1).is_some(),
+        _ => return true,
+    };
+    items.len() > 1 || matches!(items.first(), Some(Expr::Starred(_)))
 }
 
 fn populated_iterable(iter: &Expr) -> Option<bool> {

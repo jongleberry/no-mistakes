@@ -39,6 +39,14 @@ impl<'a> Reader<'a> {
         let Some(position) = self.file.functions.get(name.id.as_str()) else {
             return false;
         };
+        // A nested call can replace the function before the outer call returns.
+        if self
+            .scopes
+            .iter()
+            .any(|scope| scope.global_writes.contains_key(name.id.as_str()))
+        {
+            return false;
+        }
         let position = *position;
         // Star providers are linked after parsing. Until then the local
         // function may have been replaced, just like a decorated callable.
@@ -120,7 +128,9 @@ impl<'a> Reader<'a> {
             return;
         }
         for (name, binding) in scope.global_writes {
-            let changed = self.global_binding(&name).and_then(Option::as_ref) != binding.as_ref();
+            // Both a function and its non-module replacement have no module alias.
+            let changed = self.file.functions.contains_key(&name)
+                || self.global_binding(&name).and_then(Option::as_ref) != binding.as_ref();
             let uncertain = scope.uncertain_globals.contains(&name) || (decorated && changed);
             if self.scopes.len() > 1 {
                 if changed || uncertain {

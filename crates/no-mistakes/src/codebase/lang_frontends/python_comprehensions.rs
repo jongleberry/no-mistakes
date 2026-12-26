@@ -24,31 +24,50 @@ impl<'a> Reader<'a> {
             .last_mut()
             .expect("comprehension scope")
             .comprehension = true;
+        // Reads in filters and values can see the previous iteration's writes.
+        let repeats = self.executing() && generators.iter().any(|g| may_repeat(&g.iter));
+        if repeats {
+            self.exits.push(Exits::default());
+        }
         let mut skipped = None;
+        self.iteration(generators, values, &mut skipped);
+        if repeats {
+            let scope = self.scopes.last().expect("comprehension scope");
+            let exits = self.exits.pop().expect("comprehension");
+            exits.repeat_reads(&mut self.file, &scope.global_writes);
+        }
+        self.join_skipped(skipped);
+    }
+
+    fn iteration(
+        &mut self,
+        generators: &'a [ruff_python_ast::Comprehension],
+        values: impl IntoIterator<Item = &'a Expr>,
+        skipped: &mut Option<Branch>,
+    ) {
         // The outer iterable was evaluated when the expression was created.
         for (i, generator) in generators.iter().enumerate() {
             if i != 0 {
                 self.visit_expr(&generator.iter);
             }
             match populated_iterable(&generator.iter) {
-                Some(false) => return self.join_skipped(skipped),
-                None => self.save_skipped(&mut skipped),
+                Some(false) => return,
+                None => self.save_skipped(skipped),
                 Some(true) => {}
             }
             self.visit_expr(&generator.target);
             for condition in &generator.ifs {
                 self.visit_expr(condition);
                 match condition {
-                    Expr::BooleanLiteral(flag) if !flag.value => return self.join_skipped(skipped),
+                    Expr::BooleanLiteral(flag) if !flag.value => return,
                     Expr::BooleanLiteral(_) => {}
-                    _ => self.save_skipped(&mut skipped),
+                    _ => self.save_skipped(skipped),
                 }
             }
         }
         for value in values {
             self.visit_expr(value);
         }
-        self.join_skipped(skipped);
     }
 
     fn save_skipped(&mut self, skipped: &mut Option<Branch>) {

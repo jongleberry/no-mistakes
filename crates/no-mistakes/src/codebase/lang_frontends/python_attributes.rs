@@ -94,13 +94,11 @@ impl Reader<'_> {
     fn global(&mut self, stmt: &ruff_python_ast::StmtGlobal) {
         if self.scopes.len() > 1 {
             for name in &stmt.names {
-                let module = self.global_binding(name.as_str()).cloned().flatten();
                 self.scopes
                     .last_mut()
                     .expect("function scope")
                     .globals
                     .insert(name.to_string());
-                self.bind(name.as_str(), module);
             }
         }
     }
@@ -137,5 +135,15 @@ impl Names {
             imports.into_iter().collect(),
             std::mem::take(&mut self.absolute).into_iter().collect(),
         )
+    }
+}
+
+impl Exits {
+    fn repeat_reads(&self, file: &mut Names, bindings: &BTreeMap<String, Option<String>>) {
+        for (local, suffix, name, offset) in &self.reads {
+            if let Some(Some(module)) = bindings.get(local) {
+                file.record((module.clone() + suffix, name.clone()), *offset);
+            }
+        }
     }
 }

@@ -68,21 +68,27 @@ pub(super) fn parse(
     path: &Path,
     source: &str,
     sources: &SourceStore,
+    gaps: &dashmap::DashMap<std::path::PathBuf, String>,
 ) -> Option<std::sync::Arc<ruff_python_ast::ModModule>> {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or_default();
-    let parsed = if path.ancestors().any(|dir| dir.ends_with("tests"))
-        && name != "conftest.py"
-        && !is_python_test_name(name)
-    {
+    let in_tests = path.ancestors().any(|dir| dir.ends_with("tests"));
+    let named = name == "conftest.py" || is_python_test_name(name);
+    let parsed = if in_tests && !named {
         sources.python_module(path, source)
     } else {
         crate::codebase::ts_source::parse_python(source).map(std::sync::Arc::new)
     };
     parsed
-        .map_err(|error| sources.record_python_error(path, error))
+        .map_err(|error| {
+            if in_tests || named {
+                sources.record_python_error(path, error);
+            } else {
+                gaps.insert(path.to_owned(), format!("Cannot parse Python source: {error}. Import and reference edges may be incomplete."));
+            }
+        })
         .ok()
 }
 

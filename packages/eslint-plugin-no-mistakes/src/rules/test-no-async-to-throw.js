@@ -76,14 +76,13 @@ function asyncSubject(subject, context, imports) {
   const target = isFunction(callee) ? callee : localFunction(callee, context);
   // A project may reserve a call name even when its receiver is injected.
   // A visible synchronous implementation is stronger evidence than that convention.
-  if (!target && imports.calls.length) {
+  if (target && (!target.async || target.generator)) return false;
+  if (imports.calls.length) {
     const name = callee.type === "Identifier" ? callee.name : memberName(callee);
     if (name && imports.calls.some((pattern) => pattern.test(name))) return true;
   }
   if (fn && !call.arguments.every(simpleArgument)) return false;
-  return target
-    ? target.async && !target.generator
-    : promiseMethod(callee, context) || importedOperation(callee, context, imports);
+  return !!target || promiseMethod(callee, context) || importedOperation(callee, context, imports);
 }
 
 module.exports = rule(

@@ -6,3 +6,6 @@ export function verify(queue, enqueueJob, submit) {
   expect(() => queue["enqueueJob"]({ id: item.id })).not.toThrow();
   expect(() => submit(...jobs)).toThrow();
 }
+
+async function enqueueLocal() {}
+expect(() => enqueueLocal(makePayload())).not.toThrow();

@@ -2,6 +2,9 @@
 
 Resolve exact runner commands for known test files.
 
+Pass repository-relative spec paths. For example, when
+`cove/playwright.config.ts` sets `testDir: "./e2e"`, pass `cove/e2e/bay.spec.ts`.
+
 ```sh
 no-mistakes tests targets vitest web/app/users/users.test.ts --format json
 no-mistakes tests targets playwright tests/e2e/login.spec.ts --format commands

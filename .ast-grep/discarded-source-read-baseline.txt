@@ -10,7 +10,6 @@ crates/no-mistakes/src/codebase/check_facts/family_scope/closure.rs 1
 crates/no-mistakes/src/codebase/config/project_inference.rs 2
 crates/no-mistakes/src/codebase/dependencies/graph/edge_dart_http.rs 1
 crates/no-mistakes/src/codebase/dependencies/graph/rust_test_facts/cargo_config.rs 1
-crates/no-mistakes/src/codebase/dependencies/graph/rust_test_facts/invocations/resolve_targets.rs 1
 crates/no-mistakes/src/codebase/dependencies/graph/rust_test_facts/manifest_files.rs 1
 crates/no-mistakes/src/codebase/dependencies/graph/rust_test_facts/ordinary_workspace_load.rs 1
 crates/no-mistakes/src/codebase/dependencies/graph/rust_test_facts/target_roots.rs 1

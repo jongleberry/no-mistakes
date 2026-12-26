@@ -8,13 +8,16 @@
         let config_options = edge_inputs.config_options;
         let supplied_workspace = edge_inputs.workspace;
         let resolver = graph_import_resolver(&edge_inputs, &session);
-        let fact_plan = effective_ts_fact_plan(plan, config_options);
+        let mut fact_plan = effective_ts_fact_plan(plan, config_options);
+        let config_paths = standalone_mapping_paths(plan, graph_files, facts);
+        let config_only = fact_plan.is_empty();
+        fact_plan.next_mappings |= !config_paths.is_empty();
         let mut fact_context = ts_fact_context_from_options(root, plan, config_options);
         fact_context.set_visible_file_set(graph_files.visible_path_set());
         let owned_facts = if !fact_plan.is_empty() && facts.is_none() {
             Some(collect_ts_facts_with_session_and_context(
                 &session,
-                graph_files.indexable(),
+                if config_only { &config_paths } else { graph_files.indexable() },
                 fact_plan,
                 &fact_context,
             ))

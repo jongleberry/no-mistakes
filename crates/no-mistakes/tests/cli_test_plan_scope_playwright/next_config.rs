@@ -1,6 +1,22 @@
 use super::{materialize, run_plan};
 
 #[test]
+fn standalone_selector_only_graph_follows_a_rewrite_to_page_text() {
+    use no_mistakes::codebase::dependencies::{graph::GraphBuildPlan, DepGraph, NodeId, TsConfig};
+    let fixture = materialize("../test-cases/playwright", "larch-mappings");
+    let root = fixture.path();
+    let plan = GraphBuildPlan {
+        playwright_selectors: true,
+        ..Default::default()
+    };
+    let graph = DepGraph::build_with_plan(root, &TsConfig::default(), plan).unwrap();
+    let spec = NodeId::file(root.join("specs/aliases.spec.ts"));
+    let deps = graph.deps_of(&[spec], None, None);
+    let page = NodeId::file(root.join("app/trees/[id]/page.tsx"));
+    assert!(deps.iter().any(|dep| dep.node == page));
+}
+
+#[test]
 fn standalone_graph_maps_the_same_aliases() {
     use no_mistakes::codebase::dependencies::{DepGraph, NodeId, TsConfig};
     let fixture = materialize("../test-cases/playwright", "larch-mappings");
@@ -27,8 +43,12 @@ fn next_config_local_paths_reach_the_destination_page() {
     let root = fixture.path().to_str().unwrap();
     let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
     let edges = report["edges"].as_array().unwrap();
-    assert_eq!(edges.len(), 6);
-    for edge in edges {
+    let routes: Vec<_> = edges
+        .iter()
+        .filter(|edge| edge["kind"] == "route")
+        .collect();
+    assert_eq!(routes.len(), 6);
+    for edge in routes {
         if edge["url"] == "/notes/6" {
             assert_eq!(edge["route"], "/notes/:id");
             continue;

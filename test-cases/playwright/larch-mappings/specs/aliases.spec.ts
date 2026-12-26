@@ -6,6 +6,7 @@ test('redirect', async ({ page }) => {
 
 test('rewrite', async ({ page }) => {
   await page.goto('/grove?view=map');
+  await page.getByText('Larch').click();
 });
 
 test('public asset', async ({ page }) => {

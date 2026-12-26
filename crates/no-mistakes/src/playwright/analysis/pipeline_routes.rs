@@ -15,7 +15,7 @@ pub(crate) fn mapped_index(
     snapshot: &VisiblePathSnapshot,
 ) -> super::context::RouteIndex {
     let mut index = super::routes_index::route_index(root, routes);
-    if let Some((package, entries)) = app_mappings(root, settings, facts) {
+    if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
         let classifier = snapshot.classifier_for(root);
         let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
         let non_page = |url: &str| {
@@ -54,6 +54,7 @@ fn app_mappings<'a>(
     root: &Path,
     settings: &Settings,
     facts: Option<&'a dyn TsFactLookup>,
+    snapshot: &VisiblePathSnapshot,
 ) -> Option<(
     PathBuf,
     &'a no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings,
@@ -65,19 +66,21 @@ fn app_mappings<'a>(
         .parent()
         .filter(|path| parent.ends_with("src") && path.starts_with(root))
         .unwrap_or(parent);
+    let classifier = snapshot.classifier_for(root);
     let mut configs = crate::codebase::config::NEXT_CONFIG_NAMES
         .iter()
-        .filter_map(|name| {
-            facts
-                .get_ts_facts(&package.join(name))?
-                .next_mappings
-                .as_deref()
+        .map(|name| package.join(name))
+        .filter(|path| {
+            classifier
+                .classification_for(path)
+                .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
         });
-    let entries = configs.next()?;
-    configs
-        .next()
-        .is_none()
-        .then_some((package.to_owned(), entries))
+    let path = configs.next()?;
+    if configs.next().is_some() {
+        return None;
+    }
+    let entries = facts.get_ts_facts(&path)?.next_mappings.as_deref()?;
+    Some((package.to_owned(), entries))
 }
 
 pub(crate) fn shared_playwright_routes(
@@ -90,7 +93,7 @@ pub(crate) fn shared_playwright_routes(
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let compute_routes = || {
         let mut routes = routes::collect_routes_from_snapshot(&route_root, snapshot);
-        if let Some((_, entries)) = app_mappings(root, settings, facts) {
+        if let Some((_, entries)) = app_mappings(root, settings, facts, snapshot) {
             // A redirect that owns an entire literal page leaves no URL
             // through which a browser could exercise that page.
             routes.retain(|route| !matches!(entries.get(&route.pattern), Some((_, true))));

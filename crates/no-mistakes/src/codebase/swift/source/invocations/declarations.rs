@@ -1,7 +1,7 @@
 use super::parse::WalkCtx;
 use super::parse_helpers::{clean_ident, extract_type_name, record_parameters};
 use super::signature::{parameters, signature};
-use super::types::{SwiftCallableDecl, SwiftLocalBinding, SwiftLocalKind};
+use super::types::{Dispatch, SwiftCallableDecl, SwiftLocalBinding, SwiftLocalKind};
 use crate::fx::{fx_map, FxHashSet};
 use tree_sitter::Node;
 
@@ -77,9 +77,16 @@ impl WalkCtx<'_> {
             .child_by_field_name("declaration_kind")
             .map(|n| n.kind());
         if kind != Some("extension") {
-            let dynamic = node.kind() == "protocol_declaration"
-                || (kind == Some("class") && !modifier(node, self.source, "final"));
-            self.out.type_decls.push((ty.clone(), dynamic));
+            let dispatch = if node.kind() == "protocol_declaration"
+                || modifier(node, self.source, "@objcMembers")
+            {
+                Dispatch::Dynamic
+            } else if kind == Some("class") && !modifier(node, self.source, "final") {
+                Dispatch::Class
+            } else {
+                Dispatch::Fixed
+            };
+            self.out.type_decls.push((ty.clone(), dispatch));
         }
         let prev_block = self.push_block();
         self.out.type_blocks.insert(self.block_id, ty);
@@ -132,15 +139,13 @@ impl WalkCtx<'_> {
             owner_type: (!is_local_fn).then(|| self.current_type()).flatten(),
             base,
             params,
-            // Only initializers in the nominal body suppress synthesis.
-            extension_init: is_init
-                && node
-                    .parent()
-                    .and_then(|body| body.parent())
-                    .and_then(|decl| decl.child_by_field_name("declaration_kind"))
-                    .is_some_and(|kind| kind.kind() == "extension"),
+            extension_member: node
+                .parent()
+                .and_then(|body| body.parent())
+                .and_then(|decl| decl.child_by_field_name("declaration_kind"))
+                .is_some_and(|kind| kind.kind() == "extension"),
             private,
-            dynamic: modifier(node, self.source, "dynamic"),
+            dynamic: modifier(node, self.source, "dynamic") || modifier(node, self.source, "@objc"),
             fixed: is_init || is_static || private || modifier(node, self.source, "final"),
             is_static: type_method,
             block_id: self.block_id,

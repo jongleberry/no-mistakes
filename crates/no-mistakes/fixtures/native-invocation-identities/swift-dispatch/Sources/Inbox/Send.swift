@@ -27,6 +27,7 @@ func run(mailer: Mailer, queue: Queue) {
     worker.send()
     record()
     worker.forward()
+    LocalWorker().forward()
 }
 
 protocol Sending { func send(to address: String) }
@@ -96,4 +97,9 @@ class LocalWorker {
     private func process() { safe() }
     private dynamic func dispatch() {}
     func execute() { self.process(); self.dispatch() }
+}
+
+extension LocalWorker {
+    func submit() { safe() }
+    func forward() { self.submit() }
 }

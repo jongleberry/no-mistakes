@@ -12,7 +12,7 @@ type Decl<'a> = (&'a Path, &'a SwiftCallableDecl, Option<usize>);
 pub(super) struct Index<'a> {
     pub modules: Modules<'a>,
     pub(super) decls: Table<'a, Decl<'a>>,
-    pub(super) types: Table<'a, (&'a Path, bool)>,
+    pub(super) types: Table<'a, (&'a Path, super::types::Dispatch)>,
     pub(super) properties: Properties<'a>,
 }
 
@@ -29,14 +29,14 @@ impl<'a> Index<'a> {
             let Some(id) = index.modules.owner(file) else {
                 continue;
             };
-            for (ty, dynamic) in &file.invocations.type_decls {
+            for (ty, dispatch) in &file.invocations.type_decls {
                 index
                     .types
                     .entry(id)
                     .or_default()
                     .entry(ty)
                     .or_default()
-                    .push((&file.path, *dynamic));
+                    .push((&file.path, *dispatch));
             }
         }
         for file in facts.files.values() {

@@ -27,7 +27,7 @@ pub(crate) struct SwiftCallableDecl {
     pub fixed: bool,
     pub private: bool,
     pub dynamic: bool,
-    pub extension_init: bool,
+    pub extension_member: bool,
     pub canonical_scope: String,
     pub is_static: bool,
 }
@@ -77,7 +77,7 @@ pub(crate) struct SwiftInvocation {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SwiftFileInvocations {
     pub decls: Vec<SwiftCallableDecl>,
-    pub type_decls: Vec<(String, bool)>,
+    pub(super) type_decls: Vec<(String, Dispatch)>,
     pub type_blocks: crate::fx::FxHashMap<usize, String>,
     pub whole_module_imports: Vec<String>,
     pub exported_imports: Vec<String>,
@@ -87,4 +87,18 @@ pub(crate) struct SwiftFileInvocations {
     pub locals: Vec<SwiftLocalBinding>,
     pub invocations: Vec<SwiftInvocation>,
     pub syntax_gaps: Vec<NativeSyntaxGap>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Dispatch {
+    Fixed,
+    Class,
+    Dynamic,
+}
+
+impl Dispatch {
+    pub fn proven(self, decl: &SwiftCallableDecl) -> bool {
+        !decl.dynamic
+            && (decl.fixed || self == Self::Fixed || (self == Self::Class && decl.extension_member))
+    }
 }

@@ -56,7 +56,7 @@ impl FileResolveCtx<'_> {
                 continue;
             };
             declared |= kind != InvocationKind::Construct
-                || candidates.iter().any(|(_, decl, _)| !decl.extension_init);
+                || candidates.iter().any(|(_, decl, _)| !decl.extension_member);
             for &(path, decl, owner) in candidates {
                 if decl.private && path != self.file.path {
                     continue;
@@ -76,7 +76,7 @@ impl FileResolveCtx<'_> {
                         continue;
                     };
                     let types = &self.index.types[&owner][ty.as_str()];
-                    if types.len() != 1 || decl.dynamic || (types[0].1 && !decl.fixed) {
+                    if types.len() != 1 || !types[0].1.proven(decl) {
                         return SwiftLookup::Ambiguous;
                     }
                 }

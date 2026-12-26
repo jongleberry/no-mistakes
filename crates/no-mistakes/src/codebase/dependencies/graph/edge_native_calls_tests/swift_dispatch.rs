@@ -63,6 +63,8 @@ fn swift_dispatch() {
             "Sources/Inbox/Send.swift#Worker.send()",
             "Sources/Inbox/Send.swift#record(_:)#2",
             "Sources/Inbox/Send.swift#Worker.forward",
+            "Sources/Inbox/Send.swift#LocalWorker",
+            "Sources/Inbox/Send.swift#LocalWorker.forward",
         ]
     );
     assert_eq!(
@@ -142,6 +144,10 @@ fn swift_dispatch() {
         matches!(&calls[0].target, ResolvedCallTarget::ModuleExport {specifier,export_path,repository_target:None,..} if specifier=="Prebuilt" && export_path=="Client.send")
     );
     assert!(calls[0].target_node.is_none());
+    assert_eq!(
+        targets(send, "LocalWorker.forward"),
+        ["Sources/Inbox/Send.swift#LocalWorker.submit"]
+    );
     let default_graph = build_native_graph(&root, GraphBuildPlan::default());
     assert!(default_graph
         .call_sites_in_file(&rel(&root, send))

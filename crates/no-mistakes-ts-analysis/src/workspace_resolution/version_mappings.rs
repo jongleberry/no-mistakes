@@ -4,9 +4,7 @@ fn version_entry(manifest: &serde_json::Value) -> String {
         .filter_map(|field| manifest.get(field)?.as_str())
         .find(|value| !value.is_empty())
         .unwrap_or("index");
-    normalize_path(Path::new(entry))
-        .to_string_lossy()
-        .replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_portable_display(&normalize_path(Path::new(entry)))
 }
 
 impl TypeVersions {

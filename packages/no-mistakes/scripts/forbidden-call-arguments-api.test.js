@@ -90,6 +90,12 @@ test(
     const syntax = await check("syntax");
     assert.deepEqual(syntax.rules, []);
     assert.match(syntax.advisories[0].target, /^unknown Rust syntax/);
+    assert.deepEqual(
+      syntax.advisories.map(({ line }) => line),
+      [2, 10],
+    );
+    await assert.rejects(check("missing"), /cannot resolve Rust function root/);
+    await assert.rejects(check("outside"), /outside tests.rust.packages/);
     await assert.rejects(check("spelling"), /Rust requires function targets/);
   },
 );

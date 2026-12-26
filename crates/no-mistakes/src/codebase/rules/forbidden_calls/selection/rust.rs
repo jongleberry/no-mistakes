@@ -33,6 +33,7 @@ pub(super) fn check(
         target_roots,
     })?;
     nodes.retain(|node| node.as_file().is_some_and(is_rust));
+    validate_roots(input, &files, &nodes)?;
     let traversal = match options.traversal {
         Traversal::Direct => CallTraversal::Direct,
         Traversal::Transitive => CallTraversal::Transitive,
@@ -63,10 +64,11 @@ pub(super) fn check(
         let gaps = graph.native_syntax_gaps(file);
         for gap in gaps {
             if gap.affects_file_scope
-                || gap
-                    .enclosing_scope
-                    .as_deref()
-                    .is_none_or(|scope| sources.contains(&NodeId::symbol(file, scope)))
+                || gap.enclosing_scope.is_none()
+                || sources
+                    .iter()
+                    .filter_map(NodeId::as_symbol)
+                    .any(|(path, scope)| path == file && gap.affects_scope(Some(scope)))
             {
                 let target = format!("unknown Rust syntax: {}", gap.message);
                 let message = if label.is_empty() {
@@ -108,6 +110,47 @@ pub(super) fn check(
 
 fn is_rust(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "rs")
+}
+
+fn validate_roots(input: &ApplicationCheck<'_>, files: &[PathBuf], nodes: &[NodeId]) -> Result<()> {
+    use super::super::config::Root;
+    use crate::codebase::ts_resolver::normalize_path;
+    let packages = input
+        .config
+        .tests
+        .rust
+        .packages
+        .iter()
+        .map(|package| normalize_path(&crate::config::resolve(input.root, Path::new(package))))
+        .collect::<Vec<_>>();
+    for file in files.iter().filter(|path| is_rust(path)) {
+        if !packages.iter().any(|package| file.starts_with(package)) {
+            anyhow::bail!(
+                "{RULE_ID}: Rust root `{}` is outside tests.rust.packages",
+                relative_slash_path(input.root, file)
+            );
+        }
+    }
+    for root in &input.options.roots {
+        let Root::Function(selector) = root else {
+            continue;
+        };
+        let function = &selector.function;
+        let file = normalize_path(&crate::config::resolve(
+            input.root,
+            Path::new(&function.file),
+        ));
+        // Shared expansion omits excluded roots and returns both lists sorted.
+        if files.binary_search(&file).is_ok()
+            && nodes
+                .binary_search(&NodeId::symbol(&file, function.symbol.as_str()))
+                .is_err()
+        {
+            anyhow::bail!("{RULE_ID}: cannot resolve Rust function root `{}#{}`; check its declaration and tests.rust.packages",
+                function.file, function.symbol);
+        }
+    }
+    Ok(())
 }
 
 fn target_label(input: &ApplicationCheck<'_>, site: &ResolvedCallSite) -> Option<String> {

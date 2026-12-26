@@ -478,6 +478,8 @@ fn forbidden_calls_rust_call_identity_json_matches_snapshot() {
         "mixed",
         "syntax",
         "spelling",
+        "missing",
+        "outside",
     ]
     .map(|name| {
         (

@@ -6,6 +6,15 @@ Use this rule to record the lock surface of selected code and review changes to
 that surface over time. The baseline makes new lock sites visible for review;
 it does not assert that an existing lock is safe or that a project has no locks.
 
+A TypeScript parameter such as `options: QueryOptions & { signedAt?: Date }`
+keeps the configured executor identity of `QueryOptions`. When both
+`options.query` and the imported `write` are proven executors, a call through
+`const run = options.query ?? write` contributes its locks. An unknown fallback,
+a replaced query method or unreadable SQL leaves an unanalyzed entry instead.
+The same applies when the configured type is intersected with `any`,
+`unknown` or `never`. For example, `QueryExecutor & any` can admit an
+unrelated function, so its calls cannot establish lock sites.
+
 When a TypeScript helper runs SQL through a recognized executor in scope,
 passing a transaction to it adds no duplicate lock or dynamic SQL gap.
 If the query has no direct inventory entry (for example, an untyped parameter

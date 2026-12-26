@@ -3,11 +3,12 @@
 
 use super::{Command, Text, Word};
 
+mod file_operand;
 mod mode;
 mod positions;
 
+pub(crate) use file_operand::shell_file_operand;
 pub(crate) use mode::invoked_shell_mode;
-
 pub(crate) use positions::{container_exec_with_stdin, executable, launcher_command};
 
 pub(super) fn is_shell(name: &str) -> bool {
@@ -60,8 +61,14 @@ fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {
     };
     let rest = &words[index + 1..];
     match word.base_name() {
-        name if is_shell(name) => out.extend(shell_script(rest).map(quoted)),
-        "eval" => out.extend(joined(rest)),
+        name if is_shell(name) => out.extend(shell_script(rest).map(|(script, _)| quoted(script))),
+        "eval" => {
+            let rest = match rest.first() {
+                Some(word) if word.text() == "--" => &rest[1..],
+                _ => rest,
+            };
+            out.extend(joined(rest));
+        }
         "trap" => {
             let action = rest.iter().find(|word| word.text() != "--");
             let action = action.filter(|word| !word.text().starts_with('-'));
@@ -79,7 +86,7 @@ fn scan_executable(words: &[Word], index: usize, out: &mut Vec<Text>) {
                 scan_executable(words, executable, out);
             }
             Some(positions::ContainerNested::ShellArguments { start }) => {
-                out.extend(shell_script(&words[start..]).map(quoted));
+                out.extend(shell_script(&words[start..]).map(|(script, _)| quoted(script)));
             }
             None => {}
         },
@@ -114,17 +121,19 @@ pub(super) fn joined(words: &[Word]) -> Option<Text> {
     (!words.is_empty()).then(|| Text::join(words.iter().map(|word| &word.value)))
 }
 
-/// The operand of `-c`, also in a cluster such as `-euo pipefail -c` or `-lc`.
-pub(super) fn shell_script(args: &[Word]) -> Option<&Word> {
+/// The operand of `-c` and whether positional arguments follow it, also in a
+/// cluster such as `-euo pipefail -c` or `-lc`.
+pub(super) fn shell_script(args: &[Word]) -> Option<(&Word, bool)> {
     let mut reads_string = false;
     let mut args = args.iter();
     while let Some(word) = args.next() {
         let text = word.text();
         if text == "--" {
-            return args.next().filter(|_| reads_string);
+            let script = args.next().filter(|_| reads_string)?;
+            return Some((script, args.next().is_some()));
         }
         if !text.starts_with(['-', '+']) || text.len() == 1 {
-            return reads_string.then_some(word);
+            return reads_string.then(|| (word, args.next().is_some()));
         }
         if !text.starts_with("--") {
             reads_string |= text.starts_with('-') && text.contains('c');

@@ -1,4 +1,8 @@
-//! Whether a command reads its standard input as a shell script.
+//! Whether a command reads its standard input as a shell script or forwards it
+//! as arguments via `xargs`.
+
+mod transparent;
+mod xargs;
 
 use super::nested::{
     command_option, container_exec_with_stdin, executable, is_shell, joined, launcher_command,
@@ -8,6 +12,44 @@ use super::parse::tree;
 use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
 use tree_sitter::Node;
+pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
+
+pub(super) enum Consumer {
+    Shell,
+    Transformed,
+    Xargs(XargsTarget),
+}
+
+pub(super) fn pipeline_consumer(source: &Text, later: &[Node<'_>]) -> Option<Consumer> {
+    let mut shell_transformed = false;
+    let mut xargs_transformed = false;
+    for stage in later {
+        if transparent::transparent(source, *stage) {
+            continue;
+        }
+        if feeds_shell(source, *stage, 0) {
+            return Some(if shell_transformed {
+                Consumer::Transformed
+            } else {
+                Consumer::Shell
+            });
+        }
+        if let Some(target) = xargs::xargs_consumer(source, *stage) {
+            return Some(if xargs_transformed {
+                Consumer::Transformed
+            } else {
+                Consumer::Xargs(target)
+            });
+        }
+        if transparent::plain_sort(source, *stage) {
+            shell_transformed = true;
+            continue;
+        }
+        shell_transformed = true;
+        xargs_transformed = true;
+    }
+    None
+}
 
 /// The first-word offset of the command that reads standard input as shell.
 pub(super) fn consumer_key(source: &Text, node: Node<'_>, depth: usize) -> Option<usize> {

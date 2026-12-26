@@ -50,7 +50,7 @@ impl Machine<'_> {
             };
             match &param.fields {
                 Some(fields) => self.destructure(fields, &value, &mut path)?,
-                None => path.bind(&param.name, value),
+                None => path.bind(&param.name, proven_data(value, param.scalar, param.array)),
             }
         }
         Some((path, builders))
@@ -61,8 +61,10 @@ impl Machine<'_> {
     fn destructure(&mut self, fields: &[Field], value: &Val, path: &mut Path) -> Option<()> {
         match value {
             Val::Obj(_) | Val::Unknown | Val::Plain | Val::Hidden(_) => {}
-            Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => return None,
-            Val::Free | Val::Arr(_) | Val::Sql(_) => return None,
+            Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef | Val::Scalar => {
+                return None
+            }
+            Val::Free | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray => return None,
         }
         for field in fields {
             let value = member(value, &field.key)?;
@@ -70,7 +72,7 @@ impl Machine<'_> {
             let value = match value {
                 Val::Undef => self.default_value(field.default.as_ref(), path)?,
                 value if field.builder && value.is_unknown() => Val::Free,
-                value => value,
+                value => proven_data(value, field.scalar, field.array),
             };
             path.bind(&field.name, value);
         }
@@ -95,21 +97,39 @@ impl Machine<'_> {
     }
 }
 
+fn proven_data(value: Val, scalar: bool, array: bool) -> Val {
+    if !matches!(value, Val::Unknown | Val::Plain) {
+        return value;
+    }
+    if scalar {
+        return Val::Scalar;
+    }
+    if array {
+        // One proven scalar element stands for every element the annotation
+        // proves: the array can never be or hold SQL, but it stays a
+        // container a helper reads or passes on.
+        return Val::ScalarArray;
+    }
+    value
+}
+
 /// An argument that may be given to a statement call which is not run. A builder
 /// in one, as in an object with unknown properties, is then lost unless the
 /// helper is silent.
 pub(super) fn primitive(arg: &SiteArg) -> bool {
-    matches!(
-        arg,
+    match arg {
         SiteArg::Literal(_)
-            | SiteArg::Bool(_)
-            | SiteArg::Null
-            | SiteArg::Undefined
-            | SiteArg::Scalar
-            | SiteArg::Plain
-            | SiteArg::Hidden
-            | SiteArg::OpenObject(_)
-    )
+        | SiteArg::Bool(_)
+        | SiteArg::Null
+        | SiteArg::Undefined
+        | SiteArg::Scalar
+        | SiteArg::Plain
+        | SiteArg::Hidden
+        | SiteArg::OpenObject(_) => true,
+        // An array of primitives hides no builder either.
+        SiteArg::Array(items) => items.iter().all(primitive),
+        _ => false,
+    }
 }
 
 fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {

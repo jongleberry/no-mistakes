@@ -1630,6 +1630,8 @@ dependencies = [
  "pulldown-cmark",
  "rayon",
  "regex",
+ "ruff_python_ast",
+ "ruff_text_size",
  "rustc-hash",
  "serde",
  "serde_json",
@@ -1639,6 +1641,7 @@ dependencies = [
  "syn 3.0.10",
  "tempfile",
  "toml",
+ "tree-sitter",
  "url",
  "wait-timeout",
 ]
@@ -1676,6 +1679,7 @@ dependencies = [
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
+ "no-mistakes-queue-engine",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
@@ -1985,6 +1989,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "no-mistakes-queue-engine"
+version = "0.118.0"
+dependencies = [
+ "anyhow",
+ "globset",
+ "insta",
+ "memchr",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-ts-analysis",
+ "no-mistakes-ts-facts",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_parser",
+ "oxc_semantic",
+ "oxc_span",
+ "oxc_syntax",
+ "rayon",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+]
+
+[[package]]
 name = "no-mistakes-rule-kernel"
 version = "0.118.0"
 dependencies = [
@@ -2093,19 +2121,8 @@ name = "no-mistakes-rules-queues"
 version = "0.118.0"
 dependencies = [
  "anyhow",
- "globset",
- "insta",
- "memchr",
  "no-mistakes-rule-kernel",
- "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
- "oxc_allocator",
- "oxc_ast",
- "oxc_ast_visit",
- "oxc_parser",
- "oxc_semantic",
- "oxc_span",
- "oxc_syntax",
  "rayon",
  "serde",
  "serde_json",
@@ -2181,6 +2198,7 @@ dependencies = [
  "jsonc-parser",
  "no-mistakes-invocation",
  "no-mistakes-ts-facts",
+ "nodejs-semver",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",

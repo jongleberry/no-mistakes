@@ -148,8 +148,15 @@ pub(super) fn record_declarator(
     if namespace_executor {
         visitor.namespace_proofs[scope_index].insert(init_name.to_string());
     }
-    if is_const {
+    if is_const
+        || matches!(
+            unwrap_ts_wrappers(init),
+            Expression::StringLiteral(_) | Expression::TemplateLiteral(_)
+        )
+    {
         visitor.note_text_start(scope_index, init_name, init);
+    }
+    if is_const {
         let ann = declarator.type_annotation.as_deref();
         visitor.note_const_object(ann, init, scope_index, init_name);
         // `list.map(pure).join('sep')` over a closed array is a closed string.
@@ -159,5 +166,10 @@ pub(super) fn record_declarator(
         );
         visitor.note_text_const(init, scope_index, init_name, joined);
         note_fragment_const(visitor, init, scope_index, init_name);
+        if let Some(holder) = super::super::imported::args::holders::const_holder(visitor, init) {
+            visitor
+                .literal_objects
+                .note_holder(scope_index, init_name, holder);
+        }
     }
 }

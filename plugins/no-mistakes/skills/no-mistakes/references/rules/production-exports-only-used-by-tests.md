@@ -354,6 +354,9 @@ The check uses prepared TS/JS facts and the shared graph within the ordinary
 
 ## Next.js entrypoints
 
+Next.js skips subtrees under `_`-prefixed folders in `app/` or `src/app/`.
+Exports in `app/_tools/sitemap.ts`, for example, receive no route exemption.
+
 A configured project with `type: nextjs` treats framework-consumed exports as
 production consumers. Next.js reads those names, so a test import of that name is
 not test-only. Other exports in the same file are still reported when only tests
@@ -379,10 +382,10 @@ reads:
   `revalidate`, `fetchCache`, `runtime`, `preferredRegion`, `maxDuration`,
   `experimental_ppr`). Only `page` and `layout` also exempt metadata exports
   (`metadata`, `generateMetadata`, `viewport`, `generateViewport`,
-  `generateStaticParams`). Image conventions also exempt `alt`, `size`, and
-  `contentType`.
+  `generateStaticParams`). Image conventions also exempt `alt`, `size`,
+  `contentType` and `generateImageMetadata`. Sitemaps exempt `generateSitemaps`.
 - `route` handlers exempt the HTTP methods `GET`, `POST`, `PUT`, `PATCH`,
-  `DELETE`, `HEAD`, and `OPTIONS`, plus the same segment config. A `default`
+  `DELETE`, `HEAD`, and `OPTIONS`, plus `generateStaticParams` and segment config. A `default`
   export from `route` is still reported.
 - Pages Router files under `pages/` or `src/pages/`: `default`, `getStaticProps`,
   `getStaticPaths`, `getServerSideProps`, `getInitialProps`, `config`, and
@@ -631,9 +634,10 @@ A plain `ns.work` or `ns["work"]` read remains proven even when `work` uses
 The namespace stays module-wide uncertainty if any reference passes or returns
 it as a value, aliases it, spreads it, uses destructuring (including rest), uses a
 computed non-string-literal key, re-exports it, or reassigns it. Mixed static and
-escaping uses also stay uncertain. Unused namespace imports, namespace type
-queries, writes to namespace members, and namespace re-exports (`export * as ns`)
-stay uncertain. Literal bracket keys are strings only: template literals and
+escaping uses also stay uncertain. A type query such as `typeof ns.name` counts
+only `name`. A bare `typeof ns`, unused namespace imports, writes to namespace
+members, and namespace re-exports (`export * as ns`) stay uncertain.
+Literal bracket keys are strings only: template literals and
 numeric keys are unsupported. A missing member in a plain read reports
 unresolved-symbol uncertainty. Only references to the imported binding count; shadowed locals do
 not establish a consumer. Rewrite uncertain imports and re-exports with explicit

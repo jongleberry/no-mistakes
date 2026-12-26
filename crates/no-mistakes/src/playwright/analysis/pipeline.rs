@@ -10,6 +10,7 @@ use crate::playwright::analysis::pipeline_occurrences::{
     prepare_test_files, PrepareTestFilesOptions,
 };
 use crate::playwright::analysis::pipeline_options::AnalysisOptions;
+use crate::playwright::analysis::pipeline_routes::mapped_index;
 pub(crate) use crate::playwright::analysis::pipeline_selectors::{
     analyze_selectors_with_policy_and_facts_from_snapshot,
     analyze_selectors_with_policy_from_snapshot,
@@ -25,7 +26,6 @@ use crate::playwright::analysis::pipeline_test_analysis::{
 use crate::playwright::analysis::pipeline_text_setup::{
     build_text_resolution_setup, TextResolutionInputs,
 };
-use crate::playwright::analysis::routes_index::route_index;
 use crate::playwright::analysis::selectors_index::{app_selector_targets, selector_index};
 use crate::playwright::analysis::text_edges::TextEdgeContext;
 use crate::playwright::analysis::types::{Analysis, UniqueSelectorPolicy};
@@ -73,8 +73,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         facts,
         snapshot,
         Some(&selector_regexes),
-    );
-    let app_selector_setup = app_selector_setup?;
+    )?;
     let wrapper_resolution = if settings.selector_wrappers.is_empty() {
         None
     } else {
@@ -127,7 +126,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         app_selectors: app_selector_setup.app_selectors,
         app_selector_occurrences: app_selector_setup.app_selector_occurrences,
     };
-    let route_idx = route_index(root, setup.routes.as_slice());
+    let route_idx = mapped_index(root, settings, facts, &setup.routes, snapshot);
     let app_selector_targets = app_selector_targets(root, &setup.app_selectors);
     let selector_idx = selector_index(&app_selector_targets);
     let direct_context = TestAnalysisContext {
@@ -181,6 +180,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     test_analysis.helper_references.sort();
     test_analysis.helper_references.dedup();
     let mut uses = std::mem::take(&mut test_analysis.browser_setting_uses);
+    // Another app can have the selector that a call did not match here.
     uses.retain(|setting| !one_app_of_several || setting.warning.key == "baseURL");
     let lost = one_per_config_line(uses);
     let mut analysis = super::pipeline_finish::finish_analysis(

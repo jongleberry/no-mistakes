@@ -34,6 +34,11 @@ impl std::error::Error for JsonLoadError {
 #[doc(hidden)]
 pub type JsonParseOutcome = Result<Arc<serde_json::Value>, JsonLoadError>;
 
+/// Package managers accept one leading BOM. Keep the original source intact.
+pub fn parse_manifest_json(source: &str) -> serde_json::Result<serde_json::Value> {
+    serde_json::from_str(source.strip_prefix('\u{FEFF}').unwrap_or(source))
+}
+
 /// Borrowed request-scoped source storage for TypeScript analysis consumers.
 pub trait SourceAccess: Send + Sync {
     fn read_path(&self, path: &Path) -> SourceReadOutcome;

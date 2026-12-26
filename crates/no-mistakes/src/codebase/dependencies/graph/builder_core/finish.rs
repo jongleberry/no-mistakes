@@ -132,6 +132,7 @@
             swift_warnings: edge_inputs.swift_facts.map_or_else(Vec::new, |facts| crate::swift_api::collect_warnings(root, facts)),
             launch_gaps: fact_diagnostics.launch_gaps,
             name_gaps: fact_diagnostics.name_gaps,
+            version_gaps: Self::visible_version_gaps(workspace, graph_files),
             native_unknowns,
             csharp_files,
             native_syntax_gaps,
@@ -146,6 +147,7 @@
             playwright_navigations,
             include_mapped_imports: plan.imports,
             import_targets,
+            visible_files: graph_files.all_shared(),
             backend_route_files: collect_backend_route_files(&edge_inputs, &session),
             root_mock_boundaries: fx_map(),
         };

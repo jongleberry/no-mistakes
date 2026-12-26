@@ -1,34 +1,92 @@
-//! Pipeline stages that pass standard input through unchanged.
+//! Consumes `echo`/`printf` pipeline stages feeding a shell or `xargs`.
 
-use super::super::nested::executable;
-use super::super::Text;
-use super::words;
+use super::super::consumer::{consumer_key, feeds_shell, pipeline_consumer, Consumer, XargsTarget};
+use super::super::{Place, Script, Text, Unread};
+use super::display::stdout_is_just_printed;
+use super::stage::{contains_printer, stage_stdout, StageOutput};
+use std::ops::Range;
 use tree_sitter::Node;
 
-pub(super) fn transparent(source: &Text, stage: Node<'_>) -> bool {
-    if stage.kind() != "command" {
-        return false;
-    }
-    let words = words(source, stage);
-    let Some(index) = executable(&words, 0) else {
-        return false;
-    };
-    let Some(word) = words.get(index) else {
-        return false;
-    };
-    match word.base_name() {
-        "tee" => true,
-        "cat" => {
-            let mut operands = words[index + 1..].iter();
-            if operands.next().is_none() {
-                return true;
+pub(in crate::shell_commands) fn read_pipeline(
+    source: &Text,
+    root: Node<'_>,
+    pipeline: Node<'_>,
+    place: Place,
+    used_ranges: &mut Vec<Range<usize>>,
+    script: &mut Script,
+) {
+    let stages: Vec<_> = pipeline.named_children(&mut pipeline.walk()).collect();
+    for (index, stage) in stages.iter().enumerate() {
+        let later = &stages[index + 1..];
+        let Some(consumer) = pipeline_consumer(source, later) else {
+            continue;
+        };
+        let output = stage_stdout(source, *stage, place.depth, place.ifs_modified);
+        match (consumer, output) {
+            (Consumer::Shell, StageOutput::Parsed(text)) => {
+                used_ranges.push(stage.byte_range());
+                let printed = later
+                    .iter()
+                    .find(|s| feeds_shell(source, **s, 0))
+                    .is_some_and(|s| {
+                        stdout_is_just_printed(source, root, *s, place.stdout_printed)
+                    });
+                let input_place = Place {
+                    stdout_printed: printed,
+                    ..place
+                };
+                if let Some(consumer) = later
+                    .iter()
+                    .find_map(|stage| consumer_key(source, *stage, 0))
+                {
+                    super::input::queue(text, input_place, consumer, script);
+                } else {
+                    script.unread.push(Unread {
+                        value: text,
+                        parent: place.parent,
+                    });
+                }
             }
-            let mut operands = words[index + 1..]
-                .iter()
-                .skip_while(|word| word.text() == "--");
-            let first = operands.next();
-            first.is_some_and(|word| word.text() == "-") && operands.next().is_none()
+            (Consumer::Xargs(XargsTarget::Append(target_words)), StageOutput::Parsed(text)) => {
+                used_ranges.push(stage.byte_range());
+                super::super::consumer::push_xargs(target_words, text, place, script);
+            }
+            (consumer @ Consumer::Xargs(XargsTarget::Unread(_)), StageOutput::Parsed(text)) => {
+                used_ranges.push(stage.byte_range());
+                script.unread.push(Unread {
+                    value: unread_value(&consumer, text),
+                    parent: place.parent,
+                });
+            }
+            (Consumer::Transformed, StageOutput::Parsed(text)) => {
+                used_ranges.push(stage.byte_range());
+                script.unread.push(Unread {
+                    value: text,
+                    parent: place.parent,
+                });
+            }
+            (consumer, StageOutput::Unread(text)) => {
+                used_ranges.push(stage.byte_range());
+                script.unread.push(Unread {
+                    value: unread_value(&consumer, text),
+                    parent: place.parent,
+                });
+            }
+            (consumer, StageOutput::None) if contains_printer(source, *stage) => {
+                used_ranges.push(stage.byte_range());
+                script.unread.push(Unread {
+                    value: unread_value(&consumer, source.slice(stage.byte_range())),
+                    parent: place.parent,
+                });
+            }
+            (_, StageOutput::Suppressed | StageOutput::None) => {}
         }
-        _ => false,
+    }
+}
+
+fn unread_value(consumer: &Consumer, text: Text) -> Text {
+    match consumer {
+        Consumer::Shell | Consumer::Transformed => text,
+        Consumer::Xargs(target) => Text::join([&target.unread_text(), &text].into_iter()),
     }
 }

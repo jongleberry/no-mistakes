@@ -1,12 +1,58 @@
+// Binding registration and body traversal must use the same callable span.
+// Leave non-function initializers on their existing traversal paths.
+fn callable_initializer<'a, 'b>(init: &'b Expression<'a>) -> &'b Expression<'a> {
+    match init.get_inner_expression() {
+        inner @ (Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)) => {
+            inner
+        }
+        _ => init,
+    }
+}
+
+// The function body is walked separately. Keep references in the wrappers
+// attached to the variable without visiting the function a second time.
+fn visit_callable_wrapper_types(
+    collector: &mut ImportCollector,
+    declarator: &VariableDeclarator<'_>,
+) {
+    let mut current = declarator.init.as_ref();
+    while let Some(expr) = current {
+        current = Some(match expr {
+            Expression::ParenthesizedExpression(e) => &e.expression,
+            Expression::TSNonNullExpression(e) => &e.expression,
+            Expression::TSAsExpression(e) => {
+                with_wrapper_type_scope(collector, |c| c.visit_ts_type(&e.type_annotation));
+                &e.expression
+            }
+            Expression::TSSatisfiesExpression(e) => {
+                with_wrapper_type_scope(collector, |c| c.visit_ts_type(&e.type_annotation));
+                &e.expression
+            }
+            Expression::TSTypeAssertion(e) => {
+                with_wrapper_type_scope(collector, |c| c.visit_ts_type(&e.type_annotation));
+                &e.expression
+            }
+            Expression::TSInstantiationExpression(e) => {
+                with_wrapper_type_scope(collector, |c| {
+                    c.visit_ts_type_parameter_instantiation(&e.type_arguments);
+                });
+                &e.expression
+            }
+            _ => break,
+        });
+    }
+}
+
 fn visit_variable_declarator_with_scope(
     collector: &mut ImportCollector,
     declarator: &VariableDeclarator<'_>,
 ) {
     let name = binding_identifier_name(&declarator.id).map(str::to_string);
-    match declarator.init.as_ref() {
+    match declarator.init.as_ref().map(callable_initializer) {
         Some(Expression::ArrowFunctionExpression(arrow)) => {
             let pushed_syntactic_caller = collector.push_syntactic_caller(name.clone());
             push_variable_function_scope(collector, declarator, name, CallableId(arrow.span.start));
+            visit_callable_wrapper_types(collector, declarator);
             collector.add_type_parameter_names(arrow.type_parameters.as_deref());
             collector.add_formal_parameters(&arrow.params);
             walk_arrow_function_with_body_bindings(collector, arrow, true);
@@ -21,6 +67,7 @@ fn visit_variable_declarator_with_scope(
             let scope_name = name.or_else(|| function_name(function));
             let callable_id = CallableId(function.span.start);
             push_variable_function_scope(collector, declarator, scope_name, callable_id);
+            visit_callable_wrapper_types(collector, declarator);
             collector.add_type_parameter_names(function.type_parameters.as_deref());
             collector.add_formal_parameters(&function.params);
             // A parameter can shadow the expression's self-name inside its body.

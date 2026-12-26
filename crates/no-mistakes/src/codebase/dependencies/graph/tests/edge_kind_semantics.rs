@@ -303,11 +303,11 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
         interner: &interner,
     };
     assert_eq!(
-        selector_target(&export_inputs, "@fixture/core", WorkspaceLoadKind::Import),
+        selector_target(&export_inputs, "@fixture/core", ImportKind::Static),
         Some(runtime_target)
     );
     assert_eq!(
-        selector_target(&export_inputs, "@fixture/core", WorkspaceLoadKind::Type),
+        selector_target(&export_inputs, "@fixture/core", ImportKind::Type),
         Some(type_target.clone())
     );
 
@@ -356,4 +356,30 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
             EdgeKind::WorkspaceTypeImport
         ))
     );
+}
+
+#[test]
+fn barrel_consumers_select_only_their_own_load_condition() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase/dependencies/barrel-load-conditions")
+        .canonicalize()
+        .unwrap();
+    let mut plan = GraphBuildPlan::imports_and_workspace();
+    plan.barrel_reexport_selectors = true;
+    let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), plan).unwrap();
+    for (consumer, expected) in [
+        ("consumer.cts", "classic.ts"),
+        ("consumer.mts", "modern.ts"),
+    ] {
+        let reader = NodeId::file(root.join(consumer));
+        let edges = graph.dependencies_of_node(&reader).unwrap();
+        for barrel in ["classic.ts", "modern.ts"] {
+            let symbol = NodeId::symbol(root.join(barrel), "draw");
+            assert_eq!(
+                edges.contains(&(symbol, EdgeKind::SymbolImport)),
+                barrel == expected,
+                "{consumer} -> {barrel}"
+            );
+        }
+    }
 }

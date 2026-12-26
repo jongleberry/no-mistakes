@@ -20,6 +20,7 @@ mod stdin;
 pub(crate) mod steps;
 mod text;
 mod walk;
+mod walk_push;
 mod word;
 
 pub(crate) use assignments::Assignment;
@@ -31,11 +32,14 @@ pub(crate) use nested::{
 pub(crate) use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
+use walk::{read, walk};
 
 /// One decoded argument.
+#[derive(Clone)]
 pub struct Word {
-    /// Text after quote removal. Variables stay as written; a command or
-    /// process substitution is `$_`, and its commands are listed separately.
+    /// Text after quote removal. Variables stay as written. In a command's
+    /// words, a modeled `echo` or `printf` substitution is its output; other
+    /// substitutions are `$_`. Their commands are also listed separately.
     pub value: Text,
     /// The word holds no expansion, so `value` is what the program receives.
     pub literal: bool,
@@ -90,14 +94,36 @@ pub struct Command {
     /// The command whose argument or input holds this one.
     pub parent: Option<usize>,
     pub(crate) pipeline: Option<PipelinePosition>,
+    /// Whether this command is `echo`/`printf` whose output is known to be
+    /// only displayed (or was already modeled into its consumer).
+    pub(crate) prints_only: bool,
 }
 
 impl Command {
     /// `echo` and `printf` print their arguments instead of running them.
     pub fn prints_arguments(&self) -> bool {
-        self.words
-            .first()
-            .is_some_and(|word| matches!(word.base_name(), "echo" | "printf"))
+        stdin::printed_command(&self.words).is_some()
+    }
+
+    /// `echo` and `printf` whose output is proven display-only (or already
+    /// consumed into its modeled target).
+    pub fn prints_only(&self) -> bool {
+        self.prints_only
+    }
+
+    /// Whether this command itself delegates execution to its parsed nested
+    /// script without trailing positional arguments.
+    pub(crate) fn delegates_to_nested(&self) -> bool {
+        let Some((head, rest)) = stdin::command_head(&self.words) else {
+            return false;
+        };
+        match head.base_name() {
+            "eval" | "ssh" => true,
+            name if nested::is_shell(name) => {
+                nested::shell_script(rest).is_some_and(|(_, trailing)| !trailing)
+            }
+            _ => false,
+        }
     }
 }
 
@@ -137,9 +163,11 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         parent: None,
         depth: 0,
         arrays,
+        ifs_modified: false,
+        stdout_printed: true,
         pipeline: None,
     };
-    walk::walk(&Text::whole(source), tree.root_node(), place, &mut script);
+    walk(&Text::whole(source), tree.root_node(), place, &mut script);
     stdin::drain(&mut script);
     script
         .assignments
@@ -153,16 +181,7 @@ struct Place {
     parent: Option<usize>,
     depth: usize,
     arrays: bool,
+    ifs_modified: bool,
+    stdout_printed: bool,
     pipeline: Option<PipelinePosition>,
-}
-
-/// Read text that a command runs, keeping it for text matching when that fails.
-fn read(source: Text, place: Place, script: &mut Script) {
-    match parse::tree(&source.text).filter(|_| place.depth <= 8) {
-        Some(tree) => walk::walk(&source, tree.root_node(), place, script),
-        None => script.unread.push(Unread {
-            value: source,
-            parent: place.parent,
-        }),
-    }
 }

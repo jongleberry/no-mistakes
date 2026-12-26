@@ -66,8 +66,8 @@ fn reference_target_allowed(
     reference: &str,
     (unread, target_unread): (&[rust_test_facts::UnreadInclude], &[rust_test_facts::UnreadInclude]),
 ) -> bool {
-    if kind == EdgeKind::DartReference {
-        return facts.dart_references.get(&file.path)
+    if matches!(kind, EdgeKind::DartReference | EdgeKind::PythonReference) {
+        return facts.resolved_references.get(&file.path)
             .and_then(|names| names.get(reference))
             .is_some_and(|paths| paths.contains(&target.path));
     }
@@ -150,7 +150,7 @@ fn emit_dart_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathIn
     for file in facts.files.values() {
         push_file_edges(edges, &file.path, &file.resolved_imports, EdgeKind::DartImport, interner);
     }
-    for (path, names) in &facts.dart_references {
+    for (path, names) in &facts.resolved_references {
         let targets: BTreeSet<_> = names.values().flatten().collect();
         push_file_edges(edges, path, targets, EdgeKind::DartReference, interner);
     }

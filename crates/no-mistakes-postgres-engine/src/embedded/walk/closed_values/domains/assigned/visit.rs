@@ -79,6 +79,7 @@ impl<'a> Visit<'a> for Assigned {
         {
             self.note_member_write_root(member.object());
         }
+        self.note_target_roots(&assign.left);
         walk::walk_assignment_expression(self, assign);
     }
 

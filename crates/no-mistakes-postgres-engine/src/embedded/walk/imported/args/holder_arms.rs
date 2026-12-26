@@ -104,22 +104,37 @@ pub(in crate::embedded::walk) fn destructured_holder(
     init: &Expression<'_>,
     key: &str,
 ) -> Option<Holder> {
-    let Expression::Identifier(ident) = unwrap_ts_wrappers(init) else {
-        return None;
+    let arg = match unwrap_ts_wrappers(init) {
+        Expression::Identifier(ident) => {
+            let holder = visitor
+                .literal_objects
+                .holder(&visitor.scopes, ident.name.as_str())?;
+            // A recorded but unreadable object leaves every property of it
+            // unproven.
+            let Some(arg) = holder else {
+                return Some(Holder::Unreadable);
+            };
+            // Destructuring inside a nested function reads the source across
+            // the boundary exactly as copying it does: when that read is
+            // uncertain every property out of it is unproven, whatever the
+            // declaration recorded.
+            if super::capture_guard::capture_uncertain(
+                visitor,
+                ident.name.as_str(),
+                ident.span.start,
+            ) {
+                return Some(Holder::Unreadable);
+            }
+            arg
+        }
+        // An inline literal is its own classification: destructuring it reads
+        // the properties it declares exactly as the object would.
+        Expression::ObjectExpression(_) => match const_holder(visitor, init)? {
+            Holder::Arg(arg) => arg,
+            Holder::Unreadable => return Some(Holder::Unreadable),
+        },
+        _ => return None,
     };
-    let holder = visitor
-        .literal_objects
-        .holder(&visitor.scopes, ident.name.as_str())?;
-    // A recorded but unreadable object leaves every property of it unproven.
-    let Some(arg) = holder else {
-        return Some(Holder::Unreadable);
-    };
-    // Destructuring inside a nested function reads the source across the
-    // boundary exactly as copying it does: when that read is uncertain every
-    // property out of it is unproven, whatever the declaration recorded.
-    if super::capture_guard::capture_uncertain(visitor, ident.name.as_str(), ident.span.start) {
-        return Some(Holder::Unreadable);
-    }
     let props = match &arg {
         SiteArg::Object(props) | SiteArg::OpenObject(props) => props,
         _ => return None,

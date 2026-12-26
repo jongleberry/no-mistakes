@@ -97,6 +97,21 @@ pub(in crate::embedded::walk) fn note_visited_holder(
                     oxc_ast::ast::AssignmentOperator::Assign,
                 );
             }
+            return;
+        }
+        // A destructuring var reuses its binding exactly as a plain one does:
+        // what the pattern reads replaces whatever the binding held, so it
+        // records exactly as a let destructuring would.
+        crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
+            visitor
+                .literal_objects
+                .mutable_holders
+                .insert(name.to_string());
+        });
+        if let (BindingPattern::ObjectPattern(pattern), Some(init)) =
+            (&declarator.id, &declarator.init)
+        {
+            super::destructured::note_destructured(visitor, pattern, init);
         }
         return;
     }

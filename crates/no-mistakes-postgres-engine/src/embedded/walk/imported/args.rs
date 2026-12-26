@@ -162,9 +162,16 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         // literals classify exactly as the conditional itself does, and what
         // they disagree on is hidden rather than bound as a plain scalar.
         Expression::ConditionalExpression(conditional) => {
-            let then = value(visitor, &conditional.consequent, nested)?;
-            let otherwise = value(visitor, &conditional.alternate, nested)?;
-            holder_arms::merge_arms(then, otherwise)
+            // The test evaluates before either arm: one that writes makes
+            // what the arms read unproven exactly as a writey initializer
+            // does, whatever the arms agree on.
+            if crate::embedded::walk::variants::switch::labels::contains_write(&conditional.test) {
+                SiteArg::Hidden
+            } else {
+                let then = value(visitor, &conditional.consequent, nested)?;
+                let otherwise = value(visitor, &conditional.alternate, nested)?;
+                holder_arms::merge_arms(then, otherwise)
+            }
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => {

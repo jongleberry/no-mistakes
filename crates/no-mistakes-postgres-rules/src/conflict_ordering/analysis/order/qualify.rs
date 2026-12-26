@@ -45,15 +45,19 @@ fn qualify_expr(expr: &mut Expr, source: &SqlInsertSourceShape) -> bool {
 fn canonicalize_parts(parts: &mut [Ident]) -> bool {
     let mut changed = false;
     for part in parts {
-        if part.quote_style.is_some()
-            && no_mistakes_postgres_sql::conflict::unnest_position_label(&part.to_string())
-                .is_none()
-        {
-            let canonical = pg_quote_ident(&ident_key(part));
-            if !canonical.starts_with('"') {
-                *part = Ident::new(canonical);
+        if no_mistakes_postgres_sql::conflict::unnest_position_label(&part.to_string()).is_some() {
+            continue;
+        }
+        let key = ident_key(part);
+        let canonical = pg_quote_ident(&key);
+        if canonical.starts_with('"') {
+            if part.quote_style != Some('"') || part.value != key {
+                *part = Ident::with_quote('"', key);
                 changed = true;
             }
+        } else if part.quote_style.is_some() {
+            *part = Ident::new(canonical);
+            changed = true;
         }
     }
     changed

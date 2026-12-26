@@ -29,8 +29,6 @@ mod unnest;
 pub use unnest::{format_unnest_positions, unnest_position_label};
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod unnest_tests;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlConflictInsertFact {

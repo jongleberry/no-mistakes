@@ -194,3 +194,6 @@ fn is_one_dim_array_elem(elem: &ArrayElemTypeDef) -> bool {
 fn is_scalar_array_element(expr: &Expr) -> bool {
     matches!(unwrap_expr(expr), Expr::Value(value) if !matches!(value.value, Value::Placeholder(_)))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

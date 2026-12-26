@@ -1,4 +1,5 @@
-use super::*;
+use super::{format_unnest_positions, unnest_position_label};
+use crate::conflict::{analyze_conflict_inserts, SqlInsertSourceShape};
 
 fn shape(sql: &str) -> SqlInsertSourceShape {
     analyze_conflict_inserts(sql)

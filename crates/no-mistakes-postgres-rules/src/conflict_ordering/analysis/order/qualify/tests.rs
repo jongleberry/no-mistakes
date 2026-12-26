@@ -207,3 +207,74 @@ fn normalizes_expected_expressions_and_preserves_quoted_column_case() {
         Some("noncanonical-order")
     );
 }
+
+#[test]
+fn canonicalizes_keyword_column_identifiers_on_both_sides() {
+    let schema = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "tables": {
+            "items": {
+                "indexes": {
+                    "items_id_key": {
+                        "accessMethod": "btree",
+                        "unique": true,
+                        "primary": false,
+                        "constraintBacked": false,
+                        "valid": true,
+                        "ready": true,
+                        "keys": [{ "expression": "id", "descending": false, "nullsFirst": false }],
+                        "includedColumns": [],
+                        "predicate": null
+                    }
+                },
+                "uniqueConstraints": {},
+                "primaryKey": null
+            }
+        },
+        "views": {},
+        "enums": {},
+        "extensions": {},
+        "functions": {},
+        "policies": {}
+    });
+    let catalog = SchemaCatalog::from_json(&schema.to_string()).unwrap();
+
+    let source = analyze_conflict_inserts(
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"user\") ORDER BY s.user ON CONFLICT (id) DO NOTHING",
+    )
+    .unwrap()
+    .remove(0)
+    .source;
+    assert_eq!(
+        qualify_expression("s.user", &source),
+        Some("s.\"user\"".to_string())
+    );
+    assert_eq!(qualify_expression("s.\"user\"", &source), None);
+
+    for matching in [
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"user\") ORDER BY s.user ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"user\") ORDER BY s.USER ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"user\") ORDER BY s.\"user\" ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"user\") ORDER BY \"user\" ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT s.user FROM unnest($1::uuid[]) AS s(\"user\") ORDER BY s.\"user\" ON CONFLICT (id) DO NOTHING",
+    ] {
+        assert!(
+            findings_for_sql("q.ts", 1, matching, &catalog, true).is_empty(),
+            "{matching}: keyword column name must match across quoted and unquoted forms"
+        );
+    }
+
+    for wrong_case in [
+        "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) AS s(\"user\") ORDER BY s.\"USER\" ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO items (id) SELECT s.user FROM unnest($1::uuid[]) AS s(\"user\") ORDER BY s.\"USER\" ON CONFLICT (id) DO NOTHING",
+    ] {
+        let findings = findings_for_sql("q.ts", 1, wrong_case, &catalog, true);
+        assert_eq!(findings.len(), 1, "{wrong_case}");
+        assert_eq!(
+            findings[0].target.as_deref(),
+            Some("noncanonical-order"),
+            "{wrong_case}"
+        );
+    }
+}

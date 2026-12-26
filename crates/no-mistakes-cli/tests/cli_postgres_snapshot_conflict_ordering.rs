@@ -103,6 +103,10 @@ fn postgres_conflict_ordering_check_json_snapshot() {
             ),
             ("pass_unnest_star", repo_case("pass-unnest-star")),
             (
+                "pass_unnest_star_keyword_column",
+                repo_case("pass-unnest-star-keyword-column"),
+            ),
+            (
                 "fail_unnest_star_order",
                 repo_case("fail-unnest-star-order"),
             ),

@@ -25,6 +25,8 @@ pub use test_ref::{RouteCoverageAttribution, TestRef};
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverageRoute {
+    #[serde(skip)]
+    pub(crate) unresolved_mount: bool,
     pub route: String,
     pub file: String,
     pub covered: bool,

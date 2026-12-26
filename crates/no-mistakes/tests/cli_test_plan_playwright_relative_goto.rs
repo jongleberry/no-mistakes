@@ -75,6 +75,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/required.spec.ts",
             "specs/dual.spec.ts",
             "specs/imported-page.spec.ts",
+            "specs/shadowed-page.spec.ts",
+            "specs/written-page.spec.ts",
             "specs/namespace.spec.ts",
             "specs/package-extend.spec.ts",
             "specs/merged.spec.ts",
@@ -92,6 +94,48 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
 #[test]
 fn unreadable_next_mount_keeps_the_spec_in_the_planner_warning() {
     let report = |args: &[&str]| report_for("playwright-unknown-mount", args);
+    let root = fixture("playwright-unknown-mount");
+    let checked = run(&[
+        "playwright",
+        "check",
+        "--json",
+        "--root",
+        root.to_str().unwrap(),
+    ]);
+    assert_eq!(checked.status.code(), Some(1));
+    let coverage: Value = serde_json::from_str(&stdout(&checked)).unwrap();
+    assert_eq!(
+        coverage["warnings"].as_array().unwrap().len(),
+        3,
+        "{coverage}"
+    );
+    for route in coverage["routes"].as_array().unwrap() {
+        if route["route"] == "/outside" {
+            assert!(route.get("possibleTests").is_none());
+            continue;
+        }
+        assert_eq!(
+            route["possibleTests"],
+            serde_json::json!(["specs/mount.spec.ts"]),
+            "{route}"
+        );
+        assert_eq!(route["covered"], false);
+    }
+    let checked = run(&[
+        "check",
+        "--format",
+        "json",
+        "--root",
+        root.to_str().unwrap(),
+    ]);
+    assert_eq!(checked.status.code(), Some(1), "{checked:?}");
+    let result: Value = serde_json::from_str(&stdout(&checked)).unwrap();
+    assert_eq!(result["rules"].as_array().unwrap().len(), 1, "{result}");
+    assert_eq!(result["rules"][0]["target"], "/outside", "{result}");
+    assert!(
+        result["advisories"].to_string().contains("basePath"),
+        "{result}"
+    );
     let plan = report(&[
         "tests",
         "plan",

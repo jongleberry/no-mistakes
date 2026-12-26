@@ -1,3 +1,4 @@
+use super::pipeline_occurrences::{prepare_test_files, PrepareTestFilesOptions};
 use crate::playwright::analysis::browser_setting_warnings::one_per_config_line;
 use crate::playwright::analysis::context::TestAnalysisContext;
 use crate::playwright::analysis::mount::route_index;
@@ -6,9 +7,6 @@ pub(crate) use crate::playwright::analysis::pipeline_entrypoints::analyze_with_p
 pub use crate::playwright::analysis::pipeline_facts::standalone_fact_plan;
 pub(crate) use crate::playwright::analysis::pipeline_facts::{
     extend_fact_plan_with_config, standalone_facts,
-};
-use crate::playwright::analysis::pipeline_occurrences::{
-    prepare_test_files, PrepareTestFilesOptions,
 };
 use crate::playwright::analysis::pipeline_options::AnalysisOptions;
 pub(crate) use crate::playwright::analysis::pipeline_selectors::{
@@ -139,6 +137,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         selector_regexes: &selector_regexes,
         test_policy,
     };
+    let mount = super::mount::candidates(&direct_context, &prepared);
     let pending = crate::perf_trace::trace("playwright.test_direct_edges", || {
         analyze_direct_test_files(prepared, &direct_context)
     });
@@ -192,9 +191,9 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         facts,
         (snapshot, session),
     )?;
-    let warnings = &mut analysis.coverage.warnings;
-    warnings.extend(matcher_warnings.iter().cloned());
-    analysis.coverage.browser_setting_warnings =
-        lost.iter().map(|warning| warning.message(root)).collect();
+    let coverage = &mut analysis.coverage;
+    mount.apply(coverage);
+    coverage.warnings.extend(matcher_warnings.iter().cloned());
+    coverage.browser_setting_warnings = lost.iter().map(|warning| warning.message(root)).collect();
     Ok(analysis)
 }

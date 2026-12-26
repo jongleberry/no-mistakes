@@ -6,6 +6,7 @@ pub mod coverage_edges;
 pub mod duplicates;
 pub mod fetch_coverage;
 pub mod helper_references;
+pub mod mount_warnings;
 pub mod output;
 pub mod pipeline_finish;
 pub mod pipeline_test_analysis;

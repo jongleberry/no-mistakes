@@ -3,6 +3,7 @@ use crate::codebase::config::NEXT_CONFIG_NAMES;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::{config::Settings, routes::Route};
+pub(super) use no_mistakes_playwright::analysis::mount_warnings::candidates;
 use no_mistakes_playwright::playwright_config::{ast_nav, exclude_written, Property};
 use oxc_ast::ast::{Expression, Program};
 use std::path::Path;

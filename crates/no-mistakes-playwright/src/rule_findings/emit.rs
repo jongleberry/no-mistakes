@@ -41,8 +41,8 @@ pub(super) fn coverage(
                 import: None,
                 target: Some(route.route.clone()),
             };
-            if crate::routes::intercepted(&route.file) {
-                finding.message = crate::routes::interception_warning(&route.route);
+            if let Some(message) = route.uncertainty_message() {
+                finding.message = message;
                 uncertainty.0.unanalyzable(uncertainty.1, finding);
             } else {
                 findings.push(finding);

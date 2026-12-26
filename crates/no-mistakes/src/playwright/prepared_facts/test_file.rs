@@ -15,12 +15,12 @@ pub(crate) fn collect_playwright_facts(
     semantic: &Option<oxc_semantic::SemanticBuilderReturn<'_>>,
 ) -> Option<PlaywrightTestFacts> {
     let plan = fact_plan.file(path)?;
-    let static_templates = crate::playwright::playwright_urls::static_templates_from_semantic(
-        &semantic
-            .as_ref()
-            .expect("prepared Playwright binding projection")
-            .semantic,
-    );
+    let semantic = &semantic
+        .as_ref()
+        .expect("prepared Playwright binding projection")
+        .semantic;
+    let static_templates =
+        crate::playwright::playwright_urls::static_templates_from_semantic(semantic);
     let common = Arc::new(CommonOccurrences {
         text_locators:
             crate::playwright::selectors::extract_playwright_text_locator_occurrences_from_program(
@@ -45,6 +45,7 @@ pub(crate) fn collect_playwright_facts(
                     source,
                     &key.navigation_helpers,
                     &static_templates,
+                    semantic.scoping(),
                 ),
                 selectors,
                 helper_references: crate::playwright::selectors::extract_playwright_helper_reference_occurrences_from_program(

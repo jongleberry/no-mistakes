@@ -1,23 +1,37 @@
 use crate::playwright_urls::callee;
 use oxc_ast::ast::{CallExpression, Program};
+use oxc_syntax::symbol::SymbolId;
 
 #[derive(Clone)]
 pub(super) enum ProjectPage {
-    Destructured(String),
-    Fixtures(String),
+    Destructured(SymbolId),
+    Fixtures(SymbolId),
 }
 
 impl ProjectPage {
-    pub(super) fn opens(&self, call: &CallExpression<'_>) -> bool {
-        let Some(parts) = crate::ast::expression_path(&call.callee) else {
+    pub(super) fn opens(&self, call: &CallExpression<'_>, scope: &oxc_semantic::Scoping) -> bool {
+        use oxc_ast::ast::Expression;
+        let Expression::StaticMemberExpression(method) = call.callee.get_inner_expression() else {
             return false;
         };
-        match self {
-            Self::Destructured(page) => parts.len() == 2 && parts[0] == *page,
-            Self::Fixtures(fixtures) => {
-                parts.len() == 3 && parts[0] == *fixtures && parts[1] == "page"
+        let (expected, receiver) = match (self, method.object.get_inner_expression()) {
+            (Self::Destructured(page), value) => (*page, value),
+            (Self::Fixtures(fixtures), Expression::StaticMemberExpression(member))
+                if member.property.name == "page" =>
+            {
+                (*fixtures, member.object.get_inner_expression())
             }
-        }
+            _ => return false,
+        };
+        let Expression::Identifier(id) = receiver else {
+            return false;
+        };
+        !scope.symbol_is_mutated(expected)
+            && id
+                .reference_id
+                .get()
+                .and_then(|reference| scope.get_reference(reference).symbol_id())
+                == Some(expected)
     }
 }
 
@@ -37,13 +51,15 @@ pub(super) fn bound_page(
         _ => return None,
     };
     match &params.items.first()?.pattern {
-        BindingPattern::BindingIdentifier(id) => Some(ProjectPage::Fixtures(id.name.to_string())),
+        BindingPattern::BindingIdentifier(id) => id.symbol_id.get().map(ProjectPage::Fixtures),
         BindingPattern::ObjectPattern(object) => object.properties.iter().find_map(|prop| {
             let BindingPattern::BindingIdentifier(local) = &prop.value else {
                 return None;
             };
-            (static_property_key_name(&prop.key).as_deref() == Some("page"))
-                .then(|| ProjectPage::Destructured(local.name.to_string()))
+            if static_property_key_name(&prop.key).as_deref() != Some("page") {
+                return None;
+            }
+            local.symbol_id.get().map(ProjectPage::Destructured)
         }),
         _ => None,
     }

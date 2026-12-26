@@ -40,7 +40,7 @@ impl<'a> UrlVisitor<'a, '_> {
             && self
                 .project_page
                 .as_ref()
-                .is_some_and(|page| page.opens(call));
+                .is_some_and(|page| page.opens(call, self.scope));
         for url in argument_literals(
             argument,
             self.source,

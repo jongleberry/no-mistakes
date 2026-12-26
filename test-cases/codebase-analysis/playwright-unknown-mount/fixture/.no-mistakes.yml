@@ -8,3 +8,8 @@ tests:
     configs: [playwright.config.ts]
     frontendRoot: app
     selectorRoots: [app]
+rules:
+  - rule: playwright-coverage
+    projects: [web]
+    options:
+      unanalyzable: advise

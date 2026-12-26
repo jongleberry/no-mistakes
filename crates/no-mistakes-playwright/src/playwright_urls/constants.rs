@@ -1,15 +1,10 @@
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::{
-    ast::{BindingPattern, CallExpression, Expression, Program, TemplateLiteral},
+    ast::{BindingPattern, CallExpression, Expression, TemplateLiteral},
     AstKind,
 };
-use oxc_semantic::{Semantic, SemanticBuilder};
+use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
-
-pub(super) fn static_templates(program: &Program<'_>) -> FxHashMap<oxc_span::Span, String> {
-    let built = SemanticBuilder::new().with_build_nodes(true).build(program);
-    static_templates_from_semantic(&built.semantic)
-}
 
 /// Symbol identity keeps parameter/block shadowing and imports distinct. All
 /// consumers borrow this projection of the caller's already parsed program.

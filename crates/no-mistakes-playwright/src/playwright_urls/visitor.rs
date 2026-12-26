@@ -13,6 +13,7 @@ use project_base::{may_override_base, project_test, test_bindings};
 
 pub(super) struct UrlVisitor<'a, 'h> {
     pub source: &'a str,
+    scope: &'h oxc_semantic::Scoping,
     pub static_templates: &'h no_mistakes_ts_facts::fx::FxHashMap<oxc_span::Span, String>,
     pub navigation_helpers: &'h [String],
     pub static_zero_arg_paths: &'h HashMap<String, Vec<String>>,
@@ -114,8 +115,17 @@ pub fn extract_playwright_url_occurrences_from_program(
     source: &str,
     navigation_helpers: &[String],
 ) -> Vec<playwright_tests::TestOccurrence<String>> {
-    let static_templates = super::constants::static_templates(program);
-    extract_with_static_templates(program, source, navigation_helpers, &static_templates)
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(program);
+    let templates = super::constants::static_templates_from_semantic(&built.semantic);
+    extract_with_static_templates(
+        program,
+        source,
+        navigation_helpers,
+        &templates,
+        built.semantic.scoping(),
+    )
 }
 
 pub fn extract_with_static_templates(
@@ -123,11 +133,13 @@ pub fn extract_with_static_templates(
     source: &str,
     navigation_helpers: &[String],
     static_templates: &no_mistakes_ts_facts::fx::FxHashMap<oxc_span::Span, String>,
+    scope: &oxc_semantic::Scoping,
 ) -> Vec<playwright_tests::TestOccurrence<String>> {
     let static_zero_arg_paths = super::statics::collect_static_zero_arg_paths(source);
     let test_bindings = test_bindings(program);
     let mut visitor = UrlVisitor {
         source,
+        scope,
         static_templates,
         navigation_helpers,
         static_zero_arg_paths: &static_zero_arg_paths,

@@ -284,3 +284,26 @@ fn dead_exports_distinguishes_a_rust_typo_from_an_unused_declaration() {
     assert_eq!(typo.status.code(), Some(2), "{typo:?}");
     assert!(String::from_utf8_lossy(&typo.stderr).contains("exports no `unused_greetin`"));
 }
+
+#[test]
+fn dead_exports_keeps_python_assignments_uncertain() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/python-fixture-scope/fixture");
+    let query = |name| {
+        run(&[
+            "dead-exports",
+            "ink/other/test_dynamic.py",
+            name,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+    };
+    let constant = query("FIXTURE_NAME");
+    assert_eq!(constant.status.code(), Some(0), "{constant:?}");
+    assert_eq!(json(&constant)["results"][0]["uncertain"], true);
+    assert_eq!(json(&constant)["anyDead"], false);
+    let function = query("make_connection");
+    assert_eq!(function.status.code(), Some(1), "{function:?}");
+    assert_eq!(json(&function)["anyDead"], true);
+}

@@ -1,5 +1,6 @@
 //! Which declarations of a file no other file uses, and which of them unread code
 //! could still use.
+use super::kind::Frontend;
 use super::unread_uses::UnreadUses;
 use super::{load, view, PreparedLangContext};
 use crate::codebase::queries::diagnostics::QueryDiagnostics;
@@ -44,8 +45,15 @@ pub(crate) fn language_dead_rows_with_prepared(
 }
 
 fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows> {
-    if !names.is_empty() && !view.unread_files().contains(&view.abs_file) {
-        if let Some(name) = names.iter().find(|name| !view.declarations.contains(name)) {
+    // Other frontends can omit bindings such as Python module assignments.
+    // Imported Rust names may also come from a wildcard re-export.
+    let declared: crate::fx::FxHashSet<_> = view.declarations.iter().collect();
+    if !names.is_empty()
+        && view.frontend() == Frontend::Rust
+        && view.imports.is_empty()
+        && !view.unread_files().contains(&view.abs_file)
+    {
+        if let Some(name) = names.iter().find(|name| !declared.contains(*name)) {
             anyhow::bail!("{} exports no `{name}`", view.rel_file);
         }
     }
@@ -65,7 +73,7 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
             DeadExportRow {
                 referenced: !users.is_empty(),
                 importer_count: users.len(),
-                uncertain: more && users.is_empty(),
+                uncertain: users.is_empty() && (more || !declared.contains(&name)),
                 name,
             }
         })

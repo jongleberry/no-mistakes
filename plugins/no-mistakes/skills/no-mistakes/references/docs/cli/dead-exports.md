@@ -11,8 +11,8 @@ no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 With no names, every export of the file is checked. A name the file is known
 not to export gives ``FILE exports no `NAME` `` and exit 2. Node `deadExports`
 rejects the same input. An explicit import can still identify a removed export.
-When a wildcard re-export or incomplete CommonJS definition leaves a name
-unresolved, a result with `uncertain: true` does not count toward `anyDead`.
+When a wildcard re-export, incomplete CommonJS definition or partial language
+index (such as Python module assignments) leaves a name unresolved, a result with `uncertain: true` does not count toward `anyDead`.
 
 For a known export, `referenced` and `importerCount` describe its consumers.
 Exit 1 means at least one checked export is dead.

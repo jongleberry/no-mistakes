@@ -1,0 +1,35 @@
+name: Buildx rootless
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: |
+            image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            rootless=true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: |
+            image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            rootless=false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: |
+            image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: |
+            image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            rootless=${{ matrix.rootless_mode }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: |
+            image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            rootless=${{ matrix.rootless_mode }},rootless=false

@@ -1,9 +1,8 @@
 //! Consumes `echo`/`printf` pipeline stages feeding a shell or `xargs`.
 
-use super::super::consumer::{feeds_shell, pipeline_consumer, Consumer, XargsTarget};
+use super::super::consumer::{consumer_key, feeds_shell, pipeline_consumer, Consumer, XargsTarget};
 use super::super::{Place, Script, Text, Unread};
 use super::display::stdout_is_just_printed;
-use super::run;
 use super::stage::{contains_printer, stage_stdout, StageOutput};
 use std::ops::Range;
 use tree_sitter::Node;
@@ -32,14 +31,21 @@ pub(in crate::shell_commands) fn read_pipeline(
                     .is_some_and(|s| {
                         stdout_is_just_printed(source, root, *s, place.stdout_printed)
                     });
-                run(
-                    text,
-                    Place {
-                        stdout_printed: printed,
-                        ..place
-                    },
-                    script,
-                );
+                let input_place = Place {
+                    stdout_printed: printed,
+                    ..place
+                };
+                if let Some(consumer) = later
+                    .iter()
+                    .find_map(|stage| consumer_key(source, *stage, 0))
+                {
+                    super::input::queue(text, input_place, consumer, script);
+                } else {
+                    script.unread.push(Unread {
+                        value: text,
+                        parent: place.parent,
+                    });
+                }
             }
             (Consumer::Xargs(XargsTarget::Append(target_words)), StageOutput::Parsed(text)) => {
                 used_ranges.push(stage.byte_range());
@@ -49,6 +55,13 @@ pub(in crate::shell_commands) fn read_pipeline(
                 used_ranges.push(stage.byte_range());
                 script.unread.push(Unread {
                     value: unread_value(&consumer, text),
+                    parent: place.parent,
+                });
+            }
+            (Consumer::Transformed, StageOutput::Parsed(text)) => {
+                used_ranges.push(stage.byte_range());
+                script.unread.push(Unread {
+                    value: text,
                     parent: place.parent,
                 });
             }
@@ -73,7 +86,7 @@ pub(in crate::shell_commands) fn read_pipeline(
 
 fn unread_value(consumer: &Consumer, text: Text) -> Text {
     match consumer {
-        Consumer::Shell => text,
+        Consumer::Shell | Consumer::Transformed => text,
         Consumer::Xargs(target) => Text::join([&target.unread_text(), &text].into_iter()),
     }
 }

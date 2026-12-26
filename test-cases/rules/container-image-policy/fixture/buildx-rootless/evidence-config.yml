@@ -1,0 +1,9 @@
+rules:
+  - rule: container-image-policy
+    scope: repository
+    options:
+      allowedRegistries:
+        - ghcr.io/acme/
+      requireDigest: true
+      allowedExpressions:
+        - "${{ matrix.approved_rootless }}"

@@ -54,3 +54,5 @@ pub mod workflow_step_lines;
 pub mod workflow_topology_policy;
 pub mod yaml_document;
 pub mod yaml_images;
+mod yaml_parallel;
+mod yaml_traversal;

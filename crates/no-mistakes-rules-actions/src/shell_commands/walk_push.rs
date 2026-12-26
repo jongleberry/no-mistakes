@@ -1,0 +1,130 @@
+//! Command construction and nested-output handling for the shell tree walk.
+
+use super::{
+    assignments, execution, nested, stdin, Command, PipelinePosition, Place, Script, Text, Unread,
+    Word,
+};
+use crate::gh_api_shell::redirect_words::command_words;
+use std::ops::Range;
+use tree_sitter::Node;
+
+pub(super) struct WalkCtx<'a> {
+    pub(super) source: &'a Text,
+    pub(super) root: Node<'a>,
+    pub(super) consumed: &'a mut Vec<Range<usize>>,
+    pub(super) script: &'a mut Script,
+}
+
+pub(super) fn sets_ifs(source: &Text, node: Node<'_>) -> bool {
+    node.kind() == "variable_assignment"
+        && node
+            .child_by_field_name("name")
+            .is_some_and(|name| &source.text[name.byte_range()] == "IFS")
+}
+
+pub(super) fn register_pipeline(source: &Text, pipeline: Node<'_>, script: &mut Script) {
+    let end = source.offset(pipeline.end_byte().saturating_sub(1)) + 1;
+    let position = PipelinePosition { end };
+    let mut pending = vec![pipeline];
+    while let Some(node) = pending.pop() {
+        if node.kind() == "command" {
+            if let Some(first) = command_words(node).first() {
+                script
+                    .pipeline_positions
+                    .insert(source.offset(first.start_byte()), position);
+            }
+        }
+        pending.extend(node.named_children(&mut node.walk()));
+    }
+}
+
+pub(super) fn push(
+    ctx: &mut WalkCtx<'_>,
+    node: Node<'_>,
+    nodes: &[Node<'_>],
+    words: Vec<Word>,
+    pending_unread: Vec<Text>,
+    place: Place,
+) {
+    let already_consumed = ctx
+        .consumed
+        .iter()
+        .any(|range| range.start <= node.start_byte() && node.end_byte() <= range.end);
+    let prints_only = match stdin::printed_command(&words) {
+        Some((printer, args)) => {
+            already_consumed
+                || stdin::printer_is_harmless(
+                    ctx.source,
+                    ctx.root,
+                    node,
+                    place.stdout_printed,
+                    &printer,
+                    args,
+                )
+        }
+        None => false,
+    };
+    let environment = node
+        .named_children(&mut node.walk())
+        .filter(|child| child.kind() == "variable_assignment")
+        .filter_map(|child| assignments::read_prefix(ctx.source, child, place.parent))
+        .collect();
+    let pipeline = words
+        .first()
+        .and_then(|word| ctx.script.pipeline_positions.get(&word.offset).copied())
+        .or(place.pipeline);
+    let command = Command {
+        words,
+        array_literal: node.kind() == "array",
+        environment,
+        definitely_runs: execution::definitely_runs(node),
+        failure_may_be_tolerated: execution::failure_may_be_tolerated(node),
+        backgrounded: execution::backgrounded(node),
+        and_dependencies: execution::and_dependencies(node),
+        range: (place.depth == 0).then(|| node.byte_range()),
+        parent: place.parent,
+        pipeline,
+        prints_only,
+    };
+    let inner = nested::scripts(&command);
+    let proc_output = stdin::process_substitutions(
+        ctx.source,
+        nodes,
+        place.depth,
+        place.ifs_modified,
+        ctx.consumed,
+    );
+    let index = ctx.script.commands.len();
+    ctx.script.commands.push(command);
+    if !prints_only {
+        for value in pending_unread {
+            ctx.script.unread.push(Unread {
+                value,
+                parent: Some(index),
+            });
+        }
+    }
+    let inner_place = Place {
+        parent: Some(index),
+        depth: place.depth + 1,
+        stdout_printed: stdin::stdout_is_just_printed(
+            ctx.source,
+            ctx.root,
+            node,
+            place.stdout_printed,
+        ),
+        pipeline,
+        ..place
+    };
+    for nested_source in inner {
+        super::walk::read(nested_source, inner_place, ctx.script);
+    }
+    match proc_output {
+        Some(stdin::StageOutput::Parsed(text)) => super::walk::read(text, inner_place, ctx.script),
+        Some(stdin::StageOutput::Unread(value)) => ctx.script.unread.push(Unread {
+            value,
+            parent: Some(index),
+        }),
+        Some(stdin::StageOutput::Suppressed | stdin::StageOutput::None) | None => {}
+    }
+}

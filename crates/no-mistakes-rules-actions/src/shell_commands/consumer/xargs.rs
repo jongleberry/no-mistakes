@@ -40,8 +40,15 @@ pub(in crate::shell_commands) fn push_xargs(
     text::push_split_words(&text, &mut target);
     let command = Command {
         words: target,
+        array_literal: false,
+        environment: Vec::new(),
+        definitely_runs: true,
+        failure_may_be_tolerated: false,
+        backgrounded: false,
+        and_dependencies: Vec::new(),
         range: None,
         parent: place.parent,
+        pipeline: place.pipeline,
         prints_only: false,
     };
     let inner = nested::scripts(&command);

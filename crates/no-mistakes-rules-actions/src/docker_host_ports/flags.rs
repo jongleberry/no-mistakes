@@ -1,4 +1,4 @@
-pub(super) fn short_kind(ch: char) -> Option<bool> {
+pub(crate) fn short_kind(ch: char) -> Option<bool> {
     match ch {
         'd' | 'i' | 'q' | 't' | 'P' => Some(false),
         'a' | 'c' | 'e' | 'h' | 'l' | 'm' | 'p' | 'u' | 'v' | 'w' => Some(true),
@@ -6,7 +6,7 @@ pub(super) fn short_kind(ch: char) -> Option<bool> {
     }
 }
 
-pub(super) fn long_arg(name: &str) -> Option<bool> {
+pub(crate) fn long_arg(name: &str) -> Option<bool> {
     const BOOLS: &[&str] = &[
         "detach",
         "help",
@@ -72,10 +72,12 @@ pub(super) fn long_arg(name: &str) -> Option<bool> {
         "ulimit",
         "user",
         "volume",
+        "volume-driver",
         "volumes-from",
         "workdir",
         "cap-add",
         "cap-drop",
+        "detach-keys",
         "device",
         "device-cgroup-rule",
         "dns",

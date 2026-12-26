@@ -1,6 +1,6 @@
 //! Commands and their nearest enclosing loop, in source order. Unlike the
 //! general shell command inventory, arrays are data and never executable.
-use super::{command_words, tree, word, Text};
+use super::{command_words, parse, word, Text};
 use crate::docker_build_secrets::secret_expr::mask_github_expressions;
 use crate::shell_words::Word;
 
@@ -20,7 +20,7 @@ pub(crate) fn step_commands(script: &str, bourne: bool) -> Option<Commands> {
     if !bourne {
         return None;
     }
-    let tree = tree(&mask_github_expressions(script)?)?;
+    let tree = parse::tree(&mask_github_expressions(script)?)?;
     let source = Text::whole(script);
     let mut out = Commands {
         loops: Vec::new(),

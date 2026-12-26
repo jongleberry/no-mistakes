@@ -1,0 +1,159 @@
+//! Shell variable assignments that can affect later commands.
+
+use super::{word, Text};
+use std::ops::Range;
+use tree_sitter::Node;
+
+pub struct Assignment {
+    pub name: String,
+    pub value: String,
+    pub offset: usize,
+    /// Byte range of the value in the top-level script, after quote removal.
+    pub value_span: Range<usize>,
+    /// The command whose argument or input holds this assignment's script.
+    pub parent: Option<usize>,
+    pub resolvable: bool,
+}
+
+/// One assignment that can persist. Prefix assignments do not persist, and
+/// the shell expands the command's words before applying them.
+pub(super) fn read(source: &Text, node: Node<'_>, parent: Option<usize>) -> Option<Assignment> {
+    read_mode(source, node, parent, false)
+}
+
+/// One assignment prefixed to a command. It does not affect that command's own
+/// words, but the command and its children inherit it.
+pub(super) fn read_prefix(
+    source: &Text,
+    node: Node<'_>,
+    parent: Option<usize>,
+) -> Option<Assignment> {
+    read_mode(source, node, parent, true)
+}
+
+/// The variable a `for` loop assigns. Its values depend on iteration, so the
+/// binding is never resolved; recording it invalidates an inherited value both
+/// inside the loop and after it.
+pub(super) fn read_loop_variable(
+    source: &Text,
+    node: Node<'_>,
+    parent: Option<usize>,
+) -> Option<Assignment> {
+    let variable = node.child_by_field_name("variable")?;
+    let name = &source.text[variable.byte_range()];
+    if name.is_empty() || !name.chars().all(is_name_part) {
+        return None;
+    }
+    let at = source.offset(variable.start_byte());
+    Some(Assignment {
+        name: name.to_owned(),
+        value: String::new(),
+        offset: at,
+        value_span: at..at,
+        parent,
+        resolvable: false,
+    })
+}
+
+fn read_mode(
+    source: &Text,
+    node: Node<'_>,
+    parent: Option<usize>,
+    prefix: bool,
+) -> Option<Assignment> {
+    if !prefix
+        && node.parent().is_some_and(|parent| {
+            parent.kind() == "command" && !persistent_assignment_builtin(source, parent)
+        })
+    {
+        return None;
+    }
+    let name_node = node.child_by_field_name("name")?;
+    let raw_name = &source.text[name_node.byte_range()];
+    let name = raw_name.split('[').next()?.trim();
+    if name.is_empty() || !name.chars().all(is_name_part) {
+        return None;
+    }
+    let value_node = node.child_by_field_name("value");
+    let mut value = value_node.map(|value| word::decode(source, value));
+    if let (Some(value), Some(node)) = (value.as_mut(), value_node) {
+        value.literal &= node.kind() != "array" && !raw_name.contains('[');
+    }
+    let value_end = value_node.map_or(node.end_byte(), |value| value.start_byte());
+    let operator = &source.text[name_node.end_byte()..value_end];
+    let literal = value.as_ref().is_none_or(|value| value.literal);
+    let resolvable =
+        literal && (prefix || unconditional(node)) && raw_name == name && !operator.contains("+=");
+    let text = value.as_ref().map_or("", |value| value.text());
+    let value_span = if text.is_empty() {
+        let at = source.offset(value_end);
+        at..at
+    } else {
+        let value = value.as_ref().expect("non-empty assignment value");
+        let start = value.value.offset(0);
+        let end = value.value.offset(text.len() - 1) + 1;
+        start..end
+    };
+    Some(Assignment {
+        name: name.to_owned(),
+        value: text.to_owned(),
+        offset: source.offset(node.start_byte()),
+        value_span,
+        parent,
+        resolvable,
+    })
+}
+
+fn persistent_assignment_builtin(source: &Text, command: Node<'_>) -> bool {
+    let Some(name) = command.child_by_field_name("name") else {
+        return false;
+    };
+    matches!(
+        &source.text[name.byte_range()],
+        "declare" | "export" | "local" | "readonly" | "typeset"
+    )
+}
+
+fn unconditional(mut node: Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        if node.next_sibling().is_some_and(|next| next.kind() == "&") {
+            return false;
+        }
+        match parent.kind() {
+            "program" | "redirected_statement" => {}
+            "list" if after_shell_operator(parent, node) => return false,
+            "list" => {}
+            "if_statement"
+            | "elif_clause"
+            | "else_clause"
+            | "case_statement"
+            | "for_statement"
+            | "c_style_for_statement"
+            | "while_statement"
+            | "function_definition"
+            | "subshell"
+            | "pipeline"
+            | "command_substitution"
+            | "process_substitution" => return false,
+            _ => {}
+        }
+        node = parent;
+    }
+    true
+}
+
+fn after_shell_operator(list: Node<'_>, node: Node<'_>) -> bool {
+    for child in list.children(&mut list.walk()) {
+        if child.id() == node.id() {
+            return false;
+        }
+        if matches!(child.kind(), "&&" | "||") {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_name_part(ch: char) -> bool {
+    ch == '_' || ch.is_ascii_alphanumeric()
+}

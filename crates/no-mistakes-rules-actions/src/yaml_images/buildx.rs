@@ -1,6 +1,7 @@
 //! The BuildKit images that `docker/setup-buildx-action` pulls.
 
 mod driver_opts;
+mod emit;
 
 use super::{alias_line_of, ImageVisit, ImageWalker, YamlImageEvent};
 use driver_opts::DriverOpts;
@@ -18,6 +19,8 @@ pub const BUILDX_APPEND_DEFAULT: &str = "buildx-append-default";
 /// The image of this event is the `driver` expression, not an image.
 pub const BUILDX_DRIVER: &str = "buildx-driver";
 pub const BUILDX_APPEND_DRIVER: &str = "buildx-append-driver";
+/// The image of this event is the `rootless` value, not an image.
+pub const BUILDX_ROOTLESS: &str = "buildx-rootless";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Driver {
@@ -109,12 +112,13 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
                     self.emit_part(&driver_site, part, BUILDX_DRIVER, Some(driver_text));
                 }
                 Driver::NoImage => {}
-                _ => self.emit_part(
+                _ if opts.rootless_known() => self.emit_part(
                     &uses_site,
                     0,
                     BUILDX_DEFAULT,
                     Some(driver.default_image(&opts)),
                 ),
+                _ => {}
             }
         }
         if input(BUILDX_APPEND).is_some() {
@@ -168,32 +172,14 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
                 let (key, image) = match driver {
                     Driver::NoImage => continue,
                     Driver::Expression => (BUILDX_APPEND_DRIVER, driver_text),
-                    _ => (BUILDX_APPEND_DEFAULT, driver.default_image(&opts)),
+                    _ if opts.rootless_known() => {
+                        (BUILDX_APPEND_DEFAULT, driver.default_image(&opts))
+                    }
+                    _ => continue,
                 };
                 self.emit_part(site, part, key, Some(image));
                 part += 1;
             }
         }
-    }
-
-    /// Named images are judged for every driver. An unreadable option matters
-    /// only when the driver may run a BuildKit image.
-    fn emit_options(
-        &mut self,
-        site: &Site,
-        key: &'static str,
-        opts: &DriverOpts,
-        driver: Driver,
-        part: &mut usize,
-    ) {
-        let unreadable = (driver != Driver::NoImage).then_some(&opts.unreadable);
-        for image in opts.images.iter().chain(unreadable.into_iter().flatten()) {
-            self.emit_part(site, *part, key, Some(image));
-            *part += 1;
-        }
-    }
-
-    fn emit_part(&mut self, site: &Site, part: usize, key: &'static str, image: Option<&str>) {
-        self.emit(site.node, part, key, image, site.alias_line, site.line);
     }
 }

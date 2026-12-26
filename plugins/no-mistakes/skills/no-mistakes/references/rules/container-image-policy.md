@@ -1,3 +1,5 @@
+<!-- cspell:ignore strconv -->
+
 # `container-image-policy`
 
 ## Why and when
@@ -57,12 +59,123 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   Docker action) image references outside `allowedRegistries` or missing
   `@sha256:` digests when `requireDigest: true`. A `runs.image` that names a
   Dockerfile is not an image reference.
+- The image operands of `docker run`, `docker create`, and `docker pull` in
+  POSIX-shell `run:` steps, including steps in `parallel` groups, scripts fed
+  to a shell on standard input, and shell commands nested in another shell.
+  Standard input is treated as a script only when the verified executable
+  consumes it; text merely printed by a command such as `printf` is not. Input
+  reaches a command inside `docker` or `podman exec` only in interactive
+  mode. Text that passes through an unverified intermediate pipeline
+  transformation is uncertain; transparent `cat` and `tee` stages do not break
+  the connection.
+  Option values such as `--name cache` and `-v input:/data` are not images, an
+  unknown option form follows `options.unanalyzable`, `docker compose`
+  is not Docker Engine image use, and words after the image are its command.
+  A readable non-shell `--entrypoint` receives those words as arguments rather
+  than shell commands. A shell entrypoint makes them shell arguments, so a
+  `-c` script is scanned; an empty entrypoint leaves the positional executable
+  in use. An entrypoint written through a shell expansion or workflow
+  expression is unreadable because it decides how the remaining words are
+  interpreted, so it follows `options.unanalyzable` rather than treating
+  argument data as shell code.
+  Simple `$NAME` and `${NAME}` references are resolved from literal step, job,
+  and workflow `env` values and earlier unconditional literal shell assignments
+  in the same script. `${{ env.NAME }}` and `${{ env['NAME'] }}` instead use
+  the workflow environment as interpolated before the script started; shell
+  assignments do not rewrite them. Direct properties of job-stable contexts
+  such as `matrix` can match as one identity, while step outputs and other
+  changing or computed expressions cannot. A prefix assignment does not affect
+  expansion of that command's own words or persist after it, but the command and a nested shell
+  it runs inherit it. Environment assignments read from recognized wrapper
+  commands such as `env NAME=value` apply to the wrapped process and nested
+  shell scopes in the same way. Their values expand in the calling shell
+  before the wrapper runs. Assignments inside a nested shell script are scoped
+  to that nested script, and an assignment outside it invalidates the inherited
+  value rather than being used as a literal inside it. An assignment value
+  that is a workflow expression keeps the original expression, so an exact
+  `allowedExpressions` entry still applies. An empty unquoted assignment is a
+  real empty value. An assignment in a background command cannot update the
+  calling shell and conservatively invalidates the inherited binding. Literal
+  shell values are also
+  resolved in option positions before the image operand is chosen, including a
+  separate `--pull` value; an unquoted expansion whose resolved value does not
+  keep exactly one shell word follows `options.unanalyzable`.
+  A dynamic override, append assignment, or other possible shell assignment
+  invalidates the inherited value. A `for` loop variable does so both in the
+  loop and after it. A statically named `printf -v` destination invalidates the
+  inherited binding. A readable write to `GITHUB_ENV`, including the multiline
+  `NAME<<delimiter` form, invalidates that name in later steps, and an
+  unreadable write invalidates the inherited environment.
+  A literal assignment inside `eval` updates the caller's
+  binding after the evaluated script, while a conditional or unreadable one
+  invalidates it. A write that is immediately guarded by `&&` still proves the
+  build for the command that continuation runs, though not for later commands
+  after the chain. An unresolved or otherwise dynamic reference follows
+  `options.unanalyzable`. A tag written earlier in the same job by
+  `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
+  `docker/build-push-action` with `load: true` is local and stays quiet unless
+  the command is `docker pull` or its resolved pull policy is `always`. A
+  `build` or `buildx build` output exporter that writes to the Docker image
+  store, such as `--output type=docker`, also writes a local tag; an exporter
+  that writes files or only pushes does not. `buildx build` without an
+  output-producing exporter depends on the selected builder driver, so a later
+  otherwise violating use is uncertain just as it is after an unreadable
+  exporter. `--check` and a check-only `--call` do not build a local image.
+  Only a build or tag write that definitely runs before the use
+  grants the exemption,
+  except that a write in the same conditional step as the use also counts
+  because either both commands run or neither does. A write inside any other
+  conditional branch, loop, or uncalled function, or a write in an earlier
+  step with a workflow `if` or tolerated failure (`continue-on-error` other
+  than literal false), or a write whose failure the shell tolerates through
+  `||`, a non-final `&&` operand, negation, or disabled `errexit`, makes the
+  use `unanalyzable` when the image would otherwise violate the policy. A
+  nested shell proves only the failure options written in its own invocation.
+  A step that can run after a failure, such as one with `if: always()` or
+  `if: failure()`, cannot rely on an earlier step's build having succeeded.
+  Pipeline stages run concurrently, so a build is uncertain for uses in its
+  own pipeline. After the pipeline, completion proves the build only when the
+  effective shell propagates that stage's failure: a non-final stage needs
+  `pipefail`, while the final stage's failure is the pipeline status even
+  without it. A removal elsewhere in the same pipeline can race the build, so
+  it also prevents certain local presence. `docker image rm` and `docker rmi`
+  remove a matching local-image exemption when they definitely run; removal
+  options may be interspersed with operands, and an unquoted operand expansion
+  that splits into several readable image names removes each one. A
+  conditional or unreadable removal makes the presence uncertain. A command nested under
+  `ssh` runs on the remote host with an unread initial environment; only
+  bindings inside the remote script are visible there. Neither that remote
+  command nor a command inside a `docker` or `podman` container command
+  necessarily uses the calling shell's daemon, so their builds never exempt a
+  local use. A container process starts from the
+  container's unread environment; readable `-e`/`--env` overrides apply inside
+  it, including assignments from recognized wrappers such as `env NAME=value`
+  between the container operand and its executable. Inside a `parallel` group,
+  a build in a sibling branch may finish first
+  but cannot be assumed to do so, so it makes the use `unanalyzable`; the
+  group's implicit wait makes a completed build
+  available to later steps. The exemption applies only when the build and
+  use select the same Docker daemon, whether the default or one chosen with
+  `--context`, `--host`, `DOCKER_CONTEXT`, or `DOCKER_HOST`. `docker context
+  use` changes that default persistently, so default-target image identity
+  after one is unknown across later commands and steps; explicit selectors
+  still name their target. The Docker configuration location is part of that
+  identity, and an unknown target receives no exemption. A reference without an
+  explicit tag is the same
+  local image as its `:latest` spelling.
 - The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in
   `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,
   the `docker-container` driver (the default) and the `kubernetes` driver run
   [`moby/buildkit:buildx-stable-1`](https://github.com/docker/buildx/blob/master/driver/bkimage/bkimage.go)
-  from Docker Hub, so that default is judged too. The `docker`, `remote`, and
-  `cloud` drivers run no BuildKit image.
+  from Docker Hub, so that default is judged too. On the `kubernetes` driver,
+  `rootless` uses the boolean forms of Go's `strconv.ParseBool`; any valid
+  `rootless` key selects the `-rootless` default image when no explicit
+  `image=` is known, because Buildx makes that choice from the key's presence
+  rather than the boolean. A repeated `rootless` key uses its last readable or
+  unreadable occurrence. An expression or unreadable boolean follows `options.unanalyzable`
+  unless the exact expression is listed in `allowedExpressions`. That
+  ambiguity matters only when no explicit `image=` is known. The `docker`,
+  `remote`, and `cloud` drivers run no BuildKit image.
   The action also pre-pulls an image for `docker-container`, but it
   [matches only a line that starts with `image=`](https://github.com/docker/setup-buildx-action/blob/master/src/main.ts),
   so a combined line such as `network=host,image=…` still pre-pulls the default.
@@ -112,6 +225,7 @@ jobs:
         image: redis:7
     steps:
       - uses: docker://alpine:3.20
+      - run: docker run --rm postgres:18 psql --version
 ```
 
 ## Valid example
@@ -137,7 +251,10 @@ jobs:
           - ghcr.io/acme/ci:1.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     container: ${{ matrix.approved_image }}
     steps:
-      - run: echo ok
+      - run: >-
+          docker run --rm
+          ghcr.io/acme/ci:1.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          echo ok
 ```
 
 ```dockerfile
@@ -154,6 +271,13 @@ COPY --from=builder /app /app
 
 - Switch disallowed image references to a repository matching
   `allowedRegistries`.
+- For a `run:` step image, either pin an allowed reference or build and tag the
+  image in an earlier step of the same job before running it. `docker pull`
+  always names a registry pull, so a locally built tag does not suppress it.
+- Write an image-bearing shell variable as a literal step, job, or workflow
+  `env` value, or assign it literally before use in the same shell script. If
+  it still cannot be resolved, write the image literally or list the exact
+  workflow expression in `allowedExpressions`.
 - For a `docker/setup-buildx-action` default BuildKit finding, name an allowed,
   pinned image (mirror BuildKit to an allowed registry, or add `docker.io/moby/`
   to `allowedRegistries`). Under `requireDigest: true`, allowing `docker.io/moby/`

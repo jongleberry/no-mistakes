@@ -1,0 +1,220 @@
+name: Run step images
+on: push
+env:
+  GLOBAL_IMAGE: registry.example.test/global:1
+  DIRECT_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  CONDITIONAL_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  OVERRIDDEN_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  RUN_FLAGS: --rm
+  MULTI_FLAGS: --name cache
+  EMPTY_FLAGS: ""
+  GLOB_FLAGS: --r*
+  PULL_POLICY: always
+  EXPANDED_INNER_IMAGE: registry.example.test/expanded-inner:1
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      OVERRIDDEN_IMAGE: ${{ matrix.image }}
+    steps:
+      - name: Pull external
+        run: docker pull registry.example.test/pulled:1
+      - name: Run external
+        run: |
+          docker run --name cache -v input:/data registry.example.test/runner:1
+          docker create registry.example.test/created:1
+      - name: Resolve env
+        run: docker run "$GLOBAL_IMAGE"
+      - name: Unresolved env
+        run: docker run "$MISSING_IMAGE"
+      - name: Unknown option
+        run: docker run --mystery value registry.example.test/unknown:1
+      - name: Expansion boundaries
+        run: |
+          docker run $RUN_FLAGS registry.example.test/flagged:1
+          docker run $MULTI_FLAGS registry.example.test/multi-flagged:1
+          docker run $EMPTY_FLAGS registry.example.test/empty-flagged:1
+          docker run $GLOB_FLAGS registry.example.test/glob-flagged:1
+      - name: Shell assignments
+        run: |
+          DIRECT_IMAGE=registry.example.test/assigned:1
+          docker run "$DIRECT_IMAGE"
+          if true; then CONDITIONAL_IMAGE=registry.example.test/conditional:1; fi
+          docker run "$CONDITIONAL_IMAGE"
+          docker run "$OVERRIDDEN_IMAGE"
+          APPENDED_IMAGE=ghcr.io/acme/appended-base:1
+          APPENDED_IMAGE+=/suffix
+          docker run "$APPENDED_IMAGE"
+      - name: Expression shell assignment
+        run: |
+          MATRIX_ASSIGNED='${{ matrix.unapproved_image }}'
+          docker run "$MATRIX_ASSIGNED"
+      - name: Nested shell assignments
+        run: |
+          sh -c 'IMAGE=ghcr.io/acme/nested-allowed:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef; docker run "$IMAGE"'
+          sh -c 'IMAGE=registry.example.test/nested-blocked:1; docker run "$IMAGE"'
+          PREFIXED_IMAGE=ghcr.io/acme/prefix-allowed:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$PREFIXED_IMAGE"'
+          PREFIXED_IMAGE=registry.example.test/prefix-blocked:1 sh -c 'docker run "$PREFIXED_IMAGE"'
+          env WRAPPER_IMAGE=ghcr.io/acme/wrapper-allowed:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$WRAPPER_IMAGE"'
+          env WRAPPER_IMAGE=registry.example.test/wrapper-blocked:1 sh -c 'docker run "$WRAPPER_IMAGE"'
+      - name: Loop shell variables
+        env:
+          IMAGE: ghcr.io/acme/inherited:1
+        run: |
+          for IMAGE in registry.example.test/loop:1; do docker run "$IMAGE"; done
+          docker run "$IMAGE"
+      - name: Array declarations
+        run: |
+          args=(docker pull registry.example.test/array-only:1)
+          more=(x $(docker pull registry.example.test/substituted:1))
+      - { name: Flow style, run: "docker pull registry.example.test/flow:1" }
+  local:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build a tagged image through env
+        env:
+          LOCAL_REF: registry.example.test/env-built:1
+        run: docker build -t "$LOCAL_REF" .
+      - name: Use the resolved local tag
+        run: docker run registry.example.test/env-built:1
+      - name: Reused variable spelling is not local
+        env:
+          LOCAL_REF: registry.example.test/reassigned:1
+        run: docker run "$LOCAL_REF"
+      - name: Build and use local images
+        run: |
+          docker build -t registry.example.test/built:1 .
+          docker run registry.example.test/built:1
+          docker run --pull=always registry.example.test/built:1
+          docker build -t registry.example.test/pull-policy:1 .
+          docker run --pull "$PULL_POLICY" registry.example.test/pull-policy:1
+          docker --context builder build -t registry.example.test/context-built:1 .
+          docker --context runner run registry.example.test/context-built:1
+          docker --context builder run registry.example.test/context-built:1
+          docker buildx build --load -t registry.example.test/loaded:1 .
+          docker create registry.example.test/loaded:1
+          docker buildx build --tag registry.example.test/long-loaded:1 --load .
+          docker run registry.example.test/long-loaded:1
+          docker build -t registry.example.test/implicit-local .
+          docker run registry.example.test/implicit-local:latest
+          docker build -t registry.example.test/explicit-local:latest .
+          docker run registry.example.test/explicit-local
+          docker buildx build -t registry.example.test/pushed:1 .
+          docker run registry.example.test/pushed:1
+          docker buildx build --output type=docker -t registry.example.test/exporter-local:1 .
+          docker run registry.example.test/exporter-local:1
+          docker buildx build --output type=local,dest=out -t registry.example.test/file-exported:1 .
+          docker run registry.example.test/file-exported:1
+          docker build --output "${{ matrix.exporter }}" -t registry.example.test/unknown-exported:1 .
+          docker run registry.example.test/unknown-exported:1
+          docker build -t registry.example.test/expression-pull:1 .
+          docker run --pull=${{ matrix.pull }} registry.example.test/expression-pull:1
+          eval 'IMAGE=registry.example.test/evaluated:1'
+          docker run "$IMAGE"
+          docker tag registry.example.test/built:1 registry.example.test/copied:1
+          docker run registry.example.test/copied:1
+          if false; then docker build -t registry.example.test/conditional-local:1 .; fi
+          docker run registry.example.test/conditional-local:1
+      - name: Build action image
+        uses: docker/build-push-action@v6
+        with:
+          load: true
+          tags: |
+            registry.example.test/action-local:1
+            registry.example.test/umläut-action:1
+      - name: Use action image
+        run: |
+          docker run registry.example.test/action-local:1
+          docker run registry.example.test/umläut-action:1
+          docker pull registry.example.test/action-local:1
+      - name: Tolerated build failure
+        continue-on-error: true
+        run: docker build -t registry.example.test/tolerated-build:1 .
+      - name: Use tolerated build
+        run: docker run registry.example.test/tolerated-build:1
+      - name: Tolerated shell build failure
+        run: |
+          docker build -t registry.example.test/tolerated-shell:1 . || true
+          docker run registry.example.test/tolerated-shell:1
+      - name: Build expression image
+        uses: docker/build-push-action@v6
+        env:
+          EXPRESSION_IMAGE: registry.example.test/expression-built:1
+        with:
+          load: true
+          tags: ${{ env.EXPRESSION_IMAGE }}
+      - name: Use different expression image
+        env:
+          EXPRESSION_IMAGE: registry.example.test/expression-run:1
+        run: docker run "${{ env.EXPRESSION_IMAGE }}"
+      - name: Pipeline build ordering
+        run: |
+          docker build -t registry.example.test/pipeline-built:1 . | docker run registry.example.test/pipeline-built:1
+          docker run registry.example.test/pipeline-built:1
+      - name: Shell failure certainty
+        run: |
+          docker build -t registry.example.test/and-chain:1 . && docker run registry.example.test/and-chain:1
+          docker run registry.example.test/and-chain:1
+      - name: Disabled errexit build
+        run: |
+          set +e
+          docker build -t registry.example.test/no-errexit:1 .
+          docker run registry.example.test/no-errexit:1
+      - name: Always consumer build
+        run: docker build -t registry.example.test/always-consumer:1 .
+      - name: Always consumer use
+        if: always()
+        run: docker run registry.example.test/always-consumer:1
+      - name: Expression environment immutability
+        env:
+          IMMUTABLE_IMAGE: ghcr.io/acme/expression-immutable:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: |
+          IMMUTABLE_IMAGE=registry.example.test/expression-shell-assigned:1
+          docker build -t "${{ env.IMMUTABLE_IMAGE }}" .
+          docker run "$IMMUTABLE_IMAGE"
+      - name: Splitting removal operands
+        run: |
+          docker build -t registry.example.test/split-removed-a:1 -t registry.example.test/split-removed-b:1 .
+          REMOVED_IMAGES='registry.example.test/split-removed-a:1 registry.example.test/split-removed-b:1'
+          docker rmi $REMOVED_IMAGES
+          docker run registry.example.test/split-removed-a:1
+      - name: Interspersed removal options
+        run: |
+          docker build -t registry.example.test/interspersed-removed-a:1 -t registry.example.test/interspersed-removed-b:1 .
+          docker rmi registry.example.test/interspersed-removed-a:1 -f registry.example.test/interspersed-removed-b:1
+          docker run registry.example.test/interspersed-removed-b:1
+      - name: Container exec environment
+        run: docker exec -e DIRECT_IMAGE=registry.example.test/exec-override:1 builder sh -c 'docker run "$DIRECT_IMAGE"'
+      - name: Container run environment
+        run: docker run --rm -e DIRECT_IMAGE=registry.example.test/run-override:1 ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef bash -c 'docker run "$DIRECT_IMAGE"'
+      - name: Explicit entrypoint commands
+        run: |
+          docker run --entrypoint /bin/echo ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-echo:1'
+          docker run --entrypoint /bin/sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-shell:1'
+          docker run --entrypoint "$MISSING_ENTRYPOINT" ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-hidden:1'
+          ENTRYPOINT=/bin/sh
+          docker run --entrypoint "$ENTRYPOINT" ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-variable:1'
+          docker run --entrypoint=$ENTRYPOINT ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-inline-variable:1'
+          docker run --entrypoint '${{ matrix.entrypoint }}' ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-expression:1'
+      - name: Container wrapper environment
+        run: |
+          docker exec -e DIRECT_IMAGE=ghcr.io/acme/exec-outer:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder env DIRECT_IMAGE=registry.example.test/exec-inner:1 sh -c 'docker run "$DIRECT_IMAGE"'
+          docker exec -e DIRECT_IMAGE=ghcr.io/acme/exec-expanded-outer:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder env "DIRECT_IMAGE=$EXPANDED_INNER_IMAGE" sh -c 'docker run "$DIRECT_IMAGE"'
+          docker exec -e DIRECT_IMAGE=registry.example.test/exec-outer-blocked:1 builder env DIRECT_IMAGE=ghcr.io/acme/exec-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$DIRECT_IMAGE"'
+      - name: Printf variable write
+        run: |
+          printf -v DIRECT_IMAGE '%s' registry.example.test/printf-override:1
+          docker run "$DIRECT_IMAGE"
+  exports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export image override
+        run: echo 'DIRECT_IMAGE=registry.example.test/github-env:1' >> "$GITHUB_ENV"
+      - name: Use exported image
+        run: docker run "$DIRECT_IMAGE"
+      - name: Build before target export
+        run: docker build -t registry.example.test/exported-target:1 .
+      - name: Export Docker target
+        run: echo 'DOCKER_HOST=tcp://remote.example.test:2375' >> "$GITHUB_ENV"
+      - name: Use after target export
+        run: docker run registry.example.test/exported-target:1

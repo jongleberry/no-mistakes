@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "action_images": {
@@ -411,6 +411,103 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "buildx_rootless": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 11,
+          "message": ".github/workflows/buildx.yml:11: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` is not from an allowed registry (allowed: ghcr.io/acme/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 11,
+          "message": ".github/workflows/buildx.yml:11: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 18,
+          "message": ".github/workflows/buildx.yml:18: `rootless` in `driver-opts` of `docker/setup-buildx-action` is `${{ matrix.rootless_mode }}`, outside `allowedExpressions`; cannot verify whether the default BuildKit image is `moby/buildkit:buildx-stable-1` or its `-rootless` form; write a boolean literal or name the image with `image=`.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: rootless=${{ matrix.rootless_mode }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 23,
+          "message": ".github/workflows/buildx.yml:23: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` is not from an allowed registry (allowed: ghcr.io/acme/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 23,
+          "message": ".github/workflows/buildx.yml:23: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 29,
+          "message": ".github/workflows/buildx.yml:29: `driver` of `docker/setup-buildx-action` is `${{ matrix.driver }}`, outside `allowedExpressions`; cannot verify whether the default BuildKit image `moby/buildkit:buildx-stable-1` is pulled; name the image with `image=` in `driver-opts`.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver: ${{ matrix.driver }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 7,
+          "message": ".github/workflows/buildx.yml:7: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` is not from an allowed registry (allowed: ghcr.io/acme/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 7,
+          "message": ".github/workflows/buildx.yml:7: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1-rootless` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+          "target": "moby/buildkit:buildx-stable-1-rootless"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "buildx_rootless_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "continuations": {
     "exitCode": 1,
     "report": {
@@ -634,6 +731,703 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "run_step_images": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 103,
+          "message": ".github/workflows/run-images.yml:103: `run` step docker run/create image `registry.example.test/pushed:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/pushed:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 107,
+          "message": ".github/workflows/run-images.yml:107: `run` step docker run/create image `registry.example.test/file-exported:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/file-exported:1",
+          "target": "registry.example.test/file-exported:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 107,
+          "message": ".github/workflows/run-images.yml:107: `run` step docker run/create image `registry.example.test/file-exported:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/file-exported:1",
+          "target": "registry.example.test/file-exported:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 109,
+          "message": ".github/workflows/run-images.yml:109: `run` step docker run/create image `registry.example.test/unknown-exported:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/unknown-exported:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 111,
+          "message": ".github/workflows/run-images.yml:111: a Docker option `--pull=${{ matrix.pull }}` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --pull=${{ matrix.pull }} registry.example.test/expression-pull:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 113,
+          "message": ".github/workflows/run-images.yml:113: `run` step docker run/create image `registry.example.test/evaluated:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$IMAGE\"",
+          "target": "registry.example.test/evaluated:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 113,
+          "message": ".github/workflows/run-images.yml:113: `run` step docker run/create image `registry.example.test/evaluated:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$IMAGE\"",
+          "target": "registry.example.test/evaluated:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 117,
+          "message": ".github/workflows/run-images.yml:117: `run` step docker run/create image `registry.example.test/conditional-local:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/conditional-local:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 129,
+          "message": ".github/workflows/run-images.yml:129: `run` step docker pull image `registry.example.test/action-local:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker pull registry.example.test/action-local:1",
+          "target": "registry.example.test/action-local:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 129,
+          "message": ".github/workflows/run-images.yml:129: `run` step docker pull image `registry.example.test/action-local:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker pull registry.example.test/action-local:1",
+          "target": "registry.example.test/action-local:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 134,
+          "message": ".github/workflows/run-images.yml:134: `run` step docker run/create image `registry.example.test/tolerated-build:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run registry.example.test/tolerated-build:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 138,
+          "message": ".github/workflows/run-images.yml:138: `run` step docker run/create image `registry.example.test/tolerated-shell:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/tolerated-shell:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 149,
+          "message": ".github/workflows/run-images.yml:149: `run` step docker run/create image `${{ env.EXPRESSION_IMAGE }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run \"${{ env.EXPRESSION_IMAGE }}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 152,
+          "message": ".github/workflows/run-images.yml:152: `run` step docker run/create image `registry.example.test/pipeline-built:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker build -t registry.example.test/pipeline-built:1 . | docker run registry.example.test/pipeline-built:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 153,
+          "message": ".github/workflows/run-images.yml:153: `run` step docker run/create image `registry.example.test/pipeline-built:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/pipeline-built:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 157,
+          "message": ".github/workflows/run-images.yml:157: `run` step docker run/create image `registry.example.test/and-chain:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/and-chain:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 162,
+          "message": ".github/workflows/run-images.yml:162: `run` step docker run/create image `registry.example.test/no-errexit:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/no-errexit:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 167,
+          "message": ".github/workflows/run-images.yml:167: `run` step docker run/create image `registry.example.test/always-consumer:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run registry.example.test/always-consumer:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 174,
+          "message": ".github/workflows/run-images.yml:174: `run` step docker run/create image `registry.example.test/expression-shell-assigned:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$IMMUTABLE_IMAGE\"",
+          "target": "registry.example.test/expression-shell-assigned:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 174,
+          "message": ".github/workflows/run-images.yml:174: `run` step docker run/create image `registry.example.test/expression-shell-assigned:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$IMMUTABLE_IMAGE\"",
+          "target": "registry.example.test/expression-shell-assigned:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 180,
+          "message": ".github/workflows/run-images.yml:180: `run` step docker run/create image `registry.example.test/split-removed-a:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/split-removed-a:1",
+          "target": "registry.example.test/split-removed-a:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 180,
+          "message": ".github/workflows/run-images.yml:180: `run` step docker run/create image `registry.example.test/split-removed-a:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/split-removed-a:1",
+          "target": "registry.example.test/split-removed-a:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 185,
+          "message": ".github/workflows/run-images.yml:185: `run` step docker run/create image `registry.example.test/interspersed-removed-b:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/interspersed-removed-b:1",
+          "target": "registry.example.test/interspersed-removed-b:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 185,
+          "message": ".github/workflows/run-images.yml:185: `run` step docker run/create image `registry.example.test/interspersed-removed-b:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/interspersed-removed-b:1",
+          "target": "registry.example.test/interspersed-removed-b:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 187,
+          "message": ".github/workflows/run-images.yml:187: `run` step docker run/create image `registry.example.test/exec-override:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker exec -e DIRECT_IMAGE=registry.example.test/exec-override:1 builder sh -c 'docker run \"$DIRECT_IMAGE\"'",
+          "target": "registry.example.test/exec-override:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 187,
+          "message": ".github/workflows/run-images.yml:187: `run` step docker run/create image `registry.example.test/exec-override:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker exec -e DIRECT_IMAGE=registry.example.test/exec-override:1 builder sh -c 'docker run \"$DIRECT_IMAGE\"'",
+          "target": "registry.example.test/exec-override:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 189,
+          "message": ".github/workflows/run-images.yml:189: `run` step docker run/create image `registry.example.test/run-override:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run --rm -e DIRECT_IMAGE=registry.example.test/run-override:1 ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef bash -c 'docker run \"$DIRECT_IMAGE\"'",
+          "target": "registry.example.test/run-override:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 189,
+          "message": ".github/workflows/run-images.yml:189: `run` step docker run/create image `registry.example.test/run-override:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run --rm -e DIRECT_IMAGE=registry.example.test/run-override:1 ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef bash -c 'docker run \"$DIRECT_IMAGE\"'",
+          "target": "registry.example.test/run-override:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 193,
+          "message": ".github/workflows/run-images.yml:193: `run` step docker pull image `registry.example.test/entrypoint-shell:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --entrypoint /bin/sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-shell:1'",
+          "target": "registry.example.test/entrypoint-shell:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 193,
+          "message": ".github/workflows/run-images.yml:193: `run` step docker pull image `registry.example.test/entrypoint-shell:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --entrypoint /bin/sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-shell:1'",
+          "target": "registry.example.test/entrypoint-shell:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 194,
+          "message": ".github/workflows/run-images.yml:194: a Docker option `$MISSING_ENTRYPOINT` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --entrypoint \"$MISSING_ENTRYPOINT\" ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-hidden:1'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 196,
+          "message": ".github/workflows/run-images.yml:196: a Docker option `--entrypoint` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --entrypoint \"$ENTRYPOINT\" ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-variable:1'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 197,
+          "message": ".github/workflows/run-images.yml:197: a Docker option `--entrypoint=$ENTRYPOINT` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --entrypoint=$ENTRYPOINT ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-inline-variable:1'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 198,
+          "message": ".github/workflows/run-images.yml:198: a Docker option `--entrypoint` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --entrypoint '${{ matrix.entrypoint }}' ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-expression:1'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 201,
+          "message": ".github/workflows/run-images.yml:201: `run` step docker run/create image `registry.example.test/exec-inner:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker exec -e DIRECT_IMAGE=ghcr.io/acme/exec-outer:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder env DIRECT_IMAGE=registry.example.test/exec-inner:1 sh -c 'docker run \"$DIRECT_IMAGE\"'",
+          "target": "registry.example.test/exec-inner:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 201,
+          "message": ".github/workflows/run-images.yml:201: `run` step docker run/create image `registry.example.test/exec-inner:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker exec -e DIRECT_IMAGE=ghcr.io/acme/exec-outer:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder env DIRECT_IMAGE=registry.example.test/exec-inner:1 sh -c 'docker run \"$DIRECT_IMAGE\"'",
+          "target": "registry.example.test/exec-inner:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 202,
+          "message": ".github/workflows/run-images.yml:202: `run` step docker run/create image `registry.example.test/expanded-inner:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker exec -e DIRECT_IMAGE=ghcr.io/acme/exec-expanded-outer:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder env \"DIRECT_IMAGE=$EXPANDED_INNER_IMAGE\" sh -c 'docker run \"$DIRECT_IMAGE\"'",
+          "target": "registry.example.test/expanded-inner:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 202,
+          "message": ".github/workflows/run-images.yml:202: `run` step docker run/create image `registry.example.test/expanded-inner:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker exec -e DIRECT_IMAGE=ghcr.io/acme/exec-expanded-outer:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder env \"DIRECT_IMAGE=$EXPANDED_INNER_IMAGE\" sh -c 'docker run \"$DIRECT_IMAGE\"'",
+          "target": "registry.example.test/expanded-inner:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 207,
+          "message": ".github/workflows/run-images.yml:207: `run` step docker run/create image `$DIRECT_IMAGE` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$DIRECT_IMAGE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 21,
+          "message": ".github/workflows/run-images.yml:21: `run` step docker pull image `registry.example.test/pulled:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker pull registry.example.test/pulled:1",
+          "target": "registry.example.test/pulled:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 21,
+          "message": ".github/workflows/run-images.yml:21: `run` step docker pull image `registry.example.test/pulled:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker pull registry.example.test/pulled:1",
+          "target": "registry.example.test/pulled:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 214,
+          "message": ".github/workflows/run-images.yml:214: `run` step docker run/create image `$DIRECT_IMAGE` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run \"$DIRECT_IMAGE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 220,
+          "message": ".github/workflows/run-images.yml:220: `run` step docker run/create image `registry.example.test/exported-target:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run registry.example.test/exported-target:1",
+          "target": "registry.example.test/exported-target:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 220,
+          "message": ".github/workflows/run-images.yml:220: `run` step docker run/create image `registry.example.test/exported-target:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run registry.example.test/exported-target:1",
+          "target": "registry.example.test/exported-target:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 24,
+          "message": ".github/workflows/run-images.yml:24: `run` step docker run/create image `registry.example.test/runner:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --name cache -v input:/data registry.example.test/runner:1",
+          "target": "registry.example.test/runner:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 24,
+          "message": ".github/workflows/run-images.yml:24: `run` step docker run/create image `registry.example.test/runner:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --name cache -v input:/data registry.example.test/runner:1",
+          "target": "registry.example.test/runner:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 25,
+          "message": ".github/workflows/run-images.yml:25: `run` step docker run/create image `registry.example.test/created:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker create registry.example.test/created:1",
+          "target": "registry.example.test/created:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 25,
+          "message": ".github/workflows/run-images.yml:25: `run` step docker run/create image `registry.example.test/created:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker create registry.example.test/created:1",
+          "target": "registry.example.test/created:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 27,
+          "message": ".github/workflows/run-images.yml:27: `run` step docker run/create image `registry.example.test/global:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run \"$GLOBAL_IMAGE\"",
+          "target": "registry.example.test/global:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 27,
+          "message": ".github/workflows/run-images.yml:27: `run` step docker run/create image `registry.example.test/global:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run \"$GLOBAL_IMAGE\"",
+          "target": "registry.example.test/global:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 29,
+          "message": ".github/workflows/run-images.yml:29: `run` step docker run/create image `$MISSING_IMAGE` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run \"$MISSING_IMAGE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 31,
+          "message": ".github/workflows/run-images.yml:31: a Docker option `--mystery` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run --mystery value registry.example.test/unknown:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 34,
+          "message": ".github/workflows/run-images.yml:34: `run` step docker run/create image `registry.example.test/flagged:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run $RUN_FLAGS registry.example.test/flagged:1",
+          "target": "registry.example.test/flagged:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 34,
+          "message": ".github/workflows/run-images.yml:34: `run` step docker run/create image `registry.example.test/flagged:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run $RUN_FLAGS registry.example.test/flagged:1",
+          "target": "registry.example.test/flagged:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 35,
+          "message": ".github/workflows/run-images.yml:35: a Docker option `$MULTI_FLAGS` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run $MULTI_FLAGS registry.example.test/multi-flagged:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 36,
+          "message": ".github/workflows/run-images.yml:36: a Docker option `$EMPTY_FLAGS` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run $EMPTY_FLAGS registry.example.test/empty-flagged:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 37,
+          "message": ".github/workflows/run-images.yml:37: a Docker option `$GLOB_FLAGS` cannot be read; cannot verify the image reference. Write the command with known literal options.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run $GLOB_FLAGS registry.example.test/glob-flagged:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 41,
+          "message": ".github/workflows/run-images.yml:41: `run` step docker run/create image `registry.example.test/assigned:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$DIRECT_IMAGE\"",
+          "target": "registry.example.test/assigned:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 41,
+          "message": ".github/workflows/run-images.yml:41: `run` step docker run/create image `registry.example.test/assigned:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$DIRECT_IMAGE\"",
+          "target": "registry.example.test/assigned:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 43,
+          "message": ".github/workflows/run-images.yml:43: `run` step docker run/create image `$CONDITIONAL_IMAGE` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$CONDITIONAL_IMAGE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 44,
+          "message": ".github/workflows/run-images.yml:44: `run` step docker run/create image `$OVERRIDDEN_IMAGE` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$OVERRIDDEN_IMAGE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 47,
+          "message": ".github/workflows/run-images.yml:47: `run` step docker run/create image `$APPENDED_IMAGE` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$APPENDED_IMAGE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 51,
+          "message": ".github/workflows/run-images.yml:51: `run` step docker run/create image `${{ matrix.unapproved_image }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$MATRIX_ASSIGNED\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 55,
+          "message": ".github/workflows/run-images.yml:55: `run` step docker run/create image `registry.example.test/nested-blocked:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "sh -c 'IMAGE=registry.example.test/nested-blocked:1; docker run \"$IMAGE\"'",
+          "target": "registry.example.test/nested-blocked:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 55,
+          "message": ".github/workflows/run-images.yml:55: `run` step docker run/create image `registry.example.test/nested-blocked:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "sh -c 'IMAGE=registry.example.test/nested-blocked:1; docker run \"$IMAGE\"'",
+          "target": "registry.example.test/nested-blocked:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 57,
+          "message": ".github/workflows/run-images.yml:57: `run` step docker run/create image `registry.example.test/prefix-blocked:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "PREFIXED_IMAGE=registry.example.test/prefix-blocked:1 sh -c 'docker run \"$PREFIXED_IMAGE\"'",
+          "target": "registry.example.test/prefix-blocked:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 57,
+          "message": ".github/workflows/run-images.yml:57: `run` step docker run/create image `registry.example.test/prefix-blocked:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "PREFIXED_IMAGE=registry.example.test/prefix-blocked:1 sh -c 'docker run \"$PREFIXED_IMAGE\"'",
+          "target": "registry.example.test/prefix-blocked:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 59,
+          "message": ".github/workflows/run-images.yml:59: `run` step docker run/create image `registry.example.test/wrapper-blocked:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "env WRAPPER_IMAGE=registry.example.test/wrapper-blocked:1 sh -c 'docker run \"$WRAPPER_IMAGE\"'",
+          "target": "registry.example.test/wrapper-blocked:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 59,
+          "message": ".github/workflows/run-images.yml:59: `run` step docker run/create image `registry.example.test/wrapper-blocked:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "env WRAPPER_IMAGE=registry.example.test/wrapper-blocked:1 sh -c 'docker run \"$WRAPPER_IMAGE\"'",
+          "target": "registry.example.test/wrapper-blocked:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 64,
+          "message": ".github/workflows/run-images.yml:64: `run` step docker run/create image `$IMAGE` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "for IMAGE in registry.example.test/loop:1; do docker run \"$IMAGE\"; done",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 65,
+          "message": ".github/workflows/run-images.yml:65: `run` step docker run/create image `$IMAGE` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run \"$IMAGE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 69,
+          "message": ".github/workflows/run-images.yml:69: `run` step docker pull image `registry.example.test/substituted:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "more=(x $(docker pull registry.example.test/substituted:1))",
+          "target": "registry.example.test/substituted:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 69,
+          "message": ".github/workflows/run-images.yml:69: `run` step docker pull image `registry.example.test/substituted:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "more=(x $(docker pull registry.example.test/substituted:1))",
+          "target": "registry.example.test/substituted:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 70,
+          "message": ".github/workflows/run-images.yml:70: `run` step docker pull image `registry.example.test/flow:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- { name: Flow style, run: \"docker pull registry.example.test/flow:1\" }",
+          "target": "registry.example.test/flow:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 70,
+          "message": ".github/workflows/run-images.yml:70: `run` step docker pull image `registry.example.test/flow:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- { name: Flow style, run: \"docker pull registry.example.test/flow:1\" }",
+          "target": "registry.example.test/flow:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 83,
+          "message": ".github/workflows/run-images.yml:83: `run` step docker run/create image `registry.example.test/reassigned:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run \"$LOCAL_REF\"",
+          "target": "registry.example.test/reassigned:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 83,
+          "message": ".github/workflows/run-images.yml:83: `run` step docker run/create image `registry.example.test/reassigned:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "run: docker run \"$LOCAL_REF\"",
+          "target": "registry.example.test/reassigned:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 88,
+          "message": ".github/workflows/run-images.yml:88: `run` step docker run/create image `registry.example.test/built:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --pull=always registry.example.test/built:1",
+          "target": "registry.example.test/built:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 88,
+          "message": ".github/workflows/run-images.yml:88: `run` step docker run/create image `registry.example.test/built:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --pull=always registry.example.test/built:1",
+          "target": "registry.example.test/built:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 90,
+          "message": ".github/workflows/run-images.yml:90: `run` step docker run/create image `registry.example.test/pull-policy:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --pull \"$PULL_POLICY\" registry.example.test/pull-policy:1",
+          "target": "registry.example.test/pull-policy:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 90,
+          "message": ".github/workflows/run-images.yml:90: `run` step docker run/create image `registry.example.test/pull-policy:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --pull \"$PULL_POLICY\" registry.example.test/pull-policy:1",
+          "target": "registry.example.test/pull-policy:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 92,
+          "message": ".github/workflows/run-images.yml:92: `run` step docker run/create image `registry.example.test/context-built:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker --context runner run registry.example.test/context-built:1",
+          "target": "registry.example.test/context-built:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 92,
+          "message": ".github/workflows/run-images.yml:92: `run` step docker run/create image `registry.example.test/context-built:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker --context runner run registry.example.test/context-built:1",
+          "target": "registry.example.test/context-built:1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "run_step_images_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

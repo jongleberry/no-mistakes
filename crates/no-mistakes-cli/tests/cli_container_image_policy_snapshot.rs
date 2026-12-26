@@ -35,6 +35,26 @@ fn container_image_policy_check_json_snapshot() {
                 rules_path(RULE, "configs", "default.yml"),
             ),
             (
+                "buildx_rootless",
+                rules_path(RULE, "fixture", "buildx-rootless"),
+                rules_path(RULE, "fixture", "buildx-rootless").join("evidence-config.yml"),
+            ),
+            (
+                "buildx_rootless_clean",
+                rules_path(RULE, "fixture", "buildx-rootless-clean"),
+                rules_path(RULE, "fixture", "buildx-rootless-clean").join("evidence-config.yml"),
+            ),
+            (
+                "run_step_images",
+                rules_path(RULE, "fixture", "run-step-images"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
+                "run_step_images_clean",
+                rules_path(RULE, "fixture", "run-step-images-clean"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
                 "dockerignore_companion",
                 rules_path(RULE, "fixture", "dockerignore-companion"),
                 rules_path(RULE, "configs", "default.yml"),

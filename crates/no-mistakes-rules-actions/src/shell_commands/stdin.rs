@@ -4,16 +4,18 @@
 mod display;
 mod display_filters;
 mod format;
+mod input;
 mod pipeline;
 mod redirect;
 mod stage;
 
-use super::consumer::feeds_shell;
+use super::consumer::consumer_key;
 use super::nested::is_shell;
-use super::{read, word, Place, Script, Text, Unread, Word};
+use super::{word, Place, Script, Text, Unread, Word};
 use crate::gh_api_shell::redirect_words::command_words;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 pub(super) use display::{printer_is_harmless, stdout_is_just_printed};
+pub(super) use input::{drain, Input};
 pub(super) use pipeline::read_pipeline;
 pub(super) use stage::{contains_printer, stage_stdout, substitution_stdout, StageOutput};
 use std::ops::Range;
@@ -77,12 +79,12 @@ pub(super) fn read_redirect(
         Some(body) => owners.push(body),
         None => owners.push(statement),
     }
-    if !owners
+    let Some(input_consumer) = owners
         .into_iter()
-        .any(|owner| feeds_shell(source, owner, 0))
-    {
+        .find_map(|owner| consumer_key(source, owner, 0))
+    else {
         return;
-    }
+    };
     let inner_place = Place {
         stdout_printed: stdout_is_just_printed(source, root, statement, place.stdout_printed),
         ..place
@@ -95,7 +97,7 @@ pub(super) fn read_redirect(
             let (decoded, unread) =
                 word::decode_expanded(source, text, place.depth, place.ifs_modified, consumed);
             push_unread(unread, place.parent, script);
-            run(decoded.value, inner_place, script);
+            input::queue(decoded.value, inner_place, input_consumer, script);
         }
         return;
     }
@@ -107,13 +109,25 @@ pub(super) fn read_redirect(
         return;
     };
     if quoted {
-        return run(source.slice(body.byte_range()), inner_place, script);
+        return input::queue(
+            source.slice(body.byte_range()),
+            inner_place,
+            input_consumer,
+            script,
+        );
     }
+    let start = source.offset(body.start_byte());
+    let end = if body.end_byte() == body.start_byte() {
+        start
+    } else {
+        source.offset(body.end_byte() - 1) + 1
+    };
     let mut text = Word {
         value: Text::default(),
         literal: true,
         splits: false,
-        offset: source.offset(body.start_byte()),
+        offset: start,
+        span: start..end,
     };
     let unread = word::expanded_with_depth(
         source,
@@ -125,7 +139,7 @@ pub(super) fn read_redirect(
         &mut text,
     );
     push_unread(unread, place.parent, script);
-    run(text.value, inner_place, script);
+    input::queue(text.value, inner_place, input_consumer, script);
 }
 
 fn push_unread(unread: Vec<Text>, parent: Option<usize>, script: &mut Script) {
@@ -168,14 +182,6 @@ pub(super) fn process_substitutions(
         consumed.push(node.byte_range());
     }
     Some(output)
-}
-
-fn run(source: Text, place: Place, script: &mut Script) {
-    let inner = Place {
-        depth: place.depth + 1,
-        ..place
-    };
-    read(source, inner, script);
 }
 
 pub(super) fn words(source: &Text, command: Node<'_>) -> Vec<Word> {

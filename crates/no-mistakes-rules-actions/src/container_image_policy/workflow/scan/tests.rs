@@ -3,6 +3,7 @@ pub(super) use super::*;
 pub(super) use crate::container_image_policy::tests::compiled;
 pub(super) use crate::yaml_document::Document;
 pub(super) use crate::yaml_images::MAX_ALIAS_FINDING_BYTES;
+use no_mistakes_rule_kernel::allow_usage::{AllowUsage, AuditContext};
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 
 #[test]
@@ -235,4 +236,54 @@ fn budget_truncated_scans_report_incomplete() {
         None,
     );
     assert!(complete, "a fully scanned document proves coverage");
+}
+
+#[test]
+fn rootless_allowed_expression_marks_the_exception_used() {
+    let expression = "${{ matrix.approved }}";
+    let item = crate::yaml_images::YamlImageRef {
+        root_index: 0,
+        resolved_id: 0,
+        part: 0,
+        line: 7,
+        key: crate::yaml_images::BUILDX_ROOTLESS,
+        image: Some(expression),
+        aliased: false,
+    };
+    let usage = AllowUsage::new(1);
+    let mut diagnostics = AnalysisDiagnostics::default();
+    super::super::image::evaluate_workflow_image(
+        ".github/workflows/ci.yml",
+        &item,
+        &compiled(&["ghcr.io/acme/"], false),
+        &mut diagnostics,
+        AuditContext::new(Unanalyzable::Report, None, Some(&usage)),
+    );
+    assert_eq!(diagnostics.findings.len(), 0, "{:?}", diagnostics.findings);
+    assert_eq!(usage.unused().next(), None);
+}
+
+#[test]
+fn rootless_invalid_literal_is_unanalyzable() {
+    let item = crate::yaml_images::YamlImageRef {
+        root_index: 0,
+        resolved_id: 0,
+        part: 0,
+        line: 7,
+        key: crate::yaml_images::BUILDX_ROOTLESS,
+        image: Some("yes"),
+        aliased: false,
+    };
+    let mut diagnostics = AnalysisDiagnostics::default();
+    super::super::image::evaluate_workflow_image(
+        ".github/workflows/ci.yml",
+        &item,
+        &compiled(&["ghcr.io/acme/"], false),
+        &mut diagnostics,
+        AuditContext::new(Unanalyzable::Report, None, None),
+    );
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert!(diagnostics.findings[0]
+        .message
+        .contains("cannot parse as a boolean"));
 }

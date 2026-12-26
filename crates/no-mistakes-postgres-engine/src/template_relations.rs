@@ -156,6 +156,4 @@ pub fn template_relations_with_options(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod executors_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

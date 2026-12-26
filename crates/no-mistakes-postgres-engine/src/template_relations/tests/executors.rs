@@ -1,4 +1,5 @@
-use super::{
+// no-mistakes-disable-file test-correspondence: spans template_relations, executors, units, and embedded walk end-to-end
+use super::super::{
     template_relations_with_options, ParseFailure, TemplateRelationFacts, TemplateRelationOptions,
 };
 use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions, TrustedSqlTag};

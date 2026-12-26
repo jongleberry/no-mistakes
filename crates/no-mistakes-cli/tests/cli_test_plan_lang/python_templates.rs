@@ -369,6 +369,9 @@ fn jinja_loaders_are_scoped_to_method_and_fixture_variants() {
     for dir in [
         "variants",
         "fixture_params",
+        "wrapped",
+        "provider_a",
+        "provider_b",
         "ancestor_a",
         "ancestor_b",
         "named",

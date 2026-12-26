@@ -23,7 +23,7 @@ class TestVariants(Parent):
             assert Environment(loader=loader).get_template("card.html").render().strip() == "card"
 
 
-@pytest.fixture(params=[ROOT / "fixture_params"])
+@pytest.fixture(params=[ROOT / "fixture_params", pytest.param(ROOT / "wrapped", id="wrapped")])
 def directory(request):
     return request.param
 
@@ -58,4 +58,19 @@ class TestChoice(Choice):
 def test_named():
     if (directory := ROOT / "named"):
         loader = FileSystemLoader(directory)
+        assert Environment(loader=loader).get_template("card.html").render().strip() == "card"
+
+
+class TestProviders:
+    if os.getenv("EARLY"):
+        @pytest.fixture
+        def folder(self):
+            return ROOT / "provider_a"
+    else:
+        @pytest.fixture
+        def folder(self):
+            return ROOT / "provider_b"
+
+    def test_provider(self, folder):
+        loader = FileSystemLoader(folder)
         assert Environment(loader=loader).get_template("card.html").render().strip() == "card"

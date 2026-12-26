@@ -42,6 +42,12 @@ impl Loader<'_> {
                 paths.extend(self.paths_for(&branch.orelse));
                 paths
             }
+            Expr::Call(call) if self.named(&call.func, "pytest.param") => call
+                .arguments
+                .args
+                .iter()
+                .flat_map(|arg| self.paths_for(arg))
+                .collect(),
             Expr::Call(call) => {
                 if let Some(paths) = self.call_paths.get(&call.arguments.range.start()) {
                     return paths.clone();

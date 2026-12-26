@@ -41,6 +41,13 @@ pub(super) fn candidates<'a>(
             }
         }
     }
+    // Directory fallback preserves a display label even when an opaque
+    // override could change the runner name. It cannot exclude a consumer.
+    let fallback_labels = graph
+        .playwright_setup_projects()
+        .filter(|(owner, setup)| owner.scope.is_none() && !setup.certain)
+        .map(|(owner, setup)| (owner.config.as_deref(), setup.name.as_deref()))
+        .collect::<BTreeSet<_>>();
     let mut storage = BTreeMap::new();
     for (config, state) in graph.storage_state_projects() {
         storage.entry(&state.file).or_insert_with(Vec::new).push((
@@ -122,7 +129,11 @@ pub(super) fn candidates<'a>(
                 // A computed name may satisfy any dependency in this config.
                 let literal =
                     name.is_some() && setup.dependencies.iter().any(|d| d.as_deref() == name);
-                if name.is_some() && !literal && !setup.dependencies.contains(&None) {
+                if name.is_some()
+                    && !literal
+                    && !setup.dependencies.contains(&None)
+                    && !fallback_labels.contains(&(config, name))
+                {
                     continue;
                 }
                 let project = setup.name.as_deref();

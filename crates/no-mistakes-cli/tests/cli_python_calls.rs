@@ -331,6 +331,10 @@ fn recursive_global_warnings_only_cover_reachable_writes() {
         ("writer.py", &["tiles"][..]),
         ("eager.py", &["tiles"][..]),
         (
+            "bindings.py",
+            &["looped", "rebound", "annotated", "argument"][..],
+        ),
+        (
             "callbacks.py",
             &["defaulted", "explicit", "iterated", "anonymous"][..],
         ),

@@ -25,14 +25,6 @@ fn pattern_capture(pattern: &Pattern) -> Option<&ruff_python_ast::Identifier> {
     }
 }
 
-// Creating a coroutine or generator does not execute its body.
-fn runs_body(function: &StmtFunctionDef) -> bool {
-    !function.is_async
-        && !ruff_python_ast::helpers::any_over_body(&function.body, |expr| {
-            matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_))
-        })
-}
-
 // Cache syntax only. Bind direct callees at the call site, since a branch
 // or a later definition can change which helpers are still visible.
 #[derive(Default)]
@@ -45,6 +37,7 @@ struct CallEffects {
 struct BodyEffects<'a> {
     postponed: bool,
     class: bool,
+    nonlocals: BTreeSet<String>,
     outer_calls: BTreeSet<String>,
     arguments: BTreeMap<String, Vec<&'a ruff_python_ast::Arguments>>,
     skip_body: bool,
@@ -57,6 +50,7 @@ struct BodyEffects<'a> {
 }
 
 include!("python_effect_bindings.rs");
+include!("python_effect_expressions.rs");
 
 impl<'a> Visitor<'a> for BodyEffects<'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
@@ -64,6 +58,10 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
             Stmt::Global(global) => self
                 .globals
                 .extend(global.names.iter().map(ToString::to_string)),
+            Stmt::Nonlocal(nonlocal) => self
+                .nonlocals
+                .extend(nonlocal.names.iter().map(ToString::to_string)),
+            Stmt::For(loop_) => self.iteration_targets(&loop_.target, &loop_.iter),
             Stmt::Assign(assign) => {
                 for target in &assign.targets {
                     self.assignment(target, &assign.value);
@@ -79,7 +77,12 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
                     self.assignment(&assign.target, value);
                     self.visit_expr(value);
                 }
-                self.visit_expr(&assign.target);
+                if !self.class
+                    || assign.value.is_some()
+                    || !matches!(&*assign.target, Expr::Name(_))
+                {
+                    self.visit_expr(&assign.target);
+                }
                 return;
             }
             Stmt::FunctionDef(f) => {
@@ -155,43 +158,39 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
-        match expr {
-            Expr::Name(name) if !name.ctx.is_load() => {
-                self.writes.insert(name.id.to_string());
-            }
-            Expr::Named(named) => self.assignment(&named.target, &named.value),
-            Expr::Lambda(lambda) => {
-                if let Some(params) = &lambda.parameters {
-                    self.visit_parameters(params);
-                }
-                return;
-            }
-            Expr::ListComp(list) => return self.comprehension(&list.generators, [&*list.elt]),
-            Expr::SetComp(set) => return self.comprehension(&set.generators, [&*set.elt]),
-            Expr::DictComp(dict) => {
-                let values = dict.key.as_deref().into_iter().chain([&*dict.value]);
-                return self.comprehension(&dict.generators, values);
-            }
-            Expr::Generator(generator) => {
-                self.visit_expr(&generator.generators[0].iter);
-                return;
-            }
-            Expr::Call(call) => {
-                if let Expr::Lambda(lambda) = &*call.func {
-                    self.eager.push(EffectBody::Lambda(lambda));
-                }
-                if let Expr::Name(name) = &*call.func {
-                    self.arguments
-                        .entry(name.id.to_string())
-                        .or_default()
-                        .push(&call.arguments);
-                    self.record_call(name.id.as_str());
-                }
-            }
-            _ => {}
-        }
-        ruff_python_ast::visitor::walk_expr(self, expr);
+        self.expression(expr);
     }
 }
 
 include!("python_reachable_calls.rs");
+
+impl Reader<'_> {
+    // Follow the same module functions as direct_call, without spending
+    // more call budget or growing the native stack on recursive helpers.
+    fn invalidate_globals(&mut self, mut pending: Vec<usize>) -> bool {
+        let mut seen = BTreeSet::new();
+        let mut changed = false;
+        while let Some(position) = pending.pop() {
+            if !self.has_globals || !seen.insert(position) {
+                continue;
+            }
+            let function = self.definitions[&position];
+            let effects = self
+                .effects
+                .entry(position)
+                .or_insert_with(|| summarize_calls(function, self.postponed));
+            for call in &effects.calls {
+                pending.extend(self.file.functions.get(call));
+                pending.extend(self.possible.get(call).into_iter().flatten());
+            }
+            let scope = self.scopes.last_mut().expect("call scope");
+            for name in &effects.writes {
+                scope.global_writes.insert(name.clone(), None);
+                scope.global_imports.remove(name);
+                scope.uncertain_globals.insert(name.clone());
+                changed = true;
+            }
+        }
+        changed
+    }
+}

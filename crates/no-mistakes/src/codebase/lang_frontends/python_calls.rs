@@ -1,3 +1,11 @@
+// Creating a coroutine or generator does not execute its body.
+fn runs_body(function: &StmtFunctionDef) -> bool {
+    !function.is_async
+        && !ruff_python_ast::helpers::any_over_body(&function.body, |expr| {
+            matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_))
+        })
+}
+
 impl<'a> Reader<'a> {
     fn immediate_lambda(&mut self, call: &'a ruff_python_ast::ExprCall) -> bool {
         let Expr::Lambda(lambda) = &*call.func else {

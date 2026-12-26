@@ -104,7 +104,24 @@ fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
             .extend(body.globals.intersection(&body.writes).cloned());
         let current = scopes.len();
         let outer_calls = std::mem::take(&mut body.outer_calls);
-        let calls = std::mem::take(&mut body.calls);
+        // A reachable child can replace a callable in an enclosing scope.
+        // Retain both targets if that enclosing scope invokes the name.
+        for name in &body.nonlocals {
+            let mut owner = outer;
+            while let Some(index) = owner {
+                let enclosing = &scopes[index];
+                if enclosing.body.calls.contains(name) {
+                    body.calls.insert(name.clone());
+                    break;
+                }
+                if enclosing.body.writes.contains(name) && !enclosing.body.nonlocals.contains(name)
+                {
+                    break;
+                }
+                owner = enclosing.outer;
+            }
+        }
+        let calls = body.calls.clone();
         let eager = std::mem::take(&mut body.eager);
         scopes.push(EffectScope { body, outer });
         let parent = closure_parent(&scopes, current);
@@ -154,36 +171,5 @@ fn resolve_helpers<'a>(
                 summary.calls.insert(name);
             }
         }
-    }
-}
-
-impl Reader<'_> {
-    // Follow the same module functions as direct_call, without spending
-    // more call budget or growing the native stack on recursive helpers.
-    fn invalidate_globals(&mut self, mut pending: Vec<usize>) -> bool {
-        let mut seen = BTreeSet::new();
-        let mut changed = false;
-        while let Some(position) = pending.pop() {
-            if !self.has_globals || !seen.insert(position) {
-                continue;
-            }
-            let function = self.definitions[&position];
-            let effects = self
-                .effects
-                .entry(position)
-                .or_insert_with(|| summarize_calls(function, self.postponed));
-            for call in &effects.calls {
-                pending.extend(self.file.functions.get(call));
-                pending.extend(self.possible.get(call).into_iter().flatten());
-            }
-            let scope = self.scopes.last_mut().expect("call scope");
-            for name in &effects.writes {
-                scope.global_writes.insert(name.clone(), None);
-                scope.global_imports.remove(name);
-                scope.uncertain_globals.insert(name.clone());
-                changed = true;
-            }
-        }
-        changed
     }
 }

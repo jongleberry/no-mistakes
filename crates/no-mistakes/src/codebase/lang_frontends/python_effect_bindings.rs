@@ -89,68 +89,12 @@ impl<'a> BodyEffects<'a> {
         }
     }
 
-    fn comprehension(
-        &mut self,
-        generators: &'a [ruff_python_ast::Comprehension],
-        values: impl IntoIterator<Item = &'a Expr>,
-    ) {
-        // Only the first iterable runs in the enclosing namespace. Targets
-        // bind in the comprehension; assignment expressions still bind outside.
-        self.visit_expr(&generators[0].iter);
-        let mut inner = Self {
-            postponed: self.postponed,
-            ..Self::default()
-        };
-        let mut targets = Self::default();
-        for (index, generator) in generators.iter().enumerate() {
-            if index > 0 {
-                inner.visit_expr(&generator.iter);
+    fn iteration_targets(&mut self, target: &Expr, iter: &'a Expr) {
+        let mut items = Vec::new();
+        if unpacked_values(iter, &mut items).is_some() {
+            for item in items {
+                self.assignment(target, item);
             }
-            if populated_iterable(&generator.iter) == Some(false) {
-                return self.merge_comprehension(inner, &targets);
-            }
-            targets.visit_expr(&generator.target);
-            let mut items = Vec::new();
-            if unpacked_values(&generator.iter, &mut items).is_some() {
-                for item in items {
-                    targets.assignment(&generator.target, item);
-                }
-            }
-            for condition in &generator.ifs {
-                inner.visit_expr(condition);
-                if matches!(condition, Expr::BooleanLiteral(flag) if !flag.value) {
-                    return self.merge_comprehension(inner, &targets);
-                }
-            }
-        }
-        for value in values {
-            inner.visit_expr(value);
-        }
-        self.merge_comprehension(inner, &targets);
-    }
-
-    fn merge_comprehension(&mut self, mut inner: Self, targets: &Self) {
-        inner.calls.extend(targets.calls.iter().cloned());
-        let mut calls: BTreeSet<_> = inner.calls.difference(&targets.writes).cloned().collect();
-        for name in inner.calls.intersection(&targets.writes) {
-            calls.extend(targets.aliases.get(name).into_iter().flatten().cloned());
-            self.eager
-                .extend(targets.nested.get(name).into_iter().flatten().copied());
-        }
-        if self.class {
-            self.outer_calls.extend(calls);
-        } else {
-            self.calls.extend(calls);
-        }
-        self.eager.extend(inner.eager);
-        self.writes.extend(inner.writes);
-        // A comprehension may not run, and an earlier call can still see
-        // a previous binding of the same name.
-        for (name, values) in inner.aliases {
-            self.aliases.entry(name).or_default().extend(values);
-        }
-        for (name, targets) in inner.nested {
-            self.nested.entry(name).or_default().extend(targets);
         }
     }
 }

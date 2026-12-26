@@ -114,6 +114,7 @@ impl WalkCtx<'_> {
             type_arity: callable_type_arity(node),
             parameters: parameters(node, self.source),
             is_ctor,
+            access: super::access::accessibility(node, self.source),
             runtime_dispatch: super::parse_arguments::runtime_dispatch(node, self.source),
             parent_decl_idx: self.caller_decl_idx,
         });

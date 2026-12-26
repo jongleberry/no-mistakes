@@ -178,3 +178,34 @@ fn async_new_targets_the_result_type() {
         );
     }
 }
+
+#[test]
+fn access_precedes_overload_ranking_and_builtin_receivers_keep_clr_names() {
+    let root = fixture_dir("dispatch");
+    let file = rel(&root, "Outbox/Access.cs");
+    let graph = build_native_graph(&root, native_plan());
+    let targets: Vec<_> = graph
+        .call_sites_in_file(&file)
+        .iter()
+        .map(|site| match &site.target {
+            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+            ResolvedCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: None,
+                ..
+            } if specifier == "System" => export_path.as_str(),
+            _ => "?",
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "Outbox.Meter.Record(int)",
+            "Outbox.Meter.Record(long)",
+            "Int32.ToString",
+            "Boolean.ToString",
+            "String.Trim"
+        ]
+    );
+}

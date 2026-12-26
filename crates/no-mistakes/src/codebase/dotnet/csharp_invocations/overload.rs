@@ -40,15 +40,20 @@ impl FileResolveCtx<'_> {
         let Some(entries) = self.decls_by_fq.get(fq) else {
             return RepoDeclLookup::NotFound;
         };
-        let visible: Vec<_> = entries
-            .iter()
-            .copied()
-            .filter(|(path, decl)| {
-                self.is_visible(path)
-                    && (inv.type_arity == 0 || inv.type_arity == decl.type_arity)
-                    && modes_compatible(inv, decl)
-            })
-            .collect();
+        let mut visible = Vec::new();
+        for &(path, decl) in entries {
+            if !self.is_visible(path)
+                || (inv.type_arity != 0 && inv.type_arity != decl.type_arity)
+                || !modes_compatible(inv, decl)
+            {
+                continue;
+            }
+            match self.accessible(path, decl, inv) {
+                Some(true) => visible.push((path, decl)),
+                Some(false) => {}
+                None => return RepoDeclLookup::Unknown("member accessibility is uncertain"),
+            }
+        }
         let (path, decl) = match visible.as_slice() {
             [] => return RepoDeclLookup::NotFound,
             [only] => *only,

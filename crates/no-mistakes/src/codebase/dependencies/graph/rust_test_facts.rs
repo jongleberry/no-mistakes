@@ -94,6 +94,7 @@ pub(super) fn collect(
             external: &prep.external_targets,
             packages: &prep.crates,
             raw: &prep.raw,
+            graph: &workspace_deps,
         },
         &mut facts.target_owners,
         sources,

@@ -438,3 +438,17 @@ fn barrel_consumers_select_only_their_own_load_condition() {
         }
     }
 }
+
+#[test]
+fn erased_namespace_members_keep_type_selector_edges() {
+    let (dir, graph) = fixture_graph(true);
+    let importer = NodeId::file(dir.path().join("erased-namespace.mts"));
+    let wanted = NodeId::symbol(dir.path().join("source.mts"), "wanted");
+    assert!(has_edge(
+        &graph,
+        importer.clone(),
+        wanted.clone(),
+        EdgeKind::SymbolTypeImport
+    ));
+    assert!(!has_edge(&graph, importer, wanted, EdgeKind::SymbolImport));
+}

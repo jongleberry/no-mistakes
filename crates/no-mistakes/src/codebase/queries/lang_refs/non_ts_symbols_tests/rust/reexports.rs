@@ -159,3 +159,22 @@ fn rust_absolute_reexports_respect_edition_standalone_and_workspace() {
     assert!(has_caller(&legacy_bud, "app2015/src/lib.rs", 1));
     assert!(has_caller(&legacy_bud, "app2015/src/consumer.rs", 2));
 }
+
+#[test]
+fn rust_raw_identifier_reexport_preserves_spelling_for_callers() {
+    let root = fixture("rust-raw-reexport");
+    let report = impact_val(&root, "src/implementation.rs", "work");
+    assert!(has_export(&report, "src/lib.rs", "r#type", "re-export"));
+    assert!(has_caller(&report, "src/lib.rs", 1));
+    assert!(has_caller(&report, "src/caller.rs", 2));
+
+    let raw_orig = impact_val(&root, "src/implementation.rs", "r#match");
+    assert!(has_export(
+        &raw_orig,
+        "src/lib.rs",
+        "run_match",
+        "re-export"
+    ));
+    assert!(has_caller(&raw_orig, "src/lib.rs", 1));
+    assert!(has_caller(&raw_orig, "src/caller.rs", 2));
+}

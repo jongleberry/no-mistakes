@@ -1,7 +1,6 @@
 use super::super::super::declaration_lines::{DeclarationRecords, ReExportAlias};
 use super::super::rust_use;
 use proc_macro2::Ident;
-use syn::ext::IdentExt;
 use syn::UseTree;
 
 pub(super) fn collect_use_exports(
@@ -19,7 +18,7 @@ pub(super) fn collect_use_exports(
             let Some(ident) = (if is_self {
                 prefix.last().cloned()
             } else {
-                Some(name.ident.unraw().to_string())
+                Some(name.ident.to_string())
             }) else {
                 return;
             };
@@ -45,13 +44,13 @@ pub(super) fn collect_use_exports(
             let Some(original) = (if is_self {
                 prefix.last().cloned()
             } else {
-                Some(rename.ident.unraw().to_string())
+                Some(rename.ident.to_string())
             }) else {
                 return;
             };
             let (src_prefix, segments) = use_segments(prefix, is_self, &original);
             re_exports.push(ReExportAlias {
-                exported: rename.rename.unraw().to_string(),
+                exported: rename.rename.to_string(),
                 absolute,
                 scope: scope.to_vec(),
                 segments,
@@ -63,7 +62,7 @@ pub(super) fn collect_use_exports(
             });
         }
         UseTree::Path(path) => {
-            prefix.push(path.ident.unraw().to_string());
+            prefix.push(path.ident.to_string());
             collect_use_exports(&path.tree, prefix, module, scope, absolute, out, re_exports);
             prefix.pop();
         }
@@ -81,11 +80,15 @@ fn use_segments<'a>(
     is_self: bool,
     ident: &str,
 ) -> (&'a [String], Vec<String>) {
+    let unraw = |s: &str| s.strip_prefix("r#").unwrap_or(s).to_owned();
     if is_self {
-        (&prefix[..prefix.len() - 1], prefix.to_vec())
+        (
+            &prefix[..prefix.len() - 1],
+            prefix.iter().map(|s| unraw(s)).collect(),
+        )
     } else {
-        let mut segments = prefix.to_vec();
-        segments.push(ident.to_string());
+        let mut segments: Vec<String> = prefix.iter().map(|s| unraw(s)).collect();
+        segments.push(unraw(ident));
         (prefix, segments)
     }
 }

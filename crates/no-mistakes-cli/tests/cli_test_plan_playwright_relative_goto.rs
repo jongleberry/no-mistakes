@@ -271,6 +271,26 @@ fn unreadable_next_mount_keeps_the_spec_in_the_planner_warning() {
         plan["selected_tests"].as_array().unwrap().is_empty(),
         "{plan}"
     );
+    let landing = report(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "app/page.tsx",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        landing["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| {
+                warning["type"] == "playwright-navigation-unresolved"
+                    && warning["file"] == "specs/landing.spec.ts"
+            }),
+        "{landing}"
+    );
     for spec in ["specs/escape.spec.ts", "specs/mount.spec.ts"] {
         assert!(
             plan["warnings"].as_array().unwrap().iter().any(|warning| {
@@ -341,7 +361,13 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "--format",
         "json",
     ];
-    for case in ["orchard-known", "orchard-other"] {
+    for case in [
+        "orchard-known",
+        "orchard-other",
+        "orchard-arrow",
+        "orchard-function",
+        "orchard-wrapped-return",
+    ] {
         let clean = report_for(case, &args);
         assert_eq!(
             clean["selected_tests"][0]["test_file"],

@@ -39,9 +39,12 @@ fn from_program(program: &Program<'_>, source: &str) -> AppMount {
     }
     // A wrapper is not itself evidence of a mount. Follow its first
     // argument through local aliases and nested wrapper calls.
-    let Some((config, _)) = ast_nav::default_export_object(program, &bindings) else {
+    let Some((config, shadowed)) = ast_nav::mount_object(program, &bindings) else {
         return AppMount::Absent;
     };
+    if shadowed {
+        bindings.clear();
+    }
     let entry = match ast_nav::lookup(config, &bindings, "basePath") {
         Property::Absent => return AppMount::Absent,
         Property::Value(entry, _) => entry,

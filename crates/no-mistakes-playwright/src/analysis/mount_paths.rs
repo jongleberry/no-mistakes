@@ -95,8 +95,10 @@ impl RouteIndex {
             .match_indices('/')
             .skip(1)
             .map(|(i, _)| &destination[..i]);
-        let root = (!destination.is_empty() && local_path(directory, destination).is_some())
-            .then_some(destination);
+        // An escaped destination can itself be a mount for the app root.
+        let root = (!destination.is_empty()
+            && (local_path(directory, destination).is_some() || self.can_open("/")))
+        .then_some(destination);
         for mount in prefixes.chain(root) {
             if let Some(local) = local_path(path, mount) {
                 let mounted = self.best_pages(local);

@@ -15,7 +15,8 @@ def inspect(n):
     def unrelated():
         clear_other()
     class Marker:
-        pass
+        def replace(self):
+            pass
     if n:
         inspect(n - 1)
     else:

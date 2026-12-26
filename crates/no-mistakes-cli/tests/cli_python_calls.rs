@@ -323,8 +323,13 @@ fn recursive_global_warnings_only_cover_reachable_writes() {
         &["tests", "plan", "python", "--changed-file", "pebble.py"],
     );
     let warnings = plan["warnings"].as_array().unwrap();
+    assert!(
+        warnings.iter().all(|w| w["file"] != "postponed.py"),
+        "{plan}"
+    );
     for (file, names) in [
         ("writer.py", &["tiles"][..]),
+        ("eager.py", &["tiles"][..]),
         (
             "captures.py",
             &["captured", "starred", "rest", "caught", "nested"][..],

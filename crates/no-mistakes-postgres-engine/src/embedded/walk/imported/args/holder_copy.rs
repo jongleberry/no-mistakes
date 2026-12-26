@@ -67,27 +67,7 @@ pub(in crate::embedded::walk) fn note_var_holder(
                 .push((name.to_string(), source.name.to_string()));
         }
     };
-    match unwrap_ts_wrappers(init) {
-        Expression::ObjectExpression(object) => {
-            for property in &object.properties {
-                if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property {
-                    if let Expression::Identifier(source) = unwrap_ts_wrappers(&property.value) {
-                        shared(source);
-                    }
-                }
-            }
-        }
-        Expression::ArrayExpression(array) => {
-            for element in &array.elements {
-                if let Some(Expression::Identifier(source)) =
-                    element.as_expression().map(unwrap_ts_wrappers)
-                {
-                    shared(source);
-                }
-            }
-        }
-        _ => {}
-    }
+    for_each_shared_source(init, &mut shared);
     visitor
         .literal_objects
         .note_holder(scope_index, name, holder);
@@ -139,4 +119,41 @@ pub(in crate::embedded::walk) fn captured_read(
         return Some(SiteArg::Hidden);
     }
     held
+}
+
+/// Every bare identifier whose object the initializer shares by reference:
+/// a container stores the one object behind each identifier in it, and a
+/// conditional or logical initializer that selects a holder is that object
+/// exactly as a direct copy is — the same aliasing a whole-identifier copy
+/// gets, at any nesting depth inside them.
+fn for_each_shared_source<'e>(
+    expression: &'e Expression<'e>,
+    on_source: &mut impl FnMut(&'e oxc_ast::ast::IdentifierReference<'e>),
+) {
+    match unwrap_ts_wrappers(expression) {
+        Expression::Identifier(source) => on_source(source),
+        Expression::ObjectExpression(object) => {
+            for property in &object.properties {
+                if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property {
+                    for_each_shared_source(&property.value, on_source);
+                }
+            }
+        }
+        Expression::ArrayExpression(array) => {
+            for element in &array.elements {
+                if let Some(element) = element.as_expression() {
+                    for_each_shared_source(element, on_source);
+                }
+            }
+        }
+        Expression::ConditionalExpression(conditional) => {
+            for_each_shared_source(&conditional.consequent, on_source);
+            for_each_shared_source(&conditional.alternate, on_source);
+        }
+        Expression::LogicalExpression(logical) => {
+            for_each_shared_source(&logical.left, on_source);
+            for_each_shared_source(&logical.right, on_source);
+        }
+        _ => {}
+    }
 }

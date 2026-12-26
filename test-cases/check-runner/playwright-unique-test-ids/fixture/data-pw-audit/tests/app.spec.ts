@@ -40,4 +40,7 @@ test('member writes', async ({ page }) => {
   actions.reset();
   await page.getByTestId(actions.open).click();
   await page.getByTestId(defaultIds.open).click();
+  const switches = { open: 'pw-imported', get reset() { this.open = 'pw-direct'; return true; } };
+  void switches.reset;
+  await page.getByTestId(switches.open).click();
 });

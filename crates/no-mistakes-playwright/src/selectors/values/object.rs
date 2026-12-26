@@ -79,7 +79,13 @@ pub(super) fn certain_members<'e, 'a, T>(
     for property in &object.properties {
         let (key, value) = match property {
             ObjectPropertyKind::ObjectProperty(property) => (&property.key, Some(read(property))),
-            // A method or accessor has no string to give.
+            // Reading an accessor can change any sibling through its receiver.
+            // Such reads have no explicit call or write on the map binding.
+            ObjectPropertyKind::MethodProperty(method)
+                if method.kind != oxc_ast::ast::ObjectMethodKind::Method =>
+            {
+                return FxHashMap::default();
+            }
             ObjectPropertyKind::MethodProperty(method) => (&method.key, None),
             ObjectPropertyKind::SpreadProperty(_) => {
                 members.clear();

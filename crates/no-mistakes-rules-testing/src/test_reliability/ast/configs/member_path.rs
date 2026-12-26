@@ -63,7 +63,7 @@ impl<'ast> MemberPath<'ast> {
             }
             AstKind::ComputedMemberExpression(read) if read.object.span() == span => {
                 self.first.get_or_insert(computed_key_str(&read.expression));
-                self.last = Some("");
+                self.last = computed_key_str(&read.expression);
                 self.depth += 1;
                 true
             }
@@ -77,8 +77,25 @@ impl<'ast> MemberPath<'ast> {
         (self.depth == 1).then(|| self.first.flatten()).flatten()
     }
 
+    pub(super) fn first_property(&self) -> Option<&'ast str> {
+        self.first.flatten()
+    }
+
+    pub(super) fn last_property(&self) -> Option<&'ast str> {
+        self.last
+    }
+
     pub(super) fn is_mutating_call(&self) -> bool {
         self.last.is_some_and(|name| CHANGING.contains(&name))
+    }
+
+    pub(super) fn is_additive_call(&self) -> bool {
+        self.last
+            .is_some_and(|name| matches!(name, "push" | "unshift"))
+    }
+
+    pub(super) fn depth(&self) -> usize {
+        self.depth
     }
 
     pub(super) fn has_member(&self) -> bool {

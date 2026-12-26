@@ -8,7 +8,9 @@ use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
 
+mod effect;
 mod writes;
+pub(super) use effect::{classify_write_effect, WriteEffect};
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn is_changed(&self, name: &IdentifierReference<'ast>) -> bool {
@@ -29,15 +31,18 @@ impl<'ast> Collector<'_, 'ast> {
         if !writes.any_write {
             return ConstWrites::None;
         }
-        if writes.alias_mutated {
-            return ConstWrites::AliasedMutation;
+        if writes.alias_mutated
+            || writes
+                .opaque_before
+                .is_some_and(|end| end <= name.span.start)
+        {
+            return ConstWrites::OpaqueMutation;
         }
-        let mut invalidated = Vec::new();
-        for (write_end, prop) in writes.direct_writes {
-            if write_end <= name.span.start && !invalidated.contains(&prop) {
-                invalidated.push(prop);
-            }
-        }
+        let invalidated = writes
+            .direct_writes
+            .into_iter()
+            .filter_map(|(write_end, prop)| (write_end <= name.span.start).then_some(prop))
+            .collect();
         ConstWrites::Direct(invalidated)
     }
 
@@ -53,7 +58,8 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         reference: NodeId,
         same_scope: bool,
-    ) -> Option<(u32, Option<&'ast str>)> {
+        in_nested_fn: bool,
+    ) -> Option<(u32, bool, WriteEffect<'ast>)> {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
         let mut path = MemberPath::new();
@@ -63,9 +69,13 @@ impl<'ast> Collector<'_, 'ast> {
                 span = parent.span();
                 continue;
             }
-            let (write_span, direct_prop) = self.write_target(parent, span, &path)?;
-            let prop = direct_prop.filter(|_| is_unconditional_in_scope(parents, same_scope));
-            return Some((write_span.end, prop));
+            let (write_span, is_first_arg, is_array) = self.write_target(parent, span, &path)?;
+            if in_nested_fn {
+                return Some((write_span.end, false, WriteEffect::Opaque));
+            }
+            let unconditional = is_unconditional_in_scope(parents, same_scope);
+            let effect = classify_write_effect(&path, is_first_arg, is_array, unconditional);
+            return Some((write_span.end, unconditional, effect));
         }
         None
     }
@@ -75,39 +85,52 @@ impl<'ast> Collector<'_, 'ast> {
         parent: AstKind<'ast>,
         span: Span,
         path: &MemberPath<'ast>,
-    ) -> Option<(Span, Option<&'ast str>)> {
+    ) -> Option<(Span, bool, bool)> {
         match parent {
             AstKind::AssignmentExpression(set) if path.has_member() && set.left.span() == span => {
-                Some((set.span, path.direct_property()))
+                Some((set.span, false, false))
             }
-            AstKind::UpdateExpression(upd) if path.has_member() => {
-                Some((upd.span, path.direct_property()))
-            }
+            AstKind::UpdateExpression(upd) if path.has_member() => Some((upd.span, false, false)),
             AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-                Some((unary.span, path.direct_property()))
+                Some((unary.span, false, false))
             }
             AstKind::CallExpression(call) if call.callee.span() == span => {
-                path.is_mutating_call().then_some((call.span, None))
+                path.is_mutating_call().then_some((call.span, false, true))
             }
-            AstKind::CallExpression(call) => {
-                self.assigns_to(call, span).then_some((call.span, None))
-            }
+            AstKind::CallExpression(call) => self
+                .mutates_first_arg(call, span)
+                .then_some((call.span, true, false)),
             _ => None,
         }
     }
 
-    /// Whether `call` is `Object.assign` with the value at `span` as its target.
-    pub(super) fn assigns_to(&self, call: &CallExpression<'ast>, span: Span) -> bool {
+    /// Whether `call` is an unbound `Object.*` or `Reflect.*` mutator with the
+    /// value at `span` as its target argument.
+    pub(super) fn mutates_first_arg(&self, call: &CallExpression<'ast>, span: Span) -> bool {
         let Some(member) = call.callee.as_member_expression() else {
             return false;
         };
         let Expression::Identifier(object) = unwrap_ts_wrappers(member.object()) else {
             return false;
         };
-        let name = member.static_property_name();
-        object.name == "Object"
-            && self.bindings.symbol(object).is_none()
-            && name.is_some_and(|name| name.as_str() == Some("assign"))
+        if self.bindings.symbol(object).is_some() {
+            return false;
+        }
+        let Some(name) = member.static_property_name().and_then(|n| n.as_str()) else {
+            return false;
+        };
+        let matched = match object.name.as_str() {
+            "Object" => matches!(
+                name,
+                "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"
+            ),
+            "Reflect" => matches!(
+                name,
+                "set" | "defineProperty" | "deleteProperty" | "setPrototypeOf"
+            ),
+            _ => false,
+        };
+        matched
             && call
                 .arguments
                 .first()

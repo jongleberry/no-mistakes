@@ -12,6 +12,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "playwright/cjs-assign-reset.config.cjs",
+          "line": 2,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "Object.assign(module.exports, { retries: 0 });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "playwright/cjs-assign.config.cjs",
           "line": 2,
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
@@ -509,11 +517,43 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/configure-options.spec.ts",
+          "line": 36,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(assignReset);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
           "line": 4,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "const retryOpts = { retries: 2 };",
           "target": "Playwright retries"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 40,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(defineReset);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 44,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(reflectReset);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 49,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(dynamicReset);",
+          "target": "unanalyzable"
         },
         {
           "file": "tests/configure-options.spec.ts",
@@ -625,6 +665,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "exitCode": 1,
     "report": {
       "advisories": [
+        {
+          "file": "playwright/cjs-assign-reset.config.cjs",
+          "line": 2,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "Object.assign(module.exports, { retries: 0 });",
+          "target": "unanalyzable"
+        },
         {
           "file": "playwright/cjs-assign.config.cjs",
           "line": 2,
@@ -903,6 +951,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
           "rule": "test-no-retries",
           "sourceLine": "test.describe.configure(condMutated);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 36,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(assignReset);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 40,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(defineReset);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 44,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(reflectReset);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 49,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure(dynamicReset);",
           "target": "unanalyzable"
         },
         {

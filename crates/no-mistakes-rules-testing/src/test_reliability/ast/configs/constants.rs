@@ -11,13 +11,14 @@ use std::cell::RefCell;
 pub(super) struct SymbolWrites<'ast> {
     pub(super) any_write: bool,
     pub(super) alias_mutated: bool,
+    pub(super) opaque_before: Option<u32>,
     pub(super) direct_writes: Vec<(u32, &'ast str)>,
 }
 
 pub(super) enum ConstWrites<'ast> {
     None,
     Direct(Vec<&'ast str>),
-    AliasedMutation,
+    OpaqueMutation,
 }
 
 /// Memoized config reads and per-symbol immutability/write summaries for one
@@ -28,7 +29,9 @@ pub(in super::super) struct ReadConstants<'ast> {
     configs: RefCell<FxHashMap<(usize, bool), Configs<'ast>>>,
     immutable_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     symbol_writes: RefCell<FxHashMap<SymbolId, SymbolWrites<'ast>>>,
+    pub(super) top_level_returns: std::cell::OnceCell<Vec<u32>>,
     pub(in super::super) write_scans: std::cell::Cell<usize>,
+    pub(in super::super) return_scans: std::cell::Cell<usize>,
 }
 
 impl<'ast> ReadConstants<'ast> {
@@ -55,6 +58,10 @@ impl<'ast> ReadConstants<'ast> {
 
     pub(super) fn record_write_scan(&self) {
         self.write_scans.set(self.write_scans.get() + 1);
+    }
+
+    pub(super) fn record_return_scan(&self) {
+        self.return_scans.set(self.return_scans.get() + 1);
     }
 }
 
@@ -86,7 +93,7 @@ impl<'ast> Collector<'_, 'ast> {
         Some(match self.const_writes(name) {
             ConstWrites::None => configs,
             ConstWrites::Direct(invalidated) => configs.changed(name.span, &invalidated),
-            ConstWrites::AliasedMutation => Configs::unread_part(Unread::at(name.span)),
+            ConstWrites::OpaqueMutation => Configs::unread_part(Unread::at(name.span)),
         })
     }
 

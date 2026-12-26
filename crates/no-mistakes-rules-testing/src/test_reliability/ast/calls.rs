@@ -1,7 +1,9 @@
 use super::super::playwright_provenance::{ImportRef, WrapperCall};
 use super::bindings::Runner::{Bun, Jest, Playwright};
+use super::configs::RetryEval;
 use super::playwright_bindings::ValueTrace;
-use super::{literal_object, property, retry_count, Collector, Origin, Shape};
+use super::{literal_object, property, Collector, Origin, Shape};
+use crate::test_reliability::Position;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::CallExpression;
 use oxc_span::GetSpan;
@@ -161,16 +163,19 @@ impl<'ast> Collector<'_, 'ast> {
                 None,
             ),
             TestCall::JestRetry => {
-                let retries = call
+                let shape = match call
                     .arguments
                     .first()
                     .and_then(|arg| arg.as_expression())
-                    .and_then(retry_count);
-                self.record(
-                    Shape::Retry("Jest retryTimes", retries),
-                    call.callee.span(),
-                    None,
-                );
+                    .map(|expr| self.retry_count_unconstrained(expr))
+                {
+                    Some(RetryEval::Known(count)) => Shape::Retry("Jest retryTimes", Some(count)),
+                    Some(RetryEval::Unanalyzable) => {
+                        Shape::UnreadRetry("Jest retryTimes", Position::Condition)
+                    }
+                    Some(RetryEval::Unverified) | None => Shape::Retry("Jest retryTimes", None),
+                };
+                self.record(shape, call.callee.span(), None);
             }
         }
     }

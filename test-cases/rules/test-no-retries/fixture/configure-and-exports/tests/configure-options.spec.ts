@@ -30,3 +30,20 @@ test.describe.configure({ mode: "serial", retries: 2, ...remoteOptions });
 const condMutated = { retries: 2 };
 if (process.env.CI) condMutated.retries = 0;
 test.describe.configure(condMutated);
+
+const assignReset = { retries: 2 };
+Object.assign(assignReset, { retries: 0 });
+test.describe.configure(assignReset);
+
+const defineReset = { retries: 2 };
+Object.defineProperty(defineReset, "retries", { value: 0 });
+test.describe.configure(defineReset);
+
+const reflectReset = { retries: 2 };
+Reflect.set(reflectReset, "retries", 0);
+test.describe.configure(reflectReset);
+
+const dynamicKey = "retries";
+const dynamicReset: Record<string, number> = { retries: 2 };
+dynamicReset[dynamicKey] = 0;
+test.describe.configure(dynamicReset);

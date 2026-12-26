@@ -60,7 +60,7 @@ struct Collector<'scope, 'ast> {
     read_constants: configs::ReadConstants<'ast>,
 }
 
-impl Collector<'_, '_> {
+impl<'ast> Collector<'_, 'ast> {
     fn record(&mut self, shape: Shape, span: Span, project: Option<&str>) {
         self.locations.push(self.location(shape, span, project));
     }
@@ -88,14 +88,17 @@ impl Collector<'_, '_> {
     fn property_retry(
         &mut self,
         shape: &'static str,
-        property: ConfigProperty<'_>,
+        property: ConfigProperty<'ast>,
         project: Option<&str>,
     ) {
-        self.record(
-            Shape::Retry(shape, property.value.and_then(retry_count)),
-            property.key_span,
-            project,
-        );
+        let found = match property.value.map(|v| self.retry_count_unconstrained(v)) {
+            Some(configs::RetryEval::Known(count)) => Shape::Retry(shape, Some(count)),
+            Some(configs::RetryEval::Unanalyzable) => {
+                Shape::UnreadRetry(shape, super::Position::Condition)
+            }
+            Some(configs::RetryEval::Unverified) | None => Shape::Retry(shape, None),
+        };
+        self.record(found, property.key_span, project);
     }
 }
 
@@ -138,20 +141,12 @@ fn literal_object<'a>(expression: &'a Expression<'a>) -> Option<&'a ObjectExpres
     }
 }
 
-fn retry_count(expression: &Expression<'_>) -> Option<u64> {
+fn literal_retry_count(expression: &Expression<'_>) -> Option<u64> {
     match unwrap_ts_wrappers(expression) {
         Expression::NumericLiteral(number) => {
             let value = number.value;
             (value >= 0.0 && value < u64::MAX as f64 && value.fract() == 0.0)
                 .then_some(value as u64)
-        }
-        Expression::UnaryExpression(argument)
-            if argument.operator == oxc_syntax::operator::UnaryOperator::UnaryPlus =>
-        {
-            retry_count(&argument.argument)
-        }
-        Expression::ConditionalExpression(branch) => {
-            Some(retry_count(&branch.consequent)?.max(retry_count(&branch.alternate)?))
         }
         _ => None,
     }

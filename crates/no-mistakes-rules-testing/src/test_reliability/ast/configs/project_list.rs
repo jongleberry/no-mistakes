@@ -1,5 +1,6 @@
 use super::super::{bindings::Runner, Collector};
 use super::combinations::Configs;
+use super::constants::ConstWrites;
 use super::layers::{Layer, Source};
 use super::unread::Unread;
 use crate::test_reliability::Position;
@@ -62,13 +63,16 @@ impl<'reader, 'scope, 'ast> ProjectList<'reader, 'scope, 'ast> {
             }
             read if self.reader.sets_nothing(read) => {}
             Expression::Identifier(name) => match self.reader.bindings.constant_initializer(name) {
-                Some(list) => {
-                    self.value(list);
-                    if self.reader.is_changed(name) {
-                        let changed = Unread::at(name.span);
-                        self.unread(Configs::unread_part(changed));
+                Some(list) => match self.reader.const_writes(name) {
+                    ConstWrites::OpaqueMutation => {
+                        self.unread(Configs::unread_part(Unread::at(name.span)));
                     }
-                }
+                    ConstWrites::Direct(_) => {
+                        self.value(list);
+                        self.unread(Configs::unread_part(Unread::at(name.span)));
+                    }
+                    ConstWrites::None => self.value(list),
+                },
                 None => self.unread(Configs::unread(value)),
             },
             _ => self.unread(Configs::unread(value)),

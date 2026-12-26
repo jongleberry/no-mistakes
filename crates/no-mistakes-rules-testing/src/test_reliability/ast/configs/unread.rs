@@ -74,10 +74,9 @@ impl<'ast> Configs<'ast> {
                 .layers
                 .last()
                 .map_or(span.start, |layer| layer.object);
-            let mut seen = Vec::new();
+            let mut seen = rustc_hash::FxHashSet::default();
             for &property in invalidated {
-                if !seen.contains(&property) {
-                    seen.push(property);
+                if seen.insert(property) {
                     config.layers.push(Layer {
                         source: Source::Invalidates(property),
                         object,

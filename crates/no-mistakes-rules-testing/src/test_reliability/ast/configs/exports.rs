@@ -1,4 +1,5 @@
 use super::super::{bindings::Runner, Collector};
+use super::changes::WriteEffect;
 use super::combinations::Configs;
 use super::functions::LocalFunction;
 use super::project_list::ProjectList;
@@ -74,10 +75,20 @@ impl<'ast> Collector<'_, 'ast> {
                     .map(|write| write.span)
                     .min_by_key(|s| s.start)
                 {
+                    Some(span)
+                        if writes
+                            .iter()
+                            .any(|write| matches!(write.effect, WriteEffect::Opaque)) =>
+                    {
+                        Configs::unread_part(Unread::at(span))
+                    }
                     Some(span) => {
                         let invalidated: Vec<_> = writes
                             .iter()
-                            .filter_map(|write| write.invalidates)
+                            .filter_map(|write| match write.effect {
+                                WriteEffect::Invalidates(prop) => Some(prop),
+                                WriteEffect::Opaque | WriteEffect::NarrowOther => None,
+                            })
                             .collect();
                         configs.changed(span, &invalidated)
                     }
@@ -128,7 +139,15 @@ impl<'ast> Collector<'_, 'ast> {
                 .map(|write| write.span)
                 .min_by_key(|s| s.start)
             {
-                projects.push(Configs::unread_part(Unread::at(span)).standing(Position::Projects));
+                let unread = Configs::unread_part(Unread::at(span)).standing(Position::Projects);
+                if writes
+                    .iter()
+                    .any(|write| matches!(write.effect, WriteEffect::Opaque))
+                {
+                    projects = vec![unread];
+                } else {
+                    projects.push(unread);
+                }
             }
         }
         Some(projects)

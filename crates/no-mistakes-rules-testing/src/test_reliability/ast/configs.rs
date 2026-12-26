@@ -24,7 +24,7 @@ mod read;
 mod returns;
 mod unread;
 
-use alternatives::{RetryEval, SerialMatch};
+pub(super) use alternatives::{RetryEval, SerialMatch};
 pub(super) use combinations::Configs;
 pub(super) use constants::ReadConstants;
 pub use exported_lists::{collect_exported_project_lists, has_local_project_list_exports};

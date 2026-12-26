@@ -1,12 +1,17 @@
-use super::super::{retry_count, Collector};
+use super::super::{literal_retry_count, Collector};
 use super::choices::{Choice, Choices};
 use super::condition::{BranchOutcome, ChoicesFeasibility};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{CallExpression, Expression};
+use oxc_syntax::operator::UnaryOperator;
+
+mod retry_bounds;
+use retry_bounds::RetryBounds;
+pub(in super::super) use retry_bounds::RetryEval;
 
 const MAX_CONDITIONAL_BRANCHES: usize = 64;
 
-pub(super) enum SerialMatch {
+pub(in super::super) enum SerialMatch {
     Clean,
     Serial,
     Unanalyzable,
@@ -22,53 +27,6 @@ impl SerialMatch {
     }
 }
 
-pub(super) enum RetryEval {
-    Known(u64),
-    Unverified,
-    Unanalyzable,
-}
-
-#[derive(Default)]
-struct RetryBounds {
-    proven: Option<Option<u64>>,
-    uncertain: Option<Option<u64>>,
-    exhausted: bool,
-}
-
-impl RetryBounds {
-    fn record(&mut self, value: Option<u64>, uncertain: bool) {
-        let slot = if uncertain {
-            &mut self.uncertain
-        } else {
-            &mut self.proven
-        };
-        *slot = Some(match (*slot, value) {
-            (None, next) => next,
-            (Some(None), _) | (_, None) => None,
-            (Some(Some(a)), Some(b)) => Some(a.max(b)),
-        });
-    }
-
-    fn finish(self) -> RetryEval {
-        if self.exhausted {
-            return RetryEval::Unanalyzable;
-        }
-        if matches!(self.proven, Some(None)) {
-            return RetryEval::Unverified;
-        }
-        if matches!(self.uncertain, Some(None)) {
-            return RetryEval::Unanalyzable;
-        }
-        match (self.proven, self.uncertain) {
-            (Some(Some(p)), Some(Some(u))) if u > p => RetryEval::Unanalyzable,
-            (Some(Some(p)), _) => RetryEval::Known(p),
-            (None, Some(Some(u))) if u > 0 => RetryEval::Unanalyzable,
-            (None, Some(Some(_))) => RetryEval::Known(0),
-            _ => RetryEval::Unverified,
-        }
-    }
-}
-
 impl<'ast> Collector<'_, 'ast> {
     fn enclosing_uncertainty(&self, choices: &Choices<'ast>) -> Option<bool> {
         match self.choices_feasibility(choices) {
@@ -76,6 +34,14 @@ impl<'ast> Collector<'_, 'ast> {
             ChoicesFeasibility::Uncomparable => Some(true),
             ChoicesFeasibility::Feasible => Some(false),
         }
+    }
+
+    /// The highest retry count that `value` can have with no enclosing choices.
+    pub(in super::super) fn retry_count_unconstrained(
+        &self,
+        value: &'ast Expression<'ast>,
+    ) -> RetryEval {
+        self.retry_count_under(value, &Choices::default())
     }
 
     /// The highest retry count that `value` can have under `choices`.
@@ -91,6 +57,19 @@ impl<'ast> Collector<'_, 'ast> {
         let mut budget = MAX_CONDITIONAL_BRANCHES;
         self.retry_walk(value, choices, uncertain, &mut budget, &mut bounds);
         bounds.finish()
+    }
+
+    fn number_call_arg(&self, call: &'ast CallExpression<'ast>) -> Option<&'ast Expression<'ast>> {
+        let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
+            return None;
+        };
+        if callee.name != "Number" || self.bindings.symbol(callee).is_some() {
+            return None;
+        }
+        let [arg] = call.arguments.as_slice() else {
+            return None;
+        };
+        arg.as_expression()
     }
 
     fn retry_walk(
@@ -112,7 +91,7 @@ impl<'ast> Collector<'_, 'ast> {
                     }
                     outcome => {
                         if *budget == 0 {
-                            bounds.exhausted = true;
+                            bounds.exhaust();
                             return;
                         }
                         *budget -= 1;
@@ -124,7 +103,26 @@ impl<'ast> Collector<'_, 'ast> {
                     }
                 }
             }
-            leaf => bounds.record(retry_count(leaf), uncertain),
+            Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::UnaryPlus => {
+                if *budget == 0 {
+                    bounds.exhaust();
+                    return;
+                }
+                *budget -= 1;
+                self.retry_walk(&unary.argument, choices, uncertain, budget, bounds);
+            }
+            Expression::CallExpression(call) => match self.number_call_arg(call) {
+                Some(arg) => {
+                    if *budget == 0 {
+                        bounds.exhaust();
+                        return;
+                    }
+                    *budget -= 1;
+                    self.retry_walk(arg, choices, uncertain, budget, bounds);
+                }
+                None => bounds.record(None, uncertain),
+            },
+            leaf => bounds.record(literal_retry_count(leaf), uncertain),
         }
     }
 

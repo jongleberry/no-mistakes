@@ -16,3 +16,8 @@ test.describe.configure(undefined);
 const ci = Boolean(process.env.CI);
 const ciRetries = ci ? 1 : 0;
 test.describe.configure(ci ? { retries: 0 } : { retries: ciRetries });
+
+const unaryRetries = +(ci ? 1 : 0);
+const numberRetries = Number(ci ? 1 : 0);
+test.describe.configure(ci ? { retries: 0 } : { retries: unaryRetries });
+test.describe.configure(ci ? { retries: 0 } : { retries: numberRetries });

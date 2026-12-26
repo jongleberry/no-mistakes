@@ -1,5 +1,6 @@
 use super::super::super::Collector;
 use super::super::constants::SymbolWrites;
+use super::WriteEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 use oxc_semantic::SymbolId;
@@ -7,6 +8,7 @@ use rustc_hash::FxHashMap;
 
 struct ScannedSymbol<'ast> {
     own_any_write: bool,
+    opaque_before: Option<u32>,
     direct_writes: Vec<(u32, &'ast str)>,
     neighbors: Vec<SymbolId>,
 }
@@ -36,15 +38,33 @@ impl<'ast> Collector<'_, 'ast> {
         let scope = self.bindings.semantic.scoping();
         let symbol_scope = scope.symbol_scope_id(symbol);
         let mut own_any_write = false;
-        let mut direct_writes = Vec::new();
+        let mut opaque_before: Option<u32> = None;
+        let mut direct_map: FxHashMap<&'ast str, u32> = FxHashMap::default();
         let mut neighbors = Vec::new();
         for reference in scope.get_resolved_references(symbol) {
-            if let Some((write_end, prop)) =
-                self.classify_write(reference.node_id(), reference.scope_id() == symbol_scope)
+            let ref_scope = reference.scope_id();
+            let same_scope = ref_scope == symbol_scope;
+            let in_nested_fn = !same_scope
+                && scope
+                    .scope_ancestors(ref_scope)
+                    .take_while(|&id| id != symbol_scope)
+                    .any(|id| scope.scope_flags(id).is_function());
+            if let Some((write_end, unconditional, effect)) =
+                self.classify_write(reference.node_id(), same_scope, in_nested_fn)
             {
                 own_any_write = true;
-                if let Some(p) = prop {
-                    direct_writes.push((write_end, p));
+                let bound = if unconditional { write_end } else { 0 };
+                match effect {
+                    WriteEffect::Opaque => {
+                        opaque_before = Some(opaque_before.map_or(bound, |prev| prev.min(bound)));
+                    }
+                    WriteEffect::Invalidates(prop) => {
+                        direct_map
+                            .entry(prop)
+                            .and_modify(|prev| *prev = (*prev).min(bound))
+                            .or_insert(bound);
+                    }
+                    WriteEffect::NarrowOther => {}
                 }
             }
             if let Some(alias_sym) = self.alias_target(reference.node_id()) {
@@ -62,7 +82,11 @@ impl<'ast> Collector<'_, 'ast> {
         }
         ScannedSymbol {
             own_any_write,
-            direct_writes,
+            opaque_before,
+            direct_writes: direct_map
+                .into_iter()
+                .map(|(prop, end)| (end, prop))
+                .collect(),
             neighbors,
         }
     }
@@ -120,6 +144,7 @@ impl<'ast> Collector<'_, 'ast> {
                 SymbolWrites {
                     any_write,
                     alias_mutated,
+                    opaque_before: info.opaque_before,
                     direct_writes: info.direct_writes,
                 },
             );

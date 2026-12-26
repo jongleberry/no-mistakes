@@ -36,8 +36,9 @@
         } else {
             Vec::new()
         };
+        let mut native_unknowns = fx_map();
         let mut native_syntax_gaps = fx_map();
-        if plan.native_calls {
+        if plan.native_calls || plan.rust_calls {
             collect_native_call_edges(
                 &edge_inputs,
                 &edge_sources,
@@ -45,6 +46,7 @@
                     forward: &mut forward,
                     callable_nodes: &mut callable_nodes,
                     resolved_call_sites: &mut resolved_call_sites,
+                    native_unknowns: &mut native_unknowns,
                     native_syntax_gaps: &mut native_syntax_gaps,
                     parse_errors: &mut fact_diagnostics.parse_errors,
                 },
@@ -143,6 +145,7 @@
             launch_gaps: fact_diagnostics.launch_gaps,
             name_gaps: fact_diagnostics.name_gaps,
             version_gaps: Self::visible_version_gaps(workspace, graph_files),
+            native_unknowns,
             native_syntax_gaps,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,

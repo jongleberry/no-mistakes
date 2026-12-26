@@ -137,11 +137,7 @@ fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
             if f == &safe && s == "Demo.Safe.Client.Send"
     ));
-    assert!(matches!(
-        &cond[1].target,
-        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "System" && export_path == "Action.Invoke"
-    ));
+    assert_eq!(cond[1].target, ResolvedCallTarget::Unknown);
     assert_eq!(cond[2].target, ResolvedCallTarget::Unknown);
 
     let chains = sites_in_caller(&graph, &review, "Demo.App.ReviewFindings.LocalMemberChains");
@@ -155,8 +151,9 @@ fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
 
     let overloaded = sites_in_caller(&graph, &review, "Demo.App.ReviewFindings.CallsOverloaded");
     assert_eq!(overloaded.len(), 2);
-    assert_eq!(overloaded[0].target, ResolvedCallTarget::Unknown);
-    assert_eq!(overloaded[1].target, ResolvedCallTarget::Unknown);
+    for (site, expected) in overloaded.iter().zip(["Demo.App.OverloadedApi.Run(int)", "Demo.App.OverloadedApi..ctor(int)"]) {
+        assert!(matches!(&site.target, ResolvedCallTarget::RepositoryFunction { file, scope } if file == &review && scope == expected), "{:?}", site.target);
+    }
     assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int)", &review, "Demo.App.OverloadedApi.Run(int).Local"));
     assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int).Local", &review, "Demo.App.OverloadedApi.Run(int).Local.Inner"));
     assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int).Local.Inner", &safe, "Demo.Safe.Runner.Run"));

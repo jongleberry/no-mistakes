@@ -45,3 +45,18 @@ pub(crate) fn match_alias(pattern: &str, specifier: &str) -> Option<String> {
         None
     }
 }
+
+/// Non-allocating check matching `specifier` (after stripping `?`/`#`) against
+/// a single tsconfig `paths` pattern.
+#[doc(hidden)]
+pub fn matches_path_pattern(pattern: &str, specifier: &str) -> bool {
+    let specifier = strip_specifier_query_fragment(specifier);
+    match pattern.split_once('*') {
+        Some((prefix, suffix)) => {
+            specifier.len() >= prefix.len() + suffix.len()
+                && specifier.starts_with(prefix)
+                && specifier.ends_with(suffix)
+        }
+        None => specifier == pattern,
+    }
+}

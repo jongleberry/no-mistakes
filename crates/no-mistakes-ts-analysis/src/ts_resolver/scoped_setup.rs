@@ -35,6 +35,17 @@ impl<'a> ScopedImportResolver<'a> {
         )
     }
 
+    /// Build a session-scoped resolver over an already-normalized visible view
+    /// without walking or re-normalizing it again.
+    #[doc(hidden)]
+    pub fn new_in_session_with_prepared(
+        catalog: &'a TsConfigCatalog,
+        visible: std::sync::Arc<dyn VisiblePathLookup>,
+        session: &'a dyn crate::ts_resolver::ResolverSession,
+    ) -> Self {
+        Self::build(catalog, Some(ResolverVisible::Owned(visible)), Some(session))
+    }
+
     pub fn from_lookup(
         catalog: &'a TsConfigCatalog,
         visible: &dyn VisiblePathLookup,

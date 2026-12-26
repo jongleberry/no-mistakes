@@ -28,7 +28,7 @@ pub fn check_parsed(
         } else {
             format!("job `{}` step {}", body.job, body.step)
         };
-        for hit in poll_loops(&body.script, polls, skip_for) {
+        for hit in poll_loops(&body.script, polls, skip_for, body.bourne) {
             let line = yaml_line(lines, &body.script, hit.line, &hit.keyword);
             findings.push(RuleFinding {
                 causes: Vec::new(),

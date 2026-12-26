@@ -1,5 +1,32 @@
 use crate::codebase::ts_source::ADMITTABLE_SKIP_DIRS;
 
+/// Per-`TsConfig` summary of whether bare specifiers can resolve into a
+/// built-in skipped folder present in `dir_mask`.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct SkippedConfigRule {
+    pub(crate) base_url_in_skipped: bool,
+    /// `paths` patterns from this config whose target may reach `dir_mask`.
+    pub(crate) skipped_path_patterns: Vec<String>,
+}
+
+impl SkippedConfigRule {
+    pub(crate) fn is_active(&self) -> bool {
+        self.base_url_in_skipped || !self.skipped_path_patterns.is_empty()
+    }
+
+    pub(crate) fn matches_bare_specifier(&self, specifier: &str) -> bool {
+        self.base_url_in_skipped
+            || self
+                .skipped_path_patterns
+                .iter()
+                .any(|pattern| no_mistakes_ts_analysis::ts_resolver::matches_path_pattern(pattern, specifier))
+    }
+}
+
+pub(crate) fn has_ancestor_in(path: &Path, dirs: &crate::fx::PathSet) -> bool {
+    path.ancestors().any(|dir| dirs.contains(dir))
+}
+
 fn admittable_dir_bit(name: &str) -> u8 {
     ADMITTABLE_SKIP_DIRS
         .iter()
@@ -33,33 +60,50 @@ fn wildcard_is_segment_bounded(text: &str) -> bool {
     })
 }
 
-/// Return true if any `paths` entry in `tsconfig` can map a specifier to a
-/// directory present in `dir_mask`. Partial-segment wildcards (such as `@p*` or
-/// `src/d*`) conservatively return true.
-pub(crate) fn tsconfig_paths_may_target_skipped(
+/// Summarize one `TsConfig`'s `baseUrl` and `paths` entries that may map a
+/// bare specifier into a directory present in `dir_mask`. Partial-segment
+/// wildcards (such as `@p*` or `src/d*`) conservatively stay included.
+pub(crate) fn skipped_config_rule(
     root: &Path,
     dir_mask: u8,
     tsconfig: &TsConfig,
-) -> bool {
-    if dir_mask == 0 || tsconfig.paths.is_empty() {
-        return false;
+) -> SkippedConfigRule {
+    if dir_mask == 0 {
+        return SkippedConfigRule::default();
+    }
+    let base_url_in_skipped = tsconfig
+        .base_url
+        .as_deref()
+        .is_some_and(|dir| path_has_admittable_dir(root, dir, dir_mask));
+    if base_url_in_skipped || tsconfig.paths.is_empty() {
+        return SkippedConfigRule {
+            base_url_in_skipped,
+            skipped_path_patterns: Vec::new(),
+        };
     }
     let base = tsconfig.base_url.as_deref().unwrap_or(&tsconfig.paths_dir);
-    tsconfig.paths.iter().any(|(pattern, targets)| {
-        if !wildcard_is_segment_bounded(pattern) {
-            return true;
-        }
-        targets.iter().any(|target| {
-            if !wildcard_is_segment_bounded(target) {
-                return true;
-            }
-            let (prefix, suffix) = match target.split_once('*') {
-                Some((prefix, suffix)) => (prefix, Some(suffix)),
-                None => (target.as_str(), None),
-            };
-            let resolved = crate::codebase::ts_resolver::normalize_path(&base.join(prefix));
-            path_has_admittable_dir(root, &resolved, dir_mask)
-                || suffix.is_some_and(|suffix| specifier_has_admittable_dir(suffix, dir_mask))
+    let skipped_path_patterns = tsconfig
+        .paths
+        .iter()
+        .filter(|(pattern, targets)| {
+            !wildcard_is_segment_bounded(pattern)
+                || targets.iter().any(|target| {
+                    if !wildcard_is_segment_bounded(target) {
+                        return true;
+                    }
+                    let (prefix, suffix) = match target.split_once('*') {
+                        Some((prefix, suffix)) => (prefix, Some(suffix)),
+                        None => (target.as_str(), None),
+                    };
+                    let resolved = crate::codebase::ts_resolver::normalize_path(&base.join(prefix));
+                    path_has_admittable_dir(root, &resolved, dir_mask)
+                        || suffix.is_some_and(|suffix| specifier_has_admittable_dir(suffix, dir_mask))
+                })
         })
-    })
+        .map(|(pattern, _)| pattern.clone())
+        .collect();
+    SkippedConfigRule {
+        base_url_in_skipped: false,
+        skipped_path_patterns,
+    }
 }

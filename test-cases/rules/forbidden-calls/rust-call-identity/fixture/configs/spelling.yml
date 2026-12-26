@@ -1,0 +1,12 @@
+version: 2
+tests:
+  rust:
+    packages: [.]
+rules:
+  - rule: forbidden-calls
+    name: ledger
+    scope: repository
+    options:
+      rust: true
+      roots: [{ file: src/lib.rs }]
+      targets: [{ terminal: forbidden }]

@@ -7,7 +7,8 @@ use sqlparser::ast::{BinaryOperator, Expr, UnaryOperator};
 mod context;
 mod functions;
 mod quantified;
-use context::{binary_context, opaque_context};
+use context::binary_context;
+pub(super) use context::opaque_context;
 
 impl Collector<'_, '_> {
     pub(super) fn expr(

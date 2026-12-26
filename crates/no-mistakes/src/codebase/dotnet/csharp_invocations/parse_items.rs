@@ -1,7 +1,7 @@
 use super::parse::WalkCtx;
 use super::parse_bindings::{record_parameters, record_variable_declaration};
 use super::parse_helpers::{
-    callable_ident_name, callable_type_arity, clean_ident, parameter_signature, qualified_type_name,
+    callable_ident_name, callable_type_arity, clean_ident, parameters, qualified_type_name,
 };
 use super::parse_receiver::{
     extract_conditional_call, extract_member_binding_call, extract_member_call,
@@ -63,17 +63,18 @@ impl WalkCtx<'_> {
         if name.is_empty() {
             return;
         }
-        self.types.push(name);
-        self.out.type_decls.push((
-            self.current_namespace(),
-            self.current_type().unwrap_or_default(),
-        ));
+        let ty = super::parse_helpers::type_with_arity(name, node);
+        let fq = self.canonical_scope(&ty);
+        if super::access::has_modifier(node, self.source, "file") {
+            self.out.file_local_types.push(fq.clone());
+        }
+        self.out.type_decls.push(fq);
+        self.types.push(ty);
         let prev_block = self.push_block();
         self.walk_children(node);
         self.block_id = prev_block;
         self.types.pop();
     }
-
     pub(super) fn walk_callable(&mut self, node: Node<'_>) {
         let Some(name_node) = node.child_by_field_name("name") else {
             return;
@@ -83,8 +84,12 @@ impl WalkCtx<'_> {
             return;
         }
         let is_ctor = node.kind() == "constructor_declaration";
-        let scope = self.canonical_scope(if is_ctor { ".ctor" } else { &name });
+        let member = super::access::member_name(node, self.source, &name);
+        let scope = self.canonical_scope(&member);
         let decl_idx = self.out.decls.len();
+        if let Some(ids) = &mut self.decl_ids {
+            ids.push(node.id());
+        }
         if node.kind() == "local_function_statement" {
             let local_idx = self.out.locals.len();
             self.out.locals.push(CSharpLocalBinding {
@@ -109,8 +114,14 @@ impl WalkCtx<'_> {
             base_scope: scope.clone(),
             canonical_scope: scope.clone(),
             type_arity: callable_type_arity(node),
-            param_sig: parameter_signature(node, self.source),
+            parameters: parameters(node, self.source),
             is_ctor,
+            access: super::access::accessibility(node, self.source),
+            constrained: node
+                .named_children(&mut node.walk())
+                .any(|n| n.kind() == "type_parameter_constraints_clause"),
+            in_interface: super::access::in_interface(node),
+            runtime_dispatch: super::parse_arguments::runtime_dispatch(node, self.source),
             parent_decl_idx: self.caller_decl_idx,
         });
         let (prev_caller, prev_idx, prev_block) = (
@@ -157,16 +168,7 @@ impl WalkCtx<'_> {
     }
 
     pub(super) fn record_object_creation(&mut self, node: Node<'_>) {
-        let type_name = node
-            .child_by_field_name("type")
-            .and_then(|ty| qualified_type_name(ty, self.source));
-        let (source_callee, kind) = match type_name {
-            Some(type_name) => (type_name.clone(), CSharpCallKind::Construct { type_name }),
-            None => (
-                self.source[node.byte_range()].trim().to_string(),
-                CSharpCallKind::Unknown,
-            ),
-        };
+        let (source_callee, kind) = super::parse_arguments::construction(node, self.source);
         self.push_invocation(node, source_callee, InvocationKind::Construct, 0, kind);
     }
 
@@ -191,6 +193,7 @@ impl WalkCtx<'_> {
             invocation_kind,
             type_arity,
             kind,
+            arguments: super::parse_arguments::arguments(node, self.source),
             in_error_node: node_in_syntax_error(node),
         });
     }

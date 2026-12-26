@@ -4,6 +4,8 @@ impl PreparedTestProjects {
     pub(crate) fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
+        let has_storage = self.prepared_projects(TestRunner::Playwright).unwrap_or_default()
+            .iter().any(|p| p.playwright_storage_state.is_some());
         [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest, TestRunner::Playwright]
             .into_iter()
             .flat_map(|runner| {
@@ -16,7 +18,8 @@ impl PreparedTestProjects {
                 projects.iter().zip(any_folder).map(move |(project, tests)| (runner, project, tests))
             })
             .filter_map(|(runner, project, any_folder_tests)| {
-                if runner == TestRunner::Playwright && project.playwright_storage_state.is_none() {
+                // A nested config without storage can still own a broad config's matches.
+                if runner == TestRunner::Playwright && !has_storage {
                     return None;
                 }
                 let storage_state = project.playwright_storage_state.as_ref().map(|(path, certain)| {
@@ -69,7 +72,7 @@ impl PreparedTestProjects {
                 }
                 setups.sort();
                 setups.dedup();
-                (storage_state.is_some() || !setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
+                (runner == TestRunner::Playwright || !setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
                     let tests: Vec<_> = self
                         .discovery_files
                         .iter()

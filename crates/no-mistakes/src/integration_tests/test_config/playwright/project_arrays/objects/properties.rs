@@ -138,6 +138,7 @@ fn obscure_browser_settings<'a>(
         let id_urls = spread.map_or_else(Vec::new, |argument| {
             project_use_urls(argument, "testIdAttribute", &ctx.bindings)
         });
+        options.storage_state = unreadable("storageState", ctx, offset);
         options.browser_use = Some((
             unreadable_with("baseURL", ctx, offset, base_urls),
             unreadable_with("testIdAttribute", ctx, offset, id_urls),

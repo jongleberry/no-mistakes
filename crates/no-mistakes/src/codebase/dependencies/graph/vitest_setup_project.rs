@@ -23,11 +23,12 @@ pub(crate) struct StorageState {
 }
 
 impl DepGraph {
-    pub(crate) fn storage_state_consumers(&self, changed: &Path) -> crate::fx::PathSet {
-        self.vitest_setup_projects.iter()
-            .filter(|project| project.storage_state.as_ref().is_some_and(|s| s.certain && s.file == changed))
-            .flat_map(|project| project.tests.iter().cloned())
-            .collect()
+    // In a configured plan these reads are projected with target provenance.
+    // They must not hide an independent, longer path to a shared spec in BFS.
+    pub(crate) fn project_storage_by_target(&mut self) {
+        for state in self.vitest_setup_projects.iter_mut().filter_map(|p| p.storage_state.as_mut()) {
+            state.certain = false;
+        }
     }
 
     pub(crate) fn storage_state_projects(&self) -> impl Iterator<Item = (&Option<String>, &StorageState)> {

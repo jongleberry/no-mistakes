@@ -37,6 +37,51 @@ fn the_generated_device_projects_inherit_the_root_base_url_and_test_id_attribute
 }
 
 #[test]
+fn changed_playwright_storage_state_keeps_independent_paths_and_nested_owners() {
+    let root = fixture("mallard-storage");
+    let plan = |args: Vec<&str>| {
+        let args = [
+            args.as_slice(),
+            &["--root", root.to_str().unwrap(), "--format", "json"],
+        ]
+        .concat();
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_str::<Value>(&stdout(&output)).unwrap()
+    };
+    let scoped = plan(vec![
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "blue.json",
+    ]);
+    let tests = scoped["selected_tests"].as_array().unwrap();
+    let targets = |file| {
+        tests.iter().find(|row| row["test_file"] == file).unwrap()["targets"]
+            .as_array()
+            .unwrap()
+            .len()
+    };
+    assert_eq!(targets("e2e/shared.spec.ts"), 2, "{scoped}");
+    assert_eq!(targets("e2e/plain.spec.ts"), 1);
+    assert_eq!(targets("e2e/getter.spec.ts"), 1);
+    let impact = plan(vec!["tests", "impact", "blue.json"]);
+    let mut files = impact["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["test_file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    files.sort_unstable();
+    assert_eq!(
+        files,
+        ["e2e/plain.spec.ts", "e2e/shared.spec.ts"],
+        "{impact}"
+    );
+}
+
+#[test]
 fn changed_playwright_storage_state_narrows_a_shared_spec() {
     let root = fixture("plume-storage");
     let output = run(&[

@@ -3,6 +3,11 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+When a missing npm base leaves TypeScript resolution undecided, a change
+to `shimmer.css.js` can still select tests through an import of `./shimmer.css`.
+The same applies to a possible type-only JSON import. The plan follows these
+candidates without a suite fallback. Ordinary dependency queries omit them.
+
 Changing a Playwright storage state file selects the projects that can read
 it. The generic plan and impact report show a proven read as `resource`.
 Possible reads and project-scoped Playwright selections use

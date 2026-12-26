@@ -44,7 +44,7 @@ impl DepGraph {
             .any(|gap| gap.candidates.iter().any(|file| file == declaration))
     }
 
-    /// Test plans alone follow every declaration candidate. These edges must
+    /// Test plans alone follow declaration and missing-base candidates. These edges must
     /// stay outside the graph shared with rules and ordinary traversals.
     pub fn link_possible_type_readers(&mut self) {
         let mut edges = Vec::new();
@@ -56,6 +56,9 @@ impl DepGraph {
                     EdgeKind::WorkspaceTypeImport,
                 ));
             }
+        }
+        for targets in self.import_targets.values_mut() {
+            edges.append(&mut targets.possible_edges);
         }
         self.append_canonical_edges(edges);
     }

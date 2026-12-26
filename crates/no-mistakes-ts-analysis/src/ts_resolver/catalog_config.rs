@@ -115,7 +115,14 @@ impl EffectiveConfig {
         }
     }
 
-    // TypeScript 6 defaults to bundler resolution outside classic and Node modes.
+    fn possible_bundler(&self) -> Option<PossibleBundler> {
+        // An unread base can enable suffix lookup. An explicit JSON opt-out
+        // still rules out type-only JSON even under that possible mode.
+        (!self.mode_is_known()).then_some(PossibleBundler {
+            json: self.resolve_json.flatten() != Some(false),
+        })
+    }
+
     fn resolves_json(&self) -> bool {
         let module = self.module_for_resolution().as_ref().and_then(|value| value.as_deref());
         self.resolve_json.flatten().unwrap_or_else(|| {

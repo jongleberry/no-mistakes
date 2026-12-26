@@ -6,6 +6,7 @@ struct ResolutionProjection<'a> {
     module_resolution: Option<&'a str>,
     custom_conditions: &'a [String],
     module: Option<&'a str>,
+    possible_bundler: Option<PossibleBundler>,
     resolves_json: bool,
     verbatim: bool,
 }
@@ -61,6 +62,7 @@ impl TsConfigCatalog {
             module_resolution,
             custom_conditions,
             module,
+            possible_bundler: selection.and_then(|i| self.configs[i].possible_bundler),
             resolves_json: selection.is_some_and(|index| self.configs[index].resolves_json),
             verbatim,
         }

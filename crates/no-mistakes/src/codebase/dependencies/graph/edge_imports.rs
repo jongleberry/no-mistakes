@@ -26,10 +26,7 @@ fn collect_import_edges(
         .map(|(path, facts, reachable)| {
             import_file_pass(
                 path, facts, reachable,
-                resolver,
-                workspace,
-                &template_index,
-                interner,
+                resolver, workspace, &template_index, interner,
             )
         })
         .collect::<Vec<_>>();
@@ -37,6 +34,7 @@ fn collect_import_edges(
     for FileImportPass {
         importer,
         edges,
+        possible_edges,
         targets,
         template_prefixes,
     } in grouped
@@ -53,6 +51,7 @@ fn collect_import_edges(
             );
         }
         if let Some(file) = pass.targets.get_mut(&importer) {
+            file.possible_edges = possible_edges;
             file.record_static_load(resolver, workspace, &importer);
         }
         record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);

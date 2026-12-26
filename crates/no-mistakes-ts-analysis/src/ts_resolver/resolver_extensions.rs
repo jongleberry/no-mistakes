@@ -80,6 +80,13 @@ impl ImportResolver<'_> {
         if !self.bundler || !matches!(self.policy, ImportResolutionPolicy::Standard) {
             return None;
         }
+        Self::suffix_candidate(target, accepts)
+    }
+
+    fn suffix_candidate(
+        target: &Path,
+        accepts: &mut impl FnMut(&Path, CandidateKind) -> bool,
+    ) -> Option<PathBuf> {
         explicit_extension(target)?;
         let base = normalize_path(target);
         // An ignored asset is outside the inventory but still loads literally.

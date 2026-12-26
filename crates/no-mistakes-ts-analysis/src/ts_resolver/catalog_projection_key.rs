@@ -5,7 +5,7 @@ pub struct CatalogProjectionKey {
     forced: bool,
     covering_ownership: bool,
     broken_dirs: Vec<PathBuf>,
-    configs: Vec<(PathBuf, ResolverCacheScopeKey)>,
+    configs: Vec<(PathBuf, ResolverCacheScopeKey, Option<PossibleBundler>)>,
 }
 
 impl TsConfigCatalog {
@@ -26,6 +26,7 @@ impl TsConfigCatalog {
                             config.resolution_mode(),
                             &config.identity,
                         ),
+                        config.possible_bundler,
                     )
                 })
                 .collect(),

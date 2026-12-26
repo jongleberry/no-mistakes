@@ -62,16 +62,11 @@ pub(super) fn bind_pattern<'a>(
                         if !excluded.contains("basePath") {
                             bindings.insert(name.to_owned(), inner);
                         }
-                        for prop in &object.properties {
-                            let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(entry) = prop
-                            else {
-                                continue;
-                            };
-                            if let Some(key) = crate::ast::property_key_name(&entry.key) {
-                                if !excluded.contains(key.as_ref() as &str) {
-                                    bindings.insert(format!("{name}[{key}]"), &entry.value);
-                                }
-                            }
+                        // Keep the source for later member reads so the regular
+                        // lookup resolves spreads and property precedence.
+                        bindings.insert(format!("...{name}"), inner);
+                        for key in excluded {
+                            bindings.insert(format!("!{name}[{key}]"), inner);
                         }
                     }
                 }

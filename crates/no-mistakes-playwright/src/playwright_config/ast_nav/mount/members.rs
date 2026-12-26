@@ -49,6 +49,16 @@ pub(super) fn with_keys<'a>(
                 }
                 if let Some(key) = keys.last() {
                     let name = id.name.as_str();
+                    if let Some(source) = bindings.get(&format!("...{name}")) {
+                        if key
+                            .as_ref()
+                            .is_some_and(|key| bindings.contains_key(&format!("!{name}[{key}]")))
+                        {
+                            return None;
+                        }
+                        value = source;
+                        continue;
+                    }
                     if let Some(key) = key {
                         if let Some(element) = bindings.get(&format!("{name}[{key}]")) {
                             keys.pop();

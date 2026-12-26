@@ -51,6 +51,6 @@ mod worker_rate_limit;
 
 #[test]
 fn build_filter_rejects_an_invalid_glob() {
-    let error = no_mistakes_rules_queues::graph_model::build_filter(&["[".to_string()]);
+    let error = no_mistakes_queue_engine::graph_model::build_filter(&["[".to_string()]);
     assert!(error.is_err(), "{error:?}");
 }

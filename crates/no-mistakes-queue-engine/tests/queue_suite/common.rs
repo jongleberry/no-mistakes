@@ -1,20 +1,20 @@
 use anyhow::Result;
+use no_mistakes_queue_engine::extract::{
+    extract_program_with_scoping, needs_enqueue_scoping, needs_job_id_scoping,
+    needs_rate_limit_scoping, needs_scheduler_scoping, needs_wait_scoping, waits_in_scope,
+    FileFacts,
+};
+use no_mistakes_queue_engine::graph_build::build_report;
+use no_mistakes_queue_engine::graph_model::{build_filter, ProjectReport};
+use no_mistakes_queue_engine::{
+    resolve_queue_relationships_with_resolver, CheckFinding, EmptyTestScope, PathRemapper,
+};
 use no_mistakes_rule_kernel::config::queues::{
     QueueConfig, QueueFactoryRoles, QueuesTopLevelConfig,
 };
 use no_mistakes_rule_kernel::disable_comments::DirectiveSource;
 use no_mistakes_rule_kernel::suppression::{
     suppress_domain_findings_with_sources, SuppressionSources, SuppressionTarget,
-};
-use no_mistakes_rules_queues::extract::{
-    extract_program_with_scoping, needs_enqueue_scoping, needs_job_id_scoping,
-    needs_rate_limit_scoping, needs_scheduler_scoping, needs_wait_scoping, waits_in_scope,
-    FileFacts,
-};
-use no_mistakes_rules_queues::graph_build::build_report;
-use no_mistakes_rules_queues::graph_model::{build_filter, ProjectReport};
-use no_mistakes_rules_queues::{
-    resolve_queue_relationships_with_resolver, CheckFinding, EmptyTestScope, PathRemapper,
 };
 use no_mistakes_ts_analysis::fx::PathSet;
 use no_mistakes_ts_analysis::text::is_skipped_dir;
@@ -242,7 +242,7 @@ pub fn prepare_test_project(
         })?;
         facts.insert(normalize_path(path), file_facts);
     }
-    no_mistakes_rules_queues::job_options::stamp(&mut facts, &config.queues);
+    no_mistakes_queue_engine::job_options::stamp(&mut facts, &config.queues);
     Ok(PreparedTestProject {
         root,
         facts,

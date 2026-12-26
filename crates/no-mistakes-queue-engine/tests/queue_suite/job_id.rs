@@ -1,5 +1,5 @@
 use super::common::{analyze_project, fixture, suppress_queue_findings};
-use no_mistakes_rules_queues::CheckFinding;
+use no_mistakes_queue_engine::CheckFinding;
 
 fn source_line(root: &std::path::Path, file: &str, line: usize) -> String {
     let text = std::fs::read_to_string(root.join(file)).unwrap();

@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes-rules-queues/tests/queue_suite/scheduler_template.rs
+source: crates/no-mistakes-queue-engine/tests/queue_suite/scheduler_template.rs
 expression: "render(&root, &findings)"
 ---
 arrow-scope.ts:4: `delay` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | const options = { delay: 1 };

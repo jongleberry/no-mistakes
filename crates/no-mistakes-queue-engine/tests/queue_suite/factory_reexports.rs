@@ -1,5 +1,5 @@
 use super::common::{analyze_project, fixture};
-use no_mistakes_rules_queues::EdgeKind;
+use no_mistakes_queue_engine::EdgeKind;
 
 #[test]
 fn dynamic_producer_is_warning_not_check_failure() {

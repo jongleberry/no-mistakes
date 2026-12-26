@@ -1,5 +1,5 @@
 use super::common::{analyze_project, fixture, suppress_queue_findings};
-use no_mistakes_rules_queues::CheckSeverity;
+use no_mistakes_queue_engine::CheckSeverity;
 use std::path::Path;
 
 #[test]

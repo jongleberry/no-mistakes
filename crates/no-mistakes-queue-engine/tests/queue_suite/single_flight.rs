@@ -97,16 +97,16 @@ fn saved_single_flight_fixtures_report_their_configured_targets() {
 
 fn producer_libraries(
     name: &str,
-) -> Vec<Option<no_mistakes_rules_queues::extract_model::QueueLibrary>> {
+) -> Vec<Option<no_mistakes_queue_engine::extract_model::QueueLibrary>> {
     let prepared = super::common::prepare_test_project(&fixture(name), None, &[]).unwrap();
     let resolver = prepared.resolver();
     let remapper = super::common::FactsPathRemapper::from_facts(&prepared.facts);
-    no_mistakes_rules_queues::resolve_queue_relationships_with_resolver(
+    no_mistakes_queue_engine::resolve_queue_relationships_with_resolver(
         &prepared.root,
         &prepared.facts,
         &resolver,
         &remapper,
-        &no_mistakes_rules_queues::EmptyTestScope,
+        &no_mistakes_queue_engine::EmptyTestScope,
         |_, producers, _, _| {
             producers
                 .into_iter()
@@ -118,7 +118,7 @@ fn producer_libraries(
 
 #[test]
 fn queue_library_provenance_covers_aliases_imports_and_factories() {
-    use no_mistakes_rules_queues::extract_model::QueueLibrary;
+    use no_mistakes_queue_engine::extract_model::QueueLibrary;
     for (fixture, expected) in [
         ("bullmq-counter", Some(QueueLibrary::BullMq)),
         ("cross-library-bullmq-counter", Some(QueueLibrary::BullMq)),
@@ -136,7 +136,7 @@ fn queue_library_provenance_covers_aliases_imports_and_factories() {
 
 #[test]
 fn unresolved_reexport_origin_reports_only_configured_abstention() {
-    use no_mistakes_rules_queues::types::DiagnosticKind;
+    use no_mistakes_queue_engine::types::DiagnosticKind;
 
     let unresolved = analyze_project(&fixture("module-reexport-unresolved"), None, &[]).unwrap();
     let abstentions: Vec<_> = unresolved

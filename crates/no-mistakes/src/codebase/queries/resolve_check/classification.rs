@@ -82,6 +82,12 @@ pub(super) fn classify(
         .or_else(|| classification.workspace_path().filter(answers));
     let status = if target_path.is_some() {
         Status::Resolved
+    } else if imp.kind == ImportKind::Type
+        && !workspace
+            .version_candidates(importer.file, specifier)
+            .is_empty()
+    {
+        Status::Unknown
     } else if specifier.starts_with('.') {
         Status::Unresolved
     } else if workspace.recognizes_specifier_from(specifier, importer.file) {

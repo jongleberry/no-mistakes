@@ -30,6 +30,7 @@ mod swift;
 mod swift_dispatch;
 mod swift_local_fns;
 mod swift_review;
+mod swift_targets;
 
 pub(super) fn rel(root: &Path, path: &str) -> PathBuf {
     no_mistakes_invocation::RepoPath::resolve_os_path(root, path)

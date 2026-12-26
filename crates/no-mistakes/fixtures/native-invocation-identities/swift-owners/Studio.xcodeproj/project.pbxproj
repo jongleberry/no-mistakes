@@ -1,0 +1,21 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    objectVersion = 56;
+    objects = {
+        ROOT = { isa = PBXProject; mainGroup = GROUP; packageReferences = (EAST, WEST); targets = (A, B); };
+        GROUP = { isa = PBXGroup; children = (FILE); sourceTree = "<group>"; };
+        FILE = { isa = PBXFileReference; path = Common/Canvas.swift; sourceTree = "<group>"; };
+        EAST = { isa = XCLocalSwiftPackageReference; relativePath = East; };
+        WEST = { isa = XCLocalSwiftPackageReference; relativePath = West; };
+        E = { isa = XCSwiftPackageProductDependency; package = EAST; productName = InkKit; };
+        W = { isa = XCSwiftPackageProductDependency; package = WEST; productName = InkKit; };
+        FA = { isa = PBXBuildFile; fileRef = FILE; };
+        FB = { isa = PBXBuildFile; fileRef = FILE; };
+        PA = { isa = PBXSourcesBuildPhase; files = (FA); };
+        PB = { isa = PBXSourcesBuildPhase; files = (FB); };
+        A = { isa = PBXNativeTarget; name = Dawn; buildPhases = (PA); packageProductDependencies = (E); productType = "com.apple.product-type.framework"; };
+        B = { isa = PBXNativeTarget; name = Dusk; buildPhases = (PB); packageProductDependencies = (W); productType = "com.apple.product-type.framework"; };
+    };
+    rootObject = ROOT;
+}

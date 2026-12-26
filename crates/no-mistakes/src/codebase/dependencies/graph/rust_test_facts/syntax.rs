@@ -1,7 +1,9 @@
 mod conditional;
+mod fixture_paths;
 mod generics;
 mod inline_modules;
 mod libtest;
+pub(super) mod literal_fragment;
 mod locals;
 use std::path::PathBuf;
 use syn::visit::{self, Visit};
@@ -25,6 +27,7 @@ pub(super) use project::project;
 
 #[derive(Default)]
 pub(super) struct Parsed {
+    pub(super) formatting: macros::Dispatch,
     pub(super) std_feature_cfg: bool,
     pub(super) test_only: bool,
     pub(super) uncertain_modules: Vec<Vec<String>>,
@@ -55,6 +58,7 @@ pub(super) struct Parsed {
     pub(super) macro_names: crate::fx::FxHashMap<String, usize>,
     pub(super) macro_defs: Vec<String>,
     item_include: bool,
+    in_expr_macro: bool,
     scope: Vec<String>,
     directory: PathBuf,
     source_relative: bool,
@@ -78,22 +82,21 @@ impl<'ast> Visit<'ast> for Parsed {
         let enclosing = std::mem::take(&mut self.generic_types);
         let locals = std::mem::take(&mut self.locals);
         self.add_generic_types(generics::item_generics(item));
-        match item {
-            syn::Item::Impl(syn::ItemImpl {
-                trait_: Some((path, _)),
-                ..
-            }) => self.record_path(path, None),
-            syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone(), self.spot()),
-            _ => {}
-        }
+        self.record_item_dependencies(item);
         self.visit_gated(item);
         self.generic_types = enclosing;
         self.locals = locals;
     }
     fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) {
+        if let syn::ImplItem::Fn(item) = i {
+            self.formatting.method(&item.sig);
+        }
         self.visit_associated_generics(generics::impl_generics(i), |p| p.visit_gated_impl_item(i));
     }
     fn visit_trait_item(&mut self, i: &'ast syn::TraitItem) {
+        if let syn::TraitItem::Fn(item) = i {
+            self.formatting.method(&item.sig);
+        }
         self.visit_associated_generics(generics::trait_generics(i), |p| {
             p.visit_gated_trait_item(i);
         });
@@ -142,8 +145,12 @@ impl<'ast> Visit<'ast> for Parsed {
     fn visit_lit_str(&mut self, l: &'ast syn::LitStr) {
         includes_fixtures::record_literal(self, &l.value());
     }
+    fn visit_expr_macro(&mut self, i: &'ast syn::ExprMacro) {
+        includes_fixtures::visit_expr_macro(self, i);
+    }
     fn visit_macro(&mut self, i: &'ast syn::Macro) {
-        includes_fixtures::record_expr_macro(self, i);
+        let expr_pos = std::mem::take(&mut self.in_expr_macro);
+        includes_fixtures::record_expr_macro(self, i, expr_pos);
         self.record_macro_call(&i.path);
         macros::visit(self, i);
     }

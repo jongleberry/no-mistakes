@@ -68,6 +68,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             trpc_router: true,
             trpc_calls: true,
             playwright_navigation: true,
+            next_mappings: true,
         },
         ..Default::default()
     };

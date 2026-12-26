@@ -15,7 +15,7 @@ pub(crate) struct VitestSetupProject {
     pub(crate) storage_state: Option<Vec<StorageState>>,
     pub(crate) runner_project: Option<String>,
     pub(crate) needs_confirmation: bool,
-    pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
+    pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
 }
 
 impl VitestSetupProject {
@@ -102,7 +102,7 @@ impl DepGraph {
             return;
         }
         for edge in self.materialize_vitest_setup_edges(Some(deleted)) {
-            if let (EdgeKind::Import, NodeId::File(test), NodeId::File(target)) =
+            if let (EdgeKind::Import | EdgeKind::Resource, NodeId::File(test), NodeId::File(target)) =
                 (edge.kind, edge.from, edge.to)
             {
                 if deleted.contains::<Path>(&target) {

@@ -117,7 +117,11 @@ fn imported_bindings(names: &str) -> Vec<(String, Option<String>)> {
         .collect()
 }
 
-fn resolve_relative(module: &str, path: &Path, package_root: Option<&Path>) -> Option<String> {
+pub(super) fn resolve_relative(
+    module: &str,
+    path: &Path,
+    package_root: Option<&Path>,
+) -> Option<String> {
     let dots = module.chars().take_while(|ch| *ch == '.').count();
     if dots == 0 {
         return None;

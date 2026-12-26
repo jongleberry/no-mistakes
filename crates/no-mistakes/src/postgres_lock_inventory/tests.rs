@@ -297,3 +297,86 @@ fn separates_transaction_identity_from_opaque_handoffs() {
     // Optional callback, unknown method and a stored alias that escapes.
     assert_eq!(gaps, [10, 15, 29]);
 }
+
+#[test]
+fn executor_intersections_inventory_both_options_fallbacks() {
+    let report = run(&options(&fixture("intersections"), "config.yml")).unwrap();
+    assert!(report.unanalyzed.is_empty(), "{:?}", report.unanalyzed);
+    let sites = report
+        .added
+        .iter()
+        .map(|site| (site.file.as_str(), site.line, site.category.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        sites,
+        [
+            ("intersection.ts", 6, "for-update"),
+            ("plain.ts", 6, "for-update")
+        ]
+    );
+}
+
+#[test]
+fn executor_intersections_require_proof_and_readable_sql() {
+    let report = run(&options(&fixture("intersections-controls"), "config.yml")).unwrap();
+    let lines = report
+        .added
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [5, 10]);
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(gaps, [15, 20, 26, 36, 41, 46]);
+}
+
+#[test]
+fn executor_intersections_with_opaque_members_are_unanalyzed() {
+    let report = run(&options(&fixture("intersections-opaque"), "config.yml")).unwrap();
+    assert!(report.added.is_empty(), "{:?}", report.added);
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        gaps,
+        [4, 8, 13, 17, 21, 29, 35, 40, 45, 49, 53, 58, 62, 5, 4]
+    );
+}
+
+#[test]
+fn executor_intersections_check_configured_member_overrides() {
+    let report = run(&options(&fixture("intersections-members"), "config.yml")).unwrap();
+    let locks = report
+        .added
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|site| site.line)
+        .collect::<Vec<_>>();
+    assert_eq!((locks, gaps), (vec![6, 12], vec![18]));
+}
+
+#[test]
+fn executor_intersections_distinguish_passing_the_receiver_from_its_function() {
+    let report = run(&options(&fixture("intersections-helpers"), "config.yml")).unwrap();
+    let sites = report
+        .added
+        .iter()
+        .map(|s| (s.file.as_str(), s.line))
+        .collect::<Vec<_>>();
+    let gaps = report
+        .unanalyzed
+        .iter()
+        .map(|s| (s.file.as_str(), s.line))
+        .collect::<Vec<_>>();
+    assert_eq!(sites, [("function-only.ts", 12)]);
+    assert_eq!(gaps, [("full-intersection.ts", 13), ("full-plain.ts", 13)]);
+}

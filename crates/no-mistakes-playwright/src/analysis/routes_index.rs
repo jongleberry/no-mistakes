@@ -67,13 +67,30 @@ impl RouteIndex {
         candidates
     }
 
-    /// Every route whose pattern accepts the path of `url`.
+    /// Every route that accepts the destination after redirects and rewrites.
+    /// Returns no routes when the URL maps to a non-page destination.
     pub fn matching(&self, url: &str) -> Vec<&RouteTarget> {
+        let Some(url) = self.mapped_url(url) else {
+            return Vec::new();
+        };
         let segments = matcher::reference_segments(url);
         self.candidates(&segments)
             .into_iter()
             .filter(|route| matcher::matches_segments(&segments, &route.segments))
             .collect()
+    }
+
+    fn mapped_url<'a>(&'a self, url: &'a str) -> Option<&'a str> {
+        if self.mappings.is_empty() {
+            return Some(url);
+        }
+        let path = matcher::reference_path(url);
+        if let Some(&page) = self.before_rewrites.get(path) {
+            return page.then_some(url);
+        }
+        self.mappings
+            .get(&path.to_ascii_lowercase())
+            .map_or(Some(url), Option::as_deref)
     }
 
     pub fn can_open(&self, url: &str) -> bool {
@@ -83,6 +100,9 @@ impl RouteIndex {
     /// The routes a URL with unknown parts can open but is not linked to. A more
     /// specific linked route takes every URL from a route of the same length.
     pub fn unlinked<'a>(&'a self, url: &str) -> Vec<&'a RouteTarget> {
+        let Some(url) = self.mapped_url(url) else {
+            return Vec::new();
+        };
         let reference = matcher::reference_segments(url);
         let candidates = match reference.first() {
             Some(first) if first.contains("${") => self
@@ -104,6 +124,32 @@ impl RouteIndex {
                     && route_specificity(&linked.segments) > route_specificity(&route.segments)
             })
         });
+        if url.contains("${") {
+            let folded = url.to_ascii_lowercase();
+            let reference = matcher::reference_segments(&folded);
+            for (source, destination) in &self.mappings {
+                let Some(destination) = destination else {
+                    continue;
+                };
+                let segments: Vec<_> = matcher::pattern_segments(source)
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect();
+                if matcher::can_match_segments(&reference, &segments) {
+                    // The normalized source can have a static page even
+                    // when another casing reaches the rewrite destination.
+                    for route in self.matching(destination) {
+                        if !linked
+                            .iter()
+                            .chain(&unlinked)
+                            .any(|r| std::ptr::eq(*r, route))
+                        {
+                            unlinked.push(route);
+                        }
+                    }
+                }
+            }
+        }
         unlinked
     }
 }

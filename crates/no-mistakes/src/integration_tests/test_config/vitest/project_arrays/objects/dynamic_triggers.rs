@@ -102,15 +102,15 @@ fn collect_import_module(
         &path,
         &source,
         |program, _source| {
-            for source in import_sources(program) {
+            for (source, kind) in import_sources(program) {
                 paths.extend(
                     resolver
-                        .resolution_candidates(&source, &path)
+                        .resolution_candidates_for_load(&source, &path, kind)
                         .into_iter()
                         .filter(|path| is_runtime_module(path)),
                 );
                 let Some(dependency) = resolver
-                    .resolve(&source, &path)
+                    .resolve_for_load(&source, &path, kind)
                     .filter(|path| is_runtime_module(path))
                 else {
                     continue;

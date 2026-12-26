@@ -54,8 +54,8 @@ fn lost_on(names: &Names<'_>, node: usize, file: &Path, path: &ScopedPath) -> BT
     }
     // The name can also be lost on the way, behind a re-export.
     let imported = path.segments.last().filter(|_| path.import == Some(true));
-    trace.lost.extend(imported.map(String::as_str));
-    trace.lost.into_iter().map(str::to_string).collect()
+    trace.lost.extend(imported.cloned());
+    trace.lost
 }
 
 /// The names of a path into the crate that compiles the file.

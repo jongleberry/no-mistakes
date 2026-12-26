@@ -31,6 +31,7 @@ reasons! {
     MissingSymbols => "missing-symbols",
     ComputedCreatedRequire => "computed-created-require",
     IncompleteCjsExports => "incomplete-cjs-exports",
+    UnknownTypesVersion => "unknown-types-version",
     ComputedImport => "computed-import",
     UnreadInclude => "unread-include",
     UnresolvedGlob => "unresolved-glob",

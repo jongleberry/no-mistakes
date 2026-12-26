@@ -1,6 +1,8 @@
+use super::cargo_plan::deleted::{classify_deleted_include, deleted_rs_self_only};
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::plan::relative_path;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::fx::{fx_set, PathSet};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -8,6 +10,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct CargoTriggerContext<'a> {
     pub(super) root: &'a Path,
     pub(super) facts: &'a RustTestFacts,
+    pub(super) graph: &'a DepGraph,
     pub(super) view: &'a CargoPlanView,
     pub(super) traced: &'a HashSet<String>,
     pub(super) binary: &'a HashSet<String>,
@@ -15,7 +18,10 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) changed: &'a [PathBuf],
 }
 
+mod helpers;
 mod scope;
+pub(super) use helpers::record_pkg_trigger;
+use helpers::{is_unjudgeable_file, requires_crate_rebuild};
 
 pub(super) fn classify_cargo_trigger(
     ctx: &CargoTriggerContext<'_>,
@@ -34,7 +40,6 @@ pub(super) fn classify_cargo_trigger(
     let rel = relative_path(root, path);
     let name = path.file_name().and_then(|n| n.to_str());
     let owner = owner_pkg_dir(facts, view, path);
-
     if ctx.nested_workspace(path, owner.as_deref()) {
         return;
     }
@@ -57,42 +62,34 @@ pub(super) fn classify_cargo_trigger(
         return;
     }
 
-    let deps = &facts.workspace_deps;
-    let requires_rebuild = owner.as_ref().is_some_and(|dir| {
-        name == Some("build.rs")
-            || deps.ambiguous_dependencies.contains(dir)
-            || deps
-                .packages
-                .get(dir)
-                .is_some_and(|meta| meta.proc_macro || meta.build_script.as_deref() == Some(path))
-    });
-    let reason = if requires_rebuild || facts.macro_export_files.contains(path) {
+    let is_rs = path.extension().is_some_and(|ext| ext == "rs");
+    if deleted {
+        classify_deleted_include(ctx, path, &rel, full_suite_reasons, pkg_triggers);
+    }
+    let reason = if requires_crate_rebuild(facts, owner.as_deref(), path, name) {
         Some((
             format!("`{rel}` requires dependent crate rebuild"),
             format!("`{rel}` requires workspace fallback"),
             false,
         ))
-    } else if facts.macro_def_files.contains(path)
-        || facts.unresolved_fixture_readers.contains(path)
-        || facts.unjudgeable_include_files.contains(path)
-        || facts.unjudgeable_test_macro_files.contains(path)
-        || facts.failed.contains(path)
-    {
+    } else if is_unjudgeable_file(facts, path) {
         if owner.is_none() {
-            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, pkg_triggers));
+            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, Some(pkg_triggers)));
             return;
         }
         let why = ctx.unjudgeable(path, &rel);
         Some((why.clone(), why, false))
     } else if ctx.untraced_fixture(&rel) {
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
-        Some((msg.clone(), msg, true))
-    } else if path.extension().is_some_and(|ext| ext == "rs")
-        && (deleted || owner.is_some())
-        && !traced.contains(&rel)
-    {
+        let self_only = !(deleted && is_rs) || deleted_rs_self_only(owner.as_deref(), path);
+        Some((msg.clone(), msg, self_only))
+    } else if !deleted && ctx.changed_unlisted_source(path, owner.as_deref()) {
+        full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, None));
+        return;
+    } else if is_rs && (deleted || owner.is_some()) && !traced.contains(&rel) {
         let (pkg, global) = ctx.untraced(path, &rel);
-        Some((pkg, global, true))
+        let self_only = !deleted || deleted_rs_self_only(owner.as_deref(), path);
+        Some((pkg, global, self_only))
     } else {
         None
     };
@@ -110,24 +107,6 @@ pub(super) fn classify_cargo_trigger(
             None => full_suite_reasons.push(global_reason),
         }
     }
-}
-
-fn record_pkg_trigger(
-    pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
-    pkg: PathBuf,
-    reason: String,
-    list: Vec<PathBuf>,
-) {
-    pkg_triggers
-        .entry(pkg)
-        .and_modify(|(_, existing)| {
-            for dep in &list {
-                if !existing.contains(dep) {
-                    existing.push(dep.clone());
-                }
-            }
-        })
-        .or_insert((reason, list));
 }
 
 pub(super) fn owner_pkg_dir(

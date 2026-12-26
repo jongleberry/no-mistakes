@@ -1,5 +1,20 @@
 use std::collections::BTreeSet;
 
+type ManifestRevision = Result<(std::sync::Arc<str>, bool), String>;
+
+pub(super) fn directory_main_changed(before: &ManifestRevision, after: &ManifestRevision) -> bool {
+    fn main(text: &str) -> Option<String> {
+        let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+        let json = serde_json::from_str::<serde_json::Value>(text).ok()?;
+        crate::codebase::ts_resolver::directory_package_main(&json).map(str::to_owned)
+    }
+    match (before, after) {
+        (Ok((old, _)), Ok((new, _))) => main(old) != main(new),
+        // A path-only request cannot rule out a removed entry.
+        _ => true,
+    }
+}
+
 const DEPENDENCY_FIELDS: [&str; 4] = [
     "dependencies",
     "devDependencies",

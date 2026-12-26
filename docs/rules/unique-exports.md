@@ -7,7 +7,10 @@ Counterexample: two files in the same checked scope both export `Button`.
 Next.js App Router / Pages convention exports (`metadata`, `generateMetadata`,
 HTTP method handlers on `route.ts`, Pages data helpers such as `getStaticProps`
 and `getInitialProps`, and similar) are exempt only inside a
-detected Next.js project. In the root of an app or its `src/`, so are the names that
+detected Next.js project. The App Router also reads `generateStaticParams` in
+route handlers, `generateSitemaps` in sitemaps and `generateImageMetadata` in
+image convention files. These names still count in ordinary helper modules.
+The exemption also covers names at the app root or in `src/` that
 Next.js reads from `middleware` (`middleware`, `config`), `proxy` (`proxy`, `config`),
 `instrumentation` (`register`, `onRequestError`) and `instrumentation-client`
 (`onRouterTransitionStart`). Other exports of these files count. An app root is a

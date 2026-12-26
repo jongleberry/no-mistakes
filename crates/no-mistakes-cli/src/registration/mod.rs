@@ -1,9 +1,12 @@
+pub(crate) mod queues;
 mod tsconfig_gate;
 
 use no_mistakes_core::codebase::rules::rule_set::{install, RuleSet};
 
 fn rules() -> &'static RuleSet {
     static RULES: RuleSet = RuleSet {
+        queue_no_enqueue_in_transaction: queues::transaction::RULE,
+        queue_rate_limit_error_delay: queues::rate_limit::RULE,
         tsconfig_gate_coverage: &tsconfig_gate::RULE,
     };
     &RULES

@@ -34,6 +34,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
     } = state;
     // 4. Trace each changed file
     for changed in changed_files {
+        crate::tests::storage_candidates::select(root, graph, test_filter, changed, selected_map);
         let basename = changed.file_name().and_then(|n| n.to_str()).unwrap_or("");
         if no_mistakes::codebase::lockfile::detect_planning_manager(basename).is_some()
             || no_mistakes::codebase::lockfile::is_binary_lockfile(basename)

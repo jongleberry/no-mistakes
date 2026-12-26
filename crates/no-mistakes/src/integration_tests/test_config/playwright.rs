@@ -26,8 +26,8 @@ pub(crate) use browser_setting::BrowserSetting;
 pub(crate) struct Options {
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
     list_entry: project_arrays::Entry,
-    storage_state: BrowserSetting,
     dependencies: Option<Vec<Option<String>>>,
+    storage_state: browser_setting::Storage,
     pub(crate) base_url: Option<BrowserSetting>,
     pub(crate) test_id_attribute: Option<BrowserSetting>,
     pub(crate) browser_use: Option<(BrowserSetting, BrowserSetting)>,
@@ -155,7 +155,7 @@ fn merge_project(
         policy_name: project.name.or_else(|| root.name.clone()),
         runner_project_arg,
         dependencies: project.dependencies.unwrap_or_default(),
-        storage_state: patterns::storage_state(&project.storage_state, &root.storage_state),
+        storage_state: project.storage_state.effective(&root.storage_state),
         deadlines,
         config_dir: config_dir.to_path_buf(),
         test_dir: project

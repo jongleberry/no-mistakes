@@ -3,6 +3,11 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+Changing a Playwright storage state file selects the projects that can read
+it. The generic plan and impact report show a proven read as `resource`.
+Possible reads and project-scoped Playwright selections use
+`playwright-storage-state` so a shared spec can retain its affected projects.
+
 When MSBuild cannot evaluate a .NET project, or when a configured .NET project
 is missing, unreadable or invalid, the report warns with the project path and
 reason while preserving selections from readable projects. Without the .NET SDK,

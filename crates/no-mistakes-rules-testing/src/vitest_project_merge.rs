@@ -85,8 +85,9 @@ pub struct ConfigProject<W, S, D, P> {
     pub matcher_warnings: Vec<W>,
     /// Setup modules statically declared for this effective project.
     pub vitest_setup: Vec<S>,
-    /// Playwright resolves this file from the runner working directory.
-    pub playwright_storage_state: Option<(String, bool)>,
+    /// Candidate files relative to the runner working directory and whether
+    /// the effective setting is proven. Only a proven read yields an edge.
+    pub playwright_storage_state: Option<(Vec<String>, bool)>,
     /// Names of projects that Playwright runs first in this config.
     /// An unknown entry may refer to any named project in this config.
     pub playwright_dependencies: Vec<Option<String>>,

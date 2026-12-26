@@ -19,7 +19,7 @@ pub(crate) struct VitestSetupProject {
     pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
     pub(crate) playwright_setup: Option<PlaywrightSetup>,
-    pub(crate) storage_state: Option<StorageState>,
+    pub(crate) storage_state: Option<Vec<StorageState>>,
     pub(crate) needs_confirmation: bool,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
 }
@@ -85,15 +85,28 @@ impl DepGraph {
     // In a configured plan these reads are projected with target provenance.
     // They must not hide an independent, longer path to a shared spec in BFS.
     pub(crate) fn project_storage_by_target(&mut self) {
-        for state in self.vitest_setup_projects.iter_mut().filter_map(|p| p.storage_state.as_mut()) {
+        for state in self.vitest_setup_projects.iter_mut().filter_map(|p| p.storage_state.as_mut()).flatten() {
             state.certain = false;
         }
     }
 
     pub(crate) fn storage_state_projects(&self) -> impl Iterator<Item = (&Option<String>, &StorageState)> {
-        self.vitest_setup_projects.iter().filter_map(|project| {
-            Some((&project.config, project.storage_state.as_ref()?))
+        self.vitest_setup_projects.iter().flat_map(|project| {
+            project.storage_state.iter().flatten().map(|state| (&project.config, state))
         })
+    }
+
+    /// Planning may include an uncertain read. Keep these candidates out of
+    /// canonical adjacency and apply the same nested project ownership rule.
+    pub(crate) fn possible_storage_tests<'a>(&'a self, file: &'a Path) -> impl Iterator<Item = (&'a PathBuf, bool)> {
+        self.vitest_setup_projects.iter().filter(move |project| {
+            project.storage_state.iter().flatten().any(|s| !s.certain && s.file == file)
+        }).flat_map(move |project| project.tests.iter().filter_map(move |test| {
+            let relative = crate::codebase::ts_source::relative_slash_path(&self.root, test);
+            let owners = self.vitest_setup_projects.iter()
+                .filter(|other| other.matches_setup(&relative)).collect::<Vec<_>>();
+            (!vitest_project_is_dominated(project, &owners)).then(|| (test, project.any_folder_tests.contains(test)))
+        }))
     }
 
     /// Reuse the owning project's mapped traversal with deleted candidates

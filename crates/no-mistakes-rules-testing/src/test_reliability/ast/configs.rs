@@ -23,6 +23,7 @@ pub(super) use constants::ReadConstants;
 pub use exported_lists::{collect_exported_project_lists, has_local_project_list_exports};
 pub(super) use functions::LocalFunction;
 use layers::{Config, Setting};
+pub(super) use origins::bound_name;
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn collect_config(&mut self, program: &'ast Program<'ast>, demand: SourceDemand) {

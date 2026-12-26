@@ -149,3 +149,21 @@ fn signature_impact_tracks_star_reexport_paths_and_consumers() {
 include!("tests_signature_impact_barrels.rs");
 include!("tests_signature_impact_bindings.rs");
 include!("tests_signature_impact_parser.rs");
+
+#[test]
+fn signature_impact_distinguishes_member_names_from_function_calls() {
+    let out = run_capture(impact_file_args("logger.ts", "log", Format::Json));
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let callers = report["productionCallers"].as_array().unwrap();
+    let names: Vec<_> = callers.iter().map(|row| &row["symbol"]).collect();
+    assert_eq!(
+        names,
+        [
+            "FieldCaller",
+            "Logger",
+            "arrowCaller",
+            "consume",
+            "objectCaller"
+        ]
+    );
+}

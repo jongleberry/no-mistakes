@@ -7,10 +7,11 @@ use crate::react_traits::analyze::jsx_resolve::{
 use crate::react_traits::analyze::same_file::SameFile;
 use crate::react_traits::traits::{context, memo, props, state, suspense};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, ExportDefaultDeclaration, Expression, Function, Program,
-    ReturnStatement, VariableDeclarator,
+    ArrowFunctionExpression, ExportDefaultDeclaration, Function, Program, ReturnStatement,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
+mod declaration;
 mod followed;
 mod hits;
 mod wrappers;
@@ -19,10 +20,6 @@ use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-
-fn within(node_span: Span, component_span: Span) -> bool {
-    node_span.start >= component_span.start && node_span.end <= component_span.end
-}
 
 struct FileTraitVisitor<'a> {
     wrappers: wrappers::Wrappers<'a>,
@@ -34,37 +31,17 @@ struct FileTraitVisitor<'a> {
     file_path: &'a Path,
     dynamic_names: &'a [HashSet<String>],
     same_file: &'a SameFile<'a>,
-    followed: followed::Followed,
+    followed: followed::Followed<'a>,
 }
 
-fn is_null(expr: &Expression<'_>) -> bool {
-    matches!(expr.get_inner_expression(), Expression::NullLiteral(_))
-}
-
-impl FileTraitVisitor<'_> {
-    // ComponentDef uses the binding span for arrows and function expressions.
-    fn record_binding(&mut self, span: Span, init: Option<&Expression<'_>>) {
-        if init
-            .and_then(|expr| self.wrappers.render_span(expr))
-            .is_some_and(|render| self.hits.null_only.contains(&render))
-        {
-            self.hits.null_only.insert(span);
-        }
-    }
-
-    fn containing_indices(&self, node: Span) -> Vec<usize> {
-        self.spans
-            .iter()
-            .enumerate()
-            .filter_map(|(i, span)| within(node, *span).then_some(i))
-            .collect()
-    }
-}
+use declaration::is_null;
 
 impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     fn visit_function(&mut self, f: &Function<'a>, flags: ScopeFlags) {
+        self.followed.enter(f.span, self.spans, &mut self.hits);
         let outer = self.returns.take();
         walk::walk_function(self, f, flags);
+        self.followed.leave();
         if !f.generator && self.returns == Some(true) {
             self.hits.null_only.insert(f.span);
         }
@@ -72,8 +49,10 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        self.followed.enter(arrow.span, self.spans, &mut self.hits);
         let outer = self.returns.take();
         walk::walk_arrow_function_expression(self, arrow);
+        self.followed.leave();
         if arrow.get_expression().map(is_null).or(self.returns) == Some(true) {
             self.hits.null_only.insert(arrow.span);
         }
@@ -99,6 +78,7 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     fn visit_call_expression(&mut self, expr: &oxc_ast::ast::CallExpression<'a>) {
         let sets_state = state::call_sets_state(expr);
         let uses_memo = memo::call_is_use_memo(expr);
+        self.followed.call(self.alloc(expr));
         if sets_state || uses_memo {
             for i in self.containing_indices(expr.span) {
                 self.hits.has_state[i] |= sets_state;
@@ -154,6 +134,16 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
         walk::walk_jsx_element(self, elem);
     }
 
+    fn visit_property_definition(&mut self, field: &oxc_ast::ast::PropertyDefinition<'a>) {
+        self.hits.field(field.r#static, field.value.as_ref());
+        walk::walk_property_definition(self, field);
+    }
+
+    fn visit_accessor_property(&mut self, field: &oxc_ast::ast::AccessorProperty<'a>) {
+        self.hits.field(field.r#static, field.value.as_ref());
+        walk::walk_accessor_property(self, field);
+    }
+
     fn visit_binding_identifier(&mut self, id: &oxc_ast::ast::BindingIdentifier<'a>) {
         let indices = self.containing_indices(id.span);
         self.followed.bind(&indices, &id.name);
@@ -167,6 +157,7 @@ pub(crate) fn collect_file_trait_hits(
     imports: &ImportTable,
     file_path: &Path,
     same_file: &SameFile<'_>,
+    scoping: Option<&oxc_semantic::Scoping>,
 ) -> FileTraitHits {
     crate::diagnostics::record_ast_walk();
     let spans: Vec<Span> = defs.iter().map(|def| def.span).collect();
@@ -186,12 +177,11 @@ pub(crate) fn collect_file_trait_hits(
     };
     visitor.visit_program(program);
     let mut hits = visitor.hits;
+    visitor.followed.helpers(program, &mut hits, scoping);
     hits.followed = visitor.followed.finish(defs, same_file);
     declaration::fill_declaration_traits(program, defs, &mut hits);
     hits
 }
-
-mod declaration;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

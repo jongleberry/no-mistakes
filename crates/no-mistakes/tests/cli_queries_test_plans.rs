@@ -48,8 +48,6 @@ mod cli_test_plan_scope_playwright;
 mod cli_test_plan_playwright_devices;
 #[path = "cli_test_plan_playwright_setup_projects.rs"]
 mod cli_test_plan_playwright_setup_projects;
-#[path = "cli_test_plan_playwright_storage.rs"]
-mod cli_test_plan_playwright_storage;
 #[path = "cli_test_plan_playwright_computed_accessors.rs"]
 mod cli_test_plan_playwright_computed_accessors;
 #[path = "cli_test_plan_playwright_uncertain_ids.rs"]

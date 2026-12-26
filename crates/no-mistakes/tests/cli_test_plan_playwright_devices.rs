@@ -156,22 +156,101 @@ fn changed_playwright_storage_state_keeps_independent_paths_and_nested_owners() 
     );
 }
 
-#[test]
-fn changed_playwright_storage_state_narrows_a_shared_spec() {
-    let root = fixture("plume-storage");
-    let output = run(&[
+fn plan(case: &str, args: &[&str]) -> Value {
+    let root = fixture(case);
+    let mut cmd = vec![
         "tests",
         "plan",
-        "playwright",
-        "--changed-file",
-        "auth/sunbird.json",
         "--root",
         root.to_str().unwrap(),
         "--format",
         "json",
-    ]);
-    assert!(output.status.success(), "{output:?}");
-    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    ];
+    cmd.extend_from_slice(args);
+    let output = run(&cmd);
+    assert!(output.status.success(), "{args:?} {output:?}");
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+#[test]
+fn changed_playwright_direct_owner_requires_proven_storage() {
+    for (file, owner) in [
+        ("feather/state.json", "feather/e2e/robin.spec.ts"),
+        ("feather/common.json", "feather/e2e/seed.spec.ts"),
+    ] {
+        let report = plan(
+            "lark-projects",
+            &["playwright", "--direct-test-owner", "--changed-file", file],
+        );
+        let tests = report["selected_tests"].as_array().unwrap();
+        // The opaque spread in wren could override common.json.
+        assert_eq!(tests.len(), 1, "{report}");
+        assert_eq!(tests[0]["test_file"], owner, "{report}");
+        assert_eq!(tests[0]["reasons"][0]["via"], json!(["resource"]));
+    }
+}
+
+#[test]
+fn changed_playwright_storage_entrypoint_distinguishes_a_whole_file_from_a_symbol() {
+    let report = plan("kestrel-storage", &["--entrypoint", "meadow/root.json"]);
+    let tests = report["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 1, "{report}");
+    assert_eq!(tests[0]["test_file"], "meadow/e2e/root.spec.ts");
+    assert_eq!(tests[0]["confidence"], "low");
+    assert_eq!(
+        tests[0]["reasons"][0]["via"],
+        json!(["playwright-storage-state"])
+    );
+    let symbol = plan(
+        "kestrel-storage",
+        &["--entrypoint", "meadow/root.json#unused", "--symbols"],
+    );
+    assert_eq!(symbol["selected_tests"], json!([]), "{symbol}");
+}
+
+#[test]
+fn changed_playwright_directory_targets_respect_scope() {
+    for file in ["ridge.json", "ridge/playwright.config.ts"] {
+        for (environment, glob, selected) in [
+            ("includeRidge", "**/*.spec.ts", true),
+            ("excludeRidge", "**/*.spec.ts", false),
+            ("includeMeadow", "**/*.spec.ts", false),
+            ("includeRidge", "meadow/**", false),
+        ] {
+            let report = plan(
+                "kestrel-storage",
+                &[
+                    "playwright",
+                    "--changed-file",
+                    file,
+                    "--config",
+                    "ridge-filtered.yml",
+                    "--environment",
+                    environment,
+                    "--include-glob",
+                    glob,
+                ],
+            );
+            let tests = report["selected_tests"].as_array().unwrap();
+            assert_eq!(
+                tests.len(),
+                usize::from(selected),
+                "{file} {environment} {glob} {report}"
+            );
+            if selected {
+                assert_eq!(tests[0]["test_file"], "ridge/e2e/ridge.spec.ts");
+                assert_eq!(tests[0]["targets"][0]["project"], "ridge");
+            }
+        }
+    }
+}
+
+#[test]
+fn changed_playwright_storage_state_narrows_a_shared_spec() {
+    let plan = plan(
+        "plume-storage",
+        &["playwright", "--changed-file", "auth/sunbird.json"],
+    );
     let targets = plan["selected_tests"][0]["targets"].as_array().unwrap();
     assert_eq!(targets.len(), 1, "{plan}");
     assert_eq!(targets[0]["project"], "sunbird");
@@ -372,20 +451,10 @@ fn changed_playwright_storage_state_is_a_shared_resource_edge() {
 
 #[test]
 fn changed_playwright_storage_state_selects_only_the_consuming_project() {
-    let root = fixture("lark-projects");
-    let output = run(&[
-        "tests",
-        "plan",
-        "playwright",
-        "--changed-file",
-        "feather/state.json",
-        "--root",
-        root.to_str().unwrap(),
-        "--format",
-        "json",
-    ]);
-    assert!(output.status.success(), "{output:?}");
-    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let plan = plan(
+        "lark-projects",
+        &["playwright", "--changed-file", "feather/state.json"],
+    );
     let selected = plan["selected_tests"].as_array().unwrap();
     assert_eq!(selected.len(), 1, "{plan}");
     assert_eq!(selected[0]["test_file"], "feather/e2e/robin.spec.ts");
@@ -396,20 +465,10 @@ fn changed_playwright_storage_state_selects_only_the_consuming_project() {
 
 #[test]
 fn changed_playwright_storage_state_preserves_root_inheritance() {
-    let root = fixture("lark-projects");
-    let output = run(&[
-        "tests",
-        "plan",
-        "playwright",
-        "--changed-file",
-        "feather/common.json",
-        "--root",
-        root.to_str().unwrap(),
-        "--format",
-        "json",
-    ]);
-    assert!(output.status.success(), "{output:?}");
-    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let plan = plan(
+        "lark-projects",
+        &["playwright", "--changed-file", "feather/common.json"],
+    );
     let files = plan["selected_tests"]
         .as_array()
         .unwrap()

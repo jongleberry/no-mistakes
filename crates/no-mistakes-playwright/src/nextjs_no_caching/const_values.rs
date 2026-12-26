@@ -22,11 +22,6 @@ impl ConstScopes {
         }
     }
 
-    #[cfg(test)]
-    pub(super) fn is_empty(&self) -> bool {
-        self.scopes.is_empty()
-    }
-
     fn is_global_undefined(&self, span_start: u32) -> bool {
         self.bound_undefined_spans
             .as_ref()

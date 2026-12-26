@@ -50,3 +50,23 @@ fn hono_books_keeps_middleware_and_uncertain_calls_but_stops_at_path_builders() 
     assert_eq!(report.routes, filtered.routes);
     assert_eq!(report.diagnostics, filtered.diagnostics);
 }
+
+#[test]
+fn hono_willow_indexes_imports_once_across_local_and_repeated_mounts() {
+    let prepared = super::prepare_analysis(&fixture("hono-willow"), None).unwrap();
+    let facts = prepared
+        .source_files
+        .iter()
+        .filter_map(|path| {
+            let file = prepared.facts.get(path)?.server_routes.as_ref()?;
+            Some((path.clone(), file.clone()))
+        })
+        .collect();
+    let mut imports = crate::server_routes::hono_imports::ImportIndex::default();
+    let mounts =
+        crate::server_routes::mounts::test_support::resolve_with_index(&facts, &mut imports);
+    // Four imports in app.ts, two in router.ts and one each in users.ts
+    // and leaf.ts. Both mounts of the same router share the export lookups.
+    assert_eq!(imports.indexed_bindings, 8);
+    assert_eq!(mounts.iter().filter(|m| m.parent == "router").count(), 1);
+}

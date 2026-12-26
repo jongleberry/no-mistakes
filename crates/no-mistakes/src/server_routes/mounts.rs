@@ -16,13 +16,14 @@ pub struct ResolvedMount {
     pub prefix: Option<String>,
     pub hono: bool,
 }
-pub fn resolve_mounts_with_resolver(
-    facts: &HashMap<PathBuf, FileFacts>,
+pub(super) fn resolve_mounts_with_resolver<'a>(
+    facts: &'a HashMap<PathBuf, FileFacts>,
+    imports: &mut super::hono_imports::ImportIndex<'a>,
     resolver: &dyn ImportResolution,
     warn: impl FnMut(&Path, usize),
 ) -> Vec<ResolvedMount> {
     let mut mounts = Vec::new();
-    let visited = super::hono_imports::resolve_mounts(facts, resolver, warn, &mut mounts);
+    let visited = super::hono_imports::resolve_mounts(imports, facts, resolver, warn, &mut mounts);
     for (path, file) in facts {
         if file.evidence_only {
             continue;

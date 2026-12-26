@@ -483,18 +483,3 @@ fn leaf_site(file: PathBuf, binding: &str) -> RouteSite {
         implicit_head: false,
     }
 }
-
-#[test]
-fn hono_willow_expands_shared_router_once() {
-    let prepared = prepare_analysis(&fixture("hono-willow"), None).unwrap();
-    let facts = prepared
-        .source_files
-        .iter()
-        .filter_map(|path| {
-            let file = prepared.facts.get(path)?.server_routes.as_ref()?;
-            Some((path.clone(), file.clone()))
-        })
-        .collect();
-    let mounts = super::mounts::test_support::resolve_mounts(&facts);
-    assert_eq!(mounts.iter().filter(|m| m.parent == "router").count(), 1);
-}

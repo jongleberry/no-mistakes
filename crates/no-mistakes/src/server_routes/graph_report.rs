@@ -79,7 +79,8 @@ fn build_report_and_relationships(
     let mut routes = Vec::new();
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
-    let mounts = resolve_mounts_with_resolver(facts, resolver, |path, line| {
+    let mut imports = super::hono_imports::ImportIndex::default();
+    let mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line| {
         diagnostics.push(Diagnostic {
             severity: Severity::Warning,
             file: relative_string(root, path),
@@ -100,7 +101,7 @@ fn build_report_and_relationships(
                 }),
         );
         let imported = super::hono_imports::imported_routes(
-            root, path, file_facts, facts, resolver, &mut diagnostics,
+            root, path, file_facts, facts, &mut imports, resolver, &mut diagnostics,
         );
         for site in file_facts.routes.iter().chain(&imported) {
             for route in expand_site(root, site, facts, &mounts) {

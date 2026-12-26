@@ -1,4 +1,4 @@
-use super::model::{FileFacts, RouteSite};
+use super::model::{FileFacts, ImportBinding, RouteSite};
 use super::mounts::ResolvedMount;
 use super::normalize::join_paths_for_matching;
 use super::types::{Diagnostic, Severity};
@@ -7,20 +7,53 @@ use no_mistakes_ts_analysis::server_routes_extract::model::HonoExport;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+#[derive(Default)]
+pub(super) struct ImportIndex<'a> {
+    files: crate::fx::FxHashMap<&'a Path, crate::fx::FxHashMap<&'a str, &'a ImportBinding>>,
+    #[cfg(test)]
+    pub(super) indexed_bindings: usize,
+}
+
+impl<'a> ImportIndex<'a> {
+    fn get(
+        &mut self,
+        path: &'a Path,
+        file: &'a FileFacts,
+        local: &str,
+    ) -> Option<&'a ImportBinding> {
+        let imports = self.files.entry(path).or_insert_with(|| {
+            let mut imports = crate::fx::fx_map_with_capacity(file.imports.len());
+            for import in &file.imports {
+                #[cfg(test)]
+                {
+                    self.indexed_bindings += 1;
+                }
+                // Preserve the first match for duplicate local names.
+                imports.entry(import.local.as_str()).or_insert(import);
+            }
+            imports
+        });
+        imports.get(local).copied()
+    }
+}
+
 // Hono overloads the first argument. Decide which calls selected a string
 // only after the shared resolver can see the exporting module's facts.
-pub(super) fn imported_routes(
+pub(super) fn imported_routes<'a>(
     root: &Path,
-    path: &Path,
-    file: &FileFacts,
-    facts: &HashMap<PathBuf, FileFacts>,
+    path: &'a Path,
+    file: &'a FileFacts,
+    facts: &'a HashMap<PathBuf, FileFacts>,
+    imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Vec<RouteSite> {
     let mut routes = Vec::new();
     let mut paths: Vec<Option<&str>> = Vec::new();
     for group in &file.hono_imports {
-        let value = resolve_export(path, &group.local, facts, resolver)
+        let value = imports
+            .get(path, file, &group.local)
+            .and_then(|import| resolve_export(path, import, facts, imports, resolver))
             .and_then(|(_, target, name)| target.hono_exports.get(name));
         let previous = group
             .previous
@@ -58,11 +91,11 @@ pub(super) fn imported_routes(
 // distinct names through the same file, including back through itself.
 fn resolve_export<'a>(
     path: &Path,
-    local: &str,
+    import: &'a ImportBinding,
     facts: &'a HashMap<PathBuf, FileFacts>,
+    imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
 ) -> Option<(&'a PathBuf, &'a FileFacts, &'a str)> {
-    let import = facts.get(path)?.imports.iter().find(|i| i.local == local)?;
     let mut target = resolver.resolve(&import.source, path)?;
     let mut name = import.imported.as_str();
     let mut seen = std::collections::HashSet::new();
@@ -77,7 +110,7 @@ fn resolve_export<'a>(
         } else if let Some(import) = file
             .exports
             .get(name)
-            .and_then(|local| file.imports.iter().find(|i| &i.local == local))
+            .and_then(|local| imports.get(path, file, local))
         {
             target = resolver.resolve(&import.source, path)?;
             name = &import.imported;
@@ -91,11 +124,12 @@ fn resolve_child<'a>(
     path: &Path,
     local: &str,
     facts: &'a HashMap<PathBuf, FileFacts>,
+    imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
 ) -> Option<(&'a PathBuf, String)> {
     let (path, file) = facts.get_key_value(path)?;
-    if file.imports.iter().any(|import| import.local == local) {
-        let (target, file, name) = resolve_export(path, local, facts, resolver)?;
+    if let Some(import) = imports.get(path, file, local) {
+        let (target, file, name) = resolve_export(path, import, facts, imports, resolver)?;
         let binding = file.exports.get(name)?;
         is_app(file, binding).then(|| (target, binding.clone()))
     } else {
@@ -114,6 +148,7 @@ fn is_app(file: &FileFacts, name: &str) -> bool {
 }
 
 pub(super) fn resolve_mounts<'a>(
+    imports: &mut ImportIndex<'a>,
     facts: &'a HashMap<PathBuf, FileFacts>,
     resolver: &dyn ImportResolution,
     mut warn: impl FnMut(&Path, usize),
@@ -133,7 +168,8 @@ pub(super) fn resolve_mounts<'a>(
         visited.insert((path, index));
         let file = &facts[path];
         let mount = &file.mounts[index];
-        let Some((child_file, child)) = resolve_child(path, &mount.child, facts, resolver) else {
+        let Some((child_file, child)) = resolve_child(path, &mount.child, facts, imports, resolver)
+        else {
             if !file.evidence_only {
                 warn(path, line);
             }

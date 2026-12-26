@@ -5,6 +5,7 @@ use crate::cache_key_policy::{evaluate, hit, local_action_dir, options, RULE_ID}
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::config::rules::RuleDef;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
@@ -145,8 +146,11 @@ fn check_path(
                 hit(
                     &rel,
                     line,
-                    format!(
-                        "Cannot read GitHub Actions YAML as UTF-8 ({error}); restore a readable file so cache keys can be checked."
+                    with_message(
+                        application.message,
+                        format!(
+                            "Cannot read GitHub Actions YAML as UTF-8 ({error}); restore a readable file so cache keys can be checked."
+                        ),
                     ),
                 )
             })

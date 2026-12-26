@@ -226,6 +226,11 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
             );
         }
     };
+    let iris = "iris/package.json";
+    std::fs::copy(root.join("switch.json"), root.join(iris)).unwrap();
+    check(iris, &["iris/bud/dusk.test.ts", "iris/dawn.test.ts"]);
+    git(root, &["restore", iris]);
+
     let manifest = "petal/package.json";
     let consumers = ["bloom.test.ts", "vine.test.ts"];
     std::fs::copy(root.join("switch.json"), root.join(manifest)).unwrap();

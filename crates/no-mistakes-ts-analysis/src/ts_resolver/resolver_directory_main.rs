@@ -111,12 +111,13 @@ pub fn relative_import_directory(
     sources: &dyn crate::source_access::SourceAccess,
     changed: impl Fn(&Path) -> bool,
 ) -> Option<PathBuf> {
-    if !is_relative_specifier(specifier) {
+    let stripped = strip_specifier_query_fragment(specifier);
+    if !is_relative_specifier(stripped) {
         return None;
     }
     let parent = importer.parent()?;
-    let stripped = strip_specifier_query_fragment(specifier);
-    if stripped != specifier && !specifier.contains('?') {
+    // A suffixed dot like `..#view` becomes relative only after stripping.
+    if stripped != specifier && !specifier.contains('?') && is_relative_specifier(specifier) {
         // As in resolve_matching, a literal hash wins over fragment stripping.
         // Even an unchanged literal can hide a changed stripped directory.
         let literal = normalize_path(&parent.join(specifier));

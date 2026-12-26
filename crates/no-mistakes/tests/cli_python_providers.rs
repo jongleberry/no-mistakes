@@ -63,6 +63,7 @@ fn python_visibility_warns_only_for_unproven_providers() {
         files,
         [
             "breaks.py",
+            "conditional_star.py",
             "fallback.py",
             "filtered.py",
             "maybe.py",
@@ -144,6 +145,10 @@ fn python_visibility_resolves_ordered_and_qualified_uses() {
         ("shop/orders.py", "Status", "back_edge.py", true),
         ("shop/users.py", "Status", "back_edge.py", true),
         ("shop/users.py", "Status", "once.py", false),
+        ("shop/orders.py", "Status", "conditional_star.py", false),
+        ("shop/users.py", "Status", "conditional_star.py", false),
+        ("shop/orders.py", "Status", "via_global.py", false),
+        ("shop/users.py", "Status", "via_global.py", true),
         ("shop/orders.py", "Status", "early.py", true),
         ("shop/users.py", "Status", "early.py", false),
         ("shop/orders.py", "Status", "via_precedence.py", false),

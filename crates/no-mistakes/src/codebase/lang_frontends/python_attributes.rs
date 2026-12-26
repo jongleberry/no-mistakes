@@ -83,6 +83,9 @@ impl<'a> Reader<'a> {
             let binding = scope.modules.remove(&name).flatten();
             if self.scopes[0].modules.get(&name) != Some(&binding) {
                 self.bind(&name, binding);
+                if let Some(import) = scope.global_imports.remove(&name) {
+                    self.file.bindings.insert(name, import);
+                }
             }
         }
         true
@@ -106,6 +109,7 @@ impl Reader<'_> {
                 .insert(name.to_owned(), self.file.stars.len());
         }
         let scope = self.scopes.last_mut().expect("module scope");
+        scope.global_imports.remove(name);
         scope.modules.insert(name.to_owned(), module);
     }
 

@@ -14,6 +14,7 @@ use std::path::Path;
 struct Scope {
     // None hides an outer import.
     modules: BTreeMap<String, Option<String>>,
+    global_imports: BTreeMap<String, (String, String)>,
     globals: std::collections::BTreeSet<String>,
     class: bool,
     comprehension: bool,
@@ -100,6 +101,11 @@ impl Reader<'_> {
             let binding = (module.clone(), name.to_owned());
             if self.scopes.len() == 1 {
                 self.file.bindings.insert(local.to_owned(), binding.clone());
+            } else if let Some(scope) = self.scopes.last_mut().filter(|s| s.globals.contains(local))
+            {
+                scope
+                    .global_imports
+                    .insert(local.to_owned(), binding.clone());
             }
             self.file.record(binding, alias.start().to_usize());
         }

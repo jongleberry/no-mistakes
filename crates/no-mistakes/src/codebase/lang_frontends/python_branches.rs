@@ -37,7 +37,8 @@ impl Branch {
         if self.exports != other.exports {
             self.exports = super::exports::Exports::Unknown;
         }
-        if self.stars != other.stars {
+        let different_stars = self.stars != other.stars;
+        if different_stars {
             self.stars.truncate(
                 self.stars
                     .iter()
@@ -56,14 +57,16 @@ impl Branch {
         for key in keys {
             let left = self.modules.get(&key);
             let right = other.modules.get(&key);
-            if left == right
+            if !different_stars
+                && left == right
                 && self.bound.get(&key) == other.bound.get(&key)
                 && self.bindings.get(&key) == other.bindings.get(&key)
                 && self.declared.contains(&key) == other.declared.contains(&key)
             {
                 continue;
             }
-            if reader.scopes.len() == 1
+            if !different_stars
+                && reader.scopes.len() == 1
                 && (left.is_some_and(Option::is_some) || right.is_some_and(Option::is_some))
             {
                 reader.file.uncertain.insert(key.clone());

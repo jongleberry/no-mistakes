@@ -31,3 +31,19 @@ pub fn calls_glob_registry_http() {
     use wire_http::*;
     let _ = Request::new();
 }
+
+pub fn calls_unrenamed_custom_lib_name() -> u8 {
+    alias_api::ping_api()
+}
+
+pub fn calls_renamed_custom_lib_name() -> u8 {
+    renamed_api::ping_api()
+}
+
+pub fn calls_pkg_name_not_exposed() -> u8 {
+    alias_lib_pkg::ping_api()
+}
+
+pub fn calls_patched_registry_dep() -> u8 {
+    patched_svc::run()
+}

@@ -54,12 +54,14 @@ pub(super) fn discover_package_deps(
     let file_set: PathSet = files.keys().cloned().collect();
     let mut parsed_manifests = Vec::with_capacity(sorted.len());
     let mut pkg_lib_by_dir: FxHashMap<PathBuf, PathBuf> = fx_map();
+    let mut lib_name_by_path: FxHashMap<PathBuf, String> = fx_map();
     let mut target_info: FxHashMap<PathBuf, TargetInfo> = fx_map();
 
     for pkg_root in &sorted {
         let parsed = read_manifest(pkg_root, &file_set, sources, &mut target_info, parse_errors);
         if let Some(ref lib) = parsed.lib_path {
             pkg_lib_by_dir.insert((*pkg_root).clone(), lib.clone());
+            lib_name_by_path.insert(lib.clone(), parsed.lib_name.clone());
         }
         parsed_manifests.push(parsed);
     }
@@ -102,6 +104,7 @@ pub(super) fn discover_package_deps(
             ws_deps,
             patches,
             &pkg_lib_by_dir,
+            &lib_name_by_path,
         );
         let build_deps = collect_deps(
             &pm.pkg_root,
@@ -110,6 +113,7 @@ pub(super) fn discover_package_deps(
             ws_deps,
             patches,
             &pkg_lib_by_dir,
+            &lib_name_by_path,
         );
         packages.insert(
             pm.pkg_root,

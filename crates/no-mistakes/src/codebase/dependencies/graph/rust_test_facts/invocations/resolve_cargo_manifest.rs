@@ -1,4 +1,4 @@
-use super::super::manifests::workspace_deps::parse::detect_build_script;
+use super::super::manifests::workspace_deps::parse::{detect_build_script, Patches};
 use super::resolve_cargo_deps::{CrateDepTarget, TargetInfo, TargetKind};
 use super::resolve_targets::convention_target_name;
 use crate::codebase::ts_resolver::normalize_path;
@@ -44,6 +44,24 @@ pub(super) fn merge_dep_target(left: CrateDepTarget, right: CrateDepTarget) -> C
     }
     libs.sort();
     libs.dedup();
+    CrateDepTarget::Ambiguous(libs)
+}
+
+pub(super) fn classify_non_path_dep(
+    real_pkg: &str,
+    patches: Option<&Patches>,
+    pkg_lib_by_dir: &FxHashMap<PathBuf, PathBuf>,
+) -> CrateDepTarget {
+    let Some(patch_dirs) = patches.and_then(|m| m.get(real_pkg)) else {
+        return CrateDepTarget::External(real_pkg.replace('-', "_"));
+    };
+    let mut libs: Vec<PathBuf> = patch_dirs
+        .iter()
+        .filter_map(|d| pkg_lib_by_dir.get(d).cloned())
+        .collect();
+    libs.sort();
+    libs.dedup();
+    // Without checking version/source compatibility, a patch cannot be proven active.
     CrateDepTarget::Ambiguous(libs)
 }
 

@@ -167,6 +167,51 @@ fn cargo_deps_scope_workspace_crate_heads_to_declared_dependencies() {
     );
     assert_eq!(glob_reg.target, ResolvedCallTarget::Unknown);
 
+    let alias_lib = rel(&root, "crates/alias_lib/src/lib.rs");
+    let patched_svc = rel(&root, "crates/patched_svc/src/lib.rs");
+    for caller in [
+        "calls_unrenamed_custom_lib_name",
+        "calls_renamed_custom_lib_name",
+    ] {
+        assert!(has_call_edge(
+            &graph,
+            &cargo_deps,
+            caller,
+            &alias_lib,
+            "ping_api"
+        ));
+    }
+    assert!(!has_call_edge(
+        &graph,
+        &cargo_deps,
+        "calls_pkg_name_not_exposed",
+        &alias_lib,
+        "ping_api"
+    ));
+    let pkg_name_call = site(
+        &graph,
+        &cargo_deps,
+        "calls_pkg_name_not_exposed",
+        "alias_lib_pkg::ping_api",
+    );
+    assert_eq!(pkg_name_call.target, ResolvedCallTarget::Unknown);
+
+    assert!(!has_call_edge(
+        &graph,
+        &cargo_deps,
+        "calls_patched_registry_dep",
+        &patched_svc,
+        "run"
+    ));
+    let patched = site(
+        &graph,
+        &cargo_deps,
+        "calls_patched_registry_dep",
+        "patched_svc::run",
+    );
+    assert!(patched.has_unknown_target());
+    assert_eq!(functions(patched), vec![(patched_svc, "run".to_string())]);
+
     assert!(has_call_edge(
         &graph,
         &main_rs,

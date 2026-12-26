@@ -3,7 +3,7 @@ use super::super::manifests::workspace_deps::parse::{
 };
 use super::super::manifests::workspace_deps_resolve::workspace_patterns;
 use super::resolve_cargo_deps::CrateDepTarget;
-use super::resolve_cargo_manifest::{merge_dep_target, read_toml_or_record};
+use super::resolve_cargo_manifest::{classify_non_path_dep, merge_dep_target, read_toml_or_record};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
@@ -117,11 +117,19 @@ pub(super) fn collect_deps(
     ws_deps: Option<&FxHashMap<String, WorkspaceDep>>,
     patches: Option<&Patches>,
     pkg_lib_by_dir: &FxHashMap<PathBuf, PathBuf>,
+    lib_name_by_path: &FxHashMap<PathBuf, String>,
 ) -> FxHashMap<String, CrateDepTarget> {
     let mut out: FxHashMap<String, CrateDepTarget> = fx_map();
     for (alias_key, spec) in dep_entries_in(raw, sections) {
-        let alias = alias_key.replace('-', "_");
-        let target = classify_dep(pkg_root, alias_key, spec, ws_deps, patches, pkg_lib_by_dir);
+        let (target, is_renamed) =
+            classify_dep(pkg_root, alias_key, spec, ws_deps, patches, pkg_lib_by_dir);
+        let alias = match &target {
+            CrateDepTarget::Local(lib) if !is_renamed => lib_name_by_path
+                .get(lib)
+                .cloned()
+                .unwrap_or_else(|| alias_key.replace('-', "_")),
+            _ => alias_key.replace('-', "_"),
+        };
         let merged = match out.remove(&alias) {
             Some(existing) => merge_dep_target(existing, target),
             None => target,
@@ -138,52 +146,40 @@ fn classify_dep(
     ws_deps: Option<&FxHashMap<String, WorkspaceDep>>,
     patches: Option<&Patches>,
     pkg_lib_by_dir: &FxHashMap<PathBuf, PathBuf>,
-) -> CrateDepTarget {
+) -> (CrateDepTarget, bool) {
     let renamed = spec.get("package").and_then(toml::Value::as_str);
     if let Some(rel) = spec.get("path").and_then(toml::Value::as_str) {
         let dir = normalize_path(&pkg_root.join(rel));
-        return pkg_lib_by_dir.get(&dir).map_or_else(
+        let target = pkg_lib_by_dir.get(&dir).map_or_else(
             || CrateDepTarget::Ambiguous(Vec::new()),
             |lib| CrateDepTarget::Local(lib.clone()),
         );
+        return (target, renamed.is_some());
     }
     if spec.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
         let ws_key = renamed.unwrap_or(alias_key);
         let Some(ws_dep) = ws_deps.and_then(|m| m.get(ws_key)) else {
-            return CrateDepTarget::Ambiguous(Vec::new());
+            return (CrateDepTarget::Ambiguous(Vec::new()), renamed.is_some());
         };
+        let is_renamed = renamed.is_some() || ws_dep.package.is_some();
         if let Some(ref dir) = ws_dep.path {
-            return pkg_lib_by_dir.get(dir).map_or_else(
+            let target = pkg_lib_by_dir.get(dir).map_or_else(
                 || CrateDepTarget::Ambiguous(Vec::new()),
                 |lib| CrateDepTarget::Local(lib.clone()),
             );
+            return (target, is_renamed);
         }
-        return classify_non_path_dep(
-            ws_dep.package.as_deref().unwrap_or(ws_key),
-            patches,
-            pkg_lib_by_dir,
+        return (
+            classify_non_path_dep(
+                ws_dep.package.as_deref().unwrap_or(ws_key),
+                patches,
+                pkg_lib_by_dir,
+            ),
+            is_renamed,
         );
     }
-    classify_non_path_dep(renamed.unwrap_or(alias_key), patches, pkg_lib_by_dir)
-}
-
-fn classify_non_path_dep(
-    real_pkg: &str,
-    patches: Option<&Patches>,
-    pkg_lib_by_dir: &FxHashMap<PathBuf, PathBuf>,
-) -> CrateDepTarget {
-    let Some(patch_dirs) = patches.and_then(|m| m.get(real_pkg)) else {
-        return CrateDepTarget::External(real_pkg.replace('-', "_"));
-    };
-    let mut libs: Vec<PathBuf> = patch_dirs
-        .iter()
-        .filter_map(|d| pkg_lib_by_dir.get(d).cloned())
-        .collect();
-    libs.sort();
-    libs.dedup();
-    if libs.len() == 1 && patch_dirs.iter().all(|d| pkg_lib_by_dir.contains_key(d)) {
-        CrateDepTarget::Local(libs.remove(0))
-    } else {
-        CrateDepTarget::Ambiguous(libs)
-    }
+    (
+        classify_non_path_dep(renamed.unwrap_or(alias_key), patches, pkg_lib_by_dir),
+        renamed.is_some(),
+    )
 }

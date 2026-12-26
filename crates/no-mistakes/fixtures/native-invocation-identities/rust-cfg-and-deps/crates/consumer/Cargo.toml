@@ -11,9 +11,12 @@ ws_ledger = { package = "ledger", workspace = true }
 router = { path = "../router" }
 codec = { path = "../codec" }
 nested_mod = { path = "../nested_mod" }
+alias-lib-pkg = { path = "../alias_lib" }
+renamed_api = { package = "alias-lib-pkg", path = "../alias_lib" }
+patched_svc = "2"
 
 [target.'cfg(unix)'.dependencies]
-clock_dep = { path = "../clock_unix" }
+clock_dep = { package = "clock_unix", path = "../clock_unix" }
 
 [target.'cfg(not(unix))'.dependencies]
-clock_dep = { path = "../clock_other" }
+clock_dep = { package = "clock_other", path = "../clock_other" }

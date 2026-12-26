@@ -10,3 +10,5 @@ tests:
       - crates/router
       - crates/codec
       - crates/nested_mod
+      - crates/alias_lib
+      - crates/patched_svc

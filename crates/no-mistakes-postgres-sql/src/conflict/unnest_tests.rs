@@ -69,12 +69,40 @@ fn expands_single_unnest_star_with_one_dim_scalar_arrays() {
     let partial_alias = shape(
         "INSERT INTO shipment_parts (shipment_id, revision) \
          SELECT * FROM unnest($1::uuid[], $2::integer[]) AS s(shipment_id) \
-         ORDER BY 1, 2 ON CONFLICT (shipment_id, revision) DO NOTHING",
+         ORDER BY s.shipment_id, s.unnest ON CONFLICT (shipment_id, revision) DO NOTHING",
     );
     assert_eq!(
         partial_alias.select_list.as_deref(),
+        Some(["s.shipment_id", "s.unnest"].map(str::to_string).as_slice())
+    );
+
+    let partial_ambiguous = shape(
+        "INSERT INTO shipment_parts (shipment_id, revision, part_id) \
+         SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[]) AS s(shipment_id) \
+         ORDER BY 1, 2, 3 ON CONFLICT (shipment_id, revision, part_id) DO NOTHING",
+    );
+    assert_eq!(
+        partial_ambiguous.select_list.as_deref(),
         Some(
-            ["s.shipment_id", "\"__nm_unnest_pos_2\""]
+            [
+                "s.shipment_id",
+                "\"__nm_unnest_pos_2\"",
+                "\"__nm_unnest_pos_3\"",
+            ]
+            .map(str::to_string)
+            .as_slice()
+        )
+    );
+
+    let partial_collides_default = shape(
+        "INSERT INTO shipment_parts (shipment_id, revision) \
+         SELECT * FROM unnest($1::uuid[], $2::integer[]) AS s(unnest) \
+         ORDER BY 1, 2 ON CONFLICT (shipment_id, revision) DO NOTHING",
+    );
+    assert_eq!(
+        partial_collides_default.select_list.as_deref(),
+        Some(
+            ["s.unnest", "\"__nm_unnest_pos_2\""]
                 .map(str::to_string)
                 .as_slice()
         )

@@ -83,19 +83,21 @@ fn expand_single_unnest_wildcard(select: &Select) -> Option<Vec<String>> {
         return None;
     }
     let alias_cols = valid_alias_columns(alias, array_exprs.len())?;
-    let qualified_qualifier = pg_quote_ident(&qualifier);
-    Some(
-        (0..array_exprs.len())
-            .map(|index| match alias_cols.get(index) {
-                Some(col) => format!("{qualified_qualifier}.{}", pg_quote_ident(col)),
-                None if array_exprs.len() == 1 && alias.is_some() => {
-                    format!("{qualified_qualifier}.{qualified_qualifier}")
-                }
-                None if array_exprs.len() == 1 => "unnest".to_string(),
-                None => format!("{UNNEST_POS_PREFIX}{}\"", index + 1),
-            })
-            .collect(),
-    )
+    let qual = pg_quote_ident(&qualifier);
+    let default_unnest = alias.is_some()
+        && array_exprs.len() > 1
+        && array_exprs.len() - alias_cols.len() == 1
+        && !alias_cols.iter().any(|col| col == "unnest");
+    let cols = (0..array_exprs.len())
+        .map(|i| match alias_cols.get(i) {
+            Some(col) => format!("{qual}.{}", pg_quote_ident(col)),
+            None if array_exprs.len() == 1 && alias.is_some() => format!("{qual}.{qual}"),
+            None if array_exprs.len() == 1 => "unnest".to_string(),
+            None if default_unnest => format!("{qual}.unnest"),
+            None => format!("{UNNEST_POS_PREFIX}{}\"", i + 1),
+        })
+        .collect();
+    Some(cols)
 }
 
 fn single_unnest_source(factor: &TableFactor) -> Option<(Vec<&Expr>, Option<&TableAlias>)> {

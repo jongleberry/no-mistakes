@@ -408,6 +408,18 @@ fn unnest_star_expands_safely_and_routes_unexpandable_wildcards_through_unanalyz
               ORDER BY 1, 2, 3 ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
     assert!(findings_for_sql("q.ts", 1, ok, &catalog, true).is_empty());
 
+    let partial_default = "INSERT INTO shipment_parts (shipment_id, revision, part_id) \
+                           SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[]) AS s(shipment_id, revision) \
+                           ORDER BY s.shipment_id, s.revision, s.unnest \
+                           ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    assert!(findings_for_sql("q.ts", 1, partial_default, &catalog, true).is_empty());
+
+    let partial_bare_default = "INSERT INTO shipment_parts (shipment_id, revision, part_id) \
+                                SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[]) AS s(shipment_id, revision) \
+                                ORDER BY shipment_id, revision, unnest \
+                                ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    assert!(findings_for_sql("q.ts", 1, partial_bare_default, &catalog, true).is_empty());
+
     let wrong = "INSERT INTO shipment_parts (shipment_id, revision, part_id, state) \
                  SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[], $4::text[]) \
                  ORDER BY 2, 1, 3 ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";

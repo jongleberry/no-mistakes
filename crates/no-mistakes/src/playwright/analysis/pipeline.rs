@@ -180,6 +180,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     let mut uses = std::mem::take(&mut test_analysis.browser_setting_uses);
     uses.retain(|setting| !one_app_of_several || setting.warning.key == "baseURL");
     let lost = one_per_config_line(uses);
+    let warning = super::pipeline_finish::config_warning(root, &route_idx, &test_analysis);
     let mut analysis = super::pipeline_finish::finish_analysis(
         root,
         settings,
@@ -187,7 +188,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         setup,
         test_analysis,
         facts,
-        (snapshot, session, route_idx.config_warning.clone()),
+        (snapshot, session, warning),
     )?;
     let warnings = &mut analysis.coverage.warnings;
     warnings.extend(matcher_warnings.iter().cloned());

@@ -72,6 +72,15 @@ fn direct_page_visits_require_the_whole_next_mount() {
             1,
             "{plan}"
         );
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["file"] == "specs/uncertain.spec.ts"
+                    && w["type"] == "playwright-navigation-unresolved"),
+            "{plan}"
+        );
         assert_eq!(
             plan["selected_tests"][0]["test_file"],
             "specs/mounted.spec.ts"
@@ -137,4 +146,16 @@ fn mounted_redirects_exclude_only_fully_shadowed_pages() {
             "{plan}"
         );
     }
+}
+
+#[test]
+fn standalone_edges_warn_when_a_capture_needs_a_second_hop() {
+    let fixture = materialize("../test-cases/playwright", "quince-chain");
+    let root = fixture.path().to_str().unwrap();
+    let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
+    assert!(report["edges"].as_array().unwrap().is_empty(), "{report}");
+    assert!(report["nextConfigWarnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("next.config.ts"));
 }

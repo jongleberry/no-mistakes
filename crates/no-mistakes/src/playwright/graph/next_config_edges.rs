@@ -69,7 +69,7 @@ pub(super) fn dependencies(
 pub(super) fn possible(index: &RouteIndex, url: Option<&str>) -> Option<std::path::PathBuf> {
     use no_mistakes_playwright::matcher;
     let config = index.next_config.as_ref()?;
-    if index.aliases.possible_capture(url) {
+    if index.possible_mount(url) || index.aliases.possible_capture(url) {
         return Some(config.clone());
     }
     let folded = url.map(str::to_ascii_lowercase);

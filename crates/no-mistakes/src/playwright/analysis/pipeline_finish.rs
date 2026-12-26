@@ -79,3 +79,16 @@ pub(crate) fn finish_analysis(
     analysis.next_config_warnings.extend(config_warning);
     Ok(analysis)
 }
+
+pub(super) fn config_warning(
+    root: &Path,
+    index: &super::context::RouteIndex,
+    tests: &TestFileAnalysis,
+) -> Option<String> {
+    if tests.uncertain_next_visit {
+        let file =
+            crate::codebase::ts_source::relative_slash_path(root, index.next_config.as_ref()?);
+        return Some(format!("{file}: cannot resolve a visited Next.js redirect or rewrite. Check the path parameters and chained destinations."));
+    }
+    index.config_warning.clone()
+}

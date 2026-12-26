@@ -70,7 +70,13 @@ impl RouteIndex {
     /// Every route that accepts the destination after redirects and rewrites.
     /// Returns no routes when the URL maps to a non-page destination.
     pub fn matching(&self, url: &str) -> Vec<&RouteTarget> {
-        let Some(url) = self.mapped_url(url) else {
+        self.visit_matches(url, &mut false)
+    }
+
+    pub(super) fn visit_matches(&self, url: &str, uncertain: &mut bool) -> Vec<&RouteTarget> {
+        let (target, _, unresolved) = self.resolve_visit(url);
+        *uncertain |= unresolved;
+        let Some(url) = target else {
             return Vec::new();
         };
         self.filesystem_matches(&url)

@@ -110,6 +110,9 @@ pub(super) fn manifest_gap(
     targets: Option<&CargoTargetRoots>,
     path: &Path,
 ) -> Option<String> {
+    if !is_rust(path) {
+        return None;
+    }
     let (manifest, err) = targets?.manifest_error(path)?;
     Some(format!(
         "failed to read Cargo manifest `{}`: {err}",

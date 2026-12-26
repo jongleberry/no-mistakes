@@ -1,4 +1,4 @@
-use super::resolve_cargo_manifest::read_manifest;
+use super::resolve_cargo_manifest::{merge_dep_target, read_manifest};
 use super::resolve_cargo_workspace::{
     collect_deps, find_workspace, has_repo_cargo_override, WorkspaceInfo,
 };
@@ -65,7 +65,7 @@ pub(super) fn discover_package_deps(
     }
 
     let norm_root = normalize_path(root);
-    let overridden = has_repo_cargo_override(&norm_root, &sorted, sources);
+    let overridden = has_repo_cargo_override(&norm_root, &sorted, sources, parse_errors);
     let mut ws_cache: FxHashMap<PathBuf, Option<WorkspaceInfo>> = fx_map();
     let mut packages: FxHashMap<PathBuf, PackageDeps> = fx_map();
 
@@ -82,7 +82,14 @@ pub(super) fn discover_package_deps(
             );
             continue;
         };
-        let ws = find_workspace(&norm_root, &pm.pkg_root, raw, sources, &mut ws_cache);
+        let ws = find_workspace(
+            &norm_root,
+            &pm.pkg_root,
+            raw,
+            sources,
+            &mut ws_cache,
+            parse_errors,
+        );
         let own_patches = raw.get("patch").map(|_| {
             super::super::manifests::workspace_deps::parse::local_patches(&pm.pkg_root, raw)
         });
@@ -116,23 +123,6 @@ pub(super) fn discover_package_deps(
         );
     }
     (packages, target_info)
-}
-
-pub(super) fn merge_dep_target(left: CrateDepTarget, right: CrateDepTarget) -> CrateDepTarget {
-    if left == right {
-        return left;
-    }
-    let mut libs = Vec::new();
-    for item in [left, right] {
-        match item {
-            CrateDepTarget::Local(p) => libs.push(p),
-            CrateDepTarget::Ambiguous(ps) => libs.extend(ps),
-            CrateDepTarget::External(_) => {}
-        }
-    }
-    libs.sort();
-    libs.dedup();
-    CrateDepTarget::Ambiguous(libs)
 }
 
 impl super::resolve_index::RustCallIndex<'_> {

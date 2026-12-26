@@ -2,10 +2,12 @@ use super::super::manifests::workspace_deps::parse::{
     dep_entries_in, local_patches, parse_ws_dep, Patches, WorkspaceDep,
 };
 use super::super::manifests::workspace_deps_resolve::workspace_patterns;
-use super::resolve_cargo_deps::{merge_dep_target, CrateDepTarget};
+use super::resolve_cargo_deps::CrateDepTarget;
+use super::resolve_cargo_manifest::{merge_dep_target, read_toml_or_record};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(super) struct WorkspaceInfo {
@@ -20,6 +22,7 @@ pub(super) fn find_workspace<'a>(
     raw: &toml::Value,
     sources: &SourceStore,
     cache: &'a mut FxHashMap<PathBuf, Option<WorkspaceInfo>>,
+    parse_errors: &mut HashMap<PathBuf, String>,
 ) -> Option<&'a WorkspaceInfo> {
     let ws_dir = raw
         .get("package")
@@ -30,10 +33,10 @@ pub(super) fn find_workspace<'a>(
             pkg_root
                 .ancestors()
                 .take_while(|a| a.starts_with(norm_root))
-                .find(|a| load_workspace(a, sources, cache).is_some())
+                .find(|a| load_workspace(a, sources, cache, parse_errors).is_some())
                 .map(Path::to_path_buf)
         })?;
-    let info = load_workspace(&ws_dir, sources, cache)?;
+    let info = load_workspace(&ws_dir, sources, cache, parse_errors)?;
     let excluded = info.excludes.as_ref().is_some_and(|set| {
         pkg_root
             .strip_prefix(&ws_dir)
@@ -46,13 +49,11 @@ fn load_workspace<'a>(
     dir: &Path,
     sources: &SourceStore,
     cache: &'a mut FxHashMap<PathBuf, Option<WorkspaceInfo>>,
+    parse_errors: &mut HashMap<PathBuf, String>,
 ) -> Option<&'a WorkspaceInfo> {
     if !cache.contains_key(dir) {
-        let info = sources
-            .read_path(&dir.join("Cargo.toml"))
-            .ok()
-            .and_then(|t| toml::from_str::<toml::Value>(&t).ok())
-            .and_then(|val| {
+        let info =
+            read_toml_or_record(dir.join("Cargo.toml"), sources, parse_errors).and_then(|val| {
                 let deps = val
                     .get("workspace")?
                     .get("dependencies")
@@ -78,6 +79,7 @@ pub(super) fn has_repo_cargo_override(
     norm_root: &Path,
     pkgs: &[&PathBuf],
     sources: &SourceStore,
+    parse_errors: &mut HashMap<PathBuf, String>,
 ) -> bool {
     let mut seen = FxHashSet::default();
     pkgs.iter()
@@ -93,15 +95,18 @@ pub(super) fn has_repo_cargo_override(
             if matches!(path.try_exists(), Ok(false)) {
                 return false;
             }
-            sources
-                .read_path(&path)
-                .ok()
-                .and_then(|t| toml::from_str::<toml::Value>(&t).ok())
-                .is_none_or(|c| {
-                    ["patch", "replace", "include", "paths"]
-                        .iter()
-                        .any(|k| c.get(*k).is_some())
-                })
+            let text = match sources.read_path(&path) {
+                Ok(text) => text,
+                Err(err) => {
+                    parse_errors.insert(path, err.to_string());
+                    return true;
+                }
+            };
+            toml::from_str::<toml::Value>(&text).ok().is_none_or(|c| {
+                ["patch", "replace", "include", "paths"]
+                    .iter()
+                    .any(|k| c.get(*k).is_some())
+            })
         })
 }
 

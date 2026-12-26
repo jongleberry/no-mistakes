@@ -1,5 +1,5 @@
 use super::super::manifests::workspace_deps::parse::detect_build_script;
-use super::resolve_cargo_deps::{TargetInfo, TargetKind};
+use super::resolve_cargo_deps::{CrateDepTarget, TargetInfo, TargetKind};
 use super::resolve_targets::convention_target_name;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
@@ -14,6 +14,39 @@ pub(super) struct ParsedManifest {
     pub raw: Option<toml::Value>,
 }
 
+pub(super) fn read_toml_or_record(
+    path: PathBuf,
+    sources: &SourceStore,
+    parse_errors: &mut HashMap<PathBuf, String>,
+) -> Option<toml::Value> {
+    match sources.read_path(&path) {
+        Ok(text) => toml::from_str::<toml::Value>(&text).ok(),
+        Err(err) => {
+            if !matches!(path.try_exists(), Ok(false)) {
+                parse_errors.insert(path, err.to_string());
+            }
+            None
+        }
+    }
+}
+
+pub(super) fn merge_dep_target(left: CrateDepTarget, right: CrateDepTarget) -> CrateDepTarget {
+    if left == right {
+        return left;
+    }
+    let mut libs = Vec::new();
+    for item in [left, right] {
+        match item {
+            CrateDepTarget::Local(p) => libs.push(p),
+            CrateDepTarget::Ambiguous(ps) => libs.extend(ps),
+            CrateDepTarget::External(_) => {}
+        }
+    }
+    libs.sort();
+    libs.dedup();
+    CrateDepTarget::Ambiguous(libs)
+}
+
 pub(super) fn read_manifest(
     pkg_root: &Path,
     file_set: &PathSet,
@@ -26,16 +59,7 @@ pub(super) fn read_manifest(
         .and_then(|n| n.to_str())
         .unwrap_or("crate")
         .replace('-', "_");
-    let manifest_path = pkg_root.join("Cargo.toml");
-    let raw = match sources.read_path(&manifest_path) {
-        Ok(text) => toml::from_str::<toml::Value>(&text).ok(),
-        Err(err) => {
-            if !matches!(manifest_path.try_exists(), Ok(false)) {
-                parse_errors.insert(manifest_path, err.to_string());
-            }
-            None
-        }
-    };
+    let raw = read_toml_or_record(pkg_root.join("Cargo.toml"), sources, parse_errors);
     let pkg_tbl = raw
         .as_ref()
         .and_then(|v| v.get("package"))

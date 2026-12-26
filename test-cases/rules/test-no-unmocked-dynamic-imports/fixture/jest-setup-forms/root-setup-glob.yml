@@ -1,0 +1,7 @@
+version: 2
+tests:
+  jest:
+    configs: [root-setup-glob.config.js]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

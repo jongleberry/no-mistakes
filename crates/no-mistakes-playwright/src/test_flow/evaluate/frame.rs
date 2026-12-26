@@ -1,10 +1,12 @@
 use super::helpers::MAX_DEPTH;
 use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
-use crate::schema::ImportRef;
-use crate::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
+use crate::test_flow::{ContainerFacts, Statement, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
+mod args;
+mod control_flow;
 mod member;
+mod refs;
 
 impl Effects {
     pub(super) fn new_page<'a>(&mut self) -> Runtime<'a> {
@@ -21,31 +23,12 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, (u32, &'static str)> {
-        for statement in statements {
-            let (line, value) = match statement {
-                Statement::Bind(_, line, value)
-                | Statement::Call(line, value)
-                | Statement::Return(line, value) => (self.call_line.unwrap_or(*line), value),
-                Statement::ReturnVoid => return Ok(Runtime::Other),
-                _ => {
-                    return Err((
-                        self.call_line.unwrap_or(0),
-                        "could not lower the test callback to supported statements",
-                    ))
-                }
-            };
-            let result = self
-                .value(value, Some(line), modules, effects)
-                .map_err(|reason| (line, reason))?;
-            match statement {
-                Statement::Bind(id, _, _) => {
-                    self.bindings.insert(*id, result);
-                }
-                Statement::Return(..) => return Ok(result),
-                _ => {}
-            }
+        match self.run_flow(statements, modules, effects)? {
+            control_flow::RunFlow::Return(value) => Ok(value),
+            control_flow::RunFlow::Continue
+            | control_flow::RunFlow::MayReturn(_)
+            | control_flow::RunFlow::Throw => Ok(Runtime::Other),
         }
-        Ok(Runtime::Other)
     }
 
     pub(super) fn value(
@@ -58,18 +41,25 @@ impl<'a> Frame<'a> {
         Ok(match value {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
+            Value::Import(import) if modules.registrar(self.file, import) == Ok(true) => {
+                Runtime::Registrar
+            }
             Value::Boolean(value) => Runtime::Boolean(*value),
             Value::Text(text) => Runtime::Text(text.clone()),
             Value::Number(number) => Runtime::Number(*number),
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
-                self.check_container_operations(container)?;
-                let trial = super::trial::resolve_trial(&self.bindings, container.trial);
-                if self.references_fixture(&container.references) {
-                    Runtime::ContainerWithFixture { trial }
-                } else {
-                    Runtime::Options(trial)
+                self.eval_container(container, line, modules, effects)?
+            }
+            Value::Callback(references, navigates_param) => {
+                if *navigates_param || self.references_fixture(references) {
+                    return Err(super::handles::INLINE_CALLBACK);
                 }
+                Runtime::Callback
+            }
+            Value::OpaqueFixture => Runtime::OpaqueFixture,
+            Value::PromiseAll(elements, awaited) => {
+                self.eval_promise_all(elements, *awaited, line, modules, effects)?
             }
             Value::Member(owner, name) => {
                 let receiver = self.value(owner, line, modules, effects)?;
@@ -82,7 +72,7 @@ impl<'a> Frame<'a> {
                 self.construct(import.as_ref(), args, line, modules, effects)?
             }
             Value::Template(operations, _) => {
-                if self.references_fixture(operations) {
+                if self.references_fixture_op(operations) {
                     return Err(
                         "could not analyze Playwright operations inside a template substitution",
                     );
@@ -93,87 +83,55 @@ impl<'a> Frame<'a> {
         })
     }
 
-    fn check_container_operations(&self, container: &ContainerFacts) -> Result<(), &'static str> {
-        if self.references_fixture(&container.operations)
-            || container.locator_receivers.iter().any(|receiver| {
-                self.bindings.get(receiver).is_some_and(|binding| {
-                    super::calls::container_fixture(binding)
-                        && !matches!(binding, Runtime::Page(_) | Runtime::Locator(_))
-                })
-            })
-        {
-            return Err("could not analyze Playwright operations inside an object or array");
-        }
-        Ok(())
-    }
-
-    pub(super) fn references_fixture(&self, references: &ContainerReferences) -> bool {
-        (references.uses_this && self.object.is_some())
-            || references.bindings.iter().any(|id| {
-                self.bindings
-                    .get(id)
-                    .is_some_and(super::calls::container_fixture)
-            })
-    }
-
-    fn construct(
+    fn eval_container(
         &self,
-        import: Option<&ImportRef>,
-        args: &[Value],
+        container: &ContainerFacts,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
-        let args = self.arguments(args, line, modules, effects)?;
-        if args.iter().any(|arg| matches!(arg, Runtime::UnknownEvent)) {
-            return Err("could not resolve the Playwright event name");
+        self.check_container_operations(container)?;
+        if let Some(elements) = &container.elements {
+            let values = elements
+                .iter()
+                .map(|element| self.value(element, line, modules, effects))
+                .collect::<Result<Vec<_>, _>>()?;
+            return Ok(Runtime::Sequence(values.into()));
         }
-        if !args.iter().any(super::calls::carries_fixture) {
-            return Ok(Runtime::Other);
-        }
-        let (file, class) = import
-            .and_then(|import| modules.class(self.file, import))
-            .ok_or("could not resolve a supported page-object class or constructor")?;
-        let properties = class
-            .constructor_properties
-            .iter()
-            .map(|(name, index)| {
-                (
-                    name.as_str(),
-                    args.get(*index).cloned().unwrap_or(Runtime::Other),
-                )
-            })
-            .collect::<FxHashMap<_, _>>();
-        if !properties
-            .values()
-            .any(|property| matches!(property, Runtime::Page(_)))
-        {
-            return Err("could not bind the page fixture to a page-object constructor property");
-        }
-        effects.cross_file = true;
-        let params = class
-            .params
-            .iter()
-            .filter_map(|(symbol, index)| Some((*symbol, args.get(*index)?.clone())))
-            .collect();
-        Ok(Runtime::Object(Rc::new(Object {
-            file,
-            class,
-            properties: properties.into(),
-            params,
-        })))
+        let trial = super::trial::resolve_trial(&self.bindings, container.trial);
+        Ok(if self.references_tracked(&container.references) {
+            Runtime::ContainerWithFixture { trial }
+        } else {
+            Runtime::Options(trial)
+        })
     }
 
-    pub(super) fn arguments(
+    fn eval_promise_all(
         &self,
-        args: &[Value],
+        elements: &[Value],
+        awaited: bool,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
-    ) -> Result<Vec<Runtime<'a>>, &'static str> {
-        args.iter()
-            .map(|arg| self.value(arg, line, modules, effects))
-            .collect()
+    ) -> Result<Runtime<'a>, &'static str> {
+        let navs_before = effects.navigations;
+        let confirmations_before = effects.confirmations;
+        let unchecked_before = effects.unchecked.len();
+        let values = elements
+            .iter()
+            .map(|element| self.value(element, line, modules, effects))
+            .collect::<Result<Vec<_>, _>>()?;
+        if effects.navigations > navs_before && effects.confirmations > confirmations_before {
+            effects.unchecked.truncate(unchecked_before);
+            return Err(
+                "could not establish the order of navigation and assertion inside Promise.all",
+            );
+        }
+        Ok(if awaited {
+            Runtime::Sequence(values.into())
+        } else {
+            Runtime::Other
+        })
     }
 
     pub(super) fn in_object(

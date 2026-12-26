@@ -1,0 +1,11 @@
+{
+  "name": "@acme/app",
+  "dependencies": {
+    "@acme/ui": "workspace:*",
+    "@acme/links": "workspace:*",
+    "@acme/forms": "workspace:*",
+    "@acme/compiled": "workspace:*",
+    "@acme/unused": "workspace:*",
+    "ext-ui": "1.0.0"
+  }
+}

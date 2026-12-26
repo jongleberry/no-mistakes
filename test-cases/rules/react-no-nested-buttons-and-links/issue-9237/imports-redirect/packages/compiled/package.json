@@ -1,0 +1,1 @@
+{ "name": "@acme/compiled", "private": true, "exports": { "./button": "./dist/button.js" } }

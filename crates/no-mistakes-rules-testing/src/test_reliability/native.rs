@@ -163,6 +163,7 @@ fn make_location(shape: Shape, line: usize) -> Location {
         unresolved_reason: None,
         settings_import: None,
         factory: None,
+        resolved_projects: None,
     }
 }
 

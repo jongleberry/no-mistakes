@@ -92,6 +92,8 @@ mod review_table;
 mod scalar_call_array;
 #[path = "bounded_statements/scalar_case_projection.rs"]
 mod scalar_case_projection;
+#[path = "bounded_statements/scalar_subquery_key.rs"]
+mod scalar_subquery_key;
 #[path = "bounded_statements/schema_correlation.rs"]
 mod schema_correlation;
 #[path = "bounded_statements/search_path.rs"]

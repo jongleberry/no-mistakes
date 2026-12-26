@@ -8,6 +8,11 @@ fn a_repeated_rust_name_is_copied_only_once() {
         references: crate::fx::fx_set(),
         paths: crate::fx::fx_set(),
         path: String::new(),
+        method_calls: crate::fx::fx_set(),
+        words: Default::default(),
+        renames: Vec::new(),
+        imported: Vec::new(),
+        collect_local_names: false,
     };
     let [keyword, module, name] = ["crate", "shape", "Shape"].map(|name| {
         let span = proc_macro2::Span::call_site();

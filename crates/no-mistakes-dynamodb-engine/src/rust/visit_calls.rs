@@ -46,7 +46,11 @@ impl RustCollector<'_> {
         true
     }
 
-    fn visit_chain_subexprs(&mut self, root: &Expr, chain: &[(&syn::Ident, Vec<&Expr>, usize)]) {
+    pub(super) fn visit_chain_subexprs(
+        &mut self,
+        root: &Expr,
+        chain: &[(&syn::Ident, Vec<&Expr>, usize)],
+    ) {
         let prev_ret = self.in_return_position;
         self.in_return_position = false;
         if !matches!(root, Expr::Path(_)) {
@@ -106,21 +110,18 @@ impl RustCollector<'_> {
         collect_pat_idents(&node.pat, &mut idents);
         let single_ident = (idents.len() == 1).then(|| idents[0].clone());
         let vec_len = init_expr.and_then(super::builder_batch::count_vec_expr);
-        let builder = if single_ident.is_some() && matches!(&node.pat, Pat::Ident(_) | Pat::Type(_))
-        {
-            init_expr.and_then(|init| self.eval_local_builder(init))
-        } else {
-            None
-        };
         let pending = single_ident
             .as_ref()
             .and_then(|_| init_expr.and_then(|expr| self.future_writes(expr)));
+        let mut builder = None;
         if let Some(init) = &node.init {
-            if builder.is_none() && pending.is_none() {
+            if single_ident.is_some()
+                && pending.is_none()
+                && matches!(&node.pat, Pat::Ident(_) | Pat::Type(_))
+            {
+                builder = self.visit_builder_value(&init.expr);
+            } else if pending.is_none() {
                 self.visit_expr(&init.expr);
-            } else if builder.is_some() {
-                let (root, chain) = unwind_method_chain(&init.expr);
-                self.visit_chain_subexprs(root, &chain);
             }
             if let Some((_, diverge)) = &init.diverge {
                 self.push_block_scopes();

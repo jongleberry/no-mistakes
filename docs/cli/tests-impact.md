@@ -3,6 +3,12 @@
 The impact report connects changed files or symbols to affected tests. It helps
 explain the reach of an edit before a run.
 
+When a Playwright setup spec changes, `tests plan` without a framework and
+`tests impact` keep possible consumers at low confidence if the prerequisite
+name or dependency list cannot be read statically. The report warns with
+`playwright-project-dependency-unresolved`. Projects without dependencies
+stay out of this expansion.
+
 In a Cargo workspace, changing a module can break its own unit tests and
 the integration tests, examples and benchmarks that use it. Impact follows
 the same Rust module and static fixture links as Cargo planning. It names

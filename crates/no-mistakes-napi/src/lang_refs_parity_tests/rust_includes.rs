@@ -2,14 +2,20 @@ use super::parse;
 use no_mistakes::cli::Format;
 use no_mistakes::codebase::symbols::{run_json as symbols_json, Include, SymbolsArgs, SymbolsMode};
 use serde_json::json;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+fn fixture_root(name: &str) -> PathBuf {
+    no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        &format!("../../fixtures/symbols/{name}"),
+    )
+}
 
 #[test]
 fn rust_build_script_include_signature_impact_matches_cli_and_napi() {
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/symbols");
-    let build_root = base.join("rust-include-build");
-    let plain_root = base.join("rust-include-plain");
-    let expr_root = base.join("rust-include-build-expr");
+    let build_root = fixture_root("rust-include-build");
+    let plain_root = fixture_root("rust-include-plain");
+    let expr_root = fixture_root("rust-include-build-expr");
 
     let run_cli = |root: &PathBuf, file: &str, symbol: &str| {
         symbols_json(SymbolsArgs {

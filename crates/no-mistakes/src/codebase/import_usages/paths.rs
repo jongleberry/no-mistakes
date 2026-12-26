@@ -1,7 +1,10 @@
+use super::model::ImportUsageWarning;
 use super::ImportUsagesArgs;
+use crate::codebase::missing_paths;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn resolve_files_with_session(
@@ -9,14 +12,14 @@ pub(crate) fn resolve_files_with_session(
     args: &ImportUsagesArgs,
     root: &Path,
     cwd: &Path,
-) -> Result<Vec<PathBuf>> {
-    let mut files = if args.files.is_empty() {
-        scan_files_with_session(session, root, &args.scan_roots)
+) -> Result<(Vec<PathBuf>, Vec<ImportUsageWarning>)> {
+    let (mut files, warnings) = if args.files.is_empty() {
+        (
+            scan_files_with_session(session, root, &args.scan_roots),
+            Vec::new(),
+        )
     } else {
-        args.files
-            .iter()
-            .map(|file| normalize_input_path(file, root, cwd))
-            .collect()
+        resolve_named_files(args, root, cwd)?
     };
     files.sort();
     files.dedup();
@@ -24,7 +27,45 @@ pub(crate) fn resolve_files_with_session(
     if let Some(filter) = filter {
         files.retain(|path| filter.is_match(relative_slash_path(root, path)));
     }
-    Ok(files)
+    Ok((files, warnings))
+}
+
+fn resolve_named_files(
+    args: &ImportUsagesArgs,
+    root: &Path,
+    cwd: &Path,
+) -> Result<(Vec<PathBuf>, Vec<ImportUsageWarning>)> {
+    let files: Vec<PathBuf> = args
+        .files
+        .iter()
+        .map(|file| normalize_input_path(file, root, cwd))
+        .collect();
+    let base = crate::config::resolve(cwd, root);
+    let classified = missing_paths::classify_missing_paths(&base, files.iter().cloned(), None)?;
+    if let Some((raw, _)) = args
+        .files
+        .iter()
+        .zip(&files)
+        .find(|(_, file)| classified.unknown.contains(*file))
+    {
+        return Err(missing_paths::not_a_file(raw));
+    }
+    let mut kept = Vec::new();
+    let mut warnings = Vec::new();
+    let mut seen_warned = HashSet::new();
+    for file in files {
+        if let Some(&message) = classified.warned.get(&file) {
+            if seen_warned.insert(file.clone()) {
+                warnings.push(ImportUsageWarning {
+                    path: relative_slash_path(root, &file),
+                    message: message.into(),
+                });
+            }
+        } else {
+            kept.push(file);
+        }
+    }
+    Ok((kept, warnings))
 }
 
 pub fn roots_for_output(args: &ImportUsagesArgs, root: &Path) -> Vec<String> {

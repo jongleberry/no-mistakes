@@ -26,3 +26,5 @@ jobs:
       - run: NPM_TOKEN=$(cat token.txt) docker build --build-arg NPM_TOKEN .
       - run: env NPM_TOKEN=$(cat token.txt) docker build --build-arg NPM_TOKEN .
       - run: sudo $OPTS docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: env -u "$DROP" docker build --build-arg NPM_TOKEN .
+      - run: env -u "$DROP" NPM_TOKEN="$SECRET" docker build --build-arg NPM_TOKEN .

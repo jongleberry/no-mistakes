@@ -1,5 +1,5 @@
 //! Sibling outer-row dependencies for scalar subqueries that fix a unique key.
-use super::qualified;
+use super::super::qualified;
 use no_mistakes_postgres_engine::catalog::decoded_parts;
 use no_mistakes_postgres_engine::statements::{
     SqlBoundItem, SqlBoundItemKind, SqlBoundPin, SqlPinSource,
@@ -14,6 +14,9 @@ pub(super) fn dependencies(
 ) -> Option<Vec<usize>> {
     if !qualified::reads_outer(&pin.qualified_reads, catalog) {
         return Some(Vec::new());
+    }
+    if !super::super::outer_reads::all_local(&pin.reads, catalog) {
+        return None;
     }
     if !matches!(
         pin.source,
@@ -74,4 +77,23 @@ pub(super) fn merge(mut base: Vec<usize>, extra: Vec<usize>) -> Vec<usize> {
         base.dedup();
     }
     base
+}
+
+/// Preserve finite-domain fills proven without outer scalar-subquery dependencies.
+pub(super) fn copy_domain_fills(
+    prepared: &mut [Vec<Vec<Vec<Vec<usize>>>>],
+    domain_prepared: &[Vec<Vec<Vec<Vec<usize>>>>],
+    widths: &[Vec<Vec<Option<u64>>>],
+) {
+    for (alt, keys) in widths.iter().enumerate() {
+        for key in 0..keys.len() {
+            for col in 0..prepared[alt][key].len() {
+                if domain_prepared[alt][key][col].iter().any(Vec::is_empty)
+                    && !prepared[alt][key][col].iter().any(Vec::is_empty)
+                {
+                    prepared[alt][key][col].push(Vec::new());
+                }
+            }
+        }
+    }
 }

@@ -2,7 +2,7 @@ use super::findings::{cli_build_arg_message, cli_variable_message, finding};
 use super::secret_expr::evaluate_secret_value;
 use super::shell_args::{unquote, valid_build_arg_name};
 use super::shell_build::ShellScanCtx;
-use super::shell_walk::variables::ShellVariables;
+use super::shell_walk::variables::{ForwardState, ShellVariables};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use tree_sitter::Node;
 
@@ -60,8 +60,18 @@ fn report_cli_build_arg(
 ) {
     let arg_name = valid_build_arg_name(spec);
     let bare = !spec.contains('=');
-    if bare && !arg_name.is_empty() && !variables.forwards(&arg_name) {
-        return;
+    if bare && !arg_name.is_empty() {
+        match variables.forwards(&arg_name) {
+            ForwardState::No => return,
+            ForwardState::Uncertain => {
+                let reason = format!(
+                    "`{subcommand}` passes bare `--build-arg {arg_name}` after a dynamic `env` option that may unset it; pass an explicit non-secret value or unset literal names"
+                );
+                ctx.report_unresolved(line, &reason, diagnostics);
+                return;
+            }
+            ForwardState::Yes => {}
+        }
     }
     let (hit, _) = evaluate_secret_value(spec, &arg_name, ctx.options);
     let msg = if let Some(secret_name) = hit {

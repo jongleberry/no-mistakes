@@ -27,10 +27,12 @@ pub enum TsConfigDiagnosticKind {
     UnreadableLaunchFolder,
     UnplacedRustName,
     DotnetMsbuildFallback,
+    DeletedEntrypoint,
     SwiftManifestIncomplete,
     SwiftXcodeIncomplete,
     EmptyQueueGlob,
     UnreadableMarkdown,
+    BuildOutputImportsSkipped,
 }
 
 impl TsConfigDiagnostic {

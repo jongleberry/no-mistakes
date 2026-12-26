@@ -2,10 +2,10 @@
 mod cli_postgres_snapshot_required_predicates;
 #[path = "cli_postgres_snapshot_sql_shape_policy.rs"]
 mod cli_postgres_snapshot_sql_shape_policy;
-#[path = "cli_postgres_snapshot_sql_shape_policy_opt_in.rs"]
-mod cli_postgres_snapshot_sql_shape_policy_opt_in;
 #[path = "cli_postgres_snapshot_sql_shape_policy_bounded.rs"]
 mod cli_postgres_snapshot_sql_shape_policy_bounded;
+#[path = "cli_postgres_snapshot_sql_shape_policy_opt_in.rs"]
+mod cli_postgres_snapshot_sql_shape_policy_opt_in;
 #[path = "cli_postgres_snapshot_sql_shape_policy_returns.rs"]
 mod cli_postgres_snapshot_sql_shape_policy_returns;
 #[path = "cli_postgres_snapshot_sql_statement_policy.rs"]
@@ -147,12 +147,12 @@ mod cli_postgres_snapshot_fixedpoint;
 
 #[path = "cli_postgres_snapshot_empty_before_prefix_source.rs"]
 mod cli_postgres_snapshot_empty_before_prefix_source;
+#[path = "cli_postgres_snapshot_factory_alias_rejections.rs"]
+mod cli_postgres_snapshot_factory_alias_rejections;
 #[path = "cli_postgres_snapshot_identifier_aliased_guards.rs"]
 mod cli_postgres_snapshot_identifier_aliased_guards;
 #[path = "cli_postgres_snapshot_imported_builders.rs"]
 mod cli_postgres_snapshot_imported_builders;
-#[path = "cli_postgres_snapshot_factory_alias_rejections.rs"]
-mod cli_postgres_snapshot_factory_alias_rejections;
 #[path = "cli_postgres_snapshot_lock_written_rows.rs"]
 mod cli_postgres_snapshot_lock_written_rows;
 #[path = "cli_postgres_snapshot_low_executor_shapes.rs"]
@@ -198,7 +198,11 @@ fn routine_locks_check_json_snapshot() {
         &[
             ("e-quoted", root.clone(), root.join("e-quoted.yml")),
             ("explain", root.clone(), root.join("explain.yml")),
-            ("non-query-for", root.clone(), root.join("non-query-for.yml")),
+            (
+                "non-query-for",
+                root.clone(),
+                root.join("non-query-for.yml"),
+            ),
         ],
     );
 }

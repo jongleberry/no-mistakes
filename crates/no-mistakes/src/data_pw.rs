@@ -62,6 +62,7 @@ pub(crate) fn run(args: DataPwArgs) -> Result<ExitCode> {
         &include,
     );
     let report = report?;
+    no_mistakes::cli::warn_incomplete_files(&report.incomplete_files, "its matches are missing");
     let output = render_report(&report, effective_format)?;
     no_mistakes::invocation::check_timeout()?;
     std::io::stdout()

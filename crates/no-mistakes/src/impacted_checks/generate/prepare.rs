@@ -34,6 +34,13 @@ impl PreparedImpactedChecks {
         }
     }
 
+    pub(super) fn unknown_files(&self) -> &[crate::tests::Warning] {
+        match &self.request {
+            PreparedRequest::GenericOnly(inputs) => &inputs.collected.unknown_files,
+            PreparedRequest::Prepared(prepared) => &prepared.collected.unknown_files,
+        }
+    }
+
     pub(super) fn source_store(&self) -> std::sync::Arc<crate::codebase::ts_source::SourceStore> {
         match &self.request {
             PreparedRequest::GenericOnly(inputs) => {

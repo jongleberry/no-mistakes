@@ -1,0 +1,2 @@
+#!/usr/bin/env -S -u FOO bash
+gh api repos/a/b/issues?page=2

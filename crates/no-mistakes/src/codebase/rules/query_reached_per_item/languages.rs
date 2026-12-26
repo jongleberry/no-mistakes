@@ -63,6 +63,7 @@ pub(super) fn collect(
     let ctx = Ctx {
         sinks: &sinks,
         message: &message,
+        rule_message: application.message.as_deref(),
         unanalyzable: policy.unanalyzable,
         allow: &options.allow,
         usage: Some(&audit.usage),
@@ -77,6 +78,8 @@ pub(super) fn collect(
         .par_iter()
         .map(|(path, extension)| {
             let file = crate::codebase::ts_source::relative_slash_path(root, path);
+            // `project` turns `None` into `unreadable`, routed through `options.unanalyzable`.
+            // ast-grep-ignore: no-discarded-source-read
             let text = sources.read_path(path).ok();
             project(&file, text.as_deref(), extension, &ctx)
         })

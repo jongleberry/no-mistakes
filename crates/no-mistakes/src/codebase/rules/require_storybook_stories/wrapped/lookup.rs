@@ -4,7 +4,7 @@ use super::super::types::Component;
 use super::super::RULE_ID;
 use super::index::WrapperIndex;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
-use crate::codebase::storybook::{Shape, WrappedExport};
+use crate::codebase::storybook::{ArgumentCall, Shape, WrappedExport};
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -72,8 +72,39 @@ impl Lookup<'_> {
             || export
                 .undeclared_arguments
                 .iter()
-                .any(|name| self.is_imported_component(path, facts, name, visiting, hit_cycle));
+                .any(|name| self.is_imported_component(path, facts, name, visiting, hit_cycle))
+            || export.argument_calls.iter().any(|call| {
+                self.argument_call_is_component(path, facts, call, visiting, hit_cycle)
+            });
         component.then(|| Some(export.wrapper.clone()))
+    }
+
+    fn argument_call_is_component(
+        &mut self,
+        path: &Path,
+        facts: &CheckFileFacts,
+        call: &ArgumentCall,
+        visiting: &mut FxHashSet<String>,
+        hit_cycle: &mut bool,
+    ) -> bool {
+        let shape = call
+            .undeclared
+            .as_deref()
+            .and_then(|name| self.imported(path, facts, name, &self.index.function_keys))
+            .and_then(|key| self.index.functions.get(&key));
+        match shape {
+            Some(Shape::Component(calls)) if *calls == call.calls => return true,
+            Some(_) => return false,
+            None => {}
+        }
+        call.component_argument
+            || call
+                .undeclared_arguments
+                .iter()
+                .any(|name| self.is_imported_component(path, facts, name, visiting, hit_cycle))
+            || call.nested_calls.iter().any(|nested| {
+                self.argument_call_is_component(path, facts, nested, visiting, hit_cycle)
+            })
     }
 
     fn is_imported_component(
@@ -152,3 +183,6 @@ pub(super) fn unproven(component: Component, wrapper: &str) -> RuleFinding {
         uncovered_lines: Vec::new(),
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// Supplied TypeScript or JavaScript source; no repository read is performed.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExecutedPostgresSource {
     pub file_name: String,
     pub source: String,
@@ -12,7 +12,7 @@ pub struct ExecutedPostgresSource {
 
 /// An explicit import edge between two supplied source files.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExecutedPostgresResolvedImport {
     pub from_file_name: String,
     pub specifier: String,

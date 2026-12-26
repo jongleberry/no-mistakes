@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "modal": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/feed/@modal/(..)photo/[id]/page.tsx",
+          "line": 1,
+          "message": "Coverage of intercepted route `/photo/:id` is unanalyzable from URLs alone. Test a client-side link from its layout and assert on the intercepted content.",
+          "rule": "playwright-coverage",
+          "sourceLine": "export default function Photo() {",
+          "target": "/photo/:id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

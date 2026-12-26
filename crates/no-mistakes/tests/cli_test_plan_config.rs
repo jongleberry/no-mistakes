@@ -137,7 +137,11 @@ fn test_plan_vitest_ignores_deleted_project_dependency_paths() {
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(plan["fallback_triggered"], false);
     assert!(plan["fallback_reason"].is_null());
-    assert!(plan["warnings"].as_array().unwrap().is_empty());
+    // Git has no record of this path, so the plan names it and changes nothing else.
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{plan:#}");
+    assert_eq!(warnings[0]["type"], "unknown-changed-file");
+    assert_eq!(warnings[0]["file"], "web/app/deleted.tsx");
     assert!(plan["selected_tests"]
         .as_array()
         .unwrap()

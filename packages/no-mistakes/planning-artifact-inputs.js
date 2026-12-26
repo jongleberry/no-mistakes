@@ -51,7 +51,14 @@ async function readPlanFile(planPath) {
   }
 }
 
+function rejectTwoPlans({ plan, planJson }) {
+  if (plan != null && planJson != null) {
+    throw new Error("pass only one of `plan` and `planJson`: each names the saved plan to read");
+  }
+}
+
 async function decamelizePlanOptions(options = {}) {
+  rejectTwoPlans(options);
   const next = { ...options };
   if (next.planJson != null) {
     next.planJson = loadPlanJson(next.planJson);
@@ -65,4 +72,10 @@ async function decamelizePlanOptions(options = {}) {
   return next;
 }
 
-module.exports = { camelizeValue, decamelizePlanOptions, loadPlanJson, readPlanFile };
+module.exports = {
+  camelizeValue,
+  decamelizePlanOptions,
+  loadPlanJson,
+  readPlanFile,
+  rejectTwoPlans,
+};

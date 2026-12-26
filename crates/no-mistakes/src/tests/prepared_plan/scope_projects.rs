@@ -43,6 +43,16 @@ pub(super) fn collect_project_seeds(
     let mut inferred = sources.inferred_roots_for_projects(root, config.projects.values());
     let mut projects = Vec::with_capacity(config.projects.len());
     let mut warnings = Vec::new();
+    for (path, error) in sources.inferred_root_errors() {
+        warnings.push(Warning {
+            r#type: "unreadable-source".to_string(),
+            message: format!(
+                "Could not read Vite config for project root inference: {error}. Fix the file's permissions or set an explicit project root."
+            ),
+            file: relative_slash_path(root, &path),
+            line: None,
+        });
+    }
     let mut added_count = 0usize;
     let mut server_route_seeds = Vec::new();
     let config_file = config_path

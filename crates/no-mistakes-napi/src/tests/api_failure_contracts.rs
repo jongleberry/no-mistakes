@@ -19,13 +19,21 @@ fn graph_api_entrypoints_preserve_explicit_tsconfig_parse_failures() {
         ("serverRouteRelated", server_route_related_json_impl),
     ];
     for &(name, api) in apis {
-        let error = api(json!({
+        let mut options = json!({
             "root": root,
             "tsconfig": "tsconfig.json",
-            "files": ["src/entry.ts"],
-            "direction": "deps"
-        }))
-        .expect_err(name);
+        });
+        match name {
+            "queueRelated" | "serverRouteRelated" => {
+                options["files"] = json!(["src/entry.ts"]);
+                options["direction"] = json!("deps");
+            }
+            "queueEdges" | "serverRouteList" | "serverRouteEdges" => {
+                options["files"] = json!(["src/entry.ts"]);
+            }
+            _ => {}
+        }
+        let error = api(options).expect_err(name);
         assert!(error.reason.contains("tsconfig.json"), "{name}: {error}");
         assert!(
             error.reason.to_lowercase().contains("pars"),

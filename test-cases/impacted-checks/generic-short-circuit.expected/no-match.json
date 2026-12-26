@@ -1,1 +1,1 @@
-{"changed_files":["src/unrelated.ts"],"checks":[],"warnings":[],"fallback_triggered":false,"empty_result":{"code":"no-impacted-checks","message":"No checks matched the changed files."}}
+{"changed_files":["src/unrelated.ts"],"checks":[],"warnings":[{"type":"unknown-changed-file","file":"src/unrelated.ts","message":"not on disk and not known to Git: deleted earlier or misspelled"}],"fallback_triggered":false,"empty_result":{"code":"no-impacted-checks","message":"No checks matched the changed files."}}

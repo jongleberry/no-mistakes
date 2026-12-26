@@ -241,9 +241,9 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
         ]
     );
 
-    assert!(dart_target_allowed(&file, &file, "UserView"));
-    assert!(dart_target_allowed(&file, &other, "controllers.views"));
-    assert!(dart_target_allowed(&file, &other, "App::UsersController"));
+    assert!(ruby_target_allowed(&file, &file, "UserView"));
+    assert!(ruby_target_allowed(&file, &other, "controllers.views"));
+    assert!(ruby_target_allowed(&file, &other, "App::UsersController"));
     assert_eq!(
         import_reaches_module("controllers.views", "controllers.views", "UserView"),
         (true, true)
@@ -272,7 +272,7 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
     assert!(super::same_lang_package(&none_pkg, &file));
     assert!(super::handler_module_matches("App::Orphan", &none_pkg));
     assert!(super::handler_module_matches("admin/users#index", &file));
-    assert!(!dart_target_allowed(
+    assert!(!ruby_target_allowed(
         &file,
         &LangFileFacts {
             path: PathBuf::from("/repo/other/unrelated.py"),
@@ -288,10 +288,10 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
     );
 }
 
-/// Dart reference edges also accept a name found anywhere in the imports.
-fn dart_target_allowed(file: &LangFileFacts, target: &LangFileFacts, reference: &str) -> bool {
+/// Ruby reference edges also accept a name found anywhere in the imports.
+fn ruby_target_allowed(file: &LangFileFacts, target: &LangFileFacts, reference: &str) -> bool {
     let facts = LangFactMap::default();
-    super::reference_target_allowed(EdgeKind::DartReference, &facts, file, target, reference, (&[], &[]))
+    super::reference_target_allowed(EdgeKind::RubyReference, &facts, file, target, reference, (&[], &[]))
 }
 
 fn import_reaches_module(import: &str, module: &str, reference: &str) -> (bool, bool) {
@@ -308,14 +308,14 @@ fn import_reaches_module(import: &str, module: &str, reference: &str) -> (bool, 
     let mut edges = Vec::new();
     super::emit_lang_edges(
         &facts_from(vec![source, target]),
-        EdgeKind::DartImport,
-        EdgeKind::DartReference,
+        EdgeKind::RubyRequire,
+        EdgeKind::RubyReference,
         &mut edges,
         &PathInterner::new(),
         None,
     );
     let emitted = edges.iter().any(|(from, to, kind)| {
-        *kind == EdgeKind::DartReference
+        *kind == EdgeKind::RubyReference
             && from.as_file() == Some(Path::new("source.rs"))
             && to.as_file() == Some(Path::new("target.rs"))
     });

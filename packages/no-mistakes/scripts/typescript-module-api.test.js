@@ -231,7 +231,7 @@ test(
       await assert.rejects(api.analyzeTypeScriptModules({ root }), /files/);
       await assert.rejects(
         api.analyzeTypeScriptModules({ root: resolve(root, "bindings.ts"), files: [] }),
-        /existing directory/,
+        /root is not a directory/,
       );
     }
   },

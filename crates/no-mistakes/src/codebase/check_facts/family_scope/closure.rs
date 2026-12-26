@@ -32,8 +32,14 @@ pub(super) fn with_import_closure(
         if !seen.insert(path.clone()) {
             continue;
         }
-        let Ok(source) = sources.read_source_path(&path) else {
-            continue;
+        let source = match sources.read_source_path(&path) {
+            Ok(source) => source,
+            Err(error) => {
+                if error.kind() == std::io::ErrorKind::NotFound {
+                    continue;
+                }
+                return FamilyPathScope::All;
+            }
         };
         for specifier in relative_specifiers(&source) {
             if let Some(resolved) = resolve_relative(&path, &specifier, &inventory) {
@@ -126,3 +132,7 @@ fn resolve_relative(from: &Path, specifier: &str, inventory: &HashSet<PathBuf>) 
     }
     candidates.into_iter().find(|path| inventory.contains(path))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "closure_tests.rs"]
+mod tests;

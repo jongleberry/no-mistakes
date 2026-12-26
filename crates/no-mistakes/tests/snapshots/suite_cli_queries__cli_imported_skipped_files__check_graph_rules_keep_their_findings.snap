@@ -1,0 +1,9 @@
+---
+source: crates/no-mistakes/tests/cli_imported_skipped_files.rs
+expression: "reports(&[&[\"check\", \"--config\", \"check.yml\"]])"
+---
+$ no-mistakes check --config check.yml
+blocking findings (2):
+forbidden-dependencies src/chain.ts:1 src/chain.ts reaches forbidden file 'src/config.ts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'src/chain.ts' --filter 'src/config.ts' --relationship all --format json
+forbidden-dependencies src/cli.ts:1 src/cli.ts reaches forbidden file 'src/config.ts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'src/cli.ts' --filter 'src/config.ts' --relationship all --format json
+check failed: 2 blocking findings, 0 advisories

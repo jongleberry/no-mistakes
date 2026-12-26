@@ -35,14 +35,8 @@ pub(crate) fn generate_plan_with_prepared(
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
+        append_unique_warnings(&mut plan.warnings, &prepared.collected.unknown_files);
         append_unique_warnings(&mut plan.warnings, &prepared.queue_glob_warnings());
-        let unread = super::unread_sources::warnings(
-            &prepared.root,
-            args.framework,
-            prepared.source_store(),
-            &plan.warnings,
-        );
-        plan.warnings.extend(unread);
     });
     if let (None, Some(input)) = (
         args.framework,
@@ -77,6 +71,31 @@ pub(crate) fn generate_plan_with_prepared(
                 test.kind = Some(crate::tests::SelectedTestKind::Support);
             }
         }
+        if !args.entrypoints.is_empty() {
+            use crate::tests::entrypoint_diagnostics::SymbolScope;
+            let scope = if args.framework.is_some() {
+                SymbolScope::Framework
+            } else if args.include_symbols && prepared.graph_is_initialized() {
+                SymbolScope::Graph(prepared.graph()?)
+            } else {
+                SymbolScope::Disabled
+            };
+            let warnings = crate::tests::entrypoint_diagnostics::warnings(
+                &prepared.root,
+                &args.entrypoints,
+                &args.entrypoint_symbols,
+                scope,
+                args.base.as_deref(),
+            )?;
+            append_unique_warnings(&mut plan.warnings, &warnings);
+        }
+        // Last, because the steps above can be the first to build the graph.
+        append_unique_warnings(
+            &mut plan.warnings,
+            &prepared.python_warnings(args.framework),
+        );
+        let unread = super::unread_sources::for_plan(args, prepared, &plan);
+        plan.warnings.extend(unread);
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);
         Ok(())

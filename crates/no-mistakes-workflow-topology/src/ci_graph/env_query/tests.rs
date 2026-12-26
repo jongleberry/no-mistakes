@@ -3,7 +3,7 @@ use serde_yaml::Value;
 
 fn locations(yaml: &str, var: &str) -> Vec<CiEnvLocation> {
     let value: Value = serde_yaml::from_str(yaml).unwrap();
-    collect_locations(&value, var, &reference_regex(var))
+    collect_locations(&value, var)
 }
 
 #[test]
@@ -12,21 +12,47 @@ fn non_mapping_root_yields_nothing() {
 }
 
 #[test]
-fn reference_regex_requires_standalone_env_context() {
-    let re = reference_regex("FOO");
-    assert!(re.is_match("echo ${{ env.FOO }}"));
-    assert!(re.is_match("${{env.FOO}}"));
+fn reference_requires_standalone_env_context() {
+    let matches = |text| references(text, "FOO");
+    assert!(matches("echo ${{ env.FOO }}"));
+    assert!(matches("${{env.FOO}}"));
     // A property segment named `env` must not match.
-    assert!(!re.is_match("${{ github.event.inputs.env.FOO }}"));
-    assert!(!re.is_match("${{ env.OTHER }}"));
+    assert!(!matches("${{ github.event.inputs.env.FOO }}"));
+    assert!(!matches("${{ env.OTHER }}"));
 }
 
 #[test]
-fn reference_regex_matches_index_syntax() {
-    let re = reference_regex("FOO");
-    assert!(re.is_match("${{ env['FOO'] }}"));
-    assert!(re.is_match("${{ env[\"FOO\"] }}"));
-    assert!(!re.is_match("${{ env['OTHER'] }}"));
+fn reference_matches_index_syntax() {
+    let matches = |text| references(text, "FOO");
+    assert!(matches("${{ env['FOO'] }}"));
+    assert!(matches("${{ env[\"FOO\"] }}"));
+    assert!(!matches("${{ env['OTHER'] }}"));
+}
+
+#[test]
+fn formatted_and_hyphenated_references_use_the_exact_variable() {
+    let yaml = r#"
+jobs:
+  prepare:
+    steps:
+      - run: echo "${{ env.FRUIT }}"
+  formatted:
+    steps:
+      - run: echo "${{ format('{0}', env.FRUIT) }}"
+  salad:
+    steps:
+      - run: echo "${{ env.FRUIT-SALAD }}"
+"#;
+    let jobs = |var| {
+        locations(yaml, var)
+            .into_iter()
+            .map(|location| location.job.unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(jobs("FRUIT"), ["formatted", "prepare"]);
+    assert_eq!(jobs("FRUIT-SALAD"), ["salad"]);
+    assert!(!references("${{ 'env.FRUIT' }}", "FRUIT"));
+    assert!(references("${{ '}}' }} ${{ env.FRUIT }}", "FRUIT"));
 }
 
 #[test]

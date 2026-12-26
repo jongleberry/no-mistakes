@@ -380,3 +380,20 @@ fn advisories_prefix_configured_message_before_unread_text() {
         "{advisories:?}"
     );
 }
+
+#[test]
+fn destructured_vitest_registrations_use_the_namespace_binding() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-retries")
+        .canonicalize()
+        .unwrap();
+    let root = fixture.join("fixture/layers");
+    let config = fixture.join("configs/layers.yml");
+    let findings = run_filesystem_rules(&root, Some(&config)).unwrap();
+    let lines: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.file == "tests/calls.test.ts" && finding.line >= 33)
+        .map(|finding| finding.line)
+        .collect();
+    assert_eq!(lines, [34, 35]);
+}

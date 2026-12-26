@@ -490,6 +490,13 @@ by `module` and `export` with optional `endMethods` (default `["commit", "rollba
 and optional `poolArgument`.
 Entries share their shape with `postgres-explain-write-rollback`, so
 `rollbackOnDispose` and `clientProperty` are accepted and have no effect here.
+`transactionEndHelpers?: PostgresTransactionEndHelper[]` names imported functions
+by `module` and `export` that commit or roll back the transaction at
+`transactionArgument` (default `0`) on every returning path before the returned
+promise resolves; only an awaited call on a transaction handle ends the hold.
+Relative `module` paths (starting with `./` or `../`) resolve against the
+linter working directory and must match the resolved import path exactly; bare
+specifiers match only the exact specifier string.
 `transactionHelpers?: string[]` names calls whose callback holds a client; the
 default is none. A helper imported from another file stays quiet unless its
 module is external. See

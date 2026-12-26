@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 
 mod input_failures;
 
+pub(super) const DEFAULT_CLUSTER: &str = "default";
+
 /// The queue code of the files that are not TypeScript or JavaScript.
 #[derive(Default)]
 pub(super) struct LanguageSites {
@@ -153,7 +155,7 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
         site: WorkerSite {
             file: path.to_path_buf(),
             line: 0,
-            queue_name: Some(cluster.unwrap_or("default").to_string()),
+            queue_name: Some(cluster.unwrap_or(DEFAULT_CLUSTER).to_string()),
             queue_name_import: None,
             jobs: vec![topic_identity(cluster, job)],
             processor_specifier: None,
@@ -168,7 +170,7 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
 }
 
 fn queue_key(root: &Path, cluster: Option<&str>) -> QueueKey {
-    let name = cluster.unwrap_or("default");
+    let name = cluster.unwrap_or(DEFAULT_CLUSTER);
     QueueKey {
         queue_file: no_mistakes_invocation::RepoPath::resolve_os_path(root, name),
         queue_name: name.to_string(),

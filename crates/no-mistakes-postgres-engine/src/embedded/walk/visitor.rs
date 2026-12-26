@@ -124,7 +124,17 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         flow::returned(self, statement);
     }
     fn visit_throw_statement(&mut self, statement: &oxc_ast::ast::ThrowStatement<'a>) {
+        let prev = self.member_query_proof.in_thrown_new;
+        if self.executor_options.preserve_sql_receiver_identity
+            && matches!(
+                no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&statement.argument),
+                ast::Expression::NewExpression(_)
+            )
+        {
+            self.member_query_proof.in_thrown_new = true;
+        }
         walk::walk_throw_statement(self, statement);
+        self.member_query_proof.in_thrown_new = prev;
         self.invalidate_exited_execution();
     }
     fn visit_break_statement(&mut self, statement: &oxc_ast::ast::BreakStatement<'a>) {

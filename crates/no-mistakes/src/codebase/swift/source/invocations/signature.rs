@@ -33,7 +33,7 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
             alias: p
                 .child_by_field_name("type")
                 .filter(|n| n.kind() == "user_type")
-                .map(|n| clean_ident(&source[n.byte_range()])),
+                .and_then(|n| super::parse_helpers::extract_type_name(n, source)),
             defaulted: p.next_sibling().is_some_and(|s| s.kind() == "="),
             closure: p.child_by_field_name("type").is_some_and(accepts_closure),
             variadic: p

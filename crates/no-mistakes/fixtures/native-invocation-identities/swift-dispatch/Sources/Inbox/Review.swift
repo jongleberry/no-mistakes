@@ -31,3 +31,5 @@ struct Outer { struct Value {} }
 func choose(value: Outer.Value) {}
 func choose(done: () -> Void) {}
 func nestedChoice() { choose {} }
+struct Box<T> {}
+func choose(value: Box<Int>) {}

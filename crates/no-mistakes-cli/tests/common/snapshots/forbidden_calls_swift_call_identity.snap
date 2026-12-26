@@ -248,6 +248,49 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "mixed-glob": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Mail/Sources/Desk/Entry.swift",
+          "import": "mailer.send",
+          "line": 8,
+          "message": "forbidden call (application #1): repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "mailer.send(to: \"desk\")",
+          "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
+        },
+        {
+          "file": "clock.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call (application #2): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function schedule() { setTimeout(() => {}, 1); }",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "module-root": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "outside": {
     "exitCode": 1,
     "report": {
@@ -315,6 +358,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "syntax-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "transitive": {
     "exitCode": 1,
     "report": {
@@ -343,6 +398,40 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.send(to:)`"
         }
       ],
+      "warnings": []
+    }
+  },
+  "ts-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "clock.ts",
+          "import": "setTimeout",
+          "line": 1,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function schedule() { setTimeout(() => {}, 1); }",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unanalyzable-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

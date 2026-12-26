@@ -24,6 +24,11 @@ fn forbidden_calls_swift_call_identity_json_matches_snapshot() {
         "missing-package",
         "spelling",
         "syntax",
+        "unanalyzable-ignore",
+        "syntax-ignore",
+        "ts-only",
+        "mixed-glob",
+        "module-root",
     ]
     .map(|name| {
         let directory = if name == "suppressed" {

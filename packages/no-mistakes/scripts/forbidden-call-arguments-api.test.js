@@ -198,11 +198,26 @@ test("compiled Swift forbidden calls use package identities", { skip: !compiled 
   assert.deepEqual(sites(await check("construct")), [
     [entry, 20, "repository function `Mail/Sources/Delivery/Mailer.swift#Mailer.init`"],
   ]);
-  for (const name of ["same-name", "suppressed", "calls-only", "ignore", "disabled"]) {
+  for (const name of [
+    "same-name",
+    "suppressed",
+    "calls-only",
+    "ignore",
+    "disabled",
+    "unanalyzable-ignore",
+    "syntax-ignore",
+    // Entry.swift has no top-level calls; module roots exclude function bodies.
+    "module-root",
+  ]) {
     const result = await check(name);
     assert.deepEqual(result.rules, []);
     assert.deepEqual(result.advisories, []);
   }
+  assert.deepEqual(sites(await check("ts-only")), [["clock.ts", 1, "global `setTimeout`"]]);
+  assert.deepEqual(sites(await check("mixed-glob")), [
+    [entry, 8, send],
+    ["clock.ts", 1, "global `setTimeout`"],
+  ]);
 
   const unknown = await check("unknown");
   assert.deepEqual(unknown.rules, []);

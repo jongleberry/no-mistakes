@@ -1,0 +1,47 @@
+---
+source: crates/no-mistakes/src/postgres_lock_inventory/tests.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "sites": [],
+  "counts": {},
+  "unanalyzed": [
+    {
+      "file": "src/filters.ts",
+      "line": 16,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "141c31c00b3f1a12a7b98d8fd05d0a0b#1"
+    },
+    {
+      "file": "src/filters.ts",
+      "line": 25,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "141c31c00b3f1a12a7b98d8fd05d0a0b#2"
+    },
+    {
+      "file": "src/filters.ts",
+      "line": 35,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "141c31c00b3f1a12a7b98d8fd05d0a0b#3"
+    },
+    {
+      "file": "src/filters.ts",
+      "line": 45,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "141c31c00b3f1a12a7b98d8fd05d0a0b#4"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL alternatives are incomplete": 4
+  },
+  "unanalyzedByDirectory": {
+    "src": 4
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

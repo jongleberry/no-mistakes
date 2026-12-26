@@ -16,6 +16,10 @@ fn options(root: &Path, config: &str) -> PostgresLockInventoryOptions {
 #[test]
 fn requires_complete_stable_input_guards_for_joined_predicates() {
     let report = run(&options(&fixture("predicates"), ".no-mistakes.yml")).unwrap();
+    insta::assert_snapshot!(
+        "guarded_predicates",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
     let gaps: Vec<_> = report
         .unanalyzed
         .iter()

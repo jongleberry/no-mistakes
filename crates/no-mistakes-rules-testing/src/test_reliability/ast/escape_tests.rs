@@ -125,6 +125,12 @@ fn serialization_shadowed_guards_and_uninitialized_locals() {
         ("const opts = { retries: 2 }; Boolean(opts); test.describe.configure(opts);", (true, false)),
         ("const ci = Boolean(process.env.CI); if (ci) { const ci = !Boolean(process.env.CI); test.describe.configure(ci ? { retries: 0 } : { retries: 2 }); }", (true, false)),
         ("const ci = Boolean(process.env.CI); if (ci) { const ci = !Boolean(process.env.CI); test.describe.configure(ci ? { retries: 2 } : { retries: 0 }); }", (false, false)),
+        ("const opts = { retries: 2, valueOf() { this.retries = 0; return 0; } }; opts == 0; test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, valueOf() { this.retries = 0; return 0; } }; opts != 0; test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, toString() { this.retries = 0; return \"k\"; } }; opts in {}; test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, [Symbol.hasInstance]() { this.retries = 0; return false; } }; ({}) instanceof opts; test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, toString() { this.retries = 0; return \"k\"; } }; Object.hasOwn({}, opts); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2 }; \"retries\" in opts; opts === null; test.describe.configure(opts);", (true, false)),
     ] {
         assert_eq!(retry_flags(body), want, "{body}");
     }

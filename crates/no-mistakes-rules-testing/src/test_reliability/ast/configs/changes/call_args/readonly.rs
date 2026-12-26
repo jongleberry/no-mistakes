@@ -26,10 +26,9 @@ const READONLY_OBJECT_METHODS: &[&str] = &[
     "isExtensible",
     "isFrozen",
     "isSealed",
-    "hasOwn",
 ];
 
-const READONLY_REFLECT_METHODS: &[&str] = &["has", "ownKeys", "isExtensible"];
+const READONLY_REFLECT_METHODS: &[&str] = &["ownKeys", "isExtensible"];
 
 const CONFIG_FACTORY_NAMES: &[&str] = &[
     "defineConfig",
@@ -56,15 +55,12 @@ pub(in super::super::super) fn is_readonly_condition_parent(
             u.operator,
             UnaryOperator::LogicalNot | UnaryOperator::Typeof | UnaryOperator::Void
         ),
-        AstKind::BinaryExpression(b) => matches!(
-            b.operator,
-            BinaryOperator::Equality
-                | BinaryOperator::Inequality
-                | BinaryOperator::StrictEquality
-                | BinaryOperator::StrictInequality
-                | BinaryOperator::Instanceof
-                | BinaryOperator::In
-        ),
+        AstKind::BinaryExpression(b) => {
+            matches!(
+                b.operator,
+                BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
+            ) || (b.operator == BinaryOperator::In && b.right.span() == span)
+        }
         AstKind::IfStatement(s) => s.test.span() == span,
         AstKind::ConditionalExpression(c) => c.test.span() == span,
         AstKind::WhileStatement(s) => s.test.span() == span,

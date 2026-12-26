@@ -53,6 +53,15 @@ pub struct AnyFolder {
     pub exclude: Vec<String>,
 }
 
+/// An independently collected suite with its own exclusions.
+#[derive(Debug, Clone)]
+pub struct SuitePatterns {
+    /// The config and suite whose collection patterns were only partly readable.
+    pub unresolved: Option<(String, &'static str)>,
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
@@ -88,6 +97,7 @@ pub struct ConfigProject<W, S, D, P> {
     /// Candidate files relative to the runner working directory and whether
     /// the effective setting is proven. Only a proven read yields an edge.
     pub playwright_storage_state: Option<(Vec<String>, bool)>,
+    pub additional_suites: Vec<SuitePatterns>,
     pub vitest_concurrent: bool,
     pub declared_deadlines: D,
     /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.
@@ -113,6 +123,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),
             playwright_storage_state: None,
+            additional_suites: Vec::new(),
             vitest_concurrent: false,
             declared_deadlines: D::default(),
             module_name_mapper: Vec::new(),
@@ -167,6 +178,7 @@ pub fn merge_explicit_project<W, S, D, P>(
         existing.scope = project.scope;
     }
     if !project.include.is_empty() {
+        existing.additional_suites = project.additional_suites;
         existing.include = project.include;
         existing.unproven_include = project.unproven_include;
         existing.any_folder = project.any_folder;

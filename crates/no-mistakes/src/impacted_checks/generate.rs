@@ -102,7 +102,7 @@ fn generate_impacted_checks_with_timing_and_cache(
     warnings.extend(generic_warnings);
     // `entrypoints` can build the graph when no plan did.
     if let Some(request) = prepared.prepared_request() {
-        warnings.extend(request.python_import_warnings());
+        request.append_python_import_warnings(&mut warnings);
     }
     let graph_builds = prepared
         .prepared_request()

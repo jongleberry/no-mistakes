@@ -17,6 +17,7 @@ pub(super) use arguments::{
 pub(in crate::codebase::rules) struct Options {
     pub(super) rust: bool,
     pub(super) csharp: bool,
+    pub(super) swift: bool,
     pub(super) roots: Vec<Root>,
     pub(super) exclude_roots: Option<StringOrList>,
     pub(super) traversal: Traversal,
@@ -87,12 +88,25 @@ pub(super) struct ModuleExportSelector {
     pub(super) module: String,
     pub(super) export: String,
 }
+impl Options {
+    pub(super) fn native(&self) -> bool {
+        self.rust || self.csharp || self.swift
+    }
+}
+
 fn validate_native(options: &Options) -> Result<()> {
+    if options.swift && (options.rust || options.csharp) {
+        bail!("{RULE_ID}: use separate applications for Swift and other languages");
+    }
     if options.rust && options.csharp {
         bail!("{RULE_ID}: use separate applications for Rust and C#");
     }
-    if options.rust || options.csharp {
-        let language = if options.rust { "Rust" } else { "C#" };
+    if options.native() {
+        let language = match (options.rust, options.csharp) {
+            (true, _) => "Rust",
+            (_, true) => "C#",
+            _ => "Swift",
+        };
         if options.roots.iter().any(|root| {
             !matches!(
                 root,

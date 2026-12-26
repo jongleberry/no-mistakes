@@ -163,3 +163,138 @@ fn prepared_batch_keeps_distinct_nearest_visible_tsconfig_scopes() {
         "the two web files share their nearest visible config while the package file uses its own"
     );
 }
+
+#[test]
+fn import_equals_reports_external_references_in_both_resolve_checks() {
+    assert_import_equals(
+        "entry.ts",
+        &["./missing"],
+        &[
+            ("./lantern.js", "require", Some("lantern.ts")),
+            ("./shade", "type", Some("shade.d.ts")),
+            ("./missing", "require", None),
+        ],
+    );
+    assert_import_equals(
+        "erased.cts",
+        &[],
+        &[
+            ("./shade", "require", Some("shade.d.ts")),
+            ("prism", "type", Some("packages/prism/night.d.cts")),
+            ("prism/color", "type", Some("packages/prism/ink.d.ts")),
+        ],
+    );
+}
+
+#[test]
+fn import_equals_alias_demand_and_versioned_types() {
+    assert_import_equals(
+        "local.cts",
+        &[],
+        &[("./shade", "require", Some("shade.d.ts"))],
+    );
+    assert_import_equals("runtime.cts", &["./shade"], &[("./shade", "require", None)]);
+    assert_import_equals(
+        "version.cts",
+        &[],
+        &[("agate/color", "type", Some("packages/agate/v6/color.d.ts"))],
+    );
+}
+
+#[test]
+fn import_equals_namespace_and_unknown_compiler_version() {
+    assert_import_equals(
+        "namespace.cts",
+        &[],
+        &[("./shade", "require", Some("shade.d.ts"))],
+    );
+    assert_import_equals(
+        "uncertain.cts",
+        &[],
+        &[
+            ("frazil/frost", "type", None),
+            ("frazil/mist", "require", None),
+        ],
+    );
+}
+
+#[test]
+fn import_equals_exported_alias_needs_symbol_information() {
+    for file in ["ambient.cts", "type-clause.cts"] {
+        assert_import_equals(file, &[], &[("./shade", "require", Some("shade.d.ts"))]);
+    }
+    assert_import_equals(
+        "cloud/ambient.ts",
+        &[],
+        &[("prism", "require", Some("packages/prism/night.d.cts"))],
+    );
+    for file in [
+        "exported.cts",
+        "exported-value.cts",
+        "exported-clause.cts",
+        "exported-default.cts",
+        "exported-assignment.cts",
+    ] {
+        assert_import_equals(file, &[], &[("./shade", "require", None)]);
+    }
+}
+
+fn assert_import_equals(file: &str, missing: &[&str], expected: &[(&str, &str, Option<&str>)]) {
+    use super::super::super::{compute, ResolveCheckArgs};
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/resolve-import-equals/fixture")
+        .canonicalize()
+        .unwrap();
+    let args = ResolveCheckArgs {
+        files: vec![PathBuf::from(file)],
+        root: Some(root.clone()),
+        tsconfig: None,
+        format: None,
+        json: true,
+    };
+    let direct = compute(&args).unwrap();
+    let targets = resolve_targets(&args.files, Some(&root), None).unwrap();
+    let target = &targets[0];
+    let facts = crate::codebase::queries::reverse::collect_target_import_facts(target, &targets);
+    let prepared = batch_report_from_prepared_facts(
+        &root,
+        [target.abs_file.clone()],
+        &facts,
+        PreparedResolveCheckResolution {
+            visible: target.visible_files(),
+            source_store: &target.sources,
+            explicit_tsconfig: None,
+            session: &target.session,
+            workspace: &target.session.workspace(&root),
+        },
+    )
+    .unwrap();
+
+    assert_eq!(direct.all_resolve, missing.is_empty());
+    assert_eq!(direct.unresolved, missing);
+    let rows = direct
+        .imports
+        .iter()
+        .map(|row| (row.specifier.as_str(), row.kind, row.resolved.as_deref()))
+        .collect::<Vec<_>>();
+    assert_eq!(rows, expected);
+    if file.starts_with("exported") {
+        assert_eq!(direct.unknown_version_imports().count(), 0);
+        assert_eq!(
+            serde_json::to_value(&direct.imports[0]).unwrap()["status"],
+            "unknown"
+        );
+    }
+    if file == "uncertain.cts" {
+        assert_eq!(direct.unknown_version_imports().count(), 2);
+        assert!(direct
+            .imports
+            .iter()
+            .all(|row| row.status == super::super::super::Status::Unknown));
+    }
+    assert_eq!(
+        serde_json::to_value(prepared.results).unwrap(),
+        serde_json::json!([direct])
+    );
+}

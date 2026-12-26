@@ -2,18 +2,20 @@ use super::ReplayContext;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::SchemaState;
 use std::collections::BTreeMap;
-
+mod snapshots;
+#[cfg(test)]
+mod tests;
 struct SavedSearchPath {
     schemas: Vec<String>,
     explicit: bool,
     unknown: bool,
 }
-
 #[derive(Default)]
 pub(in crate::schema_state::replay) struct TxState {
     active: bool,
     implicit_do: bool,
     saved_search_path: Option<SavedSearchPath>,
+    can_rollback: bool,
     rollback_snapshot: Option<(SchemaState, ReplayContext, bool)>,
     pub(in crate::schema_state::replay) unknown_path: bool,
     commit_drop_tables: BTreeMap<(String, String), (bool, SchemaProvenance)>,
@@ -68,7 +70,7 @@ impl TxState {
         ctx: &ReplayContext,
     ) {
         if !self.active {
-            self.rollback_snapshot = Some((state.clone(), ctx.clone(), self.unknown_path));
+            self.capture_snapshot(state, ctx, true);
         }
         self.active = true;
         self.implicit_do = false;
@@ -80,8 +82,7 @@ impl TxState {
         ctx: &ReplayContext,
     ) {
         if !self.active {
-            self.rollback_snapshot = Some((state.clone(), ctx.clone(), self.unknown_path));
-            self.active = true;
+            self.begin(state, ctx);
             self.implicit_do = true;
         }
     }
@@ -117,7 +118,7 @@ impl TxState {
         }
         self.active = chain;
         self.implicit_do = false;
-        self.rollback_snapshot = chain.then(|| (state.clone(), ctx.clone(), self.unknown_path));
+        self.capture_snapshot(state, ctx, chain);
     }
 
     pub(in crate::schema_state::replay) fn rollback(
@@ -139,7 +140,7 @@ impl TxState {
         let chained = chain || was_implicit;
         self.active = chained;
         self.implicit_do = was_implicit && !chain;
-        self.rollback_snapshot = chained.then(|| (state.clone(), ctx.clone(), self.unknown_path));
+        self.capture_snapshot(state, ctx, chained);
     }
 
     pub(in crate::schema_state::replay) fn set_unknown_path(

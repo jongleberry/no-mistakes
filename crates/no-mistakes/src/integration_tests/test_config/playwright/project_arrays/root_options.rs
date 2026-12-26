@@ -35,7 +35,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
             &shared::top_level_object_bindings(program),
         );
     let mut ctx = Ctx {
-        is_test_object: false,
+        test_scope: Default::default(),
         source,
         bindings,
         module: None,

@@ -5,7 +5,20 @@ impl Reader<'_> {
         parts: Vec<&str>,
         attr: &ruff_python_ast::ExprAttribute,
     ) {
-        let root = self.lookup(local).cloned().flatten();
+        let (root, owner) = self.lookup_binding(local);
+        let root = root.cloned();
+        if owner == 0
+            && root.is_none()
+            && self.in_deferred_body()
+            && self
+                .scopes
+                .iter()
+                .rev()
+                .find(|scope| scope.global_writes.contains_key(local))
+                .is_some_and(|scope| scope.uncertain_globals.contains(local))
+        {
+            self.file.uncertain.insert(local.to_owned());
+        }
         let start = self.file.bound.get(local).copied().unwrap_or_default();
         let offset = attr.attr.start().to_usize();
         let name = attr.attr.to_string();
@@ -15,10 +28,17 @@ impl Reader<'_> {
             suffix.push_str(part);
         }
         for exits in &mut self.exits {
-            if !exits.written.contains(local) {
-                exits
-                    .reads
-                    .push((local.to_owned(), suffix.clone(), name.clone(), offset));
+            if (owner == 0 || owner == exits.scope)
+                && !exits.written.contains(&(owner, local.to_owned()))
+            {
+                exits.reads.push(TrackedRead {
+                    local: local.to_owned(),
+                    suffix: suffix.clone(),
+                    name: name.clone(),
+                    offset,
+                    owner,
+                    callees: self.call_names[exits.call_depth..].to_vec(),
+                });
             }
         }
         if start < self.file.stars.len()
@@ -46,8 +66,16 @@ include!("python_calls.rs");
 
 impl Reader<'_> {
     fn bind(&mut self, name: &str, module: Option<String>) {
+        let index = self.scopes.len() - 1;
+        let owner = if self.scopes[index].globals.contains(name) {
+            0
+        } else {
+            index
+        };
         for exits in &mut self.exits {
-            exits.written.insert(name.to_owned());
+            if owner == 0 || owner == exits.scope {
+                exits.written.insert((owner, name.to_owned()));
+            }
         }
         if self.scopes.len() == 1 {
             if name == "__all__" && module.is_some() {
@@ -56,6 +84,7 @@ impl Reader<'_> {
             self.file.uncertain.remove(name);
             self.file.bindings.remove(name);
             self.file.functions.remove(name);
+            self.possible.remove(name);
             self.file.declared.remove(name);
             self.file
                 .bound
@@ -71,22 +100,23 @@ impl Reader<'_> {
         }
     }
 
-    fn lookup(&self, name: &str) -> Option<&Option<String>> {
+    fn lookup_binding(&self, name: &str) -> (Option<&String>, usize) {
         for (depth, scope) in self.scopes.iter().rev().enumerate() {
             if depth == 0 || !scope.class {
-                if scope.globals.contains(name) {
-                    return self.global_binding(name);
+                if depth + 1 == self.scopes.len() || scope.globals.contains(name) {
+                    break;
                 }
                 if let Some(binding) = scope.modules.get(name) {
-                    return Some(binding);
+                    return (binding.as_ref(), self.scopes.len() - depth - 1);
                 }
             }
             // A called module function cannot close over its caller's locals.
             if scope.executing && !scope.lambda && !scope.class && !scope.comprehension {
-                return self.global_binding(name);
+                break;
             }
         }
-        None
+        let global = self.visible_global(name, self.scopes.len());
+        (global.module, 0)
     }
 }
 
@@ -94,13 +124,11 @@ impl Reader<'_> {
     fn global(&mut self, stmt: &ruff_python_ast::StmtGlobal) {
         if self.scopes.len() > 1 {
             for name in &stmt.names {
-                let module = self.global_binding(name.as_str()).cloned().flatten();
                 self.scopes
                     .last_mut()
                     .expect("function scope")
                     .globals
                     .insert(name.to_string());
-                self.bind(name.as_str(), module);
             }
         }
     }
@@ -138,4 +166,26 @@ impl Names {
             std::mem::take(&mut self.absolute).into_iter().collect(),
         )
     }
+}
+
+include!("python_replay.rs");
+
+// A recursive or truncated call may change any name declared global. Collect
+// candidates once, and skip deferred call expansion in files without any.
+fn writable_globals(tree: &ModModule, source: &str) -> BTreeSet<String> {
+    struct Globals(BTreeSet<String>);
+    impl<'a> Visitor<'a> for Globals {
+        fn visit_stmt(&mut self, stmt: &'a Stmt) {
+            if let Stmt::Global(global) = stmt {
+                self.0.extend(global.names.iter().map(ToString::to_string));
+            } else {
+                walk_stmt(self, stmt);
+            }
+        }
+    }
+    let mut globals = Globals(BTreeSet::new());
+    if source.contains("global") {
+        globals.visit_body(&tree.body);
+    }
+    globals.0
 }

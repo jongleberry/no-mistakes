@@ -218,3 +218,63 @@ fn an_untested_plugin_triggers_full_suite_fallback_when_allowed() {
     let scoped = run_with("false");
     assert_eq!(selected_files(&scoped), ["app/test_app.py"], "{scoped}");
 }
+
+#[test]
+fn a_broken_plugin_outside_tests_keeps_conftest_fallback_and_warns_graph_queries() {
+    let root = layout("broken-plugin");
+    let plan = plan("python", &root, "conftest.py");
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert_eq!(
+        selected_files(&plan),
+        ["test_plugin.py", "test_used.py"],
+        "{plan}"
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w["type"] == "python-fixture-unanalyzable" && w["file"] == "plugin.py"),
+        "{plan}"
+    );
+    assert!(
+        !warnings
+            .iter()
+            .any(|w| w["type"] == "python-import-unresolved" && w["file"] == "plugin.py"),
+        "{plan}"
+    );
+    let output = crate::common::run(&[
+        "dependents",
+        "conftest.py",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("python-import-unresolved")
+            && stderr.contains("plugin.py")
+            && stderr.contains("Cannot parse Python source:"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn python_join_reports_a_broken_plugin_once_across_impacted_checks() {
+    let root = layout("broken-plugin");
+    let output = crate::common::run(&[
+        "impacted-checks",
+        "conftest.py",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert_eq!(warnings[0]["file"], "plugin.py");
+    assert_eq!(warnings[0]["type"], "python-fixture-unanalyzable");
+}

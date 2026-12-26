@@ -139,7 +139,16 @@ impl BuildFiles {
                 resolved += 1;
                 pending.push((child.file, child.by_path, false, None));
             }
-            self.incomplete |= resolved < expected;
+            if resolved < expected {
+                self.incomplete = true;
+                super::super::modules::record_missing(
+                    file,
+                    declaration,
+                    directory_owned,
+                    inventory,
+                    &mut self.files,
+                );
+            }
         }
     }
 }

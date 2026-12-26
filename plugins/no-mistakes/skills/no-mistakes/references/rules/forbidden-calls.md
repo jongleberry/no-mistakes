@@ -1,6 +1,47 @@
 # `forbidden-calls`
 
-Prevents configured roots from invoking selected JavaScript, TypeScript, Rust or C# functions.
+Prevents configured roots from invoking selected JavaScript, TypeScript, Rust, C# or Swift functions.
+
+## Swift declarations
+
+List Swift package directories in `tests.swift.packages` and set `swift: true`
+on a separate application. This example follows calls from `run` through
+helpers to one overload of `send`.
+
+```yaml
+# .no-mistakes.yml
+version: 2
+tests:
+  swift:
+    packages: [Mail]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      swift: true
+      roots:
+        - function: { file: Mail/Sources/Desk/Entry.swift, symbol: run }
+      traversal: transitive
+      targets:
+        - function: { file: Mail/Sources/Delivery/Mailer.swift, symbol: "Mailer.send(to:)" }
+```
+
+Use file, function, module or glob roots and `function` targets without
+argument predicates. Choose `direct` (default) for calls in the selected
+sources or `transitive` to follow helpers. Name the declaration file, including
+for an extension. Use `Mailer.send` for a unique method in that file. For
+overloads on the same type in one file, include all argument labels, such as
+`Mailer.send(to:)` or `Mailer.send(id:)`. Append `#static` for an overloaded
+type method. To check initializers, use `invocations: [construct]` and a
+symbol such as `Mailer.init`. The type must declare that `init` in source.
+You cannot target a synthesized initializer. The default is `[call]`.
+
+For an incomplete check, verify the symbol, package paths and target
+dependencies in `Package.swift`. Calls without a proven declaration follow
+`unanalyzable`. Use `unanalyzable: advise` for advisories or
+`unknownCalls: ignore` to omit unknown calls. Replace a forbidden call with
+an allowed method. For an intentional exception, put
+`// no-mistakes-disable-next-line forbidden-calls` above the reported call.
 
 ## C# declarations
 

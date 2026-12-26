@@ -1,4 +1,28 @@
 impl ImportResolver<'_> {
+    /// Erased import-equals declarations use require mode with the types
+    /// condition enabled. Keep this distinct from both runtime and ESM loads.
+    pub fn classify_type_require(
+        &self,
+        specifier: &str,
+        file: &Path,
+        conditions: &[String],
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        visible: &dyn VisiblePathLookup,
+    ) -> ImportClassification {
+        let local = self.resolve(specifier, file);
+        let workspace_target = workspace.classify_workspace_load(
+            specifier, file, visible, crate::workspace_resolution::WorkspaceLoadKind::Require,
+            conditions, || local.is_some(),
+        );
+        let resolver_target = local.or_else(|| self.type_declaration(specifier, file));
+        ImportClassification {
+            resolver_target,
+            workspace_recognized: workspace.recognizes_specifier_from(specifier, file),
+            workspace_target,
+        }
+        .with_local_target(self, ImportKind::Type)
+    }
+
     /// Return every local path this resolver policy may resolve to, without
     /// checking whether the path currently exists. Callers that need to
     /// account for deleted files can use this instead of reimplementing
@@ -26,7 +50,7 @@ impl ImportResolver<'_> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
-        kind: ImportKind,
+        (kind, conditions): (ImportKind, &[String]),
         mut visit: impl FnMut(&Path),
     ) {
         self.resolve_matching(specifier, importing_file, &mut |candidate, _| {
@@ -38,7 +62,7 @@ impl ImportResolver<'_> {
         {
             workspace.visit_candidates_before_target(
                 specifier,
-                (importing_file, &[]),
+                (importing_file, conditions),
                 None,
                 visible_files,
                 kind.into(),

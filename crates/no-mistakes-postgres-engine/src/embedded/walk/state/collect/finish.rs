@@ -22,7 +22,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
     } else {
         Default::default()
     };
-    let lists = visitor.closed_lists();
+    let lists = std::mem::take(&mut visitor.arrays.lists);
     CollectedCalls {
         #[cfg(feature = "test-instrumentation")]
         lock_summary_passes: visitor.lock_summary_passes,

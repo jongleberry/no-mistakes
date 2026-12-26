@@ -1,10 +1,7 @@
 include!("python_comprehensions.rs");
 enum Deferred<'a> {
     Generator(&'a ruff_python_ast::ExprGenerator),
-    Function {
-        definition: &'a ruff_python_ast::StmtFunctionDef,
-        called: bool,
-    },
+    Function(&'a ruff_python_ast::StmtFunctionDef),
     Lambda(&'a ruff_python_ast::ExprLambda),
 }
 
@@ -12,13 +9,27 @@ impl<'a> Reader<'a> {
     // Signatures run immediately. Bodies see the completed enclosing namespace.
     fn finish_scope(&mut self) {
         for body in std::mem::take(&mut self.deferred) {
-            if matches!(body, Deferred::Function { called: true, .. }) {
-                continue;
+            // An import-time call does not consume a function that remains callable.
+            if let Deferred::Function(f) = &body {
+                let position = f.start().to_usize();
+                let name = f.name.as_str();
+                if self.called.contains(&position)
+                    && self.file.functions.get(name) != Some(&position)
+                    && !self
+                        .possible
+                        .get(name)
+                        .is_some_and(|set| set.contains(&position))
+                {
+                    continue;
+                }
             }
-            self.scopes.push(Scope::default());
+            self.scopes.push(Scope {
+                deferred_body: matches!(body, Deferred::Function(_)) && !self.writable.is_empty(),
+                ..Scope::default()
+            });
             let params = match body {
                 Deferred::Generator(_) => None,
-                Deferred::Function { definition: f, .. } => Some(&*f.parameters),
+                Deferred::Function(f) => Some(&*f.parameters),
                 Deferred::Lambda(f) => f.parameters.as_deref(),
             };
             if let Some(params) = params {
@@ -28,7 +39,7 @@ impl<'a> Reader<'a> {
             }
             match body {
                 Deferred::Generator(gen) => self.comprehension_body(&gen.generators, [&*gen.elt]),
-                Deferred::Function { definition: f, .. } => self.visit_body(&f.body),
+                Deferred::Function(f) => self.visit_body(&f.body),
                 Deferred::Lambda(f) => self.visit_expr(&f.body),
             }
             self.finish_scope();
@@ -174,14 +185,13 @@ impl<'a> Reader<'a> {
         }
         self.declaration(function.name.as_str());
         if self.scopes.len() == 1 {
+            self.definitions
+                .insert(function.start().to_usize(), function);
             self.file
                 .functions
                 .insert(function.name.to_string(), function.start().to_usize());
         }
-        self.deferred.push(Deferred::Function {
-            definition: function,
-            called: false,
-        });
+        self.deferred.push(Deferred::Function(function));
     }
 }
 

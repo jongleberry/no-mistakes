@@ -135,13 +135,23 @@ impl IndexedWorkspaceMap {
         importer: &Path,
         load: WorkspaceLoadKind,
     ) -> bool {
+        self.imports_external_package_with_conditions(specifier, importer, load, &[])
+    }
+
+    pub fn imports_external_package_with_conditions(
+        &self,
+        specifier: &str,
+        importer: &Path,
+        load: WorkspaceLoadKind,
+        conditions: &[String],
+    ) -> bool {
         specifier.starts_with('#')
             && specifier != "#"
             && !specifier.ends_with('/')
             && self
                 .nearest_package(importer)
                 .and_then(|package| matching_subpath(package.imports.as_ref()?, specifier))
-                .and_then(|(value, capture)| match package_target(value, load, true) {
+                .and_then(|(value, capture)| match conditional_target(value, load, true, conditions) {
                     PackageTarget::Selected(raw) => mapped_path(raw, capture),
                     _ => None,
                 })

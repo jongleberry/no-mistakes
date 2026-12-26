@@ -371,3 +371,43 @@ fn deleted_include_in_shared_multi_owner_source_selects_compiling_packages() {
     assert!(targets.contains(&("bakery", "bake")), "{plan:#}");
     assert!(!targets.iter().any(|(pkg, _)| *pkg == "beta"), "{plan:#}");
 }
+
+#[test]
+fn deleted_or_renamed_build_modules_select_script_consumers() {
+    let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/test-plan");
+    let mounted = "cargo-workspace-plan/script-mounted-lib";
+    let children = "cargo-mounted-children";
+    for (fixture, old, rename, consumed) in [
+        (mounted, "kite/src/x.rs", false, true),
+        (mounted, "kite/src/x/nested.rs", false, true),
+        (mounted, "kite/src/x.rs", true, true),
+        (mounted, "kite/src/other.rs", false, false),
+        (children, "kite/src/flat.rs", false, true),
+        (children, "kite/src/tree/mod.rs", false, true),
+    ] {
+        let dir = saved_fixture::materialize_path(&cases.join(fixture));
+        let file = dir.path().join(old);
+        let diff = if rename {
+            let new = "kite/src/moved.rs";
+            std::fs::rename(file, dir.path().join(new)).unwrap();
+            format!("diff --git a/{old} b/{new}\nsimilarity index 100%\nrename from {old}\nrename to {new}\n")
+        } else {
+            let content = std::fs::read_to_string(&file).unwrap();
+            std::fs::remove_file(file).unwrap();
+            delete_diff(old, &content)
+        };
+        let plan = plan_json_stdin(dir.path(), &diff);
+        let targets = target_projects(&plan);
+        for package in ["glint", "reed"] {
+            assert_eq!(
+                targets.iter().any(|(name, _)| *name == package),
+                consumed,
+                "{package} for {old} (rename={rename}): {plan:#}"
+            );
+        }
+        assert!(
+            !targets.iter().any(|(name, _)| *name == "spare"),
+            "{old}: {plan:#}"
+        );
+    }
+}

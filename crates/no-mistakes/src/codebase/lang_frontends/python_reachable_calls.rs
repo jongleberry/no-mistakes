@@ -2,15 +2,23 @@
 enum EffectBody<'a> {
     Function(&'a StmtFunctionDef),
     Class(&'a ruff_python_ast::StmtClassDef),
+    Constructor(&'a ruff_python_ast::StmtClassDef),
     Lambda(&'a ruff_python_ast::ExprLambda),
 }
 
 impl<'a> EffectBody<'a> {
     fn collect(self, body: &mut BodyEffects<'a>) {
         let params = match self {
-            Self::Class(class) => {
+            Self::Class(class) | Self::Constructor(class) => {
                 body.class = true;
                 body.visit_body(&class.body);
+                if matches!(self, Self::Constructor(_)) {
+                    for name in ["__new__", "__init__"] {
+                        if body.writes.contains(name) {
+                            body.calls.insert(name.to_owned());
+                        }
+                    }
+                }
                 return;
             }
             Self::Function(f) => {
@@ -34,7 +42,7 @@ impl<'a> EffectBody<'a> {
     fn position(self) -> ruff_text_size::TextSize {
         match self {
             Self::Function(f) => f.start(),
-            Self::Class(c) => c.start(),
+            Self::Class(c) | Self::Constructor(c) => c.start(),
             Self::Lambda(l) => l.start(),
         }
     }
@@ -61,7 +69,10 @@ fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
     let mut seen = BTreeSet::new();
     let mut scopes = Vec::new();
     while let Some((target, outer)) = pending.pop() {
-        if !seen.insert(target.position()) {
+        if !seen.insert((
+            target.position(),
+            matches!(target, EffectBody::Constructor(_)),
+        )) {
             continue;
         }
         let mut body = BodyEffects {
@@ -104,10 +115,6 @@ fn resolve_helpers<'a>(
         }
         let scope = &scopes[index];
         let body = &scope.body;
-        if body.globals.contains(&name) {
-            summary.calls.insert(name);
-            continue;
-        }
         if let Some(targets) = body.nested.get(&name) {
             let parent = closure_parent(scopes, index);
             pending.extend(targets.iter().map(|&target| (target, parent)));
@@ -115,7 +122,11 @@ fn resolve_helpers<'a>(
         if let Some(aliases) = body.aliases.get(&name) {
             names.extend(aliases.iter().map(|alias| (index, alias.clone())));
         }
-        if !body.writes.contains(&name) {
+        // A global declaration bypasses enclosing helpers, but an assignment
+        // in this very body can also provide the callable.
+        if body.globals.contains(&name) {
+            summary.calls.insert(name);
+        } else if !body.writes.contains(&name) {
             if let Some(outer) = scope.outer {
                 names.push((outer, name));
             } else {

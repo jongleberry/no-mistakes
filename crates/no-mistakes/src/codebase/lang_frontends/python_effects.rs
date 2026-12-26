@@ -96,6 +96,10 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
                 walk_stmt(self, stmt);
                 self.writes.insert(c.name.to_string());
                 self.eager.push(EffectBody::Class(c));
+                self.nested
+                    .entry(c.name.to_string())
+                    .or_default()
+                    .push(EffectBody::Constructor(c));
                 return;
             }
             _ => {}

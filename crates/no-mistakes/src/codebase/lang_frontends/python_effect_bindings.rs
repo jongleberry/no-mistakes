@@ -75,7 +75,13 @@ impl<'a> BodyEffects<'a> {
         }
         self.eager.extend(inner.eager);
         self.writes.extend(inner.writes);
-        self.aliases.extend(inner.aliases);
-        self.nested.extend(inner.nested);
+        // A comprehension may not run, and an earlier call can still see
+        // a previous binding of the same name.
+        for (name, values) in inner.aliases {
+            self.aliases.entry(name).or_default().extend(values);
+        }
+        for (name, targets) in inner.nested {
+            self.nested.entry(name).or_default().extend(targets);
+        }
     }
 }

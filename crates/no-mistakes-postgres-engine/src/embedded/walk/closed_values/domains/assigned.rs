@@ -6,6 +6,7 @@ use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 
 mod escapes;
+mod pattern_shares;
 mod shares;
 mod targets;
 mod visit;
@@ -124,16 +125,17 @@ impl Assigned {
     }
 
     pub(super) fn note_member_write_root(&mut self, expression: &oxc_ast::ast::Expression<'_>) {
-        if let Some(root) = targets::write_root_name(expression) {
+        let mut roots = Vec::new();
+        targets::write_root_names(expression, &mut roots);
+        for root in roots {
             self.pending_mutations.push((self.current, root));
         }
     }
 
     /// Whether the object behind the binding of `name` at `position` is
     /// targeted by a member write through itself or any binding sharing it,
-    /// including copies declared after the read. A nested function's body
-    /// walks before the sibling declarations around its call, so walk-order
-    /// edges cannot answer this; the scan is program-wide.
+    /// including copies declared after the read; the scan is program-wide
+    /// exactly as the one above.
     pub(in crate::embedded::walk) fn mutates_shared(&self, name: &str, position: u32) -> bool {
         self.sites.get(&position).is_none_or(|&site| {
             let start = (self.owner(site, name), name.to_string());

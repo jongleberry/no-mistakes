@@ -83,21 +83,29 @@ use oxc_ast::ast::Expression;
 
 /// The root identifier a write through `expression` reaches, behind any
 /// member chain and TS wrapping.
-pub(super) fn write_root_name(expression: &Expression<'_>) -> Option<String> {
-    let mut current = expression;
-    loop {
-        match unwrap_ts_wrappers(current) {
-            Expression::Identifier(id) => return Some(id.name.to_string()),
-            Expression::StaticMemberExpression(member) => current = &member.object,
-            Expression::ComputedMemberExpression(member) => current = &member.object,
-            // A sequence evaluates to its final operand, so that operand
-            // alone is what the expression passes.
-            Expression::SequenceExpression(sequence) => match sequence.expressions.last() {
-                Some(last) => current = last,
-                None => return None,
-            },
-            _ => return None,
+pub(super) fn write_root_names(expression: &Expression<'_>, out: &mut Vec<String>) {
+    match unwrap_ts_wrappers(expression) {
+        Expression::Identifier(id) => out.push(id.name.to_string()),
+        Expression::StaticMemberExpression(member) => write_root_names(&member.object, out),
+        Expression::ComputedMemberExpression(member) => write_root_names(&member.object, out),
+        // A sequence evaluates to its final operand, so that operand alone
+        // is what the expression passes. A conditional or logical selection
+        // evaluates to either arm, so a write through it may target what
+        // either one holds.
+        Expression::SequenceExpression(sequence) => {
+            if let Some(last) = sequence.expressions.last() {
+                write_root_names(last, out);
+            }
         }
+        Expression::ConditionalExpression(conditional) => {
+            write_root_names(&conditional.consequent, out);
+            write_root_names(&conditional.alternate, out);
+        }
+        Expression::LogicalExpression(logical) => {
+            write_root_names(&logical.left, out);
+            write_root_names(&logical.right, out);
+        }
+        _ => {}
     }
 }
 

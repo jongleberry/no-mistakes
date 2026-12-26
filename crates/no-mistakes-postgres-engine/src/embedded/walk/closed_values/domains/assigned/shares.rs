@@ -96,6 +96,16 @@ impl Assigned {
             });
             return;
         }
+        // An inline array's elements share their own sources positionally
+        // exactly as an inline object's properties do by key: `[copy] =
+        // [options]` shares the one object behind `options`.
+        if let oxc_ast::ast::BindingPattern::ArrayPattern(pattern) = &declarator.id {
+            let Expression::ArrayExpression(array) = unwrap_ts_wrappers(init) else {
+                return;
+            };
+            super::pattern_shares::note_array_literal_shares(self, pattern, array);
+            return;
+        }
         // An inline literal's properties share their own sources: the object
         // behind `{ inner: copy } = { inner }` is the one behind `inner`,
         // exactly as the walk-order alias edge records it.
@@ -105,33 +115,7 @@ impl Assigned {
         let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
             return;
         };
-        for property in &pattern.properties {
-            let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
-                (&property.value, &property.key)
-            else {
-                continue;
-            };
-            let Some(key) = no_mistakes_ts_facts::ast::property_key_name(key) else {
-                continue;
-            };
-            let value = object.properties.iter().rev().find_map(|candidate| {
-                let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(candidate) = candidate else {
-                    return None;
-                };
-                match no_mistakes_ts_facts::ast::property_key_name(&candidate.key) {
-                    Some(name) if name == key => {}
-                    _ => return None,
-                }
-                Some(&candidate.value)
-            });
-            let mut shared = Vec::new();
-            if let Some(value) = value {
-                collect_shared(value, &mut shared);
-            }
-            for source in shared {
-                self.note_share(local.name.as_str(), &source);
-            }
-        }
+        super::pattern_shares::note_object_literal_shares(self, pattern, object);
     }
 
     /// An assignment copy shares its object exactly as a declaration copy

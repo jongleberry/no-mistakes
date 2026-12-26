@@ -23,6 +23,16 @@ fn from_default_export(program: &Program<'_>) -> Option<Mappings> {
     for item in &object.properties {
         if let ObjectPropertyKind::ObjectProperty(property) = item {
             let key = static_property_key_name(&property.key)?;
+            if key == "output" && !property.key.is_computed() {
+                // Static export cannot serve redirects or rewrites. Only
+                // standalone is a known server mode here.
+                if !visited.insert(key.to_string())
+                    || !matches!(unwrap_ts_wrappers(&property.value), Expression::StringLiteral(value) if value.value == "standalone")
+                {
+                    return None;
+                }
+                continue;
+            }
             if property.key.is_computed()
                 || !matches!(
                     key.as_ref(),
@@ -46,11 +56,17 @@ fn from_default_export(program: &Program<'_>) -> Option<Mappings> {
             return None;
         };
         let key = static_property_key_name(&method.key)?;
-        if !matches!(key.as_ref(), "redirects" | "rewrites")
-            || !visited.insert(key.to_string())
+        if !visited.insert(key.to_string())
             || method.key.is_computed()
             || method.kind != ObjectMethodKind::Method
         {
+            return None;
+        }
+        // Response headers do not choose the page that receives a request.
+        if key == "headers" {
+            continue;
+        }
+        if !matches!(key.as_ref(), "redirects" | "rewrites") {
             return None;
         }
         let Value::Array(rules) =

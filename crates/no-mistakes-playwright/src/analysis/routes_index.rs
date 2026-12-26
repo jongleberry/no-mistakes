@@ -67,10 +67,10 @@ impl RouteIndex {
         candidates
     }
 
-    /// Every route that accepts the destination after redirects and rewrites.
-    /// Returns no routes when the URL maps to a non-page destination.
+    /// All pages matching the URL after its Next.js redirect or rewrite.
+    /// A public asset or route handler can own the destination instead.
     pub fn matching(&self, url: &str) -> Vec<&RouteTarget> {
-        let Some(url) = self.mapped_url(url) else {
+        let Some((url, _)) = self.mapped_url(url) else {
             return Vec::new();
         };
         let segments = matcher::reference_segments(url);
@@ -80,17 +80,24 @@ impl RouteIndex {
             .collect()
     }
 
-    fn mapped_url<'a>(&'a self, url: &'a str) -> Option<&'a str> {
+    /// Which Next config supplies this page visit, after filesystem precedence.
+    pub fn mapping_config(&self, url: &str) -> Option<&Path> {
+        let file = self.mapping_file.as_deref()?;
+        self.mapped_url(url)?.1.then_some(file)
+    }
+
+    fn mapped_url<'a>(&'a self, url: &'a str) -> Option<(&'a str, bool)> {
         if self.mappings.is_empty() {
-            return Some(url);
+            return Some((url, false));
         }
         let path = matcher::reference_path(url);
         if let Some(&page) = self.before_rewrites.get(path) {
-            return page.then_some(url);
+            return page.then_some((url, false));
         }
-        self.mappings
-            .get(&path.to_ascii_lowercase())
-            .map_or(Some(url), Option::as_deref)
+        match self.mappings.get(&path.to_ascii_lowercase()) {
+            Some(destination) => destination.as_deref().map(|path| (path, true)),
+            None => Some((url, false)),
+        }
     }
 
     pub fn can_open(&self, url: &str) -> bool {
@@ -100,7 +107,7 @@ impl RouteIndex {
     /// The routes a URL with unknown parts can open but is not linked to. A more
     /// specific linked route takes every URL from a route of the same length.
     pub fn unlinked<'a>(&'a self, url: &str) -> Vec<&'a RouteTarget> {
-        let Some(url) = self.mapped_url(url) else {
+        let Some((url, _)) = self.mapped_url(url) else {
             return Vec::new();
         };
         let reference = matcher::reference_segments(url);

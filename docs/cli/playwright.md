@@ -8,6 +8,8 @@ to the source URL can exercise the destination page. The edge keeps the URL
 the test opened. The alias itself adds no new coverage requirement.
 An earlier pattern can take precedence over a literal URL. Unrelated patterns
 and options such as `compress` and `images` preserve the other mappings.
+An async `headers()` method and `output: 'standalone'` also preserve them.
+Static export (`output: 'export'`) cannot serve these routing rules.
 
 A direct, awaited call to an imported helper can cover the route it opens.
 The reports preserve the calling test and its describe path through named

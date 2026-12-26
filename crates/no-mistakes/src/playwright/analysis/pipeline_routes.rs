@@ -7,8 +7,28 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-/// Resolve browser paths without adding coverage requirements for aliases.
+/// Coverage and planning share the prepared mapping decision. Keep the owning
+/// config for test impact without adding coverage requirements for aliases.
 pub(crate) fn mapped_index(
+    root: &Path,
+    settings: &Settings,
+    facts: Option<&dyn TsFactLookup>,
+    routes: &[routes::Route],
+    snapshot: &VisiblePathSnapshot,
+) -> Arc<super::context::RouteIndex> {
+    // A selector-only consumer may not request routes. Its empty input
+    // must never hide the full index from a later navigation analysis.
+    if routes.is_empty() {
+        return Arc::default();
+    }
+    let build = || Arc::new(prepare_index(root, settings, facts, routes, snapshot));
+    match facts.and_then(|facts| facts.playwright_route_scan(settings)) {
+        Some(scan) => scan.mapped.get_or_init(build).clone(),
+        None => build(),
+    }
+}
+
+fn prepare_index(
     root: &Path,
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,
@@ -16,7 +36,7 @@ pub(crate) fn mapped_index(
     snapshot: &VisiblePathSnapshot,
 ) -> super::context::RouteIndex {
     let mut index = route_index(root, routes);
-    if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
+    if let Some((config, entries)) = app_mappings(root, settings, facts, snapshot) {
         let classifier = snapshot.classifier_for(root);
         let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
         let exists = |file: &Path| {
@@ -47,7 +67,7 @@ pub(crate) fn mapped_index(
         for handler in &handlers {
             record(&handler.pattern, false);
         }
-        let assets = package.join("public");
+        let assets = config.with_file_name("public");
         for path in snapshot
             .paths_for(&assets)
             .iter()
@@ -62,7 +82,7 @@ pub(crate) fn mapped_index(
             );
         }
         let handlers = route_index(root, &handlers);
-        let public = |url: &str| exists(&package.join("public").join(url.trim_start_matches('/')));
+        let public = |url: &str| exists(&assets.join(url.trim_start_matches('/')));
         for (source, (destination, _)) in entries {
             let best = |index: &super::context::RouteIndex| {
                 index
@@ -76,6 +96,7 @@ pub(crate) fn mapped_index(
                 .mappings
                 .insert(source.clone(), (!non_page).then(|| destination.clone()));
         }
+        index.mapping_file = Some(config);
     }
     index
 }
@@ -110,7 +131,7 @@ fn app_mappings<'a>(
         return None;
     }
     let entries = facts.get_ts_facts(&path)?.next_mappings.as_deref()?;
-    (!entries.is_empty()).then(|| (package.to_owned(), entries))
+    (!entries.is_empty()).then_some((path, entries))
 }
 
 pub(crate) fn retain_browser_routes(

@@ -178,6 +178,8 @@ fn collect_playwright_route_edges_for_settings(
             let PlaywrightEdge::Route {
                 test_file,
                 route_file,
+                url,
+                attribution,
                 ..
             } = edge
             else {
@@ -185,8 +187,12 @@ fn collect_playwright_route_edges_for_settings(
             };
             let test_file = RepoPath::resolve_os_path(root, test_file.as_str());
             let page_file = RepoPath::resolve_os_path(root, route_file.as_str());
+            // Registered integration sources assert canonical pages directly.
+            let config = route_idx
+                .mapping_config(&url)
+                .filter(|path| attribution.is_none() && all_file_set.contains(*path));
             (all_file_set.contains(&test_file) && all_file_set.contains(&page_file))
-                .then_some((test_file, page_file))
+                .then_some((test_file, page_file, config))
         })
         .collect();
     let edges = route_and_layout_edges(&opened, &frontend_root, &all_file_set, interner);

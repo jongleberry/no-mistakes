@@ -142,10 +142,11 @@ pub(super) fn with_layouts(
     Arc::new(pages)
 }
 
-/// An edge from each test to the page it opens, and from each page to the
-/// layouts around it and any intercepted slot pages owned by its layouts.
+/// Link a spec to the page it opens and any Next config that routed it.
+/// Only the page links to its layouts and their intercepted slots. A shared
+/// destination must not connect a direct visit to someone else's alias.
 pub(super) fn route_and_layout_edges(
-    opened: &[(PathBuf, PathBuf)],
+    opened: &[(PathBuf, PathBuf, Option<&Path>)],
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
     interner: &PathInterner,
@@ -153,11 +154,15 @@ pub(super) fn route_and_layout_edges(
     let node = |file: &Path| NodeId::file_in(interner, file);
     let mut edges: Vec<_> = opened
         .par_iter()
-        .map(|(test_file, page_file)| (node(test_file), node(page_file), EdgeKind::RouteTest))
+        .flat_map_iter(|(spec, page, config)| {
+            std::iter::once(page.as_path())
+                .chain(*config)
+                .map(move |file| (node(spec), node(file), EdgeKind::RouteTest))
+        })
         .collect();
     let by_owner = collect_intercepted_pages(frontend_root, all_files);
     // Many tests open the same page, and only the page decides its layouts.
-    let pages: HashSet<_> = opened.iter().map(|(_, page_file)| page_file).collect();
+    let pages: HashSet<_> = opened.iter().map(|(_, page_file, _)| page_file).collect();
     let page_matches: Vec<(&PathBuf, Vec<&PathBuf>)> = pages
         .into_par_iter()
         .map(|page_file| {

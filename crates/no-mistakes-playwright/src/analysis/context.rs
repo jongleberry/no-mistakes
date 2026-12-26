@@ -68,6 +68,8 @@ pub struct TestAnalysisContext<'a> {
 
 #[derive(Default)]
 pub struct RouteIndex {
+    /// The owning Next config, for plan edges when a navigation uses a rule.
+    pub mapping_file: Option<PathBuf>,
     pub mappings: std::collections::BTreeMap<String, Option<String>>,
     pub before_rewrites: std::collections::BTreeMap<String, bool>,
     pub root: Vec<RouteTarget>,

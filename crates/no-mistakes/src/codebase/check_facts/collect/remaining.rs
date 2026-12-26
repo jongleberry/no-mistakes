@@ -16,6 +16,7 @@ pub(in crate::codebase::check_facts) fn prepare(
     let mut supplemental_plan = CheckFactPlan {
         postgres_importer_evidence: plan.needs_sql_importers(),
         playwright_fixture_support: plan.playwright_fixture_support,
+        test_reliability_project_lists: plan.test_reliability_project_lists,
         nested_control_paths: Arc::clone(&plan.nested_control_paths),
         vitest_default_exclude_paths: Arc::clone(&plan.vitest_default_exclude_paths),
         csp_allowed_origins_paths: Arc::clone(&plan.csp_allowed_origins_paths),

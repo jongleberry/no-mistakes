@@ -28,6 +28,25 @@ impl<'a> Aliases<'a> {
             .push(import.id.name.as_str());
     }
 
+    pub(super) fn namespace(&mut self, statement: &'a Statement<'a>) {
+        use oxc_ast::ast::TSNamespaceDeclarationBody;
+        let Some((namespace, _)) = crate::extract::top_level_namespace(statement) else {
+            return;
+        };
+        let mut body = &namespace.body;
+        while let TSNamespaceDeclarationBody::TSNamespaceDeclaration(inner) = body {
+            body = &inner.body;
+        }
+        if let TSNamespaceDeclarationBody::TSModuleBlock(block) = body {
+            for statement in &block.body {
+                match statement {
+                    Statement::TSImportEqualsDeclaration(import) => self.record(import),
+                    _ => self.namespace(statement),
+                }
+            }
+        }
+    }
+
     pub(super) fn contains(&self, statement: &Statement<'_>) -> bool {
         matches!(statement, Statement::TSImportEqualsDeclaration(import)
             if self.declarations.contains(&import.span.start))

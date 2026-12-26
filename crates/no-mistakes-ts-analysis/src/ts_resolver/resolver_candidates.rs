@@ -9,12 +9,12 @@ impl ImportResolver<'_> {
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible: &dyn VisiblePathLookup,
     ) -> ImportClassification {
-        let workspace_target = workspace.resolve_with_conditions(
+        let local = self.resolve(specifier, file);
+        let workspace_target = workspace.classify_workspace_load(
             specifier, file, visible, crate::workspace_resolution::WorkspaceLoadKind::Require,
-            conditions,
+            conditions, || local.is_some(),
         );
-        let resolver_target = self.resolve(specifier, file)
-            .or_else(|| self.type_declaration(specifier, file));
+        let resolver_target = local.or_else(|| self.type_declaration(specifier, file));
         ImportClassification {
             resolver_target,
             workspace_recognized: workspace.recognizes_specifier_from(specifier, file),

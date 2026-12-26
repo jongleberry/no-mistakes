@@ -41,7 +41,7 @@ fn scan_program_namespaces(collector: &mut ImportCollector, program: &Program<'_
     collector.namespace.facts.declared.dedup();
 }
 
-fn top_level_namespace<'p, 'a>(
+pub(crate) fn top_level_namespace<'p, 'a>(
     statement: &'p Statement<'a>,
 ) -> Option<(&'p TSNamespaceDeclaration<'a>, bool)> {
     let (namespace, keyword) = match statement {

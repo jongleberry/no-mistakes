@@ -91,7 +91,7 @@ pub(super) fn classify(
         .or_else(|| classification.workspace_path().filter(answers));
     let status = if target_path.is_some() {
         Status::Resolved
-    } else if imp.kind == ImportKind::Type
+    } else if (imp.kind == ImportKind::Type || types.is_some())
         && !workspace
             .version_candidates(importer.file, specifier)
             .is_empty()

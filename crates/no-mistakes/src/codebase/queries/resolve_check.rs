@@ -72,11 +72,15 @@ pub struct ResolveCheckReport {
 }
 
 impl ResolveCheckReport {
+    fn unknown_version_imports(&self) -> impl Iterator<Item = &ImportRow> {
+        self.imports
+            .iter()
+            .filter(|row| matches!(row.kind, "type" | "require") && row.status == Status::Unknown)
+    }
+
     fn warn_versioned_imports(&self) {
-        for row in &self.imports {
-            if row.kind == "type" && row.status == Status::Unknown {
-                eprintln!("warning: {}: The installed TypeScript version is unknown. typesVersions for '{}' may select different declarations.", self.file, row.specifier);
-            }
+        for row in self.unknown_version_imports() {
+            eprintln!("warning: {}: The installed TypeScript version is unknown. typesVersions for '{}' may select different declarations.", self.file, row.specifier);
         }
     }
 

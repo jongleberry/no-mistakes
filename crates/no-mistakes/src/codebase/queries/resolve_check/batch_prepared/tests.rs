@@ -201,6 +201,23 @@ fn import_equals_alias_demand_and_versioned_types() {
     );
 }
 
+#[test]
+fn import_equals_namespace_and_unknown_compiler_version() {
+    assert_import_equals(
+        "namespace.cts",
+        &[],
+        &[("./shade", "require", Some("shade.d.ts"))],
+    );
+    assert_import_equals(
+        "uncertain.cts",
+        &[],
+        &[
+            ("frazil/frost", "type", None),
+            ("frazil/mist", "require", None),
+        ],
+    );
+}
+
 fn assert_import_equals(file: &str, missing: &[&str], expected: &[(&str, &str, Option<&str>)]) {
     use super::super::super::{compute, ResolveCheckArgs};
 
@@ -241,6 +258,13 @@ fn assert_import_equals(file: &str, missing: &[&str], expected: &[(&str, &str, O
         .map(|row| (row.specifier.as_str(), row.kind, row.resolved.as_deref()))
         .collect::<Vec<_>>();
     assert_eq!(rows, expected);
+    if file == "uncertain.cts" {
+        assert_eq!(direct.unknown_version_imports().count(), 2);
+        assert!(direct
+            .imports
+            .iter()
+            .all(|row| row.status == super::super::super::Status::Unknown));
+    }
     assert_eq!(
         serde_json::to_value(prepared.results).unwrap(),
         serde_json::json!([direct])

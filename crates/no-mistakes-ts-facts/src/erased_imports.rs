@@ -105,19 +105,16 @@ pub fn collect(program: &Program<'_>) -> Candidates {
             Statement::ExportAllDeclaration(export) if !export.export_kind.is_type() => {
                 loaded.insert(crate::ast::js_literal(&export.source).into_owned());
             }
-            _ => {}
+            _ => aliases.namespace(statement),
         }
     }
     aliases.expand(&mut imported);
     let mut unused = Unused(
         imported.values().flatten().copied().collect(),
         Implicit::default(),
+        aliases,
     );
-    for statement in &program.body {
-        if !aliases.contains(statement) {
-            unused.visit_statement(statement);
-        }
-    }
+    unused.visit_program(program);
     if unused.1.jsx {
         unused.1.pragmas = EmitOptions::pragmas(program);
     }
@@ -146,7 +143,7 @@ fn value_names<'a>(import: &'a ImportDeclaration<'_>) -> impl Iterator<Item = &'
 }
 
 /// Imported names that no value position has read so far.
-struct Unused<'n>(FxHashSet<&'n str>, Implicit);
+struct Unused<'n>(FxHashSet<&'n str>, Implicit, aliases::Aliases<'n>);
 
 impl<'a> Visit<'a> for Unused<'_> {
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
@@ -166,7 +163,7 @@ impl<'a> Visit<'a> for Unused<'_> {
     }
 
     fn visit_statement(&mut self, statement: &Statement<'a>) {
-        if !self.0.is_empty() {
+        if !self.0.is_empty() && !self.2.contains(statement) {
             walk::walk_statement(self, statement);
         }
     }

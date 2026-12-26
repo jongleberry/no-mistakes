@@ -26,6 +26,7 @@ include!("ts_resolver/resolver_impl.rs");
 include!("ts_resolver/resolver_builders.rs");
 include!("ts_resolver/resolver_cache_impl.rs");
 include!("ts_resolver/resolver_extensions.rs");
+include!("ts_resolver/resolver_directory_main.rs");
 include!("ts_resolver/resolver_paths.rs");
 include!("ts_resolver/resolver_candidates.rs");
 include!("ts_resolver/path.rs");
@@ -134,3 +135,7 @@ mod parallel_catalog_tests;
 #[cfg(test)]
 #[path = "ts_resolver/package_extends_tests.rs"]
 mod package_extends_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/directory_main_tests.rs"]
+mod directory_main_tests;

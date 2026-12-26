@@ -341,3 +341,39 @@ test(
     );
   },
 );
+
+test(
+  "relative directory imports resolve package.json main before index across CJS and ESM",
+  { skip: !compiled },
+  async () => {
+    const root = resolve(__dirname, "../../../fixtures/codebase-analysis/relative-directory-main");
+    const norm = (path) => path.replaceAll("\\", "/");
+    for (const api of [require("../index.js"), await import("../index.mjs")]) {
+      const deps = await api.dependencies({ root, files: ["main.ts"], depth: 1 });
+      assert.deepEqual(deps.files.map(({ path }) => norm(path)).sort(), [
+        "folder/main.js",
+        "lib/inner.js",
+        "lib/main.js",
+      ]);
+      const rev = await api.dependents({ root, files: ["lib/main.js"], depth: 1 });
+      assert.deepEqual(rev.files.map(({ path }) => norm(path)).sort(), ["main.test.ts", "main.ts"]);
+      const checked = await api.resolveCheck({ root, file: "cases.ts" });
+      assert.equal(checked.allResolve, true);
+      const bySpec = Object.fromEntries(
+        checked.imports.map((row) => [row.specifier, row.resolved]),
+      );
+      assert.equal(bySpec["./fallback"], "fallback/index.js");
+      assert.equal(bySpec["./unchanged"], "unchanged.ts");
+      assert.equal(bySpec["./unchanged/"], "unchanged/ignored.js");
+      assert.equal(bySpec["./exports-only"], "exports-only/index.js");
+      const plan = await api.testsPlan({
+        root,
+        framework: "vitest",
+        changedFiles: ["lib/inner.js"],
+      });
+      assert.deepEqual(plan.selectedTests.map((entry) => norm(entry.testFile)).sort(), [
+        "main.test.ts",
+      ]);
+    }
+  },
+);

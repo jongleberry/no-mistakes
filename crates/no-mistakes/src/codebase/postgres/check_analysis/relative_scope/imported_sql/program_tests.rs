@@ -1,4 +1,6 @@
-use super::{clause_text, frame::helper_program, hole_text, Frame, Locator, Shared};
+use super::frame::{helper_program, Frame};
+use super::text::{clause_text, hole_text};
+use super::{Locator, Shared};
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::{
     ExportedBinding, ImportedBinding, ImportedBindingKind,

@@ -12,6 +12,8 @@ impl<'a, 'r> PlaywrightSelectorVisitor<'a, 'r> {
         wrapper_bindings: WrapperBindings,
     ) -> Self {
         Self {
+            ids: None,
+            pending: Vec::new(),
             source,
             regexes,
             test_id_attributes,
@@ -28,14 +30,22 @@ impl<'a, 'r> PlaywrightSelectorVisitor<'a, 'r> {
     }
 
     pub(super) fn insert(&mut self, value: PlaywrightSelector, byte_offset: u32) {
-        self.selectors.push(playwright_tests::TestOccurrence {
+        self.selectors.push(self.occurrence(value, byte_offset));
+    }
+
+    pub(super) fn occurrence(
+        &self,
+        value: PlaywrightSelector,
+        byte_offset: u32,
+    ) -> playwright_tests::TestOccurrence<PlaywrightSelector> {
+        playwright_tests::TestOccurrence {
             value,
             status: self.status.merge(self.annotation_status),
             scope: self.current_scope,
             test_name: self.current_test_name.clone(),
             describe_path: self.describe_stack.clone(),
             line: byte_offset_to_line(self.source, byte_offset as usize),
-        });
+        }
     }
 
     pub(super) fn with_status(
@@ -50,8 +60,10 @@ impl<'a, 'r> PlaywrightSelectorVisitor<'a, 'r> {
     }
 
     pub(super) fn with_annotation_scope(&mut self, visit: impl FnOnce(&mut Self)) {
-        let previous = self.annotation_status;
-        self.annotation_status = playwright_tests::TestStatus::Active;
+        let previous = std::mem::replace(
+            &mut self.annotation_status,
+            playwright_tests::TestStatus::Active,
+        );
         visit(self);
         self.annotation_status = previous;
     }

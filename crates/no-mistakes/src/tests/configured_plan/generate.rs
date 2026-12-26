@@ -147,7 +147,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
         let selection = select_configured_groups(GroupSelectionInputs {
-            framework, root, changed_files, graph, all_tests: &all_tests,
+            framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
             all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
             targeted_candidates: &targeted_candidates, deleted: &deleted,

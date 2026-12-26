@@ -109,7 +109,6 @@ fn project_injected_paths(
 include!("edge_import_pass.rs");
 include!("edge_injected_paths.rs");
 include!("edge_import_pass_helpers.rs");
-
 fn collect_asset_edges(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
@@ -150,12 +149,12 @@ fn collect_workspace_edges(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
+    retain_runtime: bool,
     interner: &PathInterner,
 ) -> Vec<Edge> {
     if !workspace.has_resolvable_packages() {
         return vec![];
     }
-
     parsed_imports
         .par_iter()
         .flat_map_iter(|(path, facts, reachable)| {
@@ -173,9 +172,12 @@ fn collect_workspace_edges(
                     if spec.starts_with('.') {
                         return;
                     }
-                    let Some(entry) = resolver
-                        .classify_import(spec, path, workspace, graph_files, imp.kind)
-                        .workspace_path()
+                    let found =
+                        resolver.classify_import(spec, path, workspace, graph_files, imp.kind);
+                    let Some(entry) =
+                        workspace_edge_target(&found, resolver, spec, path, |local| {
+                            !retain_runtime && graph_files.visible_path(local).is_some()
+                        })
                         .and_then(|entry| graph_files.visible_path(entry))
                     else {
                         return;

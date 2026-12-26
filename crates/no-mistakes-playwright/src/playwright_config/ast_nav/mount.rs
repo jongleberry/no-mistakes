@@ -29,6 +29,7 @@ pub fn mount_bindings<'a>(program: &'a Program<'a>) -> BTreeMap<String, &'a Expr
 }
 
 fn returned<'a>(
+    program: &'a Program<'a>,
     body: &'a FunctionBody<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     written: &BTreeSet<String>,
@@ -52,7 +53,7 @@ fn returned<'a>(
     }
     // A complex factory alone is no evidence of a mount. Retain explicit
     // keys and opaque spreads when control flow prevents a single result.
-    let mut visitor = Evidence::new(bindings, written);
+    let mut visitor = Evidence::new(program, bindings, written);
     visitor.visit_function_body(body);
     *evidence = visitor.location;
     None
@@ -99,7 +100,13 @@ pub fn mount_object<'a>(
                 _ => return None,
             };
             Some((
-                returned(function.body.as_deref()?, bindings, written, evidence)?,
+                returned(
+                    program,
+                    function.body.as_deref()?,
+                    bindings,
+                    written,
+                    evidence,
+                )?,
                 !function.params.items.is_empty(),
             ))
         })
@@ -147,7 +154,7 @@ pub fn mount_object<'a>(
                 }
             }
             Expression::CallExpression(call) if evidence::object_assign(call) => {
-                *evidence = Evidence::new(bindings, written).result(inner);
+                *evidence = Evidence::new(program, bindings, written).result(inner);
                 return None;
             }
             Expression::AwaitExpression(wait) => &wait.argument,
@@ -159,17 +166,23 @@ pub fn mount_object<'a>(
                 shadowed |= !arrow.params.items.is_empty();
                 match &arrow.body {
                     ArrowFunctionBody::FunctionBody(body) => {
-                        returned(body, bindings, written, evidence)?
+                        returned(program, body, bindings, written, evidence)?
                     }
                     body => body.as_expression()?,
                 }
             }
             Expression::FunctionExpression(function) => {
                 shadowed |= !function.params.items.is_empty();
-                returned(function.body.as_deref()?, bindings, written, evidence)?
+                returned(
+                    program,
+                    function.body.as_deref()?,
+                    bindings,
+                    written,
+                    evidence,
+                )?
             }
             _ => {
-                *evidence = Evidence::new(bindings, written).result(inner);
+                *evidence = Evidence::new(program, bindings, written).result(inner);
                 return None;
             }
         };

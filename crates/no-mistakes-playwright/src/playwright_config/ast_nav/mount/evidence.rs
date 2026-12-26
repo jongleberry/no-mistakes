@@ -5,7 +5,10 @@ use oxc_span::GetSpan;
 use super::super::{binding_identifier_name, lookup, Property};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod factories;
 pub(super) struct Evidence<'b, 'a> {
+    program: &'a oxc_ast::ast::Program<'a>,
+    active: BTreeSet<u32>,
     bindings: &'b BTreeMap<String, &'a Expression<'a>>,
     written: &'b BTreeSet<String>,
     locals: BTreeMap<String, Option<u32>>,
@@ -15,10 +18,13 @@ pub(super) struct Evidence<'b, 'a> {
 
 impl<'b, 'a> Evidence<'b, 'a> {
     pub(super) fn new(
+        program: &'a oxc_ast::ast::Program<'a>,
         bindings: &'b BTreeMap<String, &'a Expression<'a>>,
         written: &'b BTreeSet<String>,
     ) -> Self {
         Self {
+            program,
+            active: BTreeSet::new(),
             bindings,
             written,
             locals: BTreeMap::new(),
@@ -78,7 +84,11 @@ impl<'b, 'a> Evidence<'b, 'a> {
                         return Some(id.span.start);
                     }
                     if seen.insert(id.name.as_str()) {
-                        pending.extend(self.bindings.get(id.name.as_str()).copied());
+                        if let Some(expr) = self.bindings.get(id.name.as_str()) {
+                            pending.push(expr);
+                        } else if let Some(start) = self.declared(id.name.as_str()) {
+                            return Some(start);
+                        }
                     }
                 }
                 Expression::ConditionalExpression(choice) => {
@@ -103,7 +113,19 @@ impl<'b, 'a> Evidence<'b, 'a> {
                     }
                 }
                 Expression::ArrowFunctionExpression(arrow) => {
-                    pending.extend(arrow.body.as_expression());
+                    if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
+                        if let Some(start) = self.block(body) {
+                            return Some(start);
+                        }
+                    } else {
+                        pending.extend(arrow.body.as_expression());
+                    }
+                }
+                Expression::FunctionExpression(function) => {
+                    if let Some(start) = function.body.as_deref().and_then(|body| self.block(body))
+                    {
+                        return Some(start);
+                    }
                 }
                 _ => {}
             }

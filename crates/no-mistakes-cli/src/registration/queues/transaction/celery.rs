@@ -2,21 +2,19 @@ mod bindings;
 mod blocks;
 mod calls;
 mod scope;
-#[cfg(test)]
-mod tests;
 mod walk;
 
 use super::{GraphRuleRequest, Result, RuleFinding, RULE_ID};
-use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
-use crate::codebase::rules::selected_rule_files_matching_with_sources;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_core::codebase::rules::analysis_policy::AnalysisDiagnostics;
+use no_mistakes_core::codebase::rules::host::selected_rule_files_matching_with_sources;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::{Options, Targets};
 use ruff_python_ast::ModModule;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(super) fn collect(
+pub(crate) fn collect(
     request: &GraphRuleRequest<'_>,
     output: &mut AnalysisDiagnostics,
 ) -> Result<()> {
@@ -113,11 +111,11 @@ fn has_celery_publisher(targets: &Targets<'_>) -> bool {
         .any(|method| targets.publishers.contains(&("celery", method)))
 }
 
-fn input(
+pub(crate) fn input(
     sources: &SourceStore,
     root: &Path,
     path: &Path,
-    policy: crate::config::v2::Unanalyzable,
+    policy: no_mistakes_core::config::v2::Unanalyzable,
     rule_message: Option<&str>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<(Arc<str>, Arc<ModModule>)> {

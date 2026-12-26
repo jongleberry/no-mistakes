@@ -1,9 +1,9 @@
-#[cfg(test)]
-mod tests;
 use super::{GraphRuleRequest, Result, RuleFinding, RULE_ID};
-use crate::codebase::{rules::analysis_policy::AnalysisDiagnostics, ts_source::SourceStore};
-use crate::codebase::{
-    rules::selected_rule_files_matching_with_sources, ts_source::relative_slash_path,
+use no_mistakes_core::codebase::{
+    rules::analysis_policy::AnalysisDiagnostics, ts_source::SourceStore,
+};
+use no_mistakes_core::codebase::{
+    rules::host::selected_rule_files_matching_with_sources, ts_source::relative_slash_path,
 };
 use no_mistakes_dynamodb_engine::go::syntax::{
     arg, binding, calls, executable, functions, imports, literal, scope_end, selector, stable, text,
@@ -14,7 +14,7 @@ use tree_sitter::Node;
 
 const ASYNQ: &str = "github.com/hibiken/asynq";
 
-pub(super) fn collect(
+pub(crate) fn collect(
     request: &GraphRuleRequest<'_>,
     output: &mut AnalysisDiagnostics,
 ) -> Result<()> {
@@ -155,11 +155,11 @@ fn violations<'s>(
     result
 }
 
-fn input(
+pub(crate) fn input(
     sources: &SourceStore,
     root: &Path,
     path: &Path,
-    policy: crate::config::v2::Unanalyzable,
+    policy: no_mistakes_core::config::v2::Unanalyzable,
     rule_message: Option<&str>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<(Arc<str>, tree_sitter::Tree)> {

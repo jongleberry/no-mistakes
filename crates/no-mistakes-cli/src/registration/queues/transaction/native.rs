@@ -1,8 +1,10 @@
 mod jobs;
 mod kafka;
 use super::{GraphRuleRequest, Result, RuleFinding, RULE_ID};
-use crate::codebase::{
-    rules::{analysis_policy::AnalysisDiagnostics, selected_rule_files_matching_with_sources},
+use no_mistakes_core::codebase::{
+    rules::{
+        analysis_policy::AnalysisDiagnostics, host::selected_rule_files_matching_with_sources,
+    },
     ts_source::relative_slash_path,
 };
 use no_mistakes_dynamodb_engine::go::syntax::{children, text};
@@ -26,7 +28,7 @@ fn enabled(ext: &str, t: &Targets<'_>) -> bool {
     }
 }
 
-pub(super) fn collect(
+pub(crate) fn collect(
     request: &GraphRuleRequest<'_>,
     output: &mut AnalysisDiagnostics,
 ) -> Result<()> {

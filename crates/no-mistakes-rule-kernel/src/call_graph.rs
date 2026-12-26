@@ -74,6 +74,3 @@ pub trait CallSiteView: Sync {
     fn typed_from(&self) -> &[(String, String)];
     fn returned_member_from(&self) -> &[(String, String, String)];
 }
-
-#[cfg(test)]
-pub(crate) mod tests;

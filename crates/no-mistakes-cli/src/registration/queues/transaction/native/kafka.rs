@@ -1,5 +1,5 @@
 use super::{arg, children, text, walk, Hit, Node, Targets, GO, RUST};
-use crate::codebase::lang_frontends::topic_identity;
+use no_mistakes_core::codebase::lang_frontends::topic_identity;
 use no_mistakes_dynamodb_engine::go::syntax::{
     calls, executable, functions, imports, literal, selector, stable,
 };

@@ -85,32 +85,7 @@ pub(super) fn candidates<'a>(
             .map(|target| (target.config.as_deref(), target.project.as_deref(), false))
             .collect::<Vec<_>>();
         if removed {
-            let relative = super::relative_path(root, file);
-            pending.extend(
-                graph
-                    .playwright_setup_projects()
-                    .filter_map(|(owner, setup)| {
-                        let name = setup.name.as_deref();
-                        let regex_match = setup.patterns.as_ref().is_some_and(|patterns| {
-                            if owner.scope.is_none() {
-                                return patterns.may_match(file);
-                            }
-                            owner.scope.as_deref().is_none_or(|scope| {
-                                scope == "." || Path::new(&relative).starts_with(scope)
-                            }) && patterns.test_match.regex_matches(file)
-                        });
-                        let ignored = owner.filter.excludes(&relative)
-                            || setup
-                                .patterns
-                                .as_ref()
-                                .is_some_and(|p| p.test_ignore.regex_matches(file));
-                        (!ignored && (owner.filter.includes(&relative) || regex_match)).then_some((
-                            owner.config.as_deref(),
-                            name,
-                            !setup.certain,
-                        ))
-                    }),
-            );
+            pending.extend(super::project_candidates::deleted_owners(root, graph, file));
         }
         pending.extend(storage.get(file).into_iter().flatten().copied());
         pending.extend(fallback.get(file.as_path()).into_iter().flatten().copied());

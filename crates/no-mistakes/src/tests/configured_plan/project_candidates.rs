@@ -5,6 +5,42 @@ use std::path::{Path, PathBuf};
 
 type ProjectKey<'a> = (Option<&'a str>, Option<&'a str>);
 
+// Deleted specs have no discovery target. Match their former path against
+// the retained directory, inclusion and ignore patterns.
+pub(super) fn deleted_owners<'a>(
+    root: &Path,
+    graph: &'a crate::codebase::dependencies::graph::DepGraph,
+    file: &Path,
+) -> Vec<(Option<&'a str>, Option<&'a str>, bool)> {
+    let relative = super::relative_path(root, file);
+    graph
+        .playwright_setup_projects()
+        .filter_map(|(owner, setup)| {
+            let name = setup.name.as_deref();
+            let regex_match = setup.patterns.as_ref().is_some_and(|patterns| {
+                if owner.scope.is_none() {
+                    return patterns.may_match(file);
+                }
+                owner
+                    .scope
+                    .as_deref()
+                    .is_none_or(|scope| scope == "." || Path::new(&relative).starts_with(scope))
+                    && patterns.test_match.regex_matches(file)
+            });
+            let ignored = owner.filter.excludes(&relative)
+                || setup
+                    .patterns
+                    .as_ref()
+                    .is_some_and(|p| p.test_ignore.regex_matches(file));
+            (!ignored && (owner.filter.includes(&relative) || regex_match)).then_some((
+                owner.config.as_deref(),
+                name,
+                !setup.certain,
+            ))
+        })
+        .collect()
+}
+
 #[derive(Default)]
 pub(super) struct AffectedProjects<'a> {
     pub(super) files: BTreeMap<ProjectKey<'a>, BTreeSet<&'a PathBuf>>,

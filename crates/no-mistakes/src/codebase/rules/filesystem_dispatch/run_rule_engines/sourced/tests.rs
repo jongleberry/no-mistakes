@@ -52,7 +52,7 @@ fn sourced_dispatch_reports_config_workflow_and_empty_file_findings() {
         let sources = crate::codebase::rules::source_store_for_files(&files);
         let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
         let findings = run(
-            rule, &root, &config, &files, &sources, false, None, &snapshot,
+            rule, &root, &config, &files, &sources, None, false, None, &snapshot,
         )
         .unwrap()
         .unwrap();

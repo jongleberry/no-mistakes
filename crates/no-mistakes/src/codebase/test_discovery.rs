@@ -10,6 +10,8 @@ mod named_projects;
 mod ownership;
 pub(crate) use super::testing_analysis::project_patterns;
 mod projects;
+pub(crate) mod python_layout;
+mod python_support;
 mod reserved;
 mod swift_projects;
 mod targets;
@@ -37,6 +39,9 @@ pub use named_projects::RunnerProjects;
 pub use no_mistakes_rule_kernel::paths::literal_path_glob;
 use ownership::owning_projects;
 pub use project_patterns::project_dependency_patterns;
+#[doc(hidden)]
+pub use python_layout::is_python_test_name;
+pub use python_support::split_python_support;
 pub use targets::TestExecutionTarget;
 pub use types::{DiscoveredTests, PreparedRunnerProject, TestRunner};
 include!("test_discovery/prepared.rs");

@@ -24,6 +24,7 @@ impl Warning {
                 | "go-work-unreadable"
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
+                | "python-import-unresolved"
                 | "unreadable-launch-folder"
                 | "unplaced-rust-name"
                 | crate::tests::queue_globs::WARNING_TYPE

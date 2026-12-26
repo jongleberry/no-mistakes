@@ -11,6 +11,35 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 #[test]
+fn follows_named_barrels_and_direct_fetch_helpers() {
+    let root = fixture("fetch-indirection");
+    let results = run_analyze_inner(
+        &root,
+        &FileConfig {
+            frontend_root: Some("src".to_owned()),
+            assert_no_fetch: Some(true),
+        },
+        &["src/View.tsx".to_owned(), "src/index.ts".to_owned()],
+        None,
+    )
+    .unwrap();
+    let mut found = results
+        .iter()
+        .filter(|component| {
+            !component.fetches.is_empty()
+                || component
+                    .inherited_from_children
+                    .as_ref()
+                    .is_some_and(|traits| traits.has_fetch)
+        })
+        .map(|component| component.name.as_str())
+        .collect::<Vec<_>>();
+    found.sort_unstable();
+    assert_eq!(found, ["Arrow", "Barrel", "Helper", "Local"]);
+    assert_eq!(results.len(), 9);
+}
+
+#[test]
 fn run_analyze_inner_covers_root_fallback_child_aggregation_and_errors() {
     let root = fixture("nested");
     let file_config = FileConfig {

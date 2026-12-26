@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "baseUrl": "../shared",
+    "paths": { "@fruit": ["./fruit.ts"] },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  }
+}

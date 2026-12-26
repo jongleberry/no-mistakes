@@ -4,6 +4,7 @@ use no_mistakes_dynamodb_engine::evaluate::{
 use no_mistakes_dynamodb_engine::extract_file_facts;
 use no_mistakes_dynamodb_engine::facts::DynamoFileFacts;
 use no_mistakes_dynamodb_engine::schema::DynamoSchema;
+use no_mistakes_dynamodb_engine::ts::ProviderLookup;
 use std::path::{Path, PathBuf};
 
 fn fixture_dir(sub: &str) -> PathBuf {
@@ -492,7 +493,7 @@ fn dynamodb_factory_sends_require_sdk_evidence() {
             .unwrap()
         };
         let producer = prepare(provider);
-        let facts = prepare(sender).project(|_| Some(&producer));
+        let facts = prepare(sender).project(|_| Some(ProviderLookup::Prepared(&producer)));
         assert_eq!(facts.unresolved_send_lines, lines);
         assert!(facts.operations.is_empty());
     }

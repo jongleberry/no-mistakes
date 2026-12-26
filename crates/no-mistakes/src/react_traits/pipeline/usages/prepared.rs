@@ -13,14 +13,19 @@ use anyhow::Result;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-/// The prop types of a target that does not parse, read as the separate call reads
-/// them. `None` for a target that parses: its export names are known already.
+/// Recover declarations when the prepared facts lack the target's export names.
 fn recovered_prop_types(
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &AnalysisSession,
     target: &Path,
 ) -> Option<Vec<String>> {
-    shared.ts.get(target)?.parse_error.as_ref()?;
+    if shared
+        .ts
+        .get(target)
+        .is_some_and(|facts| facts.parse_error.is_none())
+    {
+        return None;
+    }
     session.recovered_prop_types(target, || {
         // A failed read is not lost: without names, the caller reads the exports of
         // the target, and that puts it in `incompleteFiles`.
@@ -97,8 +102,17 @@ pub fn run_usages_with_loaded_config_and_facts(
         } else {
             helpers::target_file(&candidate, &target_abs)
         };
-        recovered_prop_types(shared, resolution.session, &target)
-            .unwrap_or_else(|| helpers::prop_type_names_or_unread(symbols(&target)))
+        recovered_prop_types(shared, resolution.session, &target).unwrap_or_else(|| {
+            // Explicit targets can fall outside the prepared TS inventory.
+            if !shared.ts.contains_key(&target) {
+                let sources = resolution.session.existing_sources_for(&root);
+                let read = reads.entry(target.clone()).or_insert_with(|| {
+                    read::read_file(&target, sources.as_deref(), resolution.session)
+                });
+                return helpers::prop_type_names_or_unread(read::symbols(&read));
+            }
+            helpers::prop_type_names_or_unread(symbols(&target))
+        })
     });
     Ok(UsagesReport {
         target: UsagesTarget {

@@ -4,6 +4,7 @@ use super::super::manifests::workspace_deps::parse::{
 use super::super::manifests::workspace_deps_resolve::workspace_patterns;
 use super::resolve_cargo_deps::CrateDepTarget;
 use super::resolve_cargo_manifest::{classify_non_path_dep, merge_dep_target, read_toml_or_record};
+use crate::codebase::lang_frontends::source_text::SourceLanguage;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
@@ -98,6 +99,7 @@ pub(super) fn has_repo_cargo_override(
             let text = match sources.read_path(&path) {
                 Ok(text) => text,
                 Err(err) => {
+                    sources.record_unread_source(&path, SourceLanguage::Rust, &err);
                     parse_errors.insert(path, err.to_string());
                     return true;
                 }

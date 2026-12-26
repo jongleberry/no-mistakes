@@ -18,6 +18,11 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
         .clone()
         .bind_catalog_columns(catalog)
         .apply_objects(findings);
+    if let Some(message) = compiled.message.as_deref() {
+        for finding in &mut findings {
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+        }
+    }
     sort_findings(&mut findings);
     findings
 }
@@ -68,13 +73,7 @@ fn table_findings(
                 "{}.{} lacks a validated CHECK proving {} >= 0; add and validate CHECK ({sql_column} >= 0) to enforce non-negative values",
                 table.name, column.name, column.name
             );
-            let mut finding = catalog_finding(
-                RULE_ID,
-                path,
-                &object,
-                &default,
-            );
-            finding.message = with_message(compiled.message.as_deref(), finding.message);
+            let mut finding = catalog_finding(RULE_ID, path, &object, &default);
             finding.line = catalog.column_line(&table.name, &column.name);
             (object, finding)
         })

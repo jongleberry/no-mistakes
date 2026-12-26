@@ -154,9 +154,15 @@ pub(super) fn resolve_helper_callee(
             let Expression::Identifier(ns) = unwrap_ts_wrappers(&member.object) else {
                 return None;
             };
-            (!walker.is_shadowed_non_fn(ns.name.as_str())
-                && walker.ctx.imported_namespaces.contains(ns.name.as_str()))
-            .then(|| HelperCallee::Member(ns.name.to_string(), member.property.name.to_string()))
+            let (name, prop) = (ns.name.as_str(), member.property.name.as_str());
+            if walker.is_shadowed_non_fn(name) {
+                return None;
+            }
+            if walker.ctx.imported_namespaces.contains(name) {
+                return Some(HelperCallee::Member(name.to_owned(), prop.to_owned()));
+            }
+            matches!(prop, "get" | "has" | "set" | "delete")
+                .then(|| HelperCallee::CollectionMethod(name.to_owned(), prop.to_owned()))
         }
         _ => None,
     }

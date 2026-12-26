@@ -1,4 +1,4 @@
-use super::file_diagnostics::{application, finish_diagnostics, sorted};
+use super::file_diagnostics::{application, finish_diagnostics, prefix_diagnostics, sorted};
 use super::host::{ActionsRuleHost, FileSelection};
 use super::workflow_files::{gha_kind, parse_yaml, read_workflow_source};
 use crate::docker_host_ports::{check_parsed_with_workspace, Options, RULE_ID};
@@ -25,7 +25,8 @@ pub fn diagnostics_with_files_and_sources(
         let selected = host
             .select_rule_files(rule, files, FileSelection::default())?
             .files;
-        let (chunk, input_failures) = scan(host, &selected, &options, policy);
+        let (mut chunk, input_failures) = scan(host, &selected, &options, policy);
+        prefix_diagnostics(rule, &mut chunk);
         diagnostics.append(chunk);
         diagnostics.append(application(
             host,

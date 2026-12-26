@@ -2,7 +2,7 @@ use sqlparser::ast::Statement;
 use sqlparser::tokenizer::{TokenWithSpan, TokenizerError};
 
 mod copy_data;
-mod ddl_compat;
+pub(crate) mod ddl_compat;
 pub(crate) use ddl_compat::{
     comment_function_signature, create_index_has_only, index_rename_if_exists,
     materialized_view_without_data, noninheritable_inline_not_null_columns,
@@ -23,9 +23,9 @@ pub(crate) use function_sources::orphan_chunk_tokens;
 pub use function_sources::partition as partition_function_sources;
 mod lenient;
 pub(crate) use lenient::{
-    extension_has_version, foreign_server_schema_change, foreign_table_schema_move,
-    last_statement_terminator, next_policy_chunk, policy_chunks, procedural_values,
-    ProceduralBodyState,
+    attribute, col_id, extension_has_version, foreign_server_schema_change,
+    foreign_table_schema_move, last_statement_terminator, next_policy_chunk, policy_chunks,
+    procedural_values, ProceduralBodyState,
 };
 mod lock_of_list;
 mod lock_strength;
@@ -35,7 +35,7 @@ pub mod operator_boundary;
 mod original_head;
 mod prepared;
 pub use lenient::parse_postgres_body_with_function_sources;
-pub(crate) use lenient::rewrite::rewrite_referential_set_column_lists_located;
+pub(crate) use lenient::rewrite::prepare_source_referential_actions;
 #[doc(hidden)]
 pub use lenient::routine_failures::statement_lines as statement_failure_lines;
 #[doc(hidden)]

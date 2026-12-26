@@ -1,4 +1,4 @@
-use super::file_diagnostics::{application, sorted};
+use super::file_diagnostics::{application, prefix_findings, sorted};
 use super::host::{ActionsRuleHost, FileSelection};
 use super::workflow_files::{gha_kind, scan_yaml_files};
 use crate::vitest_project_selection::{check_parsed, options, Options, RULE_ID};
@@ -28,6 +28,7 @@ pub fn diagnostics_with_files_and_sources(
         if !defer_suppression {
             suppress_rule_findings_with_sources(root, &mut findings, host);
         }
+        prefix_findings(rule, &mut findings);
         diagnostics.findings.extend(findings);
         diagnostics.append(application(
             host,

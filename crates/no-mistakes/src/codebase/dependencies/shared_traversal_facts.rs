@@ -27,6 +27,8 @@ impl SharedTraversalContext {
                             .is_none_or(|facts| !facts.contains_key(path))
                     })
                     .filter_map(|path| {
+                        // Unseeded files stay absent from `self.facts` so `ensure_facts` reads and reports errors.
+                        // ast-grep-ignore: no-discarded-source-read
                         let source = sources.read_source_path(path).ok()?;
                         session
                             .with_recovered_program(path, &source, |program, parsed, error| {

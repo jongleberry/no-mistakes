@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::PathBuf,
+};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct TestExecutionTarget {
@@ -27,6 +30,10 @@ pub struct DiscoveredTests {
     pub tests: Vec<PathBuf>,
     pub targets_by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>>,
     pub used_fallback: bool,
+    /// Files a test glob matched by folder although they hold no tests. They
+    /// are not in `tests`: a change to one is planned as a source change.
+    #[doc(hidden)]
+    pub support: BTreeSet<PathBuf>,
     #[doc(hidden)]
     pub warnings: Vec<DiscoveryProjectWarning>,
     #[doc(hidden)]

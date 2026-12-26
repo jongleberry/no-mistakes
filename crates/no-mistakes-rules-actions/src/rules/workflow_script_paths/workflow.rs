@@ -58,7 +58,6 @@ pub(super) fn check_source<H: ActionsRuleHost>(
         source: trimmed,
         filters: &parsed.filters,
         unanalyzable: ctx.unanalyzable,
-        rule_message: ctx.rule_message,
     };
     let wf_dir = defaults_working_dir(&value, WorkingDir::Known(String::new()));
     let wf_shell = defaults_shell(&value);

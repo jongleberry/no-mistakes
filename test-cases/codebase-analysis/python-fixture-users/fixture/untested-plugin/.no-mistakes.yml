@@ -1,0 +1,6 @@
+tests:
+  python:
+    packages:
+      - app
+      - shared
+      - billing

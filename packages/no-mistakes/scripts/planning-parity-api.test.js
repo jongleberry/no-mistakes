@@ -15,6 +15,78 @@ const diffFile = join(root, "reports/planning.patch");
 const execute = promisify(execFile);
 
 test(
+  "workspace subpaths survive exports edits and renames in both planners",
+  { skip: !compiled },
+  async () => {
+    const { testsPlan } = require("../index.js");
+    const { camelizeValue } = require("../planning-artifact-inputs");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    const root = await mkdtemp(join(tmpdir(), "lilac-quarry-"));
+    try {
+      await cp(join(repository, "fixtures/test-plan/quarry-resolution"), root, { recursive: true });
+      const git = (...args) => execFileSync("git", ["-C", root, ...args]);
+      git("init", "-q");
+      git("add", ".");
+      git(
+        "-c",
+        "user.name=Example",
+        "-c",
+        "user.email=example@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-qm",
+        "quarry",
+      );
+      const manifest = "pods/fog/package.json";
+      for (const edit of ["exports", "name"]) {
+        await cp(join(root, "changes", edit + ".json"), join(root, manifest));
+        for (const framework of [undefined, "vitest"]) {
+          const plan = await testsPlan({
+            root,
+            framework,
+            base: "HEAD",
+            changedFiles: [manifest],
+            globalConfigFallback: false,
+          });
+          const args = [
+            "tests",
+            "plan",
+            ...(framework ? [framework] : []),
+            "--root",
+            root,
+            "--base",
+            "HEAD",
+            "--changed-file",
+            manifest,
+            "--global-config-fallback",
+            "false",
+            "--format",
+            "json",
+          ];
+          const { stdout } = await execute(cli, args);
+          assert.deepEqual(plan, camelizeValue(JSON.parse(stdout)));
+          assert.equal(plan.fallbackTriggered, false);
+          assert.ok(
+            plan.warnings.some(
+              (warning) =>
+                warning.type === "package-resolution-changed" && warning.file === manifest,
+            ),
+          );
+          const expected = ["src/colors.test.ts", "src/hue.test.ts"];
+          if (edit === "name") expected.push("src/petal.test.ts");
+          assert.deepEqual(plan.selectedTests.map((test) => test.testFile).sort(), expected);
+        }
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
   "impactedChecks accepts inline and file inputs from the same saved patch",
   { skip: !compiled },
   async () => {

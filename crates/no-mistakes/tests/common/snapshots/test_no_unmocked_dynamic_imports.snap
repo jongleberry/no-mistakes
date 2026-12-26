@@ -291,6 +291,159 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "mock_bindings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "arrow.test.ts",
+          "line": 3,
+          "message": "arrow.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.mock('two')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "assigned.test.ts",
+          "line": 4,
+          "message": "assigned.test.ts:4: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.unstable_mockModule('two', () => ({}))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "bridge.test.ts",
+          "import": "./bridge.cjs",
+          "line": 3,
+          "message": "bridge.test.ts:3: cannot verify the imported `jest` mock receiver from `./bridge.cjs`; import it directly from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.mock('two', () => ({}))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "default-local.test.ts",
+          "import": "./local",
+          "line": 3,
+          "message": "default-local.test.ts:3: cannot verify the imported `jest` mock receiver from `./local`; import it directly from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.unstable_mockModule('two', () => ({}))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "forward.test.ts",
+          "line": 3,
+          "message": "forward.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.mock('two')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "method.test.ts",
+          "line": 3,
+          "message": "method.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.mock('two')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mutable.test.ts",
+          "line": 3,
+          "message": "mutable.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.unstable_mockModule('two', () => ({}))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "parameter.test.ts",
+          "line": 3,
+          "message": "parameter.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.unstable_mockModule('two', () => ({}))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spread.test.ts",
+          "line": 3,
+          "message": "spread.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.unstable_mockModule('two', () => ({}))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown.test.ts",
+          "import": "custom-runner",
+          "line": 4,
+          "message": "unknown.test.ts:4: cannot verify the imported `jest` mock receiver from `custom-runner`; import it directly from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.mock('two', () => ({}))",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "commonjs-local.test.ts",
+          "import": "other",
+          "line": 9,
+          "message": "dynamic import dependency `other` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import('other')"
+        },
+        {
+          "file": "commonjs-local.test.ts",
+          "import": "shadowed",
+          "line": 10,
+          "message": "dynamic import dependency `shadowed` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import('shadowed')"
+        },
+        {
+          "file": "control.test.ts",
+          "import": "two",
+          "line": 3,
+          "message": "dynamic import dependency `two` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test('load', async () => await import('two'))"
+        },
+        {
+          "file": "shadow.test.ts",
+          "import": "two",
+          "line": 10,
+          "message": "dynamic import dependency `two` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import('two')"
+        },
+        {
+          "file": "typed.test.ts",
+          "import": "three",
+          "line": 5,
+          "message": "dynamic import dependency `three` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await jest.mock(import('three'))"
+        },
+        {
+          "file": "unrelated.test.ts",
+          "import": "two",
+          "line": 3,
+          "message": "dynamic import dependency `two` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test('unrelated export', async () => await import('two'))"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

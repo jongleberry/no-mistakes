@@ -43,18 +43,22 @@ impl DepGraph {
         })
     }
 
-    fn append_playwright_setup_edges(&self, edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>) {
+    fn append_playwright_setup_edges(&self, owners: &[Vec<PathBuf>], edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>) {
+        let projects = self.vitest_setup_projects.iter().zip(owners).filter_map(|(project, tests)| {
+            let setup = project.playwright_setup.as_ref()?;
+            setup.certain.then_some((project, setup, tests))
+        });
         let mut prerequisites = BTreeMap::new();
-        for (project, setup) in self.playwright_setup_projects().filter(|(_, s)| s.certain) {
+        for (project, setup, tests) in projects.clone() {
             if let Some(name) = &setup.name {
                 prerequisites.entry((&project.config, name))
-                    .or_insert_with(BTreeSet::new).extend(project.tests.iter());
+                    .or_insert_with(BTreeSet::new).extend(tests.iter());
             }
         }
-        for (project, setup) in self.playwright_setup_projects().filter(|(_, s)| s.certain) {
+        for (project, setup, tests) in projects {
             for name in setup.dependencies.iter().flatten() {
                 let Some(files) = prerequisites.get(&(&project.config, name)) else { continue };
-                for test in &project.tests {
+                for test in tests {
                     for &file in files {
                         if test == file {
                             continue;

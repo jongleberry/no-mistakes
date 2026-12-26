@@ -9,7 +9,7 @@ impl DepGraph {
 
     fn materialize_vitest_setup_edges(&self, previous: Option<&std::collections::BTreeSet<PathBuf>>) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
         let mut edges = Vec::new();
-        self.append_playwright_setup_edges(&mut edges);
+
         let mut known_files = crate::fx::PathSet::default();
         let mut tests = self
             .edges
@@ -63,13 +63,14 @@ impl DepGraph {
                         EdgeKind::VitestSetup(*field),
                     )
                 }));
-                if !project.module_name_mapper.is_empty() {
+                if !project.module_name_mapper.is_empty() || project.playwright_setup.is_some() {
                     owners[project_idx].push(test.clone());
                 }
             }
         }
+        self.append_playwright_setup_edges(&owners, &mut edges);
         for (project, tests) in self.vitest_setup_projects.iter().zip(owners) {
-            if tests.is_empty() {
+            if tests.is_empty() || project.module_name_mapper.is_empty() {
                 continue;
             }
             if let Ok(mapper) = crate::integration_tests::test_config::jest::mapper::compile_mapper(

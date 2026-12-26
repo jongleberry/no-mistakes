@@ -124,7 +124,7 @@ fn run_bfs_from(
                         root,
                         test_filter,
                         graph,
-                        neighbor,
+                        (&current, neighbor),
                         neighbors,
                     )
                 {

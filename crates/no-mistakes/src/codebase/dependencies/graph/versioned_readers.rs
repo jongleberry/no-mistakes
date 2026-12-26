@@ -1,10 +1,11 @@
 use super::{DepGraph, EdgeKind, GraphFiles, NodeId};
 use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, VersionGap};
+use std::path::Path;
 
 impl DepGraph {
     /// A symbol-only walk cannot reach uncertain file-level imports. Widen
     /// only if the requested file is a possible declaration for a reader.
-    pub fn test_symbol_starts(&self, file: &std::path::Path, symbol: &str) -> Vec<NodeId> {
+    pub fn test_symbol_starts(&self, file: &Path, symbol: &str) -> Vec<NodeId> {
         let mut starts = vec![NodeId::symbol(file, symbol.to_owned())];
         if self
             .version_gaps()
@@ -30,6 +31,17 @@ impl DepGraph {
 
     pub fn version_gaps(&self) -> &[VersionGap] {
         &self.version_gaps
+    }
+
+    /// Workspace gaps are in reader order. Visibility filtering preserves it,
+    /// so widening needs only this reader's package imports.
+    pub fn may_read_versioned_declaration(&self, reader: &Path, declaration: &Path) -> bool {
+        let gaps = self.version_gaps();
+        let start = gaps.partition_point(|gap| gap.reader.as_path() < reader);
+        gaps[start..]
+            .iter()
+            .take_while(|gap| gap.reader == reader)
+            .any(|gap| gap.candidates.iter().any(|file| file == declaration))
     }
 
     /// Test plans alone follow every declaration candidate. These edges must

@@ -48,13 +48,16 @@ fn owner_widened_neighbor_allowed(
     root: &Path,
     test_filter: &TestFileFilter,
     graph: &DepGraph,
-    neighbor: &NodeId,
+    (owner, neighbor): (&NodeId, &NodeId),
     neighbors: crate::codebase::dependencies::graph::DepNeighbors<'_>,
 ) -> bool {
-    let NodeId::File(path) = neighbor else {
+    let (NodeId::File(declaration), NodeId::File(path)) = (owner, neighbor) else {
         return false;
     };
+    // An intermediate declaration may re-export the changed symbol. Its
+    // possible reader has only a file link, even when it exports a function.
     test_filter.is_match(root, path)
+        || graph.may_read_versioned_declaration(path, declaration)
         || (!has_symbol_neighbor_for_file(path, neighbors) && !file_has_owned_symbol(graph, path))
 }
 

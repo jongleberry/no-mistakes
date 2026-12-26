@@ -483,3 +483,6 @@ fn unresolved_package_extends_warns_but_keeps_local_aliases() {
                     .is_some_and(|detail| detail.contains("@missing/tsconfig"))
         }));
 }
+
+#[path = "cli_workspace_tsconfig_versioned_readers.rs"]
+mod versioned_readers;

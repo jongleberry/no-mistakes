@@ -130,7 +130,8 @@ fn mounted_redirects_exclude_only_fully_shadowed_pages() {
     let fixture = materialize("../test-cases/playwright", "quince-shadow");
     let root = fixture.path().to_str().unwrap();
     let coverage = run_plan(&["playwright", "check", "--root", root, "--json"]);
-    assert_eq!(coverage["summary"]["totalRoutes"], 2, "{coverage}");
+    assert_eq!(coverage["summary"]["totalRoutes"], 3, "{coverage}");
+    assert_eq!(coverage["summary"]["coveredRoutes"], 3, "{coverage}");
     assert!(coverage["routes"]
         .as_array()
         .unwrap()

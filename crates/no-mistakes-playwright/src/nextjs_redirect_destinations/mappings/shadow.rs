@@ -13,10 +13,11 @@ impl Mappings {
                     .destination
                     .as_deref()
                     .is_none_or(|target| overlaps(target, page))
-                && !rule
-                    .source
-                    .as_deref()
-                    .is_some_and(|source| literal_path(source) && intercepted(rule.phase, source))
+                && !rule.source.as_deref().is_some_and(|source| {
+                    (literal_path(source)
+                        || (rule.phase == Phase::Fallback && rule.capture.is_some()))
+                        && intercepted(rule.phase, source)
+                })
                 && !self.redirect_intercepts(index, rule)
         }) {
             return false;

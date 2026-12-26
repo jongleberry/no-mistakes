@@ -7,6 +7,12 @@ export default {
     ]
   },
   async rewrites() {
-    return [{ source: '/stall', destination: '/fruit/42' }]
+    return {
+      afterFiles: [{ source: '/stall', destination: '/fruit/42' }],
+      fallback: [
+        { source: '/lot/:number', destination: '/old/:number' },
+        { source: '/bags/:path*', destination: '/old/bag' },
+      ],
+    }
   },
 }

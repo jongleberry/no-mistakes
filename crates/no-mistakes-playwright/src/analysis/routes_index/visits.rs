@@ -21,10 +21,40 @@ impl RouteIndex {
 
     pub fn shadows_page(&self, page: &str) -> bool {
         self.aliases.shadows_page_with(page, |phase, source| {
-            self.aliases
-                .local(source)
-                .is_some_and(|local| self.filesystem_first(phase, local).is_some())
+            self.aliases.local(source).is_some_and(|local| {
+                if local.contains(':') {
+                    self.covers_fallback(local)
+                } else {
+                    self.filesystem_first(phase, local).is_some()
+                }
+            })
         })
+    }
+
+    // Capture names represent arbitrary nonempty segments. A repeated tail
+    // needs a filesystem catch-all. An optional tail also needs its prefix.
+    fn covers_fallback(&self, source: &str) -> bool {
+        let parts = matcher::pattern_segments(source);
+        let matches = |segments: &[&str], repeated: bool| {
+            let handlers = self
+                .handlers
+                .iter()
+                .flat_map(|index| index.candidates(segments));
+            self.candidates(segments)
+                .into_iter()
+                .chain(handlers)
+                .any(|route| {
+                    (!repeated
+                        || route
+                            .segments
+                            .last()
+                            .is_some_and(|last| matches!(last.as_str(), "*" | "**")))
+                        && matcher::matches_segments(segments, &route.segments)
+                })
+        };
+        let optional = source.ends_with(['?', '*']);
+        matches(&parts, source.ends_with(['+', '*']))
+            && (!optional || matches(&parts[..parts.len() - 1], false))
     }
 
     fn filesystem_first(&self, phase: Phase, local: &str) -> Option<bool> {

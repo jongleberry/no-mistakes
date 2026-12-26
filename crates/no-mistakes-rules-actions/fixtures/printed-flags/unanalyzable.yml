@@ -9,3 +9,4 @@ jobs:
       - run: printf 'echo %-10s --base=%s --head=%s\n' '; check' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
       - run: echo -e 'echo ok\ccheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
       - run: printf 'echo ok\ccheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
+      - run: printf "$FORMAT" check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | sh

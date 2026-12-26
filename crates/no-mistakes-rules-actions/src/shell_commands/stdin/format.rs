@@ -55,7 +55,10 @@ pub(super) fn printf_stdout(args: &[Word]) -> Option<Stdout> {
     };
     let first = args.first()?;
     let rest = &args[1..];
-    Some(match format_printf(&first.value, rest) {
+    let formatted = (first.literal || rest.is_empty())
+        .then(|| format_printf(&first.value, rest))
+        .flatten();
+    Some(match formatted {
         Some(text) => Stdout::Parsed(text),
         None => Stdout::Unread(Text::join(args.iter().map(|word| &word.value))),
     })

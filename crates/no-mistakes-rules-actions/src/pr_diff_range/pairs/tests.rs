@@ -319,7 +319,7 @@ fn reports_unmodeled_shell_fed_formatting_as_unanalyzable() {
     );
     assert!(findings.is_empty(), "{findings:#?}");
     let lines: Vec<_> = unknown.iter().map(|item| item.line).collect();
-    assert_eq!(lines, vec![6, 7, 8, 9, 10, 11], "{unknown:#?}");
+    assert_eq!(lines, vec![6, 7, 8, 9, 10, 11, 12], "{unknown:#?}");
 }
 
 #[test]

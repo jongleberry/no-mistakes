@@ -218,6 +218,11 @@ A literal console format string can change what runs. For example,
 `console.log('%j', report)` can call `report.toJSON()`, while an
 escaped `%%j` does not consume an argument. Resolving an object with a
 `then` method in `Promise.all` can also run code without an explicit call.
+Freezing that object preserves its method. Even an unformatted log
+can run a custom inspection hook. Similarly, `Array.from` can read
+length and indexed getters when its input has no iterator.
+Returning a callback from a simple synchronous factory leaves it
+deferred until a caller invokes it.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

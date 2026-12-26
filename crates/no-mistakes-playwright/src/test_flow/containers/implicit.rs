@@ -7,7 +7,7 @@ use oxc_ast_visit::Visit;
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::{ast::BindingPattern, AstKind};
 
-fn resolve<'a, 'ast>(
+pub(super) fn resolve<'a, 'ast>(
     syntax: &'a Syntax<'_, 'ast>,
     mut expr: &'a Expression<'ast>,
 ) -> &'a Expression<'ast> {
@@ -61,6 +61,18 @@ pub(in crate::test_flow) fn has_thenable<'ast>(
             continue;
         }
         match value {
+            Expression::CallExpression(inner)
+                if crate::test_flow::syntax::forwards_handle_call(inner, syntax.semantic) =>
+            {
+                let elements = batch && inner.callee.is_specific_member_access("Array", "of");
+                for arg in &inner.arguments {
+                    if let Argument::SpreadElement(spread) = arg {
+                        pending.push((&spread.argument, true));
+                    } else if let Some(input) = arg.as_expression() {
+                        pending.push((input, batch && !elements));
+                    }
+                }
+            }
             Expression::ArrayExpression(array) if batch => {
                 for item in &array.elements {
                     if let ArrayExpressionElement::SpreadElement(spread) = item {
@@ -106,6 +118,7 @@ pub(in crate::test_flow) fn has_thenable<'ast>(
 }
 
 use oxc_span::GetSpan;
+mod inspection;
 
 pub(in crate::test_flow) fn formatted<'ast>(
     syntax: &Syntax<'_, 'ast>,
@@ -124,6 +137,11 @@ pub(in crate::test_flow) fn formatted<'ast>(
 impl<'ast> References<'_, '_, 'ast> {
     // Node consumes one argument per recognized placeholder. %% is literal.
     pub(super) fn format_args(&mut self, call: &CallExpression<'ast>, walk: bool) -> bool {
+        if self.custom_inspection(call) {
+            self.facts.operations.invokes_inline = true;
+            self.facts.references.invokes_inline = true;
+            return true;
+        }
         let mut args = call.arguments.iter();
         let Some(first) = args.next().and_then(Argument::as_expression) else {
             return false;

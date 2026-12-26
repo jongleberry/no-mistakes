@@ -19,6 +19,7 @@ impl<'ast> References<'_, '_, 'ast> {
         if callee.is_specific_member_access("Array", "from") {
             if let Some(input) = call.arguments.first().and_then(Argument::as_expression) {
                 self.iterate(input);
+                self.array_like(input);
             }
             return;
         }

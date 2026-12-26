@@ -3,7 +3,16 @@ use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
 
 impl Syntax<'_, '_> {
-    pub(super) fn logged_arguments(
+    pub(super) fn logged_call(
+        &self,
+        call: &oxc_ast::ast::CallExpression<'_>,
+        method: &str,
+    ) -> Result<Value, LowerError> {
+        let args = self.logged_arguments(call)?;
+        Ok(Value::ConsoleLog(method.into(), args))
+    }
+
+    fn logged_arguments(
         &self,
         call: &oxc_ast::ast::CallExpression<'_>,
     ) -> Result<Vec<Value>, LowerError> {

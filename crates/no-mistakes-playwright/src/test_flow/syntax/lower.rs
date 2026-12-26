@@ -5,7 +5,7 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 use std::sync::Arc;
-
+mod returns;
 const DESTRUCTURE_ERR: &str = "could not lower a destructuring declaration";
 
 impl Syntax<'_, '_> {
@@ -84,15 +84,15 @@ impl Syntax<'_, '_> {
         if let Some(method) =
             super::callback::console_method(call, self.semantic).filter(|_| !awaited)
         {
-            let args = self.logged_arguments(call)?;
-            return Ok(Value::ConsoleLog(method.into(), args));
+            return self.logged_call(call, method);
         }
-        if let Some(promise_all) = self.promise_all(call, awaited) {
-            return promise_all;
+        let special = self.returned_binding(call);
+        if let Some(value) = special.or_else(|| self.promise_all(call, awaited)) {
+            return value;
         }
         let callee = Box::new(self.value(&call.callee)?);
-        let args = self.arguments(&call.arguments)?;
-        Ok(Value::Call(callee, args, awaited))
+        self.arguments(&call.arguments)
+            .map(|args| Value::Call(callee, args, awaited))
     }
 
     pub(in crate::test_flow) fn is_promise_all(&self, call: &CallExpression<'_>) -> bool {

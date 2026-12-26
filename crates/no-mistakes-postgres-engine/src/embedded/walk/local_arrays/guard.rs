@@ -37,7 +37,7 @@ pub(super) fn proven(semantic: &Semantic<'_>, decl: NodeId, list: &List) -> Opti
     };
     if not.operator != UnaryOperator::LogicalNot
         || guard.alternate.is_some()
-        || !matches!(guard.consequent, Statement::ReturnStatement(_))
+        || !matches!(single(&guard.consequent)?, Statement::ReturnStatement(_))
     {
         return None;
     }
@@ -64,7 +64,7 @@ pub(super) fn proven(semantic: &Semantic<'_>, decl: NodeId, list: &List) -> Opti
             }
             Statement::IfStatement(branch) if branch.alternate.is_none() => {
                 let input = length(semantic, &branch.test)?;
-                let Statement::ExpressionStatement(statement) = &branch.consequent else {
+                let Statement::ExpressionStatement(statement) = single(&branch.consequent)? else {
                     return None;
                 };
                 let Expression::CallExpression(push) = &statement.expression else {
@@ -84,6 +84,19 @@ pub(super) fn proven(semantic: &Semantic<'_>, decl: NodeId, list: &List) -> Opti
         }
     }
     None
+}
+
+// A second statement can change the inputs or undo the push.
+fn single<'a, 'b>(statement: &'b Statement<'a>) -> Option<&'b Statement<'a>> {
+    match statement {
+        Statement::BlockStatement(block) => {
+            let [only] = block.body.as_slice() else {
+                return None;
+            };
+            Some(only)
+        }
+        _ => Some(statement),
+    }
 }
 
 fn inputs(

@@ -411,14 +411,21 @@ fn executor_intersections_distinguish_passing_the_receiver_from_its_function() {
 }
 
 #[test]
-fn only_the_literal_list_has_three_proven_lock_alternatives() {
+fn bare_and_braced_literal_lists_have_three_proven_lock_alternatives() {
     let report = run(&options(&fixture("predicate-controls"), ".no-mistakes.yml")).unwrap();
     let locks: Vec<_> = report
         .sites
         .iter()
         .map(|s| (s.file.as_str(), s.category.as_str()))
         .collect();
-    assert_eq!(locks, [("src/literal.ts", "for-share"); 3]);
+    assert_eq!(
+        locks,
+        [
+            [("src/braced.ts", "for-share"); 3],
+            [("src/literal.ts", "for-share"); 3]
+        ]
+        .concat()
+    );
     let gaps: Vec<_> = report
         .unanalyzed
         .iter()
@@ -436,6 +443,8 @@ fn only_the_literal_list_has_three_proven_lock_alternatives() {
             "src/nested.ts",
             "src/optional.ts",
             "src/positive.ts",
+            "src/second-guard.ts",
+            "src/second.ts",
             "src/splice.ts",
         ]
     );

@@ -1,0 +1,5 @@
+{
+  "extends": "../settings/mid.json",
+  "compilerOptions": { "composite": true },
+  "include": ["*.ts", "../shared/*.ts"]
+}

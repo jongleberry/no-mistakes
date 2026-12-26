@@ -28,6 +28,19 @@ impl RustCallIndex<'_> {
             if !parameters.names.iter().any(|n| n == head) {
                 continue;
             }
+            // Only modules declared between this call and the parameter
+            // can shadow it. A sibling block may declare the same name.
+            let mut inner = Some(scope.block_id);
+            while let Some(owner) = inner.filter(|owner| *owner != id) {
+                if parsed.inline_mods.iter().any(|(parent, name, child)| {
+                    parent == scope.mod_path
+                        && name == head
+                        && parsed.block_parents[*child] == Some(owner)
+                }) {
+                    return false;
+                }
+                inner = parsed.block_parents[owner];
+            }
             // Lookup only returns ancestors. Parents are allocated first,
             // so a larger block id means the import is nearer the call.
             let binding = self

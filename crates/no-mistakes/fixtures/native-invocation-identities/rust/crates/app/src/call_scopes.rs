@@ -54,6 +54,17 @@ pub fn outer<Service: Dispatch>() {
     Service::create();
 }
 
+pub fn local_module<Beacon: Dispatch>() {
+    {
+        #[allow(non_snake_case)]
+        mod Beacon {
+            pub fn create() {}
+        }
+        Beacon::create();
+    }
+    Beacon::create();
+}
+
 pub fn nearer_import<Service: Dispatch>(value: &Service) {
     use crate::call_scopes::Service;
     Service::create();

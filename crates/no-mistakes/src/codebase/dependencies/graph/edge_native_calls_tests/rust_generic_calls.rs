@@ -18,6 +18,16 @@ fn rust_generic_calls_require_a_concrete_receiver() {
         ));
     }
     let concrete = sites_in_caller(&graph, &file, "concrete_receiver");
+    let local = sites_in_caller(&graph, &file, "local_module");
+    assert_eq!(local.len(), 2);
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "local_module",
+        &file,
+        "Beacon::create"
+    ));
+    assert_eq!(local[1].target, ResolvedCallTarget::Unknown);
     assert!(has_call_edge(
         &graph,
         &file,

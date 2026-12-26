@@ -11,7 +11,7 @@ use std::path::Path;
 #[derive(Default)]
 struct RunnerDetails {
     setups: Vec<VitestSetupDependency>,
-    storage_state: Option<(String, bool)>,
+    storage_state: Option<(Vec<String>, bool)>,
     deadlines: DeclaredDeadlines,
     concurrent: bool,
     mapper: Vec<ModuleNameMapping>,

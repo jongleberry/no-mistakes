@@ -468,6 +468,12 @@ workflow run. Remote actions and reusable workflows, `workflow_run` dispatch
 boundaries, malformed YAML, and dangling topology endpoints remain outside the
 canonical graph.
 
+A Playwright test has a `resource` edge to a file named by its effective
+`use.storageState` when the project and path are known. Graph queries can
+therefore find the specs that read that file. An opaque spread or unresolved
+test directory can make the dependency uncertain. The planner keeps those
+possible readers without adding a graph edge.
+
 Literal runtime filesystem access produces `resource` edges. Plain relative
 paths resolve from the analysis root, while `new URL("./schema.sql",
 import.meta.url)` resolves from the calling module. `readFile`, `readdir`, and

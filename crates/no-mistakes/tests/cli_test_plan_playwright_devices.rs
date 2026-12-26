@@ -77,6 +77,7 @@ fn changed_playwright_storage_state_keeps_independent_paths_and_nested_owners() 
     assert_eq!(
         files,
         [
+            "e2e/getter.spec.ts",
             "e2e/plain.spec.ts",
             "e2e/reef/specs/fallback.spec.ts",
             "e2e/shared.spec.ts"
@@ -107,23 +108,101 @@ fn changed_playwright_storage_state_narrows_a_shared_spec() {
 }
 
 #[test]
-fn changed_playwright_storage_state_has_no_edge_for_an_uncertain_override() {
-    let root = fixture("lark-projects");
-    let output = run(&[
-        "tests",
-        "plan",
-        "--changed-file",
-        "feather/common.json",
-        "--root",
-        root.to_str().unwrap(),
-        "--format",
-        "json",
-    ]);
-    assert!(output.status.success(), "{output:?}");
-    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let selected = plan["selected_tests"].as_array().unwrap();
-    assert_eq!(selected.len(), 1, "{plan}");
-    assert_eq!(selected[0]["test_file"], "feather/e2e/seed.spec.ts");
+fn changed_playwright_storage_state_retains_directory_fallback() {
+    let root = fixture("kestrel-storage");
+    for mut args in [
+        vec!["tests", "plan", "--changed-file", "ridge.json"],
+        vec!["tests", "impact", "ridge.json"],
+    ] {
+        args.extend([
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "ridge.yml",
+            "--format",
+            "json",
+        ]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"], "ridge/e2e/ridge.spec.ts",
+            "{plan}"
+        );
+        assert_eq!(
+            plan["selected_tests"][0]["reasons"][0]["via"],
+            json!(["playwright-storage-state"])
+        );
+    }
+}
+
+#[test]
+fn changed_playwright_storage_state_keeps_uncertain_reads_out_of_the_graph() {
+    for (fixture_name, file, spec) in [
+        (
+            "lark-projects",
+            "feather/common.json",
+            "feather/e2e/wren.spec.ts",
+        ),
+        ("kestrel-storage", "inner.json", "e2e/inner.spec.ts"),
+        ("kestrel-storage", "outer.json", "e2e/outer.spec.ts"),
+        ("kestrel-storage", "merged.json", "e2e/merged.spec.ts"),
+        ("kestrel-storage", "common.json", "e2e/inherit.spec.ts"),
+        (
+            "kestrel-storage",
+            "meadow/root.json",
+            "meadow/e2e/root.spec.ts",
+        ),
+    ] {
+        let root = fixture(fixture_name);
+        let output = run(&[
+            "dependents",
+            "--root",
+            root.to_str().unwrap(),
+            file,
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let graph: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert!(
+            !graph["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["path"] == spec),
+            "{graph}"
+        );
+        for mut args in [
+            vec!["tests", "plan", "--changed-file", file],
+            vec!["tests", "impact", file],
+            vec!["tests", "plan", "playwright", "--changed-file", file],
+        ] {
+            args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+            let output = run(&args);
+            assert!(output.status.success(), "{output:?}");
+            let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            let tests = plan["selected_tests"].as_array().unwrap();
+            let row = tests
+                .iter()
+                .find(|row| row["test_file"] == spec)
+                .unwrap_or_else(|| panic!("{args:?} {plan}"));
+            assert_eq!(
+                row["reasons"][0]["via"],
+                json!(["playwright-storage-state"]),
+                "{plan}"
+            );
+            assert!(!tests
+                .iter()
+                .any(|row| row["test_file"] == "e2e/control.spec.ts"));
+            if fixture_name == "lark-projects" {
+                assert_eq!(tests.len(), 2, "{plan}");
+                assert!(tests
+                    .iter()
+                    .any(|row| row["test_file"] == "feather/e2e/seed.spec.ts"));
+            }
+        }
+    }
 }
 
 #[test]

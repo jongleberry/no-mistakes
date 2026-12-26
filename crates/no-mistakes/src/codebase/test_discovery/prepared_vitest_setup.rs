@@ -11,7 +11,7 @@ impl PreparedTestProjects {
             .flat_map(|runner| {
                 let projects = self.prepared_projects(runner).unwrap_or_default();
                 let any_folder = if runner == TestRunner::Playwright {
-                    vec![BTreeSet::new(); projects.len()]
+                    projects.iter().map(|p| self.storage_fallback_tests(p)).collect()
                 } else {
                     self.any_folder_tests(projects)
                 };
@@ -22,14 +22,14 @@ impl PreparedTestProjects {
                 if runner == TestRunner::Playwright && !has_storage {
                     return None;
                 }
-                let storage_state = project.playwright_storage_state.as_ref().map(|(path, certain)| {
+                let storage_state = project.playwright_storage_state.as_ref().map(|(paths, certain)| paths.iter().map(|path| {
                     let absolute = no_mistakes_invocation::RepoPath::resolve_os_path(&self.root, path);
                     crate::codebase::dependencies::graph::StorageState {
                         project: project.runner_project_arg.clone(),
                         file: crate::codebase::ts_resolver::normalize_path(&absolute),
                         certain: *certain && project.directory_fallback.is_none(),
                     }
-                });
+                }).collect());
                 let filter = compile_candidate_filter(project).ok()?;
                 let mut setups = project
                     .vitest_setup
@@ -119,5 +119,28 @@ impl PreparedTestProjects {
             }
         }
         tests
+    }
+
+    // An unknown testDir leaves no confirmed include globs. A test can still
+    // match relative to any ancestor, including a custom testMatch suffix.
+    fn storage_fallback_tests(&self, project: &ConfigProject) -> BTreeSet<PathBuf> {
+        let Some(directory) = project.directory_fallback.as_ref()
+            .filter(|_| project.playwright_storage_state.is_some()) else {
+            return BTreeSet::new();
+        };
+        let patterns = &directory.patterns;
+        let include = &patterns.test_match;
+        let globs = ProjectTestFilter::from_patterns(&include.globs, &[]).ok();
+        self.discovery_files.iter().filter(|path| {
+            if !patterns.may_match(path) {
+                return false;
+            }
+            let rel = crate::codebase::ts_source::relative_slash_path(&self.root, path);
+            include.regex_matches(path)
+                || (!include.warnings.is_empty() && filters::fallback_test_path(&rel))
+                || globs.as_ref().is_some_and(|filter| {
+                    filter.is_match(&rel) || rel.match_indices('/').any(|(i, _)| filter.is_match(&rel[i + 1..]))
+                })
+        }).cloned().collect()
     }
 }

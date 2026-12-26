@@ -5,6 +5,7 @@ use super::{
     ImpactReason, NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan,
     WarningKey,
 };
+use crate::tests::storage_candidates;
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
 /// The caller owns the graph's discovery snapshot, facts, and canonical graph.
@@ -68,6 +69,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
         // symbol-scoped entrypoint asks about one export, so a file-level hint
         // could be unrelated. Only emit for whole-file entrypoints.
         if symbol.is_none() {
+            storage_candidates::select(root, graph, test_filter, &normalized, &mut selected_map);
             if let Some(registry_set) = registry_set.as_ref() {
                 push_registry_hints(
                     graph,

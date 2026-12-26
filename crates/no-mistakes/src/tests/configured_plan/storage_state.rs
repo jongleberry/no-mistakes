@@ -18,7 +18,10 @@ pub(super) fn candidates<'a>(
     let mut owners = BTreeMap::new();
     for (config, state) in projects {
         if changed.contains(&state.file) {
-            owners.insert((config, &state.project), relative_path(root, &state.file));
+            owners
+                .entry((config, &state.project))
+                .or_insert_with(BTreeSet::new)
+                .insert(relative_path(root, &state.file));
         }
     }
     if owners.is_empty() {
@@ -26,12 +29,12 @@ pub(super) fn candidates<'a>(
     }
     let mut selected = Vec::new();
     for (path, targets) in &discovered.targets_by_path {
-        let mut files = BTreeSet::new();
+        let mut files = BTreeSet::<&String>::new();
         let targets = targets
             .iter()
             .filter(|target| {
                 if let Some(file) = owners.get(&(&target.config, &target.project)) {
-                    files.insert(file);
+                    files.extend(file);
                     true
                 } else {
                     false

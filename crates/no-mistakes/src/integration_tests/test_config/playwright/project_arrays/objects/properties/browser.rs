@@ -104,7 +104,7 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
     let object = match crate::codebase::ts_source::unwrap_ts_wrappers(value) {
         Expression::ObjectExpression(object) => Some(object),
         expr if is_undefined(expr, ctx) => {
-            options.storage_state = BrowserSetting::Missing;
+            options.storage_state.set(BrowserSetting::Missing);
             options.browser_use = Some(Default::default());
             return;
         }
@@ -152,7 +152,13 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
             }
         }
     };
-    options.storage_state = read("storageState");
+    let state = read("storageState");
+    options.storage_state.set(state.clone());
+    if state.is_unknown() {
+        if let Some(object) = object {
+            storage::retain_written(options, object, ctx, bindings.as_ref());
+        }
+    }
     options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
 }
 
@@ -183,3 +189,5 @@ pub(super) fn merge_direct(
         options.test_id_attribute = literal;
     }
 }
+
+mod storage;

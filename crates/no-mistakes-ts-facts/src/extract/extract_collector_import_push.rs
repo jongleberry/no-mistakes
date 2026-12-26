@@ -120,6 +120,12 @@ impl ImportCollector {
             ImportKind::Require
         };
         let line = import_line_at(&self.line_starts, declaration.span.start as usize);
+        // External module references inside a TS module block are only
+        // legal in an ambient context. Keep their source kind for reporting.
+        if self.module_block_depth > 0 {
+            let facts = &mut self.namespace.facts;
+            facts.ambient_import_equals.push(facts.import_equals.len());
+        }
         self.namespace.facts.import_equals.push(ExtractedImport {
             specifier: crate::ast::js_literal(&reference.expression).into_owned(),
             kind,

@@ -137,13 +137,14 @@ impl IndexedWorkspaceMap {
         specifier: &str,
         importer: &Path,
         visible: &dyn VisiblePathLookup,
+        load: WorkspaceLoadKind,
         conditions: &[String],
     ) -> Option<VersionTargets> {
         let redirect;
         let specifier = if specifier.starts_with('#') {
             redirect = self.nearest_package(importer)?.import_target(
                 specifier,
-                WorkspaceLoadKind::Type,
+                load,
                 conditions,
             )?;
             &redirect

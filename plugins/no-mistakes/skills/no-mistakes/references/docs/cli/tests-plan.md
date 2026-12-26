@@ -992,6 +992,12 @@ imports remain present regardless of how the function uses them.
 A removed initializer, changed load order, or incomplete patch keeps
 tests that load the barrel.
 
+### Next.js routing changes in Playwright plans
+
+For a config-only change, run `no-mistakes tests plan playwright --root . --changed-file next.config.ts`.
+Specs that use a literal redirect or rewrite appear in coverage with
+`via: ["route"]`. A visit to a destination page alone has no dependency on the config.
+
 ### Backend changes in Playwright plans
 
 A [configured HTTP client call](../configuration/tests.md#http-client-helpers)

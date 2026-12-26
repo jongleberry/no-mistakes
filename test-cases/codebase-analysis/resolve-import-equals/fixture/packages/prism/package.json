@@ -1,0 +1,1 @@
+{"name":"prism","exports":{".":{"import":"./day.d.mts","require":"./night.d.cts"},"./color":{"types":"./ink.d.ts","require":"./paint.cjs"}}}

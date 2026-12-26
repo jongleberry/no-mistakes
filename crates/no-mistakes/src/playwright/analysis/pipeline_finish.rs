@@ -15,9 +15,10 @@ pub(crate) fn finish_analysis(
     mut setup: PlaywrightSetup,
     test_analysis: TestFileAnalysis,
     facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
-    (snapshot, session): (
+    (snapshot, session, config_warning): (
         &crate::playwright::fsutil::VisiblePathSnapshot,
         Option<&crate::codebase::analysis_session::AnalysisSession>,
+        Option<String>,
     ),
 ) -> Result<Analysis> {
     let route_root =
@@ -62,7 +63,7 @@ pub(crate) fn finish_analysis(
             }
         })?
     };
-    Ok(finish_report(
+    let mut analysis = finish_report(
         root,
         &settings.ignore_routes,
         unique_selector_policy,
@@ -74,5 +75,7 @@ pub(crate) fn finish_analysis(
                 super::coverage::build_coverage(inputs)
             })
         },
-    ))
+    );
+    analysis.next_config_warnings.extend(config_warning);
+    Ok(analysis)
 }

@@ -27,15 +27,16 @@ impl TsFactLookup for TsFactMap {
             .map_err(anyhow::Error::msg)
     }
 
-    fn get_or_compute_playwright_routes(
+    fn playwright_route_scan(
         &self,
         settings: &crate::codebase::playwright_facts::Settings,
-        compute: &dyn Fn() -> Vec<crate::routes::Route>,
-    ) -> Arc<Vec<crate::routes::Route>> {
-        self.playwright_routes_cache
-            .entry(self.playwright_scan_cache_key(settings))
-            .or_insert_with(|| Arc::new(compute()))
-            .clone()
+    ) -> Option<Arc<crate::codebase::playwright_facts::PlaywrightRouteScan>> {
+        Some(
+            self.playwright_routes_cache
+                .entry(self.playwright_scan_cache_key(settings))
+                .or_default()
+                .clone(),
+        )
     }
 
     fn get_or_compute_app_text_targets(

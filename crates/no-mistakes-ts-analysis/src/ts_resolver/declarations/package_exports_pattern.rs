@@ -55,7 +55,7 @@ pub(in super::super) fn subpath_files(exports: &Value, subpath: &str) -> Result<
         .filter_map(|(pattern, value)| {
             // `"./lib/": "./src/"` means `"./lib/*": "./src/*"`.
             let star = if pattern.ends_with('/') { "*" } else { "" };
-            let (capture, before_star) = matched(&format!("{pattern}{star}"), &key)?;
+            let (capture, before_star) = matched_export(&format!("{pattern}{star}"), &key)?;
             Some((before_star, pattern.len(), star, capture, value))
         })
         .max_by_key(|(before_star, length, ..)| (*before_star, *length));
@@ -114,6 +114,11 @@ pub(super) fn apply_capture(targets: &mut [Target], capture: Option<&str>) -> Re
 }
 
 fn matched(pattern: &str, key: &str) -> Option<(String, usize)> {
+    matched_export(pattern, key).filter(|(capture, _)| !capture.is_empty())
+}
+
+/// TypeScript allows an empty substitution for an installed package lookup.
+fn matched_export(pattern: &str, key: &str) -> Option<(String, usize)> {
     let star = pattern.find('*')?;
     if pattern[star + 1..].contains('*') {
         return None;
@@ -129,9 +134,7 @@ fn star_at(pattern: &str) -> usize {
 }
 
 fn capture_ok(capture: &str) -> bool {
-    !capture.is_empty()
-        && !capture.starts_with(['/', '\\'])
-        && !capture.split(['/', '\\']).any(|part| part == "..")
+    !capture.starts_with(['/', '\\']) && !capture.split(['/', '\\']).any(|part| part == "..")
 }
 
 fn value_stars(value: &Value) -> bool {

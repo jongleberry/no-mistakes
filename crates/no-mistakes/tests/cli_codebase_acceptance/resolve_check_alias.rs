@@ -173,6 +173,7 @@ fn implicit_emit_uses_require_runtime_modules() {
         ("emit/classic.tsx", 2),
         ("emit/decorated.ts", 1),
         ("emit/namespaced.ts", 1),
+        ("emit/rest.ts", 1),
         ("emit/automatic/pragma.tsx", 2),
     ] {
         let (code, rows) = check(file);
@@ -181,6 +182,7 @@ fn implicit_emit_uses_require_runtime_modules() {
         assert!(rows.iter().all(|row| row.1 == "unresolved"), "{rows:?}");
     }
     for file in [
+        "emit/array.ts",
         "emit/ordinary.ts",
         "emit/automatic/view.tsx",
         "emit/automatic/comment.tsx",
@@ -189,4 +191,18 @@ fn implicit_emit_uses_require_runtime_modules() {
         assert_eq!(code, Some(0), "{file}");
         assert_eq!(rows[0].1, "resolved");
     }
+}
+
+#[test]
+fn nested_entries_must_exist_and_export_stars_can_match_empty_text() {
+    let (code, rows) = check("src/nested.ts");
+    assert_eq!(code, Some(1));
+    assert_eq!(
+        rows,
+        [
+            row("plain-kit/kept", "external", Value::Null),
+            row("plain-kit/gone", "unresolved", Value::Null),
+            row("star-kit/shade", "external", Value::Null),
+        ]
+    );
 }

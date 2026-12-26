@@ -70,10 +70,32 @@ fn has_path(package: &Path, subpath: &str, importer: &Path, sources: &dyn Source
         Err(_) => return true,
     }
     let path = RepoPath::resolve_os_path(package, subpath);
-    path.join("package.json").is_file()
-        || path
-            .to_str()
-            .is_some_and(|path| resolve_import(path, importer, &TsConfig::default()).is_some())
+    let resolves = |file: &Path| {
+        file.to_str()
+            .is_some_and(|file| resolve_import(file, importer, &TsConfig::default()).is_some())
+    };
+    if resolves(&path) {
+        return true;
+    }
+    // A nested manifest may name a non-index entry. Its presence alone is
+    // insufficient when that entry and the normal index fallbacks are gone.
+    if !path.is_dir() {
+        return false;
+    }
+    let nested = RepoPath::resolve_os_path(&path, "package.json");
+    match sources.parse_json_path(&nested) {
+        Ok(manifest) => {
+            manifest.get("typesVersions").is_some()
+                || ["types", "typings", "main"].iter().any(|field| {
+                    manifest
+                        .get(field)
+                        .and_then(Value::as_str)
+                        .is_some_and(|entry| resolves(&RepoPath::resolve_os_path(&path, entry)))
+                })
+        }
+        Err(JsonLoadError::Io(error)) => error.kind() != ErrorKind::NotFound,
+        Err(_) => true,
+    }
 }
 
 /// A target that cannot be read, such as an array, does not prove that the path is

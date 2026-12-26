@@ -13,3 +13,13 @@ export const PLAIN_TAIL = sql`active`;
 // declaration: what an importer reads is what the assignment installs.
 export let LATE_LOCKED: unknown;
 LATE_LOCKED = sql`late FOR UPDATE`;
+
+// A nested binding shadowing the exported mutable one cannot reach the
+// module scope: the fragment assignment inside the function installs
+// nothing an importer may read, so the export stays an ordinary scalar.
+export let SHADOWED = 10;
+export function shadowedInstall() {
+  let SHADOWED: unknown;
+  SHADOWED = sql`shadowed FOR UPDATE`;
+  void SHADOWED;
+}

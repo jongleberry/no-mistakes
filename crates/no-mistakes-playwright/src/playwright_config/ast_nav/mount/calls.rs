@@ -11,6 +11,12 @@ pub(super) fn parameters<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     call: &'a CallExpression<'a>,
 ) -> Option<&'a FormalParameters<'a>> {
+    let use_defaults =
+        |params: &FormalParameters<'_>| {
+            params.items.iter().enumerate().any(|(index, param)| {
+                param.initializer.is_some() && supplied(call, index).is_none()
+            })
+        };
     let mut callee = call.callee.get_inner_expression();
     let mut seen = BTreeSet::new();
     while let Expression::Identifier(id) = callee {
@@ -21,21 +27,25 @@ pub(super) fn parameters<'a>(
             callee = value.get_inner_expression();
         } else {
             return declarations::find(program, Some(id.name.as_str()))
-                .filter(|function| factory_body(function.body.as_deref(), &function.params))
+                .filter(|function| {
+                    use_defaults(&function.params)
+                        || factory_body(function.body.as_deref(), &function.params)
+                })
                 .map(|function| function.params.as_ref());
         }
     }
     match callee {
-        Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
-            ArrowFunctionBody::FunctionBody(body) => factory_body(Some(body), &arrow.params),
-            body => body
-                .as_expression()
-                .is_some_and(|value| factory_value(value, &arrow.params)),
-        }
+        Expression::ArrowFunctionExpression(arrow) => (use_defaults(&arrow.params)
+            || match &arrow.body {
+                ArrowFunctionBody::FunctionBody(body) => factory_body(Some(body), &arrow.params),
+                body => body
+                    .as_expression()
+                    .is_some_and(|value| factory_value(value, &arrow.params)),
+            })
         .then_some(&arrow.params),
-        Expression::FunctionExpression(function) => {
-            factory_body(function.body.as_deref(), &function.params).then_some(&function.params)
-        }
+        Expression::FunctionExpression(function) => (use_defaults(&function.params)
+            || factory_body(function.body.as_deref(), &function.params))
+        .then_some(&function.params),
         _ => None,
     }
 }
@@ -80,17 +90,29 @@ fn factory_value(value: &Expression<'_>, params: &FormalParameters<'_>) -> bool 
     !forwards(value)
 }
 
+fn supplied<'a>(call: &'a CallExpression<'a>, index: usize) -> Option<&'a Expression<'a>> {
+    let arg = call.arguments.get(index)?.as_expression()?;
+    (!arg.get_inner_expression().is_undefined()).then_some(arg)
+}
+
 pub(super) fn bind_arguments<'a>(
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     params: &'a FormalParameters<'a>,
     call: &'a CallExpression<'a>,
 ) {
-    for (param, argument) in params.items.iter().zip(&call.arguments) {
-        if let Some(mut value) = argument.as_expression() {
+    let caller = bindings.clone();
+    for (index, param) in params.items.iter().enumerate() {
+        let argument = supplied(call, index);
+        if let Some(mut value) = argument.or(param.initializer.as_deref()) {
+            let scope = if argument.is_some() {
+                &caller
+            } else {
+                &*bindings
+            };
             // Resolve caller names before a same-named parameter shadows them.
             let mut seen = BTreeSet::new();
             while let Expression::Identifier(id) = value.get_inner_expression() {
-                let Some(next) = bindings
+                let Some(next) = scope
                     .get(id.name.as_str())
                     .filter(|_| seen.insert(id.name.as_str()))
                 else {

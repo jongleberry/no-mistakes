@@ -1,4 +1,4 @@
-use super::{Command, rules_path};
+use super::{rules_path, Command};
 
 fn python_report(suite: &str, args: &[&str]) -> serde_json::Value {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))

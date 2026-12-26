@@ -41,6 +41,10 @@ pub(super) fn collect(
     session: &AnalysisSession,
     projection: &OnceLock<ProjectedGraph>,
 ) -> Result<AnalysisDiagnostics> {
+    #[cfg(test)]
+    if let Some(observer) = current() {
+        observer.increment("graph.parallel_consumer_pairs", 1);
+    }
     join(session, |id, session| {
         let config = request.config.scoped_for_rule_execution(id, Some(vec![1]));
         let mut output = AnalysisDiagnostics::default();

@@ -137,10 +137,23 @@ fn serial_and_parallel_graph_dispatch_preserve_order_and_application_gates() {
     };
     let session = AnalysisSession::disabled();
     session.enable_partial_checks();
-    let run = || super::super::graph_rule_findings_with_session(request, Some(&session)).unwrap();
+    let run = |expected_pairs| {
+        let observer = InvocationObserver::new(true);
+        let output = with_observer(Some(observer.clone()), || {
+            super::super::graph_rule_findings_with_session(request, Some(&session)).unwrap()
+        });
+        let work = observer.snapshot().work;
+        assert_eq!(
+            work.get("graph.parallel_consumer_pairs")
+                .copied()
+                .unwrap_or_default(),
+            expected_pairs
+        );
+        output
+    };
     let serial = pool(1).install(|| {
         assert!(!eligible(&request, &session, LIVE, Some(QUERY)));
-        run()
+        run(0)
     });
     pool(2).install(|| {
         assert!(eligible(&request, &session, LIVE, Some(QUERY)));
@@ -156,7 +169,7 @@ fn serial_and_parallel_graph_dispatch_preserve_order_and_application_gates() {
             LIVE,
             Some(QUERY)
         ));
-        let actual = run();
+        let actual = run(1);
         assert_eq!(actual.findings, serial.findings);
         assert_eq!(actual.advisories, serial.advisories);
         assert!(actual.findings.len() >= 2, "{:?}", actual.findings);
@@ -170,6 +183,6 @@ fn serial_and_parallel_graph_dispatch_preserve_order_and_application_gates() {
             Prerequisite::Failed(vec![CheckFailure::new(QUERY, "failed application")]),
         );
         assert!(!eligible(&request, &session, LIVE, Some(QUERY)));
-        assert_eq!(run().findings, serial.findings[..1]);
+        assert_eq!(run(0).findings, serial.findings[..1]);
     });
 }

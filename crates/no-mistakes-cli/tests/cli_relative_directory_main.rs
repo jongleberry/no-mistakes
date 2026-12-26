@@ -235,6 +235,10 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
 
     std::fs::copy(root.join("metadata.json"), root.join(manifest)).unwrap();
     check(manifest, &[]);
+    let literal = "petal#mist/package.json";
+    std::fs::copy(root.join("switch.json"), root.join(literal)).unwrap();
+    check(literal, &["other.test.ts"]);
+    git(root, &["restore", literal]);
     for unused in ["quiet/package.json", "shade/package.json"] {
         std::fs::copy(root.join("switch.json"), root.join(unused)).unwrap();
         check(unused, &[]);

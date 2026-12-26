@@ -16,7 +16,11 @@ pub(in crate::tests) struct PackageSubpaths {
 }
 
 impl PackageSubpaths {
-    pub(in crate::tests) fn of(graph: &DepGraph, changes: &[LockfileChangedPackage]) -> Self {
+    pub(in crate::tests) fn of(
+        graph: &DepGraph,
+        sources: &crate::codebase::ts_source::SourceStore,
+        changes: &[LockfileChangedPackage],
+    ) -> Self {
         let mut modules = Targets::new();
         let mut files = Targets::new();
         let mut directories = HashMap::<PathBuf, BTreeSet<NodeId>>::new();
@@ -44,7 +48,7 @@ impl PackageSubpaths {
                 for (specifier, target, _) in imports {
                     if !directories.is_empty() {
                         if let Some(dir) =
-                            relative_import_directory(importer, specifier, target, |dir| {
+                            relative_import_directory(importer, specifier, target, sources, |dir| {
                                 directories.contains_key(dir)
                             })
                         {

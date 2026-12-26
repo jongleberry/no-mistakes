@@ -21,7 +21,7 @@ impl ImportResolver<'_> {
             return None;
         }
         let main = self.read_package_main(&manifest)?;
-        self.try_directory_main_target(dir, &main, accepts)
+        Self::try_directory_main_target(dir, &main, accepts)
     }
 
     fn read_package_main(&self, manifest: &Path) -> Option<String> {
@@ -41,7 +41,6 @@ impl ImportResolver<'_> {
     }
 
     fn try_directory_main_target(
-        &self,
         dir: &Path,
         main: &str,
         accepts: &mut impl FnMut(&Path, CandidateKind) -> bool,
@@ -109,27 +108,71 @@ pub fn relative_import_directory(
     importer: &Path,
     specifier: &str,
     resolved: Option<&Path>,
-    changed: impl FnOnce(&Path) -> bool,
+    sources: &dyn crate::source_access::SourceAccess,
+    changed: impl Fn(&Path) -> bool,
 ) -> Option<PathBuf> {
-    let specifier = strip_specifier_query_fragment(specifier);
     if !is_relative_specifier(specifier) {
         return None;
     }
-    let base = normalize_path(&importer.parent()?.join(specifier));
-    if !changed(&base) {
-        return None;
-    }
-    if !is_directory_relative_specifier(specifier) {
-        // File candidates win before the directory lookup. Compare against
-        // the recorded winner without probing the filesystem again.
-        if explicit_extension(&base).is_some()
-            || resolved.is_some_and(|target| {
-                ImportResolver::try_extensionless_file(&base, &mut |path, _| path == target)
-                    .is_some()
-            })
+    let parent = importer.parent()?;
+    let stripped = strip_specifier_query_fragment(specifier);
+    if stripped != specifier && !specifier.contains('?') {
+        // As in resolve_matching, a literal hash wins over fragment stripping.
+        // Even an unchanged literal can hide a changed stripped directory.
+        let literal = normalize_path(&parent.join(specifier));
+        if recorded_file_wins(&literal, specifier, resolved) {
+            return None;
+        }
+        if changed(&literal)
+            && (is_directory_relative_specifier(specifier)
+                || explicit_extension(&literal).is_none())
         {
+            return Some(literal);
+        }
+        if resolved.is_some_and(|target| literal_directory_wins(&literal, target, sources)) {
             return None;
         }
     }
+    let base = normalize_path(&parent.join(stripped));
+    if !changed(&base)
+        || (!is_directory_relative_specifier(stripped) && explicit_extension(&base).is_some())
+        || recorded_file_wins(&base, stripped, resolved)
+    {
+        return None;
+    }
     Some(base)
+}
+
+fn recorded_file_wins(base: &Path, specifier: &str, resolved: Option<&Path>) -> bool {
+    if is_directory_relative_specifier(specifier) {
+        return false;
+    }
+    resolved.is_some_and(|target| {
+        let mut matches = |path: &Path, _| path == target;
+        match explicit_extension(base) {
+            Some(ext) => ImportResolver::try_explicit_extension_file(base, ext, &mut matches),
+            None => ImportResolver::try_extensionless_file(base, &mut matches),
+        }
+        .is_some()
+    })
+}
+
+fn literal_directory_wins(
+    dir: &Path,
+    target: &Path,
+    sources: &dyn crate::source_access::SourceAccess,
+) -> bool {
+    let mut matches = |path: &Path, _| path == target;
+    if ImportResolver::try_directory_index(dir, &mut matches).is_some() {
+        return true;
+    }
+    // A main may point outside the literal directory. Compare the recorded
+    // winner with candidates from the resolver's cached manifest.
+    let manifest = dir.join("package.json");
+    sources.contains_visible_path(&manifest) == Some(true)
+        && sources.parse_json_path(&manifest).ok().is_some_and(|json| {
+            directory_package_main(&json).is_some_and(|main| {
+                ImportResolver::try_directory_main_target(dir, main, &mut matches).is_some()
+            })
+        })
 }

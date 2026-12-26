@@ -46,6 +46,7 @@ struct BodyEffects<'a> {
     postponed: bool,
     class: bool,
     outer_calls: BTreeSet<String>,
+    arguments: BTreeMap<String, Vec<&'a ruff_python_ast::Arguments>>,
     skip_body: bool,
     eager: Vec<EffectBody<'a>>,
     nested: BTreeMap<String, Vec<EffectBody<'a>>>,
@@ -180,6 +181,10 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
                     self.eager.push(EffectBody::Lambda(lambda));
                 }
                 if let Expr::Name(name) = &*call.func {
+                    self.arguments
+                        .entry(name.id.to_string())
+                        .or_default()
+                        .push(&call.arguments);
                     self.record_call(name.id.as_str());
                 }
             }

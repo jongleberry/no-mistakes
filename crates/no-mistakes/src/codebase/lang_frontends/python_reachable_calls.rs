@@ -7,7 +7,7 @@ enum EffectBody<'a> {
 }
 
 impl<'a> EffectBody<'a> {
-    fn collect(self, body: &mut BodyEffects<'a>) {
+    fn collect(self, body: &mut BodyEffects<'a>, parent: Option<&BodyEffects<'a>>) {
         let params = match self {
             Self::Class(class) | Self::Constructor(class) => {
                 body.class = true;
@@ -26,16 +26,35 @@ impl<'a> EffectBody<'a> {
                     return;
                 }
                 body.visit_body(&f.body);
-                Some(&*f.parameters)
+                Some((Some(f.name.as_str()), &*f.parameters))
             }
             Self::Lambda(lambda) => {
                 body.visit_expr(&lambda.body);
-                lambda.parameters.as_deref()
+                lambda.parameters.as_deref().map(|params| (None, params))
             }
         };
-        if let Some(params) = params {
-            body.writes
-                .extend(params.iter().map(|p| p.name().to_string()));
+        if let Some((name, params)) = params {
+            let calls = parent.and_then(|p| p.arguments.get(name?));
+            for (index, param) in params.iter().enumerate() {
+                let local = param.name().as_str();
+                body.writes.insert(local.to_owned());
+                if !body.calls.contains(local) {
+                    continue;
+                }
+                // A default is evaluated in the defining scope. Arguments of
+                // direct calls in that scope can override it independently.
+                if let Some(calls) = calls {
+                    for args in calls {
+                        if let Some(value) =
+                            args.find_argument_value(local, index).or(param.default())
+                        {
+                            body.callback(value);
+                        }
+                    }
+                } else if let Some(value) = param.default() {
+                    body.callback(value);
+                }
+            }
         }
     }
 
@@ -67,7 +86,7 @@ fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
     let mut summary = CallEffects::default();
     let mut pending = vec![(EffectBody::Function(root), None)];
     let mut seen = BTreeSet::new();
-    let mut scopes = Vec::new();
+    let mut scopes: Vec<EffectScope> = Vec::new();
     while let Some((target, outer)) = pending.pop() {
         if !seen.insert((
             target.position(),
@@ -79,7 +98,7 @@ fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
             postponed,
             ..BodyEffects::default()
         };
-        target.collect(&mut body);
+        target.collect(&mut body, outer.map(|index: usize| &scopes[index].body));
         summary
             .writes
             .extend(body.globals.intersection(&body.writes).cloned());
@@ -93,6 +112,8 @@ fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
         resolve_helpers(&scopes, current, calls, &mut pending, &mut summary);
         if let Some(index) = outer {
             resolve_helpers(&scopes, index, outer_calls, &mut pending, &mut summary);
+        } else {
+            summary.calls.extend(outer_calls);
         }
     }
     summary

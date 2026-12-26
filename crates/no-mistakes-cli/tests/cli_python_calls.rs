@@ -330,6 +330,10 @@ fn recursive_global_warnings_only_cover_reachable_writes() {
     for (file, names) in [
         ("writer.py", &["tiles"][..]),
         ("eager.py", &["tiles"][..]),
+        (
+            "callbacks.py",
+            &["defaulted", "explicit", "iterated", "anonymous"][..],
+        ),
         ("unpack.py", &["direct", "tail", "choice"][..]),
         (
             "targets.py",

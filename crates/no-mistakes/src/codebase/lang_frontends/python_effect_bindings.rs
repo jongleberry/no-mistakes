@@ -69,6 +69,16 @@ impl<'a> BodyEffects<'a> {
         }
     }
 
+    fn callback(&mut self, value: &'a Expr) {
+        match value {
+            Expr::Name(name) => {
+                self.outer_calls.insert(name.id.to_string());
+            }
+            Expr::Lambda(lambda) => self.eager.push(EffectBody::Lambda(lambda)),
+            _ => {}
+        }
+    }
+
     fn record_call(&mut self, name: &str) {
         // A class body looks up names as it runs. Later declarations cannot
         // hide an outer helper in a preceding call, default or decorator.
@@ -91,7 +101,7 @@ impl<'a> BodyEffects<'a> {
             postponed: self.postponed,
             ..Self::default()
         };
-        let mut targets = BTreeSet::new();
+        let mut targets = Self::default();
         for (index, generator) in generators.iter().enumerate() {
             if index > 0 {
                 inner.visit_expr(&generator.iter);
@@ -99,10 +109,13 @@ impl<'a> BodyEffects<'a> {
             if populated_iterable(&generator.iter) == Some(false) {
                 return self.merge_comprehension(inner, &targets);
             }
-            let mut target = Self::default();
-            target.visit_expr(&generator.target);
-            targets.extend(target.writes);
-            inner.calls.extend(target.calls);
+            targets.visit_expr(&generator.target);
+            let mut items = Vec::new();
+            if unpacked_values(&generator.iter, &mut items).is_some() {
+                for item in items {
+                    targets.assignment(&generator.target, item);
+                }
+            }
             for condition in &generator.ifs {
                 inner.visit_expr(condition);
                 if matches!(condition, Expr::BooleanLiteral(flag) if !flag.value) {
@@ -116,8 +129,14 @@ impl<'a> BodyEffects<'a> {
         self.merge_comprehension(inner, &targets);
     }
 
-    fn merge_comprehension(&mut self, inner: Self, targets: &BTreeSet<String>) {
-        let calls = inner.calls.difference(targets).cloned();
+    fn merge_comprehension(&mut self, mut inner: Self, targets: &Self) {
+        inner.calls.extend(targets.calls.iter().cloned());
+        let mut calls: BTreeSet<_> = inner.calls.difference(&targets.writes).cloned().collect();
+        for name in inner.calls.intersection(&targets.writes) {
+            calls.extend(targets.aliases.get(name).into_iter().flatten().cloned());
+            self.eager
+                .extend(targets.nested.get(name).into_iter().flatten().copied());
+        }
         if self.class {
             self.outer_calls.extend(calls);
         } else {

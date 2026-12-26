@@ -1,4 +1,13 @@
 #[test]
+fn signature_impact_tracks_local_object_annotations_without_shadowed_types() {
+    let out = run_capture(impact_file_args("plum/fruit.ts", "Plum", Format::Json));
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let callers = report["productionCallers"].as_array().unwrap();
+    assert_eq!(callers.len(), 1, "{out}");
+    assert_eq!(callers[0]["file"], "plum/use.ts");
+}
+
+#[test]
 fn signature_impact_includes_same_file_exported_callers() {
     let out = run_capture(impact_args("parseDate", Format::Json));
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();

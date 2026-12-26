@@ -42,3 +42,42 @@ fn missing_prepared_queue_inputs_are_failures_not_clean_negative_reports() {
         }));
     }
 }
+
+#[test]
+fn queue_resolution_reuses_the_working_file_facts() {
+    use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+    use crate::queue::resolver::{queue_import_resolver, TsConfig};
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/basic/fixture")
+        .canonicalize()
+        .unwrap();
+    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let shared = collect_check_facts(
+        &root,
+        files,
+        CheckFactPlan {
+            queue: true,
+            ..Default::default()
+        },
+    );
+    let visible = shared.files().iter().cloned().collect();
+    let config = TsConfig::default();
+    let resolver = queue_import_resolver(&config, &root, &visible);
+    let mut facts = queue_project_facts_from_shared(&shared, None, &root);
+    let producer = root.join("enqueue.ts");
+    let before = std::ptr::from_ref(&facts[&producer]);
+    resolve_queue_relationships_with_resolver(
+        &root,
+        &mut facts,
+        &resolver,
+        &ConfiguredTestScope::empty(),
+        |_, producers, workers, resolved| {
+            assert_eq!(producers.len(), 1);
+            assert_eq!(workers.len(), 1);
+            assert_eq!(producers[0].queue, workers[0].queue);
+            assert!(producers[0].queue.is_some());
+            assert_eq!(before, std::ptr::from_ref(&resolved[&producer]));
+        },
+    );
+}

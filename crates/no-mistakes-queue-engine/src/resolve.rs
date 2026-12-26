@@ -6,6 +6,7 @@ use crate::graph_resolution::{
     resolve_job_option_sites, resolve_producers, resolve_workers,
 };
 use crate::{PathRemapper, TestScopeMatcher};
+use no_mistakes_ts_analysis::path_remapper::FrozenPathRemapper;
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -40,42 +41,47 @@ pub fn resolve_queue_relationships_with_resolver<T, R: ImportResolverFacade>(
         inner: remapper,
         facts,
     };
-    let mut facts = facts.clone();
-    resolve_imported_queue_names(&mut facts, resolver, &known_remapper);
-    let queue_defs = queue_definitions(&facts);
-    let definitions = definition_files(&facts, root, test_scope);
-    drop_unresolved_field_imports(
-        &mut facts,
-        &queue_defs,
-        &definitions,
-        resolver,
-        &known_remapper,
-    );
-    let producers = resolve_producers(
-        &mut facts,
-        &queue_defs,
-        &definitions,
-        resolver,
-        &known_remapper,
-    );
-    resolve_job_option_sites(
-        &mut facts,
-        &queue_defs,
-        &definitions,
-        resolver,
-        &known_remapper,
-    );
-    resolve_factory_defaults(&mut facts, resolver, &known_remapper);
-    crate::job_options::judge_into_facts(root, &mut facts, test_scope);
-    crate::worker_rate_limit::resolve(&mut facts, resolver, &known_remapper);
-    crate::rate_limit::resolve(&mut facts, resolver, &known_remapper);
-    crate::job_state::resolve_sites(
-        &mut facts,
-        &queue_defs,
-        &definitions,
-        resolver,
-        &known_remapper,
-    );
-    let workers = resolve_workers(root, &facts, &definitions, resolver, &known_remapper);
-    builder(root, producers, workers, &facts)
+    let mut working = facts.clone();
+    let (producers, workers) = resolve(root, &mut working, resolver, &known_remapper, test_scope);
+    builder(root, producers, workers, &working)
+}
+
+impl PathRemapper for FrozenPathRemapper {
+    fn remap(&self, path: &Path) -> Option<PathBuf> {
+        FrozenPathRemapper::remap(self, path)
+    }
+}
+
+/// Resolve a fresh working map once. The frozen remapper can only return keys
+/// from this map, unlike a caller-provided remapper on the borrowed entry point.
+pub fn resolve_project<R: ImportResolverFacade>(
+    root: &Path,
+    facts: &mut HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    test_scope: &dyn TestScopeMatcher,
+) -> (Vec<InternalProducer>, Vec<InternalWorker>) {
+    let remapper = FrozenPathRemapper::from_paths(facts.keys().cloned());
+    resolve(root, facts, resolver, &remapper, test_scope)
+}
+
+fn resolve<R: ImportResolverFacade>(
+    root: &Path,
+    facts: &mut HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn PathRemapper,
+    test_scope: &dyn TestScopeMatcher,
+) -> (Vec<InternalProducer>, Vec<InternalWorker>) {
+    resolve_imported_queue_names(facts, resolver, remapper);
+    let queue_defs = queue_definitions(facts);
+    let definitions = definition_files(facts, root, test_scope);
+    drop_unresolved_field_imports(facts, &queue_defs, &definitions, resolver, remapper);
+    let producers = resolve_producers(facts, &queue_defs, &definitions, resolver, remapper);
+    resolve_job_option_sites(facts, &queue_defs, &definitions, resolver, remapper);
+    resolve_factory_defaults(facts, resolver, remapper);
+    crate::job_options::judge_into_facts(root, facts, test_scope);
+    crate::worker_rate_limit::resolve(facts, resolver, remapper);
+    crate::rate_limit::resolve(facts, resolver, remapper);
+    crate::job_state::resolve_sites(facts, &queue_defs, &definitions, resolver, remapper);
+    let workers = resolve_workers(root, facts, &definitions, resolver, remapper);
+    (producers, workers)
 }

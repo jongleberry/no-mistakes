@@ -1,0 +1,9 @@
+{
+  "name": "@acme/kit",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./public/*": { "import": "./src/public/*.tsx", "require": "./src/public-cjs/*.cjs" },
+    "./internal/*": null
+  }
+}

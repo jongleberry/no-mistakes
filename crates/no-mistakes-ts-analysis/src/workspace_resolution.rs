@@ -20,6 +20,8 @@ mod indexed_created_require_tests;
 #[cfg(test)]
 mod indexed_package_types_tests;
 #[cfg(test)]
+mod indexed_prefix_candidates_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod unbuilt_target_tests;

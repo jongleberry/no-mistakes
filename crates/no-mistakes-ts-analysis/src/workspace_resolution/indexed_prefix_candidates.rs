@@ -29,11 +29,7 @@ impl IndexedWorkspaceMap {
         if prefix.starts_with('#') {
             return self.named_import_prefix_paths(prefix, importing_file, load, conditions, PROBE);
         }
-        let probe = format!("{prefix}{PROBE}");
-        let Some((name, Some(subpath_probe))) = package_name_and_subpath(&probe) else {
-            return Vec::new();
-        };
-        let Some(subpath_prefix) = subpath_probe.strip_suffix(PROBE) else {
+        let Some((name, Some(subpath_prefix))) = package_name_and_subpath(prefix) else {
             return Vec::new();
         };
         let Some(package) = self
@@ -42,16 +38,17 @@ impl IndexedWorkspaceMap {
         else {
             return Vec::new();
         };
-        let Some(exports) = package.exports.as_ref() else {
-            return Vec::new();
-        };
-        let Some(map) = exports.as_object() else {
+        let Some((exports, map)) = package
+            .exports
+            .as_ref()
+            .and_then(|exports| exports.as_object().map(|map| (exports, map)))
+        else {
             return Vec::new();
         };
         let fallback = Some(normalize_path(&package.dir));
         let mut results = Vec::new();
         for key in map.keys() {
-            let Some(key_probe) = prefix_match_key(key, subpath_prefix, PROBE) else {
+            let Some(key_probe) = prefix_match_key(key, &subpath_prefix, PROBE) else {
                 continue;
             };
             let Some(raw) = conditional_subpath(exports, &key_probe, load, conditions) else {

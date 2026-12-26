@@ -63,3 +63,22 @@ pub(super) fn legacy_call_matches_local_target(
         CallTargetIdentity::Global => false,
     }
 }
+
+/// A class declaration binds its own name again inside the class. Only the
+/// same callable under the same module name can cross that scope boundary.
+pub(super) fn matches_module_binding(
+    call: &crate::codebase::dependencies::extract::FunctionCall,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+) -> bool {
+    let Some(scope) = call.callee_binding_scope.filter(|scope| *scope != 0) else {
+        return true;
+    };
+    let name = call.callee.split('.').next().unwrap_or_default();
+    let binding = |scope| {
+        facts.callable_bindings
+            .binary_search_by(|(owner, local, _)| (*owner, local.as_str()).cmp(&(scope, name)))
+            .ok()
+            .map(|index| facts.callable_bindings[index].2)
+    };
+    binding(scope).is_some_and(|local| binding(0) == Some(local))
+}

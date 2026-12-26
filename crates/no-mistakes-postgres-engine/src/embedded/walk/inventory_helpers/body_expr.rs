@@ -20,7 +20,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
             Expression::AssignmentExpression(a)
                 if self.ctx.value_uses.contains(&(a.span.start, a.span.end)) =>
             {
-                self.visit_quiet(&a.right)
+                self.visit_quiet(&a.right);
             }
             Expression::UnaryExpression(u)
                 if matches!(

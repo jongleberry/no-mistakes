@@ -287,6 +287,10 @@ fn publish_and_staged_deletion_enforce_parent_and_file_invariants() {
 #[test]
 fn separates_transaction_identity_from_opaque_handoffs() {
     let report = run(&options(&fixture("ledger"), ".no-mistakes.yml")).unwrap();
+    insta::assert_snapshot!(
+        "transaction_identity",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
     let locks: Vec<_> = report
         .sites
         .iter()

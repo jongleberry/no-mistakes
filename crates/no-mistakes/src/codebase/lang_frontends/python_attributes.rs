@@ -7,6 +7,18 @@ impl Reader<'_> {
     ) {
         let (root, owner) = self.lookup_binding(local);
         let root = root.cloned();
+        if owner == 0
+            && root.is_none()
+            && self.in_deferred_body()
+            && self
+                .scopes
+                .iter()
+                .rev()
+                .find(|scope| scope.global_writes.contains_key(local))
+                .is_some_and(|scope| scope.uncertain_globals.contains(local))
+        {
+            self.file.uncertain.insert(local.to_owned());
+        }
         let start = self.file.bound.get(local).copied().unwrap_or_default();
         let offset = attr.attr.start().to_usize();
         let name = attr.attr.to_string();
@@ -72,6 +84,7 @@ impl Reader<'_> {
             self.file.uncertain.remove(name);
             self.file.bindings.remove(name);
             self.file.functions.remove(name);
+            self.possible.remove(name);
             self.file.declared.remove(name);
             self.file
                 .bound
@@ -156,3 +169,23 @@ impl Names {
 }
 
 include!("python_replay.rs");
+
+// A recursive or truncated call may change any name declared global. Collect
+// candidates once, and skip deferred call expansion in files without any.
+fn writable_globals(tree: &ModModule, source: &str) -> BTreeSet<String> {
+    struct Globals(BTreeSet<String>);
+    impl<'a> Visitor<'a> for Globals {
+        fn visit_stmt(&mut self, stmt: &'a Stmt) {
+            if let Stmt::Global(global) = stmt {
+                self.0.extend(global.names.iter().map(ToString::to_string));
+            } else {
+                walk_stmt(self, stmt);
+            }
+        }
+    }
+    let mut globals = Globals(BTreeSet::new());
+    if source.contains("global") {
+        globals.visit_body(&tree.body);
+    }
+    globals.0
+}

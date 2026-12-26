@@ -179,3 +179,21 @@ fn literal_require_export(
             !relative.contains(['%', '?', '#', '\\']) && package.dir.join(relative) == *path
         })
 }
+
+// Keep the runtime entry on the classification for initialization analysis.
+// Ordinary graph edges follow a successful paths mapping instead of both files.
+fn workspace_edge_target<'a>(
+    found: &'a crate::codebase::ts_resolver::ImportClassification,
+    resolver: &dyn ImportResolution,
+    specifier: &str,
+    importer: &Path,
+    visible: impl FnOnce(&Path) -> bool,
+) -> Option<&'a Path> {
+    let entry = found.workspace_path()?;
+    if found.resolver_path().is_some_and(|local| {
+        local != entry && resolver.matches_paths_alias(specifier, importer) && visible(local)
+    }) {
+        return None;
+    }
+    Some(entry)
+}

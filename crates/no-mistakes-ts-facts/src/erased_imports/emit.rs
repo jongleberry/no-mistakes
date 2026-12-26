@@ -4,6 +4,7 @@ use std::sync::Arc;
 /// Keep absence distinct from an explicit false across multiple bases.
 #[derive(Clone, Debug, Default)]
 pub struct EmitOptions {
+    node_module_mode: Option<bool>,
     pub(super) verbatim: Option<bool>,
     strict: Option<bool>,
     strict_null_checks: Option<bool>,
@@ -52,6 +53,7 @@ impl EmitOptions {
     }
 
     pub fn overlay(&mut self, later: Self) {
+        self.node_module_mode = later.node_module_mode.or(self.node_module_mode);
         self.verbatim = later.verbatim.or(self.verbatim);
         self.strict = later.strict.or(self.strict);
         self.strict_null_checks = later.strict_null_checks.or(self.strict_null_checks);
@@ -69,6 +71,11 @@ impl EmitOptions {
         let string = |key: &str| options.get(key).and_then(Value::as_str).map(Arc::from);
         let flag = |key: &str| options.get(key).and_then(Value::as_bool);
         self.overlay(Self {
+            node_module_mode: options.get("module").map(|module| {
+                module.as_str().is_some_and(|value| {
+                    value.eq_ignore_ascii_case("node16") || value.eq_ignore_ascii_case("nodenext")
+                })
+            }),
             verbatim: flag("verbatimModuleSyntax"),
             strict: flag("strict"),
             strict_null_checks: flag("strictNullChecks"),
@@ -78,6 +85,11 @@ impl EmitOptions {
             factory: string("jsxFactory").or_else(|| string("reactNamespace")),
             fragment: string("jsxFragmentFactory"),
         });
+    }
+
+    /// Whether the importer format determines the emitted static load.
+    pub fn node_module_mode(&self) -> bool {
+        self.node_module_mode.unwrap_or(false)
     }
 
     pub(super) fn strict_null_checks(&self) -> bool {

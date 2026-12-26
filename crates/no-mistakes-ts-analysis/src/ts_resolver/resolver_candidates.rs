@@ -132,7 +132,7 @@ impl ScopedImportResolver<'_> {
                         (importer, conditions),
                         target,
                         visible_files,
-                        crate::workspace_resolution::WorkspaceLoadKind::from(import_kind),
+                        workspace_import_kind(self, workspace, importer, import_kind).into(),
                         &mut visit,
                     );
                 }

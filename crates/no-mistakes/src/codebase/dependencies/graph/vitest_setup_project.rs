@@ -15,7 +15,7 @@ pub(crate) struct VitestSetupProject {
     pub(crate) storage_state: Option<Vec<StorageState>>,
     pub(crate) runner_project: Option<String>,
     pub(crate) needs_confirmation: bool,
-    pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
+    pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
 }
 
 impl VitestSetupProject {

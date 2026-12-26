@@ -65,7 +65,7 @@ pub(super) fn lockfile_packages(
                 package_name: name.to_string(),
                 lockfile_rel: relative.clone(),
                 manifest_scope,
-                resolution_change: false,
+                resolution_change: super::ResolutionChange::None,
                 warn_if_untraceable,
             });
         }

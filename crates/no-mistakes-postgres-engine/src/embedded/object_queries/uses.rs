@@ -46,13 +46,17 @@ struct Object {
 }
 
 struct Uses<'e> {
-    /// The calls that run a query.
-    executors: &'e FxHashSet<Span>,
-    /// `None` is a name that does not hold a query object.
-    scopes: Vec<FxHashMap<String, Option<usize>>>,
+    /// The calls that run a query, each with the index of its SQL argument.
+    executors: &'e FxHashMap<Span, usize>,
+    /// `None` is a name that does not hold a query object. The `u64` is the
+    /// scope's own id, so a closing scope consumes only the uses recorded in it.
+    scopes: Vec<(u64, FxHashMap<String, Option<usize>>)>,
+    /// The parent of each scope id, for walking a use's chain.
+    parents: FxHashMap<u64, u64>,
+    next_scope: u64,
     objects: Vec<Object>,
-    /// Uses of names that are declared further down.
-    early: FxHashMap<String, Vec<Use>>,
+    /// Uses of names that are declared further down, each with the scope it is in.
+    early: FxHashMap<String, Vec<(u64, Use)>>,
     functions: Vec<u32>,
     loops: Vec<u32>,
 }
@@ -61,11 +65,13 @@ struct Uses<'e> {
 /// object whose text may have been replaced, or that was not followed.
 pub(in crate::embedded) fn collect(
     program: &Program<'_>,
-    executors: &FxHashSet<Span>,
+    executors: &FxHashMap<Span, usize>,
 ) -> FxHashMap<Span, Held> {
     let mut uses = Uses {
         executors,
         scopes: Vec::new(),
+        parents: FxHashMap::default(),
+        next_scope: 0,
         objects: Vec::new(),
         early: FxHashMap::default(),
         functions: vec![0],

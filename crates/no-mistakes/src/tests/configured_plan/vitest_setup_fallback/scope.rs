@@ -54,11 +54,16 @@ pub(super) fn trigger_paths(
 ) -> Vec<PathBuf> {
     let config = config_absolute_path(root, project, setup);
     let declaration = normalize(&setup.declaration_path);
-    // Jest roots constrain test discovery but setup modules resolve from rootDir.
+    // Jest roots and Playwright testDir constrain test discovery, not setup module base.
     let scope = project
         .scope
         .as_deref()
-        .filter(|_| framework != crate::tests::TestFramework::Jest)
+        .filter(|_| {
+            !matches!(
+                framework,
+                crate::tests::TestFramework::Jest | crate::tests::TestFramework::Playwright
+            )
+        })
         .map(|scope| normalize(&crate::config::resolve(root, Path::new(scope))))
         .unwrap_or_else(|| normalize(&setup.resolution_base));
     let mut triggered = BTreeSet::new();

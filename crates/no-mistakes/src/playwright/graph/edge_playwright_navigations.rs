@@ -41,14 +41,14 @@ impl NavigationModules for Navigations<'_> {
         resolved
     }
 
-    fn facts(&self, path: &Path) -> Option<&FileNavigation> {
+    fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>> {
         let ts_facts = self.facts.get_ts_facts(path)?;
         // Nothing in a file that does not parse is proven.
         if ts_facts.parse_error.is_some() || self.facts.get_playwright_parse_error(path).is_some() {
             return None;
         }
         if let Some(existing) = &ts_facts.playwright_navigation {
-            return Some(existing.as_ref());
+            return Some(Arc::clone(existing));
         }
         let (session, sources) = self.lowering?;
         sources.get_or_lower_playwright_navigation(path, || {

@@ -224,10 +224,14 @@ is known already starts another statement:
 
 When a part of the `text` in a `{ text, values }` query is unknown, the start of
 the `text` is the start of the query, and a builder's is the start of each
-version that was read. A query that can be written in more than 64 ways counts as
-not read. A written `EXPLAIN` in an appended piece or in one arm of
-a ternary still counts. No finding is added when a write was already read from
-the call.
+version that was read. Each arm of a `? :`, `??`, `||` or `&&` choice is a start
+of its own. In an item after the first of an array join, a `&&` left side is a
+guard, so only its right side is query text. A query that can be written in more
+than 64 ways counts as not read. A written `EXPLAIN` in an appended piece or in
+one arm of a ternary still counts. No finding is added when a write was already
+read from the call. A `;` that only ends a fully read statement starts no unread
+one when no more text can follow; a statement that may follow it is judged by
+its own start.
 
 A query that was read and cannot be parsed follows the same option only when
 `EXPLAIN` is a keyword that can start a statement: the first token, or the first

@@ -8,6 +8,7 @@ impl GraphBuildPlan {
         self.imports |= other.imports;
         self.route_imports |= other.route_imports;
         self.workspace |= other.workspace;
+        self.runtime_workspace_entries |= other.runtime_workspace_entries;
         self.package |= other.package;
         self.tests |= other.tests;
         self.markdown |= other.markdown;
@@ -16,6 +17,7 @@ impl GraphBuildPlan {
         self.routes |= other.routes;
         self.queues |= other.queues;
         self.playwright_routes |= other.playwright_routes;
+        self.playwright_integration_routes |= other.playwright_integration_routes;
         self.playwright_selectors |= other.playwright_selectors;
         self.http |= other.http;
         self.process |= other.process;

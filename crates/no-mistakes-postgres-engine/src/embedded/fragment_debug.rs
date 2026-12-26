@@ -18,9 +18,6 @@ pub struct EmbeddedSqlFragment {
     pub recovered_placeholder_positions: Vec<(u32, u32)>,
     /// A value a function returns, which may be markup or other text.
     pub returned: bool,
-    /// A returned value that cannot start a statement and whose text was not
-    /// kept. Kept text is judged by the rules.
-    pub dropped_markup: bool,
 }
 
 mod prefix_end;

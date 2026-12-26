@@ -96,6 +96,7 @@ export const invalidJsxBothSources: pluginRequire.RestrictedJsxOptions = {
 };
 export const serialPolicy: pluginRequire.NoEagerPromiseFanoutOptions = { functions: ["glaze"] };
 export const asyncPatterns: pluginRequire.TestNoAsyncToThrowOptions = {
+  asyncCallNamePatterns: ["send*"],
   asyncImportPatterns: [
     { sourceSpecifierPatterns: ["**/jobs"], calleeNamePatterns: ["enqueue*"] },
   ] satisfies pluginRequire.AsyncOperationImportPattern[],

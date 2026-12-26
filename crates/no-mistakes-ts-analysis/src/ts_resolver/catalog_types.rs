@@ -25,6 +25,7 @@ pub enum TsConfigDiagnosticKind {
     UnreadableSource,
     UnreadRustInclude,
     UnreadableLaunchFolder,
+    ComputedImport,
     UnplacedRustName,
     DotnetMsbuildFallback,
     DeletedEntrypoint,
@@ -125,9 +126,10 @@ impl CatalogConfig {
         let matcher = ConfigMatcher::all(config.dir.clone());
         let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
         let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
+        let module_resolution = effective.as_ref().and_then(|c| c.module_resolution.clone());
         let resolves_json = effective.as_ref().is_some_and(EffectiveConfig::resolves_json);
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, custom_conditions, module_resolution: None, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true, paths_require_base_url_match: false }
+        Self { path, config, matcher, custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true, paths_require_base_url_match: false }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {

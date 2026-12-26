@@ -26,7 +26,7 @@ pub(crate) struct Target {
     explicit_tsconfig: Option<PathBuf>,
     pub(crate) explicit_config: Option<PathBuf>,
     visible_files: Arc<OnceLock<crate::fx::PathSet>>,
-    tsconfig: OnceLock<std::result::Result<TsConfig, String>>,
+    tsconfig: OnceLock<std::result::Result<(Arc<TsConfig>, bool), String>>,
 }
 
 /// Repository-wide inputs that only reverse queries require. Keeping these out
@@ -83,33 +83,25 @@ impl Target {
     /// re-export rendering uses this nearest visible config for parity with
     /// `exports-of --no-importers`.
     pub(crate) fn tsconfig(&self) -> Result<&TsConfig> {
-        let result = self.tsconfig.get_or_init(|| match self.explicit_tsconfig.as_deref() {
-            Some(path) => match self.dataset.tsconfig(Some(path)) {
-                Ok(config) => Ok((*config).clone()),
-                Err(error) => Err(format!("{error:#}")),
-            },
-            None => {
-                let config = match crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(
-                    None,
-                    &self.abs_file,
-                    self.visible_files(),
-                    &self.sources,
-                ) {
-                    Ok(config) => config,
-                    // Automatic config discovery remains best effort for these
-                    // queries. Explicit `--tsconfig` stays authoritative above.
-                    Err(_) => TsConfig {
-                        dir: self.root.clone(),
-                        paths: Vec::new(),
-                        paths_dir: self.root.clone(),
-                        base_url: None,
-                    },
-                };
-                Ok(config)
-            }
+        self.tsconfig_with_module_mode().map(|(config, _)| config)
+    }
+
+    pub(crate) fn tsconfig_with_module_mode(&self) -> Result<(&TsConfig, bool)> {
+        let result = self.tsconfig.get_or_init(|| {
+            let (config, emit) = match self.explicit_tsconfig.as_deref() {
+                Some(path) => self
+                    .dataset
+                    .tsconfig_with_emit(Some(path))
+                    .map(|selected| (*selected).clone())
+                    .map_err(|error| format!("{error:#}"))?,
+                None => self
+                    .dataset
+                    .nearest_tsconfig_with_emit(&self.abs_file, self.visible_files()),
+            };
+            Ok((config, emit.node_module_mode()))
         });
         match result {
-            Ok(config) => Ok(config),
+            Ok((config, node_mode)) => Ok((config, *node_mode)),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
     }

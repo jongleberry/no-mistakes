@@ -1,7 +1,7 @@
 //! An import of a file that Git ignores is not a missing import.
 
 use super::{ImportRow, ResolveCheckReport, Status};
-use crate::codebase::dependencies::extract::{ExtractedImport, ImportKind};
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::ts_resolver::{
     declaration_sibling, is_declaration_path, ImportResolver, VisiblePathLookup,
 };
@@ -20,11 +20,11 @@ pub(super) struct IgnoredBy {
     pub(super) pattern: String,
 }
 
-/// The files that would have satisfied `imp` and that Git might be hiding, in
+/// The files that would have satisfied the emitted load and that Git might be hiding, in
 /// resolver order.
 pub(super) fn import_candidates(
     resolver: &ImportResolver,
-    imp: &ExtractedImport,
+    (specifier, operation): (&str, ImportKind),
     importing_file: &Path,
     root: &Path,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -32,13 +32,13 @@ pub(super) fn import_candidates(
 ) -> Vec<PathBuf> {
     let mut found = Vec::new();
     resolver.visit_unresolved_candidates(
-        &imp.specifier,
+        specifier,
         importing_file,
         workspace,
         visible,
-        imp.kind,
+        operation,
         |candidate| {
-            let loadable = imp.kind == ImportKind::Type || !is_declaration_path(candidate);
+            let loadable = operation == ImportKind::Type || !is_declaration_path(candidate);
             if loadable && may_be_ignored_file(candidate, root, visible) {
                 found.push(candidate.to_path_buf());
             }

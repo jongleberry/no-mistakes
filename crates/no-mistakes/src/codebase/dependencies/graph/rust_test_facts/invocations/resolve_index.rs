@@ -4,7 +4,7 @@ use super::resolve_mod_links::{ChildModMap, FileCrateMap, ParentModMap};
 use super::resolve_type_paths::TypeTarget;
 use super::types::{RustFileInvocations, RustLocalBinding, RustUseBinding};
 use crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex;
-use crate::fx::{fx_map, FxHashMap};
+use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
 /// A module: its file and its inline module path in that file.
@@ -12,6 +12,9 @@ pub(super) type Module = (PathBuf, Vec<String>);
 
 pub(super) struct RustCallIndex<'a> {
     pub files: &'a FxHashMap<PathBuf, RustFileInvocations>,
+    /// An external trait name does not determine which impl runs. Index
+    /// possible workspace overrides without claiming a concrete call edge.
+    trait_methods: FxHashSet<(&'a str, &'a str)>,
     pub file_crates: FileCrateMap,
     pub packages: FxHashMap<PathBuf, PackageDeps>,
     pub target_info: FxHashMap<PathBuf, TargetInfo>,
@@ -34,6 +37,7 @@ impl<'a> RustCallIndex<'a> {
         child_mod_files: ChildModMap,
         parent_mod_files: ParentModMap,
     ) -> Self {
+        let mut trait_methods = fx_set();
         let mut locals_by_file = fx_map();
         let mut uses_by_file = fx_map();
         let mut glob_uses_by_file = fx_map();
@@ -48,10 +52,27 @@ impl<'a> RustCallIndex<'a> {
                     (!u.is_glob).then_some((u.block_id, u.alias.as_str()))
                 }),
             );
+            for decl in &parsed.decls {
+                let Some(name) = decl.implemented_trait.as_deref() else {
+                    continue;
+                };
+                let binding = super::resolve_helpers::lookup_use(
+                    parsed,
+                    &uses_by_file[path.as_path()],
+                    &decl.mod_path,
+                    decl.block_id,
+                    name,
+                );
+                let original = binding
+                    .and_then(|b| b.segments.last())
+                    .map_or(name, String::as_str);
+                trait_methods.insert((original, decl.name.as_str()));
+            }
             glob_uses_by_file.insert(path.as_path(), build_glob_use_index(parsed));
         }
         let mut index = Self {
             files,
+            trait_methods,
             file_crates,
             packages,
             target_info,
@@ -64,6 +85,14 @@ impl<'a> RustCallIndex<'a> {
         };
         index.resolve_glob_targets();
         index
+    }
+
+    pub(super) fn may_dispatch_locally(&self, export: &str) -> bool {
+        let mut path = export.rsplit("::");
+        let (Some(method), Some(owner)) = (path.next(), path.next()) else {
+            return false;
+        };
+        self.trait_methods.contains(&(owner, method))
     }
 
     /// Every module that `name` names in `module`, by a `mod` item. More than

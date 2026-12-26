@@ -43,6 +43,7 @@ pub fn extension_entry(value: Vec<u8>) {
     use extension::Custom;
     let _: Vec<u8> = Vec::new();
     value.new();
+    let _: extension::Local = std::default::Default::default();
 }
 
 mod extension;

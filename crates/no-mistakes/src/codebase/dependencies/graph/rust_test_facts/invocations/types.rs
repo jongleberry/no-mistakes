@@ -30,6 +30,7 @@ pub(crate) struct RustCallableDecl {
     /// Declared in a trait body or a trait impl: the function carries no
     /// visibility of its own, so the type or trait visibility decides.
     pub trait_member: bool,
+    pub implemented_trait: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

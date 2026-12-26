@@ -7,3 +7,12 @@ impl Custom for Vec<u8> {
         crate::forbidden::forbidden();
     }
 }
+
+pub struct Local;
+
+impl Default for Local {
+    fn default() -> Self {
+        crate::forbidden::forbidden();
+        Self
+    }
+}

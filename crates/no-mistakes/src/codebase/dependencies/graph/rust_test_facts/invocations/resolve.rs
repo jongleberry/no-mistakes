@@ -51,13 +51,16 @@ impl RustCallIndex<'_> {
                 } else {
                     self.resolve_invocation(file, parsed, inv)
                 };
-                // Method lookup synthesizes Type::method. An external type does
-                // not prove the method is external: a local trait can supply it.
+                // A local trait can supply a receiver method, and even a
+                // fully qualified trait path can dispatch to a local impl.
                 let target = match target {
                     ResolvedCallTarget::ModuleExport {
                         repository_target: None,
+                        ref export_path,
                         ..
-                    } if matches!(inv.kind, RustCallKind::Method { .. }) => {
+                    } if matches!(inv.kind, RustCallKind::Method { .. })
+                        || self.may_dispatch_locally(export_path) =>
+                    {
                         ResolvedCallTarget::Unknown
                     }
                     target => target,

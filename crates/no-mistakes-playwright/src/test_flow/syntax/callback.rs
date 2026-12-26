@@ -88,7 +88,6 @@ fn is_playwright_op_method(name: &str) -> bool {
                 | "insertText"
                 | "wheel"
                 | "waitForURL"
-                | "waitForEvent"
                 | "waitForResponse"
                 | "waitForRequest"
                 | "waitForLoadState"
@@ -97,8 +96,16 @@ fn is_playwright_op_method(name: &str) -> bool {
                 | "waitFor"
                 | "evaluate"
                 | "evaluateHandle"
-                | "newPage"
-                | "newContext"
+                | "goBack"
+                | "goForward"
+                | "setContent"
+                | "dispatchEvent"
+                | "focus"
+                | "close"
+                | "route"
+                | "routeFromHAR"
+                | "unroute"
+                | "unrouteAll"
         )
 }
 
@@ -124,8 +131,9 @@ impl CallbackParamFinder<'_, '_> {
     }
 
     fn callee_is_playwright_op(&self, call: &CallExpression<'_>) -> bool {
-        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-            return false;
+        let callee = call.callee.get_inner_expression();
+        let Expression::StaticMemberExpression(member) = callee else {
+            return self.expr_tracks_handle(callee);
         };
         let name = member.property.name.as_str();
         self.expr_tracks_handle(&member.object)
@@ -175,11 +183,9 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
             self.found_unawaited = true;
             self.kind = CallbackKind::PendingOp;
         } else if !is_console_call(call) {
-            if self.callee_is_playwright_op(call) {
+            if self.callee_is_playwright_op(call) || self.args_track_handle(&call.arguments) {
                 self.kind = CallbackKind::PendingOp;
-            } else if self.callee_may_navigate(call, true)
-                || self.args_track_handle(&call.arguments)
-            {
+            } else if self.callee_may_navigate(call, true) {
                 self.kind = self.kind.max(CallbackKind::Awaited);
             }
         }

@@ -7,6 +7,7 @@ declare const items: Page[];
 declare const sessionPage: Page;
 declare const api: { send(payload: unknown): Promise<void> };
 declare function seed(data: unknown): Promise<void>;
+declare function visitRestricted(p: Page): Promise<void>;
 
 class DataBag {
   constructor(readonly data: unknown) {}
@@ -60,6 +61,15 @@ test('awaited helper and page-object method returning formatted values stay clea
 test('awaited Promise.all mapping a click callback stays incomplete', async ({ page }) => {
   const clickAction = (p: Page) => p.getByRole('button').click();
   await Promise.all(items.map(clickAction));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('deferred helper-calling callback awaited later stays incomplete', async ({ page }) => {
+  const open = (p: Page) => visitRestricted(p);
+  const pending = open(sessionPage);
+  await pending;
   await page.goto('/catalog');
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();

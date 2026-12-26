@@ -150,8 +150,8 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
         let sync_results = parse_incomplete_lines(&incomplete, "sync-results.spec.mts");
         assert_eq!(
             sync_results,
-            vec![60],
-            "{config_name}: expected only Promise.all(items.map(clickAction)) incomplete, got: {incomplete:?}"
+            vec![61, 69],
+            "{config_name}: expected Promise.all(items.map(clickAction)) and deferred helper-calling callback incomplete, got: {incomplete:?}"
         );
         assert!(
             incomplete.iter().all(|(file, msg)| {

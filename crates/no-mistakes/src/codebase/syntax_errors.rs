@@ -18,7 +18,8 @@ pub fn from_root(root: &Path, error: anyhow::Error) -> anyhow::Error {
     }
 }
 
-/// Shortens the path in the message, or drops it when `file` already names it.
+/// Shortens the path in the message, or drops it when `file` already names it and
+/// the message starts with the path.
 pub fn shorten(root: &Path, failure: &mut CheckFailure) {
     let Some(path) = path_in(&failure.message).filter(|path| Path::new(path).starts_with(root))
     else {

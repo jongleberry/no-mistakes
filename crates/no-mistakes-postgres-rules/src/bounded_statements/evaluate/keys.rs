@@ -1,8 +1,9 @@
 //! Compile catalog and pin evidence once before bounded-state propagation.
-use super::{may_read_outer, qualified, Evaluation};
+use super::{may_read_outer, Evaluation};
 use no_mistakes_postgres_engine::statements::{SqlBoundItem, SqlBoundItemKind, SqlPinSource};
 use no_mistakes_postgres_engine::{RelationKind, SchemaCatalog};
 use std::collections::BTreeMap;
+mod build;
 mod domain_apply;
 mod domain_range;
 mod domain_rows;
@@ -71,90 +72,50 @@ pub(super) fn prepare(
         || (!item.only && catalog.has_inheritance_descendants(name));
     specs.extend(domain_rows::tuple_key(&item.column_aliases, multiple));
     // Static read/cast evidence is independent of the fixed point, including failed proofs.
-    let sources: Vec<_> = item
+    let (sources, scalar_deps): (Vec<_>, Vec<_>) = item
         .pins
         .iter()
         .enumerate()
         .map(|(index, pin)| {
             if !arrays[index] || may_read_outer(&pin.reads, catalog) {
-                return None;
+                return (None, false);
             }
-            let extra = scalar_subquery::dependencies(pin, items, item_index, catalog)?;
+            let Some(extra) = scalar_subquery::dependencies(pin, items, item_index, catalog) else {
+                return (None, false);
+            };
             match &pin.source {
-                SqlPinSource::Value => Some(extra),
+                SqlPinSource::Value => (Some(extra.clone()), !extra.is_empty()),
                 SqlPinSource::Items(_)
                     if domains.is_some_and(|domains| domains::supplies(pin, domains)) =>
                 {
-                    Some(extra)
+                    (Some(extra.clone()), !extra.is_empty())
                 }
                 SqlPinSource::Items(items) | SqlPinSource::Array { items, .. } => {
-                    Some(scalar_subquery::merge(items.clone(), extra))
+                    (Some(scalar_subquery::merge(items.clone(), extra)), false)
                 }
-                SqlPinSource::Query(_) => subqueries[index]
-                    .as_ref()
-                    .filter(|query| query.bounded)
-                    .map(|_| Vec::new()),
-                SqlPinSource::ArrayQuery(query) => subqueries[index]
-                    .as_ref()
-                    .filter(|evaluation| {
-                        evaluation.bounded && super::scalar_output::single(query, catalog)
-                    })
-                    .map(|_| Vec::new()),
+                SqlPinSource::Query(_) => (
+                    subqueries[index]
+                        .as_ref()
+                        .filter(|query| query.bounded)
+                        .map(|_| Vec::new()),
+                    false,
+                ),
+                SqlPinSource::ArrayQuery(query) => (
+                    subqueries[index]
+                        .as_ref()
+                        .filter(|evaluation| {
+                            evaluation.bounded && super::scalar_output::single(query, catalog)
+                        })
+                        .map(|_| Vec::new()),
+                    false,
+                ),
                 SqlPinSource::StoredArray(_)
                 | SqlPinSource::ReadQuery(_)
-                | SqlPinSource::BareOuter { .. } => None,
+                | SqlPinSource::BareOuter { .. } => (None, false),
             }
         })
-        .collect();
+        .unzip();
     let columns = folded::pinned_columns(item, table);
-    let mut prepared: Keys = (0..item.pin_alternatives.max(1))
-        .map(|alternative| {
-            // A rejected alternative matches no row, so it needs no catalog key.
-            if item.rejected_alternatives.contains(&alternative) {
-                return vec![vec![vec![vec![]]]];
-            }
-            specs
-                .iter()
-                .map(|spec| {
-                    spec.columns
-                        .iter()
-                        .map(|(visible, physical)| {
-                            let not_null = physical == "ctid"
-                                || table
-                                    .columns
-                                    .iter()
-                                    .any(|column| column.name == *physical && !column.nullable);
-                            if qualified::pins_key(
-                                item,
-                                name,
-                                visible,
-                                catalog,
-                                owners.get(visible) == Some(&item_index),
-                            ) {
-                                return vec![Vec::new()];
-                            }
-                            item.pins
-                                .iter()
-                                .zip(&sources)
-                                .zip(&columns)
-                                .filter_map(|((pin, source), column)| {
-                                    (column.as_ref() == Some(visible)
-                                        && pin
-                                            .alternative
-                                            .is_none_or(|branch| branch == alternative)
-                                        && (!pin.unqualified_candidate
-                                            || owners.get(&pin.column) == Some(&item_index))
-                                        && (!pin.null_safe || not_null))
-                                        .then(|| source.clone())
-                                        .flatten()
-                                })
-                                .collect()
-                        })
-                        .collect()
-                })
-                .collect()
-        })
-        .collect();
     let mut widths = domain_rows.map(|_| {
         (0..item.pin_alternatives.max(1))
             .map(|alternative| {
@@ -177,22 +138,48 @@ pub(super) fn prepare(
             })
             .collect::<domain_rows::StatementWidths>()
     });
-    indexes::append(
-        &mut prepared,
-        item,
-        item_index,
-        owners,
-        (name, table, widths.as_mut()),
-        (&sources, &columns),
+    let mut prepared = build::keys(
+        (item, item_index, name, table),
+        build::Inputs {
+            owners,
+            specs: &specs,
+            sources: &sources,
+            columns: &columns,
+        },
+        widths.as_mut(),
         catalog,
     );
     let credit = domain_rows.and_then(|cap| {
-        domain_apply::apply(
-            &mut prepared,
-            widths.as_deref().unwrap_or(&[]),
+        let widths = widths.as_deref().unwrap_or(&[]);
+        if !scalar_deps.iter().any(|&dep| dep) {
+            return domain_apply::apply(&mut prepared, widths, &item.rejected_alternatives, cap);
+        }
+        let domain_sources: Vec<_> = sources
+            .iter()
+            .zip(&scalar_deps)
+            .map(|(source, &dep)| if dep { None } else { source.clone() })
+            .collect();
+        let mut domain_prepared = build::keys(
+            (item, item_index, name, table),
+            build::Inputs {
+                owners,
+                specs: &specs,
+                sources: &domain_sources,
+                columns: &columns,
+            },
+            None,
+            catalog,
+        );
+        let credit = domain_apply::apply(
+            &mut domain_prepared,
+            widths,
             &item.rejected_alternatives,
             cap,
-        )
+        );
+        if matches!(credit, Some(Credit::Accept(_))) {
+            scalar_subquery::copy_domain_fills(&mut prepared, &domain_prepared, widths);
+        }
+        credit
     });
     (prepared, credit)
 }

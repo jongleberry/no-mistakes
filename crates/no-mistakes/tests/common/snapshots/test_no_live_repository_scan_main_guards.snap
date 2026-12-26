@@ -45,7 +45,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/command.mts",
           "import": "setTimeout",
           "line": 3,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(work, 100);",
           "target": "global `setTimeout`"
@@ -67,7 +67,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/command.mts",
           "import": "setTimeout",
           "line": 3,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(work, 100);",
           "target": "global `setTimeout`"

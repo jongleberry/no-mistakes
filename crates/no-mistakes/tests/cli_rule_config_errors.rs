@@ -60,7 +60,11 @@ fn unknown_nested_keys_stop_the_run() {
             6,
             "options.deniedTokens[0].reason",
         ),
-        ("live-scan-roots.yml", 5, "options.roots: invalid roots"),
+        (
+            "live-scan-roots.yml",
+            5,
+            "options.roots[0].exclude: unknown field `exclude`",
+        ),
         ("naming-plural.yml", 6, "options.plural.enabeld"),
         (
             "partition-exemption.yml",

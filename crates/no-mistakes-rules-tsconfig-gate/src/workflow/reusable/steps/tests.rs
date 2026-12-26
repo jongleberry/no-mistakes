@@ -31,6 +31,16 @@ fn scan_with_projects(
     tracked: BTreeSet<String>,
     source_inputs: ProjectSourceInputs,
 ) -> StepScan {
+    scan_with_cwd(job, local_actions, tracked, source_inputs, None)
+}
+
+fn scan_with_cwd(
+    job: &str,
+    local_actions: super::super::super::local_actions::LocalActionCatalog,
+    tracked: BTreeSet<String>,
+    source_inputs: ProjectSourceInputs,
+    workflow_cwd: Option<String>,
+) -> StepScan {
     let job = serde_yaml::from_str(job).unwrap();
     let workflow: Value = serde_yaml::from_str("'on': push").unwrap();
     let model = parse_workflow_value(&workflow, ".github/workflows/test.yml");
@@ -52,7 +62,15 @@ fn scan_with_projects(
     let inputs = inputs_with_matrix_values(&inputs, &Default::default(), MatrixState::Dynamic);
     let environment = EnvironmentState::default()
         .with_runner_os(super::super::super::runtime::runner_os(&job, &inputs));
-    scan_job_steps(&job, &triggers, &inputs, &environment, None, None, &context)
+    scan_job_steps(
+        &job,
+        &triggers,
+        &inputs,
+        &environment,
+        workflow_cwd,
+        None,
+        &context,
+    )
 }
 
 #[test]
@@ -363,5 +381,117 @@ fn run_steps_register_tracked_projects_when_triggers_match_source_inputs() {
         tolerated_pipeline.failed,
         chained.failed,
         chained.indeterminate,
+    );
+}
+
+fn scan_tracked(job: &str, projects: &[&str]) -> StepScan {
+    let tracked = projects.iter().map(|p| p.to_string()).collect();
+    let inputs = projects
+        .iter()
+        .map(|p| (p.to_string(), BTreeSet::from([p.to_string()])))
+        .collect();
+    scan_with_cwd(
+        job,
+        super::super::super::local_actions::LocalActionCatalog::non_docker(BTreeSet::new()),
+        tracked,
+        inputs,
+        Some(".".to_string()),
+    )
+}
+
+#[test]
+fn retried_checkout_and_tolerated_steps_preserve_enforcing_later_checks() {
+    for cond in [
+        "steps.first.outcome != 'success'",
+        "steps.first.outcome == 'failure'",
+    ] {
+        let yaml = format!(
+            "runs-on: ubuntu-latest\nsteps:\n  - uses: actions/checkout@v7\n    id: first\n    continue-on-error: true\n  - uses: actions/checkout@v7\n    if: {cond}\n  - run: tsc --noEmit -p app/tsconfig.json"
+        );
+        let result = scan_tracked(&yaml, &["app/tsconfig.json"]);
+        assert!(!result.failed && !result.indeterminate, "{cond}");
+        assert!(result.projects.contains("app/tsconfig.json"), "{cond}");
+    }
+
+    for (cond, expected) in [
+        ("steps.prep.outcome != 'skipped'", true),
+        ("steps.prep.outcome == 'skipped'", false),
+    ] {
+        let yaml = format!("runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: {cond}\n    run: tsc --noEmit -p app/tsconfig.json");
+        let r = scan_tracked(&yaml, &["app/tsconfig.json"]);
+        assert!(
+            !r.failed && !r.indeterminate && r.projects.contains("app/tsconfig.json") == expected
+        );
+    }
+
+    for cond in [
+        "env.TOKEN != ''",
+        "steps.ok.outcome != 'skipped' && env.TOKEN != ''",
+    ] {
+        let yaml = format!(
+            "runs-on: ubuntu-latest\nsteps:\n  - id: ok\n    continue-on-error: true\n    uses: actions/cache@v4\n  - env: {{TOKEN: '${{{{ vars.TOKEN }}}}'}}\n    if: {cond}\n    run: tsc --noEmit -p app/tsconfig.json"
+        );
+        let dynamic_env = scan_tracked(&yaml, &["app/tsconfig.json"]);
+        assert!(!dynamic_env.failed && !dynamic_env.indeterminate, "{cond}");
+        assert!(dynamic_env.projects.contains("app/tsconfig.json"), "{cond}");
+    }
+}
+
+#[test]
+fn uncertain_step_outcome_withholds_unproven_and_invalid_conditional_checks() {
+    let both = &["app/tsconfig.json", "gated/tsconfig.json"];
+    for (cond, fail) in [
+        ("steps.prep.outcome == 'failure'", false),
+        ("steps.prep.outcome != 'never'", true),
+    ] {
+        let yaml = format!("runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: \"${{{{ always() && {cond} && fromJSON('not-json') }}}}\"\n    run: tsc --noEmit -p app/tsconfig.json");
+        let r = scan_tracked(&yaml, &["app/tsconfig.json"]);
+        assert!(r.projects.is_empty() && (!fail || r.failed));
+    }
+
+    let tolerated_run = scan_tracked(
+        "runs-on: ubuntu-latest\nsteps:\n  - id: prep\n    continue-on-error: true\n    run: ./prep.sh\n  - if: steps.prep.outcome == 'success'\n    run: tsc --noEmit -p gated/tsconfig.json\n  - run: tsc --noEmit -p app/tsconfig.json",
+        both,
+    );
+    assert!(
+        !tolerated_run.failed
+            && !tolerated_run.indeterminate
+            && tolerated_run.projects.contains("app/tsconfig.json")
+            && !tolerated_run.projects.contains("gated/tsconfig.json")
+    );
+    let cond_tolerated_action = scan_tracked(
+        "runs-on: ubuntu-latest\nsteps:\n  - id: opt\n    if: github.event.unknown\n    continue-on-error: true\n    uses: actions/cache@v4\n  - if: steps.opt.conclusion == 'success'\n    run: tsc --noEmit -p gated/tsconfig.json\n  - run: tsc --noEmit -p app/tsconfig.json",
+        both,
+    );
+    assert!(
+        !cond_tolerated_action.failed
+            && !cond_tolerated_action.indeterminate
+            && cond_tolerated_action.projects.contains("app/tsconfig.json")
+            && !cond_tolerated_action
+                .projects
+                .contains("gated/tsconfig.json")
+    );
+    let lint_warn = scan_tracked(
+        "runs-on: ubuntu-latest\nsteps:\n  - id: lint\n    continue-on-error: true\n    run: pnpm lint\n  - if: steps.lint.outcome == 'failure'\n    run: echo warning",
+        &[],
+    );
+    assert!(!lint_warn.failed && !lint_warn.indeterminate);
+    let mut steps = String::from("runs-on: ubuntu-latest\nsteps:\n");
+    for i in 0..6 {
+        steps.push_str(&format!(
+            "  - id: s{i}\n    continue-on-error: true\n    uses: actions/cache@v4\n"
+        ));
+    }
+    let expr = (0..6)
+        .map(|i| format!("steps.s{i}.outcome == 'success'"))
+        .collect::<Vec<_>>()
+        .join(" && ");
+    steps.push_str(&format!(
+        "  - if: {expr}\n    run: tsc --noEmit -p gated/tsconfig.json\n  - run: tsc --noEmit -p app/tsconfig.json"
+    ));
+    let over_cap = scan_tracked(&steps, both);
+    assert!(
+        over_cap.projects.contains("app/tsconfig.json")
+            && !over_cap.projects.contains("gated/tsconfig.json")
     );
 }

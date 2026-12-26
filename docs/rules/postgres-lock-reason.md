@@ -185,7 +185,10 @@ local file that re-exports it.
 An object built by a `const` that holds the transaction, without a spread, and is
 given to the transaction function with a missing or unread callback is reported
 as not resolved, plain or not: `{ query, label }` and
-`{ query: options.query }` included.
+`{ query: options.query }` included. A callback passed by name or one taking a
+destructured `{ query }` parameter is followed for configured executor factories; if it
+cannot be read, the call is reported as not resolved. Non-opener hooks such as
+`onCommit` stay quiet.
 
 Some uses of a transaction cannot lock, so they raise nothing where the code
 proves what receives it: `assert` or `ok` imported from `node:assert`, `assert`

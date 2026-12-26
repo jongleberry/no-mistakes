@@ -1,4 +1,14 @@
+use crate::integration_tests::test_config::jest::mapper::BoundMapper;
+
 impl PreparedTestProjects {
+    pub(crate) fn jest_mappers(&self) -> Vec<BoundMapper> {
+        self.bound_mappers
+            .iter()
+            .filter(|((runner, _), _)| *runner == TestRunner::Jest)
+            .flat_map(|(_, variants)| variants.iter().cloned())
+            .collect()
+    }
+
     /// Re-resolve setup modules after parsed project scopes seed the final
     /// importer-scoped catalog. Runner config source/AST facts remain cached;
     /// this only refreshes resolver-derived setup paths and candidates.
@@ -28,14 +38,13 @@ impl PreparedTestProjects {
             let Some(Ok(projects)) = self.projects.get_mut(&runner) else {
                 continue;
             };
-            for project in projects {
+            for (index, project) in projects.iter_mut().enumerate() {
                 let fallback_root = project
                     .scope
                     .as_deref()
                     .map(|scope| crate::config::resolve(root, std::path::Path::new(scope)))
                     .unwrap_or_else(|| root.to_path_buf());
-                // Keep package names for setup resolution. A dynamic import can
-                // select a different entry than the static mapping below.
+                // Keep the original package names for setup resolution.
                 let mapper_resolver = (!project.module_name_mapper.is_empty())
                     .then(|| {
                         crate::integration_tests::test_config::jest::mapper::ModuleNameMapperResolver::new(
@@ -45,19 +54,11 @@ impl PreparedTestProjects {
                         .ok()
                     })
                     .flatten();
-                // Bind package targets while the project catalog and workspace are available.
-                // Capture templates still need the actual import before expansion.
-                use crate::codebase::ts_resolver::ImportResolution;
-                let importer = fallback_root.join("jest.config.js");
-                for mapping in &mut project.module_name_mapper {
-                    for target in &mut mapping.replacements {
-                        if target.contains('$') || std::path::Path::new(target).is_absolute() {
-                            continue;
-                        }
-                        if let Some(path) = resolver.resolve(target, &importer) {
-                            *target = crate::integration_tests::test_config::jest::mapper::slash_path(&path);
-                        }
-                    }
+                if let Some(mapped) = &mapper_resolver {
+                    self.bound_mappers.insert(
+                        (runner, index),
+                        mapped.bind_for_graph(&fallback_root.join("jest.config.js")),
+                    );
                 }
                 let active_resolver: &dyn crate::codebase::ts_resolver::ImportResolution =
                     match mapper_resolver.as_ref() {

@@ -9,9 +9,9 @@ impl PreparedTestProjects {
             .flat_map(|runner| {
                 let projects = self.prepared_projects(runner).unwrap_or_default();
                 let any_folder = self.any_folder_tests(projects);
-                projects.iter().zip(any_folder).map(move |(project, tests)| (runner, project, tests))
+                projects.iter().zip(any_folder).enumerate().map(move |(index, (project, tests))| (runner, index, project, tests))
             })
-            .filter_map(|(runner, project, any_folder_tests)| {
+            .filter_map(|(runner, index, project, any_folder_tests)| {
                 let filter = compile_candidate_filter(project).ok()?;
                 let mut setups = project
                     .vitest_setup
@@ -73,7 +73,7 @@ impl PreparedTestProjects {
                         tests,
                         any_folder_tests,
                         setups,
-                        module_name_mapper: project.module_name_mapper.clone(),
+                        module_name_mapper: self.bound_mappers.get(&(runner, index)).cloned().unwrap_or_default(),
                     })
                 }).flatten()
             })

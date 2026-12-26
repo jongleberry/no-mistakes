@@ -26,6 +26,31 @@ fn selected_files(plan: &serde_json::Value) -> Vec<String> {
 }
 
 #[test]
+fn jest_mapper_retains_import_and_require_package_targets() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-mapped-conditions");
+    for (changed, expected) in [
+        ("tide.mjs", ["async.test.ts", "static.test.mts"]),
+        ("tide.cjs", ["static.test.cts", "sync.test.ts"]),
+    ] {
+        let plan = run_cli(&[
+            "tests",
+            "plan",
+            "jest",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--json",
+        ]);
+        let mut selected = selected_files(&plan);
+        selected.sort_unstable();
+        assert_eq!(selected, expected, "{plan}");
+        assert_eq!(plan["fallback_triggered"], false);
+    }
+}
+
+#[test]
 fn jest_setup_edit_selects_only_owning_project_and_excludes_ignored_tests() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/jest-projects-ownership");

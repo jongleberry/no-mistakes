@@ -54,6 +54,9 @@ fn collect_import_edges(
                 include_in_aggregate,
             );
         }
+        if let Some(file) = pass.targets.get_mut(&importer) {
+            file.record_static_load(resolver, workspace, &importer);
+        }
         record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);
     }
     project_injected_paths(

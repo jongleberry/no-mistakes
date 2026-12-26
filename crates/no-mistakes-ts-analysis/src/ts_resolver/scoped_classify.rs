@@ -2,7 +2,8 @@ use no_mistakes_ts_facts::extract::ImportKind;
 
 /// Keep the syntax kind for graph edges, but select package conditions
 /// using the emitted operation. Dynamic imports stay ESM in CommonJS.
-fn workspace_import_kind(
+#[doc(hidden)]
+pub fn workspace_import_kind(
     resolver: &dyn ImportResolverFacade,
     workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
     importer: &Path,

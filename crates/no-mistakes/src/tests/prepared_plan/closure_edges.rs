@@ -23,12 +23,10 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
     })
 }
 
-use crate::integration_tests::test_config::jest::mapper::{
-    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
-};
+use crate::integration_tests::test_config::jest::mapper::BoundMapper;
 
 pub(super) struct ClosureScope<'a> {
-    pub(super) jest: Vec<Vec<CompiledModuleNameMapping>>,
+    pub(super) jest: Vec<BoundMapper>,
     pub(super) resolver: &'a ScopedImportResolver<'a>,
     pub(super) workspace: &'a IndexedWorkspaceMap,
     pub(super) lookup: &'a GraphFiles,
@@ -118,22 +116,23 @@ pub(super) fn extract_resolved_targets(
     resolver: &ScopedImportResolver<'_>,
     workspace: &IndexedWorkspaceMap,
     lookup: &GraphFiles,
-    jest: &[Vec<CompiledModuleNameMapping>],
+    jest: &[BoundMapper],
 ) -> Vec<PathBuf> {
     let mut targets = Vec::new();
     let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
         if imp.computed {
             return;
         }
-        targets.extend(jest.iter().filter_map(|mapper| {
-            apply_compiled_mapper(mapper, &imp.specifier)
-                .into_iter()
-                .find_map(|mapped| {
-                    resolve_path_with_extensions(Path::new(&mapped), |p| {
-                        lookup.visible_path(p).is_some()
-                    })
+        if !jest.is_empty() {
+            let load = crate::codebase::ts_resolver::workspace_import_kind(
+                resolver, workspace, path, imp.kind,
+            );
+            targets.extend(jest.iter().filter_map(|mapper| {
+                mapper.resolve_visible(&imp.specifier, std::iter::once(load), |p| {
+                    lookup.visible_path(p).is_some()
                 })
-        }));
+            }));
+        }
         let classification =
             resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
         push_classification_targets(&classification, lookup, &mut targets);

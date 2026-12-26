@@ -72,11 +72,7 @@ impl DepGraph {
             if tests.is_empty() {
                 continue;
             }
-            if let Ok(mapper) = crate::integration_tests::test_config::jest::mapper::compile_mapper(
-                &project.module_name_mapper,
-            ) {
-                self.emit_mapped_imports(&tests, project, &mapper, &known_files, &mut edges);
-            }
+            self.emit_mapped_imports(&tests, project, &known_files, &mut edges);
         }
         edges
     }
@@ -85,14 +81,9 @@ impl DepGraph {
         &self,
         tests: &[PathBuf],
         project: &VitestSetupProject,
-        mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
         known_files: &crate::fx::PathSet,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
     ) {
-        use crate::integration_tests::test_config::jest::mapper::{
-            apply_compiled_mapper, resolve_path_with_extensions,
-        };
-
         // Walk each source once per project. Propagate each mapped target
         // back to all its importers, including cycles and shared setup chains.
         let mut pending = tests.to_vec();
@@ -126,15 +117,14 @@ impl DepGraph {
                         follow(path);
                     }
                 }
-                for mapped in apply_compiled_mapper(mapper, specifier) {
-                    if let Some(resolved) =
-                        resolve_path_with_extensions(Path::new(&mapped), |candidate| {
-                            known_files.contains(candidate)
-                        })
-                    {
+                for mapper in &project.module_name_mapper {
+                    if let Some(resolved) = mapper.resolve_visible(
+                        specifier,
+                        records.by_kind.keys().map(|kind| targets.emitted_load(kind)),
+                        |candidate| known_files.contains(candidate),
+                    ) {
                         follow(&resolved);
                         mappings.push((source.clone(), resolved));
-                        break;
                     }
                 }
             }

@@ -130,6 +130,7 @@ impl<'a> ModuleNameMapperResolver<'a> {
 }
 
 include!("mapper/resolver.rs");
+include!("mapper/bound.rs");
 
 const TS_JS_EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "json"];
 

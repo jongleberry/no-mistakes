@@ -12,7 +12,7 @@ pub(crate) struct VitestSetupProject {
     /// its `root` was not read.
     pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
-    pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
+    pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
 }
 
 impl DepGraph {

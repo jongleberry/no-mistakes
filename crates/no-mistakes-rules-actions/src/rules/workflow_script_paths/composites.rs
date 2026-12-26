@@ -171,6 +171,8 @@ fn read_action(host: &impl ActionsRuleHost, rel_dir: &str) -> Option<(String, Pa
             format!("{rel_dir}/{filename}")
         };
         let full = RepoPath::resolve_native_path(root, Path::new(&rel));
+        // `walk_action` turns `None` into an unanalyzable hit routed through `options.unanalyzable`.
+        // ast-grep-ignore: no-discarded-source-read
         if let Ok(source) = host.read_path(&full) {
             return Some((rel, full, source.to_string()));
         }

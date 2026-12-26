@@ -27,11 +27,20 @@ pub(super) fn scan(
     let root_selected = files
         .iter()
         .any(|candidate| crate::codebase::ts_resolver::normalize_path(candidate) == root_yaml);
-    if !root_selected {
-        if let Ok(source) = sources.read_path(&root_yaml) {
-            findings.extend(included::included_override_findings(
+    let has_yaml = files.iter().any(|path| {
+        path.extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| matches!(ext, "yaml" | "yml"))
+    });
+    if !root_selected && has_yaml {
+        match sources.read_path(&root_yaml) {
+            Ok(source) => findings.extend(included::included_override_findings(
                 root, &root_yaml, &source, sources, files,
-            ));
+            )),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => findings.push(super::super::manifest_analysis::unavailable(
+                root, &root_yaml, RULE_ID, error,
+            )),
         }
     }
     findings

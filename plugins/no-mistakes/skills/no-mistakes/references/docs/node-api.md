@@ -828,7 +828,7 @@ and `importers` stay TypeScript.
 | `dynamodb budgets` | `dynamodbBudgets(options)` evaluates sanitized DynamoDB metrics against cost, amplification, capacity, and fault budgets into `DynamodbBudgetsReport`. |
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
-| Source-only library capability | `parsePostgresSql(sourceOrSources)` |
+| `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |
 | Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalog` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
 | Selected TS/JS modules | `analyzeTypeScriptModules({ root, files })` |
@@ -994,7 +994,7 @@ TypeScript `@deprecated` annotation.
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
-| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting only `sqlTags` (`SqlRelationsTag[]`) and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
+| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
 | `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
 | `staticCallProperties` | `staticCallProperties(options)` returns a `StaticCallPropertiesResult`: one `StaticCallProperty` row per matching call and property, with its `value` or a `StaticCallPropertiesReason`. See [static-call-properties](cli/static-call-properties.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |

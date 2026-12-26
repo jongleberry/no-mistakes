@@ -48,6 +48,7 @@ impl ImportResolver<'_> {
                 workspace_target,
                 workspace_recognized,
             }
+            .with_local_target(self, kind)
         };
 
         let Some(cache) = cache else {

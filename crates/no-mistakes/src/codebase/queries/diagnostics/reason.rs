@@ -35,6 +35,7 @@ reasons! {
     ComputedImport => "computed-import",
     UnreadInclude => "unread-include",
     UnresolvedGlob => "unresolved-glob",
+    BuildOutputImportsSkipped => "build-output-imports-skipped",
     // Only the named-file queries (`stringLiterals`, `staticCallProperties`),
     // which publish their own unions.
     UnsupportedFile => "unsupported-file",

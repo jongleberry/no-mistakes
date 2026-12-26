@@ -13,6 +13,20 @@ struct CommandMergeFlags {
     config: bool,
 }
 
+pub(super) fn command_needs_config(request: &AnalyzeReportRequest) -> bool {
+    match request.report_type.as_str() {
+        // These modes read project settings even though they take no config option.
+        "importers" => request.options.get("tests").and_then(Value::as_bool) == Some(true),
+        "callSites" | "deadExports" => request
+            .options
+            .get("file")
+            .and_then(Value::as_str)
+            .map(std::path::Path::new)
+            .is_some_and(no_mistakes::codebase::queries::lang_refs::is_language_file),
+        kind => command_merge_flags(kind).config,
+    }
+}
+
 fn command_merge_flags(report_type: &str) -> CommandMergeFlags {
     match report_type {
         "importers" | "exportsOf" | "deadExports" | "callSites" | "resolveCheck" => {

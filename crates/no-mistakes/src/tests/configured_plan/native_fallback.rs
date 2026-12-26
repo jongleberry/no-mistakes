@@ -29,6 +29,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) discovered: &'a DiscoveredTests,
     pub(super) visible_paths: &'a [PathBuf],
     pub(super) allow_full_suite_fallback: bool,
+    pub(super) unknown_users: Option<UnknownUsers<'a>>,
     pub(super) graph: Option<&'a DepGraph>,
 }
 
@@ -73,22 +74,16 @@ pub(super) fn native_fallback_selection(
         owners,
     } = inputs;
     let NativeFallbackScope {
-        framework,
-        root,
-        config,
-        ..
+        framework, root, ..
     } = scope;
     let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
-    for untraced in untraced_native_changes(
-        framework,
-        root,
-        config,
-        changed_files,
-        deleted_files,
+    for (untraced, unknown) in untraced_native_changes(
+        scope,
+        [changed_files, deleted_files],
         selected_map,
         extra_traced_changed_files,
     ) {
-        triggers.entry(untraced).or_default();
+        triggers.entry(untraced).or_default().extend(unknown);
     }
     if triggers.is_empty() {
         return None;
@@ -96,8 +91,8 @@ pub(super) fn native_fallback_selection(
 
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let mut module_tests = ModuleTests::new(scope, owners);
-    for (trigger_file, programs) in &triggers {
-        let fallback_tests = module_tests.of([trigger_file].into_iter().chain(programs));
+    for (trigger_file, extra) in &triggers {
+        let fallback_tests = module_tests.of([trigger_file].into_iter().chain(extra));
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -122,27 +117,36 @@ pub(super) fn native_fallback_selection(
         .map(|trigger| format!("`{}`", relative_path(root, trigger)))
         .collect::<Vec<_>>()
         .join(", ");
+    let cause = if framework == TestFramework::Go {
+        go_programs::cause(root, &triggers)
+    } else {
+        unknown_users::cause(root, &triggers)
+    };
+    let name = framework_name(framework);
     let reason = format!(
-        "{} source impact for {} could not be determined{}; falling back to discovered {} tests",
-        framework_name(framework),
-        trigger_list,
-        go_programs::cause(root, &triggers),
-        framework_name(framework)
+        "{name} source impact for {trigger_list} could not be determined{cause}; falling back to discovered {name} tests",
     );
     Some((reason, native_candidates.into_values().collect()))
 }
 
+/// The changes that need the fallback, each with the files behind it whose users
+/// are not all known.
 pub(super) fn untraced_native_changes(
-    framework: TestFramework,
-    root: &Path,
-    config: &NoMistakesConfig,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
+    scope: NativeFallbackScope<'_>,
+    changed_and_deleted: [&[PathBuf]; 2],
     selected_map: &BTreeMap<PathBuf, SelectedTest>,
     extra_traced_changed_files: &HashSet<String>,
-) -> Vec<PathBuf> {
+) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
+    let NativeFallbackScope {
+        framework,
+        root,
+        config,
+        discovered,
+        unknown_users,
+        ..
+    } = scope;
     if !super::native_fallback_lang::is_native_framework(framework) {
-        return Vec::new();
+        return BTreeMap::new();
     }
 
     let mut traced_changed_files: HashSet<String> = selected_map
@@ -155,26 +159,32 @@ pub(super) fn untraced_native_changes(
         .collect();
     traced_changed_files.extend(extra_traced_changed_files.iter().cloned());
 
-    let mut triggers = BTreeSet::new();
-    for changed in changed_files.iter().chain(deleted_files.iter()) {
+    let mut triggers = BTreeMap::new();
+    for changed in changed_and_deleted.into_iter().flatten() {
         let rel = slash_path(&relative_path(root, changed));
-        if is_native_source_or_project_change(framework, root, config, &rel)
-            && !traced_changed_files.contains(&rel)
+        if !discovered.support.contains(changed)
+            && !is_native_source_or_project_change(framework, root, config, &rel)
         {
-            triggers.insert(changed.clone());
+            continue;
+        }
+        let unknown = unknown_users.map_or_else(BTreeSet::new, |users| users.reached_by(changed));
+        if !unknown.is_empty() || !traced_changed_files.contains(&rel) {
+            triggers.insert(changed.clone(), unknown);
         }
     }
-    triggers.into_iter().collect()
+    triggers
 }
 
 mod by_module;
 mod go_programs;
 mod scope;
 mod targets;
+mod unknown_users;
 use by_module::ModuleTests;
 use scope::is_native_source_or_project_change;
 use scope::native_fallback_tests;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
+pub(super) use unknown_users::UnknownUsers;
 
 pub(super) fn slash_path(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))

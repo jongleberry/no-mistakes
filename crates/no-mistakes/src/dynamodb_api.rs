@@ -138,7 +138,9 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
             let rel = relative_slash_path(&root, &path);
             if let Some(err) = fact_map.ts.get(&path).and_then(|f| f.parse_error.as_ref()) {
                 extracted.push(error_facts(rel, DynamoLanguage::TypeScript, err.clone()));
-            } else if let Some(scan) = factories::project(&fact_map, &path, &wrappers, &resolver) {
+            } else if let Some(scan) =
+                factories::project(&root, &fact_map, &path, &wrappers, &resolver)
+            {
                 extracted.extend(Some(scan).filter(DynamoFileFacts::has_evidence));
             }
         }

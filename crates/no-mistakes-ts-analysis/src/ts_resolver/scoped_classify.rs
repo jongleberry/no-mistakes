@@ -40,7 +40,8 @@ impl ScopedImportResolver<'_> {
                     workspace_recognized: workspace_target.is_some()
                         || workspace.recognizes_specifier_from(specifier, importing_file),
                     workspace_target,
-                };
+                }
+                .with_local_target(self, kind);
             }
         }
         if let Some(resolver) = self.fixed_resolver_for(importing_file) {

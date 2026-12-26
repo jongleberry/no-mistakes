@@ -10,12 +10,19 @@ A child is followed when it is declared in the same file, exported or not, or im
 
 Not followed, so check these by hand or rewrite them as an imported element:
 
-- a component imported through a barrel file (`export ... from`) or from an npm package
+- a component imported through a wildcard re-export (`export * from`) or from an npm package
 - a component passed as a value: a prop, an object or array entry, a `?:` expression, or a variable inside a component
 - a higher-order component of the project, as in `export default withAuth(Page)`
 - `export default Body` where `const Body = Loader`, and such a `Body` imported by another file
 - another loader for `lazy` or `dynamic`, such as a computed `import()` path or `dynamic({ loader })`
-- a function that is called instead of rendered, as in `{renderHeader()}`
+- a helper imported from another file or called indirectly
+
+Named re-exports such as `export { Leaf as Tea } from "./Leaf"` preserve the
+child's fetch facts. A direct call to a module-level function in the same
+file, including an arrow function, also counts when its body contains a
+fetch. Passing the function as a callback does not count as a direct call.
+If the helper is reassigned, its original fetch may no longer run. The check
+reports incomplete analysis. Use a stable binding to make the call clear.
 
 A finding can come from a child that is not exported. The `fetch` can be in the same file or in an imported one.
 

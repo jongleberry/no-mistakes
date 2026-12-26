@@ -5,7 +5,14 @@ type SourceReadResult = Result<Arc<str>, SourceReadError>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SourceReadError {
     pub path: PathBuf,
+    kind: std::io::ErrorKind,
     detail: Arc<str>,
+}
+
+impl SourceReadError {
+    pub fn kind(&self) -> std::io::ErrorKind {
+        self.kind
+    }
 }
 
 impl std::fmt::Display for SourceReadError {
@@ -29,6 +36,7 @@ impl AnalysisSession {
         };
         result.map_err(|error| SourceReadError {
             path,
+            kind: error.kind(),
             detail: Arc::from(error.to_string()),
         })
     }

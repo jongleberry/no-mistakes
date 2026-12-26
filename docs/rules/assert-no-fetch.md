@@ -10,12 +10,19 @@ A child is followed when it is declared in the same file, exported or not, or im
 
 Some children are not followed, so a clean result does not show that the tree makes no fetch:
 
-- a component imported through a barrel file (`export ... from`) or from an npm package
+- a component imported through a wildcard re-export (`export * from`) or from an npm package
 - a component passed as a value: a prop, an object or array entry, a `?:` expression, or a variable inside a component
 - a higher-order component of the project, as in `export default withAuth(Page)`
 - `export default Body` where `const Body = Loader`, and such a `Body` imported by another file
 - another loader for `lazy` or `dynamic`, such as a computed `import()` path
-- a function that is called instead of rendered, as in `{renderHeader()}`
+- a helper imported from another file or called indirectly
+
+Named re-exports such as `export { Leaf as Tea } from "./Leaf"` preserve the
+child's fetch facts. A direct call to a module-level function in the same
+file, including an arrow function, also counts when its body contains a
+fetch. Passing the function as a callback does not count as a direct call.
+If the helper is reassigned, its original fetch may no longer run. The check
+reports incomplete analysis. Use a stable binding to make the call clear.
 
 Components may be in `.tsx`, `.ts`, `.jsx`, `.js`, `.mjs` and `.cjs` files, with JSX in the last three too. A file that cannot be read or parsed gives no finding. Aggregate `check` lists it in `incomplete`, and `react check` names it on stderr and exits with 2 when that file is a target, or when a component without a violation renders a component from it. A file that exports one component with a violation and one that could not be judged exits 2. A broken file behind a child that is not followed is not named, and the check can pass.
 

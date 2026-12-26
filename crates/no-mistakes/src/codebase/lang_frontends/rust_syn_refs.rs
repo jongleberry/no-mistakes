@@ -26,6 +26,7 @@ pub(super) fn collect_references(
     FxHashSet<String>,
 ) {
     let mut visitor = RefVisitor {
+        generated: false,
         capture_lines,
         references: crate::fx::fx_set(),
         paths: crate::fx::fx_set(),
@@ -37,6 +38,7 @@ pub(super) fn collect_references(
         collect_local_names,
     };
     visitor.visit_file(file);
+    members.exports_complete &= !visitor.generated;
     visitor.renames.sort_unstable();
     visitor.renames.dedup();
     members.renames = visitor.renames;
@@ -54,6 +56,7 @@ pub(super) fn collect_references(
 }
 
 struct RefVisitor<'a, 'ast> {
+    generated: bool,
     capture_lines: &'a mut BTreeMap<String, u32>,
     references: FxHashSet<String>,
     paths: FxHashSet<String>,
@@ -162,6 +165,8 @@ impl<'ast> Visit<'ast> for RefVisitor<'_, 'ast> {
     }
 
     fn visit_macro(&mut self, node: &'ast Macro) {
+        // Even a block-local macro can export a crate-level name.
+        self.generated = true;
         if !node.path.is_ident("macro_rules") {
             self.visit_path(&node.path);
         }
@@ -173,6 +178,7 @@ impl<'ast> Visit<'ast> for RefVisitor<'_, 'ast> {
         if node.path().is_ident("doc") {
             return;
         }
+        self.generated = true;
         if let syn::Meta::List(list) = &node.meta {
             self.visit_path(&list.path);
             self.record_token_idents(list.tokens.clone(), None);

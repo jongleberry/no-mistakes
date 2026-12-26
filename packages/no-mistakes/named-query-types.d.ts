@@ -1,4 +1,5 @@
 // Named query modes (issue #419): data-pw, effects, rsc-callers, registry-extension.
+import type { QueryIncompleteFile } from "./query-types";
 
 export interface DataPwOptions {
   /** Project root. Defaults to the current working directory. */
@@ -28,6 +29,8 @@ export interface DataPwReport {
   source?: DataPwHit[];
   /** Test-file matches. Omitted when `--include source`. */
   test?: DataPwHit[];
+  /** Scanned files that could not be read, so their matches are missing. Omitted when empty. */
+  incompleteFiles?: QueryIncompleteFile[];
 }
 
 export interface EffectsOptions {

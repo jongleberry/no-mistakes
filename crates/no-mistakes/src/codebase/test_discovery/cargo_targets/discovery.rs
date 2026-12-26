@@ -46,18 +46,22 @@ impl CargoTargets {
             }
             let relative = crate::codebase::ts_source::relative_slash_path(root, file);
             let owners = self.owners(file);
-            let explicit_test = owners
+            let is_test = owners
                 .clone()
-                .any(|(_, package)| package.is_test_entry(file));
-            if !explicit_test
-                && !super::super::filters::fallback_runner_match(
+                .any(|(_, package)| package.is_test_entry(file))
+                || super::super::filters::fallback_runner_match(
                     super::super::TestRunner::Cargo,
                     &relative,
-                )
-            {
+                );
+            let is_library_entry = owners
+                .clone()
+                .any(|(_, package)| package.has_library_entry(file));
+            if !is_test && !is_library_entry {
                 continue;
             }
-            tests.push(file.clone());
+            if is_test {
+                tests.push(file.clone());
+            }
             let targets = owners
                 .flat_map(|(directory, package)| self.targets(root, directory, package, file))
                 .collect::<BTreeSet<_>>()

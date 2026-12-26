@@ -25,6 +25,14 @@ fn exports_of_json_skips_importers_when_requested() {
 }
 
 #[test]
+fn dead_exports_rejects_an_unknown_name() {
+    let options =
+        json!({"root": fixture_root("queries"), "file": "util.ts", "names": ["used", "removed"]});
+    let error = dead_exports_json_impl(crate::options::test_json_arg(options)).unwrap_err();
+    assert_eq!(error.reason, "util.ts exports no `removed`");
+}
+
+#[test]
 fn dead_exports_json_flags_dead() {
     let options = json!({ "file": "util.ts", "root": fixture_root("queries") }).to_string();
     let output = dead_exports_json_impl(crate::options::test_json_arg(options)).unwrap();

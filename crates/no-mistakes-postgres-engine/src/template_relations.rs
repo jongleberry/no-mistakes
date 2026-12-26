@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 mod chains;
+mod executors;
 mod tags;
 mod units;
 
@@ -28,6 +29,7 @@ pub enum Unresolved {
     UnreadInterpolation,
     UnreadAppend,
     UnreadStatement,
+    UnreadArgument,
 }
 
 impl Unresolved {
@@ -40,6 +42,7 @@ impl Unresolved {
             Self::UnreadInterpolation => "unread-interpolation",
             Self::UnreadAppend => "unread-append",
             Self::UnreadStatement => "unread-statement",
+            Self::UnreadArgument => "unread-argument",
         }
     }
 }
@@ -59,6 +62,13 @@ pub struct ParseFailure {
     pub offset: Option<usize>,
 }
 
+/// Which SQL tags and named executors one request trusts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TemplateRelationOptions {
+    pub tags: Vec<TrustedSqlTag>,
+    pub executors: Option<crate::embedded::EmbeddedSqlOptions>,
+}
+
 /// Read every template tagged by one of `tags`, resolved by binding, from a
 /// program the caller has parsed from `source`.
 pub fn template_relations_from_program(
@@ -66,6 +76,22 @@ pub fn template_relations_from_program(
     program: &Program<'_>,
     source: &str,
     tags: &[TrustedSqlTag],
+    failure: Option<ParseFailure>,
+) -> TemplateRelationFacts {
+    let options = TemplateRelationOptions {
+        tags: tags.to_vec(),
+        executors: None,
+    };
+    template_relations_with_options(path, program, source, &options, failure)
+}
+
+/// Read every template tagged by `options.tags` and, when `options.executors` is
+/// set, every SQL argument passed to those configured executors.
+pub fn template_relations_with_options(
+    path: &Path,
+    program: &Program<'_>,
+    source: &str,
+    options: &TemplateRelationOptions,
     failure: Option<ParseFailure>,
 ) -> TemplateRelationFacts {
     let mut facts = TemplateRelationFacts::default();
@@ -76,9 +102,56 @@ pub fn template_relations_from_program(
             .map_or(1, |offset| units::line(source, offset));
         facts.unresolved.insert((line, Unresolved::ParseError));
     }
-    let units = units::collect(program, source, tags, &mut facts.unresolved);
-    let chains = chains::collect(path, program, source, tags);
-    units::read(units, chains, &mut facts);
+    if let Some(executors) = &options.executors {
+        let mut embedded_opts = executors.clone().with_trusted_sql_tags(&options.tags);
+        let track_builders = !options.tags.is_empty() && source.contains("append");
+        embedded_opts.track_composed_builders = track_builders;
+        embedded_opts.read_namespace_executors = true;
+        let embedded = crate::embedded::extract_embedded_sql_from_program(
+            path,
+            program,
+            source,
+            &embedded_opts,
+        );
+        let mut units = if options.tags.is_empty() {
+            units::Units::default()
+        } else {
+            let executor_call_starts = embedded
+                .call_spans
+                .iter()
+                .map(|&(start, _)| start)
+                .collect();
+            units::collect(
+                program,
+                source,
+                &options.tags,
+                &executor_call_starts,
+                &mut facts.unresolved,
+            )
+        };
+        let chains = if track_builders {
+            chains::from_builders(&embedded.composed_builders)
+        } else {
+            Vec::new()
+        };
+        let trusted_arg_calls = std::mem::take(&mut units.trusted_arg_calls);
+        units::read(units, chains, &mut facts);
+        executors::read(&embedded, &trusted_arg_calls, &mut facts);
+    } else {
+        let units = if options.tags.is_empty() {
+            units::Units::default()
+        } else {
+            units::collect(
+                program,
+                source,
+                &options.tags,
+                &std::collections::HashSet::new(),
+                &mut facts.unresolved,
+            )
+        };
+        let chains = chains::collect(path, program, source, &options.tags);
+        units::read(units, chains, &mut facts);
+    }
     facts
 }
 

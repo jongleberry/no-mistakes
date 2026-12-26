@@ -63,7 +63,7 @@ impl<'a> VitestSetupFallback<'a> {
         if self.checked_dependency_group
             || !matches!(
                 self.inputs.framework,
-                TestFramework::Vitest | TestFramework::Jest
+                TestFramework::Vitest | TestFramework::Jest | TestFramework::Playwright
             )
         {
             return self.diagnostics;

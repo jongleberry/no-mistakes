@@ -74,6 +74,31 @@ impl ScopeVisitor<'_> {
                 .iter()
                 .any(|cb| cb.0 <= span.0 && span.1 <= cb.1)
         };
+        let gapped_spans: FxHashSet<(u32, u32)> = effects
+            .iter()
+            .filter_map(|effect| match effect {
+                InventoryEffect::Unresolved { call_span, .. }
+                | InventoryEffect::MemberRead { call_span, .. }
+                | InventoryEffect::ForwardCall {
+                    call_span,
+                    callee: None,
+                    ..
+                } => Some(*call_span),
+                _ => None,
+            })
+            .collect();
+        for effect in &effects {
+            if let Some((span, _, Some(callee), slot)) = super::opened_calls::option_call(effect) {
+                if !gapped_spans.contains(&span) && !callee.library(&self.inventory_helpers.library)
+                {
+                    self.member_query_proof
+                        .opened_forwarded
+                        .entry(span)
+                        .or_default()
+                        .push(slot.clone());
+                }
+            }
+        }
         for effect in &effects {
             if let InventoryEffect::DirectSql {
                 origin: ExecutorOrigin::ParamProp(_, prop),

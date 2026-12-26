@@ -56,7 +56,10 @@ pub fn diagnostics_with_files_and_sources(
         let mut input_failures = Vec::new();
         for chunk in chunks {
             match chunk {
-                Ok(diagnostics) => output.append(diagnostics),
+                Ok(mut diagnostics) => {
+                    file_diagnostics::prefix_diagnostics(rule, &mut diagnostics);
+                    output.append(diagnostics);
+                }
                 Err(finding) => input_failures.push(*finding),
             }
         }

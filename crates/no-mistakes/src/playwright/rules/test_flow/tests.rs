@@ -4,6 +4,9 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 
+#[path = "tests/review_fixes.rs"]
+mod review_fixes;
+
 #[test]
 fn missing_prepared_inputs_are_a_failure_in_both_check_modes() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -230,7 +233,7 @@ fn disallowed_navigation_target_patterns_validate_and_merge() {
     assert_eq!(merged.disallowed_navigation_targets.len(), 2);
 }
 
-fn run_flow_fixture(
+pub(super) fn run_flow_fixture(
     root: &Path,
     config: &NoMistakesConfig,
 ) -> (
@@ -334,14 +337,6 @@ fn nav_pass_matches_main_evaluator_across_existing_fixtures() {
             "e2e/ordinary-setup.spec.ts",
             "test on line 14: could not read the Playwright navigation target at the statement on line 17",
         ),
-        // `if (page.url()) ...`
-        // Main evaluator rejects all `if` statements as unsupported; nav_pass lowers `if`
-        // and rejects Playwright operations inside the branch condition.
-        (
-            "cross_file",
-            "e2e/static-scope.spec.ts",
-            "test on line 15: could not analyze Playwright operations inside a branch condition at the statement on line 17",
-        ),
     ];
     let mut actual_extra_incomplete: Vec<(String, String, String)> = Vec::new();
 
@@ -400,5 +395,56 @@ fn nav_pass_matches_main_evaluator_across_existing_fixtures() {
     assert_eq!(
         actual_extra_incomplete, expected,
         "unexpected extra incomplete entries when nav options are enabled"
+    );
+}
+
+#[test]
+fn uncertain_nested_blocks_always_report_incomplete_never_findings() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/nested-uncertain")
+        .canonicalize()
+        .unwrap();
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let (findings, incomplete) = run_flow_fixture(&root, &config);
+    assert!(
+        findings.is_empty(),
+        "nested uncertain blocks must never emit findings: {findings:?}"
+    );
+    assert_eq!(
+        incomplete.len(),
+        72,
+        "expected every one of the 72 nested uncertain tests (6x6 actions + 6x6 assertions) to report incomplete, got {}: {incomplete:?}",
+        incomplete.len()
+    );
+}
+
+#[test]
+fn early_return_matrix_reports_incomplete_and_throw_stays_clean() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/early-return")
+        .canonicalize()
+        .unwrap();
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let (findings, incomplete) = run_flow_fixture(&root, &config);
+    assert!(
+        findings.is_empty(),
+        "early return matrix must never emit findings: {findings:?}"
+    );
+    let mut lines: Vec<u32> = incomplete
+        .iter()
+        .map(|(_, msg)| {
+            msg.strip_prefix("test on line ")
+                .and_then(|rest| rest.split(':').next())
+                .and_then(|n| n.parse().ok())
+                .unwrap_or_else(|| panic!("expected `test on line N:` prefix, got: {msg}"))
+        })
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(
+        lines,
+        vec![6, 13, 20, 29, 38, 47, 56, 68, 80, 91],
+        "expected all 10 early-return tests to report incomplete and throw twins (lines 102, 109) clean, got: {incomplete:?}"
     );
 }

@@ -57,6 +57,7 @@ pub(super) fn collect_partitions(
                 test_reliability_paths: plan.test_reliability_paths.clone(),
                 test_body_paths: plan.test_body_paths.clone(),
                 playwright_fixture_support: plan.playwright_fixture_support,
+                test_reliability_project_lists: plan.test_reliability_project_lists,
                 playwright_test_flow: plan.playwright_test_flow,
                 ..CheckFactPlan::default()
             }),
@@ -84,6 +85,7 @@ pub(super) fn collect_partitions(
             test_reliability_paths: plan.test_reliability_paths.clone(),
             test_body_paths: plan.test_body_paths.clone(),
             playwright_fixture_support: plan.playwright_fixture_support,
+            test_reliability_project_lists: plan.test_reliability_project_lists,
             playwright_test_flow: plan.playwright_test_flow,
             ..CheckFactPlan::default()
         });

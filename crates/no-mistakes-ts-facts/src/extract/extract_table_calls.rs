@@ -31,7 +31,9 @@ pub struct PerItemTableCalls {
     pub mutator_writes: FxHashMap<(u32, u32), Vec<Option<String>>>,
     /// `.split()` / `.match()` calls whose receiver is proven to be a string.
     pub string_list_calls: FxHashSet<(u32, u32)>,
-    /// Where an assignment writes data that holds no function.
+    /// Offsets of writes that put no function on their target: plain-data or
+    /// compound assignments and update expressions (by start), and plain-data
+    /// `Object.assign` calls (by end).
     pub data_writes: FxHashSet<u32>,
     /// Parameters that the value flow leaves out, by scope and name. A rest
     /// parameter has its function and the place of its first argument.

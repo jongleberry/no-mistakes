@@ -171,15 +171,19 @@ Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
 
-A Rust method call (`store.read()`) adds no edge to the file that holds the
-`impl` block, and neither does a name inside most macro arguments. Before you
-treat an empty Rust `dependents` answer as complete, search for the method name
-with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
+A Rust method call (`store.read()`) does not always lead to the file that holds
+the `impl` block, and neither does a name inside most macro arguments. Before
+you treat an empty Rust `dependents` answer as complete, read its `diagnostics`
+for `unplaced-rust-name`, which names a file in another crate that may use one
+of these names, and search for the method name with `rg`. A name that leaves no
+such entry can still be missed. The full list is in
+[Rust names](docs/graph-edges.md#rust-names).
 
 A shared name does not link a Rust or Go file to a package it cannot use: Rust
 needs the package in its Cargo dependency closure, unless that closure cannot
-be proven, and Go needs an import. Two connected Rust crates can still be linked
-by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+be proven, and Go needs an import. Between two connected Rust crates a name
+links only along what the file writes: see
+[Names that repeat](docs/graph-edges.md#names-that-repeat). A Go folder with no `go.mod` at or
 above it, or whose nearest one names no module, is matched by the end of the
 import path, so it can be linked by an import that only shares that end.
 

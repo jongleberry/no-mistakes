@@ -1,6 +1,7 @@
 //! The calls and classes that may declare a worker, before their names resolve.
 use super::{Binding, Index};
 use crate::class_worker::{class_worker, ClassImports, ClassWorker};
+use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use oxc_ast::ast::{Argument, Class, Expression};
 
 /// A call, `new`, or class that may declare a worker.
@@ -8,6 +9,8 @@ pub(super) struct Candidate {
     pub scope: usize,
     pub callee: String,
     pub constructed: bool,
+    /// Which argument is the processor, when no callee name has to resolve first.
+    pub processor: Option<usize>,
     /// The arguments that are plain identifiers.
     pub args: Vec<Option<String>>,
     /// Where the declaration starts, which names the worker.
@@ -15,21 +18,26 @@ pub(super) struct Candidate {
 }
 
 impl Index {
-    /// `new ns.Worker(...)` is noted without a callee name, like a class worker.
+    /// `new ns.Worker(...)` and `ns.createWorker(...)` are noted without a callee
+    /// name, like a class worker.
     pub fn worker(
         &mut self,
         callee: &Expression<'_>,
         args: &[Argument<'_>],
         constructed: bool,
-        imports: &ClassImports,
+        (imports, roles): (&ClassImports, &QueueFactoryRoles),
         start: u32,
     ) {
-        let name = match callee {
+        let (name, processor) = match callee {
             Expression::Identifier(id) if self.factories.contains_key(id.name.as_str()) => {
-                id.name.to_string()
+                (id.name.to_string(), None)
             }
-            _ if constructed && imports.is_namespace_worker(callee) => String::new(),
-            _ => return,
+            _ if constructed && imports.is_namespace_worker(callee) => (String::new(), Some(1)),
+            _ if constructed => return,
+            _ => match imports.namespace_worker_factory(callee, roles) {
+                Some(processor) => (String::new(), Some(processor)),
+                None => return,
+            },
         };
         let args = args
             .iter()
@@ -42,6 +50,7 @@ impl Index {
             scope: self.scope,
             callee: name,
             constructed,
+            processor,
             args,
             start,
         });
@@ -79,6 +88,7 @@ impl Index {
             scope: self.scope,
             callee: String::new(),
             constructed: true,
+            processor: Some(1),
             args: vec![None, processor],
             start,
         });

@@ -36,17 +36,48 @@ fn builtin_mutator_target_path(
     let ValueExpression::Member(base, method) = &call.callee else {
         return None;
     };
-    let ValueExpression::Named { name: obj, scope: None, .. } = base.as_ref() else {
+    let ValueExpression::Named {
+        name: obj,
+        scope: None,
+        ..
+    } = base.as_ref()
+    else {
         return None;
     };
     if !matches!(
         (obj.as_str(), method.as_str()),
-        ("Object", "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf")
-            | ("Reflect", "set" | "defineProperty" | "setPrototypeOf")
+        (
+            "Object",
+            "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"
+        ) | ("Reflect", "set" | "defineProperty" | "setPrototypeOf")
     ) {
         return None;
     }
-    let mut expr = call.arguments.first()?;
+    let expr = call.arguments.first()?;
+    target_path_from_expr(ts, expr, name, binding)
+}
+
+fn member_array_mutator_target_path(
+    ts: &TsFileFacts,
+    call: &crate::codebase::dependencies::extract::ValueCall,
+    name: &str,
+    binding: usize,
+) -> Option<Vec<Option<String>>> {
+    let ValueExpression::Member(receiver, method) = &call.callee else {
+        return None;
+    };
+    if !matches!(method.as_str(), "push" | "unshift" | "splice" | "fill") {
+        return None;
+    }
+    target_path_from_expr(ts, receiver, name, binding).filter(|path| !path.is_empty())
+}
+
+fn target_path_from_expr(
+    ts: &TsFileFacts,
+    mut expr: &ValueExpression,
+    name: &str,
+    binding: usize,
+) -> Option<Vec<Option<String>>> {
     let mut rev = Vec::new();
     loop {
         match expr {
@@ -80,11 +111,16 @@ fn builtin_mutator_writes<'a>(
     binding: usize,
 ) -> impl Iterator<Item = ExtendedWrite> + 'a {
     ts.value_flow.calls.iter().flat_map(move |call| {
-        let Some(target) = builtin_mutator_target_path(ts, call, name, binding) else {
+        let Some(target) = builtin_mutator_target_path(ts, call, name, binding)
+            .or_else(|| member_array_mutator_target_path(ts, call, name, binding))
+        else {
             return Vec::new();
         };
         match ts.table_calls.mutator_writes.get(&(call.offset, call.end)) {
-            Some(keys) => keys.iter().map(|key| (target.clone(), key.clone())).collect(),
+            Some(keys) => keys
+                .iter()
+                .map(|key| (target.clone(), key.clone()))
+                .collect(),
             None => vec![(target, None)],
         }
     })

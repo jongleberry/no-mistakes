@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "setTimeout",
           "line": 10,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "get pair() { setTimeout(() => {}, 3); return () => {} }",
           "target": "global `setTimeout`"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "setTimeout",
           "line": 25,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "get send() { setTimeout(() => {}, 6); return () => {} }",
           "target": "global `setTimeout`"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "setTimeout",
           "line": 3,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "get job() { setTimeout(() => {}, 1); return () => {} }",
           "target": "global `setTimeout`"
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "setTimeout",
           "line": 41,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "get task() { setTimeout(() => {}, 8); return () => {} }",
           "target": "global `setTimeout`"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "setTimeout",
           "line": 47,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "get task() { setTimeout(() => {}, 9); return () => {} }",
           "target": "global `setTimeout`"
@@ -60,7 +60,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "setTimeout",
           "line": 6,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "job() { setTimeout(() => {}, 2) }",
           "target": "global `setTimeout`"
@@ -69,7 +69,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "setTimeout",
           "line": 64,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "task() { setTimeout(() => {}, 15) }",
           "target": "global `setTimeout`"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "setTimeout",
           "line": 95,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "class Twin extends Base { job() { setTimeout(() => {}, 12) } }",
           "target": "global `setTimeout`"
@@ -87,7 +87,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/boot.mjs",
           "import": "this.job",
           "line": 2,
-          "message": "forbidden call (application #1): repository function `src/boot.mjs#Child/job`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: repository function `src/boot.mjs#Child/job`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "constructor() { this.job() }",
           "target": "repository function `src/boot.mjs#Child/job`"

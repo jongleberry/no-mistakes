@@ -1,0 +1,20 @@
+tests:
+  vitest:
+    configs:
+      - vitest/by-module.config.ts
+      - vitest/by-project.config.ts
+      - vitest/excused-config.config.ts
+      - vitest/unexcused-unread.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      allowlist:
+        - path: src/by-module.ts
+          reason: Shared legacy module retry exception
+        - path: src/unread-by-module.ts
+          reason: Dynamic project list reviewed separately
+        - project: approved-suite
+          reason: Remote browser suite allows retries
+        - path: vitest/excused-config.config.ts
+          reason: Temporary config-level exception

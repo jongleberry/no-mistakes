@@ -56,7 +56,8 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
             continue;
         }
         let suffix = match kind {
-            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder => "",
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
                 " Go interface dependencies may be incomplete."
             }

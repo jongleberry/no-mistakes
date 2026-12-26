@@ -116,6 +116,8 @@ impl<'a> QueueVisitor<'a> {
             if extract_job_id::is_imported_callee(self, &new_expr.callee) {
                 bound = Bound::Queue;
             }
+        } else {
+            self.note_module_queue(name, declaration);
         }
         crate::job_options::note_constructed_defaults(self, declaration, new_expr);
         bound

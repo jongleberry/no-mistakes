@@ -67,3 +67,21 @@ export async function externalCallInEndHelperArg() {
   await using query = await beginTransaction();
   await finalize(query, await send());
 }
+
+export async function shadowedReleaseStatement(otherClient: { release(): void }) {
+  await using query = await beginTransaction();
+  {
+    const query = otherClient;
+    query.release();
+  }
+  await send();
+}
+
+export async function shadowedReleaseNested(otherClient: { release(): void }) {
+  await using query = await beginTransaction();
+  {
+    const query = otherClient;
+    void query.release();
+  }
+  await send();
+}

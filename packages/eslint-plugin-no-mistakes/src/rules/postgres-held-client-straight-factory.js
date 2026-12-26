@@ -86,6 +86,7 @@ function endHelperIds(call, holds, awaited, ctx) {
     ctx.env.transactionEndHelpers,
     ctx.imports,
     ctx.context,
+    { exactRelative: true },
   );
   if (!entry) return null;
   const argIndex = entry.transactionArgument ?? 0;

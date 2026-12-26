@@ -1,7 +1,6 @@
 "use strict";
 
 const {
-  dropHold,
   holdByName,
   identName,
   propName,
@@ -50,7 +49,6 @@ function scanExpr(node, holds, pools, ctx) {
         return;
       }
       const released = releaseName(current);
-      if (released) dropHold(holds, released);
       if (!released && !knownCall(current, holds, pools, ctx, awaitDepth)) uncertain = true;
       return;
     }
@@ -152,7 +150,7 @@ function dropEndedInSubtree(node, holds, ctx) {
     }
     if (value.type === "AwaitExpression" || value.type === "CallExpression") {
       const ended = matchingEndIds(value, holds, ctx);
-      if (ended) dropHoldIds(holds, ended.ids);
+      if (ended && !ended.isHelper) dropHoldIds(holds, ended.ids);
     }
     for (const key of Object.keys(value)) {
       if (key === "parent" || key === "loc" || key === "range" || key === "typeAnnotation") {

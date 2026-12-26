@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";
@@ -39,7 +39,9 @@ const endHelperBaseOptions = [
 const endHelperOptions = [
   {
     ...endHelperBaseOptions[0],
-    transactionEndHelpers: [{ module: "./finalize", export: "finalize" }],
+    transactionEndHelpers: [
+      { module: "./postgres-no-external-call-while-holding-client/finalize", export: "finalize" },
+    ],
   },
 ];
 const endHelperWithCallbackOptions = [
@@ -51,7 +53,13 @@ const endHelperWithCallbackOptions = [
 const endHelperIndexOptions = [
   {
     ...endHelperBaseOptions[0],
-    transactionEndHelpers: [{ module: "./finalize", export: "finalize", transactionArgument: 1 }],
+    transactionEndHelpers: [
+      {
+        module: "./postgres-no-external-call-while-holding-client/finalize",
+        export: "finalize",
+        transactionArgument: 1,
+      },
+    ],
   },
 ];
 
@@ -147,6 +155,7 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
         endHelperWithCallbackOptions,
       ),
       externalCase("factory-imported-end-helper-other-tx-clean.ts", endHelperOptions),
+      externalCase("nested/factory-imported-end-helper-nested-clean.ts", endHelperOptions),
     ],
     invalid: [
       externalCase("straight-fetch.js"),
@@ -172,6 +181,8 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("factory-imported-end-helper-unawaited-forms.ts", endHelperOptions),
       externalCase("factory-imported-end-helper-partial-path.ts", endHelperOptions),
       externalCase("factory-imported-end-helper-other-tx.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-module-mismatch.ts", endHelperOptions),
+      externalCase("nested/factory-imported-end-helper-nested-mismatch.ts", endHelperOptions),
       externalCase("factory-imported-end-helper-index-mismatch.ts", endHelperIndexOptions),
     ],
   };
@@ -256,13 +267,17 @@ it("keeps partial paths, unawaited forms, other transactions, and shadowed bindi
       "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client",
     );
     const expected = {
-      "factory-imported-end-helper-partial-path.ts": 11,
+      "factory-imported-end-helper-partial-path.ts": 17,
       "factory-imported-end-helper-unawaited-forms.ts": 5,
-      "factory-imported-end-helper-other-tx.ts": 8,
+      "factory-imported-end-helper-other-tx.ts": 10,
+      "factory-imported-end-helper-module-mismatch.ts": 1,
+      "nested/factory-imported-end-helper-nested-mismatch.ts": 1,
       "factory-imported-end-helper-partial-path-clean.ts": 0,
       "factory-imported-end-helper-other-tx-clean.ts": 0,
+      "nested/factory-imported-end-helper-nested-clean.ts": 0,
     };
     const files = Object.keys(expected);
+    mkdirSync(join(root, "nested"), { recursive: true });
     for (const file of files) {
       copyFileSync(join(fixtureDir, file), join(root, file));
     }

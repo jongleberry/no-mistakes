@@ -1,12 +1,7 @@
 "use strict";
 
 const { bindingVariable } = require("./postgres-held-client-configured-callee");
-const {
-  collectImports,
-  collectLocals,
-  dropHold,
-  releaseName,
-} = require("./postgres-held-client-straight-facts");
+const { collectImports, collectLocals } = require("./postgres-held-client-straight-facts");
 const {
   dropHoldIds,
   factoryHoldsOnly,
@@ -102,6 +97,7 @@ function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
       continue;
     }
     if (BARRIER.has(stmt.type)) {
+      if (exits) exits.throws.push(...factoryHoldsOnly(holds));
       holds = afterBarrier(stmt, holds, ctx);
       scanNested(stmt, localPools, ctx);
       continue;
@@ -125,11 +121,6 @@ function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
       for (const arg of ended.args) scanExpr(arg, holds, localPools, ctx);
       scanNested(stmt, localPools, ctx);
       dropHoldIds(holds, ended.ids);
-      continue;
-    }
-    const released = releaseName(stmt);
-    if (released) {
-      dropHold(holds, released);
       continue;
     }
     if (exits) exits.throws.push(...factoryHoldsOnly(holds));

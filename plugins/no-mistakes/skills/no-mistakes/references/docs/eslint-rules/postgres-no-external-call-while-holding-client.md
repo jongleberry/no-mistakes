@@ -144,9 +144,13 @@ export async function publishOrder(id: string) {
 
 When `transactionEndHelpers` declares that `finalize` commits or rolls back the
 transaction passed to it on every returning path before its promise resolves,
-the awaited helper call ends that transaction hold. Calls that are not awaited,
-conditional calls, and calls passed a different or shadowed transaction keep the
-held transaction live:
+the awaited helper call ends that transaction hold. Relative `module` paths
+(starting with `./` or `../`) are resolved relative to the linter working
+directory and must match the resolved import path exactly (with script
+extensions and `/index` stripped), while bare specifiers match only the exact
+specifier string. Calls that are not awaited, conditional calls (including calls
+inside loops, `switch`, or labeled statements), and calls passed a different or
+shadowed transaction keep the held transaction live:
 
 ```ts
 import { beginTransaction } from "./db";
@@ -244,8 +248,12 @@ configuration serves the CLI rules, and do not change this rule. Default `[]`.
 `0`) naming imported functions that commit or roll back the transaction at that
 argument before the returned promise resolves.
 
-- `module` matches an exact module specifier or relative path using the same
-  rules as `transactionFactories`.
+- `module`: relative paths (starting with `./` or `../`) are resolved relative
+  to the linter working directory (`cwd`) with script extensions and `/index`
+  stripped and must match the resolved import path exactly. Another folder with
+  the same suffix (such as `./other/finalize`), or `./finalize` in a
+  subdirectory when configured as `./finalize`, does not match. Bare/package
+  specifiers match only the exact specifier string.
 - `export` matches the exported name (or `"default"`), covering named, aliased,
   default, and namespace imports.
 - Only an awaited call ends the hold; calls that are not awaited
@@ -254,10 +262,11 @@ argument before the returned promise resolves.
 - Calling the helper with another transaction, a shadowed binding, an optional
   call (`finalize?.(tx)`), or a spread argument at or before
   `transactionArgument` leaves the held transaction open.
-- Calling the helper on only one branch leaves the hold live on the other
-  branch; a `try`/`catch`, `.catch(...)`, or two-argument `.then(..., onRejected)`
-  around the helper call also keeps the transaction held in case the helper
-  rejects before committing.
+- Calling the helper on only one branch, or inside a loop (`while`, `for`,
+  `for-in`, `for-of`, `do-while`), `switch`, or labeled statement, leaves the
+  hold live; a `try`/`catch`, `.catch(...)`, or two-argument
+  `.then(..., onRejected)` around the helper call also keeps the transaction
+  held in case the helper rejects before committing.
 - Do not list a helper that commits or rolls back on only some paths: this
   single-file rule does not read the helper's file, so listing a helper
   declares that every returning path ends that transaction.

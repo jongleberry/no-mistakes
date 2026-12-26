@@ -144,9 +144,13 @@ export async function publishOrder(id: string) {
 
 When `transactionEndHelpers` declares that `finalize` commits or rolls back the
 transaction passed to it on every returning path before its promise resolves,
-the awaited helper call ends that transaction hold. Calls that are not awaited,
-conditional calls, and calls passed a different or shadowed transaction keep the
-held transaction live:
+the awaited helper call ends that transaction hold. Relative `module` paths
+(starting with `./` or `../`) are resolved relative to the linter working
+directory and must match the resolved import path exactly (with script
+extensions and `/index` stripped), while bare specifiers match only the exact
+specifier string. Calls that are not awaited, conditional calls (including calls
+inside loops, `switch`, or labeled statements), and calls passed a different or
+shadowed transaction keep the held transaction live:
 
 ```ts
 import { beginTransaction } from "./db";

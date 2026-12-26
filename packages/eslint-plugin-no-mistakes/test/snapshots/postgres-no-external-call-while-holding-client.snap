@@ -775,7 +775,7 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize"
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
           }
         ],
         "transactionFactories": [
@@ -799,7 +799,7 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize",
+            "module": "./postgres-no-external-call-while-holding-client/finalize",
             "transactionArgument": 1
           }
         ],
@@ -824,7 +824,7 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize"
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
           }
         ],
         "transactionFactories": [
@@ -851,7 +851,31 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize"
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
+          }
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/nested/factory-imported-end-helper-nested-clean.ts",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "externalModules": [
+          "vendor-sdk"
+        ],
+        "transactionEndHelpers": [
+          {
+            "export": "finalize",
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
           }
         ],
         "transactionFactories": [
@@ -2300,7 +2324,7 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize"
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
           }
         ],
         "transactionFactories": [
@@ -2380,7 +2404,7 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize"
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
           }
         ],
         "transactionFactories": [
@@ -2515,6 +2539,72 @@
         "messageId": "externalCall",
         "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
         "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 104,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-partial-path.ts",
+        "line": 104,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 112,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-partial-path.ts",
+        "line": 112,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 124,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-partial-path.ts",
+        "line": 124,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 133,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-partial-path.ts",
+        "line": 133,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 142,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-partial-path.ts",
+        "line": 142,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 11,
+        "endColumn": 17,
+        "endLine": 152,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-partial-path.ts",
+        "line": 152,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
       }
     ],
     "kind": "invalid",
@@ -2526,7 +2616,7 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize"
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
           }
         ],
         "transactionFactories": [
@@ -2628,6 +2718,28 @@
         "messageId": "externalCall",
         "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
         "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 77,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-other-tx.ts",
+        "line": 77,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 86,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-other-tx.ts",
+        "line": 86,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
       }
     ],
     "kind": "invalid",
@@ -2639,7 +2751,79 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize"
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
+          }
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-module-mismatch.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 8,
+        "file": "postgres-no-external-call-while-holding-client/factory-imported-end-helper-module-mismatch.ts",
+        "line": 8,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "externalModules": [
+          "vendor-sdk"
+        ],
+        "transactionEndHelpers": [
+          {
+            "export": "finalize",
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
+          }
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/nested/factory-imported-end-helper-nested-mismatch.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 15,
+        "endLine": 8,
+        "file": "postgres-no-external-call-while-holding-client/nested/factory-imported-end-helper-nested-mismatch.ts",
+        "line": 8,
+        "message": "This awaited call to send keeps query checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "externalModules": [
+          "vendor-sdk"
+        ],
+        "transactionEndHelpers": [
+          {
+            "export": "finalize",
+            "module": "./postgres-no-external-call-while-holding-client/finalize"
           }
         ],
         "transactionFactories": [
@@ -2697,7 +2881,7 @@
         "transactionEndHelpers": [
           {
             "export": "finalize",
-            "module": "./finalize",
+            "module": "./postgres-no-external-call-while-holding-client/finalize",
             "transactionArgument": 1
           }
         ],

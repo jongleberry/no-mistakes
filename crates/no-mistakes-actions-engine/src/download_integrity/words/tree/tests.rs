@@ -116,12 +116,9 @@ fn plain_subshell_and_nested_forms_match_expected_commands() {
     );
 }
 
-const REDIRECTS_FIXTURE: &str = include_str!(
-    "../../../../../no-mistakes-rules-actions/fixtures/bash-tree-adapter/redirects.sh"
-);
-const LEADING_REDIRECTS_FIXTURE: &str = include_str!(
-    "../../../../../no-mistakes-rules-actions/fixtures/bash-tree-adapter/leading-redirects.sh"
-);
+const REDIRECTS_FIXTURE: &str = include_str!("../../../../fixtures/bash-tree-adapter/redirects.sh");
+const LEADING_REDIRECTS_FIXTURE: &str =
+    include_str!("../../../../fixtures/bash-tree-adapter/leading-redirects.sh");
 
 #[test]
 fn redirect_positions_match_legacy_substitution_bodies() {
@@ -157,15 +154,12 @@ fn leading_redirects_preserve_command_words() {
     );
 }
 
-const CONTROL_FLOW_FIXTURE: &str = include_str!(
-    "../../../../../no-mistakes-rules-actions/fixtures/bash-tree-adapter/control-flow.sh"
-);
-const WORD_FORMS_FIXTURE: &str = include_str!(
-    "../../../../../no-mistakes-rules-actions/fixtures/bash-tree-adapter/word-forms.sh"
-);
-const UNCLOSED_HEREDOC_FIXTURE: &str = include_str!(
-    "../../../../../no-mistakes-rules-actions/fixtures/bash-tree-adapter/unclosed-heredoc-sub.sh"
-);
+const CONTROL_FLOW_FIXTURE: &str =
+    include_str!("../../../../fixtures/bash-tree-adapter/control-flow.sh");
+const WORD_FORMS_FIXTURE: &str =
+    include_str!("../../../../fixtures/bash-tree-adapter/word-forms.sh");
+const UNCLOSED_HEREDOC_FIXTURE: &str =
+    include_str!("../../../../fixtures/bash-tree-adapter/unclosed-heredoc-sub.sh");
 
 #[test]
 fn saved_control_flow_fixture_walks_ordinary_bash_nodes() {

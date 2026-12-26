@@ -117,12 +117,23 @@ impl<'a> ScopeVisitor<'a> {
         let mut binds = super::lock_helpers::arguments::ProjectedBinds::default();
         let ended_transactions = self.record_lock_helper_call(call, &mut binds);
         let invs = first_inv..self.inventory_helper_invocations.len();
-        let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
-        self.record_configured_call(call);
+        if self.record_configured_call(call) {
+            self.imported_lock_helpers.truncate(first_helper);
+        }
+        let helpers = first_helper..self.imported_lock_helpers.len();
         let span = (call.span.start, call.span.end);
-        if before.0 == self.calls.len() && self.inventory_helpers.queries.contains_key(&span) {
-            let query = self.helper_query(call);
+        if before == (self.calls.len(), self.pending_calls.len())
+            && self
+                .inventory_helpers
+                .opened_destructured_sql
+                .contains(&span)
+        {
+            self.record_opened_destructured_sql(call);
+        } else if before.0 == self.calls.len() && self.inventory_helpers.queries.contains_key(&span)
+        {
+            let mut query = self.helper_query(call);
+            query.execution_range = span;
             self.inventory_helpers.queries.insert(span, query);
         }
         let after = (self.calls.len(), self.pending_calls.len());

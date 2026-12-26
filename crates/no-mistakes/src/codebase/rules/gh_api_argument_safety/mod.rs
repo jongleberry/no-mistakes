@@ -130,7 +130,11 @@ fn read_and_check(
 ) -> AnalysisDiagnostics {
     match source_access::checked_source(ctx.sources, path, ctx.root, RULE_ID) {
         Ok(source) => run(&source),
-        Err(err) => {
+        Err(mut err) => {
+            err.message = no_mistakes_rule_kernel::config::rules::entry_message::with_message(
+                ctx.messages.rule_message,
+                err.message,
+            );
             let mut diag = AnalysisDiagnostics::default();
             diag.unanalyzable(ctx.policy, *err);
             diag

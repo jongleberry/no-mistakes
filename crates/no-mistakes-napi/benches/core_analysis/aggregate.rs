@@ -1,5 +1,6 @@
 use super::fixtures::{
-    fixture_root, impacted_args, EXPECTED_IMPACTED_CHECKS, EXPECTED_MULTI_REPORT_RESOLVER_KEYS,
+    assert_check_keys, fixture_root, impacted_args, EXPECTED_CORE_ANALYSIS_CHECK_KEYS,
+    EXPECTED_GRAPH_GATES_CHECK_KEYS, EXPECTED_IMPACTED_CHECKS, EXPECTED_MULTI_REPORT_RESOLVER_KEYS,
 };
 use super::shard;
 use criterion::{black_box, Criterion};
@@ -8,8 +9,6 @@ use no_mistakes::impacted_checks::generate_impacted_checks;
 use no_mistakes_napi::benchmark_support as napi_bench;
 use serde_json::json;
 use std::path::PathBuf;
-
-const EXPECTED_GRAPH_GATES_CHECK_KEYS: usize = 7;
 
 pub(super) fn bench_finite_set_membership(c: &mut Criterion) {
     if !shard::should_run(shard::CHECK) {
@@ -36,11 +35,7 @@ pub(super) fn bench_finite_set_membership(c: &mut Criterion) {
 pub(super) fn bench_aggregate_and_multi_report(c: &mut Criterion) {
     if shard::should_run(shard::CHECK) {
         let root = fixture_root();
-        let check_preflight =
-            benchmark_support::check_json(&root).expect("check preflight should succeed");
-        let check_value: serde_json::Value =
-            serde_json::from_str(&check_preflight).expect("check report should be JSON");
-        assert_eq!(check_value.as_object().map(|value| value.len()), Some(7));
+        assert_check_keys(&root, EXPECTED_CORE_ANALYSIS_CHECK_KEYS);
 
         c.bench_function("aggregate/all_configured_check_domains", |b| {
             b.iter(|| {
@@ -54,15 +49,7 @@ pub(super) fn bench_aggregate_and_multi_report(c: &mut Criterion) {
             .join("../../fixtures/performance/graph-gates")
             .canonicalize()
             .expect("graph-gates performance fixture should exist");
-        let gates_check = benchmark_support::check_json(&gates_root)
-            .expect("graph-gates check preflight should succeed");
-        let gates_value: serde_json::Value =
-            serde_json::from_str(&gates_check).expect("graph-gates check report should be JSON");
-        assert_eq!(
-            gates_value.as_object().map(|value| value.len()),
-            Some(EXPECTED_GRAPH_GATES_CHECK_KEYS),
-            "graph-gates check top-level keys drifted"
-        );
+        assert_check_keys(&gates_root, EXPECTED_GRAPH_GATES_CHECK_KEYS);
         c.bench_function("aggregate/graph_gates_check", |b| {
             b.iter(|| {
                 black_box(

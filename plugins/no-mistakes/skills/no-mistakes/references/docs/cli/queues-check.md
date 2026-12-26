@@ -25,8 +25,20 @@ the retention and listing abstentions described below to stderr by default. The
 standalone flag
 prints all queue diagnostics to stderr in every format, including human and
 paths, so topology notes are available without altering those stdout streams.
-Aggregate `check` includes these warnings in JSON `warnings` too.
-Diagnostics leave the exit status unchanged.
+Aggregate `check` includes these warnings in JSON `warnings` too. It also
+reports when [required job options](#required-job-options) or
+[`jobStateAsRecord`](#queue-job-state-as-record-of-work) could not judge a call
+on a queue, which `queues check` prints only with `--include-diagnostics`.
+Those rows follow `queues.unanalyzable` (falling back to top-level
+`unanalyzable`, defaulting to `advise`): `advise` puts them in `advisories`
+(exit 0, `target: "unanalyzable"`), `report` or `error` puts them in `queues`
+as `kind: "unanalyzable"` (exit 1), and `ignore` omits them. Queue-level
+reasons (`defaultJobOptions` unknown or ambiguous, unresolved queue name) emit
+one row per queue across its calls. Each section says which calls get no
+warning. Pass a literal options object or a resolvable queue to have the call
+judged, or suppress the row with `// no-mistakes-disable-next-line
+queues-check: <reason>`. The diagnostics that `queues check` prints leave its exit
+status unchanged.
 
 Without producer or worker globs, aggregate `check` reports only
 [the policies whose own key is set](../configuration/queues.md#policies-that-need-no-globs).
@@ -293,7 +305,29 @@ argument can still satisfy required keys through queue defaults. Keys
 present on the resolved queue definition's `defaultJobOptions` count as set.
 Queue constructors and configured queue factories follow same-file const
 object literals and their const aliases, including when spread into the queue
-options. A later known
+options. Configured queue factories also read `defaultJobOptions` from a single
+`new Queue(...)` inside the factory body. An options parameter is followed to the
+call when the body spreads it (`...options`), passes
+`options.defaultJobOptions` on, alone, before `??`, or spread into its own
+defaults, or destructures `{ defaultJobOptions }`. A default value of the
+parameter counts for a call that leaves the argument out. The same defaults
+decide `unbounded-job-retention`; a value that the body itself keeps without a
+bound, and that no call can replace, is reported once, at its `new Queue(...)`. When
+a later spread such as `...(isTest && { prefix: "t" })` hides the value there, each
+call of the factory reports it instead. A body can also build the options
+in a way that is not followed: it writes to the options parameter, or fills a
+local object with `Object.assign`, an assignment or a function that it is passed
+to, or spreads its arguments (`new Queue(...args)`). What the call sets then still counts, and an option that it does not set is
+unanalyzable. An empty fallback (`options ?? {}`) and a conditional spread that
+cannot hold `defaultJobOptions` (`...(isTest && { prefix: "t" })`) are followed.
+A factory can also take one object with the name and the options, as in
+`createQueue({ name: "mail", defaultJobOptions })`. Its options count, and the
+name stays unknown.
+When an unnamed factory call's factory body cannot be read (for
+example, an external package or a helper with multiple `new Queue(...)` calls),
+its defaults are treated as unknown rather than empty, so calls without the
+required option become unanalyzable instead of false `missing-job-option`
+findings. A later known
 `defaultJobOptions` replaces the earlier member. A known spread without that
 member leaves it intact. A later known write can replace an earlier unknown
 spread or computed key. A later unknown spread or computed key can overwrite
@@ -312,26 +346,39 @@ child in a cyclic flow and can still report findings on children it already
 reached.
 A spread before the options argument makes the check abstain on that call.
 
-Direct calls to `.add`, `.addBulk`, and `.upsertJobScheduler` require a resolved
-queue receiver. A default import follows `export default <name>` and
+Direct calls to `.add`, `.addBulk`, and `.upsertJobScheduler` require a receiver
+that is a queue: `new Queue(...)` or a configured queue factory, in the same
+file or imported. A default import follows `export default <name>` and
 `export { <name> as default }` to the queue, including through another file that
 re-exports that default. An inline `export default new Queue(...)` has no
 binding, so a direct call on that import stays unresolved. An explicit export
 of a name is that name, not an `export *` of the same name. A queue that is not
-exported is not the export that reuses its name. When multiple constructions share a queue name, the check uses
+exported is not the export that reuses its name. The name of that queue may be
+unknown, as in `new Queue(process.env.QUEUE_NAME!)`. `queues.requiredJobOptions`
+alone applies to every queue, so such a call is judged with the queue's own
+`defaultJobOptions`. With `queues.requiredJobOptionsByQueue`, it is not judged
+unless it sets every key that any queue requires. A receiver that cannot be
+traced to its construction, such as a function parameter (`queue: Queue`), is
+not judged, and no warning names it: check those calls by hand, or enqueue
+through the constructed queue. When multiple constructions share a queue name, the check uses
 a resolved definition's defaults if that file has one construction of the
 queue. Calls that identify a queue only by name, such as flow nodes, abstain
 if multiple constructions could supply the defaults. Explicit options can
 still satisfy every required key.
 
-An unknown spread, call, or computed key makes the check abstain. With
-`--include-diagnostics`, the queue report includes the reason, such as
+An unknown spread, call, or computed key makes the check abstain. Aggregate
+`check` reports it according to `queues.unanalyzable` (or top-level
+`unanalyzable`, defaulting to `advise`) with the file, line, and reason.
+Queue-level reasons (unknown or ambiguous `defaultJobOptions`, unresolved queue
+name) emit one row per queue across its calls. With
+`--include-diagnostics`, the queue report includes the same reason, such as
 `job options were not judged because the options object is not statically
 known`. The diagnostic can also identify unknown `defaultJobOptions` or an
 unresolved queue name. The queue-name warning is emitted only when a
 per-queue override is configured, because that override might exempt the
-queue. A call that already sets every required key is not abstained when
-`defaultJobOptions` itself is open.
+queue. `check` does not warn about a call that sets every required key itself
+or through a known `defaultJobOptions`, also when another part of its options
+is unknown, as in `{ ...options, attempts: 3 }`.
 
 ## Shared queue rate limit
 
@@ -437,7 +484,9 @@ unbounded override still produces a finding.
 With both `queues.requiredJobOptions` and `queues.unboundedJobRetention`
 enabled, shared retention keys use the `unbounded-job-retention` finding
 kind. `missing-job-option` covers other required keys and takes back the
-shared keys on files exempted by retention `allowPaths`.
+shared keys on files exempted by retention `allowPaths`, and on queues without a
+known name that are imported or made by a factory, which the retention check
+does not judge.
 
 ```ts
 // reported: failed jobs are kept forever
@@ -485,9 +534,16 @@ for two patterns on resolved queue bindings:
   including when the binding has a default.
 
 Unresolved queue receivers abstain with a diagnostic (`job-state-as-record was
-not judged because the queue receiver did not resolve`) and non-queue action
-objects (such as `Set.add`) are ignored. Because the finding is advisory,
-`queues check` still exits `0` when only advisory findings are present, and
+not judged because the queue receiver did not resolve`). Aggregate `check`
+reports it (following `queues.unanalyzable` or top-level `unanalyzable`,
+defaulting to `advise`, and collapsed to one row per unresolved receiver per
+file) only when something says that the receiver may be a
+queue: the file, or the file that declares an imported receiver, imports a queue
+package, or a configured queue factory returns the receiver. Other clients have
+a `getJob()` too, so a receiver without such a sign, for example a function
+parameter in a file without a queue import, is listed only by
+`queues check --include-diagnostics`. Non-queue action objects (such as
+`Set.add`) are ignored. Because the finding is advisory, `queues check` still exits `0` when only advisory findings are present, and
 aggregate `no-mistakes check` reports it under `advisories`.
 
 ```ts

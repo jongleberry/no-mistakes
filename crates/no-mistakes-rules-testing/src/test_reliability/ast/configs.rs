@@ -7,6 +7,7 @@ mod changes;
 mod choices;
 mod combinations;
 mod constants;
+mod exported_lists;
 mod exports;
 mod functions;
 mod layers;
@@ -19,8 +20,10 @@ mod unread;
 
 pub(super) use combinations::Configs;
 pub(super) use constants::ReadConstants;
+pub use exported_lists::{collect_exported_project_lists, has_local_project_list_exports};
 pub(super) use functions::LocalFunction;
 use layers::{Config, Setting};
+pub(super) use origins::bound_name;
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn collect_config(&mut self, program: &'ast Program<'ast>, demand: SourceDemand) {
@@ -46,10 +49,18 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn vitest_projects(&mut self, projects: Vec<Configs<'ast>>) {
+    pub(super) fn vitest_projects(&mut self, projects: Vec<Configs<'ast>>) {
         for project in projects {
             for test in self.vitest_tests(&project) {
                 self.vitest_retry(&test);
+            }
+        }
+    }
+
+    pub(super) fn playwright_project_list(&mut self, projects: Vec<Configs<'ast>>) {
+        for (name, project) in projects::merge_projects_by_name(projects) {
+            for project in project.0 {
+                self.playwright_retry_options(&project, name.as_deref());
             }
         }
     }
@@ -80,10 +91,7 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     fn playwright_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
-        for retries in config.settings("retries") {
-            self.setting_retry(Runner::Playwright, retries, project);
-        }
-        self.record_unread("Playwright retries", config, "retries", project);
+        self.playwright_retry_options(config, project);
         self.serial_setting(
             config,
             "workers",
@@ -98,6 +106,13 @@ impl<'ast> Collector<'_, 'ast> {
             project,
             |value| matches!(value, Expression::BooleanLiteral(boolean) if !boolean.value),
         );
+    }
+
+    fn playwright_retry_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
+        for retries in config.settings("retries") {
+            self.setting_retry(Runner::Playwright, retries, project);
+        }
+        self.record_unread("Playwright retries", config, "retries", project);
     }
 
     /// Records a count, as unverified when another value may replace it.

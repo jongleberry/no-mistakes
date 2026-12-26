@@ -20,6 +20,7 @@ mod standalone;
 use fact_sources::{queue_project_facts_from_shared, queue_project_facts_from_ts};
 use resolve::resolve_legacy_queue_relationships;
 pub(super) use resolve::resolve_queue_relationships_with_resolver;
+pub use standalone::analyze_project_indexed_with_config;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum RelatedDirection {
@@ -54,9 +55,7 @@ pub fn analyze_project_indexed(
     tsconfig_path: Option<&Path>,
     filters: &[String],
 ) -> anyhow::Result<PreparedProjectReport> {
-    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
-    standalone::analyze_project_indexed(&root, tsconfig_path, filters, snapshot)
+    analyze_project_indexed_with_config(root, tsconfig_path, None, filters)
 }
 
 /// Analyze shared facts with a single TypeScript resolver. For caller-selected
@@ -144,7 +143,7 @@ pub fn analyze_project_with_prepared_facts_indexed_and_catalog_and_session(
         session,
         build_prepared_report,
     )
-    .map(|(report, _)| report)
+    .map(|(report, _)| report.with_topic_clusters(config))
 }
 
 #[doc(hidden)]

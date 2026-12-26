@@ -58,6 +58,8 @@ impl<H: ActionsRuleHost> TrackedFiles for HostTracked<'_, H> {
         if !self.paths.contains(path) {
             return None;
         }
+        // Callers record `None` via `scan.hide(...)`, routed through `options.unanalyzable`.
+        // ast-grep-ignore: no-discarded-source-read
         self.host
             .read_source_path(&self.host.resolve_path(Path::new(path)))
             .ok()

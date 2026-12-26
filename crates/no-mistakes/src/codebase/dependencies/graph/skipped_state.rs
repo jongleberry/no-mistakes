@@ -1,0 +1,163 @@
+#[derive(Clone, Default)]
+enum SkippedCandidateSource {
+    #[default]
+    Empty,
+    Deferred {
+        visible_paths: std::sync::Arc<Vec<PathBuf>>,
+        skip_directories: std::sync::Arc<[String]>,
+        follow_build_output: bool,
+    },
+}
+
+/// Source files in built-in skipped folders that a universe may admit when an
+/// analyzed file imports them.
+#[derive(Default)]
+struct SkippedFiles {
+    root: PathBuf,
+    source: SkippedCandidateSource,
+    /// Bitmask over [`ADMITTABLE_SKIP_DIRS`] present in `source`.
+    candidate_dir_mask: u8,
+    /// Bitmask over [`BUILD_OUTPUT_DIR_MASK`] withheld while
+    /// `filesystem.followBuildOutput` is `false`.
+    withheld_build_output_mask: u8,
+    tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
+    /// Cached repo-wide count of omitted build-output imports for dependents.
+    omitted_build_output_count: std::sync::OnceLock<usize>,
+    /// Imports of this universe resolve in two steps.
+    tiered: bool,
+    /// Every import of this universe was tried and none admits a candidate.
+    probed: bool,
+}
+
+/// The two resolution views. An import resolves against `ordinary` first and
+/// only one without a target is tried against `reachable`, so no existing link
+/// moves. `reachable` has its own cache because resolver keys do not name the
+/// visible files.
+pub(crate) struct SkippedTiers {
+    ordinary: GraphFiles,
+    reachable: GraphFiles,
+    cache: crate::codebase::ts_resolver::ImportResolutionCache,
+}
+
+impl GraphFiles {
+    pub(crate) fn set_deferred_skipped_candidates(
+        &mut self,
+        root: &Path,
+        visible_paths: std::sync::Arc<Vec<PathBuf>>,
+        skip_directories: Vec<String>,
+        follow_build_output: bool,
+    ) {
+        let root = crate::codebase::ts_resolver::normalize_path(root);
+        let masks = crate::codebase::ts_source::skipped_import_candidate_dir_masks(
+            &root,
+            &skip_directories,
+            follow_build_output,
+            &visible_paths,
+        );
+        self.skipped = if masks.admittable == 0 && masks.withheld_build_output == 0 {
+            SkippedFiles::default()
+        } else {
+            SkippedFiles {
+                root,
+                source: SkippedCandidateSource::Deferred {
+                    visible_paths,
+                    skip_directories: skip_directories.into(),
+                    follow_build_output,
+                },
+                candidate_dir_mask: masks.admittable,
+                withheld_build_output_mask: masks.withheld_build_output,
+                ..SkippedFiles::default()
+            }
+        };
+    }
+
+    pub(crate) fn is_skipped_tiered_or_probed(&self) -> bool {
+        self.skipped.tiered || self.skipped.probed
+    }
+
+    pub(crate) fn mark_skipped_probed(&mut self) {
+        self.skipped.probed = true;
+    }
+
+    pub(crate) fn candidate_dir_mask(&self) -> u8 {
+        self.skipped.candidate_dir_mask
+    }
+
+    fn materialize_skipped_candidates(&self) -> Vec<PathBuf> {
+        match &self.skipped.source {
+            SkippedCandidateSource::Empty => Vec::new(),
+            SkippedCandidateSource::Deferred {
+                visible_paths,
+                skip_directories,
+                follow_build_output,
+            } => crate::codebase::ts_source::discover_skipped_import_candidates(
+                &self.skipped.root,
+                skip_directories,
+                *follow_build_output,
+                visible_paths,
+            ),
+        }
+    }
+
+    /// The universe changed, so what was resolved over it no longer holds.
+    fn forget_skipped_resolution(&mut self) {
+        self.skipped.tiers.take();
+        self.skipped.omitted_build_output_count = std::sync::OnceLock::new();
+        self.skipped.probed = false;
+    }
+
+    /// This universe without the admitted files.
+    pub fn ordinary(&self) -> &GraphFiles {
+        match self.active_tiers() {
+            Some(tiers) => &tiers.ordinary,
+            None => self,
+        }
+    }
+
+    fn active_tiers(&self) -> Option<&SkippedTiers> {
+        let tiers = self.skipped.tiers.get().filter(|_| self.skipped.tiered);
+        tiers.map(AsRef::as_ref)
+    }
+
+    fn initialized_tiers(&self) -> Option<&SkippedTiers> {
+        self.skipped.tiers.get().map(AsRef::as_ref)
+    }
+
+    fn reachable_visible_path(&self, target: &Path) -> Option<&Path> {
+        self.initialized_tiers()
+            .and_then(|tiers| tiers.reachable.visible_path(target))
+    }
+
+    fn get_or_init_tiers(
+        &self,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> &std::sync::Arc<SkippedTiers> {
+        self.skipped.tiers.get_or_init(|| {
+            session.record_work("graph.skipped_tier_builds", 1);
+            let candidates = self.materialize_skipped_candidates();
+            std::sync::Arc::new(SkippedTiers {
+                ordinary: self.unadmitted_copy(),
+                reachable: self.with_files(&candidates),
+                cache: Default::default(),
+            })
+        })
+    }
+
+    fn mark_tiered(&mut self, source: SkippedCandidateSource, tiers: std::sync::Arc<SkippedTiers>) {
+        let candidate_dir_mask = self.skipped.candidate_dir_mask;
+        let withheld_build_output_mask = self.skipped.withheld_build_output_mask;
+        self.skipped = SkippedFiles {
+            root: self.skipped.root.clone(),
+            source,
+            candidate_dir_mask,
+            withheld_build_output_mask,
+            tiers: std::sync::OnceLock::from(tiers),
+            omitted_build_output_count: std::sync::OnceLock::new(),
+            tiered: true,
+            probed: false,
+        };
+    }
+}
+
+include!("skipped_state_config.rs");
+include!("skipped_state_universe.rs");

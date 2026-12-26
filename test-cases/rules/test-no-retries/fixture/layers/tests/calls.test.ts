@@ -29,3 +29,11 @@ nodeTest("another runner", { retry: 2 }, () => {});
   const suite = (name: string, options: object) => [name, options];
   suite("not Vitest", { retry: 2 });
 }
+
+const { test: check, it: verify } = vitest;
+check("renamed", { retry: 2 }, () => {});
+verify.each([1])("parameter %i", { retry: 2 }, () => {});
+function other(vitest: { test: typeof test }) {
+  const { test: check } = vitest;
+  check("different runner", { retry: 2 }, () => {});
+}

@@ -1,19 +1,13 @@
 use crate::codebase::lang_frontends::{
-    scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig,
+    scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig, RustMembers,
 };
 
+include!("rust_symbol_edges.rs");
+
 struct FrontendEdgeFlags {
+    symbols: bool,
     correspondence: bool,
     skip_rust: bool,
-}
-
-impl FrontendEdgeFlags {
-    fn new(correspondence: bool, skip_rust: bool) -> Self {
-        Self {
-            correspondence,
-            skip_rust,
-        }
-    }
 }
 
 fn collect_language_frontend_edges(
@@ -26,6 +20,7 @@ fn collect_language_frontend_edges(
     flags: FrontendEdgeFlags,
 ) -> Vec<Edge> {
     let FrontendEdgeFlags {
+        symbols,
         correspondence,
         skip_rust,
     } = flags;
@@ -43,10 +38,8 @@ fn collect_language_frontend_edges(
     if !config_is_empty(&config) {
         let facts = session.lang_frontend_facts(root, all_files, &config, sources);
         let correspondence_facts = correspondence.then(|| facts.correspondence(sources));
-        for path in facts.python.pytest.keys() {
-            let Some(file) = facts.python.files.get(path) else { continue };
-            let providers = crate::codebase::lang_frontends::pytest::providers(file, &facts.python);
-            push_file_edges(&mut edges, &file.path, &providers, EdgeKind::PythonReference, interner);
+        for (path, providers) in &facts.python.pytest {
+            push_file_edges(&mut edges, path, providers, EdgeKind::PythonReference, interner);
         }
         emit_lang_edges(
             &facts.python,
@@ -78,6 +71,9 @@ fn collect_language_frontend_edges(
         });
         emit_go_package_edges(&facts.go, &mut edges, interner);
         if !skip_rust {
+            if symbols {
+                emit_rust_symbol_edges(&facts.rust, &mut edges, interner);
+            }
             emit_lang_edges(
                 &facts.rust,
                 EdgeKind::RustUse,

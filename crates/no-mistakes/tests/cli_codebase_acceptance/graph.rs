@@ -414,11 +414,8 @@ fn large_graph_monorepo_exercises_all_relationships() {
     );
 
     let files = value["files"].as_array().expect("files should be an array");
-    assert_eq!(
-        files.len(),
-        182,
-        "large fixture traversal should stay stable"
-    );
+    assert_eq!(files.len(), 183);
+    assert_eq!(via_kinds(&value, "playwright.config.mts"), ["resource"]);
     assert!(
         !files.iter().any(|file| {
             file["path"].as_str() == Some("node:child_process")
@@ -427,33 +424,15 @@ fn large_graph_monorepo_exercises_all_relationships() {
         "Node built-ins should not be reported as external module dependencies"
     );
 
-    let mut kinds = BTreeSet::new();
-    for file in files {
-        if let Some(via) = file["via"].as_array() {
-            for kind in via.iter().filter_map(|kind| kind.as_str()) {
-                kinds.insert(kind.to_string());
-            }
-        }
-    }
-
-    for expected in [
-        "ci",
-        "dynamic-import",
-        "http",
-        "import",
-        "md",
-        "process",
-        "queue-enqueue",
-        "queue-worker",
-        "require",
-        "route",
-        "route-test",
-        "test",
-        "type-import",
-        "workspace",
-        "workflow-job",
-        "workflow-step",
-    ] {
+    let kinds: BTreeSet<_> = files
+        .iter()
+        .filter_map(|file| file["via"].as_array())
+        .flatten()
+        .filter_map(|kind| kind.as_str())
+        .collect();
+    let expected = "ci dynamic-import http import md process queue-enqueue queue-worker require \
+                    route route-test test type-import workspace workflow-job workflow-step";
+    for expected in expected.split_ascii_whitespace() {
         assert!(
             kinds.contains(expected),
             "missing {expected} edge kind in {kinds:?}"

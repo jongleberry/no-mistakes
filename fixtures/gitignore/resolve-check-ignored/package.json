@@ -1,0 +1,1 @@
+{ "name": "resolve-check-ignored", "private": true, "workspaces": ["packages/*"] }

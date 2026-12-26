@@ -79,7 +79,7 @@ pub(super) fn visit(facts: &CheckFileFacts, key: Key, mut emit: impl FnMut(&str,
                     .as_ref()
                     .and_then(|f| f.values.get(&binding.local))
                 {
-                    if init.wrappers.is_empty() {
+                    if init.preserves_flow_registrar() {
                         emit(
                             &init.import.specifier,
                             Key::Export(role, init.import.name.to_string()),

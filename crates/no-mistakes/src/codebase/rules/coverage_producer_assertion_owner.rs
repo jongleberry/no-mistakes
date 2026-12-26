@@ -181,15 +181,7 @@ fn declaration_line(node: &NodeId, sources: &crate::codebase::ts_source::SourceS
         } => id.0 as usize,
         _ => 0,
     };
-    sources
-        .read_source_path(node.as_file().expect("callable file"))
-        .map(|source| {
-            source
-                .bytes()
-                .take(offset)
-                .filter(|byte| *byte == b'\n')
-                .count()
-                + 1
-        })
+    no_mistakes_rule_kernel::source_access::reread_source(sources, node.as_file().expect("callable file"))
+        .map(|source| source.bytes().take(offset).filter(|byte| *byte == b'\n').count() + 1)
         .unwrap_or(1)
 }

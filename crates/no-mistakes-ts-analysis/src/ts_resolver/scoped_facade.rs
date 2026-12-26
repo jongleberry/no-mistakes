@@ -31,16 +31,15 @@ pub trait ImportResolverFacade: Sync {
         )
     }
 
-    /// Resolve one runtime import operation. TypeScript-only resolution does
-    /// not depend on the operation, but workspace package fallbacks use it to
-    /// select the matching conditional export.
+    /// A type-only import can read a declaration beside the JavaScript
+    /// implementation. Keep the shared raw lookup independent of load kind.
     fn resolve_for_load(
         &self,
         specifier: &str,
         importing_file: &Path,
-        _kind: ImportKind,
+        kind: ImportKind,
     ) -> Option<PathBuf> {
-        self.resolve(specifier, importing_file)
+        local_target(self, self.resolve(specifier, importing_file), kind)
     }
 
     /// True when the importing file's project uses `verbatimModuleSyntax`,
@@ -145,6 +144,7 @@ impl ImportResolverFacade for ImportResolver<'_> {
 }
 
 include!("scoped_facade/scoped_impl.rs");
+include!("scoped_facade/local_target.rs");
 
 /// Falls back to workspace package manifests for specifiers the wrapped
 /// resolver leaves unresolved, so `@scope/package`, its `exports` subpaths, and

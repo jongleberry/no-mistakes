@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ file: src/app.ts }]
+      targets: [{ global: fetch }]
+  - rule: forbidden-calls
+    name: no-network
+    scope: repository
+    options:
+      roots: [{ file: src/app.ts }]
+      targets: [{ global: fetch }]

@@ -59,6 +59,8 @@ as one navigation, and does not stop checking the rest of the test.
 
 The check follows named imports and re-exports of a shared registrar derived
 from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
+It also follows a fixture module that combines those tests with `mergeTests`
+imported from `@playwright/test`, including under a local alias.
 Registrations that resolve to the same module and export share a proof within
 the check's resolver projection. Flow analysis follows the exports used by
 registrars, assertions, and page objects. A setup-only import adds no flow work.

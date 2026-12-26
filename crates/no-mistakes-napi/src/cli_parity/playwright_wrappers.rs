@@ -5,10 +5,12 @@
 //! unchanged.
 
 use super::super::options::{parse_options_value, to_napi_error, PlaywrightOptions};
+use crate::option_fields::SharedOptionsFunction;
 use std::path::PathBuf;
 
 pub(crate) fn playwright_check_json_impl(options: serde_json::Value) -> napi::Result<String> {
     playwright_json(
+        SharedOptionsFunction::PlaywrightCheck,
         options,
         no_mistakes::playwright::PlaywrightReportKind::Check,
     )
@@ -16,6 +18,7 @@ pub(crate) fn playwright_check_json_impl(options: serde_json::Value) -> napi::Re
 
 pub(crate) fn playwright_edges_json_impl(options: serde_json::Value) -> napi::Result<String> {
     playwright_json(
+        SharedOptionsFunction::PlaywrightEdges,
         options,
         no_mistakes::playwright::PlaywrightReportKind::Edges,
     )
@@ -23,6 +26,7 @@ pub(crate) fn playwright_edges_json_impl(options: serde_json::Value) -> napi::Re
 
 pub(crate) fn playwright_related_json_impl(options: serde_json::Value) -> napi::Result<String> {
     playwright_json(
+        SharedOptionsFunction::PlaywrightRelated,
         options,
         no_mistakes::playwright::PlaywrightReportKind::Related,
     )
@@ -30,15 +34,18 @@ pub(crate) fn playwright_related_json_impl(options: serde_json::Value) -> napi::
 
 pub(crate) fn playwright_tests_json_impl(options: serde_json::Value) -> napi::Result<String> {
     playwright_json(
+        SharedOptionsFunction::PlaywrightTests,
         options,
         no_mistakes::playwright::PlaywrightReportKind::Tests,
     )
 }
 
 fn playwright_json(
+    function: SharedOptionsFunction,
     options: serde_json::Value,
     kind: no_mistakes::playwright::PlaywrightReportKind,
 ) -> napi::Result<String> {
+    crate::option_fields::reject_unread(function, &options)?;
     let options = parse_options_value::<PlaywrightOptions>(options)?;
     let report_options = no_mistakes::playwright::PlaywrightReportOptions {
         root: options

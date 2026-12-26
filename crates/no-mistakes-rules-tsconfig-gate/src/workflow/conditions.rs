@@ -46,7 +46,7 @@ use static_values::static_value_string;
 pub(super) use step_evaluation::{
     continue_on_error_value, step_condition_with_status, step_continue_on_error_value_valid,
 };
-pub(super) use step_outcomes::StepOutcomes;
+pub(super) use step_outcomes::{OutcomeWorld, StepOutcomes, StepResultPair, UncertainGroup};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum StaticBool {

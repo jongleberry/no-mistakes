@@ -1,4 +1,7 @@
-pub(super) fn is_braced_variadic(expansion: &str, prefix: &str) -> bool {
+pub(in crate::download_integrity::words) fn is_braced_variadic(
+    expansion: &str,
+    prefix: &str,
+) -> bool {
     let Some(body) = expansion
         .strip_prefix("${")
         .and_then(|body| body.strip_suffix('}'))

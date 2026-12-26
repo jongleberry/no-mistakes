@@ -27,3 +27,27 @@ fn a_playwright_check_of_one_app_warns_like_the_standalone_call() {
     let lost = warnings("lost.no-mistakes.yml", json!({ "project": "shop" })).unwrap();
     assert!(lost[0].as_str().unwrap().contains("getByTestId(receipt)"));
 }
+
+#[test]
+fn prepared_dependents_keep_integration_route_coverage_without_playwright_reports() {
+    let root = repo_fixture(&["fixtures", "playwright", "integration-route-coverage"]);
+    let page = "web/app/healthz/page.tsx";
+    let standalone = parse_json(
+        crate::codebase::dependents_json_impl(json!({"root": root, "files": [page]})).unwrap(),
+    );
+    assert_eq!(
+        standalone["files"],
+        json!([{"path": "integration/web.test.ts", "depth": 1, "via": ["route-test"]}])
+    );
+    let options = json!({
+        "root": root,
+        "reports": [
+            {"type": "dependents", "files": [page]},
+            {"type": "dependents", "files": [page], "relationships": ["import"]}
+        ]
+    });
+    let output = analyze_project_json_impl(crate::options::test_json_arg(options)).unwrap();
+    let reports = report_results(&output);
+    assert_eq!(reports[0], standalone);
+    assert_eq!(reports[1]["files"], json!([]));
+}

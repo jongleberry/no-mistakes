@@ -1,0 +1,14 @@
+on: push
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ env.FRUIT }}"
+  formatted:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ format('{0}', env.FRUIT) }}"
+  salad:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ env.FRUIT-SALAD }}"

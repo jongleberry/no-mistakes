@@ -143,6 +143,9 @@ pub(super) fn select(
     if entrypoint_files.is_empty() {
         invalid = true;
     }
+    for finding in &mut findings {
+        finding.message = application.with_message(std::mem::take(&mut finding.message));
+    }
     Selection {
         entrypoint_files,
         barrier_nodes,

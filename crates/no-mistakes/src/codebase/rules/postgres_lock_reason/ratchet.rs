@@ -33,21 +33,23 @@ pub(super) fn apply(
         });
     }
     keep_one_per_lock(&mut sites, true);
-    diagnostics.suppressed.extend(
-        super::super::suppression::suppress_domain_findings_with_sources(
-            root,
-            &mut sites,
-            sources,
-            |(_, finding)| SuppressionTarget {
-                domain: "filesystem",
-                rule: &finding.rule,
-                file: &finding.file,
-                line: Some(finding.line),
-                reason: &finding.message,
-                identity: None,
-            },
-        ),
+    let mut suppressed = super::super::suppression::suppress_domain_findings_with_sources(
+        root,
+        &mut sites,
+        sources,
+        |(_, finding)| SuppressionTarget {
+            domain: "filesystem",
+            rule: &finding.rule,
+            file: &finding.file,
+            line: Some(finding.line),
+            reason: &finding.message,
+            identity: None,
+        },
     );
+    for item in &mut suppressed {
+        item.reason = rule.with_message(std::mem::take(&mut item.reason));
+    }
+    diagnostics.suppressed.extend(suppressed);
     keep_one_per_lock(&mut sites, false);
     let application = rule.name.as_deref().unwrap_or(super::RULE_ID);
     let config_file = config

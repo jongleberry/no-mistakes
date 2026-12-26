@@ -14,6 +14,7 @@ export * from "./queue-report-types";
 export * from "./react-report-types";
 export type * from "./playwright-report-types";
 
+/** Options that every Playwright report reads. */
 export interface PlaywrightOptions {
   /** Project root. Defaults to the current working directory. */
   root?: string;
@@ -31,13 +32,22 @@ export interface PlaywrightOptions {
    * project and `tests.playwright.apps.<project>.project` is not set.
    */
   app?: string;
-  files?: string[];
   assertConditionalTests?: boolean;
   allowSkippedTests?: boolean;
+}
+
+/** Options for `playwrightCheck()`. */
+export interface PlaywrightCheckOptions extends PlaywrightOptions {
   assertUniqueTestIds?: boolean;
   assertUniqueHtmlIds?: boolean;
 }
 
+/** Options for `playwrightTests()`. */
+export interface PlaywrightTestsOptions extends PlaywrightOptions {
+  files?: string[];
+}
+
+/** Options for `playwrightRelated()`. */
 export interface PlaywrightRelatedOptions extends PlaywrightOptions {
   files: string[];
 }
@@ -63,17 +73,30 @@ export interface GraphEdge {
   kind: string;
 }
 
+/** Options that every infra query reads. */
 export interface InfraOptions {
   /** Project root. Defaults to the current working directory. */
   root?: string;
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
   config?: string;
-  /** `infraResourceRefs` address (`<type>.<name>`). */
-  address?: string;
-  /** `infraOutputs` module directory (relative to root). */
-  moduleDir?: string;
-  /** `infraTestFor` `.tf` file (relative to root). */
-  tfFile?: string;
+}
+
+/** Options for `infraResourceRefs()`. */
+export interface InfraResourceRefsOptions extends InfraOptions {
+  /** Resource address (`<type>.<name>`). */
+  address: string;
+}
+
+/** Options for `infraOutputs()`. */
+export interface InfraOutputsOptions extends InfraOptions {
+  /** Module directory (relative to root). */
+  moduleDir: string;
+}
+
+/** Options for `infraTestFor()`. */
+export interface InfraTestForOptions extends InfraOptions {
+  /** `.tf` file (relative to root). */
+  tfFile: string;
 }
 
 export interface ResourceRefRow {
@@ -131,7 +154,7 @@ export interface SwiftTestTargetRow {
 /** Non-fatal diagnostic recorded while loading configured Swift/Xcode inputs. */
 export interface SwiftWarning {
   type: "swift-xcode-incomplete" | "swift-manifest-incomplete";
-  /** Relative path to the package manifest, project, workspace, test plan, or scheme that could not be fully analyzed. */
+  /** Relative path to the package folder, manifest, project, workspace, test plan, or scheme that could not be fully analyzed. */
   file: string;
   /** Line of a package manifest whose targets, dependencies or local packages could not be read. */
   line?: number;

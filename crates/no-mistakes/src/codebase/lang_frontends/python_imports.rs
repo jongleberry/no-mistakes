@@ -33,14 +33,17 @@ pub(super) fn prefix_package(package: Option<&str>, module: String) -> String {
     }
 }
 
+/// The imported names, and those of them that the file writes as absolute ones.
+/// The others are made from relative imports.
 pub(super) fn extract_python_imports(
     source: &str,
     path: &Path,
     package: Option<&str>,
     package_root: Option<&Path>,
-) -> Vec<String> {
+) -> (Vec<String>, Vec<String>) {
     let source = super::super::strip::mask_strings(source);
     let mut imports = Vec::new();
+    let mut relative = Vec::new();
     for raw in extract_named(&source, python_import_re()) {
         for part in raw.split(',') {
             let mut tokens = part.split_whitespace();
@@ -65,19 +68,21 @@ pub(super) fn extract_python_imports(
         if let Some(resolved) = resolve_relative(module, path, package_root) {
             let resolved = prefix_package(package, resolved);
             if module.chars().all(|ch| ch == '.') {
-                push_imported_members(&mut imports, &resolved, names);
+                push_imported_members(&mut relative, &resolved, names);
             } else {
-                imports.push(resolved.clone());
-                push_imported_members(&mut imports, &resolved, names);
+                relative.push(resolved.clone());
+                push_imported_members(&mut relative, &resolved, names);
             }
         } else if !module.starts_with('.') {
             imports.push(module.to_string());
             push_imported_members(&mut imports, module, names);
         }
     }
+    let absolute = imports.clone();
+    imports.append(&mut relative);
     imports.sort();
     imports.dedup();
-    imports
+    (imports, absolute)
 }
 
 fn push_imported_members(imports: &mut Vec<String>, module: &str, names: &str) {

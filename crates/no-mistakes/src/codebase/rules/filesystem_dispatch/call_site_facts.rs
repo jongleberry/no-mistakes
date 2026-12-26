@@ -19,6 +19,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     };
     [
         FORBIDDEN_LINT_SUPPRESSIONS,
+        super::INTEGRATION_TEST_NO_MOCKS,
         LINT_RULE_ENFORCEMENT,
         REACT_NO_NESTED_BUTTONS_AND_LINKS,
         VITEST_DEFAULT_EXCLUDES,
@@ -69,8 +70,11 @@ pub(super) fn prepare_call_site_facts(
     plan.lint_suppression_paths = forbidden_lint_suppressions::required_files(root, config, files)?;
     plan.postgres_explain_write_rollback_paths =
         super::postgres_explain_write_rollback::required_files(root, config, files, sources)?;
-    let call_site_files = finite_set_consistency::configure_sources(root, config, &mut plan)?;
+    let mut call_site_files = finite_set_consistency::configure_sources(root, config, &mut plan)?;
     plan.require_call_site_paths(&call_site_files);
+    let mocks = super::integration_test_no_mocks::required_files(root, config, files)?;
+    plan.imports |= !mocks.is_empty();
+    call_site_files.extend(mocks);
     plan.vitest_default_exclude_paths =
         super::vitest_default_excludes::required_files(root, config, files)?;
     plan.csp_allowed_origins_paths =
@@ -83,15 +87,11 @@ pub(super) fn prepare_call_site_facts(
     plan.nested_control_paths = super::nested_controls::required_files(config, files)?;
     plan.test_reliability_paths =
         super::test_reliability::required_files(root, config, files, sources)?;
-    plan.playwright_fixture_support = plan
-        .test_reliability_paths
-        .values()
-        .any(|demand| demand.includes_playwright_tests());
-    let lock_inventory_helpers = crate::codebase::postgres::helper_call_site_files(
-        root,
-        config,
-        &sources.inventory().target_file_paths(),
-    )?;
+    let reliability = plan.test_reliability_paths.values();
+    plan.playwright_fixture_support = reliability.clone().any(|d| d.includes_playwright_tests());
+    plan.test_reliability_project_lists = reliability.clone().any(|d| d.retry_config);
+    let lock_inventory_helpers =
+        crate::codebase::postgres::helper_call_site_files(root, config, &targets)?;
     plan.require_call_site_paths(&lock_inventory_helpers);
     super::required_companion_imports::configure_fact_plan(
         root, config, files, sources, &mut plan,
@@ -121,7 +121,8 @@ pub(super) fn prepare_call_site_facts(
 }
 
 fn has_fact_demand(plan: &CheckFactPlan) -> bool {
-    !plan.call_site_paths.is_empty()
+    plan.imports
+        || !plan.call_site_paths.is_empty()
         || !plan.lint_suppression_paths.is_empty()
         || !plan.vitest_default_exclude_paths.is_empty()
         || !plan.csp_allowed_origins_paths.is_empty()

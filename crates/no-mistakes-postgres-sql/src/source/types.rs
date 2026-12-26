@@ -22,7 +22,7 @@ pub use query_statements::*;
 pub use wrappers::*;
 
 #[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PostgresSqlSource {
     pub sql: String,
     pub file_name: Option<String>,

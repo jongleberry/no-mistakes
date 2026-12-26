@@ -43,6 +43,27 @@ fn args(file: &str, tests: bool) -> ImportersArgs {
 }
 
 #[test]
+fn covering_imports_respect_nested_base_url_and_forced_config() {
+    let mut query = args("reef/src/pearl.ts", false);
+    query.root = Some(importers_fixture_root("pearl-owner"));
+    assert_eq!(
+        compute(&query).unwrap().direct_importers,
+        ["reef/src/deep/shell.ts"]
+    );
+    query.tsconfig = Some("tsconfig.json".into());
+    assert!(compute(&query).unwrap().direct_importers.is_empty());
+}
+
+#[test]
+fn covering_imports_include_the_referenced_json_module() {
+    let mut query = args("fixtures/quartz.json", false);
+    query.root = Some(importers_fixture_root("quartz-data"));
+    assert_eq!(compute(&query).unwrap().direct_importers, ["stone.ts"]);
+    query.file = "fixtures/unused.json".into();
+    assert!(compute(&query).unwrap().direct_importers.is_empty());
+}
+
+#[test]
 fn lists_direct_importers_and_count() {
     let json = run_json(args("util.ts", false)).unwrap();
     let value: serde_json::Value = serde_json::from_str(&json).unwrap();

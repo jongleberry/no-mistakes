@@ -79,7 +79,7 @@ impl Target {
     }
 
     /// Resolve the one configuration a single-file query needs. Reverse
-    /// indexes use their ordinary root/workspace catalog, while target-facing
+    /// indexes use the covering config of each importer, while target-facing
     /// re-export rendering uses this nearest visible config for parity with
     /// `exports-of --no-importers`.
     pub(crate) fn tsconfig(&self) -> Result<&TsConfig> {
@@ -146,9 +146,8 @@ impl Target {
                 self.tsconfig()?.clone(),
                 Some(path.clone()),
             ),
-            None => crate::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources_with_workspace(
+            None => crate::codebase::ts_resolver::TsConfigCatalog::covering_with_workspace(
                 &self.root,
-                std::slice::from_ref(&self.root),
                 &visible_paths,
                 &self.sources,
                 &workspace,

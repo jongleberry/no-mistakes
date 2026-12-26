@@ -47,6 +47,7 @@ export interface QueryDiagnostics {
 export interface ImportersResult extends QueryDiagnostics {
   file: string;
   directImporters: string[];
+  /** Counts direct callers resolved under their covering config or the explicit override. */
   dependentsCount: number;
   testImpact?: ImportersTestImpact;
 }

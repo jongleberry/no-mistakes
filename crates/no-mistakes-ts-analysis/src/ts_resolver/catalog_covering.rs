@@ -15,6 +15,20 @@ impl TsConfigCatalog {
             .build()
     }
 
+    /// Reverse queries already have a workspace projection. Reuse it while
+    /// assigning importers to the same covering configs as traversal.
+    #[doc(hidden)]
+    pub fn covering_with_workspace(
+        root: &Path,
+        visible_paths: &[PathBuf],
+        sources: &dyn crate::source_access::SourceAccess,
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+    ) -> Self {
+        CatalogBuilder::new(root, &[], visible_paths, Some(sources), Some(workspace))
+            .with_visible_covering_ownership()
+            .build()
+    }
+
     /// Source-independent form of [`Self::from_visible_and_sources_covering`].
     #[doc(hidden)]
     pub fn from_visible_covering(

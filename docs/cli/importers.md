@@ -16,3 +16,7 @@ scope; an unproven base stays conservative. External redirects add no workspace
 importer.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/importers.md)
+
+Each importer uses its covering TypeScript configuration. A nested project
+can therefore resolve a bare name through its own `baseUrl`. An explicit
+`--tsconfig` still selects one configuration for all callers.

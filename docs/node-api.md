@@ -175,3 +175,7 @@ executing SQL or caller code. It accepts the rule's trigger exceptions
 returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
 entries for SQL that cannot be parsed.
+
+The `importers()` report uses the covering TypeScript config for each caller.
+A tracked JSON module in a fixtures folder can appear in `dependencies()`
+when an import selects it, just as `dependents()` can find its readers.

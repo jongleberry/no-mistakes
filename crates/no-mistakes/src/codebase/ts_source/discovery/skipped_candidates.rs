@@ -47,7 +47,7 @@ pub(crate) fn skipped_import_candidate_dir_masks(
         if !path
             .extension()
             .and_then(|extension| extension.to_str())
-            .is_some_and(|extension| TS_JS_EXTENSIONS.contains(&extension))
+            .is_some_and(|extension| extension == "json" || TS_JS_EXTENSIONS.contains(&extension))
         {
             continue;
         }
@@ -128,7 +128,7 @@ pub(crate) fn discover_withheld_build_output_files(
         .filter(|path| {
             path.extension()
                 .and_then(|extension| extension.to_str())
-                .is_some_and(|extension| TS_JS_EXTENSIONS.contains(&extension))
+                .is_some_and(|extension| extension == "json" || TS_JS_EXTENSIONS.contains(&extension))
         })
         .map(|path| normalized_visible_path(path))
         .filter(|path| {
@@ -162,11 +162,11 @@ pub(crate) fn discover_skipped_import_candidates(
     visible_paths
         .iter()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
-        // Check extension before normalizing so non-TS/JS files allocate nothing.
+        // Check extension before normalizing so unrelated files allocate nothing.
         .filter(|path| {
             path.extension()
                 .and_then(|extension| extension.to_str())
-                .is_some_and(|extension| TS_JS_EXTENSIONS.contains(&extension))
+                .is_some_and(|extension| extension == "json" || TS_JS_EXTENSIONS.contains(&extension))
         })
         .filter_map(|path| {
             let owned;

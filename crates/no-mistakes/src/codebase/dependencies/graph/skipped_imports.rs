@@ -152,7 +152,7 @@ impl GraphFiles {
                 .collect();
             let unparsed: Vec<PathBuf> = frontier
                 .iter()
-                .filter(|path| facts.get_ts_facts(path).is_none())
+                .filter(|path| super::is_indexable(path) && facts.get_ts_facts(path).is_none())
                 .cloned()
                 .collect();
             if !unparsed.is_empty() {

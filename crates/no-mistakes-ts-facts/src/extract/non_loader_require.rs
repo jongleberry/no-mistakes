@@ -21,10 +21,11 @@ pub(super) fn collect(program: &Program<'_>) -> Vec<u32> {
                         }
                     }
                 }
-                Expression::StaticMemberExpression(member) if member.property.name == "require" => {
-                    if members::is_known_non_loader_member(semantic, &member.object) {
-                        offsets.push(member.property.span.start);
-                    }
+                Expression::StaticMemberExpression(member)
+                    if member.property.name == "require"
+                        && members::is_known_non_loader_member(semantic, &member.object) =>
+                {
+                    offsets.push(member.property.span.start);
                 }
                 _ => {}
             },

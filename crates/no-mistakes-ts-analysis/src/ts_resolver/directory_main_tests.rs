@@ -1,21 +1,22 @@
 use super::*;
 
-fn fixture_root() -> PathBuf {
-    normalize_path(
+fn fixture() -> (PathBuf, TsConfig) {
+    let root = normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/codebase-analysis/relative-directory-main"),
-    )
-}
-
-#[test]
-fn resolves_relative_directory_package_main_and_fallbacks() {
-    let root = fixture_root();
+    );
     let tsconfig = TsConfig {
         dir: root.clone(),
         paths: Vec::new(),
         paths_dir: root.clone(),
         base_url: None,
     };
+    (root, tsconfig)
+}
+
+#[test]
+fn resolves_relative_directory_package_main_and_fallbacks() {
+    let (root, tsconfig) = fixture();
     let resolver = ImportResolver::new(&tsconfig).without_cache();
     let importer = root.join("main.ts");
     let cases = [
@@ -51,13 +52,7 @@ fn resolves_relative_directory_package_main_and_fallbacks() {
 
 #[test]
 fn directory_main_candidates_respect_visibility() {
-    let root = fixture_root();
-    let tsconfig = TsConfig {
-        dir: root.clone(),
-        paths: Vec::new(),
-        paths_dir: root.clone(),
-        base_url: None,
-    };
+    let (root, tsconfig) = fixture();
     let importer = root.join("main.ts");
     let mut visible: crate::fx::PathSet = [
         "main.ts",
@@ -119,13 +114,7 @@ impl crate::source_access::SourceAccess for CountingSources {
 
 #[test]
 fn directory_main_reads_manifests_through_supplied_sources() {
-    let root = fixture_root();
-    let tsconfig = TsConfig {
-        dir: root.clone(),
-        paths: Vec::new(),
-        paths_dir: root.clone(),
-        base_url: None,
-    };
+    let (root, tsconfig) = fixture();
     let sources = Arc::new(CountingSources {
         reads: std::sync::atomic::AtomicUsize::new(0),
     });
@@ -169,13 +158,7 @@ impl ResolverSession for StubResolverSession {
 
 #[test]
 fn scoped_resolver_with_sources_and_default_session_sources() {
-    let root = fixture_root();
-    let tsconfig = TsConfig {
-        dir: root.clone(),
-        paths: Vec::new(),
-        paths_dir: root.clone(),
-        base_url: None,
-    };
+    let (root, tsconfig) = fixture();
     let session = StubResolverSession;
     assert!(session.resolver_sources().is_none());
     let arc_session = Arc::new(StubResolverSession);
@@ -201,13 +184,7 @@ fn scoped_resolver_with_sources_and_default_session_sources() {
 }
 
 fn assert_directory_resolution(specifier: &str, expected: &str) {
-    let root = fixture_root();
-    let tsconfig = TsConfig {
-        dir: root.clone(),
-        paths: Vec::new(),
-        paths_dir: root.clone(),
-        base_url: None,
-    };
+    let (root, tsconfig) = fixture();
     let resolved = ImportResolver::new(&tsconfig)
         .without_cache()
         .resolve(specifier, &root.join("main.ts"));

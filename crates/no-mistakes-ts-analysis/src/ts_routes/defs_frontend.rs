@@ -119,28 +119,35 @@ pub fn has_intercepting_prefix(seg: &str) -> bool {
 }
 
 /// Return the owning directory relative to `frontend_root` for an intercepted
-/// App Router page file, preserving route groups above any `@slot` and
-/// stopping before the first intercepting segment.
+/// App Router page file, preserving outer layout segments and route groups
+/// above the immediate `@slot` and stopping before the first intercepting
+/// segment.
 pub fn intercepting_owner_dir(relative: &Path) -> Option<PathBuf> {
     use std::path::Component;
-    let mut owner = PathBuf::new();
-    let mut hit_slot = false;
+    let mut parts = Vec::new();
+    let mut found = false;
     for component in relative.parent()?.components() {
         let Component::Normal(os) = component else {
             continue;
         };
         let seg = os.to_str()?;
         if has_intercepting_prefix(seg) {
-            return Some(owner);
+            found = true;
+            break;
         }
-        if seg.starts_with('@') {
-            hit_slot = true;
-        }
-        if !hit_slot {
-            owner.push(os);
-        }
+        parts.push((os, seg));
     }
-    None
+    if !found {
+        return None;
+    }
+    let mut end = parts.len();
+    while end > 0 && parts[end - 1].1.starts_with('(') && parts[end - 1].1.ends_with(')') {
+        end -= 1;
+    }
+    if end > 0 && parts[end - 1].1.starts_with('@') {
+        parts.truncate(end - 1);
+    }
+    Some(parts.into_iter().map(|(os, _)| os).collect())
 }
 
 /// Compare two route patterns ignoring dynamic parameter names so

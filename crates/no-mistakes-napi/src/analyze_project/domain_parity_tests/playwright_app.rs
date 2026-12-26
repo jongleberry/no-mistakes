@@ -191,6 +191,11 @@ fn intercepted_routes_match_between_standalone_and_analyze_project_apis() {
             "app/(shop)/gallery/grid/@drawer/(..)(..)photo/[id]/page.tsx",
             json!(["specs/gallery-grid.spec.ts"]),
         ),
+        (
+            "nested-intercept-slot",
+            "app/feed/@modal/inbox/@detail/(.)photo/[id]/page.tsx",
+            json!(["specs/inbox.spec.ts"]),
+        ),
     ] {
         let root = repo_fixture(&["test-cases", "playwright", fixture_name]);
         let options = json!({

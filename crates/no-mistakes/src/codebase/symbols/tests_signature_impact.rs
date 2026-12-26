@@ -147,4 +147,5 @@ fn signature_impact_tracks_star_reexport_paths_and_consumers() {
 }
 
 include!("tests_signature_impact_barrels.rs");
+include!("tests_signature_impact_bindings.rs");
 include!("tests_signature_impact_parser.rs");

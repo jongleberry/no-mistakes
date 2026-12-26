@@ -1,0 +1,175 @@
+use super::super::imported_projects;
+use super::super::{Inputs, Location, Shape, TEST_NO_RETRIES};
+use super::RuleContext;
+use crate::codebase::check_outcome::CheckFailure;
+use crate::codebase::ts_source::SourceDisableComments;
+use crate::config::v2::Unanalyzable;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+pub(super) struct ScanState {
+    pub(super) complete: bool,
+    pub(super) out: AnalysisDiagnostics,
+    pub(super) first_unresolved: Option<String>,
+    suppressions: Option<Option<Arc<SourceDisableComments>>>,
+}
+
+impl Default for ScanState {
+    fn default() -> Self {
+        Self {
+            complete: true,
+            out: AnalysisDiagnostics::default(),
+            first_unresolved: None,
+            suppressions: None,
+        }
+    }
+}
+
+/// Whether nothing connects a call that could not be resolved to Playwright.
+fn unrelated(location: &Location) -> bool {
+    location.unresolved_reason.is_some()
+        && location.playwright_candidates.is_empty()
+        && location.playwright_import.is_none()
+}
+
+fn is_confirmed(location: &Location, malformed: bool, configured: bool) -> bool {
+    !malformed
+        && ((location.unresolved_reason.is_none() && location.playwright_import.is_none())
+            || (configured && location.playwright_import.is_some()))
+}
+
+pub(super) fn inspect_location(
+    path: &Path,
+    relative: &str,
+    inputs: &Inputs<'_>,
+    ctx: &RuleContext<'_>,
+    location: &Location,
+    state: &mut ScanState,
+) {
+    let malformed = location.malformed_playwright_fixture.is_some();
+    let configured = ctx.configures(location);
+    let confirmed = is_confirmed(location, malformed, configured);
+    let needs_unresolved = if matches!(location.shape, Shape::UnreadRetry(..)) {
+        handle_unread(
+            relative, inputs, ctx, location, malformed, configured, confirmed, state,
+        )
+    } else {
+        handle_regular(
+            relative, ctx, location, malformed, configured, confirmed, state,
+        )
+    };
+    if needs_unresolved {
+        record_unresolved(path, relative, inputs, ctx, location, state);
+    }
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "single-location helper shares classification flags and mutable scan state"
+)]
+fn handle_unread(
+    relative: &str,
+    inputs: &Inputs<'_>,
+    ctx: &RuleContext<'_>,
+    location: &Location,
+    malformed: bool,
+    configured: bool,
+    confirmed: bool,
+    state: &mut ScanState,
+) -> bool {
+    if ctx.id != TEST_NO_RETRIES {
+        return false;
+    }
+    if confirmed {
+        if !ctx.unread.judged_elsewhere(location) {
+            if let Some(entries) = &location.resolved_projects {
+                imported_projects::findings(
+                    inputs.root,
+                    relative,
+                    entries,
+                    ctx,
+                    &mut state.complete,
+                    &mut state.out,
+                );
+            } else {
+                state.complete = false;
+                ctx.record_unread(relative, location, &mut state.out);
+            }
+        }
+        return false;
+    }
+    !(ctx.unread.policy == Unanalyzable::Ignore
+        || (!malformed && !configured && unrelated(location)))
+}
+
+fn handle_regular(
+    relative: &str,
+    ctx: &RuleContext<'_>,
+    location: &Location,
+    malformed: bool,
+    configured: bool,
+    confirmed: bool,
+    state: &mut ScanState,
+) -> bool {
+    let detail = finding_details(location, ctx.id, ctx.max_retries);
+    let uncertain_retry = (malformed || location.unresolved_reason.is_some())
+        && ctx.id == TEST_NO_RETRIES
+        && matches!(location.shape, Shape::Retry(..));
+    if (detail.is_none() && !uncertain_retry) || (!malformed && !configured && unrelated(location))
+    {
+        return false;
+    }
+    if confirmed {
+        if let Some((target, message)) = detail {
+            if !ctx.suppress(relative, location.project.as_deref()) {
+                state
+                    .out
+                    .findings
+                    .push(ctx.finding(relative, location, target, message));
+            }
+        }
+        return false;
+    }
+    true
+}
+
+fn record_unresolved(
+    path: &Path,
+    relative: &str,
+    inputs: &Inputs<'_>,
+    ctx: &RuleContext<'_>,
+    location: &Location,
+    state: &mut ScanState,
+) {
+    state.complete = false;
+    if ctx.allows(relative, location) {
+        return;
+    }
+    let unresolved = unresolved_binding_message(relative, ctx.id, location);
+    let index = state
+        .suppressions
+        .get_or_insert_with(|| inputs.sources.suppressions_for_path(path));
+    if index
+        .as_ref()
+        .and_then(|idx| idx.matching(ctx.id, location.line.try_into().ok(), true))
+        .is_some()
+    {
+        state
+            .out
+            .findings
+            .push(ctx.finding(relative, location, "unresolved", unresolved));
+        return;
+    }
+    if let Some(session) = inputs.session.filter(|s| s.partial_checks_enabled()) {
+        session.record_check_failure(CheckFailure {
+            consumer: ctx.id.into(),
+            file: Some(PathBuf::from(relative)),
+            property: None,
+            message: unresolved,
+        });
+    } else if state.first_unresolved.is_none() {
+        state.first_unresolved = Some(unresolved);
+    }
+}

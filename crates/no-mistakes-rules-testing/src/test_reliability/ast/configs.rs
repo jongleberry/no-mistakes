@@ -7,6 +7,7 @@ use oxc_span::GetSpan;
 mod changes;
 mod choices;
 mod combinations;
+mod commonjs;
 mod constants;
 mod exported_lists;
 mod exports;

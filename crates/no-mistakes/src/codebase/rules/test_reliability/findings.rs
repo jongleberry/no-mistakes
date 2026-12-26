@@ -1,13 +1,13 @@
 use super::unread::{unreadable, Unread};
-use super::{Allowlist, Inputs, Location, Shape, SourceDemand, TEST_NO_RETRIES};
-use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
-use crate::config::v2::Unanalyzable;
+use super::{Allowlist, Inputs, Location, SourceDemand};
+use crate::codebase::check_outcome::CheckInputFailure;
 use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+
+mod location;
 
 pub(super) struct RuleContext<'a> {
     pub(super) id: &'a str,
@@ -75,13 +75,6 @@ impl RuleContext<'_> {
     }
 }
 
-/// Whether nothing connects a call that could not be resolved to Playwright.
-fn unrelated(location: &Location) -> bool {
-    location.unresolved_reason.is_some()
-        && location.playwright_candidates.is_empty()
-        && location.playwright_import.is_none()
-}
-
 pub(super) fn source_findings(
     path: &Path,
     relative: &str,
@@ -101,99 +94,19 @@ pub(super) fn source_findings(
             }
         });
     }
-    let mut complete = true;
-    let mut out = AnalysisDiagnostics::default();
-    let mut first_unresolved = None;
-    let mut suppressions = None;
-    for location in facts
+    let mut state = location::ScanState::default();
+    for entry in facts
         .test_reliability
         .iter()
-        .filter(|location| demand.includes(location.origin))
+        .filter(|entry| demand.includes(entry.origin))
     {
-        let malformed = location.malformed_playwright_fixture.is_some();
-        let configured = ctx.configures(location);
-        let confirmed = !malformed
-            && ((location.unresolved_reason.is_none() && location.playwright_import.is_none())
-                || (configured && location.playwright_import.is_some()));
-        if let Shape::UnreadRetry(..) = location.shape {
-            if id != TEST_NO_RETRIES {
-                continue;
-            }
-            if confirmed {
-                if !ctx.unread.judged_elsewhere(location) {
-                    if let Some(entries) = &location.resolved_projects {
-                        super::imported_projects::findings(
-                            inputs.root,
-                            relative,
-                            entries,
-                            ctx,
-                            &mut complete,
-                            &mut out,
-                        );
-                    } else {
-                        complete = false;
-                        ctx.record_unread(relative, location, &mut out);
-                    }
-                }
-                continue;
-            }
-            if ctx.unread.policy == Unanalyzable::Ignore
-                || (!malformed && !configured && unrelated(location))
-            {
-                continue;
-            }
-        } else {
-            let detail = finding_details(location, id, ctx.max_retries);
-            let uncertain_retry = (malformed || location.unresolved_reason.is_some())
-                && id == TEST_NO_RETRIES
-                && matches!(location.shape, Shape::Retry(..));
-            if detail.is_none() && !uncertain_retry {
-                continue;
-            }
-            if !malformed && !configured && unrelated(location) {
-                continue;
-            }
-            if confirmed {
-                if let Some((target, message)) = detail {
-                    if !ctx.suppress(relative, location.project.as_deref()) {
-                        out.findings
-                            .push(ctx.finding(relative, location, target, message));
-                    }
-                }
-                continue;
-            }
-        }
-        complete = false;
-        if ctx.allows(relative, location) {
-            continue;
-        }
-        let unresolved = unresolved_binding_message(relative, id, location);
-        let index = suppressions.get_or_insert_with(|| inputs.sources.suppressions_for_path(path));
-        if index
-            .as_ref()
-            .and_then(|idx| idx.matching(id, location.line.try_into().ok(), true))
-            .is_some()
-        {
-            out.findings
-                .push(ctx.finding(relative, location, "unresolved", unresolved));
-            continue;
-        }
-        if let Some(session) = inputs.session.filter(|s| s.partial_checks_enabled()) {
-            session.record_check_failure(CheckFailure {
-                consumer: id.into(),
-                file: Some(PathBuf::from(relative)),
-                property: None,
-                message: unresolved,
-            });
-        } else if first_unresolved.is_none() {
-            first_unresolved = Some(unresolved);
-        }
+        location::inspect_location(path, relative, inputs, ctx, entry, &mut state);
     }
-    if let Some(message) = first_unresolved {
+    if let Some(message) = state.first_unresolved {
         return Err(CheckInputFailure::source(relative, message).into());
     }
-    if complete {
+    if state.complete {
         ctx.audit.checked(path);
     }
-    Ok(out)
+    Ok(state.out)
 }

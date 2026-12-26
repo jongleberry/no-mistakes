@@ -4,10 +4,10 @@ use crate::codebase::ts_source::{builtin_receivers, module_facts};
 use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
 use std::{path::Path, sync::Arc};
 mod ancestry;
+mod manual_mocks;
 mod mapper;
 mod module_initialization;
 mod modules;
-mod manual_mocks;
 pub(crate) fn collect_file_facts_from_program_with_semantic(
     path: &Path,
     plan: TsFactPlan,

@@ -1,4 +1,3 @@
-use super::comments::strip_sql_comments;
 use super::locate::set_line;
 pub use super::markdown::extract_markdown_table_code_cells;
 use super::FiniteSetInputs;
@@ -98,7 +97,17 @@ pub(super) fn extract_set_with_sql_cache(
                 if index == 0 {
                     line = found.line;
                 }
-                if !found.ambiguous.is_empty() {
+                if found.incomplete {
+                    issues.push(ExtractionIssue {
+                        file: relative_slash_path(root, path),
+                        line: found.line,
+                        message: format!(
+                            "`{}` is unanalyzable: cannot determine the complete enum label list. Provide one declaration with literal labels.",
+                            spec.target
+                        ),
+                        target: Some(spec.target.clone()),
+                    });
+                } else if !found.ambiguous.is_empty() {
                     issues.push(ExtractionIssue {
                         file: relative_slash_path(root, path),
                         line: found.line,

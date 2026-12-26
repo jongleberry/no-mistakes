@@ -53,7 +53,7 @@ impl PreparedDisableDirectives {
                 root, config, files, sources,
             )?,
         );
-        let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
+        let audit_hygiene = config.audits_disable_directives();
         let exclusions = selector_exclusions::SelectorExclusions::from_config(config);
         if let Some(session) = session {
             session.record_work("check.directive-selector-index-builds", 1);
@@ -63,7 +63,7 @@ impl PreparedDisableDirectives {
             config,
             files,
             audit_candidates,
-            audit_hygiene,
+            super::super::selected_rule_files,
             session,
             &exclusions,
         )?;

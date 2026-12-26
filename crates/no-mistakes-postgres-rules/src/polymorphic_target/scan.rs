@@ -33,6 +33,11 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
         .filter_map(|(index, &was_used)| was_used.then_some(index))
         .collect();
     let mut findings = allow.apply_with(findings, |finding| finding, |finding| finding, &consumed);
+    if let Some(message) = compiled.message.as_deref() {
+        for finding in &mut findings {
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+        }
+    }
     sort_findings(&mut findings);
     findings
 }
@@ -84,7 +89,6 @@ fn table_findings(
             column.name, id_name, id_name
         );
         let mut finding = catalog_finding(RULE_ID, path, &object, &text);
-        finding.message = with_message(compiled.message.as_deref(), finding.message);
         finding.line = catalog.table_line(&table.name);
         findings.push(finding);
     }

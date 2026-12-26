@@ -1,5 +1,34 @@
 use super::*;
 
+#[test]
+fn flow_follows_inherited_package_aliases_in_both_directions() {
+    let root = fixture_root("flow-fern");
+    let options = |target: &str, direction| FlowOptions {
+        root: root.clone(),
+        target: target.to_owned(),
+        tsconfig: None,
+        config: None,
+        direction,
+        depth: 1,
+        relationships: vec![RelationshipArg::Import],
+    };
+    for query in [
+        options("packages/fern/index.ts", FlowDirection::Deps),
+        options("src/reed.ts", FlowDirection::Dependents),
+        options("src/reed.ts", FlowDirection::Both),
+    ] {
+        let report = run(&query).unwrap();
+        assert!(report
+            .edges
+            .iter()
+            .any(|edge| { edge.from == "packages/fern/index.ts" && edge.to == "src/reed.ts" }));
+        assert!(!report
+            .nodes
+            .iter()
+            .any(|node| node.id == "packages/fern/clean.ts"));
+    }
+}
+
 #[path = "flow_query_tests/preparation_errors.rs"]
 mod preparation_errors;
 
@@ -181,7 +210,7 @@ fn flow_prepared_graph_honors_explicit_config_without_nested_discovery() {
         .nth(1)
         .and_then(|source| source.split("include!(\"flow_query_traverse.rs\")").next())
         .expect("flow run body");
-    assert!(run_body.contains("SharedTraversalContext::prepare_with_framework_plan("));
+    assert!(run_body.contains("SharedTraversalContext::prepare_with_framework_plan_for_direction("));
     assert!(!run_body.contains("VisiblePathSnapshot::new("));
     assert!(!run_body.contains("DepGraph::build"));
 }

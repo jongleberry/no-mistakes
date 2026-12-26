@@ -23,6 +23,8 @@ pub(super) fn reconciled_lines(
     if !is_ts_or_js_source(&path) {
         return BTreeSet::new();
     }
+    // Returning an empty set excuses no lines so coverage-patch fails closed.
+    // ast-grep-ignore: no-discarded-source-read
     let Ok(source) = sources.read_source_path(&path) else {
         return BTreeSet::new();
     };

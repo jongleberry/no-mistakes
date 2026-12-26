@@ -29,79 +29,7 @@ use crate::playwright::selectors::compile_selector_attribute_value_regex;
 
 const SOURCE_EXTENSIONS: &[&str] = &["tsx", "ts", "jsx", "js", "mts", "cts", "mjs", "cjs"];
 
-/// Which sections to include in the report.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DataPwInclude {
-    pub source: bool,
-    pub test: bool,
-}
-
-impl Default for DataPwInclude {
-    fn default() -> Self {
-        Self {
-            source: true,
-            test: true,
-        }
-    }
-}
-
-impl DataPwInclude {
-    /// Parse a comma-separated `--include` spec (subset of `source,test`).
-    /// `None` includes both sections.
-    pub fn parse(spec: Option<&str>) -> Result<Self> {
-        let Some(spec) = spec else {
-            return Ok(Self::default());
-        };
-        let mut include = Self {
-            source: false,
-            test: false,
-        };
-        for raw in spec.split(',') {
-            match raw.trim() {
-                "" => continue,
-                "source" => include.source = true,
-                "test" => include.test = true,
-                other => bail!("unknown --include section: {other} (expected source,test)"),
-            }
-        }
-        if !include.source && !include.test {
-            bail!("--include must name at least one of: source,test");
-        }
-        Ok(include)
-    }
-}
-
-/// A single `attribute="value"` occurrence.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-pub struct DataPwHit {
-    pub file: String,
-    pub line: usize,
-    pub attribute: String,
-}
-
-/// The full `data-pw <value>` report.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct DataPwReport {
-    pub value: String,
-    pub attributes: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub source: Option<Vec<DataPwHit>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub test: Option<Vec<DataPwHit>>,
-}
-
-impl DataPwReport {
-    /// Deduplicated, sorted union of all matched file paths, for `--format paths`.
-    pub fn paths(&self) -> Vec<String> {
-        let mut paths: BTreeSet<String> = BTreeSet::new();
-        for section in [&self.source, &self.test].into_iter().flatten() {
-            for hit in section {
-                paths.insert(hit.file.clone());
-            }
-        }
-        paths.into_iter().collect()
-    }
-}
+include!("data_pw_query/types.rs");
 
 /// Run the `data-pw` query.
 ///
@@ -164,7 +92,7 @@ pub(crate) fn run_with_session(
     let roots: Vec<String> = if scan_override.is_empty() {
         view.selector_roots().to_vec()
     } else {
-        crate::cli::with_root_relative_spellings(&root, scan_override)
+        explicit_roots(&root, scan_override)?
     };
     // A `.`/`./`/empty root anywhere means "scan the whole repo": collapse to the
     // all-roots (empty) case rather than a literal `.` prefix that matches nothing.
@@ -200,7 +128,7 @@ pub(crate) fn run_with_session(
     };
 
     let files = discover_files_from_visible_paths(&root, &visible_paths, view.skip_directories());
-    let hits = scan_files(&files, &root, &scan, session)?;
+    let (hits, mut incomplete_files) = scan_files(&files, &root, &scan, include, session)?;
 
     let mut source: Vec<DataPwHit> = Vec::new();
     let mut test: Vec<DataPwHit> = Vec::new();
@@ -214,6 +142,8 @@ pub(crate) fn run_with_session(
     source.dedup();
     test.sort();
     test.dedup();
+    incomplete_files.sort();
+    incomplete_files.dedup();
 
     crate::invocation::check_timeout()?;
     Ok(DataPwReport {
@@ -221,6 +151,7 @@ pub(crate) fn run_with_session(
         attributes,
         source: include.source.then_some(source),
         test: include.test.then_some(test),
+        incomplete_files,
     })
 }
 
@@ -228,3 +159,5 @@ include!("data_pw_query/scan.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests_unreadable;

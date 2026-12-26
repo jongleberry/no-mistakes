@@ -40,7 +40,7 @@ pub fn diagnostics_prepared(
     for rule in config.rule_applications(RULE_ID) {
         let mut app_diag = evaluate_application(root, config, rule, files, sources, session)?;
         if let Some(prefix) = rule.message.as_deref() {
-            for f in &mut app_diag.findings {
+            for f in app_diag.findings.iter_mut().chain(&mut app_diag.advisories) {
                 if f.rule == RULE_ID {
                     f.message = with_message(Some(prefix), std::mem::take(&mut f.message));
                 }
@@ -154,9 +154,9 @@ fn load_metrics_inputs(
     let mut diagnostics = AnalysisDiagnostics::default();
     for path in candidate_paths {
         let rel = relative_slash_path(root, path);
-        let Ok(raw) = sources.read_source_path(path) else {
-            record_missing_input(&rel, session)?;
-            continue;
+        let raw = match sources.read_source_path(path) {
+            Ok(raw) => raw,
+            Err(error) => { record_missing_input(&rel, &error, session)?; continue; }
         };
         match parse_sanitized_metrics(path, &raw) {
             Ok(parsed) => inputs.push((rel, parsed)),
@@ -178,10 +178,10 @@ fn load_metrics_inputs(
     Ok((inputs, diagnostics))
 }
 
-fn record_missing_input(rel: &str, session: Option<&AnalysisSession>) -> Result<()> {
+fn record_missing_input(rel: &str, error: &std::io::Error, session: Option<&AnalysisSession>) -> Result<()> {
     let err = CheckInputFailure::source(
         rel,
-        "Could not read DynamoDB metrics input. Verify metricsPaths and permissions.",
+        format!("Could not read DynamoDB metrics input: {error}. Verify metricsPaths and permissions."),
     );
     let Some(session) = session else {
         return Err(err.into());

@@ -112,8 +112,6 @@ pub fn evaluate_with_deferred(
             }
         }
     }
-    apply_message(compiled, ordinary.iter_mut().map(|(_, finding)| finding));
-    apply_message(compiled, never.iter_mut());
     let rejected: Vec<_> = never_types
         .into_iter()
         .map(|(index, message)| allow.entry_finding(index, message))
@@ -124,6 +122,7 @@ pub fn evaluate_with_deferred(
     findings.retain(|finding| !rejected.iter().any(|entry| entry.target == finding.target));
     findings.extend(never);
     findings.extend(rejected);
+    apply_message(compiled, findings.iter_mut());
     sort_findings(&mut findings);
     findings
 }

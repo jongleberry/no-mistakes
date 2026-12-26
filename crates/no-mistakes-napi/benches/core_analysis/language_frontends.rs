@@ -65,20 +65,12 @@ fn register_native_frontends(c: &mut Criterion) {
     let dotnet = collect_dotnet_frontend_facts(&native_fixture);
     assert_eq!(
         swift,
-        NativeFrontendSummary {
-            files: 15,
-            parsed_files: 5,
-            physical_reads: 7,
-        },
+        NativeFrontendSummary::EXPECTED_SWIFT,
         "update the stable Swift benchmark preflight after intentional fixture changes"
     );
     assert_eq!(
         dotnet,
-        NativeFrontendSummary {
-            files: 12,
-            parsed_files: 5,
-            physical_reads: 7,
-        },
+        NativeFrontendSummary::EXPECTED_DOTNET,
         "update the stable .NET benchmark preflight after intentional fixture changes"
     );
 

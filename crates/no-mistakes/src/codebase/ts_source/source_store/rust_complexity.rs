@@ -48,6 +48,8 @@ impl SourceStore {
         );
         slot.get_or_init(|| {
             // Macro module files are read through this store, never the filesystem.
+            // `None` marks the `#[macro_use]` module unknown so calls go through `options.unanalyzable`.
+            // ast-grep-ignore: no-discarded-source-read
             let read = |module: &Path| self.read_path(module).ok().map(|text| text.to_string());
             // proc-macro2 retains source strings until its thread exits. Keep
             // span storage off persistent workers and return an owned report.

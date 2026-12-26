@@ -2,6 +2,10 @@
 
 Analyze Playwright route, selector, fetch, and assertion coverage.
 
+For a route builder, use a local `const` arrow with a template expression
+body. Interpolate its parameters directly and pass string literals at the
+call site, for example `page.goto(wing("silver"))`.
+
 | Leaf command | Purpose |
 | --- | --- |
 | [`playwright check`](playwright-check.md) | Fail on uncovered configured routes/selectors or duplicate selectors. |

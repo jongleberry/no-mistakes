@@ -13,3 +13,6 @@ contents reference an address declared in the `.tf` file are returned; with
 `test.match: module` every test in the module directory is returned.
 
 Node API: `infraTestFor(options)`.
+
+`tfFile` must exist or be known to Git as deleted. A mistyped path returns an
+error; a valid file with no matching tests returns an empty list.

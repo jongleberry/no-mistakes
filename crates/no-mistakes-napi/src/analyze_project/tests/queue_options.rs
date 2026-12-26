@@ -274,12 +274,8 @@ fn queue_empty_globs_match_in_prepared_reports() {
             || crate::options::test_json_arg(json!({ "root": root, "config": config }).to_string());
         let standalone = crate::queue_check_json_impl(options()).unwrap();
         let standalone: Value = serde_json::from_str(&standalone).unwrap();
-        // The separate `queues` call ignores `config` (#8778), so it is only
-        // comparable when the case uses the auto-discovered file.
-        let queues = (config == ".no-mistakes.yml").then(|| {
-            let queues = crate::queues_json_impl(options()).unwrap();
-            serde_json::from_str::<Value>(&queues).unwrap()
-        });
+        let queues = crate::queues_json_impl(options()).unwrap();
+        let queues: Value = serde_json::from_str(&queues).unwrap();
         assert_eq!(standalone.as_array().unwrap().len(), expected, "{case}");
 
         let batch = |types: &[&str]| -> Value {
@@ -300,9 +296,7 @@ fn queue_empty_globs_match_in_prepared_reports() {
         ] {
             let reports = batch(types);
             assert_eq!(reports[0]["result"], standalone, "{case} {types:?}");
-            if let Some(queues) = &queues {
-                assert_eq!(&reports[1]["result"], queues, "{case} {types:?}");
-            }
+            assert_eq!(reports[1]["result"], queues, "{case} {types:?}");
         }
         let reports = batch(&["queueCheck", "check"]);
         assert_eq!(reports[0]["result"], standalone, "{case}");
@@ -352,6 +346,55 @@ fn queue_glob_that_does_not_compile_rejects_every_queue_report() {
         ] {
             let error = result.unwrap_err().reason;
             assert!(error.contains(expected), "{directory} {call}: {error}");
+        }
+    }
+}
+
+#[test]
+fn playwright_test_glob_that_does_not_compile_rejects_every_reader() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/queue-ast-hop");
+    for (directory, expected) in [
+        (
+            "invalid-playwright-test-include",
+            ".no-mistakes.yml:5: tests.playwright.testInclude[0]: contains invalid glob `src/[mail.ts`",
+        ),
+        (
+            "invalid-playwright-test-exclude",
+            ".no-mistakes.yml:6: tests.playwright.testExclude[0]: contains invalid glob `src/[mail.ts`",
+        ),
+    ] {
+        let root = fixtures.join(directory).join("fixture").canonicalize().unwrap();
+        let options = |extra: Value| {
+            let mut value = json!({ "root": root });
+            for (k, v) in extra.as_object().unwrap() {
+                value[k] = v.clone();
+            }
+            crate::options::test_json_arg(value.to_string())
+        };
+        let batch = |report: Value| {
+            analyze_project_json_impl(options(json!({ "reports": [report] })))
+        };
+        let mut first_error = None;
+        for (call, result) in [
+            ("queueCheck()", crate::queue_check_json_impl(options(json!({})))),
+            ("queues()", crate::queues_json_impl(options(json!({})))),
+            ("queueEdges()", crate::queue_edges_json_impl(options(json!({})))),
+            ("queueRelated()", crate::queue_related_json_impl(options(json!({ "files": ["src/mail.ts"] })))),
+            ("check()", crate::check_json_impl(options(json!({})))),
+            ("playwrightCheck()", crate::playwright_check_json_impl(options(json!({})))),
+            ("testsPlan()", crate::tests_plan_json_impl(options(json!({ "framework": "playwright", "changedFiles": ["src/mail.ts"] })))),
+            ("dataPw()", crate::data_pw_json_impl(options(json!({ "value": "welcome" })))),
+            ("batched queueCheck", batch(json!({ "type": "queueCheck" }))),
+            ("batched check", batch(json!({ "type": "check" }))),
+            ("batched playwrightCheck", batch(json!({ "type": "playwrightCheck" }))),
+            ("batched testsPlan", batch(json!({ "type": "testsPlan", "framework": "playwright", "changedFiles": ["src/mail.ts"] }))),
+        ] {
+            let error = result.unwrap_err().reason;
+            assert_eq!(error.matches(expected).count(), 1, "{directory} {call}: {error}");
+            match &first_error {
+                Some(first) => assert_eq!(&error, first, "{directory} {call}"),
+                None => first_error = Some(error),
+            }
         }
     }
 }

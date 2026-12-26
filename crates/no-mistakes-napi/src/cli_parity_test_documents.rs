@@ -4,32 +4,44 @@ pub(crate) fn tests_why_json_impl(options: serde_json::Value) -> napi::Result<St
     to_pretty_json(&no_mistakes::tests::why::why_steps(&args).map_err(to_napi_error)?)
 }
 
+const COMMENT_PLAN_CONTEXT: &str =
+    "Failed to parse plan JSON. Make sure it is a valid output of `tests plan`.";
+const GRAPH_PLAN_CONTEXT: &str = "Failed to parse plan JSON.";
+
 pub(crate) fn tests_comment_markdown_impl(options: serde_json::Value) -> napi::Result<String> {
     let options = parse_options_value::<TestsPlanDocumentOptions>(options)?;
-    let plan = load_plan_document(options).map_err(to_napi_error)?;
+    let plan = load_plan_document(options, COMMENT_PLAN_CONTEXT).map_err(to_napi_error)?;
     Ok(no_mistakes::tests::comment::render_markdown_plan(&plan))
 }
 
 pub(crate) fn tests_graph_json_impl(options: serde_json::Value) -> napi::Result<String> {
     let options = parse_options_value::<TestsPlanDocumentOptions>(options)?;
-    let plan = load_plan_document(options).map_err(to_napi_error)?;
+    let plan = load_plan_document(options, GRAPH_PLAN_CONTEXT).map_err(to_napi_error)?;
     to_pretty_json(&no_mistakes::tests::graph::graph_json(&plan).map_err(to_napi_error)?)
 }
 
 pub(crate) fn tests_graph_mermaid_impl(options: serde_json::Value) -> napi::Result<String> {
     let options = parse_options_value::<TestsPlanDocumentOptions>(options)?;
-    no_mistakes::tests::graph::graph_mermaid(&load_plan_document(options).map_err(to_napi_error)?)
-        .map_err(to_napi_error)
+    let plan = load_plan_document(options, GRAPH_PLAN_CONTEXT).map_err(to_napi_error)?;
+    no_mistakes::tests::graph::graph_mermaid(&plan).map_err(to_napi_error)
 }
 
-fn load_plan_document(options: TestsPlanDocumentOptions) -> AnyhowResult<no_mistakes::tests::TestPlan> {
+fn load_plan_document(
+    options: TestsPlanDocumentOptions,
+    parse_context: &'static str,
+) -> AnyhowResult<no_mistakes::tests::TestPlan> {
     match (options.plan_json, options.plan) {
-        (Some(serde_json::Value::String(raw)), _) => Ok(serde_json::from_str(&raw)?),
-        (Some(value), _) => Ok(serde_json::from_value(value)?),
-        (None, Some(path)) => Ok(serde_json::from_str(&std::fs::read_to_string(&path)
-            .with_context(|| format!("Failed to read plan from {path}"))?)?),
+        (Some(_), Some(_)) => bail!("pass only one of `plan` and `planJson`: each names the saved plan to read"),
+        (Some(serde_json::Value::String(raw)), None) => serde_json::from_str(&raw),
+        (Some(value), None) => serde_json::from_value(value),
+        (None, Some(path)) => {
+            let content = std::fs::read_to_string(&path)
+                .with_context(|| format!("Failed to read plan from {path}"))?;
+            serde_json::from_str(&content)
+        }
         (None, None) => bail!("plan or planJson is required"),
     }
+    .context(parse_context)
 }
 
 

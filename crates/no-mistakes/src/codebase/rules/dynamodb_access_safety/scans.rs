@@ -76,6 +76,7 @@ pub fn required_scans(
 }
 
 pub(super) fn extract_ts_from_facts(
+    root: &Path,
     file: &Path,
     rel: &str,
     source: &str,
@@ -105,7 +106,7 @@ pub(super) fn extract_ts_from_facts(
         });
     }
     facts
-        .and_then(|map| super::factories::project(map, file, wrappers, resolver))
+        .and_then(|map| super::factories::project(root, map, file, wrappers, resolver))
         .with_context(|| format!("{RULE_ID}: missing prepared DynamoDB scan for {rel}"))
 }
 

@@ -26,8 +26,32 @@ pub struct SqlRelationsArgs {
 
     /// Trust this tag: a named import from a module or its subpaths, or its
     /// default import as MODULE#default. Repeatable.
-    #[arg(long = "sql-tag", value_name = "MODULE#NAME", required = true)]
+    #[arg(long = "sql-tag", value_name = "MODULE#NAME")]
     pub sql_tags: Vec<String>,
+
+    /// Module whose named imports provide configured SQL executors.
+    #[arg(long = "import-specifier", value_name = "MODULE")]
+    pub import_specifier: Option<String>,
+
+    /// Replace default executor names (`query`, `read`, `write`). Repeatable.
+    #[arg(long = "executor-name", value_name = "NAME")]
+    pub executor_names: Option<Vec<String>>,
+
+    /// Add executor names alongside defaults (`query`, `read`, `write`). Repeatable.
+    #[arg(long = "extra-executor-name", value_name = "NAME")]
+    pub extra_executor_names: Option<Vec<String>>,
+
+    /// Exclude executor names after selection. Repeatable.
+    #[arg(long = "exclude-executor-name", value_name = "NAME")]
+    pub exclude_executor_names: Option<Vec<String>>,
+
+    /// Named imports whose call result is an executor. Repeatable.
+    #[arg(long = "executor-factory-name", value_name = "NAME")]
+    pub executor_factory_names: Option<Vec<String>>,
+
+    /// Imported type names whose annotated parameters are executors. Repeatable.
+    #[arg(long = "executor-type-name", value_name = "NAME")]
+    pub executor_type_names: Option<Vec<String>>,
 
     /// Keep only this relation. `items` matches any schema; `public.items`
     /// matches `public.items` and unqualified `items`. Repeatable.

@@ -90,6 +90,40 @@ inventory instead, so putting
 a tracked artifact below a source skip directory does not exempt it from the
 policy or make a required config path look missing.
 
+### Imported files in built-in skip directories
+
+`dependencies`, `dependents`, `related`, `flow`, `importers`, `exports-of`,
+`dead-exports` and `call-sites`, their Node API functions and their
+`analyzeProject` reports always add a tracked TS/JS file in `fixtures` when an
+analyzed file imports it, and then the files that one imports. Tracked TS/JS
+files in the build-output folders (`build`, `coverage`, `dist`, `target`) are
+added only when `filesystem.followBuildOutput: true` is set; with the default
+`false`, those imports are neither followed nor read, and queries that report
+gaps emit one `build-output-imports-skipped` diagnostic per query with the
+count and setting name without changing exit codes (traversal queries also emit
+a stderr warning on the CLI). An import keeps its target in an analyzed file
+when it has one. They never add a file that nothing analyzed imports, that
+`filesystem.skipDirectories` excludes (by name or by path), that Git ignores, or
+that is under `node_modules`, `.git` or `.next`. To keep such a folder out, list
+it in `skipDirectories`.
+
+`tests plan`, `impacted-checks`, `effects`, `rsc-callers` and other languages
+follow no import into these folders, imported non-TS/JS assets there stay out,
+and an `import.meta.glob` alone adds no file from them. The same holds for the
+`testImpact` of `importers --tests`: it can miss a test that reaches the file
+only through such a folder, although `directImporters` lists the importer there.
+Run `dependents` on the file to find that test. Standalone
+`symbols --mode signature-impact` already lists callers in skipped folders,
+imported or not; the `analyzeProject()` `symbols` report with
+`mode: "signature-impact"` uses the ordinary graph and omits them.
+`resolveCheckDependencies` drops skipped-folder files from the referenced
+`dependencies` closure.
+
+`check` keeps its own file set, which can hold these folders. For a
+`tsconfig.json` `paths` entry that lists a `dist` target before a `src` target,
+both tracked, `check` and `resolve-check` pick `dist` and the queries above keep
+`src`.
+
 Explicit paths supplied through CLI flags or configuration remain authoritative
 and may name an ignored file. This exception applies to explicit configuration,
 not to automatically discovered source, test, workflow, or runner-config files.

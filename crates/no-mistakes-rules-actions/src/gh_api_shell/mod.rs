@@ -37,7 +37,10 @@ pub fn check_shell_source(
             let detail = format!(
                 "runs `gh api` in a `{interpreter}` script, which this shell parser cannot check for unquoted path characters"
             );
-            diagnostics.unanalyzable(policy, unanalyzable_finding(rel, line, &detail));
+            diagnostics.unanalyzable(
+                policy,
+                unanalyzable_finding(rel, line, &detail, messages.rule_message),
+            );
         }
         return diagnostics;
     }
@@ -62,7 +65,12 @@ pub fn check_workflow_yaml(
     workflow::check_workflow_yaml(rel, source, action, policy, messages)
 }
 
-pub(super) fn unanalyzable_finding(file: &str, line: usize, detail: &str) -> RuleFinding {
+pub(super) fn unanalyzable_finding(
+    file: &str,
+    line: usize,
+    detail: &str,
+    rule_message: Option<&str>,
+) -> RuleFinding {
     let line = line.max(1);
     RuleFinding {
         causes: Vec::new(),
@@ -70,7 +78,10 @@ pub(super) fn unanalyzable_finding(file: &str, line: usize, detail: &str) -> Rul
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line,
-        message: format!("{file}:{line}: cannot verify gh api arguments ({detail})."),
+        message: with_message(
+            rule_message,
+            format!("{file}:{line}: cannot verify gh api arguments ({detail})."),
+        ),
         import: None,
         target: Some("unanalyzable".to_owned()),
     }
@@ -138,23 +149,13 @@ pub fn has_shebang(source: &str) -> bool {
     source.trim_start_matches('\u{feff}').starts_with("#!")
 }
 
-fn non_posix_shebang(source: &str) -> Option<&str> {
-    let first = source.lines().next()?.strip_prefix("#!")?.trim();
-    let mut parts = first.split_whitespace();
-    let exe = parts.next()?;
-    let base = exe.rsplit(['/', '\\']).next().unwrap_or(exe);
-    let interp = if base == "env" {
-        parts
-            .find(|part| !part.starts_with('-'))
-            .map(|part| part.rsplit(['/', '\\']).next().unwrap_or(part))?
-    } else {
-        base
-    };
+fn non_posix_shebang(source: &str) -> Option<String> {
+    let interp = crate::shebang::interpreter(source)?;
     let clean = interp
         .strip_suffix(".exe")
         .or_else(|| interp.strip_suffix(".EXE"))
-        .unwrap_or(interp);
-    (!matches!(clean, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh")).then_some(clean)
+        .unwrap_or(&interp);
+    (!matches!(clean, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh")).then(|| clean.to_owned())
 }
 
 pub(super) fn find_gh_api_line(script: &str) -> Option<usize> {

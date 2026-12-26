@@ -556,6 +556,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/calls.test.ts",
+          "line": 34,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "check(\"renamed\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 35,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "verify.each([1])(\"parameter %i\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
           "line": 8,
           "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",

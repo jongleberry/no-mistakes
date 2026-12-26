@@ -1,0 +1,11 @@
+filesystem:
+  skipDirectories: [admin]
+projects:
+  shop:
+    type: server
+    root: .
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    enqueue:
+      - { callee: enqueueJob, queue: 0, job: 1 }

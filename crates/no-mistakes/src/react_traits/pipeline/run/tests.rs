@@ -11,6 +11,35 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 #[test]
+fn follows_named_barrels_and_direct_fetch_helpers() {
+    let root = fixture("fetch-indirection");
+    let results = run_analyze_inner(
+        &root,
+        &FileConfig {
+            frontend_root: Some("src".to_owned()),
+            assert_no_fetch: Some(true),
+        },
+        &["src/View.tsx".to_owned(), "src/index.ts".to_owned()],
+        None,
+    )
+    .unwrap();
+    let mut found = results
+        .iter()
+        .filter(|component| {
+            !component.fetches.is_empty()
+                || component
+                    .inherited_from_children
+                    .as_ref()
+                    .is_some_and(|traits| traits.has_fetch)
+        })
+        .map(|component| component.name.as_str())
+        .collect::<Vec<_>>();
+    found.sort_unstable();
+    assert_eq!(found, ["Arrow", "Barrel", "Helper", "Local"]);
+    assert_eq!(results.len(), 9);
+}
+
+#[test]
 fn run_analyze_inner_covers_root_fallback_child_aggregation_and_errors() {
     let root = fixture("nested");
     let file_config = FileConfig {
@@ -100,6 +129,24 @@ fn run_analyze_accepts_parent_relative_frontend_root_and_child_refs() {
     let mut cache = HashMap::from([(button_path, vec![button])]);
     let agg = aggregate_children(&home, &mut cache, &app_root, &mut HashSet::new());
     assert!(agg.has_props);
+}
+
+#[test]
+fn missing_literal_is_visible_beside_a_matching_glob() {
+    let root = fixture("nested");
+    let config = FileConfig {
+        frontend_root: Some("app".to_string()),
+        assert_no_fetch: None,
+    };
+    let mut targets = vec![
+        "components/*.tsx".to_string(),
+        "absent/**/*.tsx".to_string(),
+    ];
+    let files = run_analyze_inner(&root, &config, &targets, None).unwrap();
+    assert!(files.iter().any(|component| component.name == "default"));
+    targets.push("components/Missing.tsx".to_string());
+    let error = run_analyze_inner(&root, &config, &targets, None).unwrap_err();
+    assert_eq!(error.to_string(), "not a file: components/Missing.tsx");
 }
 
 #[test]

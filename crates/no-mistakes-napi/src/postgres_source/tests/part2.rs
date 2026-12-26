@@ -1,6 +1,24 @@
 use super::*;
 
 #[test]
+fn native_binding_preserves_like_declarations_and_diagnostics() {
+    let parse = |input| {
+        serde_json::from_str::<serde_json::Value>(&parse_postgres_sql_json_impl(input).unwrap())
+            .unwrap()
+    };
+    let sql = include_str!("../../../../../fixtures/postgres-facts/source/like.sql");
+    let mixed = include_str!("../../../../../fixtures/postgres-facts/source/like-options.sql");
+    let single = parse(serde_json::json!({"sql": sql}));
+    let batch = parse(serde_json::json!([{"sql": sql}, {"sql": mixed}]));
+    assert_eq!(single, batch[0]);
+    assert_eq!(single["diagnostics"], serde_json::json!([]));
+    assert_eq!(single["statements"][0]["kind"], "createTable");
+    assert_eq!(single["statements"][0]["table"]["sql"], "moss_copy");
+    assert_eq!(batch[1]["diagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(batch[1]["statements"][1]["table"]["sql"], "moss_tail");
+}
+
+#[test]
 fn supplied_import_projection_keeps_authored_text_and_effects_distinct() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

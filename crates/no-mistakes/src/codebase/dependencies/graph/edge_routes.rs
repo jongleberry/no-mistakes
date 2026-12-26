@@ -94,15 +94,27 @@ fn collect_route_edges_with_graph_files(
         };
     all_defs.extend(backend_defs);
     all_defs.extend(collect_native_route_defs(
-        root, graph_files, config_options, resolution.dotnet_facts, resolution.swift_facts, resolution.session,
+        root,
+        graph_files,
+        config_options,
+        resolution.dotnet_facts,
+        resolution.swift_facts,
+        resolution.session,
     ));
-    if !opts.frontend_root.is_empty() {
-        let frontend_abs = no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root);
-        all_defs.extend(defs_frontend::collect_frontend_routes_from_files(&frontend_abs, graph_files.all()));
+    let frontend_abs = (!opts.frontend_root.is_empty())
+        .then(|| no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root));
+    if let Some(frontend_abs) = frontend_abs.as_deref() {
+        all_defs.extend(defs_frontend::collect_frontend_routes_from_files(
+            frontend_abs,
+            graph_files.all(),
+        ));
     }
     all_defs.sort();
     all_defs.dedup();
-    all_defs.extend(crate::routes::rewrites::expand_rewrites_as_tuples(&config_options.rewrites, &all_defs));
+    all_defs.extend(crate::routes::rewrites::expand_rewrites_as_tuples(
+        &config_options.rewrites,
+        &all_defs,
+    ));
     all_defs.sort();
     all_defs.dedup();
     if all_defs.is_empty() {
@@ -111,7 +123,10 @@ fn collect_route_edges_with_graph_files(
 
     let mut pattern_to_files: HashMap<String, Vec<PathBuf>> = HashMap::new();
     for (file, pattern) in &all_defs {
-        pattern_to_files.entry(pattern.clone()).or_default().push(file.clone());
+        pattern_to_files
+            .entry(pattern.clone())
+            .or_default()
+            .push(file.clone());
     }
     let mut all_patterns: Vec<String> = pattern_to_files.keys().cloned().collect();
     all_patterns.sort();
@@ -119,74 +134,51 @@ fn collect_route_edges_with_graph_files(
     let backend_exact = opts.backend_exact_paths.clone();
     let has_backend_filter = !backend_prefixes.is_empty() || !backend_exact.is_empty();
 
-    let scan_globs: Vec<String> = if opts.scan_patterns.is_empty() {
-        vec!["**/*.tsx".into(), "**/*.ts".into(), "**/*.mts".into()]
-    } else {
-        opts.scan_patterns.clone()
-    };
-    let mut scan_gb = GlobSetBuilder::new();
-    for glob in scan_globs.iter().filter_map(|g| Glob::new(g).ok()) {
-        scan_gb.add(glob);
-    }
-    let scan_patterns = scan_gb
-        .build()
-        .expect("globset with individually validated scan globs should build");
+    let scan_files = route_scan_files(root, opts, graph_files);
 
-    let scan_files: Vec<PathBuf> = graph_files
-        .all()
-        .iter()
-        .filter(|p| {
-            p.strip_prefix(root)
-                .map(|rel| scan_patterns.is_match(rel))
-                .unwrap_or(false)
-        })
-        .cloned()
-        .collect();
-
-    edges.par_extend(scan_files
-        .into_par_iter()
-        .flat_map_iter(|path| {
-            let mut edges = Vec::new();
-            let mut push_edges_for_refs = |route_patterns: Vec<&str>| {
-                for route_pattern in route_patterns {
-                    if route_pattern_should_skip(
-                        route_pattern,
-                        &backend_prefixes,
-                        &backend_exact,
-                        has_backend_filter,
-                        opts.frontend_root.is_empty(),
-                    ) {
-                        continue;
-                    }
-                    push_matching_route_edges(
-                        &mut edges,
-                        &path,
-                        route_pattern,
-                        &all_patterns,
-                        &pattern_to_files,
-                        interner,
-                    );
+    edges.par_extend(scan_files.into_par_iter().flat_map_iter(|path| {
+        let mut edges = Vec::new();
+        let mut push_edges_for_refs = |route_patterns: Vec<&str>| {
+            for route_pattern in route_patterns {
+                if route_pattern_should_skip(
+                    route_pattern,
+                    &backend_prefixes,
+                    &backend_exact,
+                    has_backend_filter,
+                    opts.frontend_root.is_empty(),
+                ) {
+                    continue;
                 }
-            };
-            if let Some(file_facts) = facts.and_then(|facts| facts.get_ts_facts(&path)) {
-                push_edges_for_refs(
-                    file_facts
-                        .route_refs
-                        .iter()
-                        .map(|route_ref| route_ref.pattern.as_str())
-                        .collect(),
-                );
-                let helper_patterns = route_helper_ref_patterns(
+                push_matching_route_edges(
+                    &mut edges,
                     &path,
-                    file_facts,
-                    facts.expect("route facts are available when file facts were found"),
-                    resolver,
-                    graph_files,
+                    route_pattern,
+                    &all_patterns,
+                    &pattern_to_files,
+                    frontend_abs.as_deref(),
+                    interner,
                 );
-                push_edges_for_refs(helper_patterns.iter().map(String::as_str).collect());
             }
-            edges
-        }));
+        };
+        if let Some(file_facts) = facts.and_then(|facts| facts.get_ts_facts(&path)) {
+            push_edges_for_refs(
+                file_facts
+                    .route_refs
+                    .iter()
+                    .map(|route_ref| route_ref.pattern.as_str())
+                    .collect(),
+            );
+            let helper_patterns = route_helper_ref_patterns(
+                &path,
+                file_facts,
+                facts.expect("route facts are available when file facts were found"),
+                resolver,
+                graph_files,
+            );
+            push_edges_for_refs(helper_patterns.iter().map(String::as_str).collect());
+        }
+        edges
+    }));
     edges.sort();
     edges.dedup();
     edges

@@ -5,16 +5,26 @@ use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use no_mistakes_rules_testing::test_no_skips::RustModuleRootKind;
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(crate) struct CargoTargetRoots {
     root: PathBuf,
     packages: FxHashMap<PathBuf, Package>,
     explicit_roots: PathSet,
+    failed_manifests: BTreeMap<PathBuf, (PathBuf, String)>,
 }
 
 impl CargoTargetRoots {
+    pub(crate) fn manifest_error(&self, path: &Path) -> Option<(&Path, &str)> {
+        let normalized = normalize_path(path);
+        normalized.ancestors().skip(1).find_map(|dir| {
+            self.failed_manifests
+                .get(dir)
+                .map(|(manifest, error)| (manifest.as_path(), error.as_str()))
+        })
+    }
+
     pub(crate) fn classify(&self, path: &Path) -> RustModuleRootKind {
         if path.ends_with("mod.rs") {
             return RustModuleRootKind::TargetRoot;
@@ -60,7 +70,7 @@ pub(crate) fn cargo_target_roots(
         .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("rs"))
         .map(|path| normalize_path(path))
         .collect();
-    let (manifests, raw) = load_manifests(&normalized_root, files, sources);
+    let (manifests, raw, failed_manifests) = load_manifests(&normalized_root, files, sources);
     let inherited_editions: FxHashMap<PathBuf, String> = manifests
         .iter()
         .filter_map(|(dir, manifest)| {
@@ -97,28 +107,41 @@ pub(crate) fn cargo_target_roots(
         root: normalized_root,
         packages,
         explicit_roots,
+        failed_manifests,
     }
 }
 
-fn load_manifests(
-    root: &Path,
-    files: &[PathBuf],
-    sources: &SourceStore,
-) -> (
+type LoadedManifests = (
     FxHashMap<PathBuf, Manifest>,
     FxHashMap<PathBuf, toml::Value>,
-) {
+    BTreeMap<PathBuf, (PathBuf, String)>,
+);
+
+fn load_manifests(root: &Path, files: &[PathBuf], sources: &SourceStore) -> LoadedManifests {
     let mut queue: Vec<PathBuf> = files
         .iter()
         .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("Cargo.toml"))
         .map(|path| normalize_path(path))
         .collect();
     let (mut visited, mut manifests, mut raw) = (BTreeSet::new(), fx_map(), fx_map());
+    let mut failed_manifests = BTreeMap::new();
     while let Some(path) = queue.pop() {
         if !visited.insert(path.clone()) {
             continue;
         }
-        let Some((val, manifest, dir)) = parse_manifest(&path, sources) else {
+        let source = match sources.read_path(&path) {
+            Ok(source) => source,
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    if let Some(dir) = path.parent() {
+                        failed_manifests
+                            .insert(dir.to_path_buf(), (path.clone(), error.to_string()));
+                    }
+                }
+                continue;
+            }
+        };
+        let Some((val, manifest, dir)) = parse_manifest(&path, &source) else {
             continue;
         };
         if let Some(ws_dir) = manifest.workspace_path(dir) {
@@ -129,15 +152,11 @@ fn load_manifests(
         manifests.insert(dir.to_path_buf(), manifest);
         raw.insert(dir.to_path_buf(), val);
     }
-    (manifests, raw)
+    (manifests, raw, failed_manifests)
 }
 
-fn parse_manifest<'a>(
-    path: &'a Path,
-    sources: &SourceStore,
-) -> Option<(toml::Value, Manifest, &'a Path)> {
-    let source = sources.read_path(path).ok()?;
-    let val = toml::from_str::<toml::Value>(&source).ok()?;
+fn parse_manifest<'a>(path: &'a Path, source: &str) -> Option<(toml::Value, Manifest, &'a Path)> {
+    let val = toml::from_str::<toml::Value>(source).ok()?;
     let manifest = Manifest::deserialize(val.clone()).ok()?;
     Some((val, manifest, path.parent()?))
 }

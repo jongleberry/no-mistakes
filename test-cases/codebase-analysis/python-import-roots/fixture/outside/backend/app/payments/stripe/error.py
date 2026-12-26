@@ -1,0 +1,2 @@
+class CardDeclined(Exception):
+    pass

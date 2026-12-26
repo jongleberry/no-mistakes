@@ -1,6 +1,24 @@
 //! Comment detection for languages that have a parser in this crate. A source
 //! the parser rejects has content, so it is never reported as comments only.
 
+/// Rust allows nested comments. Its lexer also distinguishes a script's
+/// shebang from an inner attribute such as `#![forbid(unsafe_code)]`.
+pub(super) fn has_real_content_rust(content: &str) -> bool {
+    use ra_ap_rustc_lexer::{strip_shebang, tokenize, FrontmatterAllowed, TokenKind};
+    let start = strip_shebang(content).unwrap_or_default();
+    tokenize(&content[start..], FrontmatterAllowed::No).any(|token| {
+        !matches!(
+            token.kind,
+            TokenKind::Whitespace
+                | TokenKind::LineComment { .. }
+                | TokenKind::BlockComment {
+                    terminated: true,
+                    ..
+                }
+        )
+    })
+}
+
 /// Python: comments are not syntax, so a module with no statements holds none.
 /// A docstring is a statement.
 pub(super) fn has_real_content_python(content: &str) -> bool {

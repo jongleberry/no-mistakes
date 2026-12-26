@@ -1,0 +1,3 @@
+- repository: agents-md-max-size
+  name: source
+  exclude: ["docs/**"]

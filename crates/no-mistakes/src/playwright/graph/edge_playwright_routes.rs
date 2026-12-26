@@ -164,6 +164,9 @@ fn collect_playwright_route_edges_for_settings(
             facts,
             imports,
             context: &test_analysis,
+            lowering: scope.navigation_lowering,
+            resolve_cache: dashmap::DashMap::new(),
+            lowered_files: std::sync::atomic::AtomicU64::new(0),
         };
         let pages = |pages| with_layouts(pages, &frontend_root, &all_file_set);
         let reached = specs.collect(&test_files, &routes, pages);

@@ -48,7 +48,7 @@ pub(super) fn expect_value<'a>(arg: Option<&Runtime<'a>>) -> Runtime<'a> {
     if matches!(arg, Some(Runtime::OpaqueFixture)) {
         Runtime::OpaqueAssertion
     } else if arg.is_some_and(is_pending_or_awaited_callback) {
-        Runtime::PendingCallback
+        Runtime::PendingAssertion
     } else {
         Runtime::Assertion(arg.and_then(assertion_subject))
     }

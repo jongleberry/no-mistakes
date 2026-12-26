@@ -174,6 +174,9 @@ impl<'a> Frame<'a> {
             receiver if is_fixture_container(&receiver) => {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
             }
+            Runtime::PendingAssertion => {
+                return self.call_pending_assertion(method, invocation, effects);
+            }
             receiver => {
                 if let Runtime::Record(ref record) = receiver {
                     record.escape();

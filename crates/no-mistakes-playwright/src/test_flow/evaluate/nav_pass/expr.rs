@@ -84,9 +84,13 @@ impl<'a> NavPass<'a, '_, '_> {
     }
 }
 
-pub(super) fn expect_value<'a>(arg: Option<&NavValue<'a>>) -> NavValue<'a> {
+pub(super) fn expect_value<'a>(arg: Option<&NavValue<'a>>, poll: bool) -> NavValue<'a> {
     if arg.is_some_and(is_pending_or_awaited_callback) {
-        NavValue::PendingCallback
+        if poll {
+            NavValue::PendingCallback
+        } else {
+            NavValue::PendingAssertion
+        }
     } else {
         NavValue::Assertion
     }

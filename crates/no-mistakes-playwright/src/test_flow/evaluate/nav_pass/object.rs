@@ -65,6 +65,12 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Page(id) if name == "mouse" => (NavValue::Mouse(id), NavCount::Exact(0)),
             NavValue::OpaqueFixture => (NavValue::OpaqueFixture, NavCount::Exact(0)),
             NavValue::Assertion if name == "not" => (NavValue::Assertion, NavCount::Exact(0)),
+            NavValue::PendingAssertion if name == "not" => {
+                (NavValue::PendingAssertion, NavCount::Exact(0))
+            }
+            NavValue::PendingAssertion if matches!(name, "resolves" | "rejects") => {
+                (NavValue::PendingCallback, NavCount::Exact(0))
+            }
             _ => (NavValue::Other, NavCount::Exact(0)),
         })
     }
@@ -164,5 +170,22 @@ impl<'a> NavPass<'a, '_, '_> {
             return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
         }
         Ok((returned, outcome.counts.max_any()))
+    }
+
+    pub(super) fn eval_pending_assertion(
+        &mut self,
+        method: &str,
+        args: &[NavValue<'a>],
+        awaited: bool,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        super::expr::check_unknown_args(args)
+            .inspect_err(|_| self.note_call(Some(&method.into())))?;
+        if method == "toPass" {
+            return Ok((
+                super::expr::pending_call_result(&NavValue::PendingCallback, args, awaited)?,
+                NavCount::Exact(0),
+            ));
+        }
+        Ok((NavValue::Other, NavCount::Exact(0)))
     }
 }

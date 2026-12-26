@@ -30,7 +30,10 @@ impl<'a> NavPass<'a, '_, '_> {
                     if expanded.opaque_spread {
                         return Err(OPAQUE_SPREAD);
                     }
-                    (expect_value(expanded.evaluated.first()), NavCount::Exact(0))
+                    (
+                        expect_value(expanded.evaluated.first(), false),
+                        NavCount::Exact(0),
+                    )
                 }
                 NavValue::OpaqueFixture => {
                     check_unknown_args(&expanded.evaluated)?;
@@ -101,9 +104,10 @@ impl<'a> NavPass<'a, '_, '_> {
                 Ok((NavValue::Locator(next), NavCount::Exact(0)))
             }
             NavValue::Page(page) => self.eval_page_call(frame, (page, method), args, awaited, line),
-            NavValue::Expect if matches!(method, "soft" | "poll") => {
-                Ok((expect_value(args.first()), NavCount::Exact(0)))
-            }
+            NavValue::Expect if matches!(method, "soft" | "poll") => Ok((
+                expect_value(args.first(), method == "poll"),
+                NavCount::Exact(0),
+            )),
             NavValue::Registrar if method == "step" => {
                 Err("could not analyze Playwright operations inside test.step")
             }
@@ -137,6 +141,7 @@ impl<'a> NavPass<'a, '_, '_> {
             receiver if is_fixture_container(&receiver) => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }
+            NavValue::PendingAssertion => self.eval_pending_assertion(method, args, awaited),
             receiver => {
                 if let NavValue::Record(ref record) = receiver {
                     record.escape();

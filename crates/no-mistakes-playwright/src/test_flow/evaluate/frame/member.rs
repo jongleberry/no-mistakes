@@ -62,6 +62,10 @@ impl<'a> Frame<'a> {
             Runtime::OpaqueFixture => Runtime::OpaqueFixture,
             Runtime::OpaqueAssertion if name == "not" => Runtime::OpaqueAssertion,
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
+            Runtime::PendingAssertion if name == "not" => Runtime::PendingAssertion,
+            Runtime::PendingAssertion if matches!(name, "resolves" | "rejects") => {
+                Runtime::PendingCallback
+            }
             _ => Runtime::Other,
         })
     }
@@ -94,5 +98,23 @@ impl<'a> Frame<'a> {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
         Ok(result)
+    }
+
+    pub(in crate::test_flow::evaluate) fn call_pending_assertion(
+        &self,
+        method: &str,
+        (args, awaited): (&[Runtime<'a>], bool),
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        crate::test_flow::evaluate::calls::unknown(args)
+            .inspect_err(|_| effects.note_call(Some(&method.into())))?;
+        if method == "toPass" {
+            return if awaited {
+                Err(super::super::handles::INLINE_CALLBACK)
+            } else {
+                Ok(Runtime::PendingCallback)
+            };
+        }
+        Ok(Runtime::Other)
     }
 }

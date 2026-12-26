@@ -490,3 +490,28 @@ test('const-bound formatter with plain return value stays clean', async ({ page 
   await page.getByRole('button').click();
   return 'done';
 });
+
+test('awaited expect toEqual on formatted array stays clean', async ({ page }) => {
+  await expect(labels.map((label) => label.trim())).toEqual(['Catalog']);
+  await expect(labels.map((label) => label.trim())).not.toEqual(['Other']);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback in awaited expect toPass stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await expect(() => clickAction(sessionPage)).toPass();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback in stored expect toPass awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const pending = expect(() => clickAction(sessionPage)).toPass();
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

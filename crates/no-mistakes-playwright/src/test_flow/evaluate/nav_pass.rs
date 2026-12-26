@@ -37,6 +37,7 @@ enum NavValue<'a> {
     Registrar,
     Callback(bool),
     PendingCallback,
+    PendingAssertion,
     CallbackContainer,
     OpaqueFixture,
     Assertion,

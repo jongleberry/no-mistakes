@@ -17,7 +17,7 @@ mod lines;
 mod local_images;
 mod use_image;
 
-use certainty::command_definitely_runs;
+use certainty::{command_backgrounded, command_definitely_runs};
 pub(super) use collect_builds::collect_builds;
 use local_images::{insert_built, remove_built};
 
@@ -75,7 +75,10 @@ pub(super) fn scan_step(
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
         let deferred = execution_scope::nested_under_trap(&script.commands, command);
-        let certainty = if deferred || !command_definitely_runs(&script.commands, command) {
+        let certainty = if deferred
+            || command_backgrounded(&script.commands, command)
+            || !command_definitely_runs(&script.commands, command)
+        {
             BuildCertainty::Uncertain
         } else if step_certain {
             BuildCertainty::Certain

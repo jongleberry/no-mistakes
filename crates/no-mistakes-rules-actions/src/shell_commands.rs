@@ -64,6 +64,8 @@ pub struct Command {
     pub environment: Vec<assignments::Assignment>,
     /// The command definitely runs when its enclosing script runs.
     pub definitely_runs: bool,
+    /// The shell starts the command without waiting for it before the next command.
+    pub backgrounded: bool,
     /// Byte range in the script; `None` for a command read from quoted text
     /// or a here-document.
     pub range: Option<Range<usize>>,

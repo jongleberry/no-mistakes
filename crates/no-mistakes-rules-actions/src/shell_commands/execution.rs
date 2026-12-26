@@ -32,6 +32,23 @@ pub(super) fn definitely_runs(mut node: Node<'_>) -> bool {
     true
 }
 
+/// Whether the shell starts a command without waiting for it before the next
+/// command. `&` is a terminator sibling of the statement it backgrounds.
+pub(super) fn backgrounded(mut node: Node<'_>) -> bool {
+    loop {
+        if node
+            .next_sibling()
+            .is_some_and(|sibling| sibling.kind() == "&")
+        {
+            return true;
+        }
+        let Some(parent) = node.parent() else {
+            return false;
+        };
+        node = parent;
+    }
+}
+
 fn after_shell_operator(list: Node<'_>, node: Node<'_>) -> bool {
     for child in list.children(&mut list.walk()) {
         if child.id() == node.id() {

@@ -265,3 +265,69 @@ fn dynamic_and_unusual_unsets_invalidate_conservatively() {
         );
     }
 }
+
+#[test]
+fn background_builds_do_not_exempt_uses_before_completion() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build -t redis:7 . & docker run redis:7\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn read_replaces_inherited_values_before_later_expansion() {
+    let source = concat!(
+        "env:\n  IMAGE: ghcr.io/acme/runner:1\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          read -r IMAGE <<< redis:7\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn read_option_and_destination_forms_invalidate_conservatively() {
+    let source = concat!(
+        "env:\n",
+        "  IMAGE: ghcr.io/acme/runner:1\n",
+        "  REPLY: ghcr.io/acme/runner:1\n",
+        "  IMAGES: ghcr.io/acme/runner:1\n",
+        "  INLINE: ghcr.io/acme/runner:1\n",
+        "  IMAGE2: ghcr.io/acme/runner:1\n",
+        "  IMAGE3: ghcr.io/acme/runner:1\n",
+        "  MAPS: ghcr.io/acme/runner:1\n",
+        "  MAPFILE: ghcr.io/acme/runner:1\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          read -r IMAGE <<< redis:7\n",
+        "          read <<< redis:7\n",
+        "          read -a IMAGES <<< redis:7\n",
+        "          read -aINLINE <<< redis:7\n",
+        "          read -- IMAGE2 <<< redis:7\n",
+        "          read -p prompt -t 1 -n 1 IMAGE3 <<< redis:7\n",
+        "          read 'IMAGES[0]' <<< redis:7\n",
+        "          read \"$DYNAMIC\" <<< redis:7\n",
+        "          mapfile MAPS <<< redis:7\n",
+        "          mapfile -n 1 <<< redis:7\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}

@@ -1,0 +1,59 @@
+//! Conservative updates to shell variable bindings.
+
+use super::shell_env::remember;
+use super::target_env::invalidate;
+use rustc_hash::FxHashMap;
+
+pub(super) enum BindingUpdate {
+    Named(String),
+    Unknown,
+}
+
+/// Apply binding removals or writes whose values cannot be proven. An unknown
+/// target can name any variable, so every known binding becomes unknown rather
+/// than one binding being guessed.
+pub(super) fn apply(
+    updates: Vec<BindingUpdate>,
+    shell: &mut FxHashMap<String, String>,
+    child: &mut FxHashMap<String, String>,
+    assigned: &mut Vec<String>,
+) {
+    for update in updates {
+        match update {
+            BindingUpdate::Named(name) => remove(&name, shell, child, assigned),
+            BindingUpdate::Unknown => {
+                let mut names = shell
+                    .keys()
+                    .chain(child.keys())
+                    .filter(|name| !name.starts_with('\0'))
+                    .cloned()
+                    .collect::<Vec<_>>();
+                names.sort();
+                names.dedup();
+                for name in names {
+                    remove(&name, shell, child, assigned);
+                }
+            }
+        }
+    }
+}
+
+fn remove(
+    name: &str,
+    shell: &mut FxHashMap<String, String>,
+    child: &mut FxHashMap<String, String>,
+    assigned: &mut Vec<String>,
+) {
+    invalidate(shell, name);
+    invalidate(child, name);
+    remember(assigned, name);
+}
+
+pub(super) fn shell_identifier(text: &str) -> bool {
+    let mut chars = text.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first == '_' || first.is_ascii_alphabetic())
+        && chars.all(|character| character == '_' || character.is_ascii_alphanumeric())
+}

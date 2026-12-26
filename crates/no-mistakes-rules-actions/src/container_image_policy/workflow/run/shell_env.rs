@@ -115,7 +115,18 @@ impl<'a> Analyzer<'a> {
                     }
                 }
             }
-            super::unsets::apply(command, &mut shell, &mut child, &mut assigned);
+            super::binding_updates::apply(
+                super::unsets::read(command),
+                &mut shell,
+                &mut child,
+                &mut assigned,
+            );
+            super::binding_updates::apply(
+                super::reads::read(command),
+                &mut shell,
+                &mut child,
+                &mut assigned,
+            );
         }
         while let Some(assignment) = assignments.get(assignment_index) {
             apply_assignment(&mut shell, assignment, self.original);

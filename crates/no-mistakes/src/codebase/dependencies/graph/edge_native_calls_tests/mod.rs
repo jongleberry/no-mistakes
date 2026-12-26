@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 mod ambiguity;
 mod call_parity;
 mod csharp;
+mod csharp_dispatch;
 mod demand;
 mod local_fn_syntax_gaps;
 mod rust;

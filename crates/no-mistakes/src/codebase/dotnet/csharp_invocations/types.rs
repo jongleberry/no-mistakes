@@ -109,7 +109,8 @@ pub(crate) struct CSharpInvocation {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CSharpFileInvocations {
     pub decls: Vec<CSharpCallableDecl>,
-    pub type_decls: Vec<(Option<String>, String)>,
+    pub type_decls: Vec<String>,
+    pub file_local_types: Vec<String>,
     pub using_aliases: Vec<CSharpUsingAlias>,
     pub static_usings: Vec<CSharpStaticUsing>,
     pub namespace_usings: Vec<CSharpNamespaceUsing>,

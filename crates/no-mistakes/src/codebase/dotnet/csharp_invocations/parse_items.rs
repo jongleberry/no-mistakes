@@ -63,18 +63,18 @@ impl WalkCtx<'_> {
         if name.is_empty() {
             return;
         }
-        self.types
-            .push(super::parse_helpers::type_with_arity(name, node));
-        self.out.type_decls.push((
-            self.current_namespace(),
-            self.current_type().unwrap_or_default(),
-        ));
+        let ty = super::parse_helpers::type_with_arity(name, node);
+        let fq = self.canonical_scope(&ty);
+        if super::access::has_modifier(node, self.source, "file") {
+            self.out.file_local_types.push(fq.clone());
+        }
+        self.out.type_decls.push(fq);
+        self.types.push(ty);
         let prev_block = self.push_block();
         self.walk_children(node);
         self.block_id = prev_block;
         self.types.pop();
     }
-
     pub(super) fn walk_callable(&mut self, node: Node<'_>) {
         let Some(name_node) = node.child_by_field_name("name") else {
             return;
@@ -85,7 +85,7 @@ impl WalkCtx<'_> {
         }
         let is_ctor = node.kind() == "constructor_declaration";
         let member = super::access::member_name(node, self.source, &name);
-        let scope = self.canonical_scope(member);
+        let scope = self.canonical_scope(&member);
         let decl_idx = self.out.decls.len();
         if let Some(ids) = &mut self.decl_ids {
             ids.push(node.id());

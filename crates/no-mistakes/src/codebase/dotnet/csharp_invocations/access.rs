@@ -88,19 +88,32 @@ impl FileResolveCtx<'_> {
 }
 
 pub(super) fn is_static(node: Node<'_>, source: &str) -> bool {
+    has_modifier(node, source, "static")
+}
+
+pub(super) fn has_modifier(node: Node<'_>, source: &str, keyword: &str) -> bool {
     let mut cursor = node.walk();
     let found = node
         .named_children(&mut cursor)
-        .any(|n| n.kind() == "modifier" && &source[n.byte_range()] == "static");
+        .any(|n| n.kind() == "modifier" && &source[n.byte_range()] == keyword);
     found
 }
 
-pub(super) fn member_name<'a>(node: Node<'_>, source: &str, name: &'a str) -> &'a str {
-    if node.kind() != "constructor_declaration" {
-        name
-    } else if is_static(node, source) {
-        ".cctor"
-    } else {
-        ".ctor"
+pub(super) fn member_name(node: Node<'_>, source: &str, name: &str) -> String {
+    if node.kind() == "constructor_declaration" {
+        return if is_static(node, source) {
+            ".cctor"
+        } else {
+            ".ctor"
+        }
+        .into();
     }
+    // Explicit implementations are separate members, never ordinary overloads.
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        if child.kind() == "explicit_interface_specifier" {
+            return format!("{}{name}", &source[child.byte_range()]);
+        }
+    }
+    name.into()
 }

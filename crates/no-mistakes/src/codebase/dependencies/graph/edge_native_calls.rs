@@ -1,4 +1,5 @@
-type NativeUnknowns = FxHashMap<PathBuf, FxHashMap<(u32, crate::codebase::dependencies::extract::InvocationKind), &'static str>>;
+// Nested calls can share an offset and kind. Include the callee span length.
+type NativeUnknowns = FxHashMap<PathBuf, FxHashMap<(u32, crate::codebase::dependencies::extract::InvocationKind, usize), &'static str>>;
 
 /// Outputs collected from native (Rust, C#, Swift) call-identity frontends.
 struct NativeCallOutputs<'a> {
@@ -127,7 +128,7 @@ fn collect_native_call_edges(
 impl DepGraph {
     /// Why the native resolver could not prove a target for this occurrence.
     pub fn native_unknown_reason(&self, site: &ResolvedCallSite) -> Option<&'static str> {
-        self.native_unknowns.get(&site.file)?.get(&(site.offset, site.invocation)).copied()
+        self.native_unknowns.get(&site.file)?.get(&(site.offset, site.invocation, site.source_callee.len())).copied()
     }
 
     /// Syntax recovery ranges recorded by native frontends for `path`, in

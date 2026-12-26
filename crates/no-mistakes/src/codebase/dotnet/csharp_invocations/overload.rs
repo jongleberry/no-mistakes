@@ -42,7 +42,7 @@ impl FileResolveCtx<'_> {
         };
         let mut visible = Vec::new();
         for &(path, decl) in entries {
-            if !self.is_visible(path)
+            if !self.is_visible(path, fq)
                 || (inv.type_arity != 0 && inv.type_arity != decl.type_arity)
                 || !arguments_compatible(inv, decl)
             {

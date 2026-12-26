@@ -48,3 +48,20 @@ public class Batch
         return new();
     }
 }
+
+public interface ITrace { void Record(int id); }
+
+public class Trace : ITrace
+{
+    void ITrace.Record(int id) {}
+    public void Record(long id) {}
+    public Trace Make() => this;
+    public void Run()
+    {
+        Record(1);
+        Badge.Draw(1);
+        Make().Run();
+    }
+}
+
+file class Badge { public static void Draw(long id) {} }

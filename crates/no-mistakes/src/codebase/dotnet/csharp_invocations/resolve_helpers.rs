@@ -115,7 +115,7 @@ impl super::resolve::FileResolveCtx<'_> {
     pub(super) fn visible_type(&self, name: &str) -> bool {
         self.types_by_fq
             .get(name)
-            .is_some_and(|files| files.iter().any(|f| self.is_visible(f)))
+            .is_some_and(|files| files.iter().any(|f| self.is_visible(f, name)))
     }
 
     pub(super) fn resolve_type_fq(

@@ -18,7 +18,7 @@ impl FileResolveCtx<'_> {
             RepoDeclLookup::NotFound => {}
         }
         if let Some(files) = self.types_by_fq.get(&fq) {
-            let visible: Vec<&PathBuf> = files.iter().filter(|f| self.is_visible(f)).collect();
+            let visible: Vec<&PathBuf> = files.iter().filter(|f| self.is_visible(f, &fq)).collect();
             return match visible.as_slice() {
                 [only] => Ok(self.repo_target(only, &fq)),
                 [] if fq.contains('.') => Ok(split_external_target(&fq)),

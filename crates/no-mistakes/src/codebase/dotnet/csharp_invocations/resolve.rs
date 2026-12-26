@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) struct CSharpInvocationOutput {
-    pub unknowns: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), &'static str>>,
+    pub unknowns: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind, usize), &'static str>>,
     pub edges: Vec<Edge>,
     pub callable_nodes: Vec<NodeId>,
     pub call_sites: Vec<ResolvedCallSite>,
@@ -26,7 +26,7 @@ pub(crate) fn resolve_dotnet_invocations(
     interner: &PathInterner,
 ) -> CSharpInvocationOutput {
     let mut unknowns =
-        FxHashMap::<PathBuf, FxHashMap<(u32, InvocationKind), &'static str>>::default();
+        FxHashMap::<PathBuf, FxHashMap<(u32, InvocationKind, usize), &'static str>>::default();
     let mut decls_by_fq: FxHashMap<String, Vec<super::overload::Candidate<'_>>> = fx_map();
     let mut types_by_fq: FxHashMap<String, Vec<PathBuf>> = fx_map();
     for (path, file) in &facts.files {
@@ -36,11 +36,11 @@ pub(crate) fn resolve_dotnet_invocations(
                 .or_default()
                 .push((path, decl));
         }
-        for (ns, ty) in &file.invocations.type_decls {
-            let fq = ns
-                .as_ref()
-                .map_or_else(|| ty.clone(), |ns| format!("{ns}.{ty}"));
-            types_by_fq.entry(fq).or_default().push(path.clone());
+        for fq in &file.invocations.type_decls {
+            types_by_fq
+                .entry(fq.clone())
+                .or_default()
+                .push(path.clone());
         }
     }
     let (mut edges, mut callable_nodes, mut call_sites) = (Vec::new(), Vec::new(), Vec::new());
@@ -71,10 +71,14 @@ pub(crate) fn resolve_dotnet_invocations(
                 ctx.resolve(inv)
             };
             let (target, repo_target) = result.unwrap_or_else(|reason| {
-                unknowns
-                    .entry(file_path.clone())
-                    .or_default()
-                    .insert((inv.start_byte as u32, inv.invocation_kind), reason);
+                unknowns.entry(file_path.clone()).or_default().insert(
+                    (
+                        inv.start_byte as u32,
+                        inv.invocation_kind,
+                        inv.source_callee.len(),
+                    ),
+                    reason,
+                );
                 (ResolvedCallTarget::Unknown, None)
             });
             push_native_call_site(
@@ -113,13 +117,27 @@ pub(super) struct FileResolveCtx<'a> {
 }
 
 impl FileResolveCtx<'_> {
-    pub(super) fn is_visible(&self, target: &Path) -> bool {
-        target == self.file.path.as_path()
-            || self
-                .facts
-                .files
-                .get(target)
-                .and_then(|f| f.project.as_ref())
+    pub(super) fn is_visible(&self, target: &Path, name: &str) -> bool {
+        if target == self.file.path {
+            return true;
+        }
+        let Some(other) = self.facts.files.get(target) else {
+            return false;
+        };
+        // A file-local type also hides ordinary types of the same name here.
+        let local = |file: &DotnetFileFacts| {
+            file.invocations.file_local_types.iter().any(|ty| {
+                name == ty
+                    || name
+                        .strip_prefix(ty)
+                        .is_some_and(|rest| rest.starts_with('.'))
+            })
+        };
+        !local(self.file)
+            && !local(other)
+            && other
+                .project
+                .as_ref()
                 .is_some_and(|p| self.allowed_projects.contains(p))
     }
 

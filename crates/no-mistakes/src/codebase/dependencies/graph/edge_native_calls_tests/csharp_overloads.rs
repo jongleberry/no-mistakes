@@ -118,11 +118,16 @@ fn base_calls_respect_interface_and_assembly_boundaries_and_generic_owners() {
         .call_sites_in_file(&file)
         .iter()
         .map(|site| match &site.target {
+            _ if graph.native_unknown_reason(site).is_some()
+                != matches!(site.target, ResolvedCallTarget::Unknown) =>
+            {
+                "misplaced diagnostic"
+            }
             ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
             ResolvedCallTarget::ModuleExport {
                 repository_target: Some((_, scope)),
                 ..
-            } => scope.as_str(),
+            } if scope == "Parcel.Freight.Unload" => scope.as_str(),
             ResolvedCallTarget::ModuleExport {
                 specifier,
                 export_path,
@@ -144,6 +149,10 @@ fn base_calls_respect_interface_and_assembly_boundaries_and_generic_owners() {
             "Outbox.IReceipt.Print(long)",
             "Random.Next",
             "Outbox.Batch..ctor",
+            "Outbox.Trace.Record",
+            "Outbox.Badge.Draw",
+            "Outbox.Trace.Make",
+            "?",
         ]
     );
 }

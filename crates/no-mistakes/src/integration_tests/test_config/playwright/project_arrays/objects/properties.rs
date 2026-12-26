@@ -90,6 +90,7 @@ pub(super) fn merge_property(
 }
 
 pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
+    options.dependencies = Some(vec![None]);
     obscure_browser_settings(options, ctx, span, |_| false, None);
     obscure_test_files(options, ctx, span);
 }
@@ -102,6 +103,9 @@ pub(super) fn obscure_by_spread<'a>(
     spread: &'a SpreadElement<'a>,
 ) {
     let omits = |key: &str| project_spread_omits(&spread.argument, key, ctx);
+    if !omits("dependencies") {
+        options.dependencies = Some(vec![None]);
+    }
     obscure_browser_settings(options, ctx, spread.span, omits, Some(&spread.argument));
     obscure_test_files(options, ctx, spread.span);
 }

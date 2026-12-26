@@ -32,6 +32,29 @@ fn changed_playwright_setup_project_impact_has_only_proven_edges() {
 }
 
 #[test]
+fn changed_playwright_setup_helper_reaches_a_project_with_an_opaque_override() {
+    let root = fixture("tern-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "beach/e2e/label.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 4, "{plan}");
+    assert!(selected
+        .iter()
+        .any(|test| test["test_file"] == "beach/e2e/ibis.spec.ts" && test["confidence"] == "low"));
+}
+
+#[test]
 fn changed_playwright_setup_project_follows_chains_in_its_config_only() {
     let root = fixture("tern-projects");
     let output = run(&[

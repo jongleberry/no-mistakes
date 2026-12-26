@@ -1,2 +1,3 @@
 import { test } from "@playwright/test";
-test("nest", async () => {});
+import { nestLabel } from "./label";
+test(nestLabel, async () => {});

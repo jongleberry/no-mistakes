@@ -1,8 +1,9 @@
+use super::super::configured_plan_candidates::bfs_path_find_set;
 use super::super::{Confidence, SelectedTest};
 use super::project_candidates::AffectedProjects;
 use super::DiscoveredTests;
-use crate::codebase::dependencies::graph::DepGraph;
-use std::collections::{BTreeMap, BTreeSet};
+use crate::codebase::dependencies::graph::{DepGraph, NodeId};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 // A setup project can have downstream projects of its own. Follow only
@@ -12,19 +13,14 @@ pub(super) fn candidates(
     graph: &DepGraph,
     discovered: &DiscoveredTests,
     changed: &[PathBuf],
+    tests: &HashSet<PathBuf>,
 ) -> Vec<SelectedTest> {
-    let mut downstream = BTreeMap::new();
-    for (project, setup) in graph.playwright_setup_projects() {
-        for dependency in &setup.dependencies {
-            downstream
-                .entry((project.config.as_deref(), dependency.as_deref()))
-                .or_insert_with(Vec::new)
-                .push(setup.name.as_deref());
-        }
-    }
-    if downstream.is_empty() {
+    if graph.playwright_setup_projects().next().is_none() {
         return Vec::new();
     }
+    let opaque = graph
+        .playwright_setup_projects()
+        .any(|(_, setup)| setup.dependencies.contains(&None));
     let mut storage = BTreeMap::new();
     for (config, state) in graph.storage_state_projects() {
         if let Some(project) = state.project.as_deref() {
@@ -48,6 +44,21 @@ pub(super) fn candidates(
             })
             .collect::<Vec<_>>();
         pending.extend(storage.get(file).into_iter().flatten().copied());
+        // A changed helper may reach a prerequisite via imports. Only an
+        // opaque consumer needs expansion beyond the canonical BFS here.
+        if opaque && pending.is_empty() {
+            let (hits, _) = bfs_path_find_set(graph, &NodeId::file(file), tests);
+            for (hit, _) in hits {
+                if let Some(targets) = hit
+                    .as_file()
+                    .and_then(|path| discovered.targets_by_path.get(path))
+                {
+                    pending.extend(targets.iter().filter_map(|target| {
+                        Some((target.config.as_deref(), target.project.as_deref()?, false))
+                    }));
+                }
+            }
+        }
         let origins = pending
             .iter()
             .map(|&(config, name, _)| (config, name))
@@ -60,7 +71,16 @@ pub(super) fn candidates(
             // An opaque array or spread could include this prerequisite.
             for key in [Some(name), None] {
                 let inferred = uncertain || key.is_none();
-                for &project in downstream.get(&(config, key)).into_iter().flatten() {
+                for (owner, setup) in graph.playwright_setup_projects() {
+                    if owner.config.as_deref() != config
+                        || !setup
+                            .dependencies
+                            .iter()
+                            .any(|dependency| dependency.as_deref() == key)
+                    {
+                        continue;
+                    }
+                    let project = setup.name.as_deref();
                     // A valid Playwright dependency cannot close a cycle.
                     if project
                         .is_some_and(|target| target == name || origins.contains(&(config, target)))

@@ -86,6 +86,6 @@ fn reexported(
                 && export
                     .specifier
                     .as_deref()
-                    .is_some_and(|module| framework_export(module, &export.local, &origin.receiver))
+                    .is_some_and(|module| framework_export(module, &export.local))
         })
 }

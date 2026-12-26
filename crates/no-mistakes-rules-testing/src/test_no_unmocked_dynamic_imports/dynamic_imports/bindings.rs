@@ -140,7 +140,7 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
 }
 
 fn module_origin(module: String, imported: String, receiver: &str) -> Origin {
-    if framework_export(&module, &imported, receiver) {
+    if framework_export(&module, &imported) {
         return Origin::Framework;
     }
     if matches!(module.as_str(), "vitest" | "@jest/globals") {
@@ -161,10 +161,10 @@ fn uncertain(receiver: &str) -> Origin {
     })
 }
 
-pub fn framework_export(source: &str, imported: &str, local: &str) -> bool {
+pub fn framework_export(source: &str, imported: &str) -> bool {
     matches!(
-        (source, imported, local),
-        ("vitest", "vi" | "vitest", "vi") | ("@jest/globals", "jest", "jest")
+        (source, imported),
+        ("vitest", "vi" | "vitest") | ("@jest/globals", "jest")
     )
 }
 

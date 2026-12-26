@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 type Paths = BTreeMap<String, BTreeSet<PathBuf>>;
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 struct Bindings {
     imports: BTreeMap<String, String>,
     paths: Paths,
@@ -22,6 +22,7 @@ struct Bindings {
 struct Loader<'a> {
     scope: Bindings,
     deferred: Vec<deferred::Body<'a>>,
+    loop_passes: usize,
     breaks: Bindings,
     continues: Bindings,
     file: PathBuf,
@@ -113,6 +114,9 @@ impl<'a> Visitor<'a> for Loader<'a> {
 
     fn visit_expr(&mut self, expr: &'a Expr) {
         if let Expr::Call(call) = expr {
+            if let Expr::Name(name) = call.func.as_ref() {
+                self.capture_call(name.id.as_str());
+            }
             if matches!(
                 self.name(&call.func).as_deref(),
                 Some("jinja2.FileSystemLoader" | "jinja2.loaders.FileSystemLoader")

@@ -73,10 +73,29 @@ impl<'a> Loader<'a> {
     fn loop_body(&mut self, initial: Bindings, body: &'a [Stmt], otherwise: &'a [Stmt]) {
         let outer_breaks = std::mem::take(&mut self.breaks);
         let outer_continues = std::mem::take(&mut self.continues);
-        self.visit_body(body);
+        // Feed normal and continue exits back to the loop header. Bound work
+        // per file, including nested loops and paths that grow on every pass.
+        let mut header = self.scope.clone();
+        let first = self.deferred.len();
+        loop {
+            self.visit_body(body);
+            self.scope.merge(std::mem::take(&mut self.continues));
+            self.scope.merge(header.clone());
+            let expanding = self
+                .scope
+                .paths
+                .values()
+                .chain(self.scope.attributes.values())
+                .any(|paths| paths.len() > 1024);
+            if self.scope == header || self.loop_passes >= 64 || expanding {
+                break;
+            }
+            self.loop_passes += 1;
+            header = self.scope.clone();
+            self.deferred.truncate(first);
+        }
         let exits = std::mem::replace(&mut self.breaks, outer_breaks);
-        self.scope
-            .merge(std::mem::replace(&mut self.continues, outer_continues));
+        self.continues = outer_continues;
         self.scope.merge(initial);
         // Only normal completion executes the else clause.
         self.visit_body(otherwise);

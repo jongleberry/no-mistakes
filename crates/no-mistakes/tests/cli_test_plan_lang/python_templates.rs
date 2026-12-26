@@ -179,3 +179,25 @@ fn jinja_loaders_are_scoped_to_definition_time_parameter_defaults() {
         &["tests/test_parameter.py"],
     );
 }
+
+#[test]
+fn jinja_loaders_are_scoped_across_loop_iterations() {
+    let root = fixture("python-template-loader");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/carried/card.html",
+        &["tests/test_carried.py"],
+    );
+}
+
+#[test]
+fn jinja_loaders_are_scoped_to_eager_helper_calls() {
+    let root = fixture("python-template-loader");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "tests/eager/card.html",
+        &["tests/test_eager.py"],
+    );
+}

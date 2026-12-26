@@ -6,14 +6,17 @@ impl GraphFiles {
             return;
         }
         let mut ordinary = self.unadmitted_copy();
-        let mut admitted = false;
+        let mut admitted = Vec::new();
         for (path, visible) in ordinary.all.iter().zip(&mut ordinary.visible) {
-            if !discovery.contains_visible(path) && discovery.reachable_visible_path(path).is_some() {
+            if *visible == 1
+                && !discovery.contains_visible(path)
+                && discovery.reachable_visible_path(path).is_some()
+            {
                 *visible = 0;
-                admitted = true;
+                admitted.push(path.clone());
             }
         }
-        if !admitted {
+        if admitted.is_empty() {
             return;
         }
         ordinary.canonical_visible.bump_universe();
@@ -21,7 +24,8 @@ impl GraphFiles {
         self.skipped.candidate_dir_mask = discovery.candidate_dir_mask();
         let tiers = std::sync::Arc::new(SkippedTiers {
             ordinary,
-            reachable: self.unadmitted_copy(),
+            candidates: GraphFiles::from_visible_candidates(admitted),
+            reachable_visible: std::sync::OnceLock::new(),
             cache: Default::default(),
         });
         self.mark_tiered(discovery.skipped.source.clone(), tiers);

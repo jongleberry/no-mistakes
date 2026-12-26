@@ -60,15 +60,17 @@ impl RouteIndex {
     /// absolute URL if its project base and a discovered page agree on it.
     pub fn navigation_paths(&self, raw: &str, bases: &[String]) -> Vec<String> {
         let full = crate::url::navigation_paths(raw, bases);
-        if !raw.starts_with('/') && !full.is_empty() && full.iter().all(|path| !self.can_open(path))
+        if crate::url::split_origin(raw).is_none()
+            || full.is_empty()
+            || full.iter().any(|path| self.can_open(path))
         {
-            if let Some(local) =
-                crate::url::normalize_url(raw, bases).filter(|path| self.can_open(path))
-            {
-                return vec![local];
-            }
+            return full;
         }
-        full
+        bases
+            .iter()
+            .filter_map(|base| crate::url::normalize_url(raw, std::slice::from_ref(base)))
+            .find(|path| self.can_open(path))
+            .map_or(full, |local| vec![local])
     }
 
     pub fn candidates<'a>(&'a self, reference_segments: &[&str]) -> Vec<&'a RouteTarget> {

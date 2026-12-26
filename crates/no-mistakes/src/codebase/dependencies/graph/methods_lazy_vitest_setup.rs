@@ -113,8 +113,10 @@ impl DepGraph {
                 continue;
             };
             for specifier in &targets.manual_mocks {
-                if let Some(mock) = mapped_jest_path(mapper, specifier, known_files)
-                    .and_then(|target| unique_mock(&target, |path| known_files.contains(path)))
+                for mock in mapped_jest_path(mapper, specifier, known_files)
+                    .into_iter()
+                    .flat_map(|target| adjacent_mock_paths(&target))
+                    .filter(|path| known_files.contains(path))
                 {
                     follow(&mock);
                     mappings.push((source.clone(), mock, EdgeKind::Resource));

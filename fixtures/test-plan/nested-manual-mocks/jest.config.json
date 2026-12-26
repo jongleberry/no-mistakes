@@ -1,0 +1,3 @@
+{
+  "testMatch": ["<rootDir>/reed.test.ts", "<rootDir>/moss.test.ts", "<rootDir>/ash.test.ts"]
+}

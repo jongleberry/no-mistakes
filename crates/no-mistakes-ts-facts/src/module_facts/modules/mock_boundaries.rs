@@ -66,7 +66,10 @@ pub(super) fn collect(
             _ => false,
         };
     facts.module_mock_calls.push(ModuleMockCall {
-        automock: call.arguments.len() == 1,
+        automock: matches!(method, "mock" | "doMock")
+            && call.arguments.len() == 1
+            && !call.optional
+            && !optional,
         hoisted,
         specifier,
         factory_span,

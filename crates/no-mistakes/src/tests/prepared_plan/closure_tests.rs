@@ -11,11 +11,42 @@ fn jest_project_mapper_selects_only_the_owner_of_the_adjacent_manual_mock() {
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
     let mut args = framework_args(&root, TestFramework::Jest);
-    args.changed_file = vec![RepoPath::resolve_os_path(&root, "src/__mocks__/clock.ts")];
-    let plan = crate::tests::plan::generate_plan(&args).unwrap();
-    assert_eq!(plan.selected_tests.len(), 1);
-    assert_eq!(plan.selected_tests[0].test_file, "primary.test.ts");
-    assert!(!plan.fallback_triggered);
+    for changed in ["src/__mocks__/clock.ts", "src/__mocks__/clock.js"] {
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1);
+        assert_eq!(plan.selected_tests[0].test_file, "primary.test.ts");
+        assert!(!plan.fallback_triggered);
+    }
+}
+
+#[test]
+fn nested_manual_mocks_keep_all_visible_extensions_without_factory_consumers() {
+    use no_mistakes_invocation::RepoPath;
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/nested-manual-mocks",
+    ));
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    for (framework, expected) in [
+        (TestFramework::Vitest, vec!["fern.test.ts"]),
+        (TestFramework::Jest, vec!["moss.test.ts", "reed.test.ts"]),
+    ] {
+        let mut args = framework_args(&root, framework);
+        for changed in ["__mocks__/clock.ts", "__mocks__/clock.js"] {
+            args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+            let plan = crate::tests::plan::generate_plan(&args).unwrap();
+            let mut selected: Vec<_> = plan
+                .selected_tests
+                .iter()
+                .map(|test| test.test_file.as_str())
+                .collect();
+            selected.sort_unstable();
+            assert_eq!(selected, expected, "{changed}");
+            assert!(!plan.fallback_triggered);
+        }
+    }
 }
 
 #[test]

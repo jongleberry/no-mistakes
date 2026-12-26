@@ -24,7 +24,7 @@ mod resolution_globs;
 
 #[test]
 fn resource_only_graph_retains_manual_mock_edges_without_test_correspondence() {
-    let saved = fixture("manual-mock-impact");
+    let saved = fixture("nested-manual-mocks");
     let fixture = crate::test_support::materialize_saved_fixture(&saved);
     let root = fixture.path().canonicalize().unwrap();
     let config = TsConfig {
@@ -42,12 +42,18 @@ fn resource_only_graph_retains_manual_mock_edges_without_test_correspondence() {
             &root, name,
         ))
     };
-    let owner = file("manual-vitest.test.ts");
-    let mock = file("__mocks__/clock.ts");
-    assert_eq!(
-        graph.dependencies_of_node(&owner).unwrap(),
-        vec![(mock, EdgeKind::Resource)]
-    );
+    for owner in ["fern.test.ts", "reed.test.ts", "moss.test.ts"] {
+        let edges = graph.dependencies_of_node(&file(owner)).unwrap();
+        assert_eq!(edges.len(), 2, "{owner}: {edges:?}");
+        for mock in ["__mocks__/clock.js", "__mocks__/clock.ts"] {
+            assert!(edges.contains(&(file(mock), EdgeKind::Resource)), "{owner}");
+        }
+    }
+    for owner in ["birch.test.ts", "ash.test.ts"] {
+        assert!(graph
+            .dependencies_of_node(&file(owner))
+            .is_none_or(|edges| edges.is_empty()));
+    }
 }
 
 fn collect_resource_edges(

@@ -27,7 +27,7 @@ impl GraphFiles {
         file.manual_mock_specifiers
             .iter()
             .flat_map(|specifier| resolve(specifier))
-            .filter_map(|target| unique_mock(&target, |path| self.contains_visible(path)))
+            .flat_map(|target| self.adjacent_manual_mocks(&target))
             .collect()
     }
 }
@@ -55,13 +55,6 @@ fn adjacent_mock_paths(target: &Path) -> impl Iterator<Item = PathBuf> + 'static
     crate::codebase::ts_source::TS_JS_EXTENSIONS
         .iter()
         .filter_map(move |extension| base.as_ref().map(|path| path.with_extension(extension)))
-}
-
-fn unique_mock(target: &Path, visible: impl Fn(&Path) -> bool) -> Option<PathBuf> {
-    // Runner-specific extension precedence cannot be inferred from inventory order.
-    let mut candidates = adjacent_mock_paths(target).filter(|path| visible(path));
-    let only = candidates.next()?;
-    candidates.next().is_none().then_some(only)
 }
 
 fn manual_mock_edges(

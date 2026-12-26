@@ -45,7 +45,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let full = plan.module_bindings || plan.call_arguments || compare_imports;
     let (module_bindings, module_reads) =
         modules::collect(program, semantic, plan, full, parse_error.is_none());
-    let mocks = manual_mocks::specifiers(program, plan, semantic, module_bindings.as_deref());
     let import_facts = if plan.needs_import_facts() {
         let forwarders = modules::forwarders(module_bindings.as_deref(), program, semantic);
         crate::diagnostics::hot_files::with_file(path, || {
@@ -62,11 +61,12 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         Default::default()
     };
-    let resources = if plan.resources {
-        crate::codebase::ts_resources::extract(program, source)
+    let (resources, may_mock) = if plan.resources {
+        crate::codebase::ts_resources::extract_with_mock_candidate(program, source)
     } else {
         Default::default()
     };
+    let mocks = manual_mocks::specifiers(program, may_mock, semantic, module_bindings.as_deref());
     let symbols = plan.symbols.then(|| {
         let symbols = extract_planned_symbols(program, source, plan.member_reads);
         Arc::new(symbols)

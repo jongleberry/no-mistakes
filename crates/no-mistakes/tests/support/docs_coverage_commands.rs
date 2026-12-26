@@ -4,6 +4,20 @@ use super::{
 };
 
 #[test]
+fn postgres_parse_sql_maps_to_the_node_source_parser() {
+    let root = repo_root();
+    let references = root.join("plugins/no-mistakes/skills/no-mistakes/references");
+    let page = "cli/postgres-parse-sql.md";
+    for docs in [root.join("docs"), references.join("docs")] {
+        assert!(read(&docs.join(page)).contains("postgres parse-sql"));
+    }
+    assert!(read(&references.join("postgres-source.md"))
+        .contains("[postgres parse-sql](docs/cli/postgres-parse-sql.md)"));
+    assert!(read(&references.join("docs/node-api.md"))
+        .contains("| `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |"));
+}
+
+#[test]
 fn cli_commands_have_docs() {
     let root = repo_root();
     let cli_dir = root.join("docs/cli");

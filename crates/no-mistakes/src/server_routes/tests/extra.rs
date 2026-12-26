@@ -341,3 +341,29 @@ fn hono_audit_pathless_middleware_and_inline_children() {
         ]
     );
 }
+
+#[test]
+fn koa_nested_prefixes_only_expose_complete_mounts() {
+    for (name, method, expected) in [
+        ("koa-canopy", "all", "/canopy/grove/east/birds/*"),
+        ("koa-grove", "get", "/grove/birds"),
+    ] {
+        let root = fixture(name);
+        let report = analyze_project(&root, None, &[]).unwrap();
+        assert_eq!(report.routes.len(), 1);
+        let route = &report.routes[0];
+        assert_eq!(route.route, expected);
+        assert_eq!(route.method, method);
+        assert_eq!(
+            route.framework,
+            crate::server_routes::types::Framework::KoaRouter
+        );
+        let edges = super::related(&report, &["app.ts".to_owned()], RelatedDirection::Deps);
+        assert_eq!(edges.len(), 1);
+        assert_eq!(edges[0].to, expected);
+        let contracts = crate::server_routes::analyze_contracts(&root, None, &report, &[]).unwrap();
+        assert_eq!(contracts.routes.len(), 1);
+        assert_eq!(contracts.routes[0].route, expected);
+        assert_eq!(contracts.routes[0].query_params, ["tone"]);
+    }
+}

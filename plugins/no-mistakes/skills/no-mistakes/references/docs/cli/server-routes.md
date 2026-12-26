@@ -43,3 +43,8 @@ Keep the exporting file in scope so the analyzer can distinguish imported
 functions from paths. Unresolved first arguments clear the current path.
 Check `serverRoutes().diagnostics` for unresolved paths before relying
 on a missing endpoint.
+
+For Koa, use literal router prefixes and mount children with
+`parent.use("/east", birds.routes())`. For a relative default import of
+a local router facade, import `koa` in the same file, construct the router at module scope and pass both
+`birds.routes()` and `birds.allowedMethods()` to top-level `use` calls.

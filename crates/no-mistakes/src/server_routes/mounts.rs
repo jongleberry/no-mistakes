@@ -160,8 +160,16 @@ impl MountPrefixWalk<'_> {
                 .facts
                 .get(&mount.parent_file)
                 .and_then(|facts| facts.bindings.get(&mount.parent));
-            // A mounted Hono app only exposes its child under the outer mount.
-            if !parent.is_some_and(|p| p.framework == super::Framework::Hono)
+            // Koa copies child layers into the parent. Carry the parent's
+            // prefix through every outer mount before emitting a path.
+            let koa = parent.filter(|p| p.framework == super::Framework::KoaRouter);
+            let prefix = match koa.and_then(|p| p.prefixes.last()) {
+                Some(path) => prefix.prepend(path),
+                None => prefix,
+            };
+            let nested =
+                koa.is_some() || parent.is_some_and(|p| p.framework == super::Framework::Hono);
+            if !nested
                 || !self
                     .mounts
                     .iter()
@@ -169,13 +177,9 @@ impl MountPrefixWalk<'_> {
             {
                 self.out.push(prefix.clone());
             }
-            if let Some(parent) = parent {
-                self.out.extend(
-                    parent
-                        .prefixes
-                        .iter()
-                        .map(|parent_prefix| prefix.prepend(parent_prefix)),
-                );
+            if let Some(parent) = parent.filter(|_| koa.is_none()) {
+                self.out
+                    .extend(parent.prefixes.iter().map(|path| prefix.prepend(path)));
             }
             let blocked = self.collect(&mount.parent_file, &mount.parent, &prefix, depth + 1);
             min_blocked_depth = min_blocked_depth.min(blocked);

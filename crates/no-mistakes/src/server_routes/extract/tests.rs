@@ -488,3 +488,13 @@ fn nestjs_query_keys_are_import_checked_and_scoped_to_the_handler() {
     assert_eq!(facts.routes[0].query_params, ["axis", "tone"]);
     assert!(facts.routes[1].query_params.is_empty());
 }
+
+#[test]
+fn koa_middleware_from_different_instances_does_not_identify_a_router() {
+    let facts = extract_file(&fixture("koa-middleware/app.ts")).unwrap();
+    assert!(!facts.bindings.contains_key("north"));
+    assert!(!facts.bindings.contains_key("south"));
+    assert_eq!(facts.bindings["birds"].prefixes, ["/birds"]);
+    assert_eq!(facts.routes.len(), 1);
+    assert_eq!(facts.routes[0].query_params, ["tone"]);
+}

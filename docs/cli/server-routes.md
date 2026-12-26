@@ -40,3 +40,8 @@ a wildcard. Neither `route` nor `mount` changes the current path. Ending
 a chain with `onError` or `notFound` preserves earlier registrations.
 A lookup such as `params.get("color")` on a `URLSearchParams` instance
 does not declare an endpoint.
+
+A Koa router mounted inside another router inherits the full chain of
+prefixes. For example, a router with prefix `/birds` mounted at `/east`
+under `/grove` exposes `/grove/east/birds`. Reporting `/east/birds` as
+well would let a client appear to match an endpoint the app never serves.

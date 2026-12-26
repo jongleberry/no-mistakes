@@ -97,7 +97,14 @@ fn classify_for_importer(
         Status::External
     };
     let candidates = if status == Status::Unresolved {
-        import_candidates(resolver, imp, importing_file, root, workspace, visible)
+        import_candidates(
+            resolver,
+            (&imp.specifier, operation),
+            importing_file,
+            root,
+            workspace,
+            visible,
+        )
     } else {
         Vec::new()
     };

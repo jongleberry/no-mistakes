@@ -3,6 +3,39 @@ use crate::codebase::ts_resolver::ImportClassification;
 
 struct MissingSourceResolver;
 
+#[test]
+fn commonjs_setup_dynamic_import_and_package_entry_follow_import_conditions() {
+    use crate::codebase::ts_resolver::{
+        ScopedImportResolver, TsConfigCatalog, WorkspaceFallbackResolver,
+    };
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/workspace-node-module-mode/fixture"),
+    );
+    let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let workspace = crate::codebase::workspaces::load_indexed_from_files(&root, &files).unwrap();
+    let catalog = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &files);
+    let visible = files.into_iter().collect::<crate::fx::PathSet>();
+    let scoped = ScopedImportResolver::from_visible(&catalog, &visible);
+    let resolver = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible);
+    let setup = root.join("setup.cts");
+    let import = root.join("esm.mjs");
+    let require = root.join("common.cjs");
+    assert_eq!(resolver.resolve("reef", &setup).as_ref(), Some(&require));
+
+    let mut candidates = BTreeSet::new();
+    runtime_setup_candidates(&setup, &root, &resolver, &mut candidates);
+    assert!(candidates.contains(&import), "{candidates:?}");
+    assert!(!candidates.contains(&require), "{candidates:?}");
+
+    let source = root.join(".no-mistakes-vitest-setup.ts");
+    let (target, candidates) = resolve_setup_specifier("reef", &source, &resolver);
+    assert_eq!(target.as_ref(), Some(&import));
+    assert!(candidates.contains(&import), "{candidates:?}");
+    assert!(!candidates.contains(&require), "{candidates:?}");
+}
+
 impl ImportResolution for MissingSourceResolver {
     fn matches_paths_alias(&self, _: &str, _: &Path) -> bool {
         false

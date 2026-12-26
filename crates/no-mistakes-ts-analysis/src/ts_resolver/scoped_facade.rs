@@ -60,6 +60,16 @@ pub trait ImportResolverFacade: Sync {
     /// importer-scoped resolver's aliases and compiler options.
     fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf>;
 
+    /// Candidate paths for the same operation used by `resolve_for_load`.
+    fn resolution_candidates_for_load(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        _kind: ImportKind,
+    ) -> BTreeSet<PathBuf> {
+        self.resolution_candidates(specifier, importing_file)
+    }
+
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup>;
 
     /// Workspace fallback may use a narrower view than the inner resolver.

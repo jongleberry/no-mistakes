@@ -220,7 +220,7 @@ export interface RuleFinding {
   line: number;
   message: string;
   import?: string;
-  /** For C# forbidden-calls, the repository function selector or an unknown call or syntax reason. */
+  /** For Rust, C# and Swift forbidden-calls, the repository function selector or an unknown call or syntax reason. */
   target?: string;
   /** Structured reasons a rule could not prove its result; omitted for ordinary findings. */
   causes?: FindingCause[];

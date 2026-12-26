@@ -52,6 +52,7 @@ impl GraphBuildPlan {
             effective_native_traversal(other.needs_native_calls(), other.native_call_traversal);
         self.rust_calls |= other.rust_calls;
         self.csharp_calls |= other.csharp_calls;
+        self.swift_calls |= other.swift_calls;
         self.native_calls |= other.native_calls;
         self.native_call_traversal = merge_native_traversal(left_traversal, right_traversal);
         self.mock_boundaries |= other.mock_boundaries;

@@ -1,6 +1,6 @@
 # `forbidden-calls`
 
-Prevents configured roots from invoking selected JavaScript, TypeScript, Rust or C# functions.
+Prevents configured roots from invoking selected JavaScript, TypeScript, Rust, C# or Swift functions.
 
 Rust applications follow proven declarations across workspace packages. If
 `use crate::ledger::send as dispatch` imports a protected function, calling
@@ -21,6 +21,14 @@ alone. A transitive check also catches a call inside `Stamp.Forward()`.
 When an interface or dynamic receiver has no proven implementation, the
 rule sends the unknown call and its reason through `unanalyzable`.
 Missing declarations make the check incomplete.
+
+Swift applications follow declarations in configured Swift packages. A ban on
+`Mailer.send(to:)` catches `mailer.send(to: "desk")`. A transitive check also
+follows `mailer.forward {}` to the forbidden call in the extension that
+defines `forward`. The overload
+`mailer.send(id: 1)` and the unrelated `queue.send(to: "pending")` stay
+clean. When a protocol, overridable method or closure has no single proven
+target, the rule reports the reason through `unanalyzable`.
 
 ## Why and when
 

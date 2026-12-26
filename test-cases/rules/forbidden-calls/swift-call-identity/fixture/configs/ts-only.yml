@@ -1,0 +1,10 @@
+version: 2
+tests:
+  swift:
+    packages: [Mail]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ file: clock.ts }]
+      targets: [{ global: setTimeout }]

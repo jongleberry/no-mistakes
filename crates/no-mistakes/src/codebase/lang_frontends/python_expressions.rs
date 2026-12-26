@@ -12,8 +12,17 @@ impl<'a> Reader<'a> {
     // Signatures run immediately. Bodies see the completed enclosing namespace.
     fn finish_scope(&mut self) {
         for body in std::mem::take(&mut self.deferred) {
-            if matches!(body, Deferred::Function { called: true, .. }) {
-                continue;
+            // An import-time call does not consume a function that remains callable.
+            if let Deferred::Function {
+                definition,
+                called: true,
+            } = &body
+            {
+                if self.file.functions.get(definition.name.as_str())
+                    != Some(&definition.start().to_usize())
+                {
+                    continue;
+                }
             }
             self.scopes.push(Scope::default());
             let params = match body {

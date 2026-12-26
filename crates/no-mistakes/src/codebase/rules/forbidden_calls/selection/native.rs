@@ -93,7 +93,7 @@ pub(super) fn check(
             }
         }
         for site in graph.call_sites_in_file(file) {
-            if (options.csharp && !invocations.contains(&site.invocation))
+            if !invocations.contains(&site.invocation)
                 || callers.source(site, |_| true).is_none()
                 || gaps
                     .iter()
@@ -116,9 +116,16 @@ fn target_label(input: &ApplicationCheck<'_>, site: &ResolvedCallSite) -> Option
             return (input.options.unknown_calls == UnknownCalls::Finding)
                 .then(|| format!("unknown call (C# {reason})"));
         }
-    } else if let Some(reason) = site.rust_unresolved_reason() {
-        return (input.options.unknown_calls == UnknownCalls::Finding)
-            .then(|| format!("unknown call ({reason})"));
+    } else {
+        let reason = if input.options.swift {
+            site.swift_unknown_reason()
+        } else {
+            site.rust_unresolved_reason()
+        };
+        if let Some(reason) = reason {
+            return (input.options.unknown_calls == UnknownCalls::Finding)
+                .then(|| format!("unknown call ({reason})"));
+        }
     }
     input
         .options

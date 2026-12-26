@@ -86,6 +86,9 @@ pub fn execute_rule_snippets(pages: &super::RulePages, rule_id: &str) -> Vec<Str
     ] {
         for (index, fences) in super::snippet_runs(snippet) {
             let fixture = super::materialize_snippet(&config, &fences);
+            if rule_id == no_mistakes::codebase::rules::coverage_patch::RULE_ID {
+                commit_empty_base(fixture.path());
+            }
             match run_rule(fixture.path(), rule_id) {
                 Ok(hits) if hits.is_empty() == expect_report => failures.push(format!(
                     "{}: {label}[{index}] expected {} but hits={hits:?}",
@@ -104,4 +107,14 @@ pub fn execute_rule_snippets(pages: &super::RulePages, rule_id: &str) -> Vec<Str
         }
     }
     failures
+}
+
+// Leave the documented files untracked so a diff against HEAD sees every new line.
+fn commit_empty_base(root: &Path) {
+    let repo = git2::Repository::init(root).unwrap();
+    let id = repo.treebuilder(None).unwrap().write().unwrap();
+    let tree = repo.find_tree(id).unwrap();
+    let author = git2::Signature::now("Fixture", "fixture@example.invalid").unwrap();
+    repo.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
+        .unwrap();
 }

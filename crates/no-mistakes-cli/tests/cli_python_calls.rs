@@ -60,7 +60,7 @@ fn python_visibility_resolves_ordered_and_qualified_uses() {
         ("shop/orders.py", "Status", "maybe_call.py", false),
         ("shop/users.py", "Status", "filtered_call.py", false),
         ("shop/orders.py", "Status", "early.py", true),
-        ("shop/users.py", "Status", "early.py", false),
+        ("shop/users.py", "Status", "early.py", true),
         ("shop/orders.py", "Status", "via_precedence.py", false),
         ("shop/users.py", "Status", "via_precedence.py", false),
         ("shop/orders.py", "Status", "unknown.py", false),
@@ -147,4 +147,130 @@ fn python_visibility_respects_function_and_loop_exits() {
         let report = python_report("python-flow", &["dependencies", file, "--depth", "1"]);
         assert_eq!(report["files"], serde_json::json!([]), "{report}");
     }
+}
+
+#[test]
+fn python_rebinding_tracks_import_and_later_providers() {
+    for (target, expected) in [
+        (
+            "orders.py",
+            vec![
+                "consumer.py",
+                "eager.py",
+                "final.py",
+                "local_alias.py",
+                "nested.py",
+                "repeating_outer.py",
+                "replaced.py",
+                "retired.py",
+                "retired_callee.py",
+                "single_outer.py",
+                "starred.py",
+            ],
+        ),
+        (
+            "users.py",
+            vec![
+                "eager.py",
+                "exports.py",
+                "final.py",
+                "repeating_outer.py",
+                "starred.py",
+            ],
+        ),
+    ] {
+        let report = python_report("python-rebinding", &["call-sites", target, "Status"]);
+        let files: Vec<_> = report["callSites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| site["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, expected, "{target}: {report}");
+    }
+}
+
+#[test]
+fn python_rebinding_keeps_production_parse_errors_out_of_fixture_selection() {
+    let plan = python_report(
+        "python-rebinding",
+        &["tests", "plan", "python", "--changed-file", "conftest.py"],
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    for (file, cause) in [("broken.py", "parse"), ("consumer.py", "__all__")] {
+        assert!(
+            warnings.iter().any(|w| w["file"] == file
+                && w["type"] == "python-import-unresolved"
+                && w["message"].as_str().unwrap().contains(cause)),
+            "{plan}"
+        );
+    }
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{plan}"
+    );
+    assert_eq!(plan["selected_tests"][0]["test_file"], "test_used.py");
+}
+
+#[test]
+fn python_join_uses_the_visible_provider_on_each_path() {
+    for (target, expected) in [
+        (
+            "orders.py",
+            vec![
+                ("called.py", 4),
+                ("helper.py", 10),
+                ("loop.py", 6),
+                ("module_loop.py", 4),
+                ("nested.py", 13),
+                ("paths.py", 18),
+                ("same.py", 13),
+                ("single_dict.py", 7),
+                ("single_set.py", 7),
+                ("skipped.py", 8),
+                ("unpack_dict.py", 7),
+                ("unpack_set.py", 7),
+                ("while_loop.py", 7),
+            ],
+        ),
+        (
+            "users.py",
+            vec![
+                ("after.py", 7),
+                ("called.py", 4),
+                ("helper.py", 10),
+                ("loop.py", 6),
+                ("module_loop.py", 4),
+                ("unpack_dict.py", 7),
+                ("unpack_set.py", 7),
+                ("while_loop.py", 7),
+            ],
+        ),
+    ] {
+        let report = python_report("python-joins", &["call-sites", target, "Status"]);
+        let sites: Vec<_> = report["callSites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| {
+                (
+                    site["file"].as_str().unwrap(),
+                    site["line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(sites, expected, "{target}: {report}");
+    }
+    let plan = python_report(
+        "python-joins",
+        &["tests", "plan", "python", "--changed-file", "orders.py"],
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{plan}");
+    assert_eq!(warnings[0]["file"], "ambiguous.py");
+    assert!(warnings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("single binding for `api`"));
 }

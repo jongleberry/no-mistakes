@@ -98,7 +98,8 @@ pub(in crate::embedded::walk::variants) fn joined(
     let mut versions = keep(visitor.lookup(receiver(call)?)?.variants?, constraints)?;
     let total = versions.len();
     versions.retain(|version| !version.sql.is_empty());
-    let can_be_empty = versions.len() < total;
+    let can_be_empty =
+        versions.len() < total && !visitor.arrays.nonempty_joins.contains(&call.span);
     for version in &mut versions {
         version.variants_truncated |= can_be_empty;
         version.enumerated = true;

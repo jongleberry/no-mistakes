@@ -12,10 +12,36 @@ impl PreparedTestPlanRequest {
     /// the graph returns them, or prints them itself when it has no field for
     /// them, as `tests why` does. That includes other frameworks' plans: an edge
     /// between two languages can run through such an import.
-    pub(crate) fn python_import_warnings(&self) -> Vec<Warning> {
+    pub(crate) fn append_python_import_warnings(&self, warnings: &mut Vec<Warning>) {
         let gaps = self.source_store().python_import_gaps().iter();
-        gaps.map(|(path, message)| self.warning("python-import-unresolved", path, message.clone()))
-            .collect()
+        warnings.extend(gaps.map(|(path, message)| {
+            self.warning("python-import-unresolved", path, message.clone())
+        }));
+        // Another framework's plan can also have emitted the graph's parse gap.
+        let fixtures: std::collections::BTreeSet<_> = warnings
+            .iter()
+            .filter(|warning| warning.r#type == "python-fixture-unanalyzable")
+            .map(|warning| warning.file.clone())
+            .collect();
+        if fixtures.is_empty() {
+            return;
+        }
+        let duplicates: std::collections::BTreeMap<_, _> = self
+            .source_store()
+            .python_fixture_errors()
+            .into_iter()
+            .map(|(path, error)| {
+                (
+                    relative_path(&self.root, &path),
+                    crate::codebase::lang_frontends::pytest::parse_gap_message(&error),
+                )
+            })
+            .collect();
+        warnings.retain(|warning| {
+            warning.r#type != "python-import-unresolved"
+                || !fixtures.contains(&warning.file)
+                || duplicates.get(&warning.file) != Some(&warning.message)
+        });
     }
 
     /// The warnings of a plan for `framework`, or for no framework.
@@ -39,7 +65,16 @@ impl PreparedTestPlanRequest {
             let message = format!("Could not analyze pytest fixtures: {error}");
             self.warning("python-fixture-unanalyzable", path, message)
         });
-        fixtures.chain(self.python_import_warnings()).collect()
+        let imports = sources
+            .python_import_gaps()
+            .iter()
+            .filter(|(path, message)| {
+                !errors.get(path).is_some_and(|error| {
+                    *message == crate::codebase::lang_frontends::pytest::parse_gap_message(error)
+                })
+            })
+            .map(|(path, message)| self.warning("python-import-unresolved", path, message.clone()));
+        fixtures.chain(imports).collect()
     }
 
     fn warning(&self, kind: &str, path: &Path, message: String) -> Warning {

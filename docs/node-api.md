@@ -6,9 +6,11 @@ The corresponding `dependencies()` and `dependents()` traversals identify
 uncertain callers with a `computed-import` diagnostic.
 
 Async `check()` and the `check` report in `analyzeProject()` use the CLI's
-Rust and C# call graphs for opt-in [`forbidden-calls`](rules/forbidden-calls.md)
+Rust, C# and Swift call graphs for opt-in [`forbidden-calls`](rules/forbidden-calls.md)
 applications. `RuleFinding.target` identifies the repository declaration or
-explains why a call could not be resolved.
+explains why a call could not be resolved. Configuration authors can use
+`ForbiddenCallSwiftOptions`, `ForbiddenCallSwiftRoot` and
+`ForbiddenCallSwiftFunction` to type a Swift application.
 
 The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects only when it finds no path and something that could hold one failed to load: a .NET project that could own the test, or a source that a live Cargo analysis could not read.
 

@@ -1,5 +1,8 @@
 use super::prepare::Inputs;
-use super::*;
+use super::{
+    prepare, Arc, DepGraph, HashSet, ImpactGraph, PreparedGraphBuild, PreparedImpactGraph,
+    PreparedImpactGraphRequest, Result, TestFileFilter, TestRunner,
+};
 use crate::tests::{plan, queue_globs, unread_markdown};
 
 pub(super) fn finish(
@@ -94,11 +97,8 @@ pub(super) fn finish(
         .iter()
         .filter(|path| {
             !facts.contains_key(path)
-                // Runner-config parsing uses strict program mode. Its
-                // parse-error-only helper facts cannot satisfy dependency
-                // graph construction: recovered TS facts may still contain
-                // imports. Recollect them for both standalone impact and the
-                // reverse-query projection so their graph semantics match.
+                // Strict runner parsing can lose imports in recovered TS.
+                // Both impact projections need those dependency facts.
                 || recovered_error_paths.contains(*path)
         })
         .cloned()

@@ -154,7 +154,6 @@ fn collect_workspace_edges(
     if !workspace.has_resolvable_packages() {
         return vec![];
     }
-
     parsed_imports
         .par_iter()
         .flat_map_iter(|(path, facts, reachable)| {
@@ -172,9 +171,12 @@ fn collect_workspace_edges(
                     if spec.starts_with('.') {
                         return;
                     }
-                    let Some(entry) = resolver
-                        .classify_import(spec, path, workspace, graph_files, imp.kind)
-                        .workspace_path()
+                    let found =
+                        resolver.classify_import(spec, path, workspace, graph_files, imp.kind);
+                    let Some(entry) =
+                        workspace_edge_target(&found, resolver, spec, path, |local| {
+                            graph_files.visible_path(local).is_some()
+                        })
                         .and_then(|entry| graph_files.visible_path(entry))
                     else {
                         return;

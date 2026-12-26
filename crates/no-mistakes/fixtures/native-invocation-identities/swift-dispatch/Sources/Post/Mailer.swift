@@ -14,3 +14,4 @@ public struct Queue {
 }
 
 public func check() {}
+public typealias Callback = () -> Void

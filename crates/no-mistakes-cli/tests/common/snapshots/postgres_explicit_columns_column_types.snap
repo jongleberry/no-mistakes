@@ -1,0 +1,127 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "known": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 4,
+          "message": "queries.ts:4: SELECT * reads every column of public.widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (payload).* FROM envelopes`);",
+          "target": "public.widgets"
+        },
+        {
+          "file": "queries.ts",
+          "line": 7,
+          "message": "queries.ts:7: SELECT * reads every column of public.widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (payload).* FROM envelopes WHERE true`;",
+          "target": "public.widgets"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scalar": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-explicit-columns checked PostgreSQL relations with proven schema and skipped public.widgets (schema.sql:1) because migrations were uncertain"
+      ]
+    }
+  },
+  "shadowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 3,
+          "message": "queries.ts:3: unknown-row-wildcard: `(payload).*` may expand a relation of type `text` missing from the schema catalog; list explicit columns or supply the missing relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (payload).* FROM public.envelopes`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-explicit-columns checked PostgreSQL relations with proven schema and skipped public.text (schema.sql:1) because migrations were uncertain"
+      ]
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.ts",
+          "line": 7,
+          "message": "queries.ts:7: `(payload).*` may expand a relation of type `widgets` missing from the schema catalog; list explicit columns or supply the missing relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (payload).* FROM envelopes WHERE true`;",
+          "target": "select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 4,
+          "message": "queries.ts:4: unknown-row-wildcard: `(payload).*` may expand a relation of type `widgets` missing from the schema catalog; list explicit columns or supply the missing relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (payload).* FROM envelopes`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-explicit-columns checked PostgreSQL relations with proven schema and skipped public.widgets (schema.sql:1) because migrations were uncertain"
+      ]
+    }
+  }
+}

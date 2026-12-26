@@ -26,7 +26,7 @@ pub(super) fn dotnet_fallback_tests(
     trigger_file: &Path,
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
-    visible_paths: &[PathBuf],
+    dotnet_facts: Option<&no_mistakes::codebase::dotnet::DotnetFactMap>,
 ) -> dotnet::ScopedTests {
     let rel = relative_path(root, trigger_file);
     if rel.ends_with(".csproj") {
@@ -36,7 +36,7 @@ pub(super) fn dotnet_fallback_tests(
             trigger_file,
             all_tests,
             discovered,
-            visible_paths,
+            dotnet_facts,
         );
     }
     if no_mistakes::codebase::dotnet::is_solution_path(&rel) {

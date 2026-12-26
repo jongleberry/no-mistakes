@@ -1,0 +1,47 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "lock_inventory": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/kept.ts",
+          "line": 23,
+          "receiver": "quiet",
+          "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  },
+  "lock_inventory_option_properties": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/kept.ts",
+          "line": 23,
+          "receiver": "quiet",
+          "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  }
+}

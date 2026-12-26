@@ -1,0 +1,33 @@
+---
+source: crates/no-mistakes-cli/tests/cli_queries.rs
+expression: "serde_json::to_string_pretty(&json(&output)).unwrap()"
+---
+{
+  "roots": [
+    "app/destination/page.tsx"
+  ],
+  "files": [
+    {
+      "path": "src/handler.tsx",
+      "depth": 1,
+      "via": [
+        "route"
+      ]
+    },
+    {
+      "path": "src/link.tsx",
+      "depth": 1,
+      "via": [
+        "route"
+      ]
+    }
+  ],
+  "diagnostics": [],
+  "tsconfig_provenance": [
+    {
+      "importer": "app/destination/page.tsx",
+      "config": null,
+      "forced": false
+    }
+  ]
+}

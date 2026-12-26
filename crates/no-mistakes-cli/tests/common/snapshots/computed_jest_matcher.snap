@@ -1,0 +1,534 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "jest.config.js",
+          "line": 1,
+          "message": "jest.config.js:1: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "assigned": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "computed-root-dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/computed-root.config.js",
+          "line": 3,
+          "message": "config/computed-root.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "constant": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        },
+        {
+          "file": "src/logout.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include-with-setups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jest.config.js",
+          "line": 1,
+          "message": "jest.config.js:1: Jest `testMatch` is unanalyzable, so the mocks of its setup files may not apply to the tests it names; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "inline-root-dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/inline-root.config.js",
+          "line": 1,
+          "message": "config/inline-root.config.js:1: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "later-inline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/later-inline.config.js",
+          "line": 1,
+          "message": "config/later-inline.config.js:1: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "literal-list": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-matcher": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/login.test.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "other-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "own-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mobile/jest.config.js",
+          "line": 1,
+          "message": "mobile/jest.config.js:1: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-inside": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jest.config.js",
+          "line": 1,
+          "message": "jest.config.js:1: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jest.config.js",
+          "line": 1,
+          "message": "jest.config.js:1: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "selected-by-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        },
+        {
+          "file": "src/logout.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "several-entries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jest.config.js",
+          "line": 1,
+          "message": "jest.config.js:1: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        },
+        {
+          "file": "jest.config.js",
+          "line": 1,
+          "message": "jest.config.js:1: Jest `testMatch` is unanalyzable, so the mocks of its setup files may not apply to the tests it names; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sibling-root-dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/jest.config.js",
+          "line": 1,
+          "message": "config/jest.config.js:1: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

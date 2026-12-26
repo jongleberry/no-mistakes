@@ -1,0 +1,305 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-lint-suppressions",
+          "file": "Sources/Demo/EmptyItem.swift",
+          "message": "no-mistakes could not parse this Swift file"
+        },
+        {
+          "consumer": "forbidden-lint-suppressions",
+          "file": "Sources/Demo/Unclosed.swift",
+          "message": "no-mistakes could not parse this Swift file"
+        },
+        {
+          "consumer": "test-no-duplicate-bodies",
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "message": "no-mistakes could not parse this Swift file. If it does not compile, repair it so test-no-duplicate-bodies can compare its tests. If it compiles, its syntax is not supported yet."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "message": "no-mistakes could not parse this Swift file. If it does not compile, repair it so test-no-skips can check it. If it compiles, its syntax is not supported yet."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Demo/EmptyItem.swift",
+          "line": 1,
+          "message": "cannot verify complexity: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
+          "rule": "complexity",
+          "sourceLine": "func save(_ done: (Void) -> Void) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sources/Demo/EmptyItem.swift",
+          "line": 1,
+          "message": "cannot verify swift-max-lines-per-file: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "func save(_ done: (Void) -> Void) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sources/Demo/Unclosed.swift",
+          "line": 1,
+          "message": "cannot verify complexity: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
+          "rule": "complexity",
+          "sourceLine": "func save(_ done: (Void) -> Void) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sources/Demo/Unclosed.swift",
+          "line": 1,
+          "message": "cannot verify swift-max-lines-per-file: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "func save(_ done: (Void) -> Void) {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "broken_scan": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "line": 1,
+          "message": "no-mistakes could not parse this Swift file",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import XCTest",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "directives": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 7,
+          "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "func save(_ done: (Void) -> Void) { // no-mistakes-disable-line complexity: no longer needed",
+          "target": "complexity"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Api/Shelf.cs",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse source: syntax error; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "class Shelf",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sources/Demo/Shelf.swift",
+          "line": 1,
+          "message": "cannot verify complexity: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
+          "rule": "complexity",
+          "sourceLine": "struct Shelf {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 1,
+          "message": "36 code lines (max 5) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "import Combine"
+        },
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 22,
+          "message": "function `Saver::reset` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func reset(to value: Void, _ cached: Void?) -> Void {",
+          "target": "Saver::reset"
+        },
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 34,
+          "message": "function `Saver::report` has cyclomatic complexity 4 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func report(_ result: Result<Void, Error>, as text: Any) -> String {",
+          "target": "Saver::report"
+        },
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 37,
+          "message": "Sources/Demo/Saver.swift:37: `swiftlint:disable:next` disables forbidden rule `force_cast`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// swiftlint:disable:next force_cast",
+          "target": "force_cast"
+        },
+        {
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "line": 10,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "throw XCTSkip(\"later\")",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "line": 13,
+          "message": "Identical test bodies: \"testReport\" at Tests/DemoTests/SaverTests.swift:13, \"testReportAgain\" at Tests/DemoTests/SaverTests.swift:20. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "func testReport() {"
+        },
+        {
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "line": 28,
+          "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let files = try FileManager.default.contentsOfDirectory(atPath: FileManager.default.currentDirectoryPath)",
+          "target": "contentsOfDirectory"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-live-repository-scan",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "void": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 1,
+          "message": "36 code lines (max 5) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "import Combine"
+        },
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 22,
+          "message": "function `Saver::reset` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func reset(to value: Void, _ cached: Void?) -> Void {",
+          "target": "Saver::reset"
+        },
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 34,
+          "message": "function `Saver::report` has cyclomatic complexity 4 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func report(_ result: Result<Void, Error>, as text: Any) -> String {",
+          "target": "Saver::report"
+        },
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 37,
+          "message": "Sources/Demo/Saver.swift:37: `swiftlint:disable:next` disables forbidden rule `force_cast`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// swiftlint:disable:next force_cast",
+          "target": "force_cast"
+        },
+        {
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "line": 10,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "throw XCTSkip(\"later\")",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "line": 13,
+          "message": "Identical test bodies: \"testReport\" at Tests/DemoTests/SaverTests.swift:13, \"testReportAgain\" at Tests/DemoTests/SaverTests.swift:20. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "func testReport() {"
+        },
+        {
+          "file": "Tests/DemoTests/SaverTests.swift",
+          "line": 28,
+          "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let files = try FileManager.default.contentsOfDirectory(atPath: FileManager.default.currentDirectoryPath)",
+          "target": "contentsOfDirectory"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-live-repository-scan",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

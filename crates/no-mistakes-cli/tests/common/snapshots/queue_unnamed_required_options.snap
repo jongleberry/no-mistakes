@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "enqueue.ts",
+          "line": 14,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await local.add(\"open-options\", { id }, passedOptions);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enqueue.ts",
+          "line": 15,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await open.add(\"open-defaults\", { id });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "class-fields.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await this.queue.add(\"missing\", { id });"
+        },
+        {
+          "file": "enqueue.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 11,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await local.add(\"missing\", { id });"
+        },
+        {
+          "file": "enqueue.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await shared.add(\"missing\", { id });"
+        },
+        {
+          "file": "factory.ts",
+          "job": "missing",
+          "kind": "missing-job-option",
+          "line": 7,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await plain.add(\"missing\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

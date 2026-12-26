@@ -36,6 +36,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
         directory_fallback: None,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
+        vitest_aliases: None,
         vitest_concurrent: false,
         declared_deadlines: Default::default(),
     }

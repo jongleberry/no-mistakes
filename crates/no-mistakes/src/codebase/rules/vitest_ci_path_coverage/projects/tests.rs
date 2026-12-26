@@ -53,6 +53,7 @@ fn project_pattern_helpers_cover_roots_relative_patterns_and_excludes() {
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        vitest_aliases: None,
         vitest_concurrent: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),

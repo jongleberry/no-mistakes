@@ -15,6 +15,7 @@ mod entrypoints;
 mod graph;
 pub use entrypoints::{check_with_facts, check_with_prepared_facts};
 mod per_test;
+mod projections;
 mod receivers;
 mod request;
 mod runner_configs;
@@ -113,7 +114,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
     })?;
     let empty_mocks = HashSet::new();
 
-    let dependency_cache: DashMap<PathBuf, Arc<Vec<PathBuf>>> = DashMap::new();
+    let projections = projections::Projections::new(root, shared)?;
     let named_roots = reachable::named_roots(root, config, &files);
 
     let per_test =
@@ -122,6 +123,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .tests
                 .into_par_iter()
                 .map(|test| {
+                    let projection = projections.select(graph, root, &test.file);
                     test.contexts
                         .into_iter()
                         .map(|setup_files| {
@@ -145,7 +147,8 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                                     manual_mocks: &manual_mocks,
                                     setup_mocks,
                                     shared,
-                                    dependency_cache: &dependency_cache,
+                                    dependency_cache: &projection.cache,
+                                    runtime: projection.edges.as_deref().map(|edges| (edges, &projections.gaps)),
                                     defer_suppression,
                                     named_roots: &named_roots,
                                 },
@@ -158,6 +161,9 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         })?;
 
     let mut diagnostics = prepared_contexts.diagnostics;
+    for file in projections.gaps {
+        diagnostics.unanalyzable(effort.unanalyzable, super::super::runtime_aliases::finding(root, super::RULE_ID, &file));
+    }
     for finding in audit.findings(root, graph, shared) {
         diagnostics.unanalyzable(effort.unanalyzable, finding);
     }

@@ -15,6 +15,7 @@ pub(super) struct DynamicCheckContext<'a> {
     pub(super) root: &'a Path,
     pub(super) file: &'a Path,
     pub(super) resolver: &'a dyn ImportResolution,
+    pub(super) runtime: super::runtime::Runtime<'a>,
     pub(super) graph: &'a DepGraph,
     pub(super) graph_files: Option<&'a GraphFiles>,
     pub(super) file_universe: Option<&'a crate::fx::PathSet>,
@@ -45,7 +46,7 @@ pub(super) fn evaluate_dynamic_import(
                 .resolve(specifier, ctx.file)
                 .map(|path| remap_resolved_path(ctx.graph_files, path))
         },
-        |target| runtime_deps(ctx.graph, target, ctx.file_universe),
-        |target| runtime_deps_excluding_mocks(ctx.graph, target, ctx.file_universe, ctx.mocks),
+        |target| runtime_deps(ctx.graph, ctx.runtime, target, ctx.file_universe),
+        |target| runtime_deps_excluding_mocks(ctx.graph, ctx.runtime, target, ctx.file_universe, ctx.mocks),
     )
 }

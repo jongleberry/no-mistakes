@@ -16,6 +16,7 @@ pub mod filesystem_dispatch;
 mod finding;
 mod github_actions_host;
 mod graph_source_prerequisites;
+mod runtime_aliases;
 mod ids;
 mod lexical_mask;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};

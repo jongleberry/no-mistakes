@@ -321,3 +321,35 @@ fn shadowed_workspace_entries_are_visible_only_to_runtime_test_rules() {
         }
     }
 }
+
+#[test]
+fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis")
+        .canonicalize()
+        .unwrap();
+    for (name, rule, projects) in [
+        ("thistle_runner_dynamic", "test-no-unmocked-dynamic-imports", ["jest", "vitest", "unknown"]),
+        ("thistle_runner_scan", RULE, ["broken", "vitest", "unknown"]),
+    ] {
+        let cases = projects.map(|project| {
+            let root = fixtures.join(format!("thistle-runtime-{project}"));
+            (project, root.clone(), root.join(".no-mistakes.yml"))
+        });
+        let result = crate::check_json_snapshot::assert_saved_fixture_report(
+            name, &cases, &[], &["--only", rule],
+        );
+        assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
+        if rule == RULE {
+            assert_eq!(result["broken"]["exitCode"], 1, "{result}");
+            assert!(result["broken"]["report"]["incomplete"][0]["file"].as_str().unwrap().ends_with("packages/sprig/index.js"));
+        } else {
+            assert_eq!(result["jest"]["exitCode"], 0, "{result}");
+        }
+        let report = &result["unknown"]["report"];
+        let rows = report["advisories"].as_array().unwrap().iter()
+            .chain(report["rules"].as_array().unwrap()).collect::<Vec<_>>();
+        assert_eq!(rows.len(), 1, "{result}");
+        assert_eq!(rows[0]["target"], "unanalyzable");
+    }
+}

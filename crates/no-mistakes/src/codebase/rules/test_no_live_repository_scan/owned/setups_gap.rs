@@ -46,6 +46,7 @@ pub(super) fn select(
         }
         match project_setups(&project) {
             Ok((setups, global_setups)) => selected.push(Project {
+                aliases: crate::codebase::rules::runtime_aliases::Aliases::new(root, &project),
                 filter,
                 concurrent: project.vitest_concurrent,
                 setups,

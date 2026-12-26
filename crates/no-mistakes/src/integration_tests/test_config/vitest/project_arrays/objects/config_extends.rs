@@ -79,6 +79,9 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     options.concurrent = options.concurrent.or(inherited.concurrent);
     normalize_inherited_root(&mut inherited, path);
     options.name = options.name.take().or(inherited.name);
+    if options.aliases.is_none() {
+        options.aliases = inherited.aliases;
+    }
     if options.root.is_none() && !options.unread_root {
         options.root = inherited.root;
         options.unread_root = inherited.unread_root;

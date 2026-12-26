@@ -20,6 +20,7 @@ pub(super) struct Request<'a> {
     pub(super) root: &'a Path,
     pub(super) config: &'a NoMistakesConfig,
     pub(super) resolver: &'a ScopedImportResolver<'a>,
+    pub(super) runtime: super::super::runtime::Runtime<'a>,
     pub(super) graph: &'a DepGraph,
     pub(super) graph_files: &'a GraphFiles,
     pub(super) visible_files: &'a crate::fx::PathSet,
@@ -38,6 +39,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         config,
         resolver,
         graph,
+        runtime,
         graph_files,
         visible_files,
         manual_mocks,
@@ -90,6 +92,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     let mut direct_findings = Vec::new();
     {
         let mut check_context = DynamicCheckContext {
+            runtime,
             root,
             file: &file,
             resolver,
@@ -108,6 +111,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     }
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {
+            runtime,
             root,
             config,
             resolver,

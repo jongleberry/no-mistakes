@@ -85,6 +85,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        vitest_aliases: None,
         vitest_concurrent: false,
         vitest_setup: setups,
         module_name_mapper: Vec::new(),

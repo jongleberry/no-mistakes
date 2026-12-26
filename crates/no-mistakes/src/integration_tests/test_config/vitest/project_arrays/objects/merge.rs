@@ -1,6 +1,9 @@
 use crate::integration_tests::test_config::vitest::Options;
 
 pub(super) fn merge_options(base: &mut Options, next: Options) {
+    if next.aliases.is_some() {
+        base.aliases = next.aliases;
+    }
     if next.nested_test_scope || (!base.nested_test_scope && next.concurrent.is_some()) {
         base.concurrent = next.concurrent;
     }

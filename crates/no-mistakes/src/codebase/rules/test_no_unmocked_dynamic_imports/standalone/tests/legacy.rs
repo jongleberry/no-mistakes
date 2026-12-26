@@ -87,6 +87,7 @@ pub(crate) fn check_inner(
                 &mocks,
             )?);
             let mut check_context = DynamicCheckContext {
+                runtime: None,
                 root,
                 file: &file,
                 resolver: &resolver,
@@ -105,6 +106,7 @@ pub(crate) fn check_inner(
             }
             let reachable = reachable::test_api::collect(
                 reachable::ReachableContext {
+                    runtime: None,
                     named_roots: &[],
                     root,
                     config,

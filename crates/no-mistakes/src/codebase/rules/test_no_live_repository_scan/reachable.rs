@@ -19,29 +19,32 @@ pub(super) fn sources(
     let config_roots = setups
         .config_files()
         .map(|files| files.into_iter().collect::<Vec<_>>());
+    let runtime = setups.runtime.as_deref();
     let required: Vec<NodeId> = root_files
         .iter()
         .chain(&setup_files)
         .chain(config_roots.iter().flatten())
+        .chain(setups.global_setup_files().iter().flatten())
         .map(NodeId::file)
         .collect();
-    super::super::graph_source_prerequisites::require_import_sources(
+    super::super::graph_source_prerequisites::require_sources(
         super::RULE_ID,
         graph,
         &required,
         None,
+        Some(runtime),
     )?;
     let entries: Vec<NodeId> = root_files.iter().map(NodeId::file).collect();
     // Importing a module runs its top level, so each imported module's
     // module-scope calls start a call chain of their own.
     let loads = load_kinds();
     let test_modules: Vec<PathBuf> = graph
-        .test_runtime_deps(&entries, &loads, None, None)
+        .test_runtime_deps(runtime, &entries, &loads, None, None)
         .into_iter()
         .filter_map(|entry| entry.node.as_file().map(std::path::Path::to_path_buf))
         .collect();
     let modules: Vec<CallRoot> = test_modules.iter().cloned().map(CallRoot::Module).collect();
-    let setup_modules = module_files(graph, &setup_files);
+    let setup_modules = module_files(graph, runtime, &setup_files);
     let mut all = roots.to_vec();
     all.extend(graph.expand_call_roots(&modules));
     all.extend(
@@ -61,7 +64,7 @@ pub(super) fn sources(
     if let Some(globals) = setups.global_setup_files() {
         gate_roots.extend(globals);
     }
-    let test_closure = module_files(graph, &gate_roots);
+    let test_closure = module_files(graph, runtime, &gate_roots);
     let mut files: FxHashSet<PathBuf> = root_files.iter().cloned().collect();
     files.extend(test_modules);
     files.extend(setup_modules);
@@ -75,7 +78,7 @@ pub(super) fn sources(
     proof_files.extend(test_closure.iter().cloned());
     let config_files = config_roots
         .as_ref()
-        .map(|configs| module_files(graph, configs));
+        .map(|configs| module_files(graph, runtime, configs));
     if let Some(configs) = &config_files {
         files.extend(configs.iter().cloned());
     } else {
@@ -105,12 +108,12 @@ pub(super) struct Scope {
     pub(super) gate_roots: Vec<PathBuf>,
 }
 
-pub(super) fn module_files(graph: &DepGraph, roots: &[PathBuf]) -> FxHashSet<PathBuf> {
+pub(super) fn module_files(graph: &DepGraph, runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>, roots: &[PathBuf]) -> FxHashSet<PathBuf> {
     let mut files: FxHashSet<PathBuf> = roots.iter().cloned().collect();
     let entries: Vec<NodeId> = roots.iter().map(NodeId::file).collect();
     files.extend(
         graph
-            .test_runtime_deps(&entries, &load_kinds(), None, None)
+            .test_runtime_deps(runtime, &entries, &load_kinds(), None, None)
             .into_iter()
             .filter_map(|entry| entry.node.as_file().map(std::path::Path::to_path_buf)),
     );

@@ -63,6 +63,7 @@ pub(super) fn extend_xcode_projects(
                     unproven_include: Vec::new(),
                     any_folder: Default::default(),
                     matcher_warnings: Vec::new(),
+                    vitest_aliases: None,
                     vitest_concurrent: false,
                     vitest_setup: Vec::new(),
                     module_name_mapper: Vec::new(),

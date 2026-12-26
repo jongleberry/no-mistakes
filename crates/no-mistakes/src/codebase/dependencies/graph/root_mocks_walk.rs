@@ -80,6 +80,15 @@ impl DepGraph {
         roots: &[NodeId],
         max_depth: Option<usize>,
     ) -> std::collections::BTreeSet<PathBuf> {
+        self.import_sources_with_projection(roots, max_depth, None)
+    }
+
+    pub(crate) fn import_sources_with_projection(
+        &self,
+        roots: &[NodeId],
+        max_depth: Option<usize>,
+        runtime: Option<Option<&TestRuntimeEdges>>,
+    ) -> std::collections::BTreeSet<PathBuf> {
         let mut groups: FxHashMap<Vec<&PathBuf>, Vec<NodeId>> = fx_map();
         for root in roots {
             let Some(file) = root.as_file() else { continue };
@@ -97,7 +106,15 @@ impl DepGraph {
             .into_par_iter()
             .map(|(blocked, roots)| {
                 let mut files = std::collections::BTreeSet::new();
-                let blocked: FxHashSet<_> = blocked.into_iter().map(PathBuf::as_path).collect();
+                let mut blocked: FxHashSet<_> = blocked.into_iter().map(PathBuf::as_path).collect();
+                if let Some(projection) = runtime {
+                    let overlay = projection.unwrap_or_else(|| self.test_runtime_overlay());
+                    let entries: Vec<_> = blocked.iter()
+                        .filter_map(|path| overlay.entries_by_source.get(*path))
+                        .flatten().map(|entry| entry.as_ref()).collect();
+                    blocked.extend(entries);
+                }
+                let edges = runtime.map(|projection| self.test_runtime_edges(projection));
                 let mut seen = fx_set();
                 let mut queue = VecDeque::new();
                 for node in roots {
@@ -116,7 +133,11 @@ impl DepGraph {
                     if max_depth.is_some_and(|cap| depth >= cap.saturating_sub(1)) {
                         continue;
                     }
-                    if let Some(neighbors) = self.dependencies_of_node(&node) {
+                    let neighbors = match &edges {
+                        Some(edges) => edges.forward_neighbors(&node),
+                        None => self.dependencies_of_node(&node),
+                    };
+                    if let Some(neighbors) = neighbors {
                         for (node, kind) in neighbors {
                             if matches!(
                                 kind,

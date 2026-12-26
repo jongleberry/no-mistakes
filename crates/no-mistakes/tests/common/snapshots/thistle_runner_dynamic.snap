@@ -1,0 +1,72 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "jest": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "meadow.test.ts",
+          "line": 1,
+          "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias or moduleNameMapper.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "import { expect, test } from \"vitest\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "vitest": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -51,6 +51,7 @@ fn reachable_dependency_cache_does_not_cross_mock_sets() {
         for mocks in order {
             let result = reachable::test_api::collect(
                 reachable::ReachableContext {
+                    runtime: None,
                     named_roots: &[],
                     root: &root,
                     config: &config,

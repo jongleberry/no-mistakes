@@ -24,6 +24,9 @@ pub(super) fn merge_property(
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
+        Some("resolve") if !ctx.is_test_object => {
+            options.aliases = Some(aliases::read(resolved, ctx));
+        }
         Some("name") => options.name = static_project_name(resolved, ctx.source),
         Some("root") => {
             let root = super::config_root::config_root(value, ctx);
@@ -110,3 +113,5 @@ fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
             })
     })
 }
+
+mod aliases;

@@ -31,6 +31,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             _ => root.concurrent,
         });
     Options {
+        aliases: project.aliases.clone().or_else(|| root.aliases.clone()),
         hidden_fields: root.hidden_fields || project.hidden_fields,
         hidden_root: project.hidden_root,
         moved_root: root.can_hide_root() && project.moves_with_config(),

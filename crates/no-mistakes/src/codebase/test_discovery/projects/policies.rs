@@ -129,6 +129,7 @@ fn configured_project(
         matcher_warnings: Vec::new(),
         vitest_setup: runtime.setups,
         module_name_mapper: runtime.mapper,
+        vitest_aliases: None,
         vitest_concurrent: runtime.concurrent,
         declared_deadlines: runtime.deadlines,
     })

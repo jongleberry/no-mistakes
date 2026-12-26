@@ -147,6 +147,7 @@ pub(super) fn materialize_project(
         unproven_include,
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
+        vitest_aliases: None,
         vitest_concurrent: false,
         vitest_setup: setups,
         module_name_mapper,

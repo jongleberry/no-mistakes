@@ -63,10 +63,12 @@ pub(crate) fn check_with_graph(
             graph_files,
             target_roots: &target_roots,
         })?;
-        let setups = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files);
+        let policy = config.effective_rule_analysis(application)?.unanalyzable;
+        let setups = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files).project(graph);
         let mut scope = trace("test-no-live-repository-scan.reachability", || {
             reachable::sources(graph, &roots, &root_files, graph_files, &setups)
         })?;
+        setups.report_gaps(&scope.files, &mut diagnostics, policy);
         let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;
         for (site, expr) in trace("test-no-live-repository-scan.registry", || {
             registry::apply(graph, facts, &mut scope, &filter, &options.enumerators, resolution, graph_files)
@@ -77,7 +79,6 @@ pub(crate) fn check_with_graph(
         scope.links = std::sync::Arc::new(links::Links::collect(graph, &scope, facts));
         let reachable = &scope.sources;
         let fixture_dirs = options.fixture_dirs();
-        let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let analyzers = subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
         let mut sites = requires::Sites::default();
         let owners = std::cell::OnceCell::new();

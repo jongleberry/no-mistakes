@@ -1,5 +1,11 @@
 # `no-mistakes importers`
 
+Literal dynamic imports, bare `require` calls, side-effect imports and TypeScript
+`import("./prism").Gleam` expressions count once per importing file. These
+loads establish a file dependency without implying a named runtime binding.
+A computed path that could name the target leaves `partial` true and identifies
+the caller in `incompleteFiles`.
+
 Direct importers identify the first consumers of a file. The dependents count
 summarizes those consumers. An exact or wildcard package `imports` alias can
 redirect to a workspace package's `exports`. The importer belongs to the file

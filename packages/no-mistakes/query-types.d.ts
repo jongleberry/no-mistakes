@@ -46,6 +46,7 @@ export interface QueryDiagnostics {
 
 export interface ImportersResult extends QueryDiagnostics {
   file: string;
+  /** Includes literal module loads and TypeScript import expressions, even without a binding. */
   directImporters: string[];
   dependentsCount: number;
   testImpact?: ImportersTestImpact;
@@ -152,6 +153,7 @@ export interface ResolveCheckFilesOptions {
 
 /**
  * `unknown` covers an unconfirmed URL target or a compiler-dependent declaration.
+ * It also covers exported aliases whose runtime use depends on symbol information.
  * `ignored` identifies a Git-ignored target and does not fail the check.
  */
 export type ImportResolutionStatus = "resolved" | "unresolved" | "external" | "unknown" | "ignored";

@@ -22,25 +22,10 @@ struct FinalizeInputs<'a> {
 
 fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
     let FinalizeInputs {
-        owners,
-        framework,
-        root,
-        config,
-        changed_files,
-        deleted_files,
-        discovered_tests,
-        graph,
-        sources,
-        cargo_view,
-        native_dependency_candidates,
-        native_semantic_seeds,
-        dotnet_facts,
-        global_config_fallback,
-        global_limit,
-        has_global_limit,
-        lockfile_seed_result,
-        mut vitest_setup_fallback,
-        selection,
+        owners, framework, root, config, changed_files, deleted_files, discovered_tests,
+        graph, sources, cargo_view, native_dependency_candidates, native_semantic_seeds,
+        dotnet_facts, global_config_fallback, global_limit, has_global_limit,
+        lockfile_seed_result, mut vitest_setup_fallback, selection,
     } = inputs;
     let all_tests = &discovered_tests.tests;
     let mut selected_map = selection.selected_map;
@@ -112,7 +97,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             }
         }
         if let Some(view) = cargo_view {
-            if let Some(fallback) = cargo_fallback_selection(CargoFallbackInputs {
+            let cargo = cargo_fallback_selection(CargoFallbackInputs {
                 root,
                 runner: config.tests.rust.runner,
                 graph,
@@ -121,7 +106,9 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 deleted_files,
                 selected_map: &mut selected_map,
                 dependencies: native_dependency_candidates,
-            }) {
+            });
+            push_unique_warnings(&mut warnings, cargo.warnings);
+            if let Some(fallback) = cargo.plan {
                 append_native_fallback_picks(
                     root, all_tests, has_global_limit.then_some(remaining_global),
                     fallback.candidates, &mut used, &mut selected_map, &mut group_results,
@@ -132,11 +119,11 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 );
                 fallback_reasons.push(fallback.reason);
             }
-        } else if !all_tests.is_empty() {
+        } else if !all_tests.is_empty() || !deleted_files.is_empty() {
             let native_traceable_changed_files = native_dependency_candidates.into_iter()
                 .flat_map(|test| test.reasons.into_iter().map(|reason| reason.changed_file))
                 .collect();
-            if let Some((reason, candidates)) = native_fallback_selection(NativeFallbackSelectionInputs {
+            let native = native_fallback_selection(NativeFallbackSelectionInputs {
                 owners,
                 scope: NativeFallbackScope {
                     framework, root, config, all_tests, discovered: discovered_tests,
@@ -149,7 +136,9 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 changed_files, deleted_files, selected_map: &selected_map,
                 extra_traced_changed_files: &native_traceable_changed_files,
                 used: &used,
-            }) {
+            });
+            push_unique_warnings(&mut warnings, native.warnings);
+            if let Some((reason, candidates)) = native.fallback {
                 append_native_fallback_picks(
                     root, all_tests, has_global_limit.then_some(remaining_global), candidates,
                     &mut used, &mut selected_map, &mut group_results,

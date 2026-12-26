@@ -1,20 +1,3 @@
-/// Members a namespace import proves, or `None` when any reference escapes
-/// the supported static syntax (including unused bindings).
-fn import_namespace_members<'a>(
-    file_facts: &'a crate::codebase::ts_source::facts::TsFileFacts,
-    source: &str,
-    local: &str,
-) -> Option<&'a [String]> {
-    file_facts
-        .module_bindings
-        .iter()
-        .flat_map(|module| &module.imports)
-        .filter(|import| import.specifier == source)
-        .flat_map(|import| &import.bindings)
-        .find(|binding| binding.local == local && binding.kind == "namespace")
-        .and_then(|binding| binding.namespace_members.as_deref())
-}
-
 /// A named selector proven from a type position: the importer consumes
 /// `name` of `target` exactly like `import type { name }`.
 fn push_type_selector(

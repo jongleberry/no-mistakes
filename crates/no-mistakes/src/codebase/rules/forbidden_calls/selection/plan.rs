@@ -5,6 +5,7 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     let mut call_module_lookup = false;
     let mut rust_calls = false;
     let mut csharp_calls = false;
+    let mut swift_calls = false;
     let mut calls = false;
     for application in config.rule_applications(RULE_ID) {
         let Ok(options) = application.try_rule_options::<Options>() else {
@@ -12,9 +13,10 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
             calls = true;
             continue;
         };
-        if options.rust || options.csharp {
+        if options.native() {
             rust_calls |= options.rust;
             csharp_calls |= options.csharp;
+            swift_calls |= options.swift;
             continue;
         }
         calls = true;
@@ -32,6 +34,7 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
         calls,
         rust_calls,
         csharp_calls,
+        swift_calls,
         call_module_lookup,
         imports: mock_boundaries,
         mock_boundaries,

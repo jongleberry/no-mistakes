@@ -1,0 +1,11 @@
+diff --git a/empty/src/test/java/com/empty/support/EmptyFactory.java b/empty/src/test/java/com/empty/support/EmptyFactory.java
+deleted file mode 100644
+index 1111111..0000000
+--- a/empty/src/test/java/com/empty/support/EmptyFactory.java
++++ /dev/null
+@@ -1,5 +0,0 @@
+-package com.empty.support;
+-
+-public final class EmptyFactory {
+-    public static void make() {}
+-}

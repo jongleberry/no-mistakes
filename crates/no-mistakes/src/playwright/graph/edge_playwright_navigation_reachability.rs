@@ -1,9 +1,11 @@
 use super::Navigations;
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
-use no_mistakes_playwright::navigation::{evaluate, NavigationModules};
+use no_mistakes_playwright::navigation::{
+    evaluate_with_bases, prepare_shared_bases, NavigationModules,
+};
 use rayon::prelude::*;
 use std::collections::VecDeque;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Evaluates only specs whose static import closure can reach a `.goto` member,
 /// an unparsed file, a pre-lowered navigation line, or a computed import.
@@ -22,11 +24,18 @@ pub(super) fn evaluate_active_specs(
     }
     let observer = crate::diagnostics::current();
     let active_results: Vec<_> = crate::perf_trace::trace("playwright.navigation_evaluate", || {
+        let active_paths: Vec<&Path> = active_indices
+            .iter()
+            .map(|&idx| specs[idx].as_path())
+            .collect();
+        let bases = crate::diagnostics::with_observer(observer.clone(), || {
+            prepare_shared_bases(&active_paths, modules)
+        });
         active_indices
             .par_iter()
             .map(|&idx| {
                 crate::diagnostics::with_observer(observer.clone(), || {
-                    evaluate(&specs[idx], modules)
+                    evaluate_with_bases(&specs[idx], modules, &bases)
                 })
             })
             .collect()

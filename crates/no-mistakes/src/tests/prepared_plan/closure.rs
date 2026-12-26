@@ -65,7 +65,10 @@ fn build_scoped_graph(
     discovery_lookup: GraphFiles,
 ) -> Result<PreparedGraph, String> {
     let session = AnalysisSession::disabled();
-    let import_cache = ImportResolutionCache::sharing_exact_scopes();
+    let directory_cache = request.package_manifest_analysis.directory_cache.as_ref();
+    let import_cache = directory_cache
+        .cloned()
+        .unwrap_or_else(|| std::sync::Arc::new(ImportResolutionCache::sharing_exact_scopes()));
     let resolver = GraphImportResolver::new_lazy(
         &request.tsconfig,
         Some(&request.tsconfig_catalog),
@@ -74,24 +77,25 @@ fn build_scoped_graph(
         Some(&import_cache),
         session.as_ref(),
     );
-    let discovery_playwright =
-        if request.graph_plan.playwright_routes || request.graph_plan.playwright_selectors {
-            let discovery_visible = request
-                .visible_paths
-                .with_request_paths(&request.root, &request.discovery_files);
-            request
-                .prepared_graph_config
-                .scoped_playwright_fact_plan(
-                    &request.root,
-                    &request.tsconfig,
-                    &discovery_visible,
-                    Some(&request.tsconfig_catalog),
-                )
-                .map_err(|error| format!("{error:#}"))?
-        } else {
-            None
-        };
-
+    let discovery_playwright = if request.graph_plan.playwright_routes
+        || request.graph_plan.playwright_integration_routes
+        || request.graph_plan.playwright_selectors
+    {
+        let discovery_visible = request
+            .visible_paths
+            .with_request_paths(&request.root, &request.discovery_files);
+        request
+            .prepared_graph_config
+            .scoped_playwright_fact_plan(
+                &request.root,
+                &request.tsconfig,
+                &discovery_visible,
+                Some(&request.tsconfig_catalog),
+            )
+            .map_err(|error| format!("{error:#}"))?
+    } else {
+        None
+    };
     let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
     let scope = ClosureScope {
         session: &session,
@@ -147,7 +151,6 @@ fn build_scoped_graph(
             })
         }
     })?;
-
     final_graph_files.project_skipped_imports(&discovery_lookup);
     let server_route_closures = collect_server_route_closures(request, facts.as_ref(), &scope);
     let final_visible = final_visible.unwrap_or_else(|| {
@@ -160,12 +163,17 @@ fn build_scoped_graph(
     let share_resolutions = final_graph_files
         .iter_visible()
         .all(|path| discovery_lookup.contains_visible(path));
+    // Selections depend only on the catalog. Discard visibility-dependent
+    // resolutions when the final graph added files outside discovery.
+    if !share_resolutions && directory_cache.is_some() {
+        import_cache.clear();
+    }
     let graph = build_dep_graph(
         request,
         &final_graph_files,
         &final_visible,
         facts.as_ref(),
-        share_resolutions.then_some(&import_cache),
+        (share_resolutions || directory_cache.is_some()).then_some(&import_cache),
     )?;
     let mut inventory = request.seed_inventory.inventory.clone();
     inventory.sources.imports = files.added_count;

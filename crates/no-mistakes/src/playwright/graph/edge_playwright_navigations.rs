@@ -41,14 +41,14 @@ impl NavigationModules for Navigations<'_> {
         resolved
     }
 
-    fn facts(&self, path: &Path) -> Option<&FileNavigation> {
+    fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>> {
         let ts_facts = self.facts.get_ts_facts(path)?;
         // Nothing in a file that does not parse is proven.
         if ts_facts.parse_error.is_some() || self.facts.get_playwright_parse_error(path).is_some() {
             return None;
         }
         if let Some(existing) = &ts_facts.playwright_navigation {
-            return Some(existing.as_ref());
+            return Some(Arc::clone(existing));
         }
         let (session, sources) = self.lowering?;
         sources.get_or_lower_playwright_navigation(path, || {
@@ -126,7 +126,14 @@ impl Navigations<'_> {
         let mut edges = Vec::new();
         let mut navigations = PlaywrightNavigations::default();
         let every_page = std::cell::LazyCell::new(|| {
-            with_layouts(routes.iter().map(|route| route.file.clone()).collect())
+            let config = super::config::possible(self.context.route_index, None);
+            with_layouts(
+                routes
+                    .iter()
+                    .map(|route| route.file.clone())
+                    .chain(config)
+                    .collect(),
+            )
         });
         // Many specs open the same pattern.
         let mut unlinked = HashMap::new();
@@ -168,6 +175,7 @@ impl Navigations<'_> {
         let files = routes.iter().map(|route| route.route_file.as_str());
         files
             .map(|file| RepoPath::resolve_os_path(self.context.root, file))
+            .chain(super::config::possible(self.context.route_index, Some(url)))
             .collect()
     }
 }

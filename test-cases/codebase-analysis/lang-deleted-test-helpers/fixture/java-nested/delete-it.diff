@@ -1,0 +1,11 @@
+diff --git a/bakery/src/test/java/com/bakery/GoneIT.java b/bakery/src/test/java/com/bakery/GoneIT.java
+deleted file mode 100644
+index 1111111..0000000
+--- a/bakery/src/test/java/com/bakery/GoneIT.java
++++ /dev/null
+@@ -1,5 +0,0 @@
+-package com.bakery;
+-
+-class GoneIT {
+-    void testGone() {}
+-}

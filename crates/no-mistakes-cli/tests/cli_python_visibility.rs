@@ -124,7 +124,7 @@ fn python_visibility_warns_about_unparsed_production_bindings() {
             .unwrap()
             .iter()
             .any(|warning| warning["file"] == "ledger.py"
-                && warning["type"] == "python-fixture-unanalyzable"),
+                && warning["type"] == "python-import-unresolved"),
         "{plan}"
     );
 }

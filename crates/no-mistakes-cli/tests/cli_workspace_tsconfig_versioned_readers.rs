@@ -90,7 +90,8 @@ fn unconfirmed_declarations_warn_outside_text_results() {
         check(&["dependencies", reader], format);
         check(&["dependents", file], format);
     }
-    for command in ["importers", "dead-exports", "exports-of"] {
+    assert_eq!(check(&["importers", file], "paths"), "runtime.ts\n");
+    for command in ["dead-exports", "exports-of"] {
         assert_eq!(check(&[command, file], "paths"), "");
     }
     assert_eq!(check(&["resolve-check", reader], "paths"), "");

@@ -1,5 +1,17 @@
 # `playwright` command reference
 
+Run `no-mistakes tests plan playwright --root . --changed-file next.config.ts`
+to find specs that follow config redirects or rewrites. Inspect
+`playwright edges --root . --json` for the original URL and destination page.
+Check `nextConfigWarnings` and the plan warning `playwright-next-config-unreadable`
+before relying on missing edges. Use a direct default or CommonJS object
+export, optionally through a const declared immediately before the export.
+Return literal local paths from methods or arrows. Rewrites accept an array
+or groups named `beforeFiles`, `afterFiles` and `fallback`. Explicit project
+rewrites take precedence. Static export, plugin wrappers, `basePath` prefixes,
+request conditions (`has` or `missing`), chained mappings and patterns cannot
+establish an unconditional local destination.
+
 For explicitly scoped route tests in Vitest, configure
 [`tests.playwright.routeCoverageSources`](docs/configuration/integration-route-coverage.md).
 Use imported helper ownership, exact routes, and the real runner project.
@@ -249,4 +261,4 @@ When a plan reports `playwright-http-helper-skipped`, check the call's file and 
 
 When a plan reports `playwright-browser-setting-unreadable`, or `playwright check --json` returns `browserSettingWarnings`, the specs it names lost a match because `baseURL` or `testIdAttribute` cannot be read statically. Open the path without the origin (`/cart`), set `tests.playwright.testIdAttribute`, or use a literal value at the named line. The exit code does not change.
 
-`no-mistakes tests plan playwright` follows navigation through page objects, `test.extend` fixtures, helpers and route constants, so these need no configuration. When it reports `playwright-navigation-unresolved`, pass the `goto` call at that file and line a [URL that static code defines](docs/cli/tests-plan.md#backend-changes-in-playwright-plans), or run the specs the message names. The `no-mistakes playwright` commands do not follow these calls. They report only the URLs in the spec file.
+`no-mistakes tests plan playwright` follows navigation through page objects, `test.extend` fixtures, helpers and route constants, so these need no configuration. When it reports `playwright-navigation-unresolved`, pass the `goto` call at that file and line a [URL that static code defines](docs/cli/tests-plan.md#backend-changes-in-playwright-plans), or run the specs the message names. For coverage, `no-mistakes playwright edges` follows proven calls to imported helpers and page objects. See [imported navigation](rules/playwright-coverage.md#imported-navigation) for conditional calls and factory results.

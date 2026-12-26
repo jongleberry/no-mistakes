@@ -63,6 +63,7 @@ impl<'a> Modules<'a> {
         parsed: &'a [ParsedFile<'a>],
         files: &'a PathSet,
         roots: &'a PathSet,
+        build_files: &PathSet,
         plan_mode: bool,
     ) -> Self {
         let mut index = Self {
@@ -87,7 +88,7 @@ impl<'a> Modules<'a> {
             .extend(parsed.iter().filter_map(|(file, owner, source)| {
                 Some((file.as_path(), (*owner, source.as_ref()?)))
             }));
-        index.register_modules(parsed, plan_mode);
+        index.register_modules(parsed, build_files, plan_mode);
         if plan_mode {
             index.sources = index.child_sources();
             index.included_imports = index.list_included_imports();
@@ -177,6 +178,10 @@ impl<'a> Modules<'a> {
         self.inventory.get(file).map(|(owner, _)| *owner)
     }
 
+    pub(super) fn has_parents(&self, file: &Path) -> bool {
+        self.parents.contains_key(file)
+    }
+
     pub(super) fn only_expr_included_by(&self, file: &Path, owner: &Path) -> bool {
         !self.roots.contains(file)
             && self.parents.get(file).is_some_and(|parents| {
@@ -190,5 +195,5 @@ impl<'a> Modules<'a> {
     }
 }
 
-pub(super) use files::{declared_file, declared_files, explicit_mod_path};
+pub(super) use files::{declared_file, declared_files, explicit_mod_path, record_missing};
 include!("test_roots.rs");

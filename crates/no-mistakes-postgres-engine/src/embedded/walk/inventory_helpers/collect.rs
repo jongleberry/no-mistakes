@@ -27,6 +27,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
     let module_objects = super::body_copy::module_objects(program);
     let object_changes = super::object_changes::object_changes(program);
     let (value_uses, collections) = super::value_uses::value_uses(program);
+    let identity_stores = scan.stores.proven().collect();
     out.value_uses = value_uses.clone();
     out.collections = collections;
     out.library_statements = super::library_statements::library_statements(program, options);
@@ -37,6 +38,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
         library_statements: &statements,
         executor_bindings,
         value_uses: &value_uses,
+        identity_stores: &identity_stores,
         imported_namespaces,
         library: &library,
         opened: &opened,
@@ -72,6 +74,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
     super::opened_sql::request(program, &library, &statements, &mut out);
     out.library = library;
     out.sql_names = scan.sql;
+    out.identity_stores = identity_stores;
     out.module_objects = module_objects;
     out.object_changes = object_changes;
     for helper in out.top_level.values().chain(out.scoped.values()) {

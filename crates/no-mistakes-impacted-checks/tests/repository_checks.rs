@@ -334,6 +334,7 @@ fn repository_coverage_changes_select_the_crate_and_consumer_contract() {
         let mut expected = vec![
             "cargo test --locked -p no-mistakes-coverage",
             "cargo test --locked -p no-mistakes-rules-quality --test coverage_contract",
+            "cargo test --locked -p no-mistakes-rules-testing --test coverage_patch_contract",
         ];
         if file.ends_with("invalid_utf8.lcov") {
             expected.insert(

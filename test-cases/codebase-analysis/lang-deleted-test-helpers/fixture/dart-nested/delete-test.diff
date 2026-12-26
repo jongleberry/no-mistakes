@@ -1,0 +1,7 @@
+diff --git a/bakery/test/gone_test.dart b/bakery/test/gone_test.dart
+deleted file mode 100644
+index 1111111..0000000
+--- a/bakery/test/gone_test.dart
++++ /dev/null
+@@ -1,1 +0,0 @@
+-void main() {}

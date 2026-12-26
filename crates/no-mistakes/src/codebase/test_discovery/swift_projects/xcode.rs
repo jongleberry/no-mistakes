@@ -63,8 +63,12 @@ pub(super) fn extend_xcode_projects(
                     unproven_include: Vec::new(),
                     any_folder: Default::default(),
                     matcher_warnings: Vec::new(),
+                    additional_suites: Vec::new(),
                     vitest_concurrent: false,
                     playwright_storage_state: None,
+                    playwright_patterns: None,
+                    playwright_dependencies: Vec::new(),
+                    playwright_name_unresolved: false,
                     vitest_setup: Vec::new(),
                     module_name_mapper: Vec::new(),
                 });

@@ -108,7 +108,7 @@ jobs:
         run: cargo test --locked -p no-mistakes-rules-tsconfig-gate
       - name: Test the testing rules crate
         timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-testing
+        run: cargo test --locked -p no-mistakes-testing-engine -p no-mistakes-rules-testing
       - name: Test the DynamoDB engine crate
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-dynamodb-engine

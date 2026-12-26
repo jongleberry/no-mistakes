@@ -261,6 +261,7 @@ fn any_ts_route_file_matches_project_backend_and_next_routes() {
         playwright_settings: Vec::new(),
         no_page_specs: false,
         navigation_closure: false,
+        integration_routes_only: false,
         workspace: Default::default(),
         workflow_documents: None,
         workflow_inputs: None,

@@ -176,7 +176,7 @@ fn relative_directory_main_agrees_across_dependencies_dependents_resolve_check_a
 }
 
 #[test]
-fn directory_manifest_changes_select_only_relative_directory_consumers() {
+fn directory_manifest_changes_select_only_directory_consumers() {
     use crate::git_tracked_rule::{git, materialize_tracked};
 
     let source = fixture_root().with_file_name("mallow-directory");
@@ -232,7 +232,12 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
     git(root, &["restore", iris]);
 
     let manifest = "petal/package.json";
-    let consumers = ["vine.test.ts"];
+    let consumers = [
+        "alias.test.ts",
+        "base.test.ts",
+        "inherited/leaf.test.ts",
+        "vine.test.ts",
+    ];
     std::fs::copy(root.join("switch.json"), root.join(manifest)).unwrap();
     check(manifest, &consumers);
     let (code, deps) = run_json(&[
@@ -261,10 +266,22 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
     std::fs::copy(root.join("mist-switch.json"), root.join(literal)).unwrap();
     check(literal, &["other.test.ts"]);
     git(root, &["restore", literal]);
-    for unused in ["quiet/package.json", "shade/package.json"] {
-        std::fs::copy(root.join("switch.json"), root.join(unused)).unwrap();
-        check(unused, &[]);
-        git(root, &["restore", unused]);
+    for (path, replacement, expected) in [
+        (
+            "quiet/package.json",
+            "switch.json",
+            &["nested/leaf.test.ts"][..],
+        ),
+        ("shade/package.json", "switch.json", &[]),
+        (
+            "sealed/package.json",
+            "sealed-switch.json",
+            &["direct.test.ts"],
+        ),
+    ] {
+        std::fs::copy(root.join(replacement), root.join(path)).unwrap();
+        check(path, expected);
+        git(root, &["restore", path]);
     }
     git(root, &["rm", "-qf", manifest]);
     check(manifest, &consumers);
@@ -282,4 +299,69 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
     );
     std::fs::copy(source.join(manifest), root.join(manifest)).unwrap();
     check(manifest, &consumers);
+}
+
+#[test]
+fn exported_main_change_preserves_configured_triggers() {
+    use crate::git_tracked_rule::{git, materialize_tracked};
+
+    let source = fixture_root().with_file_name("mallow-directory");
+    let fixture = materialize_tracked(&source);
+    let root = fixture.path();
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Tester",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "baseline",
+        ],
+    );
+    let manifest = "sealed/package.json";
+    std::fs::copy(root.join("sealed-switch.json"), root.join(manifest)).unwrap();
+
+    let check = |config: &str, expected: &[&str]| {
+        let (code, plan) = run_json(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            root.join(config).to_str().unwrap(),
+            "--base",
+            "HEAD",
+            "--changed-file",
+            manifest,
+            "--json",
+        ]);
+        assert_eq!(code, 0, "{config}: {plan}");
+        assert_eq!(planned_tests(&plan), expected, "{config}: {plan}");
+    };
+    check("control.yml", &["direct.test.ts"]);
+    check("project.yml", &["direct.test.ts", "other.test.ts"]);
+    check(
+        "full.yml",
+        &["direct.test.ts", "other.test.ts", "sealed.test.ts"],
+    );
+
+    // The working tree now supplies an export missing from the baseline.
+    // Its package-name consumers could previously have depended on main.
+    git(root, &["rm", "--cached", "sealed/entry.js"]);
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Tester",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "unbuilt export",
+        ],
+    );
+    check("control.yml", &["direct.test.ts", "sealed.test.ts"]);
 }

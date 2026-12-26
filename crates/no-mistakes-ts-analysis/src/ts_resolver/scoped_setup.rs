@@ -154,11 +154,9 @@ fn canonical_or_normalized(path: &Path) -> PathBuf {
 
 impl CatalogConfig {
     fn resolution_mode(&self) -> Option<&str> {
-        self.module_resolution.as_deref().or_else(|| {
-            self.module
-                .as_deref()
-                .is_some_and(|m| m.eq_ignore_ascii_case("preserve"))
-                .then_some("bundler")
-        })
+        self.configured.then(|| no_mistakes_ts_facts::module_resolution::effective_mode(
+            self.module.as_deref(),
+            self.module_resolution.as_deref(),
+        ))
     }
 }

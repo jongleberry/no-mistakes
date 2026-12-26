@@ -42,7 +42,7 @@ fn extension_allows(pattern: &str, target: &Path) -> bool {
 
 /// Only a template that starts with a relative path narrows the targets. Any
 /// other computed path (a variable, a concatenation, an alias) may name any file.
-pub(super) fn may_load(importer: &Path, specifier: &str, target: &Path) -> bool {
+pub(crate) fn may_load(importer: &Path, specifier: &str, target: &Path) -> bool {
     let Some((fixed, _)) = specifier.split_once("${}") else {
         return true;
     };

@@ -113,15 +113,24 @@ pub trait TsFactLookup: Sync {
         compute().map(Arc::new)
     }
 
-    /// Get-or-compute the app's Playwright page routes (`routes::collect_routes`
-    /// plus rewrite expansion), keyed by the exact Playwright settings so
-    /// different frontend roots and rewrite sets remain isolated.
-    fn get_or_compute_playwright_routes(
+    /// Page discovery and mapping resolution must agree on the app settings
+    /// and graph universe. Ad hoc lookups can opt out of memoization.
+    fn playwright_route_scan(
         &self,
         _settings: &crate::codebase::playwright_facts::Settings,
+    ) -> Option<Arc<crate::codebase::playwright_facts::PlaywrightRouteScan>> {
+        None
+    }
+
+    /// Get or build the pages and explicit rewrites for this app.
+    fn get_or_compute_playwright_routes(
+        &self,
+        settings: &crate::codebase::playwright_facts::Settings,
         compute: &dyn Fn() -> Vec<crate::routes::Route>,
     ) -> Arc<Vec<crate::routes::Route>> {
-        Arc::new(compute())
+        let pages = || Arc::new(compute());
+        self.playwright_route_scan(settings)
+            .map_or_else(pages, |scan| scan.pages.get_or_init(pages).clone())
     }
 
     /// Get-or-compute the app-wide visible-text scan

@@ -42,6 +42,8 @@ spreads can run an iterator, so the rule skips them.
 A synchronous wrapper with complex arguments such as a nested call can throw
 while computing those arguments, so the rule skips it.
 
+Some projects reserve names for async operations even on injected objects. In those projects the rule can also flag a synchronous assertion around a reserved call with complex arguments. This catches rejections that a test might otherwise miss when building the payload separately matters.
+
 ## Related rules
 
 - [`test-no-unfailable-assertion`](test-no-unfailable-assertion.md)

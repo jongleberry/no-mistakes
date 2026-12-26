@@ -113,6 +113,8 @@ export interface TestPlanGroup {
 
 export interface TestPlanWarning {
   /**
+   * `vitest-suite-unresolved` identifies partially readable typecheck or benchmark
+   * patterns in test impact. Ordinary Vitest project selection is unaffected.
    * `test-config-fallback` can indicate incomplete Playwright or Vitest project
    * selection, including when a factory declaration may mutate the returned
    * project list, uses destructuring or lacks an initializer,
@@ -139,6 +141,8 @@ export interface TestPlanWarning {
    * `go-work-unreadable` gives the error for a root `go.work` that is invalid.
    * `unknown-changed-file` names a changed file that is neither on disk nor
    * known to Git: an earlier commit deleted it, or the path is misspelled.
+   * `untraced-deleted-file` names a deleted native source, helper, manifest or
+   * lockfile whose test users could not be determined.
    * `empty-queue-glob` names a `projects.<name>.queues` glob that selects no file.
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same

@@ -45,7 +45,7 @@ fn lookup(
         Err(_) => Ok(None),
         Ok(source) => with_program(&path, &source, |program, source| {
             let mut nested = Ctx {
-                is_test_object: false,
+                test_scope: Default::default(),
                 source,
                 bindings: shared::top_level_object_bindings(program),
                 module: None,

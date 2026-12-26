@@ -16,7 +16,7 @@ test("graph declarations expose Playwright, Go, .NET, Swift, queue and Markdown 
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unreadable-source"[^;]*"unread-rust-include"[^;]*"unreadable-launch-folder"[^;]*"unplaced-rust-name"[^;]*"dotnet-msbuild-fallback"[^;]*"deleted-entrypoint"[^;]*"swift-manifest-incomplete"[^;]*"swift-xcode-incomplete"[^;]*"empty-queue-glob"[^;]*"unreadable-markdown"[^;]*"build-output-imports-skipped"/,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unreadable-source"[^;]*"unread-rust-include"[^;]*"unreadable-launch-folder"[^;]*"computed-import"[^;]*"unplaced-rust-name"[^;]*"dotnet-msbuild-fallback"[^;]*"deleted-entrypoint"[^;]*"swift-manifest-incomplete"[^;]*"swift-xcode-incomplete"[^;]*"empty-queue-glob"[^;]*"unreadable-markdown"[^;]*"build-output-imports-skipped"/,
   );
   assert.match(declarations, /export type TsConfigDiagnosticKind =[^;]*"unknown-types-version"/);
   assert.match(

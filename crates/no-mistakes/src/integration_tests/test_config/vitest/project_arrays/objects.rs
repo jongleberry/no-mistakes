@@ -128,7 +128,7 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                             DeadlineUnknownReason::OpaqueSpread,
                             true,
                         );
-                        if !ctx.is_test_object {
+                        if !ctx.test_scope.is_nested() {
                             options.extends = Some(Extends::Unknown {
                                 path: ctx.path.to_path_buf(),
                                 span: Some((spread.span.start, spread.span.end)),

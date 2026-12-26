@@ -60,9 +60,14 @@ pub(super) fn native_dependency_candidates(
     )
 }
 
+pub(super) struct NativeFallbackResult {
+    pub(super) fallback: Option<(String, Vec<SelectedTest>)>,
+    pub(super) warnings: Vec<Warning>,
+}
+
 pub(super) fn native_fallback_selection(
     inputs: NativeFallbackSelectionInputs<'_>,
-) -> Option<(String, Vec<SelectedTest>)> {
+) -> NativeFallbackResult {
     let NativeFallbackSelectionInputs {
         scope,
         changed_files,
@@ -72,21 +77,32 @@ pub(super) fn native_fallback_selection(
         used,
         owners,
     } = inputs;
-    let framework = scope.framework;
-    let root = scope.root;
-    let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
-    for (untraced, unknown) in untraced_native_changes(
+    let NativeFallbackScope {
+        framework, root, ..
+    } = scope;
+    let untraced = untraced_native_changes(
         scope,
         [changed_files, deleted_files],
         selected_map,
         extra_traced_changed_files,
-    ) {
-        triggers.entry(untraced).or_default().extend(unknown);
+    );
+    let warnings = scope::untraced_deleted_warnings(framework, root, &untraced, deleted_files);
+    if scope.all_tests.is_empty() {
+        return NativeFallbackResult {
+            fallback: None,
+            warnings,
+        };
+    }
+    let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
+    for (path, unknown) in untraced {
+        triggers.entry(path).or_default().extend(unknown);
     }
     if triggers.is_empty() {
-        return None;
+        return NativeFallbackResult {
+            fallback: None,
+            warnings,
+        };
     }
-
     let scoped_deletion = dotnet::add_deleted_owners(scope, deleted_files, &mut triggers);
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let mut module_tests = ModuleTests::new(scope, |file| scoped_tests(scope, file, owners));
@@ -110,9 +126,11 @@ pub(super) fn native_fallback_selection(
     let full_suite = module_tests.full_suite;
     owners.full_suite |= full_suite;
     if native_candidates.is_empty() {
-        return None;
+        return NativeFallbackResult {
+            fallback: None,
+            warnings,
+        };
     }
-
     let trigger_list = triggers
         .keys()
         .map(|trigger| format!("`{}`", relative_path(root, trigger)))
@@ -129,55 +147,10 @@ pub(super) fn native_fallback_selection(
     let reason = format!(
         "{name} source impact for {trigger_list} could not be determined{cause}; falling back to discovered {name} tests",
     );
-    Some((reason, native_candidates.into_values().collect()))
-}
-
-/// The changes that need the fallback, each with the files behind it whose users
-/// are not all known.
-pub(super) fn untraced_native_changes(
-    scope: NativeFallbackScope<'_>,
-    changed_and_deleted: [&[PathBuf]; 2],
-    selected_map: &BTreeMap<PathBuf, SelectedTest>,
-    extra_traced_changed_files: &HashSet<String>,
-) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
-    let framework = scope.framework;
-    let root = scope.root;
-    if !super::native_fallback_lang::is_native_framework(framework) {
-        return BTreeMap::new();
+    NativeFallbackResult {
+        fallback: Some((reason, native_candidates.into_values().collect())),
+        warnings,
     }
-
-    let mut traced_changed_files: HashSet<String> = selected_map
-        .values()
-        .flat_map(|test| {
-            test.reasons
-                .iter()
-                .map(|reason| slash_path(&reason.changed_file))
-        })
-        .collect();
-    traced_changed_files.extend(extra_traced_changed_files.iter().cloned());
-    let supplemental_only = unknown_users::supplemental_only(scope);
-    let mut triggers = BTreeMap::new();
-    let [modified, deleted] = changed_and_deleted;
-    let modified = modified.iter().map(|p| (p, false));
-    for (changed, removed) in modified.chain(deleted.iter().map(|p| (p, true))) {
-        let rel = slash_path(&relative_path(root, changed));
-        // A deleted test helper is no longer present in discovery's support set.
-        let removed_cs = removed && framework == TestFramework::Dotnet && rel.ends_with(".cs");
-        if !removed_cs
-            && !scope.discovered.support.contains(changed)
-            && !is_native_source_or_project_change(framework, root, scope.config, &rel)
-        {
-            continue;
-        }
-        let unknown = scope
-            .unknown_users
-            .map_or_else(BTreeSet::new, |u| u.reached_by(changed));
-        if !unknown.is_empty() || !traced_changed_files.contains(&rel) || supplemental_only(changed)
-        {
-            triggers.insert(changed.clone(), unknown);
-        }
-    }
-    triggers
 }
 
 mod by_module;
@@ -186,7 +159,11 @@ mod scope;
 mod targets;
 mod unknown_users;
 use by_module::ModuleTests;
-use scope::{is_native_source_or_project_change, scoped_tests};
+use scope::is_native_source_or_project_change;
+use scope::scoped_tests;
+pub(super) use scope::untraced_deleted_file_warning;
+use scope::untraced_native_changes;
+pub(in crate::tests) use scope::UNTRACED_DELETED_FILE_WARNING;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 pub(super) use unknown_users::UnknownUsers;
 
@@ -194,6 +171,8 @@ pub(super) fn slash_path(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod deleted_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod targets_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

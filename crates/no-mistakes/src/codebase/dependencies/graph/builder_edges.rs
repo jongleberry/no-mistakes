@@ -91,6 +91,7 @@ fn collect_and_merge_all_edges(
                 targets: &import_targets,
                 resolver: &package_resolver,
             }),
+            integration_routes_only: !edge_inputs.plan.playwright_routes,
             ..edge_inputs.playwright_settings
         },
         interner: edge_inputs.interner.clone(),
@@ -162,7 +163,6 @@ fn collect_route_import_edges_for_core(
         session,
     )
 }
-
 fn collect_workspace_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     parsed_imports: &ParsedImports<'_>,

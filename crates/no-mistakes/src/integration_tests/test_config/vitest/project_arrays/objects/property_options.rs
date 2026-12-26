@@ -148,6 +148,7 @@ fn apply_accessor(
 
 fn clear_replaced_test_fields(options: &mut Options) {
     options.test_aliases = Default::default();
+    options.test_alias_sources.clear();
     options.name = None;
     options.include = None;
     options.unread_include = false;

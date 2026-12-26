@@ -339,6 +339,8 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         "require",
         "getter",
         "policy",
+        "replace",
+        "fallback",
         "spread",
         "source-mock",
         "mutated",
@@ -383,8 +385,9 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
             "helper.ts"
         );
         assert_eq!(result["policy"]["exitCode"], 0, "{result}");
+        assert_eq!(result["fallback"]["exitCode"], 0, "{result}");
         assert_eq!(result["inherited"]["exitCode"], 0, "{result}");
-        for case in ["independent", "require", "source-mock"] {
+        for case in ["independent", "require", "source-mock", "replace"] {
             assert_eq!(
                 result[case]["report"]["rules"][0]["file"], "packages/sprig/index.js",
                 "{result}"

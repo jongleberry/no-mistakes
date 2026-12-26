@@ -153,6 +153,7 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
             "src/forms/shadowed.mts",
             "src/forms/spread-destructured.mts",
             "src/forms/aliased-mutation.mts",
+            "src/forms/copied-property.mts",
         ],
     );
 }

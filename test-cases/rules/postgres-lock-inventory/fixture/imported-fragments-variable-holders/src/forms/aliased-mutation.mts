@@ -46,3 +46,29 @@ export async function nestedWrite() {
   }
   await query(filtered({ filter }));  // GAP
 }
+
+declare function makeOptions(): { filter: unknown };
+
+// A reassignment classified as a fragment object replaces the record; one
+// that cannot be judged keeps the query unresolved rather than forgetting it.
+export async function reassignedObject() {
+  let options = { filter: PLAIN_TAIL };
+  options = { filter: ACTIVE_LOCKED };
+  await query(filtered(options));  // LOCK
+}
+
+export async function reassignedOpaque() {
+  let options = { filter: PLAIN_TAIL };
+  options = makeOptions();
+  await query(filtered(options));  // GAP
+}
+
+// An assignment copy shares its object with the source exactly as a
+// declaration copy does.
+export async function assignmentAliased() {
+  let options = { filter: PLAIN_TAIL };
+  const source = { filter: ACTIVE_LOCKED };
+  options = source;
+  source.filter = PLAIN_TAIL;
+  await query(filtered(options));  // GAP
+}

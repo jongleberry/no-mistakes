@@ -1,10 +1,12 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
 mod alias;
+mod assigned;
 mod holder_arms;
 mod holder_copy;
 pub(in crate::embedded::walk) mod holders;
 mod literal;
+mod shaped;
 
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
 use super::super::resolve::functions::provenance::RecoveredSql;

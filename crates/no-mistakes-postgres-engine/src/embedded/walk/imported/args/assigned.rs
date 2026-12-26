@@ -1,0 +1,138 @@
+//! One assignment merged into a variable's holder record.
+
+use super::holder_arms::{destructured_holder, merge_arms};
+use super::holders::const_holder;
+use crate::embedded::helpers::SiteArg;
+use crate::embedded::walk::const_literals::Holder;
+use crate::embedded::walk::ScopeVisitor;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::Expression;
+
+/// One assignment merged into the variable's record. Inside a branch the
+/// variable may hold either value, so the records merge; straight-line code
+/// overwrites. A value that cannot be classified hides what the variable held.
+pub(in crate::embedded::walk) fn merge_assigned(
+    visitor: &mut ScopeVisitor<'_>,
+    name: &str,
+    right: &Expression<'_>,
+    plain_assign: bool,
+) {
+    // An assignment copying a variable shares its object exactly as a
+    // declaration copy does, so the names alias the same way.
+    if let Expression::Identifier(source) = unwrap_ts_wrappers(right) {
+        if !visitor.imported_names.contains(source.name.as_str())
+            && visitor
+                .literal_objects
+                .holder(&visitor.scopes, source.name.as_str())
+                .is_some()
+        {
+            visitor
+                .literal_objects
+                .holder_aliases
+                .push((name.to_string(), source.name.to_string()));
+        }
+    }
+    // Outer `None` cannot be judged at all; inner `None` is a value the
+    // classifier read fully and found plain.
+    let classified = || -> Option<Option<SiteArg>> {
+        match unwrap_ts_wrappers(right) {
+            Expression::Identifier(ident) => {
+                if visitor.imported_names.contains(ident.name.as_str())
+                    && !visitor.shadowed_locally(ident.name.as_str())
+                {
+                    return Some(Some(SiteArg::Imported(ident.name.to_string())));
+                }
+                match visitor
+                    .literal_objects
+                    .holder(&visitor.scopes, ident.name.as_str())
+                {
+                    Some(arg) => Some(arg),
+                    None => Some(None),
+                }
+            }
+            Expression::ObjectExpression(_)
+            | Expression::ArrayExpression(_)
+            | Expression::ConditionalExpression(_) => match const_holder(visitor, right) {
+                Some(Holder::Arg(arg)) => Some(Some(arg)),
+                Some(Holder::Unreadable) => None,
+                None => Some(None),
+            },
+            _ => None,
+        }
+    };
+    let scope_index = visitor
+        .scopes
+        .iter()
+        .rposition(|scope| scope.contains_key(name));
+    let Some(scope_index) = scope_index else {
+        return;
+    };
+    let Some(existing) = visitor.literal_objects.holder(&visitor.scopes, name) else {
+        return;
+    };
+    // A logical or arithmetic assignment keeps the old value or takes one the
+    // operator builds; a nested function's assignment may never run at all.
+    let overwrite = plain_assign
+        && visitor.control_depth == 0
+        && visitor.loop_depth == 0
+        && !visitor.append_crosses_function(name);
+    let hidden = |visitor: &mut ScopeVisitor<'_>| {
+        visitor
+            .literal_objects
+            .note_holder(scope_index, name, Holder::Arg(SiteArg::Hidden));
+    };
+    match (existing, classified()) {
+        (Some(current), Some(Some(new))) => {
+            let merged = if overwrite {
+                new
+            } else {
+                merge_arms(current, new)
+            };
+            visitor
+                .literal_objects
+                .note_holder(scope_index, name, Holder::Arg(merged));
+        }
+        // A plain replacement is the end of the fragment only when it is
+        // certain; in a branch the old value may still be the one.
+        (Some(_), Some(None)) if overwrite => {
+            visitor.literal_objects.forget_holder(scope_index, name);
+        }
+        (Some(_), Some(None)) => {}
+        // What cannot be judged may hold a fragment either way.
+        (Some(current), None) if !overwrite => {
+            visitor.literal_objects.note_holder(
+                scope_index,
+                name,
+                Holder::Arg(merge_arms(current, SiteArg::Hidden)),
+            );
+        }
+        (Some(_), None) => hidden(visitor),
+        (None, _) => {}
+    }
+}
+
+/// Each destructured property of an object pattern records what it holds, so
+/// `const { filter } = options` settles exactly as the object would.
+pub(in crate::embedded::walk) fn note_destructured(
+    visitor: &mut ScopeVisitor<'_>,
+    pattern: &oxc_ast::ast::ObjectPattern<'_>,
+    init: &Expression<'_>,
+) {
+    let scope_index = visitor.scopes.len().saturating_sub(1);
+    for property in &pattern.properties {
+        let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
+            (&property.value, &property.key)
+        else {
+            continue;
+        };
+        let key = match key {
+            oxc_ast::ast::PropertyKey::StaticIdentifier(name) => name.name.as_str(),
+            _ => continue,
+        };
+        if let Some(holder) = destructured_holder(visitor, init, key) {
+            visitor
+                .literal_objects
+                .note_holder(scope_index, local.name.as_str(), holder);
+        }
+    }
+}
